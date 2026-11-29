@@ -4517,8 +4517,11 @@ routines! {
     Prologue { address: 0x63bf10, bytes: &[0x83, 0xec, 0x10, 0x53, 0x56] } => ireland_awards_daily_update, compare_ireland_awards_daily_update;
     Prologue { address: 0x63c160, bytes: &[0x56, 0x8b, 0xf1, 0x6a, 0xff] } => ireland_awards_on_month_change, compare_ireland_awards_on_month_change;
     Prologue { address: 0x63c1f0, bytes: &[0x8b, 0x51, 0x04, 0x8b, 0x44, 0x24, 0x04] } => ireland_awards_update_team_of_the_week, compare_ireland_awards_update_team_of_the_week;
+    Prologue { address: 0x793940, bytes: &[0x6a, 0xff, 0x68, 0xe9, 0xe7, 0x95, 0x00] } => norway_awards_construct, compare_norway_awards_construct;
+    Prologue { address: 0x793a80, bytes: &[0x6a, 0xff, 0x68, 0x0a, 0xe9, 0x95, 0x00] } => norway_awards_init, compare_norway_awards_init;
+    Prologue { address: 0x7942c0, bytes: &[0x83, 0xec, 0x10, 0x56, 0x57] } => norway_awards_daily_update, compare_norway_awards_daily_update;
 }
-const N: usize = 4359;
+const N: usize = 4362;
 include!(concat!(env!("OUT_DIR"), "/indices.rs")); // IDX_<NAME>: the position of each routine (build.rs)
 
 /// Size of the engine object (the game allocates it with new(0xf63b)): side 1's block (+0xf5f2, 0x36

@@ -75,8 +75,32 @@ def ordem():
 ITENS_POR_LEVA = int(os.environ.get('FILA_ITENS', 26))  # 26/11/2026: FILA_ITENS=N for one larger batch (the night round)
 
 
-def do_lote(ordem_):
-    """Os itens da próxima leva: o primeiro da ordem e os seguintes do mesmo tipo (MOTOR, SAVE), até ITENS_POR_LEVA."""
+def do_lote_maior(ordem_, janela=60):
+    """29/11/2026 (Lucas: manter o ritmo): a leva começa pelo item, entre os `janela` primeiros da ordem, que monta o
+    maior lote (do_lote com os anteriores pulados, com as mesmas checagens de dependência); a 349ª-352ª tinham saído
+    com 1 a 6 itens porque o primeiro da ordem era de um tipo com poucos itens prontos. As telas (provadas pelo Lucas)
+    só entram quando já são as primeiras; empate fica com o mais cedo na ordem."""
+    melhor, vistos = None, set()
+    for i, nome in enumerate(ordem_[:janela]):
+        rot = runpy.run_path(os.path.join(FILA, nome, 'rotinas.py'))
+        chave = (bool(rot.get('TELAS')), bool(rot.get('MOTOR')), bool(rot.get('SAVE')), rot.get('LIGAS', ''), rot.get('ATE', ''), rot.get('BASE', ''))
+        if chave in vistos or (chave[0] and i > 0):
+            continue
+        vistos.add(chave)
+        try:
+            lote = do_lote(ordem_, i)
+        except SystemExit:
+            continue
+        if melhor is None or len(lote) > len(melhor):
+            melhor = lote
+        if len(melhor) >= ITENS_POR_LEVA:
+            break
+    return melhor if melhor is not None else do_lote(ordem_)
+
+
+def do_lote(ordem_, inicio=0):
+    """Os itens da próxima leva: o item `inicio` da ordem (os anteriores pulados) e os seguintes do mesmo tipo (MOTOR,
+    SAVE, LIGAS, ATE, BASE), até ITENS_POR_LEVA."""
     def tipo(nome):
         rot = runpy.run_path(os.path.join(FILA, nome, 'rotinas.py'))
         if rot.get('TELAS'):  # the screens batch is one type whatever MOTOR/SAVE the items carry (21/11/2026)
@@ -97,8 +121,10 @@ def do_lote(ordem_):
         nomes_pulados.add(nome)
         pulados.update(set(DEF.findall(sem_comentarios(open(os.path.join(FILA, nome, 'codigo.rs'), encoding='utf-8').read()))) - definidos_no_motor)
 
-    lote = [ordem_[0]]
-    for nome in ordem_[1:]:
+    for nome in ordem_[:inicio]:
+        pular(nome)
+    lote = [ordem_[inicio]]
+    for nome in ordem_[inicio + 1:]:
         # 21/11/2026 (Lucas): as telas entram todas numa leva só, provada por ele jogando comparando
         if len(lote) == ITENS_POR_LEVA and not tipo(lote[0])[4]:
             break
@@ -112,7 +138,7 @@ def do_lote(ordem_):
     def codigo_de(nome):
         return sem_comentarios(open(os.path.join(FILA, nome, 'codigo.rs'), encoding='utf-8').read())
     no_lote = set().union(*(set(DEF.findall(codigo_de(nome))) for nome in lote))
-    adiante = [nome for nome in ordem_[1:] if nome not in lote]
+    adiante = [nome for nome in ordem_ if nome not in lote]
     # 28/11/2026: and the held items (SEGURADOS.txt) too: batch 345 took cx07_2, which calls a helper only cx05_3 defines
     segurados = os.path.join(FILA, 'SEGURADOS.txt')
     if os.path.exists(segurados):
@@ -245,7 +271,7 @@ def main():
                     base += len(rot)
         ordem_ = ordem()
         assert ordem_, 'fila vazia'
-        materializar(do_lote(ordem_), n + 1, base, total)
+        materializar(do_lote_maior(ordem_), n + 1, base, total)
     elif cmd == 'checar':
         import tempfile
         tmp = tempfile.mkdtemp()

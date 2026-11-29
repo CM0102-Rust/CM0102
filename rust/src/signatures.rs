@@ -2,7 +2,7 @@
 //! mudar a tabela PROLOGOS do motor.rs. (início, tamanho até a próxima fronteira real, FNV-1a 64 no
 //! cm0102.exe original, FNV-1a 64 no cm0102-1080.exe). Ordenada pelo início (busca binária).
 
-pub const ASSINATURAS: [(usize, usize, u64, u64); 4359] = [
+pub const ASSINATURAS: [(usize, usize, u64, u64); 4362] = [
     (0x401000, 544, 0x07248056f27f191f, 0x07248056f27f191f),
     (0x4012e0, 1760, 0x86ea7ac579cbfed1, 0x86ea7ac579cbfed1),
     (0x4019c0, 240, 0x182cb3e580f9deb2, 0x182cb3e580f9deb2),
@@ -2887,6 +2887,9 @@ pub const ASSINATURAS: [(usize, usize, u64, u64); 4359] = [
     (0x7936d0, 416, 0xc0ba4a989b38bdbb, 0xc0ba4a989b38bdbb),
     (0x793870, 144, 0x70b313c45aa715a0, 0x70b313c45aa715a0),
     (0x793900, 64, 0x9c3a293560b63439, 0x9c3a293560b63439),
+    (0x793940, 320, 0x3ddc65fc8b73ea76, 0x3ddc65fc8b73ea76),
+    (0x793a80, 2112, 0x6910b9661ab44ed6, 0x6910b9661ab44ed6),
+    (0x7942c0, 368, 0xf03509acdfa90aa4, 0xf03509acdfa90aa4),
     (0x794430, 192, 0x145fa86a58ab02d0, 0x145fa86a58ab02d0),
     (0x7944f0, 624, 0x87e1ed7f69c85ad8, 0x87e1ed7f69c85ad8),
     (0x794760, 880, 0xec56a37593217ecc, 0xec56a37593217ecc),
