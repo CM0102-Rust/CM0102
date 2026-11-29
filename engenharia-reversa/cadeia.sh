@@ -45,12 +45,32 @@ FIM=2002-06-01; [ "$(head -1 "$RAIZ/levas/$N/LIGAS" 2>/dev/null | tr -d '\r')" =
 MODO="--carreira $FIM $CONF --confirmar-pt"; [ -n "$SAVE" ] && MODO="--prova-save $N"
 LIGAS=""; ATE_REAL=2002-01-01; LIM_REAL=5400  # 24/11/2026: the news texts mode (CM_TEXTOS) made it pass 3600 s on a loaded machine
 if [ -f "$RAIZ/levas/$N/LIGAS" ]; then LIGAS="$(head -1 "$RAIZ/levas/$N/LIGAS" | tr -d '\r')"; ATE_REAL=$FIM; LIM_REAL=30000; fi
+# 28/11/2026: with a far ATE the real game takes longer (batch 341, ENG to 2005-12-31: 27659 s): 30000 s per year after 2001
+if [ -n "$LIGAS" ] && [ -f "$RAIZ/levas/$N/ATE" ]; then ANOS=$(( ${FIM:0:4} - 2001 )); LIM_REAL=$(( 30000 * (ANOS + 1) )); fi  # batch 349 (8 leagues to 2002-08-01, loaded machine): 30000 s ran out in May
 LIM_CAR=2400; [ "$LIGAS" = MUNDO ] && LIM_CAR=20000
 L=(); M=(); [ -n "$LIGAS" ] && L=(--ligas "$LIGAS") && M=(--ligas "$LIGAS" --limite 3600)
 PAR=""
 if [ -n "$COMPARAR_BANCADA" ] && { [ -z "$LIGAS" ] || [ "$LIGAS" = MUNDO ] || [ -f "$RAIZ/levas/$N/ATE" ] || [ "$COMPARAR_LIGAS" = 1 ]; }; then
   PAR="$RAIZ/levas/$N/jogo_real_paralelo.txt"
   BAN="$RAIZ/copias/bancada$COMPARAR_BANCADA"
+  # 28/11/2026: a game left in that bench by a chain that failed (its parallel real game goes on alone) makes this one
+  # stop at once with "Already Running" (batch 348, and 342): close it first, it belongs to no live chain
+  # (its simular.py first, by its folder, so it does not restore the game.cfg over this run; then the game)
+  python - "$BAN" <<'PY'
+import os, sys, psutil
+ban = os.path.normcase(sys.argv[1])
+for p in psutil.process_iter(['name', 'exe', 'cmdline', 'cwd']):
+    try:
+        cmd = ' '.join(p.info['cmdline'] or [])
+        if 'simular.py' in cmd and os.path.normcase(p.info['cwd'] or '').startswith(ban):
+            p.kill()
+    except psutil.Error:
+        pass
+for p in psutil.process_iter(['name', 'exe']):
+    if (p.info['name'] or '').lower().startswith('cm0102') and os.path.normcase(p.info['exe'] or '').startswith(os.path.join(ban, 'jogo_testes')):
+        p.kill()
+PY
+  rm -f "$BAN/jogo_testes/auto_setup.cfg"
   python "$RAIZ/engenharia-reversa/bancada.py" sincronizar "$COMPARAR_BANCADA" > /dev/null
   # compila e instala a DLL na bancada: sincronizar so copia o codigo, e o simular.py nao copia a DLL -- sem isto a
   # comparacao paralela rodaria com a DLL antiga da bancada, um resultado que nao e o do codigo da leva
@@ -61,8 +81,9 @@ if [ -n "$COMPARAR_BANCADA" ] && { [ -z "$LIGAS" ] || [ "$LIGAS" = MUNDO ] || [ 
   ( ( cd "$BAN/engenharia-reversa"     && python -u simular.py --ate $ATE_REAL --motor sim --modo comparar --limite $LIM_REAL "${L[@]}"     && grep -aE "DIVERG|EXCECAO|EXCEPTION" ../jogo_testes/ddraw.log | head -5 | cut -c1-300     && grep -aE "comparacoes|comparisons" ../jogo_testes/ddraw.log | tail -3     && grep -a "sonda_lixo" ../jogo_testes/ddraw.log | tail -1 ) > "$PAR.parcial" 2>&1; mv "$PAR.parcial" "$PAR" ) &  # sempre: a falha fica escrita (sem impressao, o gen_docs barra) em vez de prender a espera
 fi
 TELAS=""; [ -f "$RAIZ/levas/$N/TELAS" ] && TELAS=1
+# MUT_PARALELO=2,3 (27/11/2026): as mutacoes se dividem entre esta pasta e essas bancadas (mutacoes.py --paralelo)
 # leva das telas (21/11/2026, Lucas): a carreira automatica nao abre telas; sem mutacoes, a prova e ele jogando comparando
-(if { [ -n "$TELAS" ] && echo "=== MUTACOES: leva das telas, provada pelo Lucas jogando comparando"; } || python -u mutacoes.py mutacoes/leva$N.py $MODO "${M[@]}"; then
+(if { [ -n "$TELAS" ] && echo "=== MUTACOES: leva das telas, provada pelo Lucas jogando comparando"; } || python -u mutacoes.py mutacoes/leva$N.py $MODO "${M[@]}" ${MUT_PARALELO:+--paralelo $MUT_PARALELO}; then
   if [ -n "$SAVE" ]; then
     python laboratorio.py | head -1
     echo "=== PROVA DO SAVE"

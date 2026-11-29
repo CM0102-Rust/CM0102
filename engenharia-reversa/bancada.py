@@ -40,6 +40,7 @@ def sincronizar(k):
     espelhar(os.path.join(RAIZ, 'cm0102-base'), os.path.join(b, 'cm0102-base'), 'target')  # a base comum (rust/ depende dela)
     espelhar(os.path.join(RAIZ, 'engenharia-reversa'), os.path.join(b, 'engenharia-reversa'), '__pycache__')
     espelhar(os.path.join(RAIZ, 'levas'), os.path.join(b, 'levas'))
+    espelhar(os.path.join(RAIZ, 'docs'), os.path.join(b, 'docs'))  # 27/11/2026: a prova do save le docs/NOMES_ROTULOS.csv
     # o save de férias (só lido) que as mutações carregam para confirmar no modo comparação (prova_save.JOGO_LUCAS)
     os.makedirs(os.path.join(b, 'jogo'), exist_ok=True)
     shutil.copy2(os.path.join(RAIZ, 'jogo', 'FeriasTesteSave.sav'), os.path.join(b, 'jogo'))

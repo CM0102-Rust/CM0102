@@ -93,7 +93,9 @@ def compilar():
             break
         # falha sem mensagem (cargo interrompido ao lado de outra compilacao): tenta de novo
         if r.stderr.strip():
-            raise RuntimeError(r.stderr[-2000:])
+            # the error blocks first (27/11/2026: the last 2000 characters were only warnings and hid the error)
+            erros = re.findall(r'(?ms)^error.*?(?=^\S|\Z)', r.stderr)
+            raise RuntimeError(''.join(erros)[:3000] or r.stderr[-2000:])
         time.sleep(10)
     else:
         raise RuntimeError('cargo falhou 3 vezes sem mensagem (codigo %s)' % r.returncode)
@@ -279,6 +281,12 @@ def main():
         os.remove(DIAS)  # o diario e so da base desta rodada
     try:
         compilar()
+        filhos = []
+        if '--paralelo' in sys.argv:
+            # 28/11/2026: the benches start now and each runs its own base: the daily memory hash and the final print
+            # depend on the game folder, so this folder's base made every bench mutation "diverge" on 2001-001
+            # (batches 342-349, all false accusations)
+            mutacoes, filhos = repartir(mutacoes, sys.argv[sys.argv.index('--paralelo') + 1])
         if '--sem-base' not in sys.argv:
             t0 = time.time()
             r = rodar() if rodar else autoteste('1' if '--base-completa' in sys.argv else 'motor:%d' % casos)
@@ -299,11 +307,22 @@ def main():
                 print('ramos na base:', ', '.join('%s %d' % x for x in sorted(ramos.items())), flush=True)
         else:
             ramos = None
+        if '--base-dada' in sys.argv:
+            # a parte de uma rodada paralela (27/11/2026): a base, o diario e os ramos vem da principal
+            import json
+            dada = json.load(open(sys.argv[sys.argv.index('--base-dada') + 1], encoding='utf-8'))
+            base, ramos = dada['base'], dada['ramos']
+            open(DIAS, 'w', encoding='utf-8').write(dada['dias'])
         if '--so-base' in sys.argv:
             return
         global PARAR_NA_DIVERGENCIA
         PARAR_NA_DIVERGENCIA = True
-        for m in mutacoes:
+        fila = sys.argv[sys.argv.index('--fila-dir') + 1] if '--fila-dir' in sys.argv else FILA_DIR
+        feitos = set()  # as mutacoes que esta pasta rodou (com --paralelo, as das bancadas entram no fim)
+        for indice, m in enumerate(mutacoes):
+            if fila and not reservar(fila, indice):
+                continue  # outra pasta da rodada paralela ja pegou esta
+            feitos.add(m[0])
             nome, velho, novo = m[:3]
             if len(m) > 3 and ramos is not None and ramos.get(m[3], 0) == 0:
                 print('mutacao %-18s    0s ramo "%s" nao rodou na base: lacuna (pulada)' % (nome, m[3]), flush=True)
@@ -329,11 +348,77 @@ def main():
                         r = ['comparando (carga pt): ' + carga_comparando()[0]]
                     r = [fora_do_item(nome, r[0])]
             print('mutacao %-18s %4.0fs %s' % (nome, time.time() - t0, imprimivel(r[0][:150]) if r else 'SEM RESULTADO'), flush=True)
+        for k, proc, saida in filhos:
+            proc.wait()
+            linhas = open(saida, encoding='utf-8', errors='replace').read().splitlines()
+            for l in linhas:
+                if l.startswith('mutacao '):
+                    print(l, flush=True)
+                    feitos.add(l.split()[1])
+            if not any(l.startswith('restaurado') for l in linhas):
+                print('bancada %d: a parte paralela nao terminou (ver %s)' % (k, saida), flush=True)
+        # 27/11/2026: uma bancada que cai antes de pegar uma mutacao nao perde nada (a fila passa para as outras); so
+        # falha a rodada a mutacao que ninguem relatou
+        faltam = [m[0] for m in mutacoes if m[0] not in feitos] if filhos else []
+        if faltam:
+            print('mutacoes sem resultado: %s' % ', '.join(faltam), flush=True)
+            global PARTE_FALHOU
+            PARTE_FALHOU = True
     finally:
         restaurar(textos)
         compilar()
         print('restaurado e recompilado')
 
 
+PARTE_FALHOU = False
+FILA_DIR = None
+
+
+def reservar(fila, indice):
+    """A mutacao `indice` para esta pasta, se nenhuma outra da rodada paralela a pegou (mkdir e atomico)."""
+    try:
+        os.mkdir(os.path.join(fila, str(indice)))
+        return True
+    except FileExistsError:
+        return False
+
+
+def repartir(mutacoes, bancadas):
+    """--paralelo 2,3 (27/11/2026): as mutacoes se dividem entre esta pasta e as bancadas dadas
+    (copias/bancadaK, sincronizadas agora com o fonte sem mutacao); cada bancada roda a sua base (28/11/2026: o diario
+    e a impressao dependem da pasta) e os mesmos argumentos, e as linhas dela entram no fim, na saida desta.
+    Devolve a parte desta pasta e os processos (bancada, processo, arquivo de saida)."""
+    import json
+    ks = [int(k) for k in bancadas.split(',') if k.strip()]
+    # 27/11/2026: uma fila compartilhada em vez de partes fixas: cada pasta pega a proxima mutacao livre quando termina a
+    # sua (na 341a as bancadas acabaram as partes delas em minutos e a principal ficou com as que vao ate 2005)
+    global FILA_DIR
+    FILA_DIR = os.path.join(RAIZ, 'copias', '_fila_mutacoes_%d' % os.getpid())  # fora do git
+    os.makedirs(FILA_DIR, exist_ok=True)
+    partes = [mutacoes] * (len(ks) + 1)
+    args = [a for i, a in enumerate(sys.argv[2:]) if a != '--paralelo' and (i == 0 or sys.argv[2:][i - 1] != '--paralelo')]
+    filhos = []
+    for k, parte in zip(ks, partes[1:]):
+        b = os.path.join(RAIZ, 'copias', 'bancada%d' % k)
+        subprocess.run([sys.executable, os.path.join(AQUI, 'bancada.py'), 'sincronizar', str(k)], check=True)
+        for pasta, _, arquivos in os.walk(os.path.join(b, 'rust', 'src')):
+            for f in arquivos:
+                os.utime(os.path.join(pasta, f))  # a copia guarda a data antiga: sem isto o cargo deixa a DLL velha
+        aviso = os.path.join(b, 'jogo_testes', 'auto_setup.cfg')
+        if os.path.exists(aviso):
+            os.remove(aviso)  # sobra de um teste interrompido (o simular.py se recusa a rodar com ele)
+        lista = os.path.join(b, 'engenharia-reversa', 'mutacoes', '_parte_paralela_%d.py' % os.getpid())
+        open(lista, 'w', encoding='utf-8').write('MUTACOES = %r\n' % parte)
+        saida = os.path.join(b, 'engenharia-reversa', '_parte_paralela_%d.txt' % os.getpid())  # uma por rodada: duas cadeias podem usar a mesma bancada
+        proc = subprocess.Popen([sys.executable, '-u', os.path.join(b, 'engenharia-reversa', 'mutacoes.py'), lista] + args +
+                                ['--fila-dir', FILA_DIR],
+                                cwd=os.path.join(b, 'engenharia-reversa'), stdout=open(saida, 'w', encoding='utf-8'), stderr=subprocess.STDOUT)
+        print('bancada %d: %d mutacoes em paralelo (%s)' % (k, len(parte), saida), flush=True)
+        filhos.append((k, proc, saida))
+    return partes[0], filhos
+
+
 if __name__ == '__main__':
     main()
+    if PARTE_FALHOU:
+        sys.exit(1)
