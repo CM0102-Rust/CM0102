@@ -704,7 +704,7 @@ pub(crate) unsafe extern "thiscall" fn bra_champ_cup_build_fate_news_text(this: 
         match outcome as u8 {
             6 if body != 0 => {
                 covered!("cx01_13 fate: group qualified");
-                exe::comp_util_write_group_qualify_news(club as u32, stage, comp, 6, body, text);
+                exe::comp_util_write_group_qualify_news(club as u32, name, comp, 6, body, text); // the group stage, like 0xfe (0x426032)
             }
             6 => {
                 covered!("cx01_13 fate: through headline");

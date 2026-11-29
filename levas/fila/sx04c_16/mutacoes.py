@@ -12,6 +12,6 @@ MUTACOES = [
      '        year(1, KEY_STAFF_COMP_SPANISH_PLAYER_OF_THE_YEAR, 800, 4500, u32::MAX, 0, 1), // mutation',
      'sx04c_16 spanish awards built'),
     ('sx04c_16_agosto',
-     '    if awards_day_is(today, 0x10, 5) {',
-     '    if awards_day_is(today, 0x10, 7) { // mutation'),
+     '    if awards_day_is(today, 0x10, 5) {\n        covered!("sx04c_16 spanish awards day");',
+     '    if awards_day_is(today, 0x10, 7) { // mutation\n        covered!("sx04c_16 spanish awards day");'),
 ]

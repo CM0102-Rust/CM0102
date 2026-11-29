@@ -11069,3 +11069,20 @@ pub(crate) unsafe fn compare_restart(nome: &str, this: usize, o: unsafe extern "
         format!("{} differences em {:x?}", nome, dif)
     });
 }
+
+/// The player of the month of a league from the nation's month ratings, as Russia and Scotland give it inline: the best
+/// of the ratings in `comp_key`'s competition with the age limit (−1 none, `exe::month_ratings_find_best_player`) takes
+/// `award` with his club's id (0 without a club) and the month and year the ratings cover
+/// (`month_ratings_fields::MONTH`, `YEAR`); nobody, nothing.
+pub(crate) unsafe fn award_month_best_player(this: usize, award: usize, comp_key: usize, age: i32) {
+    let best = exe::month_ratings_find_best_player(read_usize(this + nation_awards_fields::MONTH_RATINGS), read_i32(comp_key), age as u32);
+    if best == 0 {
+        return;
+    }
+    let id = read_i32(best);
+    let club = staff_at(id as isize).club_job();
+    let club_id = if club.is_null() { 0 } else { read_i32(club.addr()) };
+    let ratings = read_usize(this + nation_awards_fields::MONTH_RATINGS);
+    // the high bytes of the month and year arguments are the registers' (set_winner keeps the low byte and word)
+    exe::month_award_set_winner(award, id, club_id, read_u8(ratings + month_ratings_fields::MONTH) as u32, read_u16(ratings + month_ratings_fields::YEAR) as u32);
+}

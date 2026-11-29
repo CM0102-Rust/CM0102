@@ -6,11 +6,11 @@
 #   usam a fase da original). Fica como prova do molde numa carreira com ATE alem de out/2003.
 MUTACOES = [
     ('cx06_5_segundo_errado',
-     '        let runner = read_usize(exe::league_get_table_row(group, 1));',
-     '        let runner = read_usize(exe::league_get_table_row(group, 0)); // mutation',
+     '        let runner = read_usize(exe::league_get_table_row(group, 1)); // cx06_5: the group runner-up',
+     '        let runner = read_usize(exe::league_get_table_row(group, 0)); // mutation: cx06_5',
      'cx06_5 runner-up row copied'),
     ('cx06_5_desempates_trocados',
-     '    let tiebreaks: [u8; 4] = [1, 2, 5, 0];',
-     '    let tiebreaks: [u8; 4] = [2, 1, 5, 0]; // mutation',
+     '    let tiebreaks: [u8; 4] = [1, 2, 5, 0];\n    l.set_promoted_count(0);',
+     '    let tiebreaks: [u8; 4] = [2, 1, 5, 0]; // mutation\n    l.set_promoted_count(0);',
      'cx06_5 runners-up stage built'),
 ]

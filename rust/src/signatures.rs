@@ -2,7 +2,7 @@
 //! mudar a tabela PROLOGOS do motor.rs. (início, tamanho até a próxima fronteira real, FNV-1a 64 no
 //! cm0102.exe original, FNV-1a 64 no cm0102-1080.exe). Ordenada pelo início (busca binária).
 
-pub const ASSINATURAS: [(usize, usize, u64, u64); 4329] = [
+pub const ASSINATURAS: [(usize, usize, u64, u64); 4343] = [
     (0x401000, 544, 0x07248056f27f191f, 0x07248056f27f191f),
     (0x4012e0, 1760, 0x86ea7ac579cbfed1, 0x86ea7ac579cbfed1),
     (0x4019c0, 240, 0x182cb3e580f9deb2, 0x182cb3e580f9deb2),
@@ -76,6 +76,10 @@ pub const ASSINATURAS: [(usize, usize, u64, u64); 4329] = [
     (0x4121c0, 448, 0x127bd35af13d984d, 0x127bd35af13d984d),
     (0x412380, 352, 0xfd33dc46c63ce768, 0xfd33dc46c63ce768),
     (0x4124e0, 96, 0x13fde5fc9631d0bc, 0x13fde5fc9631d0bc),
+    (0x412540, 320, 0xa1d56707327f7c21, 0xa1d56707327f7c21),
+    (0x412680, 1088, 0x66444aa8874caacf, 0x66444aa8874caacf),
+    (0x412ac0, 352, 0x75f98d5df9030940, 0x75f98d5df9030940),
+    (0x412c20, 96, 0x672915422ccce8e8, 0x672915422ccce8e8),
     (0x412c80, 336, 0xd0eacdadde4e7e37, 0xd0eacdadde4e7e37),
     (0x412dd0, 112, 0x294b9853e70d16a4, 0x294b9853e70d16a4),
     (0x412e40, 176, 0x8b6d094b0d75ec06, 0x8b6d094b0d75ec06),
@@ -1604,6 +1608,10 @@ pub const ASSINATURAS: [(usize, usize, u64, u64); 4329] = [
     (0x5c05d0, 304, 0x9c1065ab7c1b507b, 0x9c1065ab7c1b507b),
     (0x5c0700, 192, 0x76a18a1991a3a71f, 0x76a18a1991a3a71f),
     (0x5c07c0, 448, 0x05d7823ee1c13324, 0x05d7823ee1c13324),
+    (0x5c0980, 160, 0xb3dfc2032914a670, 0xb3dfc2032914a670),
+    (0x5c0a20, 2112, 0x7ec8159ebd9e7dca, 0x7ec8159ebd9e7dca),
+    (0x5c1260, 736, 0x4ff3374020f8b0d1, 0x4ff3374020f8b0d1),
+    (0x5c1540, 48, 0x5271889b2783189f, 0x5271889b2783189f),
     (0x5c15e0, 2288, 0x648606013d803497, 0x648606013d803497),
     (0x5c1ed0, 176, 0x38fda6499c8b6ae1, 0x38fda6499c8b6ae1),
     (0x5c2460, 832, 0x0569b34cdde061a4, 0x0569b34cdde061a4),
@@ -2014,6 +2022,9 @@ pub const ASSINATURAS: [(usize, usize, u64, u64); 4329] = [
     (0x65f920, 320, 0x9358a6285c55b8b1, 0x9358a6285c55b8b1),
     (0x65fa60, 560, 0x7a532f831a205154, 0x7a532f831a205154),
     (0x65fc90, 416, 0x868ad1e06e286540, 0x868ad1e06e286540),
+    (0x65fe30, 144, 0xf404626e5c5a0e77, 0xf404626e5c5a0e77),
+    (0x65fec0, 4096, 0x7da6eb341adea503, 0x7da6eb341adea503),
+    (0x660ec0, 1216, 0x58a3288b40039afa, 0x58a3288b40039afa),
     (0x6613f0, 896, 0x851ca9ed80feba4f, 0x851ca9ed80feba4f),
     (0x661770, 384, 0xd8973ff9d2dde1d3, 0xd8973ff9d2dde1d3),
     (0x6618f0, 1088, 0x93d99c5b9b44d97e, 0x93d99c5b9b44d97e),
@@ -3537,6 +3548,9 @@ pub const ASSINATURAS: [(usize, usize, u64, u64); 4329] = [
     (0x858960, 320, 0x574f2d4a08ab91b4, 0x574f2d4a08ab91b4),
     (0x858aa0, 560, 0x129884771b818eef, 0x129884771b818eef),
     (0x858cd0, 464, 0x6244271a94e1ebd2, 0x6244271a94e1ebd2),
+    (0x858ea0, 144, 0xbe39cea539c7428f, 0xbe39cea539c7428f),
+    (0x858f30, 912, 0x902d2111820be7fd, 0x902d2111820be7fd),
+    (0x8592c0, 320, 0x573a831bfb34293f, 0x573a831bfb34293f),
     (0x859470, 448, 0x93d6d17ca9db6312, 0x93d6d17ca9db6312),
     (0x859630, 1136, 0xb05a3f65d15b7425, 0xb05a3f65d15b7425),
     (0x859cc0, 256, 0x81ce23c039301143, 0x81ce23c039301143),

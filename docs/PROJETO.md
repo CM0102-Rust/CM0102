@@ -66,7 +66,7 @@ Rotinas que chamam outras com efeitos colaterais (por exemplo, a narração da p
 - As primeiras rotinas em Rust: o gerador de sorteios e as datas do jogo.
 
 ### Etapa 3: motor de partidas (06 a 17/10/2026) e simulação, em andamento
-- **348 levas, 4329 rotinas** reescritas, de baixo para cima: dos acessores e cálculos às decisões táticas, posse de bola, arbitragem (faltas, cartões, impedimento), estatísticas, movimento dos jogadores, domínio da bola, narração e, como provas de viabilidade, o **valor do chute a gol** e a **força do time** (rotinas de 5 KB).
+- **349 levas, 4343 rotinas** reescritas, de baixo para cima: dos acessores e cálculos às decisões táticas, posse de bola, arbitragem (faltas, cartões, impedimento), estatísticas, movimento dos jogadores, domínio da bola, narração e, como provas de viabilidade, o **valor do chute a gol** e a **força do time** (rotinas de 5 KB).
 - Infraestrutura nova: verificação dos desvios (`prologos.py`), porta de gravação para a narração e reprodução de chamadas internas.
 - O motor de partidas (fora as telas) chegou a 100% em 17/10/2026; desde então as levas seguem pela simulação (`candidatos.py --simulacao`) e, a partir da 180ª, pelas telas da partida (`match_screens.cpp`).
 
@@ -96,6 +96,15 @@ Rotinas que chamam outras com efeitos colaterais (por exemplo, a narração da p
    - **O save estendido junto com o editor.** O formato para passar de 4 GB deve nascer junto com o editor, que precisa ler os dois formatos.
    - **Regras em dados.** O que hoje só se muda com patch de bytes no exe (ano inicial, limites de estrangeiros, substituições, janelas de transferência, ligas jogáveis; ver os tópicos antigos do fórum) vira configuração editável no editor, como as regras em dados do Elifoot II Bombado.
    - **Outras plataformas.** Com o jogo inteiro em Rust e a janela própria, o caminho do Elifoot II vale aqui: Linux, depois Mac.
+
+10. **Desempenho e plataforma: o alvo depois do exe 1:1 (Lucas, 29/11/2026).** Com o exe inteiro em Rust e idêntico ao original, a linha seguinte é tirar proveito da tecnologia, sem a amarra de espelhar o original rotina por rotina:
+   - **Compilador.** O exe original saiu do Visual C++ 6 (1998): código para Pentium, sem SSE2/AVX, otimização arquivo por arquivo e ponto flutuante na pilha x87, lento e com conversões caras (o jogo usa muito `float` em médias, notas e reputação). O Rust compila via LLVM, com otimização do programa inteiro (LTO), inlining entre módulos, vetorização automática, SSE2/AVX e código para a CPU de hoje. Só recompilar a mesma lógica costuma render de 1,5 a 3 vezes em código de laços e números, que é quase todo o jogo.
+   - **64 bits.** O dobro de registradores, argumentos passados por registrador e sem as convenções `thiscall`/`stdcall` da época; acabam os limites de 2–4 GB do processo de 32 bits. Pede refazer o leiaute dos registros e do save, que hoje guardam ponteiros de 4 bytes.
+   - **Paralelismo, o salto grande.** O CM 01/02 roda numa thread só: cada dia processa em série as partidas, transferências, lesões e finanças de todas as ligas. As partidas de um dia são independentes entre si, e o processamento por clube e por jogador também. A posse de memória do Rust impede corrida de dados em tempo de compilação, e o `rayon` divide o trabalho entre os núcleos com pouca mudança no código; numa máquina de 8 a 16 núcleos, a simulação diária pode ganhar uma ordem de grandeza. Pede um sorteio por partida em vez do gerador global (o mesmo princípio da semente por evento do modo desafio, item 7).
+   - **Estruturas de dados.** O código de 2001 é de quando memória era cara: busca linear em listas, tabelas de ponteiros espalhados, alocação pequena e frequente. Com memória contínua e índices, o processador acerta o cache.
+   - **Hardware novo sem gambiarra.** O vídeo deixa de depender do DirectDraw emulado pelo Windows (camada de compatibilidade, patches de resolução, modo janela forçado) e vira uma camada própria sobre o que o sistema oferece hoje (DXGI/Direct3D, ou `wgpu`, que roda em Vulkan, Metal e DirectX): resolução e DPI nativos, monitores de alta taxa, escala. O mesmo código compila para Windows, Linux e macOS (inclusive ARM), trocando só essa camada.
+
+11. **As DLLs da comunidade dentro do exe (Lucas, 28/11/2026).** Também depois do exe em Rust, e desenhado só então: o trabalho acessório migra para o exe. A CLZ DLL, com a lógica das competições (inclusive criar competições novas por arquivos externos) e o editor; os vários motores escolhíveis nos arquivos do jogo (os nossos e os originais); e o Tweaks como um menu de configuração e de mudança do comportamento do jogo.
 
 ## 7. Riscos e decisões em aberto
 

@@ -2,11 +2,12 @@
 
 Gerado por `python engenharia-reversa/placar_arquivos.py` com as fronteiras e os arquivos-fonte do mapa de [maxevans60](https://github.com/maxevans60/cm0102-function-map) (CC BY 4.0). Uma função conta quando o início dela é desviado para Rust (`Prologue` em `rust/src/motor.rs`). O placar do motor de partidas, pelas nossas fronteiras, fica em `PLACAR.md`.
 
-**Exe inteiro:** 4325 de 6709 funções, 4137.0 de 5528.0 KB (**74.84%**) · 322 de 393 arquivos com rotinas em Rust
+**Exe inteiro:** 4339 de 6709 funções, 4148.4 de 5528.0 KB (**75.04%**) · 326 de 393 arquivos com rotinas em Rust
 
 | Arquivo | Funções | KB | Progresso |
 |---|---|---|---|
 | `Area.cpp` | 15/15 | 5.9/5.9 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩 **100.0%** |
+| `australia_awards.cpp` | 4/4 | 1.8/1.8 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩 **100.0%** |
 | `award_screens.cpp` | 15/15 | 10.5/10.5 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩 **100.0%** |
 | `background.cpp` | 21/21 | 7.1/7.1 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩 **100.0%** |
 | `club_history.cpp` | 11/11 | 6.6/6.6 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩 **100.0%** |
@@ -17,6 +18,7 @@ Gerado por `python engenharia-reversa/placar_arquivos.py` com as fronteiras e os
 | `Db_files.cpp` | 40/40 | 13.0/13.0 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩 **100.0%** |
 | `file_screens.cpp` | 10/10 | 11.3/11.3 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩 **100.0%** |
 | `finland_rules.cpp` | 4/4 | 0.9/0.9 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩 **100.0%** |
+| `france_awards.cpp` | 4/4 | 3.0/3.0 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩 **100.0%** |
 | `gui_utils.cpp` | 6/6 | 4.2/4.2 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩 **100.0%** |
 | `Guio.cpp` | 8/8 | 3.8/3.8 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩 **100.0%** |
 | `History.cpp` | 14/14 | 8.6/8.6 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩 **100.0%** |
@@ -62,6 +64,7 @@ Gerado por `python engenharia-reversa/placar_arquivos.py` com as fronteiras e os
 | `ita_ser_c1a.cpp` | 9/11 | 16.2/16.4 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟨 **98.7%** |
 | `month_award.cpp` | 8/10 | 3.2/3.2 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟨 **98.5%** |
 | `old_france_awards.cpp` | 3/4 | 2.1/2.1 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟨 **98.5%** |
+| `italy_awards.cpp` | 3/4 | 5.2/5.3 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟨 **98.5%** |
 | `award_shortlist.cpp` | 12/13 | 3.9/4.0 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟨 **98.4%** |
 | `fra_cfa.cpp` | 5/8 | 3.8/3.9 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟨 **98.4%** |
 | `old_finland_awards.cpp` | 4/5 | 1.9/1.9 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟨 **98.4%** |
@@ -69,6 +72,7 @@ Gerado por `python engenharia-reversa/placar_arquivos.py` com as fronteiras e os
 | `spa_lower.cpp` | 5/7 | 10.2/10.4 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟨 **98.0%** |
 | `spa_second_b.cpp` | 16/18 | 9.6/9.9 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟨 **97.8%** |
 | `spa_second.cpp` | 5/7 | 9.2/9.4 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟨 **97.7%** |
+| `spain_awards.cpp` | 3/4 | 1.3/1.3 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟨 **97.7%** |
 | `japan_awards.cpp` | 3/4 | 1.3/1.3 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟨 **97.6%** |
 | `bra_cup.cpp` | 6/8 | 8.8/9.0 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟨 **97.4%** |
 | `den_prm.cpp` | 6/8 | 6.0/6.2 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟨 **97.2%** |
@@ -329,4 +333,4 @@ Gerado por `python engenharia-reversa/placar_arquivos.py` com as fronteiras e os
 | `finland_awards.cpp` | 1/6 | 0.0/2.5 | 🟨⬜⬜⬜⬜⬜⬜⬜⬜⬜ **1.9%** |
 | `library_without_asserts` | 1/243 | 0.3/205.5 | 🟨⬜⬜⬜⬜⬜⬜⬜⬜⬜ **0.1%** |
 
-Os outros 71 arquivos ainda não têm rotina em Rust.
+Os outros 67 arquivos ainda não têm rotina em Rust.

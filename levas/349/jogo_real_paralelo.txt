@@ -1,0 +1,10 @@
+    pool nao paginado 1.78 -> 2.18 GB, paginado 4.18 -> 5.75 GB
+execucao 1: parou em 2002-212, 9922144106 sorteios, impressao aa00eb8cefc7a8b9, partidas 64270/fee84a78c1dd6e7e, banco 1bbf58ca67afde17, 32572 s
+    date: 10000000000 comparacoes, 0 divergencias
+    engine: 100000000000 comparacoes, 0 divergencias
+    random: 10000000000 comparacoes, 0 divergencias
+game.cfg restaurado; auto_setup.cfg removido
+engine: DIVERGENCE build_entrants(0x23d101a0) returned 1 x 1 memory true lists false
+random: 10000000000 comparisons, 0 divergences
+engine: 100000000000 comparisons, 0 divergences
+date: 10000000000 comparisons, 0 divergences

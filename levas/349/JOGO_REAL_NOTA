@@ -1,0 +1,1 @@
+real game to 2002-08-01 with one comparer false alarm (build_entrants of the UEFA Cup on 2002-212: byte 5 of each Intertoto entry is malloc garbage in both, original 0x902ea3/0x902eb0; comparer fixed in this batch), explained in the cadeia.txt

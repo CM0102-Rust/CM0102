@@ -4487,8 +4487,22 @@ routines! {
     Prologue { address: 0x84be20, bytes: &[0x6a, 0xff, 0x68, 0x24, 0x26, 0x96, 0x00] } => simulated_stats_play_daily_matches, compare_simulated_stats_play_daily_matches;
     Prologue { address: 0x84b940, bytes: &[0x81, 0xec, 0xfc, 0x04, 0x00, 0x00] } => simulated_stats_simulated_stats, compare_simulated_stats_simulated_stats;
     Prologue { address: 0x84be10, bytes: &[0x8b, 0x41, 0x04, 0x85, 0xc0] } => simulated_stats_destructor, compare_simulated_stats_destructor;
+    Prologue { address: 0x65fe30, bytes: &[0x6a, 0xff, 0x68, 0xf8, 0xbd, 0x95, 0x00] } => italy_awards_construct, compare_italy_awards_construct;
+    Prologue { address: 0x65fec0, bytes: &[0x6a, 0xff, 0x68, 0x40, 0xc0, 0x95, 0x00] } => italy_awards_init, compare_italy_awards_init;
+    Prologue { address: 0x660ec0, bytes: &[0x83, 0xec, 0x10, 0x56, 0x57] } => italy_awards_daily_update, compare_italy_awards_daily_update;
+    Prologue { address: 0x858ea0, bytes: &[0x6a, 0xff, 0x68, 0xb8, 0x28, 0x96, 0x00] } => spain_awards_construct, compare_spain_awards_construct;
+    Prologue { address: 0x858f30, bytes: &[0x64, 0xa1, 0x00, 0x00, 0x00, 0x00] } => spain_awards_init, compare_spain_awards_init;
+    Prologue { address: 0x8592c0, bytes: &[0x83, 0xec, 0x10, 0x56, 0x57] } => spain_awards_daily_update, compare_spain_awards_daily_update;
+    Prologue { address: 0x5c0980, bytes: &[0x6a, 0xff, 0x68, 0x68, 0x9b, 0x95, 0x00] } => france_awards_construct, compare_france_awards_construct;
+    Prologue { address: 0x5c0a20, bytes: &[0x64, 0xa1, 0x00, 0x00, 0x00, 0x00] } => france_awards_init, compare_france_awards_init;
+    Prologue { address: 0x5c1260, bytes: &[0x83, 0xec, 0x10, 0x56, 0x57] } => france_awards_daily_update, compare_france_awards_daily_update;
+    Prologue { address: 0x5c1540, bytes: &[0x8b, 0x51, 0x04, 0x8b, 0x44, 0x24, 0x04] } => france_awards_update_team_of_the_week, compare_france_awards_update_team_of_the_week;
+    Prologue { address: 0x412540, bytes: &[0x6a, 0xff, 0x68, 0x69, 0x3a, 0x95, 0x00] } => australia_awards_construct, compare_australia_awards_construct;
+    Prologue { address: 0x412680, bytes: &[0x6a, 0xff, 0x68, 0xfe, 0x3a, 0x95, 0x00] } => australia_awards_init, compare_australia_awards_init;
+    Prologue { address: 0x412ac0, bytes: &[0x83, 0xec, 0x10, 0x56, 0x57] } => australia_awards_daily_update, compare_australia_awards_daily_update;
+    Prologue { address: 0x412c20, bytes: &[0xa1, 0x9c, 0xf8, 0x9c, 0x00] } => australia_awards_on_month_change, compare_australia_awards_on_month_change;
 }
-const N: usize = 4329;
+const N: usize = 4343;
 include!(concat!(env!("OUT_DIR"), "/indices.rs")); // IDX_<NAME>: the position of each routine (build.rs)
 
 /// Size of the engine object (the game allocates it with new(0xf63b)): side 1's block (+0xf5f2, 0x36
@@ -4502,6 +4516,9 @@ include!("motor/macros.rs");
 #[path = "motor/area.rs"]
 pub(crate) mod area;
 pub(crate) use self::area::*;
+#[path = "motor/award/australia_awards.rs"]
+pub(crate) mod award_australia_awards;
+pub(crate) use self::award_australia_awards::*;
 #[path = "motor/award/award_manager.rs"]
 pub(crate) mod award_award_manager;
 pub(crate) use self::award_award_manager::*;
@@ -4523,9 +4540,15 @@ pub(crate) use self::award_european_awards::*;
 #[path = "motor/award/finland_awards.rs"]
 pub(crate) mod award_finland_awards;
 pub(crate) use self::award_finland_awards::*;
+#[path = "motor/award/france_awards.rs"]
+pub(crate) mod award_france_awards;
+pub(crate) use self::award_france_awards::*;
 #[path = "motor/award/international_awards.rs"]
 pub(crate) mod award_international_awards;
 pub(crate) use self::award_international_awards::*;
+#[path = "motor/award/italy_awards.rs"]
+pub(crate) mod award_italy_awards;
+pub(crate) use self::award_italy_awards::*;
 #[path = "motor/award/japan_awards.rs"]
 pub(crate) mod award_japan_awards;
 pub(crate) use self::award_japan_awards::*;
@@ -4559,6 +4582,9 @@ pub(crate) use self::award_russia_awards::*;
 #[path = "motor/award/scotland_awards.rs"]
 pub(crate) mod award_scotland_awards;
 pub(crate) use self::award_scotland_awards::*;
+#[path = "motor/award/spain_awards.rs"]
+pub(crate) mod award_spain_awards;
+pub(crate) use self::award_spain_awards::*;
 #[path = "motor/award/sweden_awards.rs"]
 pub(crate) mod award_sweden_awards;
 pub(crate) use self::award_sweden_awards::*;
@@ -6030,6 +6056,8 @@ pub(crate) use self::zipdir::*;
 // ---------- 161st batch: watch list, position code and staff criterion ----------
 
 compare_value!(compare_staff_criterion, staff_criterion, IDX_STAFF_CRITERION, () -> u32);
+
+// ---------- rx12_6: the Australian month awards (award/australia_awards.cpp) ----------
 
 // --- sx09c_1: the Fine manager: its daily pass, its construction and its release (Fine.cpp) ---
 

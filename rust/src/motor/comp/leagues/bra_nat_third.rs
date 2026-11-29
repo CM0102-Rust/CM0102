@@ -737,8 +737,15 @@ pub(crate) unsafe extern "thiscall" fn bra_nat_third_advance_stage(this: usize) 
     f(this);
 }
 
-/// Comparer for `bra_nat_third_advance_stage` (`compare_state_league_advance_stage`).
+/// Comparer for `bra_nat_third_advance_stage`: only the original runs (it builds the next stage's fixtures); the stage
+/// must move on, by one or more: the stage builders it calls can move it again (batch 349's real game: 7 to 9, the
+/// stage 8 builder 0x42e700 moving it to 9), and past the last stage it stays.
 pub(crate) unsafe extern "thiscall" fn compare_bra_nat_third_advance_stage(this: usize) {
     let o = original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_BRA_NAT_THIRD_ADVANCE_STAGE);
-    compare_state_league_advance_stage("bra_nat_third_advance_stage", League(this), || o(this))
+    let l = League(this);
+    let before = l.current_stage() as i32;
+    let last = before >= (l.stage_count() as i32).wrapping_sub(1);
+    o(this);
+    let after = l.current_stage() as i32;
+    SCOREBOARD.record(if last { after == before } else { after > before }, || format!("bra_nat_third_advance_stage({:#x}) before={} after={}", this, before, after));
 }

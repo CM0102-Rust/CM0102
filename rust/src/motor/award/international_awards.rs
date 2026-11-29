@@ -73,3 +73,16 @@ pub(crate) const FN_NATION_AWARDS_PLAYER_OF_YEAR_FROM_RATINGS: usize = 0x7683c0;
 
 /// The award manager's year ratings table (`YEAR_RATINGS`, +0xc of `G_AWARD_MANAGER`) [inference].
 pub(crate) const AWARD_MANAGER_YEAR_RATINGS: usize = 0xc;
+
+/// The player of the year of `award` from the award manager's world ratings (`AWARD_MANAGER_WORLD_RATINGS`,
+/// `NationAwards::award_player_of_year_from_ratings`) with the seven filters as the nation passes them.
+pub(crate) unsafe fn award_player_of_year_from_world_ratings(this: usize, today: usize, award: usize, filters: [i32; 7]) {
+    let f: unsafe extern "thiscall" fn(usize, usize, usize, usize, i32, i32, i32, i32, i32, i32, i32) = core::mem::transmute(FN_NATION_AWARDS_PLAYER_OF_YEAR_FROM_RATINGS);
+    let [a, b, c, d, e, g, h] = filters;
+    f(this, today, award, read_usize(read_usize(G_AWARD_MANAGER) + AWARD_MANAGER_WORLD_RATINGS), a, b, c, d, e, g, h)
+}
+
+/// The award manager's second year ratings table (+0x10 of `G_AWARD_MANAGER`, the `YEAR_RATINGS` the manager builds
+/// with the day of 20 June 2001; the international awards call it the world ratings) [inference]; the first one (+0xc)
+/// is `AWARD_MANAGER_YEAR_RATINGS`.
+pub(crate) const AWARD_MANAGER_WORLD_RATINGS: usize = 0x10;

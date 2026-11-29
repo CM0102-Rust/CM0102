@@ -6,6 +6,6 @@ MUTACOES = [
      '        1 => player && read_i8(person + staff::AGE) < 0x18,',
      '        1 => player && read_i8(person + staff::AGE) < 0x1a, // mutation'),
     ('sx16_3_lembrete_sem_vinculo',
-     '    if exe::database_staff_matches_names(person, first, second, common, 0usize) != 0 {',
-     '    if exe::database_staff_matches_names(person, first, second, common, 0usize) == 2 { // mutation'),
+     '    if exe::database_staff_matches_names(person, first, second, common, 0usize) != 0 {\n        exe::text_add_link(out, name.as_ptr(), 0x7db, person);',
+     '    if exe::database_staff_matches_names(person, first, second, common, 0usize) == 2 { // mutation\n        exe::text_add_link(out, name.as_ptr(), 0x7db, person);'),
 ]

@@ -27,7 +27,10 @@ pub(crate) unsafe extern "thiscall" fn compare_build_entrants(this: usize) -> i3
     });
     let ((ao, to), (ar, tr)) = (lo.get(), lr.get());
     let same_in = |x: usize, y: usize, n: usize| (x == 0 && y == 0) || (x != 0 && y != 0 && core::slice::from_raw_parts(x as *const u8, n) == core::slice::from_raw_parts(y as *const u8, n));
-    let lists = same_in(ao, ar, 0xa1 * 6) && (a != 1 || same_in(to, tr, this.entrant_count().max(0) as usize * 6));
+    // the entrant book is malloc'd and each entry gets only the club and the class (bytes 0 to 4; 0x902ea3, 0x902eb0):
+    // byte 5 is the block's garbage in both (batch 349's real game, 2002-212)
+    let same_book = |x: usize, y: usize, n: usize| (x == 0 && y == 0) || (x != 0 && y != 0 && (0..n).all(|k| core::slice::from_raw_parts((x + k * 6) as *const u8, 5) == core::slice::from_raw_parts((y + k * 6) as *const u8, 5)));
+    let lists = same_in(ao, ar, 0xa1 * 6) && (a != 1 || same_book(to, tr, this.entrant_count().max(0) as usize));
     if ar != 0 && ar != ao {
         exe::crt_free(ar);
     }

@@ -1094,7 +1094,8 @@ pub(crate) unsafe extern "thiscall" fn compare_bra_nat_first_fill_brazilian_cup_
 }
 
 /// Comparer for `bra_nat_first_fill_champions_cup_entrants`: only the original runs (it sets the cup up); the copy's
-/// entrants, worked out before, must be the nine slots the original wrote (nothing when the copy expects nothing).
+/// entrants, worked out before, must be the nine slots the original wrote, slots 0 to 2 emptied again by the set-up's
+/// preliminary table (nothing when the copy expects nothing).
 pub(crate) unsafe extern "C" fn compare_bra_nat_first_fill_champions_cup_entrants() {
     let o = original_fn::<unsafe extern "C" fn()>(IDX_BRA_NAT_FIRST_FILL_CHAMPIONS_CUP_ENTRANTS);
     let plan = champions_cup_entrants();
@@ -1108,11 +1109,17 @@ pub(crate) unsafe extern "C" fn compare_bra_nat_first_fill_champions_cup_entrant
             for (s, c) in e {
                 v[s] = c;
             }
+            // the set-up's preliminary table (0x426130) takes the first three out of the book as they go in (batch 349)
+            v[..3].fill(0);
             v
         }
         None => before,
     };
-    SCOREBOARD.record(after == expected, || format!("bra_nat_first_fill_champions_cup_entrants: original {:x?} copy {:x?}", after, expected));
+    SCOREBOARD.record(after == expected, || {
+        let leagues: [League; 12] = core::array::from_fn(|k| League(comp_by_global(CHAMPIONS_CUP_STATE_LEAGUES[k])));
+        let champions: [(u32, f32, i16); 12] = core::array::from_fn(|k| { let (c, p) = state_league_champion(leagues[k]); (c, p, leagues[k].club_count()) });
+        format!("bra_nat_first_fill_champions_cup_entrants: original {:x?} copy {:x?} before {:x?} champions (club, ppg, clubs) {:x?}", after, expected, before, champions)
+    });
 }
 
 /// Writes `club` into entrant slot `slot` (6-byte entries) of a competition's entrant book; a negative slot writes

@@ -81,7 +81,7 @@ pub(crate) unsafe extern "thiscall" fn euro_champ_qual_update_runners_up_table(t
     for k in -1i32..8 {
         let group = if k <= -1 { l } else { League(read_usize(l.stages() + 4 * k as usize)) };
         exe::league_sort_table(group, 0);
-        let runner = read_usize(exe::league_get_table_row(group, 1));
+        let runner = read_usize(exe::league_get_table_row(group, 1)); // cx06_5: the group runner-up
         let ids = exe::crt_malloc(0x10);
         if ids == 0 {
             show_error_at(0x9c4674, 0x55b); // euro_champ_qual.cpp

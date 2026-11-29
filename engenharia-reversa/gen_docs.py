@@ -173,9 +173,12 @@ def cadeia(n):
     # desde 31/10/2026 (Lucas): sem referência fixa; ok = jogo real comparando sem divergência e as carreiras
     # chegando à data (Rust ×2 iguais entre si); a carreira original só é registrada
     imp = impressoes(n)
+    # 29/11/2026 (Lucas): a divergência do jogo real que o Lucas aceitou como alarme falso de comparador (corrigido na
+    # leva) fica no cadeia.txt como saiu; o aceite é o arquivo levas/N/JOGO_REAL_NOTA, que vai na mensagem do commit
+    aceita = os.path.exists(os.path.join(R, 'levas', str(n), 'JOGO_REAL_NOTA'))
     # 05/11/2026 (Lucas): na leva de competições o jogo real fica adiado para a auditoria (comparação acumulada)
     ok = ((imp['jogo'] is not None or '=== JOGO REAL ADIADO' in t) and len(imp['rust']) >= 2 and len(set(imp['rust'])) == 1 and bool(imp['original'])
-          and not re.search(r'\b[1-9]\d* divergen(?:cias|ces)|DIVERGEN(?:CIA|CE) ', t.split('=== JOGO REAL')[-1].split('=== CARREIRA')[0]))
+          and (aceita or not re.search(r'\b[1-9]\d* divergen(?:cias|ces)|DIVERGEN(?:CIA|CE) ', t.split('=== JOGO REAL')[-1].split('=== CARREIRA')[0])))
     # a linha DIVERGENCIA do ddraw.log também barra: o total de comparações só é impresso em marcos, e uma
     # divergência depois do último marco não entra nele (a 268ª, 02/11/2026)
     return len(nomes), len(acusadas), escapadas, ok

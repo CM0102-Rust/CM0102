@@ -12,6 +12,6 @@ MUTACOES = [
      '        year(5, KEY_STAFF_COMP_PORTUGUESE_PREMIER_LEAGUE_MANAGER_OF_THE, 600, 3000, d1, 0, 0), // mutation',
      'sx04c_11 portuguese awards built'),
     ('sx04c_11_agosto',
-     '    if awards_day_is(today, 6, 5) {',
-     '    if awards_day_is(today, 6, 7) { // mutation'),
+     '    if awards_day_is(today, 6, 5) {\n        covered!("sx04c_11 portuguese awards day");',
+     '    if awards_day_is(today, 6, 7) { // mutation\n        covered!("sx04c_11 portuguese awards day");'),
 ]

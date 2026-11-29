@@ -5,8 +5,8 @@
 # - os premios em 20 de junho (fora da janela).
 MUTACOES = [
     ('sx04c_5_jovem_sem_idade',
-     '(2, 0x15, 0x11)] {',
-     '(2, -1, 0x11)] { // mutation',
+     '(2, 0x15, 0x11)] {\n                award_player_of_year(this, key, today, nation_award(this, first + k), [age, 0, stat, -1, -1, -1, -1]);',
+     '(2, -1, 0x11)] { // mutation\n                award_player_of_year(this, key, today, nation_award(this, first + k), [age, 0, stat, -1, -1, -1, -1]);',
      'sx04c_5 northern irish awards day'),
     ('sx04c_5_setembro',
      'world, comp, 7, y, 3, y + 1, f, 0]);',

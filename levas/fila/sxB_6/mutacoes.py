@@ -10,7 +10,7 @@ MUTACOES = [
      '    let named = (o.targets.len() + o.valuable.len() + o.disliked.len() + 1) as u8; // mutation',
      'sxB_6 squad opinion'),
     ('sxB_opiniao_global',
-     '    write_usize(G_CONTRACT_LOOKUP_RESULT, contract);',
-     '    // mutation: the lookup result not stored',
+     '    write_usize(G_CONTRACT_LOOKUP_RESULT, contract);\n    if contract == 0 {',
+     '    // mutation: the lookup result not stored\n    if contract == 0 {',
      'sxB_6 squad opinion'),
 ]
