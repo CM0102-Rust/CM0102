@@ -1,0 +1,27 @@
+# 351ª leva — os prêmios da Irlanda do Norte; os técnicos do mês da Irlanda do Norte; os recordes de pessoal, o texto do destino e o progresso dos clubes da Primeira Divisão irlandesa e da repescagem; os prêmios irlandeses: o objeto, os seus dezoito prêmios e o dia dos prêmios; a virada do mês e a equipe da semana dos prêmios irlandeses
+
+**Rotinas:**
+- `northern_ireland_awards_construct()` = 0x792d80 (award/northern_ireland_awards.cpp, thiscall, ret 4): monta os prêmios da Irlanda do Norte: a base com a tabela virtual da classe, a Irlanda do Norte, o id 0x19 e o tipo 1; com arquivo, os salvos; senão as notas do mês e os treze prêmios;
+- `northern_ireland_awards_init()` = 0x792ec0 (award/northern_ireland_awards.cpp, thiscall, ret 4): cria os treze prêmios: o jogador norte-irlandês do ano e, em cada divisão, a equipe da semana, jogador, jovem, artilheiro e técnico do ano e o técnico do mês (de agosto a abril);
+- `northern_ireland_awards_daily_update()` = 0x793460 (award/northern_ireland_awards.cpp, thiscall, ret 4): em 20 de maio, o jogador norte-irlandês do ano pelas notas mundiais e, em cada divisão, jogador, artilheiro e jovem (até 21) do ano pelas estatísticas e o técnico do ano; no dia do fim da temporada, os técnicos do mês passam à temporada seguinte; depois, todo dia, a atualização da base;
+- `northern_ireland_awards_on_month_change()` = 0x793630 (award/northern_ireland_awards.cpp, thiscall): na virada do mês, o técnico do mês da Premier Division e o da First Division, cada um o melhor técnico do mês da sua divisão, com o clube dele;
+- `ire_first_update_staff_records_for_status()` = 0x636020 (ire_first.cpp, thiscall, ret 0x18): na temporada: título, acesso, vaga na repescagem e rebaixamento; na repescagem contra a Premier, o clube da Primeira que vence sobe (recorde de acesso), o da Premier que perde cai (recorde de rebaixamento), e o status da linha marca quem fica onde;
+- `ire_first_build_fate_news_text()` = 0x636210 (ire_first.cpp, thiscall, ret 0x28): na repescagem, quem vence: "escapa do rebaixamento" (clube da Premier) ou "conquista o acesso" (clube da Primeira); clube da Premier que perde: "rebaixado"; os outros o texto comum; com notícia, o texto comum vem antes;
+- `ire_first_set_club_progress()` = 0x636390 (ire_first.cpp, thiscall, ret 0x14): na temporada, o melhor 3 vira 2 e o pior 3 vira 4; na repescagem, o clube da Premier vai às estatísticas da Premier com 1 → 10 e 2 → 12, o da Primeira com os códigos dobrados;
+- `ireland_awards_construct()` = 0x63b640 (award/ireland_awards.cpp, thiscall, ret 4): regra: os prêmios irlandeses são da República da Irlanda, com as notas do mês; de um jogo salvo na versão 0x3e028 ou depois são lidos, senão criados;
+- `ireland_awards_init()` = 0x63b790 (award/ireland_awards.cpp, thiscall, ret 4): regra: a Irlanda tem dezoito prêmios: o jogador, o jovem e a personalidade do ano e o jogador do mês (de setembro a abril); depois, em cada divisão, a equipe da semana, o jogador, o jovem, a chuteira (de ouro na Premier, de bronze na Primeira), a equipe do ano, o técnico do ano e o técnico do mês;
+- `ireland_awards_daily_update()` = 0x63bf10 (award/ireland_awards.cpp, thiscall, ret 4): regra: em 1o de maio saem o jogador, o jovem (até 23) e a personalidade do ano pelas notas mundiais e, em cada divisão, o jogador, o jovem (até 23) e a chuteira pelas estatísticas, a equipe da temporada e o técnico do ano; no fim da temporada da nação os três prêmios do mês passam à temporada seguinte; depois, todo dia, a atualização da base;
+- `ireland_awards_on_month_change()` = 0x63c160 (award/ireland_awards.cpp, thiscall, ret 0): regra: a cada virada de mês a Irlanda dá o jogador do mês pelas notas do mês e o técnico do mês da Premier e da Primeira Divisão;
+- `ireland_awards_update_team_of_the_week()` = 0x63c1f0 (award/ireland_awards.cpp, thiscall, ret 4): regra: a equipe da semana é montada para o prêmio da equipe da semana da Premier ou da Primeira Divisão irlandesa;
+
+**Como foi comparada:** comparação de verdade em cada rotina (o original e o Rust a partir do mesmo estado, com as regiões que a rotina toca).
+
+**Resultado** (`cadeia.txt`):
+- **Mutações (10):** 8 acusadas. `sbE_6_tudo_temporada` escapou: LACUNA MEDIDA. Os registros dos tecnicos da First Division irlandesa com o estagio 0xff (temporada) em vez do da repescagem: eles so vao para o historico dos tecnicos, que a carreira ate 2002-06-01 nao le de volta, e a repescagem so termina depois de 2001-08-20. A carreira, a comparacao ate 2001-08-20 e a carga em portugues nao viram diferenca. `sbE_6_codigo_da_premier` escapou: LACUNA MEDIDA. O codigo de progresso do clube da Premier irlandesa que perde a repescagem 0xb em vez de 0xc: a repescagem da First Division irlandesa so termina no fim da temporada, depois de 2001-08-20, e o codigo so vai para as estatisticas do clube, que a carreira ate 2002-06-01 nao le de volta. A carreira, a comparacao ate 2001-08-20 e a carga em portugues nao viram diferenca. (lacuna em `PENDENCIAS.md`)
+- **Jogo real comparando até 2002-01-01:** adiado para a comparação acumulada da auditoria (decisão de 05/11/2026).
+- **Carreiras Rust ×2 e original até 2002-06-01:** Rust ×2 e2dc92bb, original 54a475b6 (registrada; não barra a leva desde 31/10/2026). Detector de lixo: igual.
+
+**Refazer**, sobre o commit da 350ª:
+1. `python integrar.py`
+2. `cargo build --release` e copiar a DLL para `jogo_testes/`
+3. `bash engenharia-reversa/cadeia.sh 351`

@@ -4505,8 +4505,20 @@ routines! {
     Prologue { address: 0x66e170, bytes: &[0x6a, 0xff, 0x68, 0x82, 0xc8, 0x95, 0x00] } => korea_awards_init, compare_korea_awards_init;
     Prologue { address: 0x66e4d0, bytes: &[0x83, 0xec, 0x10, 0x56, 0x57] } => korea_awards_daily_update, compare_korea_awards_daily_update;
     Prologue { address: 0x66e610, bytes: &[0x8b, 0x41, 0x0a, 0x8b, 0x49, 0x04] } => korea_awards_on_month_change, compare_korea_awards_on_month_change;
+    Prologue { address: 0x792d80, bytes: &[0x6a, 0xff, 0x68, 0xd9, 0xe6, 0x95, 0x00] } => northern_ireland_awards_construct, compare_northern_ireland_awards_construct;
+    Prologue { address: 0x792ec0, bytes: &[0x6a, 0xff, 0x68, 0xa6, 0xe7, 0x95, 0x00] } => northern_ireland_awards_init, compare_northern_ireland_awards_init;
+    Prologue { address: 0x793460, bytes: &[0x83, 0xec, 0x10, 0x56, 0x57] } => northern_ireland_awards_daily_update, compare_northern_ireland_awards_daily_update;
+    Prologue { address: 0x793630, bytes: &[0xa1, 0xb0, 0xf8, 0x9c, 0x00] } => northern_ireland_awards_on_month_change, compare_northern_ireland_awards_on_month_change;
+    Prologue { address: 0x636020, bytes: &[0x8b, 0x15, 0x0c, 0xf8, 0x9c, 0x00] } => ire_first_update_staff_records_for_status, compare_ire_first_update_staff_records_for_status;
+    Prologue { address: 0x636210, bytes: &[0x53, 0x8b, 0x5c, 0x24, 0x28] } => ire_first_build_fate_news_text, compare_ire_first_build_fate_news_text;
+    Prologue { address: 0x636390, bytes: &[0x8b, 0x49, 0x08, 0x53, 0x56] } => ire_first_set_club_progress, compare_ire_first_set_club_progress;
+    Prologue { address: 0x63b640, bytes: &[0x6a, 0xff, 0x68, 0x79, 0xb6, 0x95, 0x00] } => ireland_awards_construct, compare_ireland_awards_construct;
+    Prologue { address: 0x63b790, bytes: &[0x6a, 0xff, 0x68, 0x8c, 0xb7, 0x95, 0x00] } => ireland_awards_init, compare_ireland_awards_init;
+    Prologue { address: 0x63bf10, bytes: &[0x83, 0xec, 0x10, 0x53, 0x56] } => ireland_awards_daily_update, compare_ireland_awards_daily_update;
+    Prologue { address: 0x63c160, bytes: &[0x56, 0x8b, 0xf1, 0x6a, 0xff] } => ireland_awards_on_month_change, compare_ireland_awards_on_month_change;
+    Prologue { address: 0x63c1f0, bytes: &[0x8b, 0x51, 0x04, 0x8b, 0x44, 0x24, 0x04] } => ireland_awards_update_team_of_the_week, compare_ireland_awards_update_team_of_the_week;
 }
-const N: usize = 4347;
+const N: usize = 4359;
 include!(concat!(env!("OUT_DIR"), "/indices.rs")); // IDX_<NAME>: the position of each routine (build.rs)
 
 /// Size of the engine object (the game allocates it with new(0xf63b)): side 1's block (+0xf5f2, 0x36
@@ -4550,6 +4562,9 @@ pub(crate) use self::award_france_awards::*;
 #[path = "motor/award/international_awards.rs"]
 pub(crate) mod award_international_awards;
 pub(crate) use self::award_international_awards::*;
+#[path = "motor/award/ireland_awards.rs"]
+pub(crate) mod award_ireland_awards;
+pub(crate) use self::award_ireland_awards::*;
 #[path = "motor/award/italy_awards.rs"]
 pub(crate) mod award_italy_awards;
 pub(crate) use self::award_italy_awards::*;
@@ -4568,6 +4583,9 @@ pub(crate) use self::award_month_ratings::*;
 #[path = "motor/award/nation_awards.rs"]
 pub(crate) mod award_nation_awards;
 pub(crate) use self::award_nation_awards::*;
+#[path = "motor/award/northern_ireland_awards.rs"]
+pub(crate) mod award_northern_ireland_awards;
+pub(crate) use self::award_northern_ireland_awards::*;
 #[path = "motor/award/norway_awards.rs"]
 pub(crate) mod award_norway_awards;
 pub(crate) use self::award_norway_awards::*;

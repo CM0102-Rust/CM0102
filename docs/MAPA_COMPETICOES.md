@@ -2,12 +2,12 @@
 
 Gerado por `python engenharia-reversa/competicoes.py` (o mapa de funções de maxevans60, CC BY 4.0, e a cobertura de uma carreira com as 8 ligas `ENG ESP ITA FRA BRA JPN AUS USA` até 2002-06-01, `levas/competicoes/`; as rotinas já em Rust não levam contador). "falta" = chamada ao menos uma vez nessa carreira e ainda não está em Rust (a lista para `candidatos.py --competicoes` fica em `docs/cobertura_competicoes.txt`).
 
-**Total:** 2695 funções, 1475.7 KB; em Rust 1576 (68.1% dos bytes); faltam 16 (17.8 KB).
+**Total:** 2695 funções, 1475.7 KB; em Rust 1579 (68.2% dos bytes); faltam 16 (17.8 KB).
 
 | Grupo | Funções | KB | Rust | Falta (KB) | Progresso |
 |---|---|---|---|---|---|
 | Base: Liga, Copa, comp, calendário, sorteios | 396 | 272.6 | 281 | 7 (9.4) | 🟩🟩🟩🟩🟩🟩🟩🟨⬜⬜ **74.1%** |
-| Ligas nacionais (formato de cada divisão) | 1048 | 647.8 | 608 | 0 (0.0) | 🟩🟩🟩🟩🟩🟩🟨⬜⬜⬜ **67.3%** |
+| Ligas nacionais (formato de cada divisão) | 1048 | 647.8 | 611 | 0 (0.0) | 🟩🟩🟩🟩🟩🟩🟨⬜⬜⬜ **67.5%** |
 | Copas nacionais | 526 | 228.3 | 327 | 0 (0.0) | 🟩🟩🟩🟩🟩🟩🟩🟩🟨⬜ **80.6%** |
 | Competições europeias | 221 | 98.2 | 127 | 0 (0.0) | 🟩🟩🟩🟩🟩🟩🟨⬜⬜⬜ **69.1%** |
 | Continentais fora da Europa | 203 | 105.2 | 67 | 2 (1.1) | 🟩🟩🟩🟨⬜⬜⬜⬜⬜⬜ **37.9%** |
