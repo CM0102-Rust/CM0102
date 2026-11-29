@@ -6896,3 +6896,14 @@ Mutações: `mutacoes/leva348.py` (34, pela carreira até 2002-06-01, confirmand
 | `australia_awards_on_month_change()` | 0x412c20 | thiscall | award/australia_awards.cpp: na virada do mês, o técnico do mês da NSL (o melhor técnico do mês dos registros, com o clube dele), depois o jogador do mês, sem limite de idade, e o jovem do mês, até 21 anos, pelas notas do mês |
 
 Mutações: `mutacoes/leva349.py` (14, pela carreira até 2002-06-01, confirmando no modo comparação as que escapam): 13 acusadas. `sx04c_1_reputacao_menor` escapou: LACUNA MEDIDA. O jogador do ano da Serie A com a reputacao minima de 500 em vez de 8500: o escolhido da carreira de teste ja passa de 8500, entao o piso nao muda o premio. A carreira ate 2002-08-01, a comparacao ate 2001-08-20 e a carga em portugues nao viram diferenca. (lacuna em `PENDENCIAS.md`) Jogo real comparando até 2002-01-01: 0 divergências (aa00eb8c). Carreiras até 2002-06-01: Rust ×2 1bfb8790, original 88515f10 (registrada; não barra a leva desde 31/10/2026). Detector de lixo: igual.
+
+### Simulação, 350ª leva — os prêmios da Coreia do Sul; o jogador do mês da Coreia do Sul (oficial em 29/11/2026)
+
+| Rotina | Original | Convenção | Observação |
+|---|---|---|---|
+| `korea_awards_construct()` | 0x66e030 | thiscall, ret 4 | award/korea_awards.cpp: monta os prêmios da Coreia do Sul: a base com a tabela virtual da classe, a Coreia do Sul, o id 0x1d e o tipo 1; com arquivo, os salvos; senão as notas do mês (sem memória, a caixa de erro e nenhum prêmio) e os sete prêmios |
+| `korea_awards_init()` | 0x66e170 | thiscall, ret 4 | award/korea_awards.cpp: cria os sete prêmios coreanos, sem competição: a seleção do ano, o jogador do mês (de março a novembro), técnico, jogador, artilheiro, jovem e o de mais assistências do ano; artilheiro e assistências só vêm do arquivo se o save for da versão 0x3e047 em diante |
+| `korea_awards_daily_update()` | 0x66e4d0 | thiscall, ret 4 | award/korea_awards.cpp: em 26 de novembro, o técnico do ano da K-League, jogador, jovem, artilheiro e o de mais assistências do ano pelos três melhores das notas do ano, e a seleção do ano pela equipe da temporada; no dia do fim da temporada, o prêmio do mês passa à temporada seguinte; depois, todo dia, a atualização da base |
+| `korea_awards_on_month_change()` | 0x66e610 | thiscall | award/korea_awards.cpp: na virada do mês, o jogador do mês coreano pelas notas do mês, sem limite de idade |
+
+Mutações: `mutacoes/leva350.py` (4, pela carreira até 2002-06-01, confirmando no modo comparação as que escapam): 4 acusadas.  Jogo real comparando 8 ligas até 2002-06-01: adiado para a comparação acumulada da auditoria (decisão de 05/11/2026). Carreiras até 2002-06-01: Rust ×2 0cfe340a, original 2cd58156 (registrada; não barra a leva desde 31/10/2026). Detector de lixo: igual.

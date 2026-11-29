@@ -6898,3 +6898,14 @@ Mutations: `mutacoes/leva348.py` (34, by the career to 2002-06-01, confirming th
 | `australia_awards_on_month_change()` | 0x412c20 | thiscall | award/australia_awards.cpp: at the turn of the month, the NSL manager of the month (the staff records' best manager of the month, with his club), then the player of the month, with no age limit, and the young player of the month, up to 21, from the month ratings |
 
 Mutations: `mutacoes/leva349.py` (14, by the career to 2002-06-01, confirming the escaped ones in comparison mode): 13 caught. `sx04c_1_reputacao_menor` escaped: MEASURED GAP. The Serie A player of the year with a minimum reputation of 500 instead of 8500: the test career's winner is already above 8500, so the floor does not change the award. The career to 2002-08-01, the comparison to 2001-08-20 and the Portuguese load saw no difference. (gap in `PENDENCIAS.en.md`) Real game comparing to 2002-01-01: 0 divergences (aa00eb8c). Careers to 2002-06-01: Rust ×2 1bfb8790, original 88515f10 (recorded; does not block the batch since 31/10/2026). Garbage detector: equal.
+
+### Simulation, 350th batch — the South Korean awards; the South Korean player of the month (official on 2026-11-29)
+
+| Routine | Original | Convention | Notes |
+|---|---|---|---|
+| `korea_awards_construct()` | 0x66e030 | thiscall, ret 4 | award/korea_awards.cpp: builds the South Korean awards: the base with the class vtable, South Korea, id 0x1d and type 1; with a file, the saved ones; otherwise the month ratings (out of memory, the error box and no awards) and the seven awards |
+| `korea_awards_init()` | 0x66e170 | thiscall, ret 4 | award/korea_awards.cpp: creates the seven Korean awards, with no competition: the best 11 of the year, the player of the month (March to November), manager, player, top goalscorer, young player and most assisted player of the year; top goalscorer and assists come from the file only when the save is version 0x3e047 or later |
+| `korea_awards_daily_update()` | 0x66e4d0 | thiscall, ret 4 | award/korea_awards.cpp: on 26 November, the K-League manager of the year, player, young player, top goalscorer and most assisted player of the year from the year ratings top three, and the best 11 from the team of the season; on the season end day, the month award moves on; then, every day, the base daily update |
+| `korea_awards_on_month_change()` | 0x66e610 | thiscall | award/korea_awards.cpp: at the turn of the month, the Korean player of the month from the month ratings, with no age limit |
+
+Mutations: `mutacoes/leva350.py` (4, by the career to 2002-06-01, confirming the escaped ones in comparison mode): 4 caught.  Real game comparing 8 leagues to 2002-06-01: deferred to the audit's accumulated comparison (decision of 5 Nov 2026). Careers to 2002-06-01: Rust ×2 0cfe340a, original 2cd58156 (recorded; does not block the batch since 31/10/2026). Garbage detector: equal.

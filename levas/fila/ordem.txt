@@ -1,6 +1,4 @@
 # ordem da fila (fila.py); um item por linha
-sx04c_3
-sx04c_4
 sx04c_5
 sx04c_6
 sx04c_7

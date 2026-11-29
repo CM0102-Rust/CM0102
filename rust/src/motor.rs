@@ -4501,8 +4501,12 @@ routines! {
     Prologue { address: 0x412680, bytes: &[0x6a, 0xff, 0x68, 0xfe, 0x3a, 0x95, 0x00] } => australia_awards_init, compare_australia_awards_init;
     Prologue { address: 0x412ac0, bytes: &[0x83, 0xec, 0x10, 0x56, 0x57] } => australia_awards_daily_update, compare_australia_awards_daily_update;
     Prologue { address: 0x412c20, bytes: &[0xa1, 0x9c, 0xf8, 0x9c, 0x00] } => australia_awards_on_month_change, compare_australia_awards_on_month_change;
+    Prologue { address: 0x66e030, bytes: &[0x6a, 0xff, 0x68, 0x09, 0xc8, 0x95, 0x00] } => korea_awards_construct, compare_korea_awards_construct;
+    Prologue { address: 0x66e170, bytes: &[0x6a, 0xff, 0x68, 0x82, 0xc8, 0x95, 0x00] } => korea_awards_init, compare_korea_awards_init;
+    Prologue { address: 0x66e4d0, bytes: &[0x83, 0xec, 0x10, 0x56, 0x57] } => korea_awards_daily_update, compare_korea_awards_daily_update;
+    Prologue { address: 0x66e610, bytes: &[0x8b, 0x41, 0x0a, 0x8b, 0x49, 0x04] } => korea_awards_on_month_change, compare_korea_awards_on_month_change;
 }
-const N: usize = 4343;
+const N: usize = 4347;
 include!(concat!(env!("OUT_DIR"), "/indices.rs")); // IDX_<NAME>: the position of each routine (build.rs)
 
 /// Size of the engine object (the game allocates it with new(0xf63b)): side 1's block (+0xf5f2, 0x36
@@ -4552,6 +4556,9 @@ pub(crate) use self::award_italy_awards::*;
 #[path = "motor/award/japan_awards.rs"]
 pub(crate) mod award_japan_awards;
 pub(crate) use self::award_japan_awards::*;
+#[path = "motor/award/korea_awards.rs"]
+pub(crate) mod award_korea_awards;
+pub(crate) use self::award_korea_awards::*;
 #[path = "motor/award/month_award.rs"]
 pub(crate) mod award_month_award;
 pub(crate) use self::award_month_award::*;
