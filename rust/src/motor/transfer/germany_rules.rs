@@ -64,3 +64,52 @@ pub(crate) unsafe fn nation_rules_compare_can_end_loan(o: unsafe extern "thiscal
     SCOREBOARD.record(ro == rr && to == tr, || format!("{}(rules {:#x}, club {:#x}, player {:#x}, flag {}) original={} {:?} rust={} {:?}", name, this, club, player, flag, ro, String::from_utf8_lossy(&to), rr, String::from_utf8_lossy(&tr)));
     ro
 }
+
+/// Builds Germany's transfer rules: two windows, the base limits.
+///
+/// `GERMANY_RULES::GERMANY_RULES(a1..a5)`, once, when the transfer manager builds its rules. The base with the five
+/// arguments (`construct_country_rules`), the vtable 0x96b3cc and the two windows (`germany_rules_init_transfer_windows`).
+/// Returns the object.
+/// Original: `GERMANY_RULES::GERMANY_RULES` (0x5dff70, germany_rules.cpp, thiscall, ret 0x14).
+pub(crate) unsafe extern "thiscall" fn construct_germany_rules(this: usize, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32) -> usize {
+    covered!("sx21_7 germany rules");
+    construct_country_rules(this, [a1, a2, a3, a4, a5], 0x96b3cc, germany_rules_init_transfer_windows); // sx21_7: the Germany vtable
+    this
+}
+
+/// Comparer for `construct_germany_rules` (`compare_transfer_rules_ctor`).
+pub(crate) unsafe extern "thiscall" fn compare_construct_germany_rules(this: usize, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32) -> usize {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, u32, u32, u32, u32) -> usize>(IDX_CONSTRUCT_GERMANY_RULES);
+    let mut r = 0usize;
+    compare_transfer_rules_ctor("construct_germany_rules", this, || r = o(this, a1, a2, a3, a4, a5), |s| {
+        construct_germany_rules(s, a1, a2, a3, a4, a5);
+    });
+    r
+}
+
+/// Posts Germany's transfer deadline news, except the lifted notices (kind 3) of the later windows.
+///
+/// `GERMANY_RULES::post_deadline_news(window, kind, year)`, the vtable slot `transfer_rules_vtable::POST_DEADLINE_NEWS`
+/// of Germany: nothing for kind 3 in a window numbered other than 0; otherwise `post_country_deadline_news` with the id
+/// of `KEY_NATION_GERMANY` in slot 5, sent to the rule set's nation (`transfer_rules::NATION_ID`).
+/// Original: `GERMANY_RULES::post_deadline_news` (0x5e0310, germany_rules.cpp, thiscall, ret 0xc).
+pub(crate) unsafe extern "thiscall" fn germany_rules_post_deadline_news(this: usize, window: usize, kind: u32, year: u32) {
+    if read_u8(window + 1) != 0 && kind as u8 == 3 {
+        return;
+    }
+    covered!("sx21_25 germany deadline news");
+    post_country_deadline_news(this, window, kind, year, read_u32(KEY_NATION_GERMANY), read_usize(this + transfer_rules::NATION_ID));
+}
+
+/// Comparer for `germany_rules_post_deadline_news`: only the original (it posts the news).
+pub(crate) unsafe extern "thiscall" fn compare_germany_rules_post_deadline_news(this: usize, window: usize, kind: u32, year: u32) {
+    original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, u32)>(IDX_GERMANY_RULES_POST_DEADLINE_NEWS)(this, window, kind, year)
+}
+
+/// The common shape of a country's transfer rules constructor: the base rules with the five arguments
+/// (`exe::new_transfer_rules`), the country's vtable, then its windows (`init`, the country's `init_transfer_windows`).
+pub(crate) unsafe fn construct_country_rules(this: usize, a: [u32; 5], vtable: u32, init: unsafe extern "thiscall" fn(usize)) {
+    exe::new_transfer_rules(this, a[0], a[1], a[2], a[3], a[4]);
+    write_u32(this, vtable);
+    init(this);
+}

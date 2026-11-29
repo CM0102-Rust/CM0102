@@ -209,3 +209,66 @@ pub(crate) const BOARD_REQUEST_ITEM_REQUEST: u16 = 0x64;
 pub(crate) const BOARD_REQUEST_ITEM_CANCEL: u16 = 8;
 
 pub(crate) const BOARD_REQUEST_ITEM_CONFIRM: u16 = 9;
+
+/// Builds Belgium's transfer rules: three windows and no foreign nor non-EU limit.
+///
+/// `BELGIUM_RULES::BELGIUM_RULES(a1..a5)`, once, when the transfer manager builds its rules. The base with the five
+/// arguments, the vtable 0x967c10, the three windows (`belgium_rules_init_transfer_windows`) and
+/// `transfer_rules::FOREIGN_PLAYER_LIMIT` and `transfer_rules::NON_EU_PLAYER_LIMIT` 0xff (no limit). Returns the object.
+/// Original: `BELGIUM_RULES::BELGIUM_RULES` (0x424b90, belgium_rules.cpp, thiscall, ret 0x14).
+pub(crate) unsafe extern "thiscall" fn construct_belgium_rules(this: usize, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32) -> usize {
+    covered!("sx21_6 belgium rules");
+    construct_country_rules(this, [a1, a2, a3, a4, a5], 0x967c10, belgium_rules_init_transfer_windows);
+    write_u8(this + transfer_rules::FOREIGN_PLAYER_LIMIT, 0xff);
+    write_u8(this + transfer_rules::NON_EU_PLAYER_LIMIT, 0xff); // sx21_6: no non-EU limit
+    this
+}
+
+/// Comparer for `construct_belgium_rules` (`compare_transfer_rules_ctor`).
+pub(crate) unsafe extern "thiscall" fn compare_construct_belgium_rules(this: usize, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32) -> usize {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, u32, u32, u32, u32) -> usize>(IDX_CONSTRUCT_BELGIUM_RULES);
+    let mut r = 0usize;
+    compare_transfer_rules_ctor("construct_belgium_rules", this, || r = o(this, a1, a2, a3, a4, a5), |s| {
+        construct_belgium_rules(s, a1, a2, a3, a4, a5);
+    });
+    r
+}
+
+/// Posts Belgium's transfer deadline news, except the lifted notices (kind 3) of the later windows.
+///
+/// `BELGIUM_RULES::post_deadline_news(window, kind, year)`, the vtable slot `transfer_rules_vtable::POST_DEADLINE_NEWS`
+/// of Belgium: nothing for kind 3 in a window numbered other than 0; otherwise `post_country_deadline_news` with the id
+/// of `KEY_NATION_BELGIUM` in slot 5, sent to the rule set's nation (`transfer_rules::NATION_ID`).
+/// Original: `BELGIUM_RULES::post_deadline_news` (0x424fa0, belgium_rules.cpp, thiscall, ret 0xc).
+pub(crate) unsafe extern "thiscall" fn belgium_rules_post_deadline_news(this: usize, window: usize, kind: u32, year: u32) {
+    if read_u8(window + 1) != 0 && kind as u8 == 3 {
+        return;
+    }
+    covered!("sx21_25 belgium deadline news");
+    post_country_deadline_news(this, window, kind, year, read_u32(KEY_NATION_BELGIUM), read_usize(this + transfer_rules::NATION_ID));
+}
+
+/// Comparer for `belgium_rules_post_deadline_news`: only the original (it posts the news).
+pub(crate) unsafe extern "thiscall" fn compare_belgium_rules_post_deadline_news(this: usize, window: usize, kind: u32, year: u32) {
+    original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, u32)>(IDX_BELGIUM_RULES_POST_DEADLINE_NEWS)(this, window, kind, year)
+}
+
+/// Posts a country's transfer deadline news item (0xfb2) to the managers of a nation's clubs: slot 0 the rule number
+/// (+9), 1 the kind (the deadline state), 2 the window number (+1 of the window), 3 and 4 the window's date in `year`
+/// (`exe::transfer_window_get_date`: day of the year and year), 5 `nation_id`; sent with
+/// `exe::news_send_to_nation_club_managers` to `nation`.
+pub(crate) unsafe fn post_country_deadline_news(this: usize, window: usize, kind: u32, year: u32, nation_id: u32, nation: usize) {
+    let mut date = [0u8; 8];
+    exe::transfer_window_get_date(window, date.as_mut_ptr() as usize, year);
+    let (build, set) = news_item_fns();
+    let mut local = [0u32; 0x38]; // the local news item (0xe0 bytes)
+    let n = local.as_mut_ptr() as usize;
+    build(n, 0xfb2, 0);
+    set(n, 0, read_u8(this + 9) as i8 as u32);
+    set(n, 1, kind as u8 as i8 as u32);
+    set(n, 2, read_u8(window + 1) as i8 as u32);
+    set(n, 3, read_i16(date.as_ptr() as usize) as u32);
+    set(n, 4, read_u16(date.as_ptr() as usize + 2) as u32);
+    set(n, 5, nation_id);
+    exe::news_send_to_nation_club_managers(read_usize(G_NEWS), n, nation);
+}

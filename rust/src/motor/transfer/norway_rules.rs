@@ -68,3 +68,23 @@ pub(crate) unsafe extern "thiscall" fn compare_norway_rules_can_loan_player(this
     let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, usize, usize, *mut u16) -> u32>(IDX_NORWAY_RULES_CAN_LOAN_PLAYER);
     england_rules_compare_can_loan(o, norway_rules_can_loan_player, "norway_rules_can_loan_player", this, club, player, msg, reason)
 }
+
+/// Posts Norway's transfer deadline news, except the lifted notices (kind 3).
+///
+/// `NORWAY_RULES::post_deadline_news(window, kind, year)`, the vtable slot `transfer_rules_vtable::POST_DEADLINE_NEWS`
+/// of Norway: nothing for kind 3; otherwise `post_country_deadline_news` with the rule set's nation
+/// (`transfer_rules::NATION_ID`, its id in slot 5).
+/// Original: `NORWAY_RULES::post_deadline_news` (0x7947d0, norway_rules.cpp, thiscall, ret 0xc).
+pub(crate) unsafe extern "thiscall" fn norway_rules_post_deadline_news(this: usize, window: usize, kind: u32, year: u32) {
+    if kind as u8 == 3 {
+        return;
+    }
+    covered!("sx21_24 norway deadline news");
+    let nation = read_usize(this + transfer_rules::NATION_ID);
+    post_country_deadline_news(this, window, kind, year, read_u32(nation), nation);
+}
+
+/// Comparer for `norway_rules_post_deadline_news`: only the original (it posts the news).
+pub(crate) unsafe extern "thiscall" fn compare_norway_rules_post_deadline_news(this: usize, window: usize, kind: u32, year: u32) {
+    original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, u32)>(IDX_NORWAY_RULES_POST_DEADLINE_NEWS)(this, window, kind, year)
+}

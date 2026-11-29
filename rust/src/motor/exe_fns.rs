@@ -2150,3 +2150,4 @@ pub const FN_EUROCHAMPQUAL_UPDATE_RUNNERS_UP_TABLE: usize = 0x57fa10; // EuroCha
 pub const FN_EUROCHAMPQUAL_CREATE_GROUPS_AND_RESULTS: usize = 0x580bd0; // EuroChampQual::create_groups_and_results
 pub const FN_SQUAD_VIEW_SETTINGS_CONSTRUCT: usize = 0x487810; // squad_view_settings_construct
 pub const FN_SIMULATEDSTATS_LOAD: usize = 0x84c510; // SimulatedStats::load
+pub const FN_STAFF_RECORDS_LOAD: usize = 0x86fce0; // Staff_Records::load

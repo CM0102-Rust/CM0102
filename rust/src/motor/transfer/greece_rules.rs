@@ -36,3 +36,25 @@ pub(crate) const BELGIUM_TRANSFER_WINDOWS: [[u8; 6]; 6] = [
     [0x03, 0x02, 0xff, 0x1f, 0x02, 0x00],
 ];
 
+/// Builds Greece's transfer rules: two windows and a non-EU limit of 6.
+///
+/// `GREECE_RULES::GREECE_RULES(a1..a5)`, once, when the transfer manager builds its rules. The base with the five
+/// arguments, the vtable 0x96b784, the two windows (`greece_rules_init_transfer_windows`) and
+/// `transfer_rules::NON_EU_PLAYER_LIMIT` 6. Returns the object.
+/// Original: `GREECE_RULES::GREECE_RULES` (0x5eceb0, greece_rules.cpp, thiscall, ret 0x14).
+pub(crate) unsafe extern "thiscall" fn construct_greece_rules(this: usize, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32) -> usize {
+    covered!("sx21_7 greece rules");
+    construct_country_rules(this, [a1, a2, a3, a4, a5], 0x96b784, greece_rules_init_transfer_windows);
+    write_u8(this + transfer_rules::NON_EU_PLAYER_LIMIT, 6); // sx21_7: six non-EU players in Greece
+    this
+}
+
+/// Comparer for `construct_greece_rules` (`compare_transfer_rules_ctor`).
+pub(crate) unsafe extern "thiscall" fn compare_construct_greece_rules(this: usize, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32) -> usize {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, u32, u32, u32, u32) -> usize>(IDX_CONSTRUCT_GREECE_RULES);
+    let mut r = 0usize;
+    compare_transfer_rules_ctor("construct_greece_rules", this, || r = o(this, a1, a2, a3, a4, a5), |s| {
+        construct_greece_rules(s, a1, a2, a3, a4, a5);
+    });
+    r
+}

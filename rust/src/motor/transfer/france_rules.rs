@@ -64,3 +64,44 @@ pub(crate) unsafe fn rules_compare_can_end_loan(o: unsafe extern "thiscall" fn(u
     SCOREBOARD.record(ro == rr && to == tr, || format!("{}(rules {:#x}, club {:#x}, player {:#x}, flag {}) original={} {:?} rust={} {:?}", name, this, club, player, flag, ro, String::from_utf8_lossy(&to), rr, String::from_utf8_lossy(&tr)));
     ro
 }
+
+/// Builds France's transfer rules: three windows, the base limits.
+///
+/// `FRANCE_RULES::FRANCE_RULES(a1..a5)`, once, when the transfer manager builds its rules. The base with the five
+/// arguments, the vtable 0x96ae48 and the three windows (`france_rules_init_transfer_windows`). Returns the object.
+/// Original: `FRANCE_RULES::FRANCE_RULES` (0x5c1570, france_rules.cpp, thiscall, ret 0x14).
+pub(crate) unsafe extern "thiscall" fn construct_france_rules(this: usize, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32) -> usize {
+    covered!("sx21_6 france rules");
+    construct_country_rules(this, [a1, a2, a3, a4, a5], 0x96ae48, france_rules_init_transfer_windows); // sx21_6: the France vtable
+    this
+}
+
+/// Comparer for `construct_france_rules` (`compare_transfer_rules_ctor`).
+pub(crate) unsafe extern "thiscall" fn compare_construct_france_rules(this: usize, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32) -> usize {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, u32, u32, u32, u32) -> usize>(IDX_CONSTRUCT_FRANCE_RULES);
+    let mut r = 0usize;
+    compare_transfer_rules_ctor("construct_france_rules", this, || r = o(this, a1, a2, a3, a4, a5), |s| {
+        construct_france_rules(s, a1, a2, a3, a4, a5);
+    });
+    r
+}
+
+/// Posts France's transfer deadline news, except for the restricted window (number 1).
+///
+/// `FRANCE_RULES::post_deadline_news(window, kind, year)`, the vtable slot `transfer_rules_vtable::POST_DEADLINE_NEWS`
+/// of France, from the transfer manager's window news: nothing for the window numbered 1; otherwise
+/// `post_country_deadline_news` with the nation of `KEY_NATION_FRANCE` (id and record in `G_NATION_TABLE`).
+/// Original: `FRANCE_RULES::post_deadline_news` (0x5c1a70, france_rules.cpp, thiscall, ret 0xc).
+pub(crate) unsafe extern "thiscall" fn france_rules_post_deadline_news(this: usize, window: usize, kind: u32, year: u32) {
+    if read_u8(window + 1) == 1 {
+        return;
+    }
+    covered!("sx21_24 france deadline news");
+    let id = read_u32(KEY_NATION_FRANCE);
+    post_country_deadline_news(this, window, kind, year, id, read_usize(G_NATION_TABLE).wrapping_add((id as usize).wrapping_mul(nation::SIZE)));
+}
+
+/// Comparer for `france_rules_post_deadline_news`: only the original (it posts the news).
+pub(crate) unsafe extern "thiscall" fn compare_france_rules_post_deadline_news(this: usize, window: usize, kind: u32, year: u32) {
+    original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, u32)>(IDX_FRANCE_RULES_POST_DEADLINE_NEWS)(this, window, kind, year)
+}

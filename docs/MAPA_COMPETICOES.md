@@ -2,7 +2,7 @@
 
 Gerado por `python engenharia-reversa/competicoes.py` (o mapa de funções de maxevans60, CC BY 4.0, e a cobertura de uma carreira com as 8 ligas `ENG ESP ITA FRA BRA JPN AUS USA` até 2002-06-01, `levas/competicoes/`; as rotinas já em Rust não levam contador). "falta" = chamada ao menos uma vez nessa carreira e ainda não está em Rust (a lista para `candidatos.py --competicoes` fica em `docs/cobertura_competicoes.txt`).
 
-**Total:** 2695 funções, 1475.7 KB; em Rust 1579 (68.2% dos bytes); faltam 16 (17.8 KB).
+**Total:** 2695 funções, 1475.7 KB; em Rust 1601 (68.4% dos bytes); faltam 16 (17.8 KB).
 
 | Grupo | Funções | KB | Rust | Falta (KB) | Progresso |
 |---|---|---|---|---|---|
@@ -13,7 +13,7 @@ Gerado por `python engenharia-reversa/competicoes.py` (o mapa de funções de ma
 | Continentais fora da Europa | 203 | 105.2 | 67 | 2 (1.1) | 🟩🟩🟩🟨⬜⬜⬜⬜⬜⬜ **37.9%** |
 | Copa do Mundo e eliminatórias | 158 | 92.4 | 115 | 7 (7.3) | 🟩🟩🟩🟩🟩🟩🟨⬜⬜⬜ **67.1%** |
 | Torneios amistosos | 17 | 4.5 | 0 | 0 (0.0) | ⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ **0.0%** |
-| Regras de transferência por nação (`transfer/*_rules.cpp`) | 126 | 26.7 | 51 | 0 (0.0) | 🟩🟩🟩🟩🟨⬜⬜⬜⬜⬜ **47.9%** |
+| Regras de transferência por nação (`transfer/*_rules.cpp`) | 126 | 26.7 | 73 | 0 (0.0) | 🟩🟩🟩🟩🟩🟨⬜⬜⬜⬜ **58.9%** |
 
 ## Por arquivo
 
@@ -125,31 +125,31 @@ Só os arquivos com alguma rotina que falta; ordem: grupo, depois o que falta.
 | `wc_oceania_league.cpp` | worldcup | 21 | 17 | 0 (0.0) |
 | `wc_south_american_league.cpp` | worldcup | 17 | 11 | 0 (0.0) |
 | `world_cup.cpp` | worldcup | 26 | 22 | 0 (0.0) |
-| `argentina_rules.cpp` | rules | 12 | 1 | 0 (0.0) |
+| `argentina_rules.cpp` | rules | 12 | 6 | 0 (0.0) |
 | `australia_rules.cpp` | rules | 3 | 2 | 0 (0.0) |
-| `belgium_rules.cpp` | rules | 10 | 4 | 0 (0.0) |
+| `belgium_rules.cpp` | rules | 10 | 6 | 0 (0.0) |
 | `brazil_rules.cpp` | rules | 3 | 1 | 0 (0.0) |
 | `croatia_rules.cpp` | rules | 2 | 1 | 0 (0.0) |
-| `england_rules.cpp` | rules | 7 | 5 | 0 (0.0) |
+| `england_rules.cpp` | rules | 7 | 7 | 0 (0.0) |
 | `finland_rules.cpp` | rules | 4 | 4 | 0 (0.0) |
-| `france_rules.cpp` | rules | 10 | 2 | 0 (0.0) |
-| `germany_rules.cpp` | rules | 7 | 2 | 0 (0.0) |
-| `greece_rules.cpp` | rules | 4 | 1 | 0 (0.0) |
+| `france_rules.cpp` | rules | 10 | 4 | 0 (0.0) |
+| `germany_rules.cpp` | rules | 7 | 4 | 0 (0.0) |
+| `greece_rules.cpp` | rules | 4 | 2 | 0 (0.0) |
 | `holland_rules.cpp` | rules | 1 | 1 | 0 (0.0) |
 | `ireland_rules.cpp` | rules | 6 | 4 | 0 (0.0) |
-| `italy_rules.cpp` | rules | 9 | 3 | 0 (0.0) |
+| `italy_rules.cpp` | rules | 9 | 5 | 0 (0.0) |
 | `korea_rules.cpp` | rules | 3 | 1 | 0 (0.0) |
 | `northern_ireland_rules.cpp` | rules | 4 | 3 | 0 (0.0) |
-| `norway_rules.cpp` | rules | 6 | 2 | 0 (0.0) |
+| `norway_rules.cpp` | rules | 6 | 3 | 0 (0.0) |
 | `poland_rules.cpp` | rules | 2 | 1 | 0 (0.0) |
-| `portugal_rules.cpp` | rules | 5 | 1 | 0 (0.0) |
-| `russia_rules.cpp` | rules | 4 | 2 | 0 (0.0) |
+| `portugal_rules.cpp` | rules | 5 | 2 | 0 (0.0) |
+| `russia_rules.cpp` | rules | 4 | 3 | 0 (0.0) |
 | `scotland_rules.cpp` | rules | 5 | 3 | 0 (0.0) |
-| `spain_rules.cpp` | rules | 7 | 2 | 0 (0.0) |
+| `spain_rules.cpp` | rules | 7 | 3 | 0 (0.0) |
 | `turkey_rules.cpp` | rules | 3 | 2 | 0 (0.0) |
 | `usa_rules.cpp` | rules | 2 | 1 | 0 (0.0) |
 | `wales_rules.cpp` | rules | 2 | 2 | 0 (0.0) |
 
-**Não rodam nesta carreira (10 arquivos):** competições de nações fora das 8 ligas, ou que só começam depois de 2002-06-01. Para elas é preciso outra carreira (outras ligas ou mais longa).
+**Não rodam nesta carreira (9 arquivos):** competições de nações fora das 8 ligas, ou que só começam depois de 2002-06-01. Para elas é preciso outra carreira (outras ligas ou mais longa).
 
-`eng_conf.cpp`, `eng_fa_trophy.cpp`, `ger_regional.cpp`, `ita_ser_c2b.cpp`, `ita_ser_c2c.cpp`, `japan_rules.cpp`, `mini_cup.cpp`, `mini_league.cpp`, `por_second_b.cpp`, `swe_cup.cpp`
+`eng_conf.cpp`, `eng_fa_trophy.cpp`, `ger_regional.cpp`, `ita_ser_c2b.cpp`, `ita_ser_c2c.cpp`, `mini_cup.cpp`, `mini_league.cpp`, `por_second_b.cpp`, `swe_cup.cpp`

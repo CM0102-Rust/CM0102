@@ -3583,3 +3583,29 @@ pub(crate) unsafe fn unset_default_wage_player(p: Staff, c: Club, cur: Club, she
     }
     v
 }
+
+/// Removes every bonus and release clause of a contract: the goal, assist and clean sheet bonuses become -1, the
+/// non-promotion, minimum fee, 0x1e, relegation and manager job clause flags 0, and it is no longer leaving on a
+/// Bosman nor has a transfer arranged (-1).
+/// Original: `STAFF_CONTRACT::clear_bonuses_and_clauses` (0x85f800, staff_contracts.cpp, thiscall).
+pub(crate) unsafe extern "thiscall" fn staff_contract_clear_bonuses_and_clauses(this: Contract) {
+    covered!("sx20_4 contract bonuses cleared");
+    this.set_leaving_on_bosman(0);
+    this.set_transfer_arranged_for(usize::MAX);
+    this.set_non_promotion_rc(0);
+    this.set_minimum_fee_rc(0);
+    write_u8(this.addr() + 0x1e, 0); // a release clause flag between minimum fee and relegation
+    this.set_relegation_rc(0);
+    this.set_manager_job_rc(0);
+    this.set_goal_bonus(-1); // sx20_4: no goal bonus
+    this.set_assist_bonus(-1);
+    this.set_clean_sheet_bonus(-1);
+}
+
+/// Comparer for `staff_contract_clear_bonuses_and_clauses`: side by side over the contract (+0x10..+0x4e).
+pub(crate) unsafe extern "thiscall" fn compare_staff_contract_clear_bonuses_and_clauses(this: Contract) {
+    let original = original_fn::<unsafe extern "thiscall" fn(Contract)>(IDX_STAFF_CONTRACT_CLEAR_BONUSES_AND_CLAUSES);
+    let (_, _, same, mo, mr) = crate::comparison::side_by_side(&[(this.addr() + contract::GOAL_BONUS, 0x3e)],
+        || original(this), || staff_contract_clear_bonuses_and_clauses(this));
+    SCOREBOARD.record(same, || format!("staff_contract_clear_bonuses_and_clauses({:#x}) {:?}", this.addr(), first_differences(&mo, &mr)));
+}

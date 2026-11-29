@@ -4520,8 +4520,70 @@ routines! {
     Prologue { address: 0x793940, bytes: &[0x6a, 0xff, 0x68, 0xe9, 0xe7, 0x95, 0x00] } => norway_awards_construct, compare_norway_awards_construct;
     Prologue { address: 0x793a80, bytes: &[0x6a, 0xff, 0x68, 0x0a, 0xe9, 0x95, 0x00] } => norway_awards_init, compare_norway_awards_init;
     Prologue { address: 0x7942c0, bytes: &[0x83, 0xec, 0x10, 0x56, 0x57] } => norway_awards_daily_update, compare_norway_awards_daily_update;
+    Prologue { address: 0x79e580, bytes: &[0x6a, 0xff, 0x68, 0x08, 0xee, 0x95, 0x00] } => old_international_awards_construct, compare_old_international_awards_construct;
+    Prologue { address: 0x79e5f0, bytes: &[0x6a, 0xff, 0x68, 0x66, 0xee, 0x95, 0x00] } => old_international_awards_init, compare_old_international_awards_init;
+    Prologue { address: 0x79e890, bytes: &[0x83, 0xec, 0x10, 0x53, 0x56] } => old_international_awards_daily_update, compare_old_international_awards_daily_update;
+    Prologue { address: 0x79ea00, bytes: &[0x6a, 0xff, 0x68, 0x89, 0xee, 0x95, 0x00] } => old_ireland_awards_construct, compare_old_ireland_awards_construct;
+    Prologue { address: 0x79eb40, bytes: &[0x6a, 0xff, 0x68, 0x8e, 0xef, 0x95, 0x00] } => old_ireland_awards_init, compare_old_ireland_awards_init;
+    Prologue { address: 0x79f250, bytes: &[0x83, 0xec, 0x10, 0x53, 0x56] } => old_ireland_awards_daily_update, compare_old_ireland_awards_daily_update;
+    Prologue { address: 0x84b8b0, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x81, 0xec, 0xf4, 0x01, 0x00, 0x00] } => staff_name_equals, compare_staff_name_equals;
+    Prologue { address: 0x83b690, bytes: &[0x8b, 0x54, 0x24, 0x04, 0x83, 0xc8, 0xff] } => shortlist_compare_slots_open_first, compare_shortlist_compare_slots_open_first;
+    Prologue { address: 0x844740, bytes: &[0x8b, 0x54, 0x24, 0x04, 0x56] } => compare_id_pair_keys_by_second_id, compare_compare_id_pair_keys_by_second_id;
+    Prologue { address: 0x85f800, bytes: &[0x32, 0xc0, 0x83, 0xca, 0xff] } => staff_contract_clear_bonuses_and_clauses, compare_staff_contract_clear_bonuses_and_clauses;
+    Prologue { address: 0x83b670, bytes: &[0x8b, 0x4c, 0x24, 0x04, 0x8b, 0x54, 0x24, 0x08] } => shortlist_compare_by_value_then_key, compare_shortlist_compare_by_value_then_key;
+    Prologue { address: 0x839a80, bytes: &[0x64, 0xa1, 0x00, 0x00, 0x00, 0x00] } => shortlist_manager_shortlist_manager, compare_shortlist_manager_shortlist_manager;
+    Prologue { address: 0x83a1b0, bytes: &[0x83, 0xec, 0x74, 0x8d, 0x44, 0x24, 0x10] } => shortlist_manager_create_initial_shortlists, compare_shortlist_manager_create_initial_shortlists;
+    Prologue { address: 0x84abe0, bytes: &[0x6a, 0xff, 0x68, 0xc8, 0x25, 0x96, 0x00] } => shortlist_manager_rebuild_club_shortlist, compare_shortlist_manager_rebuild_club_shortlist;
+    Prologue { address: 0x868390, bytes: &[0x6a, 0xff, 0x68, 0x47, 0x2b, 0x96, 0x00] } => staff_records_staff_records, compare_staff_records_staff_records;
+    Prologue { address: 0x7e7ff0, bytes: &[0x83, 0xec, 0x10, 0x53, 0x55] } => ruling_body_process_match, compare_ruling_body_process_match;
+    Prologue { address: 0x7e7860, bytes: &[0x56, 0x8b, 0xf1, 0x57, 0x8b, 0x7e, 0x07] } => ruling_body_destructor, compare_ruling_body_destructor;
+    Prologue { address: 0x7f6730, bytes: &[0xb9, 0x38, 0x44, 0xb7, 0x00] } => scout_manager_static_init_list, compare_scout_manager_static_init_list;
+    Prologue { address: 0x7f6aa0, bytes: &[0x56, 0x8b, 0xf1, 0x8b, 0x06] } => scout_manager_destructor, compare_scout_manager_destructor;
+    Prologue { address: 0x784100, bytes: &[0x64, 0xa1, 0x00, 0x00, 0x00, 0x00] } => auto_respond, compare_auto_respond;
+    Prologue { address: 0x5a69b0, bytes: &[0x6a, 0xff, 0x68, 0xc8, 0x93, 0x95, 0x00] } => is_fine_justified, compare_is_fine_justified;
+    Prologue { address: 0x5a5980, bytes: &[0x6a, 0xff, 0x68, 0x5d, 0x93, 0x95, 0x00] } => fine_player, compare_fine_player;
+    Prologue { address: 0x8e84a0, bytes: &[0x8b, 0xc1, 0x56, 0x8a, 0x4c, 0x24, 0x08] } => construct_transfer_rules, compare_construct_transfer_rules;
+    Prologue { address: 0x8e8560, bytes: &[0x83, 0xec, 0x08, 0x53, 0x55] } => transfer_rules_can_sign_player, compare_transfer_rules_can_sign_player;
+    Prologue { address: 0x8e8800, bytes: &[0x83, 0xec, 0x08, 0x53, 0x55] } => transfer_rules_can_make_offer, compare_transfer_rules_can_make_offer;
+    Prologue { address: 0x8e8a60, bytes: &[0x8b, 0x41, 0x15, 0x53, 0x8b, 0x5c, 0x24, 0x0c] } => transfer_rules_get_ineligibility_code, compare_transfer_rules_get_ineligibility_code;
+    Prologue { address: 0x8e8ed0, bytes: &[0x6a, 0xff, 0x68, 0x20, 0x4a, 0x96, 0x00] } => transfer_rules_get_days_until_window_closes, compare_transfer_rules_get_days_until_window_closes;
+    Prologue { address: 0x8e8540, bytes: &[0xc7, 0x01, 0x58, 0x04, 0x97, 0x00] } => destroy_transfer_rules, compare_destroy_transfer_rules;
+    Prologue { address: 0x8e9080, bytes: &[0x6a, 0xff, 0x68, 0x46, 0x4a, 0x96, 0x00] } => transfer_rules_post_deadline_news, compare_transfer_rules_post_deadline_news;
+    Prologue { address: 0x8e91b0, bytes: &[0x83, 0xec, 0x64, 0x53, 0x56] } => transfer_rules_write_deadline_news_text, compare_transfer_rules_write_deadline_news_text;
+    Prologue { address: 0x40a5f0, bytes: &[0xb8, 0x01, 0x00, 0x00, 0x00] } => transfer_rules_rule_slot_5, compare_transfer_rules_rule_slot_5;
+    Prologue { address: 0x40a600, bytes: &[0xb8, 0x01, 0x00, 0x00, 0x00] } => transfer_rules_can_loan_player, compare_transfer_rules_can_loan_player;
+    Prologue { address: 0x40a610, bytes: &[0xb8, 0x01, 0x00, 0x00, 0x00] } => transfer_rules_can_end_loan, compare_transfer_rules_can_end_loan;
+    Prologue { address: 0x579c50, bytes: &[0x8b, 0x54, 0x24, 0x08, 0x57] } => england_rules_fill_squad_restrictions, compare_england_rules_fill_squad_restrictions;
+    Prologue { address: 0x57a090, bytes: &[0x53, 0x8b, 0x5c, 0x24, 0x0c] } => england_rules_get_ineligibility_code, compare_england_rules_get_ineligibility_code;
+    Prologue { address: 0x40a7d0, bytes: &[0x51, 0x66, 0x0f, 0xbe, 0x41, 0x02] } => transfer_window_get_date, compare_transfer_window_get_date;
+    Prologue { address: 0x40a580, bytes: &[0x6a, 0xff, 0x68, 0x08, 0x37, 0x95, 0x00] } => construct_argentina_rules, compare_construct_argentina_rules;
+    Prologue { address: 0x424b90, bytes: &[0x6a, 0xff, 0x68, 0xc8, 0x42, 0x95, 0x00] } => construct_belgium_rules, compare_construct_belgium_rules;
+    Prologue { address: 0x5c1570, bytes: &[0x6a, 0xff, 0x68, 0xb8, 0x9c, 0x95, 0x00] } => construct_france_rules, compare_construct_france_rules;
+    Prologue { address: 0x5dff70, bytes: &[0x6a, 0xff, 0x68, 0xd8, 0xa7, 0x95, 0x00] } => construct_germany_rules, compare_construct_germany_rules;
+    Prologue { address: 0x5eceb0, bytes: &[0x6a, 0xff, 0x68, 0x78, 0xab, 0x95, 0x00] } => construct_greece_rules, compare_construct_greece_rules;
+    Prologue { address: 0x661380, bytes: &[0x6a, 0xff, 0x68, 0x58, 0xc0, 0x95, 0x00] } => construct_italy_rules, compare_construct_italy_rules;
+    Prologue { address: 0x666bd0, bytes: &[0x6a, 0xff, 0x68, 0x08, 0xc3, 0x95, 0x00] } => construct_japan_rules, compare_construct_japan_rules;
+    Prologue { address: 0x666c40, bytes: &[0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => japan_rules_init_transfer_windows, compare_japan_rules_init_transfer_windows;
+    Prologue { address: 0x7d3d80, bytes: &[0x6a, 0xff, 0x68, 0x58, 0xfc, 0x95, 0x00] } => construct_portugal_rules, compare_construct_portugal_rules;
+    Prologue { address: 0x7ec770, bytes: &[0x6a, 0xff, 0x68, 0x88, 0x0a, 0x96, 0x00] } => construct_russia_rules, compare_construct_russia_rules;
+    Prologue { address: 0x859400, bytes: &[0x6a, 0xff, 0x68, 0x58, 0x29, 0x96, 0x00] } => construct_spain_rules, compare_construct_spain_rules;
+    Prologue { address: 0x5c1a70, bytes: &[0x64, 0xa1, 0x00, 0x00, 0x00, 0x00] } => france_rules_post_deadline_news, compare_france_rules_post_deadline_news;
+    Prologue { address: 0x661a30, bytes: &[0x64, 0xa1, 0x00, 0x00, 0x00, 0x00] } => italy_rules_post_deadline_news, compare_italy_rules_post_deadline_news;
+    Prologue { address: 0x7947d0, bytes: &[0x64, 0xa1, 0x00, 0x00, 0x00, 0x00] } => norway_rules_post_deadline_news, compare_norway_rules_post_deadline_news;
+    Prologue { address: 0x424fa0, bytes: &[0x64, 0xa1, 0x00, 0x00, 0x00, 0x00] } => belgium_rules_post_deadline_news, compare_belgium_rules_post_deadline_news;
+    Prologue { address: 0x5e0310, bytes: &[0x64, 0xa1, 0x00, 0x00, 0x00, 0x00] } => germany_rules_post_deadline_news, compare_germany_rules_post_deadline_news;
+    Prologue { address: 0x8e5680, bytes: &[0x56, 0x8b, 0xf1, 0x8d, 0x4e, 0x12] } => construct_transfer_offer, compare_construct_transfer_offer;
+    Prologue { address: 0x8e7ef0, bytes: &[0x8b, 0x51, 0x35, 0x33, 0xc0] } => transfer_offer_get_clause_total, compare_transfer_offer_get_clause_total;
+    Prologue { address: 0x8e7f10, bytes: &[0x56, 0x8b, 0xf1, 0x57, 0x8b, 0x7c, 0x24, 0x0c] } => transfer_offer_get_player_talks_status, compare_transfer_offer_get_player_talks_status;
+    Prologue { address: 0x8e82f0, bytes: &[0x56, 0x8b, 0xf1, 0x57, 0x8b, 0x46, 0x04] } => transfer_offer_find_exchange_player, compare_transfer_offer_find_exchange_player;
+    Prologue { address: 0x8e7a70, bytes: &[0x53, 0x56, 0x57, 0x8b, 0xf9] } => transfer_offer_get_total_value, compare_transfer_offer_get_total_value;
+    Prologue { address: 0x8e5710, bytes: &[0x6a, 0xff, 0x68, 0x0b, 0x49, 0x96, 0x00] } => destroy_transfer_offer, compare_destroy_transfer_offer;
+    Prologue { address: 0x8e78f0, bytes: &[0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => init_transfer_offer, compare_init_transfer_offer;
+    Prologue { address: 0x90c2d0, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x3c, 0x20] } => utils_char_to_upper, compare_utils_char_to_upper;
+    Prologue { address: 0x90c2f0, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x3c, 0x20] } => utils_char_to_lower, compare_utils_char_to_lower;
+    Prologue { address: 0x90c1d0, bytes: &[0x51, 0x53, 0x55, 0x56, 0x57] } => utils_string_compare, compare_utils_string_compare;
 }
-const N: usize = 4362;
+const N: usize = 4424;
 include!(concat!(env!("OUT_DIR"), "/indices.rs")); // IDX_<NAME>: the position of each routine (build.rs)
 
 /// Size of the engine object (the game allocates it with new(0xf63b)): side 1's block (+0xf5f2, 0x36
@@ -4598,6 +4660,9 @@ pub(crate) use self::award_old_finland_awards::*;
 #[path = "motor/award/old_france_awards.rs"]
 pub(crate) mod award_old_france_awards;
 pub(crate) use self::award_old_france_awards::*;
+#[path = "motor/award/old_international_awards.rs"]
+pub(crate) mod award_old_international_awards;
+pub(crate) use self::award_old_international_awards::*;
 #[path = "motor/award/old_ireland_awards.rs"]
 pub(crate) mod award_old_ireland_awards;
 pub(crate) use self::award_old_ireland_awards::*;
@@ -6020,6 +6085,9 @@ pub(crate) use self::transfer_ireland_rules::*;
 #[path = "motor/transfer/italy_rules.rs"]
 pub(crate) mod transfer_italy_rules;
 pub(crate) use self::transfer_italy_rules::*;
+#[path = "motor/transfer/japan_rules.rs"]
+pub(crate) mod transfer_japan_rules;
+pub(crate) use self::transfer_japan_rules::*;
 #[path = "motor/transfer/korea_rules.rs"]
 pub(crate) mod transfer_korea_rules;
 pub(crate) use self::transfer_korea_rules::*;
@@ -6084,6 +6152,25 @@ pub(crate) use self::zipdir::*;
 // ---------- 161st batch: watch list, position code and staff criterion ----------
 
 compare_value!(compare_staff_criterion, staff_criterion, IDX_STAFF_CRITERION, () -> u32);
+
+// ---------- sx04c_21: the old Irish awards: the object, its seventeen awards and the season's end (award/old_ireland_awards.cpp) ----------
+
+// --- sx20_3: a person's name against a text (staff_name_equals 0x84b8b0) and two orders of the shortlist manager:
+// the open slots first (0x83b690) and the id pairs by their second id (0x844740) (shortlist_manager.cpp) ---
+
+// --- sx20_4: clearing a contract's bonuses and release clauses (staff_contracts.cpp, 0x85f800) and the order of the
+// shortlist position lists (shortlist_manager.cpp, 0x83b670) ---
+
+// --- sx20_5: building the shortlist manager, the initial shortlists and rebuilding one club's shortlist
+// (shortlist_manager.cpp: Shortlist_Manager::Shortlist_Manager 0x839a80, create_initial_shortlists 0x83a1b0,
+// rebuild_club_shortlist 0x84abe0) ---
+
+// --- sx20_6: building the staff records (staff_records.cpp, Staff_Records::Staff_Records 0x868390) ---
+
+// ---------- sx21_5: England's squad limits and cup-tied players, and a transfer window's date (england_rules.cpp, argentina_rules.cpp) ----------
+
+/// TRANSFER_RULES::get_ineligibility_code (0x8e8a60, thiscall(player, fixture), ret 8, al).
+const FN_TRANSFER_RULES_GET_INELIGIBILITY_CODE: usize = 0x8e8a60;
 
 // ---------- rx12_6: the Australian month awards (award/australia_awards.cpp) ----------
 

@@ -87,3 +87,46 @@ pub(crate) unsafe extern "thiscall" fn compare_italy_rules_can_end_loan(this: us
     let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, usize, usize, usize, u32) -> u32>(IDX_ITALY_RULES_CAN_END_LOAN);
     rules_compare_can_end_loan(o, italy_rules_can_end_loan, "italy_rules_can_end_loan", this, club, player, msg, date, flag)
 }
+
+/// Builds Italy's transfer rules: three windows and a non-EU limit of 40.
+///
+/// `ITALY_RULES::ITALY_RULES(a1..a5)`, once, when the transfer manager builds its rules. The base with the five
+/// arguments, the vtable 0x96c96c, the three windows (`italy_rules_init_transfer_windows`) and
+/// `transfer_rules::NON_EU_PLAYER_LIMIT` 40. Returns the object.
+/// Original: `ITALY_RULES::ITALY_RULES` (0x661380, italy_rules.cpp, thiscall, ret 0x14).
+pub(crate) unsafe extern "thiscall" fn construct_italy_rules(this: usize, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32) -> usize {
+    covered!("sx21_7 italy rules");
+    construct_country_rules(this, [a1, a2, a3, a4, a5], 0x96c96c, italy_rules_init_transfer_windows);
+    write_u8(this + transfer_rules::NON_EU_PLAYER_LIMIT, 0x28); // sx21_7: forty non-EU players in Italy
+    this
+}
+
+/// Comparer for `construct_italy_rules` (`compare_transfer_rules_ctor`).
+pub(crate) unsafe extern "thiscall" fn compare_construct_italy_rules(this: usize, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32) -> usize {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, u32, u32, u32, u32) -> usize>(IDX_CONSTRUCT_ITALY_RULES);
+    let mut r = 0usize;
+    compare_transfer_rules_ctor("construct_italy_rules", this, || r = o(this, a1, a2, a3, a4, a5), |s| {
+        construct_italy_rules(s, a1, a2, a3, a4, a5);
+    });
+    r
+}
+
+/// Posts Italy's transfer deadline news, except the lifted notice (kind 3) of the third window (number 2).
+///
+/// `ITALY_RULES::post_deadline_news(window, kind, year)`, the vtable slot `transfer_rules_vtable::POST_DEADLINE_NEWS` of
+/// Italy: nothing for kind 3 in the window numbered 2; otherwise `post_country_deadline_news` with the rule set's nation
+/// (`transfer_rules::NATION_ID`, its id in slot 5).
+/// Original: `ITALY_RULES::post_deadline_news` (0x661a30, italy_rules.cpp, thiscall, ret 0xc).
+pub(crate) unsafe extern "thiscall" fn italy_rules_post_deadline_news(this: usize, window: usize, kind: u32, year: u32) {
+    if read_u8(window + 1) == 2 && kind as u8 == 3 {
+        return;
+    }
+    covered!("sx21_24 italy deadline news");
+    let nation = read_usize(this + transfer_rules::NATION_ID);
+    post_country_deadline_news(this, window, kind, year, read_u32(nation), nation);
+}
+
+/// Comparer for `italy_rules_post_deadline_news`: only the original (it posts the news).
+pub(crate) unsafe extern "thiscall" fn compare_italy_rules_post_deadline_news(this: usize, window: usize, kind: u32, year: u32) {
+    original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, u32)>(IDX_ITALY_RULES_POST_DEADLINE_NEWS)(this, window, kind, year)
+}
