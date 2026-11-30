@@ -659,3 +659,59 @@ pub(crate) unsafe extern "thiscall" fn squad_manager_save(this: usize, save: usi
     1
 }
 
+/// `SQUAD_MANAGER::load(save)`: reads the squad manager's stored value from the `squad_manager.dat` item of the save
+/// container (`exe::zopen`(save, name, 0, 0x16, 4), cdecl): 4 bytes (`exe::zread`) of which the low word goes to +0
+/// (the registration year, written by `process_euro_registration`); then the item is closed (`exe::zclose`) and 1.
+/// Error on opening or reading: the "Error" box (squad_manager.cpp 0x43, 0x4a) and 0, the item left open after a short
+/// read (as `squad_manager_save`).
+/// Original: `SQUAD_MANAGER::load` (0x859bc0, squad_manager.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn squad_manager_load(this: usize, save: usize) -> u32 {
+    let mut z = exe::zopen(save, 0xa82bc0, 0, 0x16, 4); // "squad_manager.dat"
+    if z == 0 {
+        show_error_at(0xa82b88, 0x43);
+        return 0;
+    }
+    let mut v = 0u32;
+    if exe::zread(&mut v as *mut u32 as usize, 4, 1, z) != 1 {
+        show_error_at(0xa82b88, 0x4a);
+        return 0;
+    }
+    covered!("cx15_14 squad manager loaded");
+    write_u16(this, v as u16);
+    exe::zclose(&mut z);
+    1
+}
+
+/// Comparer for `squad_manager_load`: it reads the save container (it cannot run twice), so only the original runs;
+/// then the plan: 1.
+pub(crate) unsafe extern "thiscall" fn compare_squad_manager_load(this: usize, save: usize) -> u32 {
+    let r = original_fn::<unsafe extern "thiscall" fn(usize, usize) -> u32>(IDX_SQUAD_MANAGER_LOAD)(this, save);
+    SCOREBOARD.record(r == 1, || format!("squad_manager_load({:#x}) returned {}", this, r));
+    r
+}
+
+/// Builds the squad manager: the CD check (`find_game_cd`, the no-CD patch read at 0x859ade and 0x859b21), the
+/// registration year (+0, short) 0 and, with a saved game (`save`), the year read from it (`SQUAD_MANAGER::load`, its
+/// result not looked at). A new game sets the year later (`FN_SQUAD_MANAGER_INIT_NEW_GAME`). Returns this.
+/// Original: `SQUAD_MANAGER::SQUAD_MANAGER` (0x859aa0, squad_manager.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn new_squad_manager(this: usize, save: usize) -> usize {
+    find_game_cd(0x859ade, 0x859b21);
+    write_u16(this, 0); // +0: the registration year
+    if save != 0 {
+        covered!("sbI_4 squad manager from the saved game");
+        let load: unsafe extern "thiscall" fn(usize, usize) -> u32 = core::mem::transmute(FN_SQUAD_MANAGER_LOAD_SBI);
+        load(this, save); // sbI_4: the year from the saved game
+    }
+    this
+}
+
+/// Comparer for `new_squad_manager`: only the original runs (it waits for the CD and reads the saved game); without a
+/// saved game the year must be 0.
+pub(crate) unsafe extern "thiscall" fn compare_new_squad_manager(this: usize, save: usize) -> usize {
+    let r = original_fn::<unsafe extern "thiscall" fn(usize, usize) -> usize>(IDX_NEW_SQUAD_MANAGER)(this, save);
+    SCOREBOARD.record(r == this && (save != 0 || read_u16(this) == 0),
+        || format!("new_squad_manager(save {:#x}): returned {:#x}, year {}", save, r, read_u16(this)));
+    r
+}
+
+pub(crate) const FN_SQUAD_MANAGER_LOAD_SBI: usize = 0x859bc0; // SQUAD_MANAGER::load thiscall(this, save) ret 4 -> 1/0

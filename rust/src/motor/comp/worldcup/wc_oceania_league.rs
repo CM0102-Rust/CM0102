@@ -1007,3 +1007,41 @@ pub(crate) unsafe fn oceania_playoff_nations(this: League, south: League) -> Vec
     }
     v
 }
+
+/// Reads the Oceania qualifying's own data from the saved game (`exe::crt_fread`, cdecl): the exempt count
+/// (`wc_oceania_league_fields::EXEMPT_COUNT`, a byte; short, the error box of line 0x4b8 and 0), the pool count (+0xf3,
+/// a dword; short, the box of line 0x4c0 and 0), a new pool of that many slots (`exe::crt_malloc`; null, the box of line
+/// 0x4c8 and 0) in `wc_turnover_consts::ENTRANT_LIST`, the indices (short, the box of line 0x4d0 and 0) turned back
+/// into clubs (`club_indices_to_pointers`). Returns 1.
+/// Original: `WcOceaniaLeague::load_extra_data` (0x91fd20, wc_oceania_league.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn wc_oceania_league_load_extra_data(this: usize, file: usize) -> u32 {
+    let cpp = wc_turnover_consts::WC_OCEANIA_LEAGUE_CPP;
+    if exe::crt_fread(this + wc_oceania_league_fields::EXEMPT_COUNT, 1, 1, file) != 1 {
+        show_error_at(cpp, 0x4b8);
+        return 0;
+    }
+    if exe::crt_fread(this + 0xf3, 4, 1, file) != 1 {
+        show_error_at(cpp, 0x4c0);
+        return 0;
+    }
+    let n = read_u32(this + 0xf3);
+    let pool = exe::crt_malloc(n << 2);
+    write_usize(this + wc_turnover_consts::ENTRANT_LIST, pool);
+    if pool == 0 {
+        show_error_at(cpp, 0x4c8);
+        return 0;
+    }
+    if exe::crt_fread(pool, 4, n, file) != n {
+        show_error_at(cpp, 0x4d0);
+        return 0;
+    }
+    covered!("cx16_6 oceania qualifying loaded");
+    club_indices_to_pointers(pool, n as i32);
+    1
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_wc_oceania_league_load_extra_data(this: usize, file: usize) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize) -> u32>(IDX_WC_OCEANIA_LEAGUE_LOAD_EXTRA_DATA);
+    compare_qualifying_list_load("wc_oceania_league_load_extra_data", this, file, &[(wc_oceania_league_fields::EXEMPT_COUNT, 1), (0xf3, 4)], wc_turnover_consts::ENTRANT_LIST, 0xf3,
+        || o(this, file), || wc_oceania_league_load_extra_data(this, file))
+}

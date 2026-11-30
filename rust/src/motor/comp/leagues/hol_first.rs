@@ -433,3 +433,37 @@ pub(crate) struct DutchRecordPlan {
     pub(crate) row: Option<(usize, u8)>,
     pub(crate) result: u32,
 }
+
+/// Reads the Dutch First Division's four period winner flags (+0xee to +0xf1) from the saved game, one byte each
+/// (`exe::crt_fread`, unchecked); returns 1.
+/// Original: `HolFirst::load_extra_data` (0x5f7550, hol_first.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn hol_first_load_extra_data(this: usize, file: usize) -> u32 {
+    covered!("cx10_13 dutch period winners loaded");
+    for k in 0..4 {
+        exe::crt_fread(this + 0xee + k, 1, 1, file); // the period winner flag of period k
+    }
+    1
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_hol_first_load_extra_data(this: usize, file: usize) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize) -> u32>(IDX_HOL_FIRST_LOAD_EXTRA_DATA);
+    compare_cup_extra_data_load("hol_first_load_extra_data", this, file, &[(0xee, 4)], || o(this, file), || hol_first_load_extra_data(this, file))
+}
+
+/// Writes the Dutch First Division's four period winner flags (+0xee to +0xf1) to the saved game, one byte each
+/// (`exe::crt_fwrite`, unchecked), in the order the load reads them; returns what the last fwrite returns.
+/// Original: `HolFirst::save_extra_data` (0x5f75b0, hol_first.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn hol_first_save_extra_data(this: usize, file: usize) -> u32 {
+    covered!("cx10_14 dutch period winners saved");
+    let mut r = 0;
+    for k in 0..4 {
+        r = exe::crt_fwrite(this + 0xee + k, 1, 1, file) as u32; // the period winner flag of period k
+    }
+    r
+}
+
+/// Comparer for `hol_first_save_extra_data`: it writes the saved game (it cannot run twice), so only the original
+/// runs; the copy is proven by the save proof.
+pub(crate) unsafe extern "thiscall" fn compare_hol_first_save_extra_data(this: usize, file: usize) -> u32 {
+    original_fn::<unsafe extern "thiscall" fn(usize, usize) -> u32>(IDX_HOL_FIRST_SAVE_EXTRA_DATA)(this, file)
+}

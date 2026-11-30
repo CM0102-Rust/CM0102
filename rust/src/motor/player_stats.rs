@@ -1909,3 +1909,64 @@ pub(crate) struct PlayerStatsHistoryPass {
     /// the CD check and is only zeroed when a person with a player sheet begins.
     pub(crate) days: [u16; 0x41],
 }
+
+/// Writes the player statistics into the saved game's "player stats.dat" item.
+///
+/// `PlayerStats::save_stats(save)`: no save: the player_stats.cpp 0xe09 box and 0. The item opened for writing
+/// (`zip_open_item`; failing stops the game, line 0xe11). Then, each short write stopping the game: the category
+/// capacity and count (0xe18, 0xe20) and the count's 0x20-byte category records (0xe28), the entry count (0xe30) and
+/// its 0x27-byte per-player entries (0xe38), the four rating doubles (`RATING_SUM`, `RATED_COUNT`,
+/// `FLAGGED_RATING_SUM`, `FLAGGED_RATED_COUNT`; 0xe40, 0xe48, 0xe50, 0xe58) and the free category count (0xe60). The
+/// languages last, where a short write only shows the box (0xe68, 0xe6e, 0xe74), closes the item and answers 0: the
+/// capacity, the count and as many 6-byte records as the capacity (not the count; `player_stats_load` reads the
+/// same). The item closed; 1.
+/// Original: `PlayerStats::save_stats` (0x7c55a0, player_stats.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn player_stats_save(this: usize, save: usize) -> u32 {
+    use player_stats_fields as f;
+    use player_stats_save_consts as c;
+    if save == 0 {
+        show_error_at(c::PLAYER_STATS_CPP, 0xe09);
+        return 0;
+    }
+    let mut z = zip_open_item(save, c::SAVE_ITEM);
+    if z == 0 {
+        fatal_error_at(c::PLAYER_STATS_CPP, 0xe11);
+    }
+    covered!("rx08_2 save player stats");
+    let write = |data: usize, size: u32, n: u32, row: u32| zwrite_or_stop(c::PLAYER_STATS_CPP, row, z, data, size, n);
+    write(this + f::CATEGORY_CAPACITY, 4, 1, 0xe18);
+    write(this + f::CATEGORY_COUNT, 4, 1, 0xe20);
+    write(read_usize(this + f::CATEGORY_RECORDS), c::CATEGORY_SIZE, read_u32(this + f::CATEGORY_COUNT), 0xe28);
+    write(this + c::ENTRY_COUNT, 4, 1, 0xe30);
+    let entries = read_u32(this + c::ENTRY_COUNT); // rx08_2: every player's entry
+    write(read_usize(this + f::PLAYER_ENTRIES), c::ENTRY_SIZE, entries, 0xe38);
+    for (field, row) in [(f::RATING_SUM, 0xe40), (f::RATED_COUNT, 0xe48), (f::FLAGGED_RATING_SUM, 0xe50), (f::FLAGGED_RATED_COUNT, 0xe58)] {
+        write(this + field, 8, 1, row);
+    }
+    write(this + f::FREE_CATEGORY_COUNT, 4, 1, 0xe60);
+    let languages = [(this + f::LANGUAGE_CAPACITY, 4, 1, 0xe68), (this + f::LANGUAGE_COUNT, 4, 1, 0xe6e),
+        (read_usize(this + f::LANGUAGES), c::LANGUAGE_SIZE, read_u32(this + f::LANGUAGE_CAPACITY), 0xe74)];
+    for (data, size, n, row) in languages {
+        if exe::zwrite(data, size, n, z) != n {
+            show_error_at(c::PLAYER_STATS_CPP, row);
+            zip_close(&mut z);
+            return 0;
+        }
+    }
+    zip_close(&mut z);
+    1
+}
+
+/// Comparer for `player_stats_save`: it writes to the save container and cannot run twice; only the original runs. The
+/// copy is proven by the save proof (the .qst written by the original and by the copy, item by item).
+pub(crate) unsafe extern "thiscall" fn compare_player_stats_save(this: usize, save: usize) -> u32 {
+    original_fn::<unsafe extern "thiscall" fn(usize, usize) -> u32>(IDX_PLAYER_STATS_SAVE)(this, save)
+}
+
+/// Writes `n` items of `size` bytes to an open save item; a short write shows the error box of `file` (the source
+/// file's path) at `row` and stops the game.
+pub(crate) unsafe fn zwrite_or_stop(file: usize, row: u32, z: usize, data: usize, size: u32, n: u32) {
+    if exe::zwrite(data, size, n, z) != n {
+        fatal_error_at(file, row);
+    }
+}

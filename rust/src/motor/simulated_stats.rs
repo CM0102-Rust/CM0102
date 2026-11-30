@@ -433,3 +433,37 @@ pub(crate) const SIMULATED_STATS_CD_DRIVE_TYPE_JUMP: usize = 0x84b9a0;
 pub(crate) const SIMULATED_STATS_CD_FOUND_TEST: usize = 0x84b9e3;
 
 pub(crate) const SIMULATED_GROUP_CLUBS: usize = 16;
+
+/// Reads the groups from the saved game: nothing without a save (0); the "simulated_stats.dat" item (missing: the
+/// error box, line 0x1dd, and 0), the group count at +0 (short: line 0x1e4 and 0), a new group table of count × 0x44
+/// bytes at +4 read in one go (short: line 0x1ef and 0); closes the item and returns 1. The item stays open after an
+/// error.
+/// Original: `SimulatedStats::load` (0x84c510, simulated_stats.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn simulated_stats_load(this: usize, save: usize) -> u32 {
+    if save == 0 {
+        return 0;
+    }
+    let mut z = exe::zopen(save, 0xa827c0, 0, 0x16, 4); // "simulated_stats.dat"
+    if z == 0 {
+        show_error_at(SIMULATED_STATS_SOURCE, 0x1dd);
+        return 0;
+    }
+    if exe::zread(this, 4, 1, z) != 1 {
+        show_error_at(SIMULATED_STATS_SOURCE, 0x1e4);
+        return 0;
+    }
+    covered!("sx20_7 load simulated stats");
+    write_usize(this + 4, exe::crt_malloc(read_u32(this).wrapping_mul(SIMULATED_GROUP_SIZE as u32)));
+    if exe::zread(read_usize(this + 4), SIMULATED_GROUP_SIZE as u32, read_u32(this), z) != read_u32(this) { // sx20_7: every group read
+        show_error_at(SIMULATED_STATS_SOURCE, 0x1ef);
+        return 0;
+    }
+    exe::zclose(&mut z);
+    1
+}
+
+/// Comparer for `simulated_stats_load`.
+pub(crate) unsafe extern "thiscall" fn compare_simulated_stats_load(this: usize, save: usize) -> u32 {
+    // simplification: reads the save item and allocates (cannot run twice); the copy is proven by loading the save
+    original_fn::<unsafe extern "thiscall" fn(usize, usize) -> u32>(IDX_SIMULATED_STATS_LOAD)(this, save)
+}

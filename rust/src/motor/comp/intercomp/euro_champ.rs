@@ -336,3 +336,52 @@ pub(crate) const EURO_CHAMP_OPS_6: [GoldcupScheduleOp; 62] = [
     Cqp12B(0xf0, 0x0), Cqp12B(0xf1, 0x1), Cqp12B(0xf2, 0x0), Cqp12X(0x12c, 0x0), Cqp12X(0x130, 0x0),
     Cqp12X(0x134, 0x0),
 ];
+
+/// Writes the European Championship's own data into its temporary file: the seeded list (`exe::crt_fwrite` of 16
+/// entries of 5 bytes), then the seeding day and the seeding year offset (2 bytes each), in the order the load reads
+/// them. Returns the last fwrite's result (the original leaves it in eax).
+/// Original: `EuroChamp::save_extra_data` (0x57c5d0, euro_champ.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn euro_champ_save_extra_data(this: usize, file: usize) -> u32 {
+    covered!("cx05_14 euro saved");
+    exe::crt_fwrite(this + EURO_CHAMP_SEEDED_LIST, 5, 0x10, file);
+    exe::crt_fwrite(this + EURO_CHAMP_SEEDING_DAY, 2, 1, file); // cx05_14: the seeding day
+    exe::crt_fwrite(this + EURO_CHAMP_SEEDING_YEAR_OFFSET, 2, 1, file)
+}
+
+/// Comparers of the writers: they write the saved game (they cannot run twice), so only the original runs; the copy
+/// is proven by the save proof.
+pub(crate) unsafe extern "thiscall" fn compare_euro_champ_save_extra_data(this: usize, file: usize) -> u32 {
+    original_fn::<unsafe extern "thiscall" fn(usize, usize) -> u32>(IDX_EURO_CHAMP_SAVE_EXTRA_DATA)(this, file)
+}
+
+/// Reads the European Championship's own data from its temporary file: the seeded list (`exe::crt_fread` of 16
+/// entries of 5 bytes at +0xee; short: the box at line 0x404 and 0), the seeding day (2 bytes; short: line 0x40c and
+/// 0) and the seeding year offset (2 bytes; short: line 0x413 and 0). Returns 1.
+/// Original: `EuroChamp::load_extra_data` (0x57c480, euro_champ.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn euro_champ_load_extra_data(this: usize, file: usize) -> u32 {
+    if exe::crt_fread(this + 0xee, 5, 0x10, file) != 0x10 { // cx05_15: the 16 seeded nations
+        show_error_at(0x9c4638, 0x404);
+        return 0;
+    }
+    if exe::crt_fread(this + EURO_CHAMP_SEEDING_DAY, 2, 1, file) != 1 {
+        show_error_at(0x9c4638, 0x40c);
+        return 0;
+    }
+    if exe::crt_fread(this + EURO_CHAMP_SEEDING_YEAR_OFFSET, 2, 1, file) != 1 {
+        show_error_at(0x9c4638, 0x413);
+        return 0;
+    }
+    covered!("cx05_15 euro loaded");
+    1
+}
+
+/// Comparers of the readers: side by side with the file put back at its position (the same bytes read twice), the
+/// fields, the result and the final position (`compare_cup_extra_data_load` of cx02_13).
+pub(crate) unsafe extern "thiscall" fn compare_euro_champ_load_extra_data(this: usize, file: usize) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize) -> u32>(IDX_EURO_CHAMP_LOAD_EXTRA_DATA);
+    compare_cup_extra_data_load("euro_champ_load_extra_data", this, file, &[(0xee, 0x54)], || o(this, file), || euro_champ_load_extra_data(this, file))
+}
+
+/// The European Championship's seeded list (16 entries of 5 bytes) and its seeding date (`EURO_CHAMP_SEEDING_DAY`,
+/// `EURO_CHAMP_SEEDING_YEAR_OFFSET`).
+pub(crate) const EURO_CHAMP_SEEDED_LIST: usize = 0xee;

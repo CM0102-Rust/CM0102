@@ -540,3 +540,35 @@ pub(crate) const INTERTOTO_CUP_VTABLE: usize = 0x96bb8c;
 
 /// The fixed fields the Intertoto Cup constructor writes on a new cup (offset, width, value).
 pub(crate) const INTERTOTO_CUP_CTOR_FIELDS: [(usize, u8, u32); 11] = [(cup::STAGE_COUNT, 4, 0x0), (cup::CURRENT_STAGE, 4, 0xffffffff), (cup::CLUB_SIDES, 1, 0x2), (cup::STAGE_INDEX, 1, 0xff), (cup::SUBSTITUTES_NAMED, 1, 0x7), (cup::SUBSTITUTIONS_ALLOWED, 1, 0x3), (cup::DISCIPLINE_INDEX, 1, 0x1), (0x52, 1, 0x3), (cup::CURRENT_ROUND, 1, 0x0), (cup::RUN_BY_STAGES, 1, 0x0), (intertoto_cup::WINNERS_SENT_TO_UEFA, 4, 0x0)];
+
+/// Reads the Intertoto Cup's own data from the saved game: whether its winners were already passed into the UEFA Cup
+/// (`intertoto_cup::WINNERS_SENT_TO_UEFA`, 4 bytes; `exe::crt_fread`). A short read shows the intertoto_cup.cpp box
+/// (line 0x2d5) and returns 0; otherwise 1.
+/// Original: `IntertotoCup::load_extra_data` (0x633eb0, intertoto_cup.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn intertoto_cup_load_extra_data(this: usize, file: usize) -> u32 {
+    if exe::crt_fread(this + intertoto_cup::WINNERS_SENT_TO_UEFA, 4, 1, file) != 1 {
+        show_error_at(0x9e9e14, 0x2d5); // intertoto_cup.cpp
+        return 0;
+    }
+    covered!("cx04_2 intertoto data loaded");
+    1
+}
+
+/// Writes the Intertoto Cup's own data to the saved game: the winners-passed flag (`intertoto_cup::WINNERS_SENT_TO_UEFA`,
+/// 4 bytes; `exe::crt_fwrite`, unchecked). Returns the write's count.
+/// Original: `IntertotoCup::save_extra_data` (0x633f50, intertoto_cup.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn intertoto_cup_save_extra_data(this: usize, file: usize) -> u32 {
+    covered!("cx04_2 intertoto data saved");
+    exe::crt_fwrite(this + intertoto_cup::WINNERS_SENT_TO_UEFA, 4, 1, file)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_intertoto_cup_load_extra_data(this: usize, file: usize) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize) -> u32>(IDX_INTERTOTO_CUP_LOAD_EXTRA_DATA);
+    compare_cup_extra_data_load("intertoto_cup_load_extra_data", this, file, &[(intertoto_cup::WINNERS_SENT_TO_UEFA, 4)], || o(this, file), || intertoto_cup_load_extra_data(this, file))
+}
+
+/// Comparer for `intertoto_cup_save_extra_data`: it writes the saved game (it cannot run twice), so only the original
+/// runs; the copy is proven by the save proof.
+pub(crate) unsafe extern "thiscall" fn compare_intertoto_cup_save_extra_data(this: usize, file: usize) -> u32 {
+    original_fn::<unsafe extern "thiscall" fn(usize, usize) -> u32>(IDX_INTERTOTO_CUP_SAVE_EXTRA_DATA)(this, file)
+}

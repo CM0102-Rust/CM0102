@@ -194,3 +194,16 @@ pub(crate) const RUSSIAN_PREMIER_LEAGUE: LeagueDivision = LeagueDivision {
     rows: [0x50, 0x57, 0x5e, 0x67, 0x6e],
     low: false,
 };
+
+/// Writes the Russian Premier League's play-off pair count (the byte +0xee, set by the title play-off) to the saved
+/// game (`exe::crt_fwrite` of 1 record of 1 byte) and returns what fwrite returns.
+/// Original: `RusPrm::save_extra_data` (0x7ec1f0, rus_prm.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn rus_prm_save_extra_data(this: usize, file: usize) -> u32 {
+    covered!("cx13_10 russian play-off count saved");
+    exe::crt_fwrite(this + 0xee, 1, 1, file) // cx13_10: the play-off pair count
+}
+
+/// Comparer for `rus_prm_save_extra_data`: only the original (it writes the saved game).
+pub(crate) unsafe extern "thiscall" fn compare_rus_prm_save_extra_data(this: usize, file: usize) -> u32 {
+    original_fn::<unsafe extern "thiscall" fn(usize, usize) -> u32>(IDX_RUS_PRM_SAVE_EXTRA_DATA)(this, file)
+}

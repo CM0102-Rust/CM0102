@@ -8,19 +8,19 @@ Gerado por `python engenharia-reversa/legibilidade.py`. O que ainda atrapalha qu
 
 | Medida | Quantidade |
 |---|---:|
-| deslocamentos crus | 4217 |
+| deslocamentos crus | 4272 |
 | chaves fixas cruas | 1133 |
 | chamadas por endereço | 0 |
 | cópias de acesso à memória | 0 |
 | rotinas sem cabeçalho | 0 |
 | locais/parâmetros em português | 222 |
-| linhas | 431058 |
+| linhas | 433952 |
 
 ## Por arquivo (os 40 piores, pelos deslocamentos crus)
 
 | Arquivo | deslocamentos crus | chaves fixas cruas | chamadas por endereço | cópias de acesso à memória | rotinas sem cabeçalho | locais/parâmetros em português | linhas |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| `motor.rs` | 583 | 0 | 0 | 0 | 0 | 72 | 13394 |
+| `motor.rs` | 583 | 0 | 0 | 0 | 0 | 72 | 13526 |
 | `motor/comp_screens.rs` | 339 | 11 | 0 | 0 | 0 | 0 | 9539 |
 | `motor/club_screens.rs` | 321 | 2 | 0 | 0 | 0 | 0 | 13774 |
 | `motor/news.rs` | 170 | 0 | 0 | 0 | 0 | 0 | 4297 |
@@ -37,26 +37,26 @@ Gerado por `python engenharia-reversa/legibilidade.py`. O que ainda atrapalha qu
 | `motor/search_screens.rs` | 61 | 1 | 0 | 0 | 0 | 0 | 4877 |
 | `motor/national_teams.rs` | 57 | 1 | 0 | 0 | 0 | 2 | 4845 |
 | `motor/comp/worldcup/wc_europe_league.rs` | 57 | 0 | 0 | 0 | 0 | 0 | 1489 |
-| `motor/fields.rs` | 51 | 0 | 0 | 0 | 0 | 0 | 3414 |
+| `motor/club_records.rs` | 51 | 3 | 0 | 0 | 0 | 0 | 3038 |
+| `motor/fields.rs` | 51 | 0 | 0 | 0 | 0 | 0 | 3415 |
 | `motor/manager_manager.rs` | 50 | 0 | 0 | 0 | 0 | 0 | 8833 |
 | `motor/transfer_manager.rs` | 50 | 0 | 0 | 0 | 0 | 3 | 12650 |
-| `motor/club_records.rs` | 48 | 3 | 0 | 0 | 0 | 0 | 2761 |
 | `motor/comp/cup.rs` | 47 | 3 | 0 | 0 | 0 | 2 | 4467 |
+| `motor/comp/intercomp/euro_champ_qual.rs` | 42 | 0 | 0 | 0 | 0 | 0 | 870 |
 | `motor/award_screens.rs` | 41 | 0 | 0 | 0 | 0 | 0 | 1110 |
 | `motor/menubar.rs` | 40 | 0 | 0 | 0 | 0 | 0 | 2904 |
-| `motor/comp/intercomp/euro_champ_qual.rs` | 37 | 0 | 0 | 0 | 0 | 0 | 725 |
+| `motor/comp/worldcup/wc_concacaf_cup.rs` | 39 | 0 | 0 | 0 | 0 | 0 | 1385 |
+| `motor/contract_manager.rs` | 36 | 3 | 0 | 0 | 0 | 4 | 7288 |
 | `motor/tactics.rs` | 36 | 0 | 0 | 0 | 0 | 4 | 1701 |
-| `motor/player_stats.rs` | 35 | 0 | 0 | 0 | 0 | 1 | 1911 |
+| `motor/player_stats.rs` | 35 | 0 | 0 | 0 | 0 | 1 | 1972 |
+| `motor/comp/league.rs` | 34 | 0 | 0 | 0 | 0 | 5 | 4606 |
 | `motor/tactics_screens.rs` | 32 | 0 | 0 | 0 | 0 | 0 | 5668 |
-| `motor/comp/worldcup/wc_concacaf_cup.rs` | 32 | 0 | 0 | 0 | 0 | 0 | 1270 |
 | `motor/printouts.rs` | 31 | 0 | 0 | 0 | 0 | 0 | 2137 |
 | `motor/transfer_screens.rs` | 31 | 0 | 0 | 0 | 0 | 0 | 5641 |
 | `motor/display.rs` | 30 | 0 | 0 | 0 | 0 | 0 | 2096 |
-| `motor/contract_manager.rs` | 29 | 3 | 0 | 0 | 0 | 4 | 6841 |
 | `motor/training_screens.rs` | 29 | 0 | 0 | 0 | 0 | 0 | 1864 |
 | `motor/comp/eurocomp/european_cup.rs` | 29 | 1 | 0 | 0 | 0 | 1 | 1625 |
 | `motor/setup.rs` | 27 | 0 | 0 | 0 | 0 | 0 | 8258 |
 | `motor/comp/intercomp/oceania_nations.rs` | 27 | 0 | 0 | 0 | 0 | 0 | 506 |
-| `motor/comp/league.rs` | 26 | 0 | 0 | 0 | 0 | 5 | 4431 |
 | `motor/injury.rs` | 24 | 0 | 0 | 0 | 0 | 4 | 3269 |
-| `motor/award/team_award.rs` | 24 | 0 | 0 | 0 | 0 | 0 | 552 |
+| `motor/scout_manager.rs` | 24 | 9 | 0 | 0 | 0 | 0 | 1371 |

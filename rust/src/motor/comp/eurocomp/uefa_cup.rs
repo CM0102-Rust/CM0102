@@ -397,3 +397,35 @@ pub(crate) const UEFA_CUP_VTABLE: usize = 0x970790;
 
 /// The fixed fields the UEFA Cup constructor writes on a new cup (offset, width, value).
 pub(crate) const UEFA_CUP_CTOR_FIELDS: [(usize, u8, u32); 11] = [(cup::PRIZE_FUND, 4, 0x2dc6c0), (cup::STAGE_COUNT, 4, 0x0), (cup::CURRENT_STAGE, 4, 0xffffffff), (cup::CLUB_SIDES, 1, 0x2), (cup::STAGE_INDEX, 1, 0xff), (cup::SUBSTITUTES_NAMED, 1, 0x7), (cup::SUBSTITUTIONS_ALLOWED, 1, 0x3), (cup::DISCIPLINE_INDEX, 1, 0x1), (0x52, 1, 0x3), (cup::CURRENT_ROUND, 1, 0x0), (cup::RUN_BY_STAGES, 1, 0x0)];
+
+/// Reads the UEFA Cup's own data from the saved game: when the saved game's data version (`G_GAME_DATA_VERSION`,
+/// absolute value) is above 0x3e003, the count of clubs in the preliminary round (`uefa_cup::PRELIMINARY_CLUB_COUNT`, 1
+/// byte; `exe::crt_fread`, unchecked); in older saves that byte becomes 0. Returns 1.
+/// Original: `UefaCup::load_extra_data` (0x903300, uefa_cup.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn uefa_cup_load_extra_data(this: usize, file: usize) -> u32 {
+    if read_i32(G_GAME_DATA_VERSION).wrapping_abs() > 0x3e003 {
+        covered!("cx04_2 uefa cup data loaded");
+        exe::crt_fread(this + uefa_cup::PRELIMINARY_CLUB_COUNT, 1, 1, file);
+    } else {
+        write_u8(this + uefa_cup::PRELIMINARY_CLUB_COUNT, 0);
+    }
+    1
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_uefa_cup_load_extra_data(this: usize, file: usize) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize) -> u32>(IDX_UEFA_CUP_LOAD_EXTRA_DATA);
+    compare_cup_extra_data_load("uefa_cup_load_extra_data", this, file, &[(uefa_cup::PRELIMINARY_CLUB_COUNT, 1)], || o(this, file), || uefa_cup_load_extra_data(this, file))
+}
+
+/// Writes the UEFA Cup's own data to the saved game: the count of clubs in the preliminary round
+/// (`uefa_cup::PRELIMINARY_CLUB_COUNT`, 1 byte; `exe::crt_fwrite`, unchecked). Returns the write's count.
+/// Original: `UefaCup::save_extra_data` (0x903340, uefa_cup.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn uefa_cup_save_extra_data(this: usize, file: usize) -> u32 {
+    covered!("cx04_3 uefa cup data saved");
+    exe::crt_fwrite(this + uefa_cup::PRELIMINARY_CLUB_COUNT, 1, 1, file)
+}
+
+/// Comparer for `uefa_cup_save_extra_data`: it writes the saved game; only the original runs (the save proof).
+pub(crate) unsafe extern "thiscall" fn compare_uefa_cup_save_extra_data(this: usize, file: usize) -> u32 {
+    original_fn::<unsafe extern "thiscall" fn(usize, usize) -> u32>(IDX_UEFA_CUP_SAVE_EXTRA_DATA)(this, file)
+}

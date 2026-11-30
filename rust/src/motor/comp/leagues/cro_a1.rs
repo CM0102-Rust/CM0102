@@ -681,3 +681,20 @@ pub(crate) unsafe fn croatian_second_division_by_latitude() -> ([usize; 32], usi
     exe::crt_qsort(list.as_mut_ptr() as usize, n as u32, 4, 0x53fd40usize);
     (list, n)
 }
+
+/// Reads the Croatian First Division's own data from the saved game: the play-off pair count (one byte,
+/// `exe::crt_fread`, unchecked). Returns 1.
+/// Original: `CroA1::load_extra_data` (0x5152f0, cro_a1.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn cro_a1_load_extra_data(this: usize, file: usize) -> u32 {
+    covered!("cx09_6 croatian first division data loaded");
+    exe::crt_fread(this + CRO_A1_PLAYOFF_PAIRS, 1, 1, file);
+    1
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_cro_a1_load_extra_data(this: usize, file: usize) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize) -> u32>(IDX_CRO_A1_LOAD_EXTRA_DATA);
+    compare_cup_extra_data_load("cro_a1_load_extra_data", this, file, &[(CRO_A1_PLAYOFF_PAIRS, 1)], || o(this, file), || cro_a1_load_extra_data(this, file))
+}
+
+/// The Croatian First Division's play-off pair count (1 byte).
+pub(crate) const CRO_A1_PLAYOFF_PAIRS: usize = 0xee;

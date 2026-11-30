@@ -2,17 +2,17 @@
 
 Gerado por `python engenharia-reversa/competicoes.py` (o mapa de funções de maxevans60, CC BY 4.0, e a cobertura de uma carreira com as 8 ligas `ENG ESP ITA FRA BRA JPN AUS USA` até 2002-06-01, `levas/competicoes/`; as rotinas já em Rust não levam contador). "falta" = chamada ao menos uma vez nessa carreira e ainda não está em Rust (a lista para `candidatos.py --competicoes` fica em `docs/cobertura_competicoes.txt`).
 
-**Total:** 2695 funções, 1475.7 KB; em Rust 1639 (69.7% dos bytes); faltam 16 (17.8 KB).
+**Total:** 2695 funções, 1475.7 KB; em Rust 1683 (70.6% dos bytes); faltam 16 (17.8 KB).
 
 | Grupo | Funções | KB | Rust | Falta (KB) | Progresso |
 |---|---|---|---|---|---|
-| Base: Liga, Copa, comp, calendário, sorteios | 396 | 272.6 | 281 | 7 (9.4) | 🟩🟩🟩🟩🟩🟩🟩🟨⬜⬜ **74.1%** |
-| Ligas nacionais (formato de cada divisão) | 1048 | 647.8 | 638 | 0 (0.0) | 🟩🟩🟩🟩🟩🟩🟨⬜⬜⬜ **69.7%** |
+| Base: Liga, Copa, comp, calendário, sorteios | 396 | 272.6 | 287 | 7 (9.4) | 🟩🟩🟩🟩🟩🟩🟩🟨⬜⬜ **76.0%** |
+| Ligas nacionais (formato de cada divisão) | 1048 | 647.8 | 652 | 0 (0.0) | 🟩🟩🟩🟩🟩🟩🟨⬜⬜⬜ **69.9%** |
 | Copas nacionais | 526 | 228.3 | 338 | 0 (0.0) | 🟩🟩🟩🟩🟩🟩🟩🟩🟨⬜ **83.1%** |
-| Competições europeias | 221 | 98.2 | 127 | 0 (0.0) | 🟩🟩🟩🟩🟩🟩🟨⬜⬜⬜ **69.1%** |
-| Continentais fora da Europa | 203 | 105.2 | 67 | 2 (1.1) | 🟩🟩🟩🟨⬜⬜⬜⬜⬜⬜ **37.9%** |
-| Copa do Mundo e eliminatórias | 158 | 92.4 | 115 | 7 (7.3) | 🟩🟩🟩🟩🟩🟩🟨⬜⬜⬜ **67.1%** |
-| Torneios amistosos | 17 | 4.5 | 0 | 0 (0.0) | ⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ **0.0%** |
+| Competições europeias | 221 | 98.2 | 131 | 0 (0.0) | 🟩🟩🟩🟩🟩🟩🟨⬜⬜⬜ **69.4%** |
+| Continentais fora da Europa | 203 | 105.2 | 71 | 2 (1.1) | 🟩🟩🟩🟨⬜⬜⬜⬜⬜⬜ **39.6%** |
+| Copa do Mundo e eliminatórias | 158 | 92.4 | 125 | 7 (7.3) | 🟩🟩🟩🟩🟩🟩🟩🟨⬜⬜ **70.6%** |
+| Torneios amistosos | 17 | 4.5 | 6 | 0 (0.0) | 🟩🟩⬜⬜⬜⬜⬜⬜⬜⬜ **20.0%** |
 | Regras de transferência por nação (`transfer/*_rules.cpp`) | 126 | 26.7 | 73 | 0 (0.0) | 🟩🟩🟩🟩🟩🟨⬜⬜⬜⬜ **58.9%** |
 
 ## Por arquivo
@@ -23,15 +23,15 @@ Só os arquivos com alguma rotina que falta; ordem: grupo, depois o que falta.
 |---|---|---|---|---|
 | `fix_man.cpp` | (raiz) | 37 | 31 | 3 (4.0) |
 | `friendly.cpp` | (raiz) | 67 | 49 | 2 (3.8) |
-| `fifa_rankings.cpp` | (raiz) | 20 | 9 | 1 (1.2) |
+| `fifa_rankings.cpp` | (raiz) | 20 | 11 | 1 (1.2) |
 | `host_country.cpp` | (raiz) | 12 | 8 | 1 (0.4) |
 | `Cup.cpp` | (raiz) | 47 | 39 | 0 (0.0) |
 | `comp.cpp` | (raiz) | 46 | 16 | 0 (0.0) |
 | `comp_util.cpp` | (raiz) | 38 | 32 | 0 (0.0) |
 | `conmebol_seeding.cpp` | (raiz) | 9 | 9 | 0 (0.0) |
-| `league.cpp` | (raiz) | 61 | 54 | 0 (0.0) |
-| `squad_manager.cpp` | (raiz) | 16 | 10 | 0 (0.0) |
-| `stadium.cpp` | (raiz) | 17 | 12 | 0 (0.0) |
+| `league.cpp` | (raiz) | 61 | 55 | 0 (0.0) |
+| `squad_manager.cpp` | (raiz) | 16 | 12 | 0 (0.0) |
+| `stadium.cpp` | (raiz) | 17 | 13 | 0 (0.0) |
 | `uefa_seeding.cpp` | (raiz) | 26 | 12 | 0 (0.0) |
 | `arg_second.cpp` | leagues | 18 | 2 | 0 (0.0) |
 | `aus_nsl.cpp` | leagues | 16 | 13 | 0 (0.0) |
@@ -67,7 +67,7 @@ Só os arquivos com alguma rotina que falta; ordem: grupo, depois o que falta.
 | `jap_j1.cpp` | leagues | 15 | 13 | 0 (0.0) |
 | `jap_j2.cpp` | leagues | 7 | 5 | 0 (0.0) |
 | `league_stage.cpp` | leagues | 6 | 2 | 0 (0.0) |
-| `spa_first.cpp` | leagues | 15 | 10 | 0 (0.0) |
+| `spa_first.cpp` | leagues | 15 | 12 | 0 (0.0) |
 | `spa_lower.cpp` | leagues | 7 | 5 | 0 (0.0) |
 | `spa_second.cpp` | leagues | 7 | 5 | 0 (0.0) |
 | `sub_league.cpp` | leagues | 4 | 2 | 0 (0.0) |
@@ -105,26 +105,26 @@ Só os arquivos com alguma rotina que falta; ordem: grupo, depois o que falta.
 | `eur_super_cup.cpp` | eurocomp | 6 | 4 | 0 (0.0) |
 | `european_cup.cpp` | eurocomp | 50 | 19 | 0 (0.0) |
 | `inter_amer_cup.cpp` | eurocomp | 6 | 4 | 0 (0.0) |
-| `intertoto_cup.cpp` | eurocomp | 13 | 8 | 0 (0.0) |
+| `intertoto_cup.cpp` | eurocomp | 13 | 10 | 0 (0.0) |
 | `oceania_club_champ.cpp` | eurocomp | 16 | 13 | 0 (0.0) |
-| `uefa_cup.cpp` | eurocomp | 11 | 7 | 0 (0.0) |
+| `uefa_cup.cpp` | eurocomp | 11 | 9 | 0 (0.0) |
 | `world_club_champ.cpp` | eurocomp | 18 | 3 | 0 (0.0) |
 | `world_club_cup.cpp` | eurocomp | 6 | 4 | 0 (0.0) |
-| `euro_champ_qual.cpp` | intercomp | 32 | 11 | 2 (1.1) |
+| `euro_champ_qual.cpp` | intercomp | 32 | 13 | 2 (1.1) |
 | `african_nations.cpp` | intercomp | 20 | 13 | 0 (0.0) |
 | `asia_nations.cpp` | intercomp | 17 | 5 | 0 (0.0) |
-| `euro_champ.cpp` | intercomp | 25 | 5 | 0 (0.0) |
+| `euro_champ.cpp` | intercomp | 25 | 7 | 0 (0.0) |
 | `fifa_confed.cpp` | intercomp | 20 | 7 | 0 (0.0) |
 | `goldcup.cpp` | intercomp | 57 | 14 | 0 (0.0) |
 | `oceania_nations.cpp` | intercomp | 16 | 8 | 0 (0.0) |
 | `olympics.cpp` | intercomp | 16 | 4 | 0 (0.0) |
-| `wc_african_cup.cpp` | worldcup | 20 | 10 | 5 (4.0) |
-| `wc_concacaf_cup.cpp` | worldcup | 21 | 15 | 1 (2.3) |
+| `wc_african_cup.cpp` | worldcup | 20 | 12 | 5 (4.0) |
+| `wc_concacaf_cup.cpp` | worldcup | 21 | 17 | 1 (2.3) |
 | `wc_europe_league.cpp` | worldcup | 30 | 22 | 1 (0.9) |
-| `wc_asia_league.cpp` | worldcup | 23 | 18 | 0 (0.0) |
-| `wc_oceania_league.cpp` | worldcup | 21 | 17 | 0 (0.0) |
-| `wc_south_american_league.cpp` | worldcup | 17 | 11 | 0 (0.0) |
-| `world_cup.cpp` | worldcup | 26 | 22 | 0 (0.0) |
+| `wc_asia_league.cpp` | worldcup | 23 | 20 | 0 (0.0) |
+| `wc_oceania_league.cpp` | worldcup | 21 | 18 | 0 (0.0) |
+| `wc_south_american_league.cpp` | worldcup | 17 | 12 | 0 (0.0) |
+| `world_cup.cpp` | worldcup | 26 | 24 | 0 (0.0) |
 | `argentina_rules.cpp` | rules | 12 | 6 | 0 (0.0) |
 | `australia_rules.cpp` | rules | 3 | 2 | 0 (0.0) |
 | `belgium_rules.cpp` | rules | 10 | 6 | 0 (0.0) |
@@ -150,6 +150,6 @@ Só os arquivos com alguma rotina que falta; ordem: grupo, depois o que falta.
 | `usa_rules.cpp` | rules | 2 | 1 | 0 (0.0) |
 | `wales_rules.cpp` | rules | 2 | 2 | 0 (0.0) |
 
-**Não rodam nesta carreira (9 arquivos):** competições de nações fora das 8 ligas, ou que só começam depois de 2002-06-01. Para elas é preciso outra carreira (outras ligas ou mais longa).
+**Não rodam nesta carreira (7 arquivos):** competições de nações fora das 8 ligas, ou que só começam depois de 2002-06-01. Para elas é preciso outra carreira (outras ligas ou mais longa).
 
-`eng_conf.cpp`, `eng_fa_trophy.cpp`, `ger_regional.cpp`, `ita_ser_c2b.cpp`, `ita_ser_c2c.cpp`, `mini_cup.cpp`, `mini_league.cpp`, `por_second_b.cpp`, `swe_cup.cpp`
+`eng_conf.cpp`, `eng_fa_trophy.cpp`, `ger_regional.cpp`, `ita_ser_c2b.cpp`, `ita_ser_c2c.cpp`, `por_second_b.cpp`, `swe_cup.cpp`

@@ -4648,8 +4648,69 @@ routines! {
     Prologue { address: 0x424b60, bytes: &[0x8b, 0x51, 0x04, 0x8b, 0x44, 0x24, 0x04] } => belgium_awards_team_of_the_week, compare_belgium_awards_team_of_the_week;
     Prologue { address: 0x5f9670, bytes: &[0x8b, 0x51, 0x04, 0x8b, 0x44, 0x24, 0x04] } => holland_awards_team_of_the_week, compare_holland_awards_team_of_the_week;
     Prologue { address: 0x555430, bytes: &[0x8b, 0x51, 0x04, 0x8b, 0x44, 0x24, 0x04] } => denmark_awards_team_of_the_week, compare_denmark_awards_team_of_the_week;
+    Prologue { address: 0x84c510, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x81, 0xec, 0x04, 0x02, 0x00, 0x00] } => simulated_stats_load, compare_simulated_stats_load;
+    Prologue { address: 0x86fce0, bytes: &[0x81, 0xec, 0x04, 0x02, 0x00, 0x00] } => staff_records_load, compare_staff_records_load;
+    Prologue { address: 0x86ffd0, bytes: &[0x81, 0xec, 0x04, 0x02, 0x00, 0x00] } => staff_records_save, compare_staff_records_save;
+    Prologue { address: 0x83b370, bytes: &[0x81, 0xec, 0x0c, 0x02, 0x00, 0x00] } => shortlist_manager_save, compare_shortlist_manager_save;
+    Prologue { address: 0x839d90, bytes: &[0x51, 0x53, 0x8b, 0xd9, 0x56, 0x57] } => shortlist_manager_destructor, compare_shortlist_manager_destructor;
+    Prologue { address: 0x8687c0, bytes: &[0x56, 0x8b, 0xf1, 0x57, 0x8b, 0x3e] } => staff_records_destructor, compare_staff_records_destructor;
+    Prologue { address: 0x7f6760, bytes: &[0x6a, 0xff, 0x68, 0x0e, 0x0f, 0x96, 0x00] } => new_scout_manager, compare_new_scout_manager;
+    Prologue { address: 0x7f7bb0, bytes: &[0x64, 0xa1, 0x00, 0x00, 0x00, 0x00] } => scout_manager_load, compare_scout_manager_load;
+    Prologue { address: 0x7f8020, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x81, 0xec, 0x04, 0x02, 0x00, 0x00] } => scout_manager_save, compare_scout_manager_save;
+    Prologue { address: 0x633eb0, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => intertoto_cup_load_extra_data, compare_intertoto_cup_load_extra_data;
+    Prologue { address: 0x633f50, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x81, 0xc1, 0xb2, 0x00, 0x00, 0x00] } => intertoto_cup_save_extra_data, compare_intertoto_cup_save_extra_data;
+    Prologue { address: 0x903300, bytes: &[0xa1, 0x10, 0x71, 0xdd, 0x00] } => uefa_cup_load_extra_data, compare_uefa_cup_load_extra_data;
+    Prologue { address: 0x903340, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x81, 0xc1, 0xb2, 0x00, 0x00, 0x00] } => uefa_cup_save_extra_data, compare_uefa_cup_save_extra_data;
+    Prologue { address: 0x58dae0, bytes: &[0x81, 0xec, 0x04, 0x02, 0x00, 0x00] } => fifa_rankings_save_dat, compare_fifa_rankings_save_dat;
+    Prologue { address: 0x58d7a0, bytes: &[0x81, 0xec, 0x04, 0x02, 0x00, 0x00] } => fifa_rankings_load_dat, compare_fifa_rankings_load_dat;
+    Prologue { address: 0x57c5d0, bytes: &[0x56, 0x57, 0x8b, 0x7c, 0x24, 0x0c] } => euro_champ_save_extra_data, compare_euro_champ_save_extra_data;
+    Prologue { address: 0x7664c0, bytes: &[0x56, 0x57, 0x8b, 0x7c, 0x24, 0x0c] } => mini_cup_save_extra_data, compare_mini_cup_save_extra_data;
+    Prologue { address: 0x766d90, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x81, 0xc1, 0xee, 0x00, 0x00, 0x00] } => mini_league_save_extra_data, compare_mini_league_save_extra_data;
+    Prologue { address: 0x57c480, bytes: &[0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => euro_champ_load_extra_data, compare_euro_champ_load_extra_data;
+    Prologue { address: 0x766380, bytes: &[0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => mini_cup_load_extra_data, compare_mini_cup_load_extra_data;
+    Prologue { address: 0x766cf0, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => mini_league_load_extra_data, compare_mini_league_load_extra_data;
+    Prologue { address: 0x765e30, bytes: &[0x6a, 0xff, 0x68, 0x86, 0xda, 0x95, 0x00] } => load_mini_cup, compare_load_mini_cup;
+    Prologue { address: 0x766800, bytes: &[0x6a, 0xff, 0x68, 0x2c, 0xdb, 0x95, 0x00] } => load_mini_league, compare_load_mini_league;
+    Prologue { address: 0x580130, bytes: &[0x81, 0xec, 0x54, 0x02, 0x00, 0x00] } => euro_champ_qual_load_extra_data, compare_euro_champ_qual_load_extra_data;
+    Prologue { address: 0x580410, bytes: &[0x81, 0xec, 0x14, 0x02, 0x00, 0x00] } => euro_champ_qual_save_extra_data, compare_euro_champ_qual_save_extra_data;
+    Prologue { address: 0x6891c0, bytes: &[0x81, 0xec, 0x54, 0x02, 0x00, 0x00] } => league_save_to_temp_file, compare_league_save_to_temp_file;
+    Prologue { address: 0x420e30, bytes: &[0x56, 0x57, 0x8b, 0x7c, 0x24, 0x0c] } => bel_second_load_extra_data, compare_bel_second_load_extra_data;
+    Prologue { address: 0x420e90, bytes: &[0x56, 0x57, 0x8b, 0x7c, 0x24, 0x0c] } => bel_second_save_extra_data, compare_bel_second_save_extra_data;
+    Prologue { address: 0x424220, bytes: &[0x56, 0x57, 0x8b, 0x7c, 0x24, 0x0c] } => bel_third_load_extra_data, compare_bel_third_load_extra_data;
+    Prologue { address: 0x424280, bytes: &[0x56, 0x57, 0x8b, 0x7c, 0x24, 0x0c] } => bel_third_save_extra_data, compare_bel_third_save_extra_data;
+    Prologue { address: 0x5152f0, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x81, 0xc1, 0xee, 0x00, 0x00, 0x00] } => cro_a1_load_extra_data, compare_cro_a1_load_extra_data;
+    Prologue { address: 0x594fb0, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x81, 0xc1, 0xee, 0x00, 0x00, 0x00] } => fin_first_load_extra_data, compare_fin_first_load_extra_data;
+    Prologue { address: 0x594fd0, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x81, 0xc1, 0xee, 0x00, 0x00, 0x00] } => fin_first_save_extra_data, compare_fin_first_save_extra_data;
+    Prologue { address: 0x63ac80, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x81, 0xc1, 0xee, 0x00, 0x00, 0x00] } => ire_prm_load_extra_data, compare_ire_prm_load_extra_data;
+    Prologue { address: 0x63acb0, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x81, 0xc1, 0xee, 0x00, 0x00, 0x00] } => ire_prm_save_extra_data, compare_ire_prm_save_extra_data;
+    Prologue { address: 0x5f7550, bytes: &[0x56, 0x57, 0x8b, 0x7c, 0x24, 0x0c] } => hol_first_load_extra_data, compare_hol_first_load_extra_data;
+    Prologue { address: 0x5f75b0, bytes: &[0x56, 0x57, 0x8b, 0x7c, 0x24, 0x0c] } => hol_first_save_extra_data, compare_hol_first_save_extra_data;
+    Prologue { address: 0x8508c0, bytes: &[0x6a, 0xff, 0x68, 0xeb, 0x26, 0x96, 0x00] } => spa_first_load_extra_data, compare_spa_first_load_extra_data;
+    Prologue { address: 0x850950, bytes: &[0x8b, 0x89, 0xee, 0x00, 0x00, 0x00] } => spa_first_save_extra_data, compare_spa_first_save_extra_data;
+    Prologue { address: 0x7ec1f0, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x81, 0xc1, 0xee, 0x00, 0x00, 0x00] } => rus_prm_save_extra_data, compare_rus_prm_save_extra_data;
+    Prologue { address: 0x910f00, bytes: &[0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => wc_african_cup_load_extra_data, compare_wc_african_cup_load_extra_data;
+    Prologue { address: 0x911110, bytes: &[0x53, 0x8b, 0x5c, 0x24, 0x08, 0x56] } => wc_african_cup_save_extra_data, compare_wc_african_cup_save_extra_data;
+    Prologue { address: 0x914200, bytes: &[0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => wc_asia_league_load_extra_data, compare_wc_asia_league_load_extra_data;
+    Prologue { address: 0x914410, bytes: &[0x53, 0x8b, 0x5c, 0x24, 0x08, 0x56] } => wc_asia_league_save_extra_data, compare_wc_asia_league_save_extra_data;
+    Prologue { address: 0x859bc0, bytes: &[0x81, 0xec, 0x08, 0x02, 0x00, 0x00] } => squad_manager_load, compare_squad_manager_load;
+    Prologue { address: 0x85bea0, bytes: &[0x81, 0xec, 0x04, 0x02, 0x00, 0x00] } => stadium_save_to_temp_file, compare_stadium_save_to_temp_file;
+    Prologue { address: 0x917aa0, bytes: &[0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => wc_concacaf_cup_load_extra_data, compare_wc_concacaf_cup_load_extra_data;
+    Prologue { address: 0x917cd0, bytes: &[0x53, 0x56, 0x57, 0x8b, 0x7c, 0x24, 0x10] } => wc_concacaf_cup_save_extra_data, compare_wc_concacaf_cup_save_extra_data;
+    Prologue { address: 0x91fd20, bytes: &[0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => wc_oceania_league_load_extra_data, compare_wc_oceania_league_load_extra_data;
+    Prologue { address: 0x921590, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => wc_south_american_league_load_extra_data, compare_wc_south_american_league_load_extra_data;
+    Prologue { address: 0x92f000, bytes: &[0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => world_cup_load_extra_data, compare_world_cup_load_extra_data;
+    Prologue { address: 0x92f150, bytes: &[0x56, 0x57, 0x8b, 0x7c, 0x24, 0x0c] } => world_cup_save_extra_data, compare_world_cup_save_extra_data;
+    Prologue { address: 0x859aa0, bytes: &[0x81, 0xec, 0x74, 0x04, 0x00, 0x00] } => new_squad_manager, compare_new_squad_manager;
+    Prologue { address: 0x4dc3a0, bytes: &[0x81, 0xec, 0x0c, 0x02, 0x00, 0x00] } => contract_manager_save_to_disk, compare_contract_manager_save_to_disk;
+    Prologue { address: 0x4c74f0, bytes: &[0x56, 0x8b, 0xf1, 0x8b, 0x06] } => contract_manager_destructor, compare_contract_manager_destructor;
+    Prologue { address: 0x4db5c0, bytes: &[0x6a, 0xff, 0x68, 0x7c, 0x70, 0x95, 0x00] } => contract_manager_load_from_disk, compare_contract_manager_load_from_disk;
+    Prologue { address: 0x444520, bytes: &[0x64, 0xa1, 0x00, 0x00, 0x00, 0x00] } => new_club_records, compare_new_club_records;
+    Prologue { address: 0x4448a0, bytes: &[0x53, 0x56, 0x8b, 0xf1, 0x57, 0x33, 0xff] } => drop_club_records, compare_drop_club_records;
+    Prologue { address: 0x4515a0, bytes: &[0x81, 0xec, 0x0c, 0x02, 0x00, 0x00] } => club_records_load, compare_club_records_load;
+    Prologue { address: 0x451ff0, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x81, 0xec, 0x04, 0x02, 0x00, 0x00] } => club_records_save, compare_club_records_save;
+    Prologue { address: 0x7c55a0, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x81, 0xec, 0x04, 0x02, 0x00, 0x00] } => player_stats_save, compare_player_stats_save;
 }
-const N: usize = 4490;
+const N: usize = 4551;
 include!(concat!(env!("OUT_DIR"), "/indices.rs")); // IDX_<NAME>: the position of each routine (build.rs)
 
 /// Size of the engine object (the game allocates it with new(0xf63b)): side 1's block (+0xf5f2, 0x36
@@ -5044,6 +5105,12 @@ pub(crate) use self::comp_fix_man::*;
 #[path = "motor/comp/friendly.rs"]
 pub(crate) mod comp_friendly;
 pub(crate) use self::comp_friendly::*;
+#[path = "motor/comp/friendly/mini_cup.rs"]
+pub(crate) mod comp_friendly_mini_cup;
+pub(crate) use self::comp_friendly_mini_cup::*;
+#[path = "motor/comp/friendly/mini_league.rs"]
+pub(crate) mod comp_friendly_mini_league;
+pub(crate) use self::comp_friendly_mini_league::*;
 #[path = "motor/comp/host_country.rs"]
 pub(crate) mod comp_host_country;
 pub(crate) use self::comp_host_country::*;
@@ -6245,6 +6312,71 @@ pub(crate) use self::zipdir::*;
 // ---------- 161st batch: watch list, position code and staff criterion ----------
 
 compare_value!(compare_staff_criterion, staff_criterion, IDX_STAFF_CRITERION, () -> u32);
+
+// --- sx20_7: the simulated statistics and staff records in the saved game (simulated_stats.cpp:
+// SimulatedStats::load 0x84c510; staff_records.cpp: Staff_Records::load 0x86fce0 and Staff_Records::save 0x86ffd0) ---
+
+// --- sx20_8: writing the shortlists and freeing the shortlist manager and the staff records (shortlist_manager.cpp:
+// Shortlist_Manager::save 0x83b370, Shortlist_Manager::~Shortlist_Manager 0x839d90; staff_records.cpp:
+// Staff_Records::~Staff_Records 0x8687c0) ---
+
+// ---------- cx15_12: the African World Cup qualifiers' own data in the saved game (wc_african_cup.cpp) ----------
+
+/// Where a World Cup qualifying section keeps its national team list: the exempt count (a byte), the entry count (a
+/// dword), the list (national team pointers in memory, club ids in the file, −1 for none) and the source file of its
+/// error boxes. Shared by the African (`AFRICAN_QUALIFIER_LIST`) and Asian (cx15_13) sections.
+pub(crate) struct QualifierList {
+    pub(crate) exempt: usize,
+    pub(crate) count: usize,
+    pub(crate) list: usize,
+    pub(crate) file: usize,
+}
+
+/// The African section: the exempt count `wc_cup_turnover_consts::AFRICAN_FORMAT`, the places +0xb6, the entrant list
+/// `wc_cup_turnover_consts::CUP_ENTRANT_LIST`.
+pub(crate) const AFRICAN_QUALIFIER_LIST: QualifierList = QualifierList {
+    exempt: wc_cup_turnover_consts::AFRICAN_FORMAT,
+    count: 0xb6,
+    list: wc_cup_turnover_consts::CUP_ENTRANT_LIST,
+    file: wc_cup_turnover_consts::WC_AFRICAN_CUP_CPP,
+};
+
+// ---------- rx08_1: the club records object: building, destroying and loading from the save (club_records.cpp) ----------
+
+/// The club records object's own constants: the source file of its error boxes, the history temp file and the save
+/// item, the sizes of its arrays and the two bytes a no-CD exe patches in the constructor's CD search.
+pub(crate) mod club_records_consts {
+    /// "E:\dev\CM3\cm3 00-01\cm3\code\club_records.cpp" (the error boxes).
+    pub(crate) const CLUB_RECORDS_CPP: usize = 0x98b6a0;
+    /// "club records history.tmp" (in CM3_TEMP) and its record size.
+    pub(crate) const HISTORY_TMP: usize = 0x98b6d0;
+    pub(crate) const HISTORY_RECORD_SIZE: u32 = 0x38d;
+    /// "club records.dat", the item of the saved game.
+    pub(crate) const SAVE_ITEM: usize = 0x98de70;
+    /// The history file list (FILE_LLIST) at +0 and the number of per-club entries at +0x20 (the club count).
+    pub(crate) const HISTORY_LIST: usize = 0;
+    pub(crate) const CLUB_ENTRY_COUNT: usize = 0x20;
+    /// Size of one all-time or season record set, of one per-club entry and of one queued record news item.
+    pub(crate) const RECORD_SIZE: u32 = 0x38b;
+    pub(crate) const ENTRY_SIZE: u32 = 0x6a;
+    pub(crate) const NEWS_SIZE: u32 = 6;
+    /// The constructor's CD search, as patched by a no-CD exe (cm0102-1080): the drive type's `jne` and the found test.
+    pub(crate) const CD_DRIVE_TYPE_JUMP: usize = 0x444577;
+    pub(crate) const CD_FOUND_TEST: usize = 0x4445b9;
+}
+
+// ---------- rx08_2: the player statistics written to the saved game (player_stats.cpp) ----------
+
+/// The player statistics' source file and save item ("E:\dev\CM3\cm3 00-01\cm3\code\player_stats.cpp" and "player
+/// stats.dat"), the entry count after `player_stats_fields::PLAYER_ENTRIES` and the sizes of the three arrays.
+pub(crate) mod player_stats_save_consts {
+    pub(crate) const PLAYER_STATS_CPP: usize = 0xa78310;
+    pub(crate) const SAVE_ITEM: usize = 0xa784e8;
+    pub(crate) const ENTRY_COUNT: usize = 0x34;
+    pub(crate) const CATEGORY_SIZE: u32 = 0x20;
+    pub(crate) const ENTRY_SIZE: u32 = 0x27;
+    pub(crate) const LANGUAGE_SIZE: u32 = 6;
+}
 
 // ---------- sx18_14: the German league ruling body (constructor and card rules) and the German cup body's constructor (ruling_body/rb_germany_league.cpp, rb_germany_cup.cpp) ----------
 

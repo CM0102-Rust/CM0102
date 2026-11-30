@@ -264,7 +264,6 @@ pub(crate) unsafe extern "thiscall" fn bel_third_update_positions_and_status(thi
     let l = League(this);
     let base: unsafe extern "thiscall" fn(usize) = core::mem::transmute(FN_LEAGUE_UPDATE_POSITIONS_AND_STATUS); // League::update_positions_and_status
     base(this);
-    let find: unsafe extern "thiscall" fn(usize, u32, u32, u32) -> i8 = core::mem::transmute(FN_BELTHIRD_FIND_OR_CREATE_PERIOD_STAGE);
     let news: unsafe extern "thiscall" fn(usize, usize, u32) = core::mem::transmute(FN_BELTHIRD_ADD_PERIOD_WINNER_NEWS);
     for g in 0..2usize {
         let group = if g == 0 { l } else { League(read_usize(l.stages())) };
@@ -272,7 +271,7 @@ pub(crate) unsafe extern "thiscall" fn bel_third_update_positions_and_status(thi
             return;
         };
         let period = period as u32 + 1;
-        let i = find(this, period, group.stage_id() as u16 as u32, 0);
+        let i = exe::belthird_find_or_create_period_stage(this, period, group.stage_id() as u16 as u32, 0);
         if i == -2 {
             continue;
         }
@@ -1196,3 +1195,43 @@ pub(crate) enum BelThirdRecord {
 
 /// The Belgian Third Division vtable.
 pub(crate) const BEL_THIRD_VTABLE: usize = 0x967b48;
+
+/// Reads the Belgian Third Division's own data from the saved game (`exe::crt_fread`, unchecked): the three period
+/// flag pairs (two 1-byte items each) and the four stored club ids (four 4-byte items). Returns 1.
+/// Original: `BelThird::load_extra_data` (0x424220, bel_third.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn bel_third_load_extra_data(this: usize, file: usize) -> u32 {
+    covered!("cx09_6 belgian third division data loaded");
+    for flags in BEL_THIRD_PERIOD_FLAGS {
+        exe::crt_fread(this + flags, 1, 2, file);
+    }
+    exe::crt_fread(this + BEL_THIRD_STORED_CLUBS, 4, 4, file);
+    1
+}
+
+/// Writes the Belgian Third Division's own data to the saved game (`exe::crt_fwrite`, unchecked), in the order the
+/// load reads it: the three period flag pairs and the four stored club ids. Returns the last write's count.
+/// Original: `BelThird::save_extra_data` (0x424280, bel_third.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn bel_third_save_extra_data(this: usize, file: usize) -> u32 {
+    covered!("cx09_6 belgian third division data saved");
+    for flags in BEL_THIRD_PERIOD_FLAGS {
+        exe::crt_fwrite(this + flags, 1, 2, file);
+    }
+    exe::crt_fwrite(this + BEL_THIRD_STORED_CLUBS, 4, 4, file)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_bel_third_load_extra_data(this: usize, file: usize) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize) -> u32>(IDX_BEL_THIRD_LOAD_EXTRA_DATA);
+    compare_cup_extra_data_load("bel_third_load_extra_data", this, file, &[(BEL_THIRD_STORED_CLUBS, 0x16)], || o(this, file), || bel_third_load_extra_data(this, file))
+}
+
+/// Comparer for `bel_third_save_extra_data`: it writes the saved game (it cannot run twice), so only the original
+/// runs; the copy is proven by the save proof.
+pub(crate) unsafe extern "thiscall" fn compare_bel_third_save_extra_data(this: usize, file: usize) -> u32 {
+    original_fn::<unsafe extern "thiscall" fn(usize, usize) -> u32>(IDX_BEL_THIRD_SAVE_EXTRA_DATA)(this, file)
+}
+
+/// The Belgian Third Division's three period flag pairs (2 bytes each, read and written one byte at a time) and its
+/// four stored club ids (the Fourth Division clubs kept for promotion, 4 bytes each).
+pub(crate) const BEL_THIRD_PERIOD_FLAGS: [usize; 3] = [0xfe, 0x100, 0x102];
+
+pub(crate) const BEL_THIRD_STORED_CLUBS: usize = 0xee;

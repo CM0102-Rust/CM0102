@@ -1292,3 +1292,45 @@ pub(crate) const WORLD_CUP_STATUS_CHANGE: [[i8; 4]; 4] = [
     [3, 2, 0, -1],
     [3, 3, 2, 0], // cx17_6: still out in the groups
 ];
+
+/// Reads the World Cup's own data from the saved game (`exe::crt_fread`, cdecl), the fields of `WORLD_CUP_SAVED_FIELDS`
+/// in order; a short read shows the world_cup.cpp box (lines 0x53e, 0x546 and 0x54d) and returns 0. Returns 1.
+/// Original: `WorldCup::load_extra_data` (0x92f000, world_cup.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn world_cup_load_extra_data(this: usize, file: usize) -> u32 {
+    for ((at, size, count), line) in WORLD_CUP_SAVED_FIELDS.into_iter().zip([0x53e, 0x546, 0x54d]) {
+        if exe::crt_fread(this + at, size, count, file) != count {
+            show_error_at(world_cup_knockout_consts::WORLD_CUP_CPP, line);
+            return 0;
+        }
+    }
+    covered!("cx17_4 world cup loaded");
+    1
+}
+
+/// Writes the World Cup's own data to the saved game (`exe::crt_fwrite`, cdecl, unchecked), the fields of
+/// `WORLD_CUP_SAVED_FIELDS` in order. Returns what the last write returned.
+/// Original: `WorldCup::save_extra_data` (0x92f150, world_cup.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn world_cup_save_extra_data(this: usize, file: usize) -> u32 {
+    covered!("cx17_4 world cup saved");
+    let mut r = 0;
+    for (at, size, count) in WORLD_CUP_SAVED_FIELDS {
+        r = exe::crt_fwrite(this + at, size, count, file); // cx17_4: the World Cup's fields
+    }
+    r
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_world_cup_load_extra_data(this: usize, file: usize) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize) -> u32>(IDX_WORLD_CUP_LOAD_EXTRA_DATA);
+    compare_fixed_fields_load("world_cup_load_extra_data", this, file, &[(world_cup_fields::DRAW_SLOT_CLUB, 0xa0), (world_cup_fields::SEEDING_DAY, 4)],
+        || o(this, file), || world_cup_load_extra_data(this, file))
+}
+
+/// Comparer for `world_cup_save_extra_data`: it writes the saved game (it cannot run twice), so only the original runs;
+/// the copy is proven by the save proof.
+pub(crate) unsafe extern "thiscall" fn compare_world_cup_save_extra_data(this: usize, file: usize) -> u32 {
+    original_fn::<unsafe extern "thiscall" fn(usize, usize) -> u32>(IDX_WORLD_CUP_SAVE_EXTRA_DATA)(this, file)
+}
+
+/// The World Cup's saved fields, in the order the game writes and reads them: the 32 draw slots of 5 bytes
+/// (`world_cup_fields::DRAW_SLOT_CLUB`, club and pot), the seeding day and its year offset (a word each).
+pub(crate) const WORLD_CUP_SAVED_FIELDS: [(usize, u32, u32); 3] = [(world_cup_fields::DRAW_SLOT_CLUB, 5, 0x20), (world_cup_fields::SEEDING_DAY, 2, 1), (world_cup_fields::SEEDING_YEAR_OFFSET, 2, 1)];

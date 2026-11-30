@@ -2195,3 +2195,129 @@ pub(crate) const STAFF_RECORDS_SOURCE: usize = 0xa83b78;
 pub(crate) const STAFF_RECORDS_CD_DRIVE_TYPE_JUMP: usize = 0x86840b;
 
 pub(crate) const STAFF_RECORDS_CD_FOUND_TEST: usize = 0x86844e;
+
+/// Reads the staff records from the saved game: the "staff records.dat" item (missing: the error box, line 0x1103,
+/// and 0); each manager record (non-player count + 16), 0xce bytes with `manager_record::MONTH_LEAGUE_POINTS` = 0 from
+/// a save of game data version below 0x3e031 (in absolute value), else the whole 0xd2 bytes (short: lines 0x1110 /
+/// 0x111c); the person and club history list heads (8 bytes each; lines 0x1126 and 0x112d); the stored month and year
+/// (2 bytes each; lines 0x1134 and 0x113b); closes the item and returns 1. Every error returns 0 leaving the item
+/// open (the constructor then rebuilds the records from scratch).
+/// Original: `Staff_Records::load` (0x86fce0, staff_records.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn staff_records_load(this: usize, save: usize) -> u32 {
+    use staff_records_fields as f;
+    let mut z = exe::zopen(save, STAFF_RECORDS_SAVE_ITEM, 0, 0x16, 4);
+    if z == 0 {
+        show_error_at(STAFF_RECORDS_SOURCE, 0x1103);
+        return 0;
+    }
+    covered!("sx20_7 load staff records");
+    let mut k = 0i32;
+    while k < read_i32(G_NON_PLAYER_COUNT) + 16 {
+        let r = read_usize(this + f::MANAGER_RECORDS) + k as usize * MANAGER_RECORD_SIZE;
+        if read_i32(G_GAME_DATA_VERSION).wrapping_abs() < STAFF_RECORDS_SHORT_RECORD_VERSION { // sx20_7: the old record
+            if exe::zread(r, manager_record::MONTH_LEAGUE_POINTS as u32, 1, z) != 1 {
+                show_error_at(STAFF_RECORDS_SOURCE, 0x1110);
+                return 0;
+            }
+            write_u32(r + manager_record::MONTH_LEAGUE_POINTS, 0);
+        } else if exe::zread(r, MANAGER_RECORD_SIZE as u32, 1, z) != 1 {
+            show_error_at(STAFF_RECORDS_SOURCE, 0x111c);
+            return 0;
+        }
+        k += 1;
+    }
+    if exe::zread(read_usize(this + f::PERSON_HISTORY_LISTS), 8, read_u32(G_STAFF_COUNT), z) != read_u32(G_STAFF_COUNT) {
+        show_error_at(STAFF_RECORDS_SOURCE, 0x1126);
+        return 0;
+    }
+    if exe::zread(read_usize(this + f::CLUB_HISTORY_LISTS), 8, read_u32(G_CLUB_COUNT), z) != read_u32(G_CLUB_COUNT) {
+        show_error_at(STAFF_RECORDS_SOURCE, 0x112d);
+        return 0;
+    }
+    if exe::zread(this + f::CURRENT_MONTH, 2, 1, z) != 1 {
+        show_error_at(STAFF_RECORDS_SOURCE, 0x1134);
+        return 0;
+    }
+    if exe::zread(this + f::CURRENT_YEAR, 2, 1, z) != 1 {
+        show_error_at(STAFF_RECORDS_SOURCE, 0x113b);
+        return 0;
+    }
+    exe::zclose(&mut z);
+    1
+}
+
+/// Writes the staff records into the saved game: the "staff records.dat" item (missing: the error box, line 0x1155),
+/// the manager records (non-player count + 16 of 0xd2 bytes; line 0x115d), the person and club history list heads
+/// (lines 0x1165 and 0x116d), the stored month and year (lines 0x1174 and 0x117b), and closes the item. After an
+/// error the item stays open.
+/// Original: `Staff_Records::save` (0x86ffd0, staff_records.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn staff_records_save(this: usize, save: usize) {
+    use staff_records_fields as f;
+    let mut z = zip_open_item(save, STAFF_RECORDS_SAVE_ITEM);
+    if z == 0 {
+        show_error_at(STAFF_RECORDS_SOURCE, 0x1155);
+        return;
+    }
+    covered!("sx20_7 save staff records");
+    let records = read_u32(G_NON_PLAYER_COUNT).wrapping_add(16);
+    let parts: [(usize, u32, u32, u32); 5] = [
+        (read_usize(this + f::MANAGER_RECORDS), MANAGER_RECORD_SIZE as u32, records, 0x115d), // sx20_7: the manager records
+        (read_usize(this + f::PERSON_HISTORY_LISTS), 8, read_u32(G_STAFF_COUNT), 0x1165),
+        (read_usize(this + f::CLUB_HISTORY_LISTS), 8, read_u32(G_CLUB_COUNT), 0x116d),
+        (this + f::CURRENT_MONTH, 2, 1, 0x1174),
+        (this + f::CURRENT_YEAR, 2, 1, 0x117b),
+    ];
+    for (data, size, count, line) in parts {
+        if zip_write(data, size, count, z) != count {
+            show_error_at(STAFF_RECORDS_SOURCE, line);
+            return;
+        }
+    }
+    zip_close(&mut z);
+}
+
+/// Comparer for `staff_records_load`.
+pub(crate) unsafe extern "thiscall" fn compare_staff_records_load(this: usize, save: usize) -> u32 {
+    // simplification: reads the save item (cannot run twice); the copy is proven by loading the save
+    original_fn::<unsafe extern "thiscall" fn(usize, usize) -> u32>(IDX_STAFF_RECORDS_LOAD)(this, save)
+}
+
+/// Comparer for `staff_records_save`.
+pub(crate) unsafe extern "thiscall" fn compare_staff_records_save(this: usize, save: usize) {
+    // simplification: writes into the save container (cannot run twice); the copy is proven by the save proof
+    original_fn::<unsafe extern "thiscall" fn(usize, usize)>(IDX_STAFF_RECORDS_SAVE)(this, save)
+}
+
+/// Frees the staff records: the person and club history temporary lists (`FILE_LLIST` destructor and `delete`), the
+/// manager records and the two history list head tables; the pointers keep their values.
+/// Original: `Staff_Records::~Staff_Records` (0x8687c0, staff_records.cpp, thiscall).
+pub(crate) unsafe extern "thiscall" fn staff_records_destructor(this: usize) {
+    use staff_records_fields as f;
+    let destruct: unsafe extern "thiscall" fn(usize) = core::mem::transmute(FILE_LLIST_DESTRUCT);
+    for at in [f::PERSON_HISTORY_FILE, f::CLUB_HISTORY_FILE] {
+        let list = read_usize(this + at);
+        if list != 0 {
+            destruct(list);
+            exe::crt_operator_delete(list);
+        }
+    }
+    covered!("sx20_8 staff records freed");
+    for at in [f::MANAGER_RECORDS, f::PERSON_HISTORY_LISTS, f::CLUB_HISTORY_LISTS] {
+        if read_usize(this + at) != 0 {
+            exe::crt_free(read_usize(this + at));
+        }
+    }
+}
+
+/// Comparer for `staff_records_destructor`.
+pub(crate) unsafe extern "thiscall" fn compare_staff_records_destructor(this: usize) {
+    // simplification: frees memory (cannot run twice)
+    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_STAFF_RECORDS_DESTRUCTOR)(this)
+}
+
+/// The save item of the staff records.
+pub(crate) const STAFF_RECORDS_SAVE_ITEM: usize = 0xa84a64; // "staff records.dat"
+
+/// Saves of a game data version below this (in absolute value) have 0xce-byte manager records (without
+/// `manager_record::MONTH_LEAGUE_POINTS`).
+pub(crate) const STAFF_RECORDS_SHORT_RECORD_VERSION: i32 = 0x3e031;

@@ -608,3 +608,47 @@ pub(crate) unsafe extern "thiscall" fn compare_wc_south_american_league_build_fa
 pub(crate) unsafe fn south_american_qualifying_places(this: usize) -> i32 {
     6 - read_u8(this + wc_south_american_league_fields::EXEMPT_COUNT) as i8 as i32 // cx17_2: six places less the exempt
 }
+
+/// Reads the South American qualifying's own data from the saved game (`exe::crt_fread`, cdecl): the exempt count
+/// (`wc_south_american_league_fields::EXEMPT_COUNT`, a byte); short, the error box of line 0x2ff and 0. Returns 1.
+/// Original: `WcSouthAmericanLeague::load_extra_data` (0x921590, wc_south_american_league.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn wc_south_american_league_load_extra_data(this: usize, file: usize) -> u32 {
+    if exe::crt_fread(this + wc_south_american_league_fields::EXEMPT_COUNT, 1, 1, file) != 1 {
+        show_error_at(wc_turnover_consts::WC_SOUTH_AMERICAN_LEAGUE_CPP, 0x2ff);
+        return 0;
+    }
+    covered!("cx17_4 south american qualifying loaded");
+    1
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_wc_south_american_league_load_extra_data(this: usize, file: usize) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize) -> u32>(IDX_WC_SOUTH_AMERICAN_LEAGUE_LOAD_EXTRA_DATA);
+    compare_fixed_fields_load("wc_south_american_league_load_extra_data", this, file, &[(wc_south_american_league_fields::EXEMPT_COUNT, 1)],
+        || o(this, file), || wc_south_american_league_load_extra_data(this, file))
+}
+
+/// Comparer of a reader of fixed fields: the original reads first; the file goes back to where it was, the fields to
+/// what they held, and the copy reads the same bytes again; the returns, the `fields` bytes and the file positions must
+/// match. Then the original's fields and position are put back.
+pub(crate) unsafe fn compare_fixed_fields_load(name: &str, this: usize, file: usize, fields: &[(usize, usize)], original: impl FnOnce() -> u32, copy: impl FnOnce() -> u32) -> u32 {
+    let snapshot = || -> Vec<u8> { fields.iter().flat_map(|&(o, n)| core::slice::from_raw_parts((this + o) as *const u8, n).to_vec()).collect() };
+    let restore = |bytes: &[u8]| {
+        let mut k = 0;
+        for &(o, n) in fields {
+            core::ptr::copy_nonoverlapping(bytes.as_ptr().add(k), (this + o) as *mut u8, n);
+            k += n;
+        }
+    };
+    let before = snapshot();
+    let at = exe::crt_ftell(file);
+    let r = original();
+    let (end_o, a) = (exe::crt_ftell(file), snapshot());
+    restore(&before);
+    exe::crt_fseek(file, at, 0);
+    let c = copy();
+    let (end_c, b) = (exe::crt_ftell(file), snapshot());
+    restore(&a);
+    exe::crt_fseek(file, end_o, 0);
+    SCOREBOARD.record(r == c && a == b && end_o == end_c, || format!("{}({:#x}): original {} {:x?} at {}, copy {} {:x?} at {} (from {})", name, this, r, a, end_o, c, b, end_c, at));
+    r
+}
