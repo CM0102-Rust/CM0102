@@ -8831,3 +8831,1148 @@ pub(crate) const FA_REQUEST_TEAM_BLOCK_DESTRUCT: usize = 0x453c10;
 
 /// Size of an official record in `G_OFFICIAL_TABLE`.
 pub(crate) const FA_REQUEST_OFFICIAL_SIZE: usize = 0x2b;
+
+/// Writes the headline or body of a club's reply to the human manager's job application (news 0x1773).
+///
+/// `news_job_application_reply_text(news, body, out)`: slot 0 the club, slot 1 dismissed (else acknowledged). Headline
+/// "<club> dismiss / acknowledge your job application" (0xa04f48 / 0xa04f04), body 0xa04e70 / 0xa04df4, both with the
+/// club's `.gender_name()` and name, written into a local buffer; the link to the club's name (0x7d5) goes in before
+/// the text (`exe::text_set_string`).
+/// Original: `news_job_application_reply_text` (0x69c6b0, manager_manager.cpp, thiscall, ret 0xc).
+pub(crate) unsafe extern "thiscall" fn news_job_application_reply_text(_this: usize, news: usize, body: u32, out: usize) {
+    let mut text = [0u8; 5000];
+    let club = club_at(exe::newsitem_get_slot(news, 0) as i32 as isize);
+    let dismissed = exe::newsitem_get_slot(news, 1) as u8 != 0;
+    let template = match (body != 0, dismissed) {
+        (false, true) => 0xa04f48,  // "<club> dismiss your job application"
+        (false, false) => 0xa04f04, // "<club> acknowledge your job application"
+        (true, true) => 0xa04e70,
+        (true, false) => 0xa04df4,
+    };
+    covered!("sx14_4 application reply");
+    let g = club.gender_name() as i32;
+    story_lang!(text.as_mut_ptr(), template, g, g, club.name_addr());
+    exe::text_add_link(out, club.name_addr() as *const u8, 0x7d5, club);
+    exe::text_set_string(out, text.as_ptr());
+}
+
+/// Writes the headline or body of the board's memo about the manager's interest in another club's job (news 0x1390).
+///
+/// `news_board_interest_memo_text(news, body, out)`: slot 1 the other club; the body by (slot 0 + slot 2) mod 3
+/// (0xa04fa4, 0xa050b0, else 0xa051a0, with the club's `.short_gender_name()` and short name); the headline "Memo from
+/// board received" (0xa04f88); the link to the club's short name (0x7d5).
+/// Original: `news_board_interest_memo_text` (0x69c910, manager_manager.cpp, thiscall, ret 0xc).
+pub(crate) unsafe extern "thiscall" fn news_board_interest_memo_text(_this: usize, news: usize, body: u32, out: usize) {
+    let (a, club, b) = (exe::newsitem_get_slot(news, 0) as i32, exe::newsitem_get_slot(news, 1), exe::newsitem_get_slot(news, 2) as i32);
+    let club = club_at(club as i32 as isize);
+    if body != 0 {
+        covered!("sx14_4 memo body");
+        let template = match b.wrapping_add(a) % 3 {
+            0 => 0xa04fa4,
+            1 => 0xa050b0,
+            _ => 0xa051a0,
+        };
+        let g = club.short_gender_name() as i8 as i32;
+        story_lang!(NEWS_TEXT_BUFFER, template, g, g, club.addr() + club::SHORT_NAME);
+    } else {
+        story_lang!(NEWS_TEXT_BUFFER, 0xa04f88); // "Memo from board received"
+    }
+    exe::text_set_string(out, NEWS_TEXT_BUFFER as *const u8);
+    exe::text_add_link(out, (club.addr() + club::SHORT_NAME) as *const u8, 0x7d5, club);
+}
+
+/// Writes the headline or body of the FA's verdict on the national team manager in a competition (news 0x1781).
+///
+/// `news_fa_performance_assessment_text(news, body, out)`: slot 0 the national team, 1 the competition, 2 the grade.
+/// The nationality of the team's `.nation()` ("Sedgefordian" without one); the headline "<nationality> FA performance
+/// assessment" (0xa0ba48, 100 as the genders); the body by the grade (3 0xa0b9a0, 2 0xa0b8f8, 0 0xa0b850, −1 0xa0b7a0,
+/// −2 0xa0b6f8, else 0xa0b648) with the competition's gender and name; the links to the national team (0x7d5, on the
+/// nationality) and to the competition's name (0x7d0).
+/// Original: `news_fa_performance_assessment_text` (0x6a5b40, manager_manager.cpp, thiscall, ret 0xc).
+pub(crate) unsafe extern "thiscall" fn news_fa_performance_assessment_text(_this: usize, news: usize, body: u32, out: usize) {
+    let team = club_at(exe::newsitem_get_slot(news, 0) as i32 as isize);
+    let comp = read_usize(G_CLUB_COMP_TABLE).wrapping_add((exe::newsitem_get_slot(news, 1) as usize).wrapping_mul(0x6b));
+    let grade = exe::newsitem_get_slot(news, 2) as u8;
+    let mut adjective = [0u8; 100];
+    if team.nation().is_null() {
+        story_crt!(adjective.as_mut_ptr(), 0x991944, 0xa09ba0); // "%s", "Sedgefordian"
+    } else {
+        manager_news_adjective(team.nation().addr(), &mut adjective, 100);
+    }
+    let mut text = [0u8; 500];
+    if body == 0 {
+        story_lang!(text.as_mut_ptr(), 0xa0ba48, 100, 100, adjective.as_ptr()); // "<nationality> FA performance assessment"
+    } else {
+        covered!("sx14_4 FA assessment body");
+        let template = match grade {
+            3 => 0xa0b9a0,
+            2 => 0xa0b8f8,
+            0 => 0xa0b850,
+            0xff => 0xa0b7a0,
+            0xfe => 0xa0b6f8,
+            _ => 0xa0b648,
+        };
+        let g = read_i8(comp + competition::GENDER_NAME) as i32;
+        story_lang!(text.as_mut_ptr(), template, 100, 100, g, g, adjective.as_ptr(), comp + competition::NAME);
+    }
+    exe::text_set_string(out, text.as_ptr());
+    exe::text_add_link(out, adjective.as_ptr(), 0x7d5, team);
+    exe::text_add_link(out, (comp + competition::NAME) as *const u8, 0x7d0, comp);
+}
+
+/// Writes the headline or body of the news that supporters protested against the manager (news 0x1782).
+///
+/// `news_supporter_protest_text(news, body, out)`: the headline "Supporter Protest" (0xa0bb3c); the body from slot 0
+/// (the club) and slots 1..4 (the manager's id and name ids, `exe::database_format_name_from_ids`, 400 bytes, mode 1):
+/// 0xa0ba88 with the club's `.gender_name()`, 100, its name and the manager's name; the links to the club (0x7d5) and
+/// to the manager (0x7db) when the names still match him (`exe::database_staff_matches_names`).
+/// Original: `news_supporter_protest_text` (0x6a5e30, manager_manager.cpp, thiscall, ret 0xc).
+pub(crate) unsafe extern "thiscall" fn news_supporter_protest_text(_this: usize, news: usize, body: u32, out: usize) {
+    let mut text = [0u8; 500];
+    if body == 0 {
+        story_lang!(text.as_mut_ptr(), 0xa0bb3c); // "Supporter Protest"
+        exe::text_set_string(out, text.as_ptr());
+        return;
+    }
+    covered!("sx14_4 protest body");
+    let slot = |k: u32| exe::newsitem_get_slot(news, k);
+    let (club, id, first, second, common) = (slot(0), slot(1), slot(2), slot(3), slot(4));
+    let mut name = [0u8; 400];
+    exe::database_format_name_from_ids(first, second, common, name.as_mut_ptr(), 0x190, 1, id);
+    let club = club_at(club as i32 as isize);
+    let g = club.gender_name() as i32;
+    story_lang!(text.as_mut_ptr(), 0xa0ba88, g, g, 100, club.name_addr(), name.as_ptr());
+    exe::text_set_string(out, text.as_ptr());
+    exe::text_add_link(out, club.name_addr() as *const u8, 0x7d5, club);
+    let manager = staff_at(id as i32 as isize);
+    if exe::database_staff_matches_names(manager, first, second, common, 0usize) != 0 {
+        exe::text_add_link(out, name.as_ptr(), 0x7db, manager);
+    }
+}
+
+/// Writes the headline or body of the news that the FA rescheduled a match after an appeal (news 0x29).
+///
+/// `news_match_rescheduled_text(news, body, out)`: the headline "Match rescheduled after appeal" (0xa11660, after
+/// reading slots 0..2); the body from slots 0 and 1 (the two clubs) and 4 (the nation, a byte): 0xa11574 with 100 twice,
+/// the clubs' `.gender_name()`, the nationality (120 bytes) and the two names; the links to the first club, to the
+/// nation's national team (`exe::database_get_national_team`, on the nationality) and to the second club (0x7d5).
+/// Original: `news_match_rescheduled_text` (0x6aa910, manager_manager.cpp, thiscall, ret 0xc).
+pub(crate) unsafe extern "thiscall" fn news_match_rescheduled_text(_this: usize, news: usize, body: u32, out: usize) {
+    let slot = |k: u32| exe::newsitem_get_slot(news, k);
+    if body == 0 {
+        slot(0);
+        slot(1);
+        slot(2);
+        story_lang!(NEWS_TEXT_BUFFER, 0xa11660); // "Match rescheduled after appeal"
+        exe::text_set_string(out, NEWS_TEXT_BUFFER as *const u8);
+        return;
+    }
+    covered!("sx14_4 rescheduled body");
+    let (home, away) = (slot(0), slot(1));
+    slot(2);
+    let nation = manager_news_nation(slot(4) as i8 as i32 as u32);
+    slot(5);
+    let mut adjective = [0u8; 0x78];
+    manager_news_adjective(nation, &mut adjective, 0x78);
+    let (home, away) = (club_at(home as i32 as isize), club_at(away as i32 as isize));
+    let (gh, ga) = (home.gender_name() as i32, away.gender_name() as i32);
+    story_lang!(NEWS_TEXT_BUFFER, 0xa11574, 100, 100, gh, gh, ga, ga, adjective.as_ptr(), home.name_addr(), away.name_addr());
+    exe::text_set_string(out, NEWS_TEXT_BUFFER as *const u8);
+    exe::text_add_link(out, home.name_addr() as *const u8, 0x7d5, home);
+    exe::text_add_link(out, adjective.as_ptr(), 0x7d5, exe::database_get_national_team(nation));
+    exe::text_add_link(out, away.name_addr() as *const u8, 0x7d5, away);
+}
+
+/// Writes the headline or body of the FA's reply to a referee complaint (request 1) or a postponement request
+/// (request 2) (news 0x1789).
+///
+/// `news_fa_request_reply_text(news, body, out)`: slots 0 the club, 1 the request, 2 the outcome, 3 the nation, 4 the
+/// referee's standing. The headline "FA reaction to request for match postponement" (request 2, 0xa11680) or "... to
+/// complaint about referee" (0xa116b0). The body with the nationality (120 bytes, 100 as the genders), by the outcome:
+/// 0xc 0xa11ea4, 4 0xa11dcc, 0xa 0xa11cb0; otherwise a referee complaint: outcome 0 0xa116d8, else standing below 5
+/// 0xa11998, below 6 0xa11888, else 0xa117b0; a postponement: outcome 0 0xa11a64, 6 0xa11b18, else 0xa11bc4; any other
+/// request "The <nationality> Football Association indicate that they will gladly give you sod all" (0xa11c64, C
+/// sprintf). The link to the club (0x7d5).
+/// Original: `news_fa_request_reply_text` (0x6aab70, manager_manager.cpp, thiscall, ret 0xc).
+pub(crate) unsafe extern "thiscall" fn news_fa_request_reply_text(_this: usize, news: usize, body: u32, out: usize) {
+    let slot = |k: u32| exe::newsitem_get_slot(news, k);
+    let club = club_at(slot(0) as i32 as isize);
+    let request = slot(1) as i8;
+    if body == 0 {
+        let template = if request == 2 {
+            0xa11680 // "FA reaction to request for match postponement"
+        } else {
+            0xa116b0 // "FA reaction to complaint about referee"
+        };
+        story_lang!(NEWS_TEXT_BUFFER, template);
+    } else {
+        covered!("sx14_4 FA reply body");
+        let outcome = slot(2) as u8;
+        let nation = manager_news_nation(slot(3));
+        let standing = slot(4) as i32;
+        let mut adjective = [0u8; 0x78];
+        manager_news_adjective(nation, &mut adjective, 0x78);
+        let template = match (outcome, request) {
+            (0xc, _) => Some(0xa11ea4),
+            (4, _) => Some(0xa11dcc),
+            (0xa, _) => Some(0xa11cb0),
+            (0, 1) => Some(0xa116d8),
+            (_, 1) if standing < 5 => Some(0xa11998),
+            (_, 1) if standing < 6 => Some(0xa11888),
+            (_, 1) => Some(0xa117b0),
+            (0, 2) => Some(0xa11a64),
+            (6, 2) => Some(0xa11b18),
+            (_, 2) => Some(0xa11bc4),
+            _ => None,
+        };
+        match template {
+            Some(t) => story_lang!(NEWS_TEXT_BUFFER, t, 100, 100, adjective.as_ptr()),
+            None => story_crt!(NEWS_TEXT_BUFFER, 0xa11c64, adjective.as_ptr()), // "... will gladly give you sod all"
+        }
+    }
+    exe::text_set_string(out, NEWS_TEXT_BUFFER as *const u8);
+    exe::text_add_link(out, club.name_addr() as *const u8, 0x7d5, club);
+}
+
+/// Writes the headline or body of the FA's reaction to a complaint about a referee (news 0x2b).
+///
+/// `news_fa_referee_complaint_text(news, body, out)`: the headline "FA react to ref complaint" (0xa11fbc); the body
+/// from slot 0 (the nation), 1 and 2 (the second names, `G_SECOND_NAME_TABLE`, the referee had and has) and 3 (the
+/// complaining manager): with the nationality (120 bytes), 0xa12148 (100 twice) when the manager is the one of the
+/// current screen (`G_SCREEN_RECORDS_MANAGER`), else 0xa11fd8 (100 three times), with the two names. No links.
+/// Original: `news_fa_referee_complaint_text` (0x6aadb0, manager_manager.cpp, thiscall, ret 0xc).
+pub(crate) unsafe extern "thiscall" fn news_fa_referee_complaint_text(_this: usize, news: usize, body: u32, out: usize) {
+    if body == 0 {
+        story_lang!(NEWS_TEXT_BUFFER, 0xa11fbc); // "FA react to ref complaint"
+        exe::text_set_string(out, NEWS_TEXT_BUFFER as *const u8);
+        return;
+    }
+    covered!("sx14_4 referee complaint body");
+    let slot = |k: u32| exe::newsitem_get_slot(news, k);
+    let (nation, old, new, manager) = (slot(0), slot(1), slot(2), slot(3));
+    let name = |id: u32| read_usize(G_SECOND_NAME_TABLE).wrapping_add((id as usize).wrapping_mul(0x3c));
+    let (old, new) = (name(old), name(new));
+    let manager = staff_at(manager as i32 as isize);
+    let mut adjective = [0u8; 0x78];
+    manager_news_adjective(manager_news_nation(nation), &mut adjective, 0x78);
+    let current = read_usize(G_SCREEN_RECORDS_MANAGER + 0x300 * read_i16(G_SCREEN_MANAGER_CURRENT_SLOT) as isize as usize);
+    if manager.addr() == current {
+        story_lang!(NEWS_TEXT_BUFFER, 0xa12148, 100, 100, adjective.as_ptr(), old, new);
+    } else {
+        story_lang!(NEWS_TEXT_BUFFER, 0xa11fd8, 100, 100, 100, adjective.as_ptr(), old, new);
+    }
+    exe::text_set_string(out, NEWS_TEXT_BUFFER as *const u8);
+}
+
+/// Writes the headline or body of the FA's decision on a player's ban appeal (news 0x178a).
+///
+/// `news_ban_appeal_result_text(news, body, out)`: slots 0..3 the player (id and name ids; the name by
+/// `exe::database_format_staff_name`, 500 bytes, mode 1), 4 upheld, 5 the nation, 6 and 7 the games taken off the two
+/// bans (−1 none). Headline: upheld with no games given "FA revoke <name>'s ban" (0xa127c0), upheld "FA reduce ..."
+/// (0xa12790), else "FA dismiss ban appeal" (0xa12778). Body, with the nation's gender, 100, the nationality (120
+/// bytes) and the name: upheld with the first count 1 0xa12c84, another count 0xa12b88 (with it); else with the second
+/// count 1 0xa12ab4, another 0xa12994 (with −1, not the count); neither 0xa128c0; dismissed 0xa127f0. The link to the
+/// player (0x7da) when the names still match him.
+///
+/// Defect of the original: the reduced second ban quotes −1 (the first count) instead of its own count.
+/// Original: `news_ban_appeal_result_text` (0x6ac190, manager_manager.cpp, thiscall, ret 0xc).
+pub(crate) unsafe extern "thiscall" fn news_ban_appeal_result_text(_this: usize, news: usize, body: u32, out: usize) {
+    let s: [u32; 8] = core::array::from_fn(|k| exe::newsitem_get_slot(news, k as u32));
+    exe::newsitem_get_slot(news, 8);
+    let [id, first, second, common, upheld, nation, first_ban, second_ban] = s;
+    let (upheld, first_ban, second_ban) = (upheld as u8 != 0, first_ban as i32, second_ban as i32);
+    let nation = manager_news_nation(nation);
+    let player = staff_at(id as i32 as isize);
+    let mut name = [0u8; 500];
+    exe::database_format_staff_name(player, name.as_mut_ptr() as usize, 0x1f4, 1);
+    let n = name.as_ptr();
+    if body != 0 {
+        covered!("sx14_4 appeal body");
+        let mut adjective = [0u8; 0x78];
+        manager_news_adjective(nation, &mut adjective, 0x78);
+        let a = adjective.as_ptr();
+        let g = read_i8(nation + nation::GENDER_NAME) as i32;
+        match (upheld, first_ban, second_ban) {
+            (false, _, _) => story_lang!(NEWS_TEXT_BUFFER, 0xa127f0, g, g, 100, a, n),
+            (true, 1, _) => story_lang!(NEWS_TEXT_BUFFER, 0xa12c84, g, g, 100, a, n),
+            (true, -1, -1) => story_lang!(NEWS_TEXT_BUFFER, 0xa128c0, g, g, 100, a, n),
+            (true, -1, 1) => story_lang!(NEWS_TEXT_BUFFER, 0xa12ab4, g, g, 100, a, n),
+            (true, -1, _) => story_lang!(NEWS_TEXT_BUFFER, 0xa12994, g, g, 100, a, n, -1i32),
+            (true, games, _) => story_lang!(NEWS_TEXT_BUFFER, 0xa12b88, g, g, 100, a, n, games),
+        }
+    } else if !upheld {
+        story_lang!(NEWS_TEXT_BUFFER, 0xa12778); // "FA dismiss ban appeal"
+    } else if first_ban == -1 && second_ban == -1 {
+        story_lang!(NEWS_TEXT_BUFFER, 0xa127c0, 100, n); // "FA revoke <name>'s ban"
+    } else {
+        story_lang!(NEWS_TEXT_BUFFER, 0xa12790, 100, n); // "FA reduce <name>'s ban"
+    }
+    exe::text_set_string(out, NEWS_TEXT_BUFFER as *const u8);
+    if exe::database_staff_matches_names(player, first, second, common, 0usize) != 0 {
+        exe::text_add_link(out, n, 0x7da, player);
+    }
+}
+
+/// Comparer for `news_job_application_reply_text`.
+pub(crate) unsafe extern "thiscall" fn compare_news_job_application_reply_text(this: usize, news: usize, body: u32, out: usize) {
+    compare_manager_news_text(IDX_NEWS_JOB_APPLICATION_REPLY_TEXT, "news_job_application_reply_text", news_job_application_reply_text, this, news, body, out);
+}
+
+/// Comparer for `news_board_interest_memo_text`.
+pub(crate) unsafe extern "thiscall" fn compare_news_board_interest_memo_text(this: usize, news: usize, body: u32, out: usize) {
+    compare_manager_news_text(IDX_NEWS_BOARD_INTEREST_MEMO_TEXT, "news_board_interest_memo_text", news_board_interest_memo_text, this, news, body, out);
+}
+
+/// Comparer for `news_fa_performance_assessment_text`.
+pub(crate) unsafe extern "thiscall" fn compare_news_fa_performance_assessment_text(this: usize, news: usize, body: u32, out: usize) {
+    compare_manager_news_text(IDX_NEWS_FA_PERFORMANCE_ASSESSMENT_TEXT, "news_fa_performance_assessment_text", news_fa_performance_assessment_text, this, news, body, out);
+}
+
+/// Comparer for `news_supporter_protest_text`.
+pub(crate) unsafe extern "thiscall" fn compare_news_supporter_protest_text(this: usize, news: usize, body: u32, out: usize) {
+    compare_manager_news_text(IDX_NEWS_SUPPORTER_PROTEST_TEXT, "news_supporter_protest_text", news_supporter_protest_text, this, news, body, out);
+}
+
+/// Comparer for `news_match_rescheduled_text`.
+pub(crate) unsafe extern "thiscall" fn compare_news_match_rescheduled_text(this: usize, news: usize, body: u32, out: usize) {
+    compare_manager_news_text(IDX_NEWS_MATCH_RESCHEDULED_TEXT, "news_match_rescheduled_text", news_match_rescheduled_text, this, news, body, out);
+}
+
+/// Comparer for `news_fa_request_reply_text`.
+pub(crate) unsafe extern "thiscall" fn compare_news_fa_request_reply_text(this: usize, news: usize, body: u32, out: usize) {
+    compare_manager_news_text(IDX_NEWS_FA_REQUEST_REPLY_TEXT, "news_fa_request_reply_text", news_fa_request_reply_text, this, news, body, out);
+}
+
+/// Comparer for `news_fa_referee_complaint_text`.
+pub(crate) unsafe extern "thiscall" fn compare_news_fa_referee_complaint_text(this: usize, news: usize, body: u32, out: usize) {
+    compare_manager_news_text(IDX_NEWS_FA_REFEREE_COMPLAINT_TEXT, "news_fa_referee_complaint_text", news_fa_referee_complaint_text, this, news, body, out);
+}
+
+/// Comparer for `news_ban_appeal_result_text`.
+pub(crate) unsafe extern "thiscall" fn compare_news_ban_appeal_result_text(this: usize, news: usize, body: u32, out: usize) {
+    compare_manager_news_text(IDX_NEWS_BAN_APPEAL_RESULT_TEXT, "news_ban_appeal_result_text", news_ban_appeal_result_text, this, news, body, out);
+}
+
+/// Writes the headline or body of the news that a club offered a staff member or a veteran player its manager's
+/// position (news 0x1775, posted by `post_job_offer_news`).
+///
+/// `news_job_offer_text(news, body, out)`: slot 0 the person, 1..3 his name ids. Headline, with slot 5 (the club) and
+/// the name in mode 5: "<club> offer <name> the position of manager" (0xa05ac4, the club's `.gender_name()` with its
+/// short name); then the person's link (0x7da) and the club's (0x7d5, on its name). Body, with slots 4 (his club), 5
+/// (the club offering) and 6 (his job) and the name in mode 1: a job 0xb, 0xf or 0xd (a player) 0xa05900, else
+/// 0xa059e8, with the offering club's and his club's genders and names; then the person's link and the two clubs'.
+/// Defect of the original: the headline pairs the club's full-name gender with its short name.
+/// Original: `news_job_offer_text` (0x6a0690, manager_manager.cpp, thiscall, ret 0xc).
+pub(crate) unsafe extern "thiscall" fn news_job_offer_text(_this: usize, news: usize, body: u32, out: usize) {
+    let slot = |k: u32| exe::newsitem_get_slot(news, k);
+    let mut name = [0u8; 400];
+    if body == 0 {
+        let (id, ids) = (slot(0), [slot(1), slot(2), slot(3)]);
+        let club = club_at(slot(5) as i32 as isize);
+        manager_news_person_name(ids, id, 5, &mut name);
+        let g = club.gender_name() as i32;
+        story_lang!(NEWS_TEXT_BUFFER, 0xa05ac4, g, g, club.addr() + club::SHORT_NAME, name.as_ptr()); // "<club> offer <name> the position of manager"
+        exe::text_set_string(out, NEWS_TEXT_BUFFER as *const u8);
+        manager_news_link_person(out, &name, id, ids);
+        exe::text_add_link(out, club.name_addr() as *const u8, 0x7d5, club);
+        return;
+    }
+    covered!("sx14_5 job offer body");
+    let (id, ids) = (slot(0), [slot(1), slot(2), slot(3)]);
+    let (from, to, job) = (club_at(slot(4) as i32 as isize), club_at(slot(5) as i32 as isize), slot(6));
+    manager_news_person_name(ids, id, 1, &mut name);
+    let template = if job == 0xb || job == 0xf || job == 0xd { 0xa05900 } else { 0xa059e8 };
+    let (gf, gt) = (from.gender_name() as i32, to.gender_name() as i32);
+    story_lang!(NEWS_TEXT_BUFFER, template, gt, gt, gf, gf, to.name_addr(), from.name_addr(), name.as_ptr());
+    exe::text_set_string(out, NEWS_TEXT_BUFFER as *const u8);
+    manager_news_link_person(out, &name, id, ids);
+    exe::text_add_link(out, from.name_addr() as *const u8, 0x7d5, from);
+    exe::text_add_link(out, to.name_addr() as *const u8, 0x7d5, to);
+}
+
+/// Writes the headline or body of the board's reaction to a released player or a blocked free transfer (news 0x1778).
+///
+/// `news_board_release_reaction_text(news, body, out)`: slots 0 the player, 1..3 his name ids, 4 the club, 5 the
+/// reaction flags. Headline (name in mode 5, 100 as the gender): 0x800 "Board block <name> departure" (0xa06020), 0x400
+/// "Board shocked by release of <name>" (0xa05fe0), 1 "Board upset by release of <name>" (0xa05fa4), else "Board
+/// surprised at <name> departure" (0xa05f64); the player's link (0x7da). Body (name in mode 1): 0x800 with 0x200
+/// 0xa05eac, else 0xa05e00 (100, the club's gender and name, the player's name); 0x400 0xa05d18; 1 0xa05c84; 0x200
+/// 0xa05bb4; else 0xa05b28 (the club's gender and name, the player's name); the player's link and the club's (0x7d5).
+/// Original: `news_board_release_reaction_text` (0x6a0ad0, manager_manager.cpp, thiscall, ret 0xc).
+pub(crate) unsafe extern "thiscall" fn news_board_release_reaction_text(_this: usize, news: usize, body: u32, out: usize) {
+    let slot = |k: u32| exe::newsitem_get_slot(news, k);
+    let mut name = [0u8; 400];
+    let (id, ids) = (slot(0), [slot(1), slot(2), slot(3)]);
+    if body == 0 {
+        covered!("sx14_5 release reaction headline");
+        let flags = slot(5);
+        manager_news_person_name(ids, id, 5, &mut name);
+        let template = if flags & 0x800 != 0 {
+            0xa06020 // "Board block <name> departure"
+        } else if flags & 0x400 != 0 {
+            0xa05fe0 // "Board shocked by release of <name>"
+        } else if flags & 1 != 0 {
+            0xa05fa4 // "Board upset by release of <name>"
+        } else {
+            0xa05f64 // "Board surprised at <name> departure"
+        };
+        story_lang!(NEWS_TEXT_BUFFER, template, 100, name.as_ptr());
+        exe::text_set_string(out, NEWS_TEXT_BUFFER as *const u8);
+        manager_news_link_person(out, &name, id, ids);
+        return;
+    }
+    covered!("sx14_5 release reaction body");
+    let (club, flags) = (club_at(slot(4) as i32 as isize), slot(5));
+    manager_news_person_name(ids, id, 1, &mut name);
+    let g = club.gender_name() as i32;
+    let n = name.as_ptr();
+    if flags & 0x800 != 0 {
+        let template = if flags & 0x200 != 0 { 0xa05eac } else { 0xa05e00 };
+        story_lang!(NEWS_TEXT_BUFFER, template, 100, g, g, club.name_addr(), n);
+    } else {
+        let template = if flags & 0x400 != 0 {
+            0xa05d18
+        } else if flags & 1 != 0 {
+            0xa05c84
+        } else if flags & 0x200 != 0 {
+            0xa05bb4
+        } else {
+            0xa05b28
+        };
+        story_lang!(NEWS_TEXT_BUFFER, template, g, g, club.name_addr(), n);
+    }
+    exe::text_set_string(out, NEWS_TEXT_BUFFER as *const u8);
+    manager_news_link_person(out, &name, id, ids);
+    exe::text_add_link(out, club.name_addr() as *const u8, 0x7d5, club);
+}
+
+/// Comparer for `news_job_offer_text`: the text side by side (`compare_text_writer`).
+pub(crate) unsafe extern "thiscall" fn compare_news_job_offer_text(this: usize, news: usize, body: u32, out: usize) {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, usize)>(IDX_NEWS_JOB_OFFER_TEXT);
+    compare_text_writer(out, || o(this, news, body, out), |t| news_job_offer_text(this, news, body, t),
+                        || format!("news_job_offer_text(news {:#x}, body {})", news, body));
+}
+
+/// Comparer for `news_board_release_reaction_text`: the text side by side (`compare_text_writer`).
+pub(crate) unsafe extern "thiscall" fn compare_news_board_release_reaction_text(this: usize, news: usize, body: u32, out: usize) {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, usize)>(IDX_NEWS_BOARD_RELEASE_REACTION_TEXT);
+    compare_text_writer(out, || o(this, news, body, out), |t| news_board_release_reaction_text(this, news, body, t),
+                        || format!("news_board_release_reaction_text(news {:#x}, body {})", news, body));
+}
+
+/// Writes the headline or body of the rumour that a staff member is linked with or interested in a club's job (news
+/// item (6, 0x1776)).
+///
+/// `news_job_rumour_text(news, body, out)`: slots 0..3 the person, 4 his job at his club (0 none), 5 his club, 6 the
+/// club with the job, 7 the wording (a signed word). Headline (the short name, 0x190, style 5): "linked with <club>
+/// job" 0xa058ac (the club's short gender and name); the person's link (0x7da) when his names match and the club's
+/// long name (0x7d5). Body (the full name, style 1), with a job the job's name (`database_get_job_name`, its gender
+/// written only in language 4: elsewhere the gender byte is the original's uninitialised stack byte, 0 in the copy)
+/// and his club: wording 0 an approach (his own club: offered promotion 0xa05408, else approached 0xa0534c; without a
+/// job: at his own club 0xa05408 with the job name of 0, else 0xa052d4), 1 considering taking over (0xa05548,
+/// 0xa054b8), 2 linked with the manager's job (0xa05690, 0xa0561c), other interested in the manager's position
+/// (0xa057d8, 0xa0574c). Links: the person (0x7da) when his names match, his club's long name when it is in the text
+/// (`exe::crt_strstr`) and the club with the job's.
+/// Original: `news_job_rumour_text` (0x69fef0, manager_manager.cpp, stdcall, ret 0xc). Defect of the original: outside
+/// language 4 the job's gender byte is never written (uninitialised stack).
+pub(crate) unsafe extern "stdcall" fn news_job_rumour_text(news: usize, body: u32, out: usize) {
+    let buf = NEWS_TEXT_BUFFER;
+    let s = |k: u32| exe::newsitem_get_slot(news, k);
+    let mut name = [0u8; 0x190];
+    let nm = name.as_ptr() as usize;
+    if body == 0 {
+        let (id, names) = (s(0), [s(1), s(2), s(3)]);
+        let target = club_at(s(6) as i32 as isize);
+        exe::database_format_name_from_ids(names[0], names[1], names[2], name.as_mut_ptr(), 0x190, 5, id);
+        covered!("sxB_4 job rumour headline");
+        let g = target.short_gender_name() as i8 as i32;
+        story_lang!(buf, 0xa058ac, g, g, nm, target.addr() + club::SHORT_NAME); // "... linked with {}<club>{} job"
+        exe::text_set_string(out, buf as *const u8);
+        if exe::database_staff_matches_names(staff_at(id as i32 as isize), names[0], names[1], names[2], 0usize) != 0 {
+            exe::text_add_link(out, name.as_ptr(), 0x7da, staff_at(id as i32 as isize));
+        }
+        exe::text_add_link(out, (target.addr() + club::NAME) as *const u8, 0x7d5, target);
+        return;
+    }
+    let (id, names) = (s(0), [s(1), s(2), s(3)]);
+    let job = s(4) as u8;
+    let own = s(5) as i32;
+    let target_id = s(6) as i32;
+    let wording = s(7) as i16;
+    exe::database_format_name_from_ids(names[0], names[1], names[2], name.as_mut_ptr(), 0x190, 1, id);
+    covered!("sxB_4 job rumour body");
+    let (current, target) = (club_at(own as isize), club_at(target_id as isize));
+    let (cg, cur) = (current.gender_name() as i8 as i32, current.addr() + club::NAME);
+    let (tg, tgt) = (target.gender_name() as i8 as i32, target.addr() + club::NAME);
+    let mut gender: i8 = 0;
+    // the four job forms: (with a job, without one), the job forms take his club, the job, the name and the club
+    let pair = match wording {
+        0 => None,
+        1 => Some((0xa05548, 0xa054b8)), // "... considering taking over the {}<club>{} manager's position."
+        2 => Some((0xa05690, 0xa0561c)), // "... has been linked with the {}<club>{} manager's job."
+        _ => Some((0xa057d8, 0xa0574c)), // "... interested in taking the {}<club>{} manager's position."
+    };
+    match pair {
+        Some((with_job, plain)) => {
+            if job != 0 {
+                let title = exe::database_get_job_name(job as u32, 0, 0, &mut gender);
+                let jg = gender as i32;
+                story_lang!(buf, with_job, cg, cg, jg, jg, tg, tg, cur, title, nm, tgt);
+            } else {
+                story_lang!(buf, plain, tg, tg, nm, tgt);
+            }
+        }
+        None => {
+            if own == target_id {
+                let title = exe::database_get_job_name(job as u32, 0, 0, &mut gender);
+                let jg = gender as i32;
+                story_lang!(buf, 0xa05408, cg, cg, jg, jg, cur, title, nm); // "... offered promotion to the position of manager."
+            } else if job != 0 {
+                let title = exe::database_get_job_name(job as u32, 0, 0, &mut gender);
+                let jg = gender as i32;
+                story_lang!(buf, 0xa0534c, cg, cg, jg, jg, tg, tg, cur, title, nm, tgt); // "... approached by {}<club>{}."
+            } else {
+                story_lang!(buf, 0xa052d4, 0x64, 0x64, tg, tg, nm, tgt);
+            }
+        }
+    }
+    exe::text_set_string(out, buf as *const u8);
+    if exe::database_staff_matches_names(staff_at(id as i32 as isize), names[0], names[1], names[2], 0usize) != 0 {
+        exe::text_add_link(out, name.as_ptr(), 0x7da, staff_at(id as i32 as isize));
+    }
+    if exe::crt_strstr(buf, cur) != 0 {
+        exe::text_add_link(out, cur as *const u8, 0x7d5, current);
+    }
+    exe::text_add_link(out, tgt as *const u8, 0x7d5, target);
+}
+
+/// Comparer for `news_job_rumour_text` (`compare_text_writer`).
+pub(crate) unsafe extern "stdcall" fn compare_news_job_rumour_text(news: usize, body: u32, out: usize) {
+    let o = original_fn::<unsafe extern "stdcall" fn(usize, u32, usize)>(IDX_NEWS_JOB_RUMOUR_TEXT);
+    compare_text_writer(out, || o(news, body, out), |t| news_job_rumour_text(news, body, t),
+        || format!("news_job_rumour_text(body {}, wording {})", body, exe::newsitem_get_slot(news, 7) as i16));
+}
+
+/// Writes the headline or body of the football association's expectations for its national team (news item
+/// (6, 0x177e)).
+///
+/// `news_fa_expectations_text(news, body, out)`: slot 0 the national team, 1 the expectation (a signed word), 2 the
+/// competition (−1 the friendlies). Headline: "Football Association announce expectations" (0xa0aaec). Body: the
+/// nation's adjective (`exe::nation_get_nationality_adjective`, 0x1f4 bytes, form 9; only with a nation) and, by the
+/// expectation: −4 qualify for the second phase (hope, 0xa0a6ec), −3 qualify from (hope, 0xa0a790), −2 qualify for
+/// the competition its object names (slot 0x78 of the competition object in `G_COMP_OBJECT_TABLE`, when there is one
+/// and it names one: 0xa0a820) or qualify from (expect, 0xa0a8b0), −1 win (expect, 0xa0a940), 0x14 the second round
+/// (0xa0a654), 0x78 the quarter-finals (0xa0a5b8), 0x82 and 0x8c the semi-finals (0xa0a51c), 0x96 win (hope,
+/// 0xa0a494); 0 and the others: without a competition the friendlies (groom the stars of the future 0xa0aa5c when
+/// `exe::club_is_national_team`, else uphold the country's honour 0xa0a9c8), else perform well (0xa0a400). The
+/// competition forms take its short gender and short name. Links: the adjective to the club (0x7d5) and the
+/// competition's short name (0x7d0), always (competition −1 included).
+/// Original: `news_fa_expectations_text` (0x6a4550, manager_manager.cpp, stdcall, ret 0xc). Defects of the original:
+/// without a nation the adjective buffer is never written; the competition link reads competition −1's record.
+pub(crate) unsafe extern "stdcall" fn news_fa_expectations_text(news: usize, body: u32, out: usize) {
+    let mut text = [0u8; 0x1388];
+    let tp = text.as_mut_ptr() as usize;
+    let club = club_at(exe::newsitem_get_slot(news, 0) as i32 as isize);
+    if body == 0 {
+        covered!("sxB_4 FA expectations headline");
+        story_lang!(tp, 0xa0aaec); // "Football Association announce expectations"
+        exe::text_set_string(out, tp as *const u8);
+        return;
+    }
+    let expectation = exe::newsitem_get_slot(news, 1) as i16;
+    let comp_id = exe::newsitem_get_slot(news, 2) as i32;
+    let mut adjective = [0u8; 0x1f4];
+    let adj = adjective.as_mut_ptr() as usize;
+    if club.nation().addr() != 0 {
+        exe::nation_get_nationality_adjective(club.nation(), adj, 0x1f4, 9);
+    }
+    covered!("sxB_4 FA expectations body");
+    let comp = club_comp_at(comp_id);
+    let comp_text = |tpl: usize, c: usize| {
+        let g = read_i8(c + competition::SHORT_GENDER_NAME) as i32;
+        story_lang!(tp, tpl, 0x64, 0x64, g, g, adj, c + competition::SHORT_NAME);
+    };
+    match expectation {
+        -4 => comp_text(0xa0a6ec, comp), // "... hope the team will qualify for the second phase of ..."
+        -3 => comp_text(0xa0a790, comp), // "... hope the team will qualify from ..."
+        -2 => {
+            let object = read_usize(read_usize(G_COMP_OBJECT_TABLE) + comp_id as usize * 4);
+            // slot 0x78 of the competition's object: the competition it qualifies for [inference]
+            let target = if object != 0 {
+                let f: unsafe extern "thiscall" fn(usize) -> usize = core::mem::transmute(read_usize(read_usize(object) + 0x78));
+                f(object)
+            } else {
+                0
+            };
+            if target != 0 {
+                comp_text(0xa0a820, target); // "... expect the team to qualify for ..."
+            } else {
+                comp_text(0xa0a8b0, comp); // "... expect the team to qualify from ..."
+            }
+        }
+        -1 => comp_text(0xa0a940, comp), // "... expect the team to win ..."
+        0x14 => comp_text(0xa0a654, comp), // "... the second round of ..."
+        0x78 => comp_text(0xa0a5b8, comp), // "... the quarter-finals of ..."
+        0x82 | 0x8c => comp_text(0xa0a51c, comp), // "... the semi-finals of ..."
+        0x96 => comp_text(0xa0a494, comp), // "... hope the team will win ..."
+        _ => {
+            if comp_id == -1 {
+                let tpl = if exe::club_is_national_team(club) != 0 { 0xa0aa5c } else { 0xa0a9c8 };
+                story_lang!(tp, tpl, 0x64, 0x64, adj); // the friendlies
+            } else {
+                comp_text(0xa0a400, comp); // "... hope the team will perform well in ..."
+            }
+        }
+    }
+    exe::text_set_string(out, tp as *const u8);
+    exe::text_add_link(out, adj as *const u8, 0x7d5, club);
+    exe::text_add_link(out, (comp + competition::SHORT_NAME) as *const u8, 0x7d0, comp);
+}
+
+/// Comparer for `news_fa_expectations_text` (`compare_text_writer`).
+pub(crate) unsafe extern "stdcall" fn compare_news_fa_expectations_text(news: usize, body: u32, out: usize) {
+    let o = original_fn::<unsafe extern "stdcall" fn(usize, u32, usize)>(IDX_NEWS_FA_EXPECTATIONS_TEXT);
+    compare_text_writer(out, || o(news, body, out), |t| news_fa_expectations_text(news, body, t),
+        || format!("news_fa_expectations_text(body {}, expectation {})", body, exe::newsitem_get_slot(news, 1) as i16));
+}
+
+/// Writes the headline or body of a club's or football association's offer of its manager's job to the human
+/// (news item (6, 0x1774)).
+///
+/// `MANAGER_MANAGER::news_job_offer_to_human_text(news, body, out)`: slot 0 the club, 1 the state (0 offered, 1
+/// accepted, other declined), 2 the transfer funds, 3 the expectation flags, 4 the funds wording. Headline: "<club>
+/// offer you the position of manager" (0xa0b600, the short gender and name). Body: the nation's adjective
+/// (`exe::nation_get_nationality_adjective`, 100 bytes, form 9, of the club's nation even when it is none). A national
+/// team (`exe::database_is_national_team`): the FA's offer (`job_offer_national`: offered 0xa0b570 / 0xa0b4a8,
+/// accepted 0xa0af8c / 0xa0aea0, declined 0xa0ad80 / 0xa0ac94). A club, offered: the board's expectations
+/// (`build_board_expectation_text` through the exe, 0x1388 bytes) and the funds: above `reputation² × 0.05 + 500000`
+/// the amount (`exe::cash_get_display_amount` and `exe::cash_format_money`, unit 4) with "a transfer fund of"
+/// (0xa0b374, wording set) or "willing to make" (0xa0b228); above 50000 "a small amount" (0xa0b104); else none
+/// (0xa0b040); accepted 0xa0ae34; declined 0xa0ac28. The club's long name links to the club (0x7d5) before the text
+/// is set, in both parts.
+/// Original: `MANAGER_MANAGER::news_job_offer_to_human_text` (0x6a5120, manager_manager.cpp, thiscall, ret 0xc).
+pub(crate) unsafe extern "thiscall" fn news_job_offer_to_human_text(this: usize, news: usize, body: u32, out: usize) {
+    let mut text = [0u8; 0x1388];
+    let tp = text.as_mut_ptr() as usize;
+    let club = club_at(exe::newsitem_get_slot(news, 0) as i32 as isize);
+    let long = club.addr() + club::NAME;
+    if body == 0 {
+        covered!("sxB_4 job offer headline");
+        let g = club.short_gender_name() as i8 as i32;
+        story_lang!(tp, 0xa0b600, g, g, club.addr() + club::SHORT_NAME); // "{}<club>{} offer you the position of manager"
+        exe::text_add_link(out, long as *const u8, 0x7d5, club);
+        exe::text_set_string(out, tp as *const u8);
+        return;
+    }
+    let state = exe::newsitem_get_slot(news, 1) as u8;
+    let funds = exe::newsitem_get_slot(news, 2) as i32;
+    let flags = exe::newsitem_get_slot(news, 3);
+    let wording = exe::newsitem_get_slot(news, 4);
+    let mut adjective = [0u8; 0x64];
+    let adj = adjective.as_mut_ptr() as usize;
+    exe::nation_get_nationality_adjective(club.nation(), adj, 0x64, 9);
+    covered!("sxB_4 job offer body");
+    let lg = club.gender_name() as i8 as i32;
+    if exe::database_is_national_team(club) != 0 {
+        let (fa, u21) = match state {
+            0 => (0xa0b570, 0xa0b4a8),
+            1 => (0xa0af8c, 0xa0aea0),
+            _ => (0xa0ad80, 0xa0ac94),
+        };
+        job_offer_national(tp, club, adj, fa, u21);
+    } else {
+        match state {
+            0 => {
+                let mut expectations = [0u8; 0x1388];
+                let ep = expectations.as_mut_ptr() as usize;
+                let build: unsafe extern "thiscall" fn(usize, usize, u32, usize, u32) = core::mem::transmute(board_text_fns::BUILD_BOARD_EXPECTATION_TEXT);
+                build(this, club.addr(), flags, ep, 0x1388);
+                let rep = club.reputation() as i16 as i32;
+                let threshold = (rep * rep) as f64 * read_f64(rdata::F64_0_05) + 500000.0;
+                if threshold < funds as f64 {
+                    let value = funds as u32;
+                    let amount = exe::cash_get_display_amount(&value, 4);
+                    let mut money = [0u8; 0x3e8];
+                    exe::cash_format_money(money.as_mut_ptr() as usize, 0x3e8, amount, 4);
+                    story_lang!(tp, if wording != 0 { 0xa0b374 } else { 0xa0b228 }, lg, lg, long, ep, money.as_ptr());
+                } else {
+                    story_lang!(tp, if funds > 0xc350 { 0xa0b104 } else { 0xa0b040 }, lg, lg, long, ep);
+                }
+            }
+            1 => story_lang!(tp, 0xa0ae34, lg, lg, long), // "... You have accepted this job offer."
+            _ => story_lang!(tp, 0xa0ac28, lg, lg, long), // "... You have declined this job offer."
+        }
+    }
+    exe::text_add_link(out, long as *const u8, 0x7d5, club);
+    exe::text_set_string(out, tp as *const u8);
+}
+
+/// Comparer for `news_job_offer_to_human_text` (`compare_text_writer`).
+pub(crate) unsafe extern "thiscall" fn compare_news_job_offer_to_human_text(this: usize, news: usize, body: u32, out: usize) {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, usize)>(IDX_NEWS_JOB_OFFER_TO_HUMAN_TEXT);
+    compare_text_writer(out, || o(this, news, body, out), |t| news_job_offer_to_human_text(this, news, body, t),
+        || format!("news_job_offer_to_human_text(body {}, state {})", body, exe::newsitem_get_slot(news, 1) as u8));
+}
+
+/// Writes the headline or body of the board's reply to a request by the manager (news item (6, 0x1786)).
+///
+/// `MANAGER_MANAGER::news_board_request_reply_text(news, body, out)`: slot 0 the club, 1 the request kind, 2 the
+/// reply, 3 a value (a signed word), 4 a flag. Headline: "Board reaction to request ..." by the kind (1 to expand the
+/// stadium, 2 for youth investment, 3 for transfer funds, 4 for a higher wage budget, 5 for time to rebuild the squad,
+/// 6 for player bonus payments; other kinds "for larger half time oranges", copied with strcpy). Body: reply 0xc
+/// "dismissed, will inform you" (0xa114a4), 10 "dismissed, manage the team" (0xa113ec), else by the kind
+/// (`board_request_reply_template`, with the club's long gender and name); kind 6 the developers' placeholder
+/// (0xa0ff88) and other kinds another (0xa0fee4), both through `FN_CRT_SPRINTF` with the long name. The text goes into
+/// the shared buffer (0xde1f64) and the club's long name links to the club (0x7d5).
+/// Original: `MANAGER_MANAGER::news_board_request_reply_text` (0x6a9470, manager_manager.cpp, thiscall, ret 0xc).
+pub(crate) unsafe extern "thiscall" fn news_board_request_reply_text(this: usize, news: usize, body: u32, out: usize) {
+    let buf = NEWS_TEXT_BUFFER;
+    let club_id = exe::newsitem_get_slot(news, 0) as i32;
+    let club = club_at(club_id as isize);
+    let long = club.addr() + club::NAME;
+    if body == 0 {
+        let request = exe::newsitem_get_slot(news, 1) as i8;
+        covered!("sxB_5 board request headline");
+        let tpl = match request {
+            1 => 0xa0feb8, // "Board reaction to request to expand stadium"
+            2 => 0xa0fe88, // "... for youth investment"
+            3 => 0xa0fe58, // "... for transfer funds"
+            4 => 0xa0fe24, // "... for higher wage budget"
+            5 => 0xa0fdf0, // "... for time to rebuild squad"
+            6 => 0xa0fdbc, // "... for player bonus payments"
+            _ => 0,
+        };
+        if tpl != 0 {
+            story_lang!(buf, tpl);
+        } else {
+            news_strcpy(buf, 0xa0fd84); // "... for larger half time oranges"
+        }
+    } else {
+        let request = exe::newsitem_get_slot(news, 1) as i8;
+        let reply = exe::newsitem_get_slot(news, 2) as u8;
+        let value = exe::newsitem_get_slot(news, 3) as i16;
+        let flag = exe::newsitem_get_slot(news, 4) as u8;
+        covered!("sxB_5 board request body");
+        let lg = club.gender_name() as i8 as i32;
+        let record = read_usize(this) + club_id as usize * 0x49; // the club's board record
+        let tpl = match reply {
+            0xc => Some(0xa114a4), // "... dismissed your request but ... will inform you immediately."
+            10 => Some(0xa113ec), // "... your job is to manage the team ..."
+            _ => board_request_reply_template(request, reply, value, flag, record),
+        };
+        match tpl {
+            Some(t) => story_lang!(buf, t, lg, lg, long),
+            None => story_crt!(buf, if request == 6 { 0xa0ff88 } else { 0xa0fee4 }, long), // the placeholders
+        }
+    }
+    exe::text_set_string(out, buf as *const u8);
+    exe::text_add_link(out, long as *const u8, 0x7d5, club);
+}
+
+/// Comparer for `news_board_request_reply_text` (`compare_text_writer`).
+pub(crate) unsafe extern "thiscall" fn compare_news_board_request_reply_text(this: usize, news: usize, body: u32, out: usize) {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, usize)>(IDX_NEWS_BOARD_REQUEST_REPLY_TEXT);
+    compare_text_writer(out, || o(this, news, body, out), |t| news_board_request_reply_text(this, news, body, t),
+        || format!("news_board_request_reply_text(body {}, request {}, reply {})", body, exe::newsitem_get_slot(news, 1) as i8, exe::newsitem_get_slot(news, 2) as u8));
+}
+
+/// Writes the headline or body of the board's reply to a manager's ultimatum (news item (6, 0x178f)): a private
+/// meeting or a terse fax, or the press rumour of the ultimatum.
+///
+/// `news_ultimatum_response_text(news, body, out)`: slots 0..3 the manager (id and names), 4 the club, 5 the demand (1
+/// the stadium, 2 the training facilities, 3 transfer funds, other the wage budget), 6 the kind (1 the press rumour),
+/// 7 the board's answer, 9 and 10 the supporters' mood for the stadium and the training facilities; slot 8 is read and
+/// dropped. The manager's name (`exe::database_format_staff_name`, 0x1f4 bytes, style 1). Headline: the rumour "<club>
+/// fans respond to speculation" (0xa12ef8, the short gender and name); otherwise "Board refuse to ..." for an answer of
+/// 2, 3 or 4, else "Board agree to ..." (the stadium, the training facilities, else transfer funds). Body: the rumour
+/// by the answer (2 he will leave if refused: 0xa13ad0, 0xa13c54, 0xa13e44, 0xa13ffc; else the supporters' view:
+/// the stadium 0xa131f8 or 0xa13050 with the stadium's name by slot 9, the training facilities 0xa13398 or 0xa13520 by
+/// slot 10, 0xa13738, 0xa13924), with the club's long name and the manager's name twice; otherwise the board: 4 too
+/// inexperienced (0xa14e5c), 3 overlooked this time (0xa1499c, 0xa14af0, 0xa14c18, 0xa14d30), 2 clear your desk
+/// (0xa1450c, 0xa14664, 0xa14764, 0xa14848), 1 a terse fax agreeing (0xa141c4, 0xa14280, 0xa14354, 0xa14438); any
+/// other answer leaves the shared buffer as it was. Links (body): the manager (0x7da) when his names match and the
+/// club's long name (0x7d5).
+/// Original: `news_ultimatum_response_text` (0x6adb70, manager_manager.cpp, stdcall, ret 0xc). Defect of the
+/// original: an unknown answer in the body sets the text of whatever the shared buffer held.
+pub(crate) unsafe extern "stdcall" fn news_ultimatum_response_text(news: usize, body: u32, out: usize) {
+    let buf = NEWS_TEXT_BUFFER;
+    let s: [u32; 11] = core::array::from_fn(|k| exe::newsitem_get_slot(news, k as u32));
+    let manager = staff_at(s[0] as i32 as isize);
+    let club = club_at(s[4] as i32 as isize);
+    let (demand, kind, answer) = (s[5] as i32, s[6] as i32, s[7] as i32);
+    let name = [0u8; 0x1f4];
+    let nm = name.as_ptr() as usize;
+    exe::database_format_staff_name(manager, nm, 0x1f4, 1);
+    // the four demands: stadium, training facilities, transfer funds, wages
+    let by_demand = |t: [usize; 4]| match demand {
+        1 => t[0],
+        2 => t[1],
+        3 => t[2],
+        _ => t[3],
+    };
+    if body == 0 {
+        covered!("sxB_5 ultimatum headline");
+        if kind == 1 {
+            let g = club.short_gender_name() as i8 as i32;
+            story_lang!(buf, 0xa12ef8, g, g, club.addr() + club::SHORT_NAME); // "... fans respond to speculation"
+        } else if matches!(answer, 2 | 3 | 4) {
+            story_lang!(buf, by_demand([0xa12f38, 0xa12f5c, 0xa12f8c, 0xa12f8c])); // "Board refuse to ..."
+        } else {
+            story_lang!(buf, by_demand([0xa12fc4, 0xa12fe8, 0xa13018, 0xa13018])); // "Board agree to ..."
+        }
+        exe::text_set_string(out, buf as *const u8);
+        return;
+    }
+    covered!("sxB_5 ultimatum body");
+    let lg = club.gender_name() as i8 as i32;
+    let long = club.addr() + club::NAME;
+    if kind == 1 {
+        if answer == 2 {
+            story_lang!(buf, by_demand([0xa13ad0, 0xa13c54, 0xa13e44, 0xa13ffc]), lg, lg, 0x64, 0x64, long, nm, nm);
+        } else if demand == 1 && s[9] == 0 {
+            let stadium = club.stadium();
+            let sg = stadium.gender_name() as i8 as i32;
+            story_lang!(buf, 0xa13050, lg, lg, 0x64, 0x64, sg, sg, long, nm, nm, stadium.addr() + stadium::NAME);
+        } else {
+            let training = if s[10] != 0 { 0xa13398 } else { 0xa13520 };
+            story_lang!(buf, by_demand([0xa131f8, training, 0xa13738, 0xa13924]), lg, lg, 0x64, 0x64, long, nm, nm);
+        }
+    } else {
+        let tpl = match answer {
+            4 => Some(0xa14e5c), // "... such demands are inappropriate from such an inexperienced manager ..."
+            3 => Some(by_demand([0xa1499c, 0xa14af0, 0xa14c18, 0xa14d30])), // "... willing to overlook your outburst ..."
+            2 => Some(by_demand([0xa1450c, 0xa14664, 0xa14764, 0xa14848])), // "... expect your desk to be cleared ..."
+            1 => Some(by_demand([0xa141c4, 0xa14280, 0xa14354, 0xa14438])), // "A terse fax ..."
+            _ => None, // the shared buffer as it was
+        };
+        if let Some(t) = tpl {
+            story_lang!(buf, t, lg, lg, long);
+        }
+    }
+    exe::text_set_string(out, buf as *const u8);
+    if exe::database_staff_matches_names(manager, s[1], s[2], s[3], 0usize) != 0 {
+        exe::text_add_link(out, name.as_ptr(), 0x7da, manager);
+    }
+    exe::text_add_link(out, long as *const u8, 0x7d5, club);
+}
+
+/// Comparer for `news_ultimatum_response_text` (`compare_text_writer`).
+pub(crate) unsafe extern "stdcall" fn compare_news_ultimatum_response_text(news: usize, body: u32, out: usize) {
+    let o = original_fn::<unsafe extern "stdcall" fn(usize, u32, usize)>(IDX_NEWS_ULTIMATUM_RESPONSE_TEXT);
+    compare_text_writer(out, || o(news, body, out), |t| news_ultimatum_response_text(news, body, t),
+        || format!("news_ultimatum_response_text(body {}, demand {}, answer {})", body, exe::newsitem_get_slot(news, 5) as i32, exe::newsitem_get_slot(news, 7) as i32));
+}
+
+/// Writes the board's opinion of the chairman's favoured and disliked players and of the squad size into `out`, the
+/// named players' staff ids into `ids` (when not null: the targets, the valuable members, the disliked) and returns how
+/// many it named.
+///
+/// `MANAGER_MANAGER::build_board_squad_opinion_text(out, club, ids)`: nothing (an empty text, 0) without a club, a
+/// chairman, a chairman's non-player sheet, or for a national team (`exe::database_is_national_team`). The squad size
+/// (`exe::database_count_club_squad`): under 15 "few players"; "oversized" above 30 under reputation 2000 or above 45
+/// under 3250; by the club's wealth band (`exe::finance_get_wealth_band` of `exe::financetable_get_club_finance`):
+/// 0xfe "wealthy" (and oversized above 40 under 3500), 0xff "wealthy", any other band clears "oversized"; no finance,
+/// not wealthy. The players (`squad_opinion_players`) and their sentences (`squad_opinion_sentence`), joined by the
+/// number of sentences (1 to 3): wealthy, oversized and nobody to release "the club cannot sustain such a large squad"
+/// (0xa02038, 0xa020fc, 0xa021dc; none 0xa01fe4; a wealthy club otherwise the plain forms); few players and nobody to release "requires a greater squad depth"
+/// (0xa01c38, 0xa01cc8, 0xa01da0; none 0xa01be4); else the plain forms (0xa01960, 0xa019a8, 0xa01a34; none: an empty
+/// text, 0). The three-sentence forms are overwritten by the two-sentence ones (the original falls through), so the
+/// third sentence never shows.
+/// Original: `MANAGER_MANAGER::build_board_squad_opinion_text` (0x693850, manager_manager.cpp, thiscall, ret 0xc).
+/// Defect of the original: with three sentences the two-sentence form replaces the three-sentence one.
+pub(crate) unsafe extern "thiscall" fn build_board_squad_opinion_text(_this: usize, out: usize, club: usize, ids: usize) -> u8 {
+    let club = Club(club);
+    let chairman = if club.is_null() { Staff(0) } else { club.chairman() };
+    if club.is_null() || chairman.is_null() || chairman.non_player().is_null() || exe::database_is_national_team(club) != 0 {
+        write_u8(out, 0);
+        return 0;
+    }
+    covered!("sxB_6 squad opinion");
+    let count = exe::database_count_club_squad(club, 0, 0) as i8;
+    let rep = club.reputation() as i16;
+    let few = count < 0xf;
+    let mut oversized = !few && ((rep < 0x7d0 && count > 0x1e) || (rep < 0xcb2 && count > 0x2d));
+    let finance = exe::financetable_get_club_finance(read_usize(G_FINANCE_TABLE), club);
+    let mut wealthy = false;
+    if finance != 0 {
+        match exe::finance_get_wealth_band(finance) {
+            0xfe => {
+                wealthy = true;
+                if !oversized && rep < 0xdac && count > 0x28 {
+                    oversized = true;
+                }
+            }
+            0xff => wealthy = true,
+            _ => oversized = false,
+        }
+    }
+    let o = squad_opinion_players(club);
+    if ids != 0 {
+        for (k, p) in o.targets.iter().chain(o.valuable.iter()).chain(o.disliked.iter()).enumerate() {
+            write_u32(ids + 4 * k, read_u32(p.addr())); // the staff id
+        }
+    }
+    let mut targets = [0u8; 0x3e8];
+    let mut valuable = [0u8; 0x3e8];
+    let mut disliked = [0u8; 0x3e8];
+    squad_opinion_sentence(targets.as_mut_ptr() as usize, &o.targets, [0xa02ee0, 0xa02f30, 0xa02fa0]);
+    if o.valuable.len() == 1 && exe::date_days_since(G_CURRENT_DATE, read_u32(o.valuable[0].addr() + staff::DATE_JOINED_CLUB),
+        read_u32(o.valuable[0].addr() + staff::DATE_JOINED_CLUB_LEAP_YEAR)) < 0x1e {
+        squad_opinion_sentence(valuable.as_mut_ptr() as usize, &o.valuable, [0xa02d90, 0xa02ddc, 0xa02e50]);
+    } else {
+        squad_opinion_sentence(valuable.as_mut_ptr() as usize, &o.valuable, [0xa02d44, 0xa02ddc, 0xa02e50]);
+    }
+    let release = if oversized {
+        if wealthy { [0xa02614, 0xa02904, 0xa02c40] } else { [0xa02578, 0xa02838, 0xa02b60] }
+    } else if few {
+        [0xa024bc, 0xa02758, 0xa02a7c]
+    } else {
+        [0xa02474, 0xa026e0, 0xa029f0]
+    };
+    squad_opinion_sentence(disliked.as_mut_ptr() as usize, &o.disliked, release);
+    let mut parts: Vec<usize> = Vec::new();
+    for (list, text) in [(o.targets.len(), targets.as_ptr()), (o.valuable.len(), valuable.as_ptr()), (o.disliked.len(), disliked.as_ptr())] {
+        if list != 0 {
+            parts.push(text as usize);
+        }
+    }
+    // [one, two, three sentences, none]
+    let plain = [0xa01960, 0xa019a8, 0xa01a34, 0];
+    let forms: [usize; 4] = if wealthy {
+        if oversized && o.disliked.is_empty() {
+            [0xa02038, 0xa020fc, 0xa021dc, 0xa01fe4] // "... the club cannot sustain such a large squad ..."
+        } else {
+            plain
+        }
+    } else if few && o.disliked.is_empty() {
+        [0xa01c38, 0xa01cc8, 0xa01da0, 0xa01be4] // "... the club requires a greater squad depth ..."
+    } else {
+        plain
+    };
+    let named = (o.targets.len() + o.valuable.len() + o.disliked.len()) as u8;
+    match parts.len() {
+        1 => story_lang!(out, forms[0], parts[0]),
+        2 | 3 => {
+            if parts.len() == 3 {
+                story_lang!(out, forms[2], parts[0], parts[1], parts[2]);
+            }
+            story_lang!(out, forms[1], parts[0], parts[1]); // the original falls through from the three-sentence form
+        }
+        _ if forms[3] != 0 => story_lang!(out, forms[3]),
+        _ => {
+            write_u8(out, 0);
+            return 0;
+        }
+    }
+    named
+}
+
+/// Comparer for `build_board_squad_opinion_text`: the original into `out` and `ids`, the copy into a local buffer and
+/// a local id list, side by side over `G_CONTRACT_LOOKUP_RESULT`; the text, the returned count and the ids it names
+/// must match.
+pub(crate) unsafe extern "thiscall" fn compare_build_board_squad_opinion_text(this: usize, out: usize, club: usize, ids: usize) -> u8 {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, usize, usize) -> u8>(IDX_BUILD_BOARD_SQUAD_OPINION_TEXT);
+    let mut text = [0u8; 0x1388];
+    let mut local_ids = [0u32; 15];
+    let tp = text.as_mut_ptr() as usize;
+    let lp = if ids != 0 { local_ids.as_mut_ptr() as usize } else { 0 };
+    let (r, n, same, _, _) = crate::comparison::side_by_side_light(&[(G_CONTRACT_LOOKUP_RESULT, 4)], || o(this, out, club, ids),
+        || build_board_squad_opinion_text(this, tp, club, lp));
+    let cstr = |p: usize| core::ffi::CStr::from_ptr(p as *const core::ffi::c_char).to_bytes().to_vec();
+    let (to, tr) = (cstr(out), cstr(tp));
+    let k = (r as i8).max(0) as usize;
+    let (io, ir): (Vec<u32>, Vec<u32>) = if ids != 0 { ((0..k).map(|i| read_u32(ids + 4 * i)).collect(), local_ids[..k.min(15)].to_vec()) } else { (Vec::new(), Vec::new()) };
+    SCOREBOARD.record(same && r == n && to == tr && io == ir, || format!("build_board_squad_opinion_text: original {} {:?} {:?} rust {} {:?} {:?}", r, String::from_utf8_lossy(&to), io, n, String::from_utf8_lossy(&tr), ir));
+    r
+}
+
+/// The nation with id `id` (`G_NATION_TABLE`, `nation::SIZE` bytes each).
+pub(crate) unsafe fn manager_news_nation(id: u32) -> usize {
+    read_usize(G_NATION_TABLE).wrapping_add((id as usize).wrapping_mul(nation::SIZE))
+}
+
+/// The nationality adjective of `nation` into `buf` (`exe::nation_get_nationality_adjective`, form 9).
+pub(crate) unsafe fn manager_news_adjective(nation: usize, buf: &mut [u8], size: u32) {
+    exe::nation_get_nationality_adjective(nation, buf.as_mut_ptr() as usize, size, 9);
+}
+
+/// The comparer of the board and FA news texts: the text side by side (`compare_text_writer`).
+pub(crate) unsafe fn compare_manager_news_text(index: usize, name: &str, rust: unsafe extern "thiscall" fn(usize, usize, u32, usize), this: usize, news: usize, body: u32, out: usize) {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, usize)>(index);
+    compare_text_writer(out, || o(this, news, body, out), |t| rust(this, news, body, t), || format!("{}(news {:#x}, body {})", name, news, body));
+}
+
+/// The person's name from news slots `first`..`first + 2` (`exe::database_format_name_from_ids`, 400 bytes, `mode`).
+pub(crate) unsafe fn manager_news_person_name(ids: [u32; 3], id: u32, mode: u32, buf: &mut [u8; 400]) {
+    exe::database_format_name_from_ids(ids[0], ids[1], ids[2], buf.as_mut_ptr(), 0x190, mode, id);
+}
+
+/// Links the person's name (0x7da) when the news item's names still match him (`exe::database_staff_matches_names`).
+pub(crate) unsafe fn manager_news_link_person(out: usize, name: &[u8; 400], id: u32, ids: [u32; 3]) {
+    let p = staff_at(id as i32 as isize);
+    if exe::database_staff_matches_names(p, ids[0], ids[1], ids[2], 0usize) != 0 {
+        exe::text_add_link(out, name.as_ptr(), 0x7da, p);
+    }
+}
+
+/// The competition record of club competition `id` (`G_CLUB_COMP_TABLE`, 0x6b bytes each), no bounds check.
+pub(crate) unsafe fn club_comp_at(id: i32) -> usize {
+    read_usize(G_CLUB_COMP_TABLE).wrapping_add((id as usize).wrapping_mul(0x6b))
+}
+
+/// The body of a national team's job offer (`news_job_offer_to_human_text`) into `tp`: the FA offers the manager's job
+/// (`exe::club_is_national_team` false: `fa`) or the Under 21 team's (`u21`, with the club's long gender and name),
+/// with the nation's adjective, or the club's long name in its place when the club has no nation.
+pub(crate) unsafe fn job_offer_national(tp: usize, club: Club, adj: usize, fa: usize, u21: usize) {
+    let long = club.addr() + club::NAME;
+    let place = if club.nation().addr() != 0 { adj } else { long };
+    if exe::club_is_national_team(club) == 0 {
+        story_lang!(tp, fa, 0x64, 0x64, place);
+    } else {
+        let g = club.gender_name() as i8 as i32;
+        story_lang!(tp, u21, 0x64, 0x64, g, g, place, long);
+    }
+}
+
+/// The board's reply to request kind `request` (1 the stadium, 2 the training facilities, 3 transfer funds, 4 the
+/// wage budget, 5 time to rebuild) by the reply code `reply`; `None` for kinds 6 and above (the placeholder texts).
+/// Transfer funds: reply 2 refused, then "once the finances are corrected" (0xa109f8) when the value (slot 3) is
+/// above 7250 and the flag (slot 4) is set, else "not prepared to invest more this season" (0xa10944) when the squad
+/// investment (`board_record::SQUAD_INVESTMENT` of the club's board `record`, a double) is above 7500000, else "cannot afford" (0xa108c8); the
+/// replies 4, 5, 7 and above 8 "cannot afford" with the flag, else "adequate resources" (0xa1066c).
+pub(crate) unsafe fn board_request_reply_template(request: i8, reply: u8, value: i16, flag: u8, record: usize) -> Option<usize> {
+    let funds_default = if flag != 0 { 0xa108c8 } else { 0xa1066c };
+    Some(match request {
+        1 => match reply {
+            0 => 0xa1128c, // "... plans afoot to expand the stadium."
+            1 => 0xa111dc,
+            2 => 0xa11150,
+            3 => 0xa1107c,
+            6 => 0xa10fdc,
+            7 => 0xa1135c, // "... the club doesn't own the stadium ..."
+            _ => 0xa10f50,
+        },
+        2 => match reply {
+            0 => 0xa10ed4, // "... investing in expanding the club's training facilities."
+            1 => 0xa10e14,
+            2 => 0xa10d74,
+            3 => 0xa10c90,
+            6 => 0xa10bfc,
+            _ => 0xa10b74,
+        },
+        3 => match reply {
+            0 => 0xa10af8, // "... extra transfer funds available to you immediately."
+            1 | 3 => 0xa107fc,
+            2 if value > 0x1c52 && flag != 0 => 0xa109f8,
+            2 if read_f64(record + board_record::SQUAD_INVESTMENT) > read_f64(rdata::F64_7500000) => 0xa10944, // 7500000.0
+            2 => 0xa108c8,
+            6 => 0xa1077c,
+            8 => 0xa106e4,
+            _ => funds_default,
+        },
+        4 => match reply {
+            0 => 0xa105cc, // "... change the club's wage structure slightly ..."
+            1 | 3 => 0xa104f8,
+            2 => 0xa10430,
+            6 => 0xa103a0,
+            _ => 0xa102f8,
+        },
+        5 => match reply as i8 {
+            0 => 0xa10024, // "... will give you time to turn the club around."
+            4 => 0xa100bc,
+            6 => 0xa10178,
+            _ => 0xa10234,
+        },
+        _ => return None,
+    })
+}
+
+/// The chairman's disliked and favoured players (`exe::staff_get_disliked_staff`, `exe::staff_get_favoured_staff`)
+/// sorted into the three lists of `SquadOpinion`.
+pub(crate) unsafe fn squad_opinion_players(club: Club) -> SquadOpinion {
+    let mut o = SquadOpinion { targets: Vec::new(), valuable: Vec::new(), disliked: Vec::new() };
+    let mut list = [0usize; 0x226];
+    let mut n: i8 = 0;
+    let rep = club.reputation() as i16 as i32;
+    exe::staff_get_disliked_staff(club.chairman(), list.as_mut_ptr() as usize, &mut n as *mut i8 as usize);
+    for k in 0..n.max(0) as usize {
+        let p = Staff(list[k]);
+        if squad_opinion_player_club(p) != Some(club.addr()) {
+            continue;
+        }
+        if (p.player().current_reputation() as i16 as i32) < rep
+            && exe::transfer_manager_get_future_transfer(read_usize(G_TRANSFER_MANAGER), p, 0) == 0
+            && exe::staff_is_transfer_listed_or_requested(p, club) == 0
+            && exe::contract_manager_get_contract_for_club(read_usize(G_CONTRACT_MANAGER), p, club) != 0
+            && read_u8(exe::contract_manager_get_contract_for_club(read_usize(G_CONTRACT_MANAGER), p, club) + contract::LEAVING_ON_BOSMAN) == 0
+        {
+            o.disliked.push(p);
+        }
+    }
+    exe::staff_get_favoured_staff(club.chairman(), list.as_mut_ptr() as usize, &mut n);
+    for k in 0..n.max(0) as usize {
+        let p = Staff(list[k]);
+        let Some(at) = squad_opinion_player_club(p) else { continue };
+        let pr = p.player().current_reputation() as i16 as i32;
+        let age = p.age() as i8;
+        if at != 0 && at == club.addr() && age < 0x24 && pr > rep - 0x2ee {
+            o.valuable.push(p);
+        } else if pr > 0x1194 && pr > rep - 0x2ee && pr < rep + 0x2ee && age < 0x23 {
+            o.targets.push(p);
+        }
+    }
+    o
+}
+
+/// The sentences on the three lists (`[one, two, three]` names; another count leaves the sentence empty): the signing
+/// targets ("would be a useful addition" 0xa02ee0, 0xa02f30, 0xa02fa0), the valuable members (one: "will achieve great
+/// things" 0xa02d90 when he joined the club less than 30 days ago (`exe::date_days_since` of `staff::DATE_JOINED_CLUB`),
+/// else "an invaluable member" 0xa02d44; 0xa02ddc, 0xa02e50), the disliked ("don't deserve ...": oversized squad and a
+/// wealthy club "should be released immediately" 0xa02614 / 0xa02904 / 0xa02c40, oversized "concerns about a club of
+/// our stature" 0xa02578 / 0xa02838 / 0xa02b60, few players "can understand your reluctance" 0xa024bc / 0xa02758 /
+/// 0xa02a7c, else 0xa02474 / 0xa026e0 / 0xa029f0).
+pub(crate) unsafe fn squad_opinion_sentence(out: usize, players: &[Staff], forms: [usize; 3]) {
+    let names = squad_opinion_names(players);
+    let [a, b, c] = [names[0].as_ptr(), names[1].as_ptr(), names[2].as_ptr()];
+    match players.len() {
+        1 => story_lang!(out, forms[0], a),
+        2 => story_lang!(out, forms[1], a, b),
+        3 => story_lang!(out, forms[2], a, b, c),
+        _ => write_u8(out, 0),
+    }
+}
+
+/// A player of the chairman's list (`staff::JOB_FOR_CLUB` 0xb with a player sheet) and his club by his contract
+/// (`exe::contract_manager_get_contract`, its answer stored in `G_CONTRACT_LOOKUP_RESULT` as the original does);
+/// `None` when he is not such a player, `Some(0)` without a contract or a club.
+pub(crate) unsafe fn squad_opinion_player_club(p: Staff) -> Option<usize> {
+    if p.is_null() || p.player().is_null() || p.job_for_club() != 0xb {
+        return None;
+    }
+    let contract = Contract(exe::contract_manager_get_contract(read_usize(G_CONTRACT_MANAGER), p));
+    write_usize(G_CONTRACT_LOOKUP_RESULT, contract.addr());
+    if contract.is_null() {
+        return Some(0);
+    }
+    Some(club_at((contract.club() as i32) as isize).addr())
+}
+
+/// The full names (`exe::database_format_staff_name`, 200 bytes, style 1) of up to three players.
+pub(crate) unsafe fn squad_opinion_names(players: &[Staff]) -> [[u8; 0xc8]; 3] {
+    let mut names = [[0u8; 0xc8]; 3];
+    for (k, p) in players.iter().take(3).enumerate() {
+        exe::database_format_staff_name(*p, names[k].as_mut_ptr() as usize, 0xc8, 1);
+    }
+    names
+}
+
+/// The chairman's players the board names (`build_board_squad_opinion_text`): the disliked players to release and the
+/// favoured ones, valuable members or signing targets; each list holds the staff records, at most three.
+pub(crate) struct SquadOpinion {
+    /// Favoured players at another club, reputation 4501.. within 750 of the club's and aged under 35.
+    pub(crate) targets: Vec<Staff>,
+    /// Favoured players at the club, under 36 and with a reputation above the club's − 750.
+    pub(crate) valuable: Vec<Staff>,
+    /// Disliked players at the club, below the club's reputation, not sold on, listed or leaving on a Bosman.
+    pub(crate) disliked: Vec<Staff>,
+}

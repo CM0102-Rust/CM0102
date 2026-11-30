@@ -1314,3 +1314,104 @@ pub(crate) const TRAINING_DAT: usize = 0xa8ccc0;
 
 /// "...\training_manager.cpp", for the error box.
 pub(crate) const TRAINING_MANAGER_CPP: usize = 0xa8ccd0;
+
+/// Builds the training manager: its 167 schedules, the CD check, and either the saved training.dat or a new game's
+/// training (player entries, empty coach assignments, default schedules).
+///
+/// `TRAINING_MANAGER::TRAINING_MANAGER(path)`: the 0xa7 schedules of 0x9b bytes built (`exe::crt_vector_constructor_iterator`
+/// with `TRAINING_SCHEDULE::TRAINING_SCHEDULE` and its destructor); `wait_for_game_cd`; `POSITION_TRAINING_ITEMS`,
+/// `POSITION_TRAINING_COUNT` and the dword at +0x6529 cleared. With a `path` whose training.dat loads
+/// (`load_training_dat`), that is all; otherwise `init_player_entries`, the 0x60 nine-byte coach slots of
+/// `COACH_ASSIGNMENTS` emptied (coach id -1, the dword at +4 and the byte at +8 cleared), `set_default_schedules` and
+/// `WEEK_COUNTER` 0. Returns `this`.
+/// Original: `TRAINING_MANAGER::TRAINING_MANAGER` (0x8b0ec0, training_manager.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn construct_training_manager(this: usize, path: usize) -> usize {
+    use training_manager_fields as tm;
+    exe::crt_vector_constructor_iterator(this, 0x9b, 0xa7, FN_TRAINING_SCHEDULE_TRAINING_SCHEDULE, FN_TRAINING_SCHEDULE_DESTRUCTOR);
+    wait_for_game_cd(0x8b0f34, 0x8b0f76);
+    write_u32(this + tm::POSITION_TRAINING_ITEMS, 0);
+    write_u32(this + tm::POSITION_TRAINING_COUNT, 0);
+    write_u32(this + 0x6529, 0); // unnamed dword after the position training count
+    if path != 0 {
+        let load: unsafe extern "thiscall" fn(usize, usize) -> u32 = core::mem::transmute(FN_TRAINING_MANAGER_LOAD_TRAINING_DAT);
+        if load(this, path) != 0 {
+            return this;
+        }
+    }
+    covered!("sx21b_4 new game training");
+    let init: unsafe extern "thiscall" fn(usize) = core::mem::transmute(FN_TRAINING_MANAGER_INIT_PLAYER_ENTRIES);
+    init(this);
+    training_manager_clear_coach_slots(this + tm::COACH_ASSIGNMENTS);
+    let defaults: unsafe extern "thiscall" fn(usize) = core::mem::transmute(FN_TRAINING_MANAGER_SET_DEFAULT_SCHEDULES);
+    defaults(this);
+    write_u16(this + tm::WEEK_COUNTER, 0);
+    this
+}
+
+/// Comparer for `construct_training_manager`: it allocates (the player entries) and loads files, so only the original
+/// runs; in a new game (no `path`) the plan is checked: the coach slots, the week counter and the cleared dwords.
+pub(crate) unsafe extern "thiscall" fn compare_construct_training_manager(this: usize, path: usize) -> usize {
+    use training_manager_fields as tm;
+    let r = original_fn::<unsafe extern "thiscall" fn(usize, usize) -> usize>(IDX_CONSTRUCT_TRAINING_MANAGER)(this, path);
+    if path == 0 {
+        let size = 0x60 * 9;
+        let mut plan = vec![0u8; size];
+        training_manager_clear_coach_slots(plan.as_mut_ptr() as usize);
+        let game = core::slice::from_raw_parts((this + tm::COACH_ASSIGNMENTS) as *const u8, size);
+        let rest = read_u32(this + tm::POSITION_TRAINING_ITEMS) == 0 && read_u32(this + tm::POSITION_TRAINING_COUNT) == 0 && read_u32(this + 0x6529) == 0 && read_u16(this + tm::WEEK_COUNTER) == 0;
+        SCOREBOARD.record(game == &plan[..] && rest, || format!("construct_training_manager: coach slots original {:02x?} plan {:02x?}, cleared fields {}", &game[..18], &plan[..18], rest));
+    }
+    r
+}
+
+/// Builds a training schedule record: the file header (magic 0x200cb, version 1) and cleared flags.
+///
+/// `TRAINING_SCHEDULE::TRAINING_SCHEDULE()`: the file header's start at +0x18 initialized (0x8bba10); +0x2e and the
+/// word at +0x16 cleared; the dword at +0x97 0; the header magic at +0x29 0x200cb, the version byte at +0x2d 1 and the
+/// dword at +0x93 1. Returns `this`.
+/// Original: `TRAINING_SCHEDULE::TRAINING_SCHEDULE` (0x8b4e10, training_manager.cpp, thiscall, ret 0).
+pub(crate) unsafe extern "thiscall" fn construct_training_schedule(this: usize) -> usize {
+    let header: unsafe extern "thiscall" fn(usize) -> usize = core::mem::transmute(FN_TRAINING_FILE_HEADER_INIT);
+    header(this + 0x18);
+    write_u8(this + 0x2e, 0);
+    write_u16(this + 0x16, 0);
+    write_u32(this + 0x97, 0);
+    write_u32(this + 0x29, 0x200cb); // sx21b_4: the schedule file magic
+    write_u8(this + 0x2d, 1);
+    write_u32(this + 0x93, 1);
+    this
+}
+
+/// Comparer for `construct_training_schedule`: the 0x9b-byte record side by side.
+pub(crate) unsafe extern "thiscall" fn compare_construct_training_schedule(this: usize) -> usize {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> usize>(IDX_CONSTRUCT_TRAINING_SCHEDULE);
+    let (r, c, equal, mo, mr) = crate::comparison::side_by_side(&[(this, 0x9busize)], || o(this), || construct_training_schedule(this));
+    SCOREBOARD.record(equal && r == c, || format!("construct_training_schedule({:#x}): differences in {:?}", this, first_differences(&mo, &mr)));
+    r
+}
+
+/// The 0x60 nine-byte coach slots of `COACH_ASSIGNMENTS` (at `slots`) emptied: coach id -1, the dword at +4 and the byte at +8 0.
+pub(crate) unsafe fn training_manager_clear_coach_slots(slots: usize) {
+    for k in 0..0x60 {
+        let slot = slots + k * 9;
+        write_i32(slot, -1); // sx21b_4: no coach
+        write_u32(slot + 4, 0);
+        write_u8(slot + 8, 0);
+    }
+}
+
+/// `TRAINING_MANAGER::load_training_dat` (thiscall(path), ret 4; item sx21b_6).
+pub(crate) const FN_TRAINING_MANAGER_LOAD_TRAINING_DAT: usize = 0x8b10d0;
+
+/// `TRAINING_MANAGER::init_player_entries` (thiscall, Rust).
+pub(crate) const FN_TRAINING_MANAGER_INIT_PLAYER_ENTRIES: usize = 0x8b3c50;
+
+/// `TRAINING_MANAGER::set_default_schedules` (thiscall, Rust).
+pub(crate) const FN_TRAINING_MANAGER_SET_DEFAULT_SCHEDULES: usize = 0x8b3d40;
+
+/// `TRAINING_SCHEDULE::~TRAINING_SCHEDULE` (thiscall), the vector destructor's element destructor.
+pub(crate) const FN_TRAINING_SCHEDULE_DESTRUCTOR: usize = 0x5a53c0;
+
+/// The schedule file header's initializer (thiscall, at schedule +0x18): magic word 0x1011, byte 0xff, two zero
+/// dwords and 0x21.
+pub(crate) const FN_TRAINING_FILE_HEADER_INIT: usize = 0x8bba10;

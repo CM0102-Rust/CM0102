@@ -4458,7 +4458,7 @@ pub(crate) const LEAGUE_OBJECT_SIZE: usize = 0xee;
 pub(crate) unsafe extern "thiscall" fn league_save_to_temp_file(this: usize, by_id: u32) {
     let this = League(this);
     let has_stats = (this.comp_stats() != 0) as u32;
-    let no_competition = u32::MAX;
+    let in_the_competition = u32::MAX;
     if by_id as u8 != 0 {
         cup_temp_file_name(this, read_i32(this.competition().addr()));
     } else {
@@ -4493,7 +4493,7 @@ pub(crate) unsafe extern "thiscall" fn league_save_to_temp_file(this: usize, by_
         temp_write(f, this.competition().addr(), 4, 1);
     } else {
         show_error_at(LEAGUE_SOURCE, 0x141e);
-        temp_write(f, &no_competition as *const u32 as usize, 4, 1);
+        temp_write(f, &in_the_competition as *const u32 as usize, 4, 1);
     }
     for (field, size) in [(league::ROUND_COUNT, 2), (league::WIN_POINTS, 1), (league::DRAW_POINTS, 1), (league::MATCH_CATEGORY, 1), (league::TIEBREAKS, 4),
         (league::PROMOTED_COUNT, 4), (league::LEAGUE_FLAGS, 2), (league::ROUND_DRAW_RULES, 2), (league::MATCH_RULES, 2), (league::UPPER_DIVISION_ID, 4),

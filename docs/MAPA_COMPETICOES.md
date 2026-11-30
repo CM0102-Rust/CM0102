@@ -2,11 +2,11 @@
 
 Gerado por `python engenharia-reversa/competicoes.py` (o mapa de funções de maxevans60, CC BY 4.0, e a cobertura de uma carreira com as 8 ligas `ENG ESP ITA FRA BRA JPN AUS USA` até 2002-06-01, `levas/competicoes/`; as rotinas já em Rust não levam contador). "falta" = chamada ao menos uma vez nessa carreira e ainda não está em Rust (a lista para `candidatos.py --competicoes` fica em `docs/cobertura_competicoes.txt`).
 
-**Total:** 2695 funções, 1475.7 KB; em Rust 1683 (70.6% dos bytes); faltam 16 (17.8 KB).
+**Total:** 2695 funções, 1475.7 KB; em Rust 1696 (72.3% dos bytes); faltam 16 (17.8 KB).
 
 | Grupo | Funções | KB | Rust | Falta (KB) | Progresso |
 |---|---|---|---|---|---|
-| Base: Liga, Copa, comp, calendário, sorteios | 396 | 272.6 | 287 | 7 (9.4) | 🟩🟩🟩🟩🟩🟩🟩🟨⬜⬜ **76.0%** |
+| Base: Liga, Copa, comp, calendário, sorteios | 396 | 272.6 | 300 | 7 (9.4) | 🟩🟩🟩🟩🟩🟩🟩🟩🟨⬜ **85.2%** |
 | Ligas nacionais (formato de cada divisão) | 1048 | 647.8 | 652 | 0 (0.0) | 🟩🟩🟩🟩🟩🟩🟨⬜⬜⬜ **69.9%** |
 | Copas nacionais | 526 | 228.3 | 338 | 0 (0.0) | 🟩🟩🟩🟩🟩🟩🟩🟩🟨⬜ **83.1%** |
 | Competições europeias | 221 | 98.2 | 131 | 0 (0.0) | 🟩🟩🟩🟩🟩🟩🟨⬜⬜⬜ **69.4%** |
@@ -25,9 +25,9 @@ Só os arquivos com alguma rotina que falta; ordem: grupo, depois o que falta.
 | `friendly.cpp` | (raiz) | 67 | 49 | 2 (3.8) |
 | `fifa_rankings.cpp` | (raiz) | 20 | 11 | 1 (1.2) |
 | `host_country.cpp` | (raiz) | 12 | 8 | 1 (0.4) |
-| `Cup.cpp` | (raiz) | 47 | 39 | 0 (0.0) |
-| `comp.cpp` | (raiz) | 46 | 16 | 0 (0.0) |
-| `comp_util.cpp` | (raiz) | 38 | 32 | 0 (0.0) |
+| `Cup.cpp` | (raiz) | 47 | 41 | 0 (0.0) |
+| `comp.cpp` | (raiz) | 46 | 26 | 0 (0.0) |
+| `comp_util.cpp` | (raiz) | 38 | 33 | 0 (0.0) |
 | `conmebol_seeding.cpp` | (raiz) | 9 | 9 | 0 (0.0) |
 | `league.cpp` | (raiz) | 61 | 55 | 0 (0.0) |
 | `squad_manager.cpp` | (raiz) | 16 | 12 | 0 (0.0) |

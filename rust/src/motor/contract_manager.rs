@@ -7225,7 +7225,7 @@ pub(crate) unsafe fn relink_main_contracts(this: usize) {
 /// An offer list of contract.dat: the count (2 bytes, signed); when not zero, a new list (`exe::crt_operator_new` of
 /// 0xe and `exe::new_llist`) at `field` and the 111-byte offers appended (`exe::llist_add_tail`). Without memory, the
 /// held list stops with `no_list` (the first list goes on with none).
-pub(crate) unsafe fn contract_read_offer_list(this: usize, z: usize, field: usize, count_line: u32, offer_line: u32, no_list: Option<ContractLoadError>) -> Result<(), ContractLoadError> {
+pub(crate) unsafe fn contract_read_offer_list(this: usize, z: usize, field: usize, count_line: u32, offer_line: u32, in_the_list: Option<ContractLoadError>) -> Result<(), ContractLoadError> {
     let mut count = 0i16;
     contract_read(&mut count as *mut i16 as usize, 2, 1, z, ContractLoadError::Read(count_line, 0x9af480))?; // "cannot read offers count"
     if count == 0 {
@@ -7235,7 +7235,7 @@ pub(crate) unsafe fn contract_read_offer_list(this: usize, z: usize, field: usiz
     let list = if p != 0 { exe::new_llist(p) } else { 0 };
     write_usize(this + field, list);
     if list == 0 {
-        if let Some(error) = no_list {
+        if let Some(error) = in_the_list {
             return Err(error);
         }
     }

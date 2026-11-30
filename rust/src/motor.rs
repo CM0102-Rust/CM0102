@@ -4709,8 +4709,76 @@ routines! {
     Prologue { address: 0x4515a0, bytes: &[0x81, 0xec, 0x0c, 0x02, 0x00, 0x00] } => club_records_load, compare_club_records_load;
     Prologue { address: 0x451ff0, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x81, 0xec, 0x04, 0x02, 0x00, 0x00] } => club_records_save, compare_club_records_save;
     Prologue { address: 0x7c55a0, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x81, 0xec, 0x04, 0x02, 0x00, 0x00] } => player_stats_save, compare_player_stats_save;
+    Prologue { address: 0x738d50, bytes: &[0x81, 0xec, 0x30, 0x03, 0x00, 0x00] } => write_board_fans_reaction_news_text, compare_write_board_fans_reaction_news_text;
+    Prologue { address: 0x72bd50, bytes: &[0xb8, 0x28, 0x15, 0x00, 0x00] } => write_player_apology_news_text, compare_write_player_apology_news_text;
+    Prologue { address: 0x7435a0, bytes: &[0xb8, 0x34, 0x15, 0x00, 0x00] } => write_player_backing_request_news_text, compare_write_player_backing_request_news_text;
+    Prologue { address: 0x743d30, bytes: &[0xb8, 0x88, 0x15, 0x00, 0x00] } => write_player_criticism_reaction_news_text, compare_write_player_criticism_reaction_news_text;
+    Prologue { address: 0x758fe0, bytes: &[0x6a, 0xff, 0x64, 0xa1, 0x00, 0x00, 0x00, 0x00] } => write_manager_fa_complaint_news_text, compare_write_manager_fa_complaint_news_text;
+    Prologue { address: 0x7572a0, bytes: &[0x6a, 0xff, 0x68, 0x1b, 0xd9, 0x95, 0x00] } => write_obscene_gesture_news_text, compare_write_obscene_gesture_news_text;
+    Prologue { address: 0x75d210, bytes: &[0xb8, 0x10, 0x21, 0x00, 0x00] } => media_write_sale_unrest_news_text, compare_media_write_sale_unrest_news_text;
+    Prologue { address: 0x759a10, bytes: &[0x6a, 0xff, 0x64, 0xa1, 0x00, 0x00, 0x00, 0x00] } => write_player_sent_off_news_text, compare_write_player_sent_off_news_text;
+    Prologue { address: 0x75b9c0, bytes: &[0xb8, 0x50, 0x20, 0x00, 0x00] } => write_signing_celebration_news_text, compare_write_signing_celebration_news_text;
+    Prologue { address: 0x75c5a0, bytes: &[0xb8, 0xd4, 0x41, 0x00, 0x00] } => write_trophy_praise_news_text, compare_write_trophy_praise_news_text;
+    Prologue { address: 0x733000, bytes: &[0x8b, 0x44, 0x24, 0x08, 0x81, 0xec, 0x08, 0x08, 0x00, 0x00] } => write_player_gratitude_news_text, compare_write_player_gratitude_news_text;
+    Prologue { address: 0x69c6b0, bytes: &[0xb8, 0x88, 0x13, 0x00, 0x00] } => news_job_application_reply_text, compare_news_job_application_reply_text;
+    Prologue { address: 0x69c910, bytes: &[0x53, 0x56, 0x57, 0x8b, 0x7c, 0x24, 0x10] } => news_board_interest_memo_text, compare_news_board_interest_memo_text;
+    Prologue { address: 0x6a5b40, bytes: &[0x81, 0xec, 0x58, 0x02, 0x00, 0x00] } => news_fa_performance_assessment_text, compare_news_fa_performance_assessment_text;
+    Prologue { address: 0x6a5e30, bytes: &[0x8b, 0x44, 0x24, 0x08, 0x81, 0xec, 0xac, 0x02, 0x00, 0x00] } => news_supporter_protest_text, compare_news_supporter_protest_text;
+    Prologue { address: 0x6aa910, bytes: &[0x8b, 0x44, 0x24, 0x08, 0x83, 0xec, 0x78] } => news_match_rescheduled_text, compare_news_match_rescheduled_text;
+    Prologue { address: 0x6aab70, bytes: &[0x8b, 0x44, 0x24, 0x08, 0x83, 0xec, 0x7c] } => news_fa_request_reply_text, compare_news_fa_request_reply_text;
+    Prologue { address: 0x6aadb0, bytes: &[0x8b, 0x44, 0x24, 0x08, 0x83, 0xec, 0x78] } => news_fa_referee_complaint_text, compare_news_fa_referee_complaint_text;
+    Prologue { address: 0x6ac190, bytes: &[0x81, 0xec, 0x80, 0x02, 0x00, 0x00] } => news_ban_appeal_result_text, compare_news_ban_appeal_result_text;
+    Prologue { address: 0x6a0690, bytes: &[0x8b, 0x44, 0x24, 0x08, 0x81, 0xec, 0x9c, 0x01, 0x00, 0x00] } => news_job_offer_text, compare_news_job_offer_text;
+    Prologue { address: 0x6a0ad0, bytes: &[0x8b, 0x44, 0x24, 0x08, 0x81, 0xec, 0x9c, 0x01, 0x00, 0x00] } => news_board_release_reaction_text, compare_news_board_release_reaction_text;
+    Prologue { address: 0x7a9650, bytes: &[0x8b, 0x44, 0x24, 0x08, 0x81, 0xec, 0xb0, 0x01, 0x00, 0x00] } => player_regen_write_retirement_news_text, compare_player_regen_write_retirement_news_text;
+    Prologue { address: 0x55b8b0, bytes: &[0x6a, 0xff, 0x68, 0x56, 0x7d, 0x95, 0x00] } => write_further_ban_news_text, compare_write_further_ban_news_text;
+    Prologue { address: 0x75a940, bytes: &[0xb8, 0x74, 0x45, 0x00, 0x00] } => write_wants_first_team_news_text, compare_write_wants_first_team_news_text;
+    Prologue { address: 0x733fc0, bytes: &[0x6a, 0xff, 0x64, 0xa1, 0x00, 0x00, 0x00, 0x00] } => write_player_outburst_news_text, compare_write_player_outburst_news_text;
+    Prologue { address: 0x69fef0, bytes: &[0x8b, 0x44, 0x24, 0x08, 0x81, 0xec, 0xa8, 0x01, 0x00, 0x00] } => news_job_rumour_text, compare_news_job_rumour_text;
+    Prologue { address: 0x6a4550, bytes: &[0xb8, 0x7c, 0x15, 0x00, 0x00] } => news_fa_expectations_text, compare_news_fa_expectations_text;
+    Prologue { address: 0x6a5120, bytes: &[0x64, 0xa1, 0x00, 0x00, 0x00, 0x00] } => news_job_offer_to_human_text, compare_news_job_offer_to_human_text;
+    Prologue { address: 0x6a9470, bytes: &[0x51, 0x8b, 0x44, 0x24, 0x0c] } => news_board_request_reply_text, compare_news_board_request_reply_text;
+    Prologue { address: 0x6adb70, bytes: &[0x81, 0xec, 0x10, 0x02, 0x00, 0x00] } => news_ultimatum_response_text, compare_news_ultimatum_response_text;
+    Prologue { address: 0x693850, bytes: &[0xb8, 0xf8, 0x12, 0x00, 0x00] } => build_board_squad_opinion_text, compare_build_board_squad_opinion_text;
+    Prologue { address: 0x48c580, bytes: &[0x8b, 0xc1, 0x83, 0xca, 0xff] } => new_comp, compare_new_comp;
+    Prologue { address: 0x518640, bytes: &[0x56, 0x8b, 0xf1, 0xe8, 0x38, 0x3f, 0xf7, 0xff] } => new_cup, compare_new_cup;
+    Prologue { address: 0x48f2d0, bytes: &[0x80, 0x79, 0x44, 0xff, 0x74, 0x24] } => comp_set_fixture_substitutes, compare_comp_set_fixture_substitutes;
+    Prologue { address: 0x48c6d0, bytes: &[0x8b, 0x44, 0x24, 0x14, 0x53] } => comp_build_fate_news_text, compare_comp_build_fate_news_text;
+    Prologue { address: 0x48e590, bytes: &[0x64, 0xa1, 0x00, 0x00, 0x00, 0x00] } => comp_write_prize_money_news_text, compare_comp_write_prize_money_news_text;
+    Prologue { address: 0x48eb00, bytes: &[0x64, 0xa1, 0x00, 0x00, 0x00, 0x00] } => comp_write_tv_rights_news_text, compare_comp_write_tv_rights_news_text;
+    Prologue { address: 0x48ece0, bytes: &[0x64, 0xa1, 0x00, 0x00, 0x00, 0x00] } => comp_send_promotion_relegation_override_news, compare_comp_send_promotion_relegation_override_news;
+    Prologue { address: 0x48ee40, bytes: &[0x83, 0xec, 0x0c, 0x55, 0x56] } => comp_write_promotion_relegation_override_news_text, compare_comp_write_promotion_relegation_override_news_text;
+    Prologue { address: 0x48e380, bytes: &[0x80, 0x79, 0x44, 0xff, 0x74, 0x2f] } => comp_set_club_progress, compare_comp_set_club_progress;
+    Prologue { address: 0x48f150, bytes: &[0x51, 0x53, 0x55, 0x56, 0x57] } => comp_is_club_still_in_contention, compare_comp_is_club_still_in_contention;
+    Prologue { address: 0x48f340, bytes: &[0x6a, 0xff, 0x68, 0x08, 0x61, 0x95, 0x00] } => comp_get_first_schedule_date, compare_comp_get_first_schedule_date;
+    Prologue { address: 0x522c70, bytes: &[0x6a, 0xff, 0x68, 0x18, 0x78, 0x95, 0x00] } => cup_label_round_extra_fixtures, compare_cup_label_round_extra_fixtures;
+    Prologue { address: 0x4ba8f0, bytes: &[0xa1, 0x38, 0x31, 0xae, 0x00] } => comp_util_get_stage_name_gender, compare_comp_util_get_stage_name_gender;
+    Prologue { address: 0x8e7b50, bytes: &[0x55, 0x8b, 0xec, 0x83, 0xe4, 0xf8] } => transfer_offer_get_weighted_value, compare_transfer_offer_get_weighted_value;
+    Prologue { address: 0x8e8330, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x53] } => transfer_offer_restructure_fee_into_clauses, compare_transfer_offer_restructure_fee_into_clauses;
+    Prologue { address: 0x8e5d60, bytes: &[0x6a, 0xff, 0x68, 0x82, 0x49, 0x96, 0x00] } => transfer_offer_build_bid, compare_transfer_offer_build_bid;
+    Prologue { address: 0x90d860, bytes: &[0x0f, 0xbf, 0x05, 0x7a, 0x7c, 0xb7, 0x00] } => remove_virtual_players, compare_remove_virtual_players;
+    Prologue { address: 0x90e760, bytes: &[0x8b, 0x44, 0x24, 0x08, 0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => get_id_block, compare_get_id_block;
+    Prologue { address: 0x90e9a0, bytes: &[0x83, 0xec, 0x08, 0x8b, 0x44, 0x24, 0x0c] } => relocate_virtual_players, compare_relocate_virtual_players;
+    Prologue { address: 0x90d140, bytes: &[0x6a, 0xff, 0x68, 0x5e, 0x55, 0x96, 0x00] } => construct_virtual_staff, compare_construct_virtual_staff;
+    Prologue { address: 0x8b0ec0, bytes: &[0x6a, 0xff, 0x68, 0x5c, 0x38, 0x96, 0x00] } => construct_training_manager, compare_construct_training_manager;
+    Prologue { address: 0x8b4e10, bytes: &[0x56, 0x8b, 0xf1, 0x8d, 0x4e, 0x18] } => construct_training_schedule, compare_construct_training_schedule;
+    Prologue { address: 0x90bc50, bytes: &[0x56, 0x57, 0x68, 0x90, 0x41, 0xad, 0x00] } => utils_get_folder_for_key, compare_utils_get_folder_for_key;
+    Prologue { address: 0x90bde0, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x81, 0xec, 0x00, 0x01, 0x00, 0x00] } => utils_build_file_path, compare_utils_build_file_path;
+    Prologue { address: 0x90cf20, bytes: &[0x53, 0x8b, 0x5c, 0x24, 0x08] } => utils_copy_path_limited, compare_utils_copy_path_limited;
+    Prologue { address: 0x90c310, bytes: &[0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => utils_format_ordinal, compare_utils_format_ordinal;
+    Prologue { address: 0x90c520, bytes: &[0x8b, 0x44, 0x24, 0x08, 0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => utils_number_to_words, compare_utils_number_to_words;
+    Prologue { address: 0x90cb20, bytes: &[0x53, 0x56, 0x8b, 0x74, 0x24, 0x0c] } => utils_break_line_near_middle, compare_utils_break_line_near_middle;
+    Prologue { address: 0x90d0a0, bytes: &[0x56, 0x8b, 0x74, 0x24, 0x08] } => utils_seed_random, compare_utils_seed_random;
+    Prologue { address: 0x90cba0, bytes: &[0x55, 0x56, 0x57, 0x8b, 0x7c, 0x24, 0x10] } => utils_read_config_line, compare_utils_read_config_line;
+    Prologue { address: 0x90bb70, bytes: &[0x8b, 0x54, 0x24, 0x04, 0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => utils_trim_control_chars, compare_utils_trim_control_chars;
+    Prologue { address: 0x90c120, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x6a, 0x00] } => utils_file_exists, compare_utils_file_exists;
+    Prologue { address: 0x90bf90, bytes: &[0x81, 0xec, 0x24, 0x02, 0x00, 0x00] } => utils_is_directory, compare_utils_is_directory;
+    Prologue { address: 0x90bea0, bytes: &[0x81, 0xec, 0x04, 0x03, 0x00, 0x00] } => utils_get_user_folder, compare_utils_get_user_folder;
+    Prologue { address: 0x90ba90, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => utils_swap_bytes, compare_utils_swap_bytes;
+    Prologue { address: 0x90cc50, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x81, 0xec, 0x08, 0x01, 0x00, 0x00] } => utils_copy_file, compare_utils_copy_file;
+    Prologue { address: 0x90d130, bytes: &[0xb8, 0x94, 0x43, 0xad, 0x00] } => utils_get_version_string, compare_utils_get_version_string;
 }
-const N: usize = 4551;
+const N: usize = 4619;
 include!(concat!(env!("OUT_DIR"), "/indices.rs")); // IDX_<NAME>: the position of each routine (build.rs)
 
 /// Size of the engine object (the game allocates it with new(0xf63b)): side 1's block (+0xf5f2, 0x36
@@ -6312,6 +6380,166 @@ pub(crate) use self::zipdir::*;
 // ---------- 161st batch: watch list, position code and staff criterion ----------
 
 compare_value!(compare_staff_criterion, staff_criterion, IDX_STAFF_CRITERION, () -> u32);
+
+// --- sx01b_1: Media::write_board_fans_reaction_news_text (0x738d50, media.cpp, 23,328 bytes), the whole routine in named pieces ---
+
+/// The team media story kinds (0x3c..0x44, 0x5a..0x63; the original's byte-indexed jump tables).
+fn team_story_kind(t: i32) -> bool {
+    matches!(t, 0x3c..=0x44 | 0x5a..=0x63)
+}
+
+// --- sx01e_3: the media text writers (media.cpp): apology, backing request, criticism reaction, FA complaint ---
+
+/// Set by a media text copy where the original hands the Text its frame buffer without writing a template into it (a
+/// kind or variant with no case: the text is whatever the stack held). The copy writes an empty text there and
+/// `compare_media_text_writer` accepts any text.
+pub(crate) static MEDIA_TEXT_UNSET: AtomicBool = AtomicBool::new(false);
+
+/// The media text a copy writes: its own buffer (the originals' frame buffers hold 0x400 to 0x4000 bytes) or, as some
+/// originals do, the shared buffer `PRAISE_TEXT_BUFFER` (0xde1f64), and the Text.
+pub(crate) struct MediaText {
+    out: usize,
+    shared: bool,
+    text: [u8; 0x4000],
+}
+
+impl MediaText {
+    fn new(out: usize) -> Self {
+        MediaText { out, shared: false, text: [0; 0x4000] }
+    }
+    /// A text formatted in the shared buffer 0xde1f64.
+    fn shared(out: usize) -> Self {
+        MediaText { out, shared: true, text: [0; 0x4000] }
+    }
+    fn buf(&mut self) -> usize {
+        if self.shared { PRAISE_TEXT_BUFFER } else { self.text.as_mut_ptr() as usize }
+    }
+    /// The original copies its unwritten frame buffer: an empty text here (`MEDIA_TEXT_UNSET`).
+    unsafe fn unset(&mut self) {
+        MEDIA_TEXT_UNSET.store(true, Relaxed);
+        write_u8(self.buf(), 0);
+    }
+    /// Puts the text into the Text (`exe::text_set_string`).
+    unsafe fn set(&mut self) {
+        let b = self.buf();
+        exe::text_set_string(self.out, b as *const u8);
+    }
+    /// Links a text to a record (`exe::text_add_link`: 0x7d5 club, 0x7d7 person...).
+    unsafe fn link(&self, text: usize, kind: u32, record: usize) {
+        exe::text_add_link(self.out, text as *const u8, kind, record);
+    }
+    /// Links a club's short name to the club (0x7d5).
+    unsafe fn link_club_short(&self, c: Club) {
+        self.link(c.addr() + club::SHORT_NAME, 0x7d5, c.addr());
+    }
+}
+
+// --- sx01e_4: the media text writers (media.cpp): obscene gesture, sale unrest, sending off ---
+
+// --- sx01e_5: the media text writers (media.cpp): signing celebration, trophy praise, gratitude ---
+
+// ---------- batch 356: the news texts of a job offer and of the board's reaction to a release (manager_manager.cpp) ----------
+
+// --- sxB_1: the headline and body of a retirement news item (player_regen.cpp) ---
+
+// --- sx09c_9: the text of the further ban news (discipline.cpp) ---
+
+// --- sxB_2: the media texts of a player who wants first team football and of a player's outburst (media.cpp) ---
+
+/// The media is local when `nation` is the nation of the human manager on screen: his club's nation, or his own
+/// nation without a club; never without a human.
+unsafe fn media_is_local(nation: usize) -> bool {
+    let human = Staff(read_usize(G_SCREEN_RECORDS_MANAGER + (read_i16(G_SCREEN_MANAGER_CURRENT_SLOT) as i32 as usize).wrapping_mul(0x300)));
+    if human.is_null() {
+        return false;
+    }
+    let job = human.club_job();
+    if !job.is_null() { job.nation().addr() == nation } else { nation == human.nation().addr() }
+}
+
+/// The name of the media outlet a story quotes into `out`, returning its grammar mark: the pundit's name and mark
+/// (`exe::punditlist_get_pundit_name`) when `pundit` is given; otherwise by the outlet type (1 national newspaper, 2
+/// local newspaper, 3 national radio station, 4 local radio station, 5 magazine, 6 sports paper, other website), the
+/// plain name when the media is local, else "<nationality> ..." with the adjective of `nation` (forms 0x16..0x1a,
+/// `exe::nation_get_nationality_adjective`, 0x78 bytes); the mark is 1 for a magazine in language 8, else 0.
+unsafe fn media_outlet_name(outlet: i32, pundit: Option<i32>, nation: usize, local: bool, out: usize) -> u8 {
+    let mut mark = 0u8;
+    if let Some(p) = pundit {
+        exe::punditlist_get_pundit_name(read_usize(G_PUNDIT_LIST), outlet as u32, p as u32, out, &mut mark);
+        return mark;
+    }
+    let (plain, form, foreign) = match outlet {
+        1 => (0xa242cc, 0x16, 0xa24294), // national newspaper
+        2 => (0xa24284, 0x17, 0xa24250), // local newspaper
+        3 => (0xa24238, 0x18, 0xa24208), // national radio station
+        4 => (0xa241f4, 0x18, 0xa241bc), // local radio station
+        5 => (0xa241b0, 0x19, 0xa24184), // magazine
+        6 => (0xa24174, 0x1a, 0xa24144), // sports paper
+        _ => (0xa2413c, 0x1a, 0xa24110), // website
+    };
+    if local {
+        story_lang!(out, plain);
+    } else {
+        let mut adjective = [0u8; 0x78];
+        exe::nation_get_nationality_adjective(nation, adjective.as_mut_ptr() as usize, 0x78, form);
+        story_lang!(out, foreign, 0x64, adjective.as_ptr());
+    }
+    if outlet == 5 { (exe::langlib_get_language() == 8) as u8 } else { 0 }
+}
+
+// --- sxB_4: the news texts of a job rumour, the FA's expectations and a job offer to the human (manager_manager.cpp) ---
+
+// --- sxB_5: the news texts of the board's reply to a request and to an ultimatum (manager_manager.cpp) ---
+
+// --- sxB_6: the board's opinion of the chairman's favoured and disliked players and of the squad size (manager_manager.cpp) ---
+
+// ---------- sx21b_2: a transfer offer: building a computer bid (TRANSFER_OFFER::build_bid, transfer_offer.cpp) ----------
+
+/// What `build_bid` keeps between its pieces (the original's locals).
+struct Bid {
+    o: Offer,
+    player: Staff,
+    club: Club,
+    /// The shortlist slot the bid is for (may be 0).
+    slot: usize,
+    /// The price ceiling (-1: none); the wealth scaling rewrites it, and the last check reads the rewritten one.
+    max_fee: i32,
+    out: *mut usize,
+    /// The player's contract (`exe::contract_manager_get_contract`).
+    contract: usize,
+    /// The club of the player's contract, without a type-5 contract.
+    seller: Club,
+    /// The asking price (or the release fee).
+    asking: i32,
+    /// A transfer-listed player of a human club: the most the seller is pushed down to (-1: none).
+    asking_cap: i32,
+    /// The asking price with the seller's terms minus without them; later the highest rival offer's worth.
+    diff: i32,
+    /// The buyer's valuation of the player (`exe::shortlist_manager_value_player_for_club`).
+    valuation: i32,
+    /// The seller in financial crisis was weighed (no rival offer check).
+    crisis_weighed: bool,
+    /// Clauses were set.
+    clauses_set: bool,
+}
+
+impl Bid {
+    unsafe fn player_slot(&self) -> bool {
+        self.slot != 0 && read_u8(self.slot) == 0xb
+    }
+    unsafe fn slot_type(&self) -> u8 {
+        ShortlistSlot(self.slot).flags() & 0x1e
+    }
+}
+
+// ---------- sx21b_10: the game's file paths: a folder by its key and a full path (utils.cpp) ----------
+
+/// `utils_get_folder_for_key` (cdecl; this item).
+const FN_UTILS_GET_FOLDER_FOR_KEY: usize = 0x90bc50;
+/// `utils_copy_path_limited` (cdecl; this item).
+const FN_UTILS_COPY_PATH_LIMITED: usize = 0x90cf20;
+
+// ---------- sx21b_14: utilities: swapping two buffers, copying a file and the version string (utils.cpp) ----------
 
 // --- sx20_7: the simulated statistics and staff records in the saved game (simulated_stats.cpp:
 // SimulatedStats::load 0x84c510; staff_records.cpp: Staff_Records::load 0x86fce0 and Staff_Records::save 0x86ffd0) ---

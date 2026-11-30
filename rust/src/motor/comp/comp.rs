@@ -660,3 +660,572 @@ pub(crate) unsafe extern "thiscall" fn counts_for_fixture_clash(_this: usize, ga
     (exe::comp_util_get_round_variant(game.round_name() as i32) == 0) as u32
 }
 
+/// Builds the Comp base object: the Comp vtable, no statistics, stages, entrant book or second buffer (+0x10, +0x18),
+/// no division above or below and no fixed stadium (−1), no prize fund, no stages and the current stage −1, every count
+/// and code word 0 (+0x34 too), played by club sides, active (`ACTIVE` dword 1), 5 substitutes named and 3 substitutions
+/// allowed, not closed, the discipline rule 0xff, the importance 20 and no squad flags. Returns the object.
+/// Original: `Comp::Comp` (0x48c580, comp.cpp, thiscall, ret 0).
+pub(crate) unsafe extern "thiscall" fn new_comp(this: usize) -> usize {
+    let comp = League(this);
+    write_u32(this, COMP_VTABLE);
+    write_u32(this + 0x18, 0); // the second owned buffer, freed by the destructor
+    write_u16(this + 0x34, 0); // a code word [inference]
+    comp.set_club_sides(1);
+    comp.set_lower_division_id(usize::MAX);
+    comp.set_upper_division_id(-1);
+    comp.set_stage_id(0);
+    comp.set_importance(0x14);
+    comp.set_prize_fund(0);
+    comp.set_season_closed(0);
+    write_u32(this + 0x10, 0); // an owned pointer [inference]
+    comp.set_comp_stats(0);
+    comp.set_stages(0);
+    comp.set_current_stage(usize::MAX);
+    comp.set_stage_count(0);
+    comp.set_active(1);
+    comp.set_club_count(0);
+    comp.set_squad_flags(0);
+    comp.set_substitutes_named(5);
+    comp.set_substitutions_allowed(3);
+    comp.set_entrant_book(0);
+    comp.set_entrant_capacity(0);
+    comp.set_entrant_count(0);
+    comp.set_entrants_are_qualifiers(0);
+    comp.set_fixed_stadium_id(usize::MAX);
+    comp.set_discipline_rule(0xff);
+    this
+}
+
+/// Writes the competition's substitute rules into a fixture: a stage (`STAGE_INDEX` not 0xff) whose parent competition
+/// (the object of its competition id in `G_COMP_OBJECT_TABLE`) exists defers to the parent's `SET_FIXTURE_SUBSTITUTES`;
+/// otherwise the low nibble of the fixture's `SQUAD_RULES` word becomes the substitutes named and the next nibble the
+/// substitutions allowed (each & 0xf), the other bits kept.
+/// Original: `Comp::set_fixture_substitutes` (0x48f2d0, comp.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn comp_set_fixture_substitutes(this: usize, fixture: usize) {
+    let comp = League(this);
+    if comp.stage_index() != 0xff {
+        let table = read_usize(G_COMP_OBJECT_TABLE);
+        if table != 0 {
+            let parent = read_usize(table + read_u32(comp.competition().addr()) as usize * 4);
+            if parent != 0 {
+                covered!("cx01_1 substitutes from the parent");
+                let set: unsafe extern "thiscall" fn(usize, usize) = core::mem::transmute(read_usize(read_usize(parent) + comp_vtable::SET_FIXTURE_SUBSTITUTES));
+                set(parent, fixture);
+                return;
+            }
+        }
+    }
+    covered!("cx01_1 substitutes of the competition");
+    let fixture = Fixture(fixture);
+    let named = (comp.substitutes_named() & 0xf) as u16;
+    let allowed = (comp.substitutions_allowed() & 0xf) as u16;
+    fixture.set_squad_rules((fixture.squad_rules() & 0xff00) | allowed << 4 | named);
+}
+
+/// Comparer for `new_comp`: the original and the copy build the object from the same bytes; the 0x53 bytes of the
+/// Comp base and the return must match.
+pub(crate) unsafe extern "thiscall" fn compare_new_comp(this: usize) -> usize {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> usize>(IDX_NEW_COMP);
+    let (r, n, same, mo, mr) = crate::comparison::side_by_side(&[(this, 0x53)], || o(this), || new_comp(this));
+    SCOREBOARD.record(same && r == n, || format!("new_comp({:#x}): original {:x?} rust {:x?}", this, mo, mr));
+    r
+}
+
+/// Comparer for `comp_set_fixture_substitutes`: the fixture's `SQUAD_RULES` word must match.
+pub(crate) unsafe extern "thiscall" fn compare_comp_set_fixture_substitutes(this: usize, fixture: usize) {
+    let fixture = Fixture(fixture);
+    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize)>(IDX_COMP_SET_FIXTURE_SUBSTITUTES);
+    let (_, _, same, mo, mr) = crate::comparison::side_by_side(&[(fixture.addr() + fixture::SQUAD_RULES, 2)], || o(this, fixture.addr()), || comp_set_fixture_substitutes(this, fixture.addr()));
+    SCOREBOARD.record(same, || format!("comp_set_fixture_substitutes({:#x}, {:#x}): original {:x?} rust {:x?}", this, fixture.addr(), mo, mr));
+}
+
+/// Writes the news text of a club's fate in a competition into Text `text`.
+///
+/// `Comp::build_fate_news_text(club, outcome, _, _, fixture, next_stage, _, verdict, body, text)` (thiscall, ret 0x28;
+/// the third, fourth and seventh arguments are not read). With a fixture (a cup tie) the text is the shared cup line:
+/// with `body`, `comp_util_write_cup_tie_result_news(club, fixture, verdict, outcome, next_stage, text)`, otherwise
+/// `comp_util_write_cup_win_or_defeat_news(club, fixture, outcome, text)`. Without one, by the `outcome` byte: 5 the
+/// club wins the competition, 0 promotion, 1 reaches the play-offs, 2 drops into the play-offs, 3 relegated. The line
+/// is printed into the global text buffer 0xde1f64 (`FN_LANGLIB_SPRINTF`) with the club's short name and gender (club
+/// index `club`) and, in the body, the competition's long name and gender (in the headline of a title, its short name
+/// and gender; the other headlines carry only the club); then `exe::text_set_string` and the links: the club (0x7d5)
+/// and the competition name (0x7d0), except in the other headlines and, for the body of a title, when the competition
+/// is a friendly one (`exe::friendly_is_friendly_competition`). Any other outcome writes "ERROR: No league fate yet for
+/// <short name>" (crt sprintf) as the text.
+/// Original: `Comp::build_fate_news_text` (0x48c6d0, comp.cpp, thiscall, ret 0x28).
+pub(crate) unsafe extern "thiscall" fn comp_build_fate_news_text(this: usize, club: i32, outcome: u32, _a3: u32, _a4: u32, fixture: usize, next_stage: u32,
+    _a7: u32, verdict: u32, body: u32, text: usize) {
+    if fixture != 0 {
+        if body != 0 {
+            covered!("cx01_2 fate: cup tie result");
+            exe::comp_util_write_cup_tie_result_news(club as u32, fixture as u32, verdict, outcome, next_stage, text);
+        } else {
+            covered!("cx01_2 fate: cup win or defeat");
+            exe::comp_util_write_cup_win_or_defeat_news(club as u32, fixture as u32, outcome, text);
+        }
+        return;
+    }
+    let lang_sprintf: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF);
+    let comp = League(this).competition();
+    let c = club_at(club as isize);
+    let cg = c.short_gender_name() as i8 as i32;
+    let team = c.addr() + club::SHORT_NAME;
+    let (long, kg) = (comp.name_addr(), comp.gender_name() as i8 as i32);
+    // (body format, headline format)
+    let formats = match outcome as u8 {
+        5 => (0x98acec, 0x989da4), // wins the competition
+        0 => (0x99b744, 0x99b710), // promotion
+        1 => (0x99b698, 0x99b664), // reaches the play-offs
+        2 => (0x99b5e8, 0x99b5b0), // drops into the play-offs
+        3 => (0x99b540, 0x99b510), // relegated
+        _ => {
+            covered!("cx01_2 fate: no fate");
+            let sprintf: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF);
+            sprintf(0xde1f64, 0x99b4ec, comp.short_name_addr()); // "ERROR: No league fate yet for %s"
+            exe::text_set_string(text, 0xde1f64 as *const u8);
+            return;
+        }
+    };
+    if body != 0 {
+        covered!("cx01_2 fate: body");
+        lang_sprintf(0xde1f64, formats.0, cg, cg, kg, kg, team, long);
+        exe::text_set_string(text, 0xde1f64 as *const u8);
+        exe::text_add_link(text, team as *const u8, 0x7d5, c);
+        if outcome as u8 == 5 && exe::friendly_is_friendly_competition(read_usize(G_FRIENDLY), comp) != 0 {
+            return;
+        }
+        exe::text_add_link(text, long as *const u8, 0x7d0, comp);
+    } else if outcome as u8 == 5 {
+        covered!("cx01_2 fate: title headline");
+        let (short, sg) = (comp.short_name_addr(), comp.short_gender_name() as i8 as i32);
+        lang_sprintf(0xde1f64, formats.1, cg, cg, sg, sg, team, short);
+        exe::text_set_string(text, 0xde1f64 as *const u8);
+        exe::text_add_link(text, team as *const u8, 0x7d5, c);
+        exe::text_add_link(text, short as *const u8, 0x7d0, comp);
+    } else {
+        covered!("cx01_2 fate: headline");
+        lang_sprintf(0xde1f64, formats.1, cg, cg, team);
+        exe::text_set_string(text, 0xde1f64 as *const u8);
+        exe::text_add_link(text, team as *const u8, 0x7d5, c);
+    }
+}
+
+/// Writes the prize money news (type 0x1a) into Text `out`.
+///
+/// `Comp::write_prize_money_news_text(news, body, out)` (thiscall, ret 0xc). The news slots: 1 the amount, 2 the club
+/// index, 3 the final position (byte), 4 the round, 5 the opponent's club index, 6 whether the club won (byte), 7 the
+/// kind (byte). The amount is shown through `news_money_text`. The headline (`body` 0) is the club and the amount
+/// (format 0x99b844), with the club link (0x7d5). The body: with a final position above 0, the club, the amount, the
+/// position as an ordinal (`exe::utils_format_ordinal(position, −1)`) and the competition's long name (0x99bc18);
+/// otherwise with a round, the club, the amount and the competition, stage and round label in form 1
+/// (`exe::comp_util_format_comp_stage_round_label`, 300 bytes, gendered by `exe::comp_util_get_label_gender`, 0x99bb78);
+/// otherwise kind 1 (0x99bad8) or 2 (0x99ba2c) the club, the amount and the competition's long name; otherwise, with
+/// an opponent (index above −1), the club, the amount, the opponent and the competition (0x99b95c when the club won,
+/// else 0x99b88c), and with none nothing at all. Each line goes to the global text buffer 0xde1f64
+/// (`FN_LANGLIB_SPRINTF`) with the genders first, then `exe::text_set_string` and the links: the club (0x7d5), the
+/// opponent (0x7d5) and the competition name or the label (0x7d0, the competition).
+/// Original: `Comp::write_prize_money_news_text` (0x48e590, comp.cpp, thiscall, ret 0xc).
+pub(crate) unsafe extern "thiscall" fn comp_write_prize_money_news_text(this: usize, news: usize, body: u32, out: usize) {
+    let lang_sprintf: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF);
+    let comp = League(this).competition();
+    let amount = exe::newsitem_get_slot(news, 1);
+    let c = club_at(exe::newsitem_get_slot(news, 2) as i32 as isize);
+    let cg = c.short_gender_name() as i8 as i32;
+    let team = c.addr() + club::SHORT_NAME;
+    if body == 0 {
+        covered!("cx01_2 prize money headline");
+        let money = news_money_text(amount);
+        lang_sprintf(0xde1f64, 0x99b844, cg, cg, team, money.as_ptr() as usize);
+        exe::text_set_string(out, 0xde1f64 as *const u8);
+        exe::text_add_link(out, team as *const u8, 0x7d5, c);
+        return;
+    }
+    let position = exe::newsitem_get_slot(news, 3) as i8;
+    let round = exe::newsitem_get_slot(news, 4);
+    let opponent = exe::newsitem_get_slot(news, 5) as i32;
+    let won = exe::newsitem_get_slot(news, 6) as i8;
+    let kind = exe::newsitem_get_slot(news, 7) as i8;
+    let money = news_money_text(amount);
+    let (long, kg) = (comp.name_addr(), comp.gender_name() as i8 as i32);
+    if position > 0 {
+        covered!("cx01_2 prize money for a position");
+        let ordinal = exe::utils_format_ordinal(position as i32, -1);
+        lang_sprintf(0xde1f64, 0x99bc18, cg, cg, kg, kg, team, money.as_ptr() as usize, ordinal, long);
+    } else if round as u16 != 0 {
+        covered!("cx01_2 prize money for a round");
+        let mut label = [0u8; 0x12c];
+        exe::comp_util_format_comp_stage_round_label(comp, 0, round, 1, label.as_mut_ptr(), 0x12c);
+        let lg = exe::comp_util_get_label_gender(comp.addr() as u32, 0, round, 1) as i8 as i32;
+        lang_sprintf(0xde1f64, 0x99bb78, cg, cg, lg, lg, team, money.as_ptr() as usize, label.as_ptr() as usize);
+        exe::text_set_string(out, 0xde1f64 as *const u8);
+        exe::text_add_link(out, team as *const u8, 0x7d5, c);
+        exe::text_add_link(out, label.as_ptr(), 0x7d0, comp);
+        return;
+    } else if kind == 1 || kind == 2 {
+        covered!("cx01_2 prize money for a title or runners up");
+        lang_sprintf(0xde1f64, if kind == 1 { 0x99bad8 } else { 0x99ba2c }, cg, cg, kg, kg, team, money.as_ptr() as usize, long);
+    } else if opponent > -1 {
+        covered!("cx01_2 prize money for a match");
+        let o = club_at(opponent as isize);
+        let og = o.short_gender_name() as i8 as i32;
+        let rival = o.addr() + club::SHORT_NAME;
+        lang_sprintf(0xde1f64, if won != 0 { 0x99b95c } else { 0x99b88c }, cg, cg, og, og, kg, kg, team, money.as_ptr() as usize, rival, long);
+        exe::text_set_string(out, 0xde1f64 as *const u8);
+        exe::text_add_link(out, team as *const u8, 0x7d5, c);
+        exe::text_add_link(out, rival as *const u8, 0x7d5, o);
+        exe::text_add_link(out, long as *const u8, 0x7d0, comp);
+        return;
+    } else {
+        return;
+    }
+    exe::text_set_string(out, 0xde1f64 as *const u8);
+    exe::text_add_link(out, team as *const u8, 0x7d5, c);
+    exe::text_add_link(out, long as *const u8, 0x7d0, comp);
+}
+
+/// Writes the TV rights news (type 0x1f) into Text `out`.
+///
+/// `Comp::write_tv_rights_news_text(news, body, out)` (thiscall, ret 0xc). The news slots: 0 the club index, 2 the
+/// amount, 3 the season year. The amount is shown through `news_money_text`. The headline (`body` 0) is the club and
+/// the amount (format 0x99bcd4), with the club link (0x7d5). The body is the club, the amount, the competition's short
+/// name and the season (`exe::key_nation_format_club_season(year, club, buffer, 20)`), format 0x99bd1c, with the club
+/// (0x7d5) and the competition's short name (0x7d0) links. The lines go to the global text buffer 0xde1f64
+/// (`FN_LANGLIB_SPRINTF`) with the genders first, then `exe::text_set_string`.
+/// Original: `Comp::write_tv_rights_news_text` (0x48eb00, comp.cpp, thiscall, ret 0xc).
+pub(crate) unsafe extern "thiscall" fn comp_write_tv_rights_news_text(this: usize, news: usize, body: u32, out: usize) {
+    let lang_sprintf: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF);
+    let c = club_at(exe::newsitem_get_slot(news, 0) as i32 as isize);
+    let amount = exe::newsitem_get_slot(news, 2);
+    let cg = c.short_gender_name() as i8 as i32;
+    let team = c.addr() + club::SHORT_NAME;
+    if body == 0 {
+        covered!("cx01_2 tv rights headline");
+        let money = news_money_text(amount);
+        lang_sprintf(0xde1f64, 0x99bcd4, cg, cg, team, money.as_ptr() as usize);
+        exe::text_set_string(out, 0xde1f64 as *const u8);
+        exe::text_add_link(out, team as *const u8, 0x7d5, c);
+        return;
+    }
+    covered!("cx01_2 tv rights body");
+    let year = exe::newsitem_get_slot(news, 3);
+    let money = news_money_text(amount);
+    let mut season = [0u8; 0x14];
+    exe::key_nation_format_club_season(year, c, season.as_mut_ptr() as usize, 0x14);
+    let comp = League(this).competition();
+    let (short, sg) = (comp.short_name_addr(), comp.short_gender_name() as i8 as i32);
+    lang_sprintf(0xde1f64, 0x99bd1c, cg, cg, sg, sg, team, money.as_ptr() as usize, short, season.as_ptr() as usize);
+    exe::text_set_string(out, 0xde1f64 as *const u8);
+    exe::text_add_link(out, team as *const u8, 0x7d5, c);
+    exe::text_add_link(out, short as *const u8, 0x7d0, comp);
+}
+
+/// Comparer for `comp_build_fate_news_text`: the original into the real Text and the copy into a local one
+/// (`compare_text_writer`).
+pub(crate) unsafe extern "thiscall" fn compare_comp_build_fate_news_text(this: usize, club: i32, outcome: u32, a3: u32, a4: u32, fixture: usize, next_stage: u32,
+    a7: u32, verdict: u32, body: u32, text: usize) {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize, i32, u32, u32, u32, usize, u32, u32, u32, u32, usize)>(IDX_COMP_BUILD_FATE_NEWS_TEXT);
+    compare_text_writer(text, || o(this, club, outcome, a3, a4, fixture, next_stage, a7, verdict, body, text),
+        |t| comp_build_fate_news_text(this, club, outcome, a3, a4, fixture, next_stage, a7, verdict, body, t),
+        || format!("comp_build_fate_news_text({:#x}, club {}, outcome {}, fixture {:#x}, body {})", this, club, outcome as u8, fixture, body));
+}
+
+/// Comparer for `comp_write_prize_money_news_text` (`compare_text_writer`).
+pub(crate) unsafe extern "thiscall" fn compare_comp_write_prize_money_news_text(this: usize, news: usize, body: u32, out: usize) {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, usize)>(IDX_COMP_WRITE_PRIZE_MONEY_NEWS_TEXT);
+    compare_text_writer(out, || o(this, news, body, out), |t| comp_write_prize_money_news_text(this, news, body, t),
+        || format!("comp_write_prize_money_news_text({:#x}, news {:#x}, body {})", this, news, body));
+}
+
+/// Comparer for `comp_write_tv_rights_news_text` (`compare_text_writer`).
+pub(crate) unsafe extern "thiscall" fn compare_comp_write_tv_rights_news_text(this: usize, news: usize, body: u32, out: usize) {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, usize)>(IDX_COMP_WRITE_TV_RIGHTS_NEWS_TEXT);
+    compare_text_writer(out, || o(this, news, body, out), |t| comp_write_tv_rights_news_text(this, news, body, t),
+        || format!("comp_write_tv_rights_news_text({:#x}, news {:#x}, body {})", this, news, body));
+}
+
+/// Posts the news (type 0x23) of a club relegated because of its parent club, or refused promotion, to the managers of
+/// this competition's division and of the other competition's.
+///
+/// `Comp::send_promotion_relegation_override_news(other, club, parent, kind)` (thiscall, ret 0x10; SEH frame only for
+/// the local news item). Without a club, the comp.cpp error box (line 0x897) and nothing else. Otherwise a local news
+/// item 0x23 (`exe::new_newsitem`) with slot 0 this competition's id, 1 the club's id, 2 the parent club's id and 3 the
+/// other competition record's id (−1 for none), 4 the kind (sign-extended byte: 1 relegated because of the parent
+/// club, 2 not promoted); delivered to this competition's division managers (`exe::news_send_to_division_managers`)
+/// and, with another competition, to its division's too.
+/// Original: `Comp::send_promotion_relegation_override_news` (0x48ece0, comp.cpp, thiscall, ret 0x10).
+pub(crate) unsafe extern "thiscall" fn comp_send_promotion_relegation_override_news(this: usize, other: usize, club: usize, parent: usize, kind: u32) {
+    if club == 0 {
+        show_error_at(0x99b80c, 0x897); // "E:\dev\CM3\cm3 00-01\cm3\code\comp\comp.cpp"
+        return;
+    }
+    covered!("cx01_3 override news");
+    let comp = League(this).competition();
+    let id_or_none = |p: usize| if p != 0 { read_u32(p) } else { u32::MAX };
+    let mut n = [0u8; 0xe8];
+    let p = n.as_mut_ptr() as usize;
+    exe::new_newsitem(p, 0x23, 0);
+    exe::newsitem_set_slot(p, 0, read_u32(comp.addr()));
+    exe::newsitem_set_slot(p, 1, read_u32(club));
+    exe::newsitem_set_slot(p, 2, id_or_none(parent));
+    exe::newsitem_set_slot(p, 3, id_or_none(other));
+    exe::newsitem_set_slot(p, 4, kind as u8 as i8 as i32 as u32);
+    exe::news_send_to_division_managers(read_usize(G_NEWS), p, comp);
+    if other != 0 {
+        exe::news_send_to_division_managers(read_usize(G_NEWS), p, other);
+    }
+}
+
+/// Writes the promotion and relegation override news (type 0x23) into Text `out`.
+///
+/// `Comp::write_promotion_relegation_override_news_text(news, body, out)` (thiscall, ret 0xc). The news slots: 1 the
+/// club index, 2 the parent club index, 3 the other competition's id, 4 the kind (byte). Kind 1, a reserve club
+/// relegated because of its parent club: the body has the club, this competition's long name, the parent club and the
+/// other competition's short name (format 0x99bf24), with links to the club and the parent club (0x7d5) and to both
+/// competitions (0x7d0, the other one's record as the data); the headline has the club and this competition's short
+/// name (0x99be0c), linked. Kind 2, a promotion refused: the body has the club and this competition's long name
+/// (0x99be70), linked; the headline only the club (0x99bddc), linked. Any other kind writes nothing. The lines go to
+/// the global text buffer 0xde1f64 (`FN_LANGLIB_SPRINTF`) with the genders first, then `exe::text_set_string`.
+/// Defect of the original: in the kind 1 body this competition's long name goes with its short name's gender (+0x52).
+/// Original: `Comp::write_promotion_relegation_override_news_text` (0x48ee40, comp.cpp, thiscall, ret 0xc).
+pub(crate) unsafe extern "thiscall" fn comp_write_promotion_relegation_override_news_text(this: usize, news: usize, body: u32, out: usize) {
+    let lang_sprintf: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF);
+    let kind = exe::newsitem_get_slot(news, 4) as u8;
+    if kind != 1 && kind != 2 {
+        return;
+    }
+    let comp = League(this).competition();
+    let c = club_at(exe::newsitem_get_slot(news, 1) as i32 as isize);
+    if body != 0 && kind == 1 {
+        covered!("cx01_3 override text: reserve club relegated");
+        let parent = club_at(exe::newsitem_get_slot(news, 2) as i32 as isize);
+        let other = competition_record(exe::newsitem_get_slot(news, 3));
+        let (team, rival) = (c.addr() + club::SHORT_NAME, parent.addr() + club::SHORT_NAME);
+        let (cg, pg) = (c.short_gender_name() as i8 as i32, parent.short_gender_name() as i8 as i32);
+        let kg = comp.short_gender_name() as i8 as i32; // the defect: the long name below goes with this gender
+        let og = other.short_gender_name() as i8 as i32;
+        lang_sprintf(0xde1f64, 0x99bf24, cg, cg, kg, kg, pg, pg, og, og, team, comp.name_addr(), rival, other.short_name_addr());
+        exe::text_set_string(out, 0xde1f64 as *const u8);
+        exe::text_add_link(out, team as *const u8, 0x7d5, c);
+        exe::text_add_link(out, rival as *const u8, 0x7d5, parent);
+        exe::text_add_link(out, comp.name_addr() as *const u8, 0x7d0, comp);
+        exe::text_add_link(out, other.short_name_addr() as *const u8, 0x7d0, other);
+        return;
+    }
+    let team = c.addr() + club::SHORT_NAME;
+    let cg = c.short_gender_name() as i8 as i32;
+    let name = match (body != 0, kind) {
+        (true, _) => {
+            covered!("cx01_3 override text: promotion refused");
+            lang_sprintf(0xde1f64, 0x99be70, cg, cg, comp.gender_name() as i8 as i32, comp.gender_name() as i8 as i32, team, comp.name_addr());
+            Some(comp.name_addr())
+        }
+        (false, 1) => {
+            covered!("cx01_3 override text: relegated headline");
+            let sg = comp.short_gender_name() as i8 as i32;
+            lang_sprintf(0xde1f64, 0x99be0c, cg, cg, sg, sg, team, comp.short_name_addr());
+            Some(comp.short_name_addr())
+        }
+        _ => {
+            covered!("cx01_3 override text: not promoted headline");
+            lang_sprintf(0xde1f64, 0x99bddc, cg, cg, team);
+            None
+        }
+    };
+    exe::text_set_string(out, 0xde1f64 as *const u8);
+    exe::text_add_link(out, team as *const u8, 0x7d5, c);
+    if let Some(name) = name {
+        exe::text_add_link(out, name as *const u8, 0x7d0, comp);
+    }
+}
+
+/// Stores a club's three stage codes in the competition statistics: a stage (`STAGE_INDEX` not 0xff) passes the call on
+/// to its parent competition's `SET_CLUB_PROGRESS` (the object of its competition id in `G_COMP_OBJECT_TABLE`, not
+/// checked for null); otherwise the club's entry in the statistics (`exe::comp_stats_find_club_entry`) gets the codes as
+/// its current, best and worst positions. The second argument is not read.
+/// Original: `Comp::set_club_progress` (0x48e380, comp.cpp, thiscall, ret 0x14).
+pub(crate) unsafe extern "thiscall" fn comp_set_club_progress(this: usize, club: usize, arg: u32, current: u32, best: u32, worst: u32) {
+    let comp = League(this);
+    if comp.stage_index() != 0xff {
+        covered!("cx01_3 progress to the parent");
+        let parent = read_usize(read_usize(G_COMP_OBJECT_TABLE) + read_u32(comp.competition().addr()) as usize * 4);
+        let set: unsafe extern "thiscall" fn(usize, usize, u32, u32, u32, u32) = core::mem::transmute(read_usize(read_usize(parent) + comp_vtable::SET_CLUB_PROGRESS));
+        set(parent, club, arg, current, best, worst);
+        return;
+    }
+    covered!("cx01_3 progress in the statistics");
+    let entry = CompStatsClub(exe::comp_stats_find_club_entry(comp.comp_stats(), club));
+    entry.set_current_position(current as u8);
+    entry.set_best_position(best as u8);
+    entry.set_worst_position(worst as u8);
+}
+
+/// Comparer for `comp_send_promotion_relegation_override_news`: it delivers the news (cannot run twice); only the
+/// original runs.
+pub(crate) unsafe extern "thiscall" fn compare_comp_send_promotion_relegation_override_news(this: usize, other: usize, club: usize, parent: usize, kind: u32) {
+    original_fn::<unsafe extern "thiscall" fn(usize, usize, usize, usize, u32)>(IDX_COMP_SEND_PROMOTION_RELEGATION_OVERRIDE_NEWS)(this, other, club, parent, kind)
+}
+
+/// Comparer for `comp_write_promotion_relegation_override_news_text` (`compare_text_writer`).
+pub(crate) unsafe extern "thiscall" fn compare_comp_write_promotion_relegation_override_news_text(this: usize, news: usize, body: u32, out: usize) {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, usize)>(IDX_COMP_WRITE_PROMOTION_RELEGATION_OVERRIDE_NEWS_TEXT);
+    compare_text_writer(out, || o(this, news, body, out), |t| comp_write_promotion_relegation_override_news_text(this, news, body, t),
+        || format!("comp_write_promotion_relegation_override_news_text({:#x}, news {:#x}, body {})", this, news, body));
+}
+
+/// Comparer for `comp_set_club_progress`: the three position bytes of the club's entry in the statistics of the
+/// competition that keeps them (this one, or the parent for a stage) side by side; with no statistics or no entry,
+/// only the original runs.
+pub(crate) unsafe extern "thiscall" fn compare_comp_set_club_progress(this: usize, club: usize, arg: u32, current: u32, best: u32, worst: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, u32, u32, u32)>(IDX_COMP_SET_CLUB_PROGRESS);
+    let comp = League(this);
+    let owner = if comp.stage_index() != 0xff {
+        League(read_usize(read_usize(G_COMP_OBJECT_TABLE) + read_u32(comp.competition().addr()) as usize * 4))
+    } else {
+        comp
+    };
+    let stats = if owner.is_null() { 0 } else { owner.comp_stats() };
+    let entry = if stats != 0 { exe::comp_stats_find_club_entry(stats, club) } else { 0 };
+    if entry == 0 {
+        return o(this, club, arg, current, best, worst);
+    }
+    let (_, _, same, mo, mr) = crate::comparison::side_by_side(&[(entry + comp_stats_club::CURRENT_POSITION, 3)], || o(this, club, arg, current, best, worst),
+        || comp_set_club_progress(this, club, arg, current, best, worst));
+    SCOREBOARD.record(same, || format!("comp_set_club_progress({:#x}, club {:#x}, {}, {}, {}): original {:x?} rust {:x?}", this, club, current as u8, best as u8, worst as u8, mo, mr));
+}
+
+/// Tells whether a club is still in contention in a competition (1/0).
+///
+/// Never in contention (0) when there is no reserve competition object (`G_RESERVE_COMP`) or the competition is a
+/// reserve or minor one (`exe::comp_is_reserve_or_minor_comp`), nor when there is no friendly object (`G_FRIENDLY`) or
+/// the competition is a friendly one. A stage (`STAGE_INDEX` not 0xff) answers 1. Otherwise 0 when the club's entry in
+/// the statistics has equal best and worst positions other than 0 (its place is decided); then the stages are searched
+/// from the current one (`CURRENT_STAGE`, as a signed byte) back to the competition itself (−1): in a cup stage
+/// (`COMP_TYPE` 1) a club in the team table (6-byte entries, `TEAM_COUNT`) answers 1; in a league stage (2) a club in
+/// the table (`league_table_row::SIZE` rows, `CLUB_COUNT`) answers 0 when its status is decided (0xfe, 7, 6 or 5),
+/// otherwise whether its best and worst possible positions still differ. A club found nowhere, or a current stage below
+/// −1, answers 1.
+/// Original: `Comp::is_club_still_in_contention` (0x48f150, comp.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn comp_is_club_still_in_contention(this: usize, club: usize) -> u32 {
+    let comp = League(this);
+    let reserve = read_usize(G_RESERVE_COMP);
+    if reserve == 0 || exe::comp_is_reserve_or_minor_comp(reserve, comp.competition()) != 0 {
+        return 0;
+    }
+    let friendly = read_usize(G_FRIENDLY);
+    if friendly == 0 || exe::friendly_is_friendly_competition(friendly, comp.competition()) != 0 {
+        return 0;
+    }
+    if comp.stage_index() != 0xff {
+        return 1;
+    }
+    if comp.comp_stats() != 0 {
+        let entry = CompStatsClub(exe::comp_stats_find_club_entry(comp.comp_stats(), club));
+        if !entry.is_null() && entry.best_position() == entry.worst_position() && entry.best_position() != 0 {
+            covered!("cx01_4 contention: place decided");
+            return 0;
+        }
+    }
+    let mut k = comp.current_stage() as u8 as i8;
+    while k >= -1 {
+        let stage = League(if k == -1 { this } else { read_usize(comp.stages() + k as isize as usize * 4) });
+        let n = stage.club_count(); // the cup's TEAM_COUNT at the same offset
+        match stage.comp_type() {
+            1 => {
+                let teams = Cup(stage.addr()).team_table();
+                for i in 0..n.max(0) as usize {
+                    if teams != 0 && read_usize(teams + 6 * i) == club {
+                        covered!("cx01_4 contention: in a cup");
+                        return 1;
+                    }
+                }
+            }
+            2 => {
+                for i in 0..n.max(0) as usize {
+                    let table = stage.table();
+                    if table != 0 && read_usize(table + league_table_row::SIZE * i) == club {
+                        covered!("cx01_4 contention: in a league");
+                        let row = table + league_table_row::SIZE * i;
+                        return match read_u8(row + league_table_row::STATUS) {
+                            0xfe | 7 | 6 | 5 => 0,
+                            _ => (read_u8(row + league_table_row::BEST_POSSIBLE_POSITION) != read_u8(row + league_table_row::WORST_POSSIBLE_POSITION)) as u32,
+                        };
+                    }
+                }
+            }
+            _ => {}
+        }
+        k -= 1;
+    }
+    1
+}
+
+/// Writes into `out` (8 bytes) the date of the competition's first scheduled entry and returns `out`.
+///
+/// Asks the competition for its whole schedule (`comp_vtable::CREATE_SCHEDULE` with stage −1). With one, the first
+/// entry's date: in a league-style schedule (the flag set by the call) the day word +0 and the year word +2, otherwise
+/// the day word +3 and the signed year byte +5, each year relative to the competition's `YEAR`
+/// (`exe::new_date`), copied over the default date (`exe::date_date_54a110`, `exe::date_operator_3d`); the schedule is
+/// freed. Without one, the default date.
+/// Original: `Comp::get_first_schedule_date` (0x48f340, comp.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn comp_get_first_schedule_date(this: usize, out: usize) -> usize {
+    let comp = League(this);
+    let mut date = [0u8; 8];
+    exe::date_date_54a110(date.as_mut_ptr() as usize);
+    let (mut rounds, mut extra, mut league) = (0i16, 0i16, 0i32);
+    let schedule: unsafe extern "thiscall" fn(usize, i32, *mut i16, *mut i16, *mut i32) -> usize = core::mem::transmute(read_usize(read_usize(this) + comp_vtable::CREATE_SCHEDULE));
+    let s = schedule(this, -1, &mut rounds, &mut extra, &mut league);
+    if s != 0 {
+        let (day, year) = if league != 0 {
+            covered!("cx01_4 first date of a league schedule");
+            (read_u16(s), read_u16(s + 2).wrapping_add(comp.year() as u16))
+        } else {
+            covered!("cx01_4 first date of a cup schedule");
+            (read_u16(s + 3), (read_u8(s + 5) as i8 as i16 as u16).wrapping_add(comp.year() as u16))
+        };
+        let (mut first, mut scratch) = ([0u8; 8], [0u8; 8]);
+        exe::new_date(first.as_mut_ptr() as usize, day as u32, year as u32);
+        exe::date_operator_3d(date.as_mut_ptr() as usize, scratch.as_mut_ptr() as usize, first.as_ptr() as usize);
+        exe::crt_free(s);
+    }
+    core::ptr::copy_nonoverlapping(date.as_ptr(), out as *mut u8, 8);
+    out
+}
+
+/// Comparer for `comp_is_club_still_in_contention` (the value).
+pub(crate) unsafe extern "thiscall" fn compare_comp_is_club_still_in_contention(this: usize, club: usize) -> u32 {
+    let r = original_fn::<unsafe extern "thiscall" fn(usize, usize) -> u32>(IDX_COMP_IS_CLUB_STILL_IN_CONTENTION)(this, club);
+    let n = comp_is_club_still_in_contention(this, club);
+    SCOREBOARD.record(r == n, || format!("comp_is_club_still_in_contention({:#x}, club {:#x}): original {} rust {}", this, club, r, n));
+    r
+}
+
+/// Comparer for `comp_get_first_schedule_date`: the original into `out` and the copy into a local date; the 8 bytes and
+/// the return (the copy's own local) must match. A cup must not build its round table twice (the Cup.cpp box): there
+/// only the original runs.
+pub(crate) unsafe extern "thiscall" fn compare_comp_get_first_schedule_date(this: usize, out: usize) -> usize {
+    let r = original_fn::<unsafe extern "thiscall" fn(usize, usize) -> usize>(IDX_COMP_GET_FIRST_SCHEDULE_DATE)(this, out);
+    if League(this).comp_type() != 2 {
+        return r;
+    }
+    let mut mine = [0u8; 8];
+    let n = comp_get_first_schedule_date(this, mine.as_mut_ptr() as usize);
+    let theirs = core::slice::from_raw_parts(out as *const u8, 8);
+    SCOREBOARD.record(r == out && n == mine.as_ptr() as usize && theirs == mine, || format!("comp_get_first_schedule_date({:#x}): original {:x?} rust {:x?}", this, theirs, mine));
+    r
+}
+
+/// An amount of money as the news show it: `Cash::get_display_amount` (flags 6) formatted by `cash_format_money` into a
+/// 30-byte buffer.
+pub(crate) unsafe fn news_money_text(amount: u32) -> [u8; 0x1e] {
+    let mut money = [0u8; 0x1e];
+    exe::cash_format_money(money.as_mut_ptr() as usize, 0x1e, exe::cash_get_display_amount(&amount, 6), 6);
+    money
+}
+
+/// The competition record with id `id` (`G_CLUB_COMP_TABLE`, 0x6b bytes each).
+pub(crate) unsafe fn competition_record(id: u32) -> Competition {
+    Competition(read_usize(G_CLUB_COMP_TABLE).wrapping_add((id as usize).wrapping_mul(0x6b)))
+}
+
+/// The Comp base vtable.
+pub(crate) const COMP_VTABLE: u32 = 0x9689e8;

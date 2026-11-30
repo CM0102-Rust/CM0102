@@ -4465,3 +4465,84 @@ pub(crate) unsafe fn date_next_day(d: &mut [u8; 8]) {
     let p = exe::date_add_days(d.as_ptr() as usize, t.as_mut_ptr() as usize, 1);
     copy_record_date(d.as_mut_ptr() as usize, p);
 }
+
+/// Builds the Cup base object: the Comp base (`new_comp`), then the Cup vtable, the round being set up and the next
+/// round to draw both 0 and the competition type cup (1). Returns the object.
+/// Original: `Cup::Cup` (0x518640, Cup.cpp, thiscall, ret 0).
+pub(crate) unsafe extern "thiscall" fn new_cup(this: usize) -> usize {
+    new_comp(this);
+    let cup = Cup(this);
+    write_u32(this, CUP_VTABLE);
+    cup.set_current_round(0);
+    cup.set_next_draw_round(0);
+    cup.set_comp_type(1);
+    this
+}
+
+/// Comparer for `new_cup`: as `compare_new_comp`, over the 0xad bytes up to the Cup round fields.
+pub(crate) unsafe extern "thiscall" fn compare_new_cup(this: usize) -> usize {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> usize>(IDX_NEW_CUP);
+    let (r, n, same, mo, mr) = crate::comparison::side_by_side(&[(this, 0xad)], || o(this), || new_cup(this));
+    SCOREBOARD.record(same && r == n, || format!("new_cup({:#x}): original {:x?} rust {:x?}", this, mo, mr));
+    r
+}
+
+/// Labels a cup round's two extra fixtures between the same clubs: from two weeks before the round's date
+/// (`CupRound` day and year offset, the cup's `YEAR`; `exe::date_sub_weeks`), the next fixture of this competition, this
+/// round number and the two clubs (`find_next_fixture` forward from slice 0, the other filters −1) gets the round's code
+/// + 3 as its `ROUND_NAME`; then, from the day after it, the next one gets the code + 4. The search stops at the first
+/// one not found.
+/// Original: `Cup::label_round_extra_fixtures` (0x522c70, Cup.cpp, thiscall, ret 0xc).
+pub(crate) unsafe extern "thiscall" fn cup_label_round_extra_fixtures(this: usize, round: u32, home: u32, away: u32) {
+    covered!("cx01_4 cup round extra fixtures");
+    round_extra_fixtures(this, round as i16, home, away, true);
+}
+
+/// Comparer for `cup_label_round_extra_fixtures`: the copy finds the fixtures without writing, then the original runs;
+/// the fixtures it labelled must be the copy's, with the same names.
+pub(crate) unsafe extern "thiscall" fn compare_cup_label_round_extra_fixtures(this: usize, round: u32, home: u32, away: u32) {
+    let plan = round_extra_fixtures(this, round as i16, home, away, false);
+    original_fn::<unsafe extern "thiscall" fn(usize, u32, u32, u32)>(IDX_CUP_LABEL_ROUND_EXTRA_FIXTURES)(this, round, home, away);
+    let ok = plan.iter().all(|&(f, name)| f == 0 || Fixture(f).round_name() == name);
+    SCOREBOARD.record(ok, || format!("cup_label_round_extra_fixtures({:#x}, round {}, {}, {}): planned {:x?}, names {:x?}", this, round as i16, home as i32, away as i32,
+        plan, plan.iter().map(|&(f, _)| if f != 0 { Fixture(f).round_name() } else { 0 }).collect::<Vec<_>>()));
+}
+
+/// The two fixtures that `label_round_extra_fixtures` labels (each with the value its `ROUND_NAME` gets), found
+/// without writing; with `write`, labelled as they are found.
+pub(crate) unsafe fn round_extra_fixtures(this: usize, round: i16, home: u32, away: u32, write: bool) -> [(usize, i16); 2] {
+    let cup = Cup(this);
+    let record = CupRound(cup.round_table() + round as isize as usize * 0x68);
+    let comp_id = read_u32(League(this).competition().addr()) as i32;
+    let (mut date, mut scratch, mut moved) = ([0u8; 8], [0u8; 8], [0u8; 8]);
+    let d = date.as_mut_ptr() as usize;
+    exe::new_date(d, record.day() as u16 as u32, (record.year_offset() as i8 as i16).wrapping_add(cup.year()) as u16 as u32);
+    let earlier = exe::date_sub_weeks(d, &mut scratch, 2);
+    exe::date_operator_3d(d, moved.as_mut_ptr() as usize, earlier);
+    let mut found = [(0usize, 0i16); 2];
+    for (k, step) in [3i16, 4].into_iter().enumerate() {
+        let (mut year, mut day, mut slice) = (read_u16(d + 2), read_u16(d), 0u8);
+        let f = find_next_fixture(read_usize(G_FIXTURE_MANAGER), &mut year, &mut day, &mut slice, 1, comp_id, round as i32, home as i32, away as i32, u32::MAX, u32::MAX, u32::MAX);
+        if f == 0 {
+            break;
+        }
+        let fixture = Fixture(f);
+        let name = record.round_code().wrapping_add(step);
+        found[k] = (f, name);
+        if write {
+            fixture.set_round_name(name);
+        }
+        if k == 0 {
+            // the search goes on from the day after this fixture
+            let mut on = [0u8; 8];
+            exe::new_date(on.as_mut_ptr() as usize, fixture.day() as u32, fixture.year() as u32);
+            exe::date_operator_3d(d, scratch.as_mut_ptr() as usize, on.as_ptr() as usize);
+            let next = exe::date_add_days(d, moved.as_mut_ptr() as usize, 1);
+            exe::date_operator_3d(d, scratch.as_mut_ptr() as usize, next);
+        }
+    }
+    found
+}
+
+/// The Cup vtable.
+pub(crate) const CUP_VTABLE: u32 = 0x9693c8;

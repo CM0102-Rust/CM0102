@@ -1,5 +1,20 @@
 use super::*;
 
+/// Writes a langlib template into the shared text buffer (`BACKGROUND_TEXT`, 0xde1f64) the original writes the
+/// reaction into before copying it to the Text.
+macro_rules! reaction {
+    ($tpl:expr $(, $a:expr)* $(,)?) => {
+        story_lang!(BACKGROUND_TEXT, $tpl $(, $a)*)
+    };
+}
+
+/// Writes a langlib template (`FN_LANGLIB_SPRINTF`) into a `MediaText`'s buffer.
+macro_rules! media_text {
+    ($t:expr, $tpl:expr $(, $a:expr)* $(,)?) => {
+        story_lang!($t.buf(), $tpl $(, $a)*)
+    };
+}
+
 /// Writes a langlib template into the story text (`story_lang!` on `TeamText::text`).
 macro_rules! team_text {
     ($s:expr, $tpl:expr $(, $a:expr)* $(,)?) => {{
@@ -12324,3 +12339,2987 @@ pub(crate) const FN_NATIONAL_TEAMS_GET_PLAYER_SQUAD_CLASS: usize = 0x76e070;
 
 /// `Media::create_player_outburst_story` (0x733a60, thiscall(media, record, fixture), ret 8; sx01d_5).
 pub(crate) const FN_MEDIA_CREATE_PLAYER_OUTBURST_STORY: usize = 0x733a60;
+
+/// `Media::write_board_fans_reaction_news_text(news, body, out)`: writes the headline or the body of the story where
+/// the board, its chairman or the supporters react to the manager's answer to the media (news 0xbe0, posted by
+/// `adjust_board_confidence` and `adjust_supporter_confidence`) into `out`, with the links.
+///
+/// The slots and the names (`reaction_text_read`, `reaction_text_names`). The text is written into the shared buffer
+/// `BACKGROUND_TEXT` (0xde1f64) and set on `out`: the headline (`reaction_headline_board`, `reaction_headline_fans`),
+/// or the body (`reaction_body`, one piece per topic or degree) and its closing paragraph (`reaction_follow_up`,
+/// appended). Then the links (`reaction_links`).
+///
+/// Defects of the original: a board headline or body on a praise topic (0x28..0x3b) with a degree other than 2..5 or 9
+/// writes nothing, so the Text gets whatever the shared buffer held (unreachable: the posters only use 2, 3, 4, 5, 9);
+/// without the chairman's name the board's "words of wisdom" body names "Marc Vaughan"; the supporters' praise piece
+/// reads the subject's player sheet without a null check when it is one of the club's disliked staff or when the
+/// club's reputation is 4,250 or more, and another read of the sheet's work rate is compared and ignored; the
+/// chairman's liking (slot 14) and the value flag are read and not used.
+/// Original: `Media::write_board_fans_reaction_news_text` (0x738d50, media.cpp, thiscall, ret 0xc).
+pub(crate) unsafe extern "thiscall" fn write_board_fans_reaction_news_text(_this: usize, news: usize, body: u32, out: usize) {
+    let mut s = Box::new(reaction_text_read(news));
+    reaction_text_names(&mut s);
+    if s.board {
+        covered!("sx01b_1 reaction board");
+    }
+    if body == 0 {
+        if s.board {
+            reaction_headline_board(&s);
+        } else {
+            reaction_headline_fans(&s);
+        }
+        exe::text_set_string(out, BACKGROUND_TEXT as *const u8);
+    } else {
+        covered!("sx01b_1 reaction body");
+        reaction_body(&s);
+        exe::text_set_string(out, BACKGROUND_TEXT as *const u8);
+        reaction_follow_up(&s, out);
+    }
+    reaction_links(&s, out);
+}
+
+/// Comparer for `write_board_fans_reaction_news_text` (`compare_text_writer`): the text and the links side by side.
+pub(crate) unsafe extern "thiscall" fn compare_write_board_fans_reaction_news_text(this: usize, news: usize, body: u32, out: usize) {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, usize)>(IDX_WRITE_BOARD_FANS_REACTION_NEWS_TEXT);
+    compare_text_writer(out, || o(this, news, body, out), |t| write_board_fans_reaction_news_text(this, news, body, t), || {
+        let slot = |k: u32| exe::newsitem_get_slot(news, k) as i32;
+        format!("write_board_fans_reaction_news_text(board {}, topic {}, variant {}, degree {}, body {})", slot(0), slot(1), slot(2), slot(5), body)
+    });
+}
+
+/// Writes the headline or body of news item 0xbdb, in which a player apologises for an outburst, his form, media
+/// quotes or his behaviour (`apology_body`, `apology_headline`).
+/// Original: `Media::write_player_apology_news_text` (0x72bd50, media.cpp, thiscall, ret 0xc).
+pub(crate) unsafe extern "thiscall" fn write_player_apology_news_text(_this: usize, news: usize, body: u32, out: usize) {
+    let mut t = MediaText::new(out);
+    if body != 0 {
+        apology_body(news, &mut t);
+    } else {
+        apology_headline(news, &mut t);
+    }
+}
+
+/// Comparer for `write_player_apology_news_text` (`compare_media_text_writer`, the kind in slot 5).
+pub(crate) unsafe extern "thiscall" fn compare_write_player_apology_news_text(this: usize, news: usize, body: u32, out: usize) {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, usize)>(IDX_WRITE_PLAYER_APOLOGY_NEWS_TEXT);
+    compare_media_text_writer("write_player_apology_news_text", news, body, 5, out, || o(this, news, body, out), |t| write_player_apology_news_text(this, news, body, t));
+}
+
+/// Writes the headline or body of news item 0xbcf, where a player or his agent asks the manager for support against
+/// the media (`backing_request_body`, `backing_request_headline`).
+/// Original: `Media::write_player_backing_request_news_text` (0x7435a0, media.cpp, thiscall, ret 0xc).
+pub(crate) unsafe extern "thiscall" fn write_player_backing_request_news_text(_this: usize, news: usize, body: u32, out: usize) {
+    let mut t = MediaText::new(out);
+    if body != 0 {
+        backing_request_body(news, &mut t);
+    } else {
+        backing_request_headline(news, &mut t);
+    }
+}
+
+/// Comparer for `write_player_backing_request_news_text` (`compare_media_text_writer`, the topic in slot 6).
+pub(crate) unsafe extern "thiscall" fn compare_write_player_backing_request_news_text(this: usize, news: usize, body: u32, out: usize) {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, usize)>(IDX_WRITE_PLAYER_BACKING_REQUEST_NEWS_TEXT);
+    compare_media_text_writer("write_player_backing_request_news_text", news, body, 6, out, || o(this, news, body, out), |t| write_player_backing_request_news_text(this, news, body, t));
+}
+
+/// Writes the headline or body of news item 0xbdc, where a player answers his manager's criticism or the media
+/// attention he receives (`criticism_reaction_body`, `criticism_reaction_headline`).
+/// Original: `Media::write_player_criticism_reaction_news_text` (0x743d30, media.cpp, thiscall, ret 0xc). Defect of
+/// the original: cases 1 and 2 (and any case above 4) with a variant other than 1, 2 or 3 copy the uninitialised text
+/// buffer into the Text.
+pub(crate) unsafe extern "thiscall" fn write_player_criticism_reaction_news_text(_this: usize, news: usize, body: u32, out: usize) {
+    let mut t = MediaText::new(out);
+    if body != 0 {
+        criticism_reaction_body(news, &mut t);
+    } else {
+        criticism_reaction_headline(news, &mut t);
+    }
+}
+
+/// Comparer for `write_player_criticism_reaction_news_text` (`compare_media_text_writer`, the case in slot 5).
+pub(crate) unsafe extern "thiscall" fn compare_write_player_criticism_reaction_news_text(this: usize, news: usize, body: u32, out: usize) {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, usize)>(IDX_WRITE_PLAYER_CRITICISM_REACTION_NEWS_TEXT);
+    compare_media_text_writer("write_player_criticism_reaction_news_text", news, body, 5, out, || o(this, news, body, out), |t| write_player_criticism_reaction_news_text(this, news, body, t));
+}
+
+/// Writes the headline or body of news item (6, 0x178e), where a manager defends a player, attacks referees or annoys
+/// the FA (`fa_complaint_body`, `fa_complaint_headline`). Before either, the nationality adjective of the nation in
+/// slot 12 (-1 none) is written into a buffer that no template uses.
+/// Original: `Media::write_manager_fa_complaint_news_text` (0x758fe0, media.cpp, thiscall, ret 0xc). Defect of the
+/// original: a case above 5 copies the uninitialised text buffer into the Text.
+pub(crate) unsafe extern "thiscall" fn write_manager_fa_complaint_news_text(_this: usize, news: usize, body: u32, out: usize) {
+    let mut t = MediaText::new(out);
+    let club = club_at(exe::newsitem_get_slot(news, 0) as i32 as isize);
+    let nation = exe::newsitem_get_slot(news, 12) as i32;
+    let mut adjective = [0u8; 0x78];
+    if nation != -1 {
+        let n = read_usize(G_NATION_TABLE).wrapping_add((nation as usize).wrapping_mul(nation::SIZE));
+        exe::nation_get_nationality_adjective(n, adjective.as_mut_ptr() as usize, 0x78, 9);
+    }
+    if body != 0 {
+        fa_complaint_body(news, &mut t, club);
+    } else {
+        fa_complaint_headline(news, &mut t, club);
+    }
+}
+
+/// Comparer for `write_manager_fa_complaint_news_text` (`compare_media_text_writer`, the case in slot 5).
+pub(crate) unsafe extern "thiscall" fn compare_write_manager_fa_complaint_news_text(this: usize, news: usize, body: u32, out: usize) {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, usize)>(IDX_WRITE_MANAGER_FA_COMPLAINT_NEWS_TEXT);
+    compare_media_text_writer("write_manager_fa_complaint_news_text", news, body, 5, out, || o(this, news, body, out), |t| write_manager_fa_complaint_news_text(this, news, body, t));
+}
+
+/// Writes the headline or body of news item 0xbcb, about a player filmed making obscene gestures to the fans, with the
+/// score and any shoot-out (`obscene_gesture_body`, `obscene_gesture_headline`). Both go through the shared buffer
+/// 0xde1f64, as the original.
+/// Original: `Media::write_obscene_gesture_news_text` (0x7572a0, media.cpp, thiscall, ret 0xc).
+pub(crate) unsafe extern "thiscall" fn write_obscene_gesture_news_text(_this: usize, news: usize, body: u32, out: usize) {
+    let mut t = MediaText::shared(out);
+    if body != 0 {
+        obscene_gesture_body(news, &mut t);
+    } else {
+        obscene_gesture_headline(news, &mut t);
+    }
+}
+
+/// Comparer for `write_obscene_gesture_news_text` (`compare_media_text_writer`, the form in slot 5).
+pub(crate) unsafe extern "thiscall" fn compare_write_obscene_gesture_news_text(this: usize, news: usize, body: u32, out: usize) {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, usize)>(IDX_WRITE_OBSCENE_GESTURE_NEWS_TEXT);
+    compare_media_text_writer("write_obscene_gesture_news_text", news, body, 5, out, || o(this, news, body, out), |t| write_obscene_gesture_news_text(this, news, body, t));
+}
+
+/// Writes the headline or body of news item 0xbe4, where a player is unhappy at a team mate's sale
+/// (`sale_unrest_read`, `sale_unrest_body`, `sale_unrest_headline`).
+/// Original: `media_write_sale_unrest_news_text` (0x75d210, media.cpp, thiscall, ret 0xc). The outlet it writes
+/// first (the "named media outlet" of the map) is used by no template.
+pub(crate) unsafe extern "thiscall" fn media_write_sale_unrest_news_text(_this: usize, news: usize, body: u32, out: usize) {
+    let mut t = MediaText::new(out);
+    let u = sale_unrest_read(news);
+    if body != 0 {
+        sale_unrest_body(&u, &mut t);
+    } else {
+        sale_unrest_headline(news, &u, &mut t);
+    }
+}
+
+/// Comparer for `media_write_sale_unrest_news_text` (`compare_media_text_writer`, the case in slot 14).
+pub(crate) unsafe extern "thiscall" fn compare_media_write_sale_unrest_news_text(this: usize, news: usize, body: u32, out: usize) {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, usize)>(IDX_MEDIA_WRITE_SALE_UNREST_NEWS_TEXT);
+    compare_media_text_writer("media_write_sale_unrest_news_text", news, body, 14, out, || o(this, news, body, out), |t| media_write_sale_unrest_news_text(this, news, body, t));
+}
+
+/// Writes the headline or body of news item 0xbe6, about a player's sending off, adding your reply or the manager's
+/// comment (`sent_off_body`, `sent_off_headline`).
+/// Original: `Media::write_player_sent_off_news_text` (0x759a10, media.cpp, thiscall, ret 0xc). Defects of the
+/// original: a defeat of the player's club as the record's second club reads as a draw; the second-person reply is
+/// chosen when the player (not his manager) is the human manager on screen; a response above 3 joins an unwritten
+/// reply buffer.
+pub(crate) unsafe extern "thiscall" fn write_player_sent_off_news_text(_this: usize, news: usize, body: u32, out: usize) {
+    let mut t = MediaText::new(out);
+    if body != 0 {
+        sent_off_body(news, &mut t);
+    } else {
+        sent_off_headline(news, &mut t);
+    }
+}
+
+/// Comparer for `write_player_sent_off_news_text` (`compare_media_text_writer`, the response in slot 20).
+pub(crate) unsafe extern "thiscall" fn compare_write_player_sent_off_news_text(this: usize, news: usize, body: u32, out: usize) {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, usize)>(IDX_WRITE_PLAYER_SENT_OFF_NEWS_TEXT);
+    compare_media_text_writer("write_player_sent_off_news_text", news, body, 20, out, || o(this, news, body, out), |t| write_player_sent_off_news_text(this, news, body, t));
+}
+
+/// Writes the headline or body of news item 0xbe5, where the fans, a squad spokesman or the tea lady welcome a new
+/// signing (`signing_text_read`, `signing_body`, `signing_headline`). The outlet is written and used only by the
+/// fans' text without a named person and a form.
+/// Original: `Media::write_signing_celebration_news_text` (0x75b9c0, media.cpp, thiscall, ret 0xc).
+pub(crate) unsafe extern "thiscall" fn write_signing_celebration_news_text(_this: usize, news: usize, body: u32, out: usize) {
+    let mut t = MediaText::new(out);
+    let mut s = signing_text_read(news);
+    if body != 0 {
+        signing_body(&s, &mut t);
+    } else {
+        signing_headline(&mut s, &mut t);
+    }
+}
+
+/// Comparer for `write_signing_celebration_news_text` (`compare_media_text_writer`, who welcomes him in slot 9).
+pub(crate) unsafe extern "thiscall" fn compare_write_signing_celebration_news_text(this: usize, news: usize, body: u32, out: usize) {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, usize)>(IDX_WRITE_SIGNING_CELEBRATION_NEWS_TEXT);
+    compare_media_text_writer("write_signing_celebration_news_text", news, body, 9, out, || o(this, news, body, out), |t| write_signing_celebration_news_text(this, news, body, t));
+}
+
+/// Writes the headline or body of news item (2, 0x2e), where the board, the fans or the tea lady praise the manager
+/// after a league title or cup win (`trophy_text_read`, `trophy_body`, `trophy_headline`).
+/// Original: `Media::write_trophy_praise_news_text` (0x75c5a0, media.cpp, thiscall, ret 0xc).
+pub(crate) unsafe extern "thiscall" fn write_trophy_praise_news_text(_this: usize, news: usize, body: u32, out: usize) {
+    let mut t = MediaText::new(out);
+    let s = trophy_text_read(news);
+    if body != 0 {
+        trophy_body(&s, &mut t);
+    } else {
+        trophy_headline(&s, &mut t);
+    }
+}
+
+/// Comparer for `write_trophy_praise_news_text` (`compare_media_text_writer`, who praises in slot 9).
+pub(crate) unsafe extern "thiscall" fn compare_write_trophy_praise_news_text(this: usize, news: usize, body: u32, out: usize) {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, usize)>(IDX_WRITE_TROPHY_PRAISE_NEWS_TEXT);
+    compare_media_text_writer("write_trophy_praise_news_text", news, body, 9, out, || o(this, news, body, out), |t| write_trophy_praise_news_text(this, news, body, t));
+}
+
+/// Writes the headline or body of news item 0xbda, in which a player thanks the manager for his support against press
+/// criticism (`gratitude_body`, `gratitude_headline`), through the shared buffer 0xde1f64 as the original.
+/// Original: `Media::write_player_gratitude_news_text` (0x733000, media.cpp, thiscall, ret 0xc).
+pub(crate) unsafe extern "thiscall" fn write_player_gratitude_news_text(_this: usize, news: usize, body: u32, out: usize) {
+    let mut t = MediaText::shared(out);
+    if body != 0 {
+        gratitude_body(news, &mut t);
+    } else {
+        gratitude_headline(news, &mut t);
+    }
+}
+
+/// Comparer for `write_player_gratitude_news_text` (`compare_media_text_writer`, the topic in slot 5).
+pub(crate) unsafe extern "thiscall" fn compare_write_player_gratitude_news_text(this: usize, news: usize, body: u32, out: usize) {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, usize)>(IDX_WRITE_PLAYER_GRATITUDE_NEWS_TEXT);
+    compare_media_text_writer("write_player_gratitude_news_text", news, body, 5, out, || o(this, news, body, out), |t| write_player_gratitude_news_text(this, news, body, t));
+}
+
+/// Writes the headline or body of news item 0xbe8, where a player wants first team football, with your reply and his
+/// reaction (`WantsFirstTeam`, `wants_first_team_body`, `wants_first_team_headline`).
+/// Original: `Media::write_wants_first_team_news_text` (0x75a940, media.cpp, thiscall, ret 0xc). Defects of the
+/// original: a case other than 0..2, or case 0 with a reply other than 1..3, hands the Text a buffer it never wrote;
+/// your reply compares the player, not the manager, with the human manager.
+pub(crate) unsafe extern "thiscall" fn write_wants_first_team_news_text(_this: usize, news: usize, body: u32, out: usize) {
+    let w = WantsFirstTeam::read(news);
+    let mut t = MediaText::new(out);
+    if body != 0 {
+        wants_first_team_body(&w, &mut t);
+    } else {
+        wants_first_team_headline(&w, &mut t);
+    }
+}
+
+/// Comparer for `write_wants_first_team_news_text` (`compare_media_text_writer`, the case in slot 15).
+pub(crate) unsafe extern "thiscall" fn compare_write_wants_first_team_news_text(this: usize, news: usize, body: u32, out: usize) {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, usize)>(IDX_WRITE_WANTS_FIRST_TEAM_NEWS_TEXT);
+    compare_media_text_writer("write_wants_first_team_news_text", news, body, 15, out, || o(this, news, body, out), |t| write_wants_first_team_news_text(this, news, body, t));
+}
+
+/// Writes the headline or body of news item 0xbd9: a player's outburst at the club or his team-mates, or the assistant
+/// manager's report on his bad attitude (`Outburst`, `outburst_body`, `outburst_headline`).
+/// Original: `Media::write_player_outburst_news_text` (0x733fc0, media.cpp, thiscall, ret 0xc). Defect of the
+/// original: with an assistant id but no assistant report, the body links the assistant's name buffer it never
+/// wrote (the copy links an empty name).
+pub(crate) unsafe extern "thiscall" fn write_player_outburst_news_text(_this: usize, news: usize, body: u32, out: usize) {
+    let o = Outburst::read(news);
+    let mut t = MediaText::new(out);
+    if body != 0 {
+        outburst_body(&o, &mut t);
+    } else {
+        outburst_headline(&o, &mut t);
+    }
+}
+
+/// Comparer for `write_player_outburst_news_text` (`compare_media_text_writer`, the kind in slot 6).
+pub(crate) unsafe extern "thiscall" fn compare_write_player_outburst_news_text(this: usize, news: usize, body: u32, out: usize) {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, usize)>(IDX_WRITE_PLAYER_OUTBURST_NEWS_TEXT);
+    compare_media_text_writer("write_player_outburst_news_text", news, body, 6, out, || o(this, news, body, out), |t| write_player_outburst_news_text(this, news, body, t));
+}
+
+/// Reads the news slots (laid out by `adjust_board_confidence` and `adjust_supporter_confidence`): 0 board (1) or
+/// supporters, 1 topic, 2 variant (the manager's answer: 1 backing or optimism, 2 criticism or caution, other
+/// silence), 3 draw, 4 club, 5 degree (2 delighted, 3 pleased, 4 disappointed, 5 distressed, 9 surprised), 6..9 the
+/// manager; 10..13 the subject when slot 10 is set (slot 14, the chairman's liking, is read and not used); then the
+/// chairman (or -1), the confidence, the expectations (after a set flag) and the subject's flags: squad status, form,
+/// loyalty, professionalism, days at the club, value (read and not used) and reputation.
+/// Original: part of `Media::write_board_fans_reaction_news_text` (0x738d50..0x739063).
+pub(crate) unsafe fn reaction_text_read(news: usize) -> ReactionText {
+    let slot = |k: u32| exe::newsitem_get_slot(news, k);
+    let board = slot(0) == 1;
+    let topic = slot(1) as i32;
+    let variant = slot(2) as i32;
+    let draw = slot(3) as i32;
+    let club = club_at(slot(4) as i32 as isize);
+    let degree = slot(5) as i32;
+    let manager = staff_at(slot(6) as i32 as isize);
+    let manager_ids = [slot(7), slot(8), slot(9)];
+    let (mut subject, mut subject_ids, mut k) = (Staff(0), [0u32; 3], 0xbu32);
+    if slot(10) as i32 > -1 {
+        subject = staff_at(slot(10) as i32 as isize);
+        subject_ids = [slot(11), slot(12), slot(13)];
+        k = 0xf;
+        slot(14);
+    }
+    let (mut chairman, mut chairman_ids) = (Staff(0), [0u32; 3]);
+    if slot(k) as i32 > -1 {
+        chairman = staff_at(slot(k) as i32 as isize);
+        chairman_ids = [slot(k + 1), slot(k + 2), slot(k + 3)];
+        k += 4;
+    } else {
+        k += 1;
+    }
+    let confidence = slot(k) as i32;
+    let mut expectations = 0;
+    if slot(k + 1) != 0 {
+        expectations = slot(k + 2);
+        k += 3;
+    } else {
+        k += 2;
+    }
+    let (status_flag, form_flag, loyalty_flag) = (slot(k), slot(k + 1), slot(k + 2));
+    let (professionalism_flag, days_flag) = (slot(k + 3), slot(k + 4));
+    slot(k + 5);
+    let reputation_flag = slot(k + 6);
+    let mut empty = [0u8; 0x78];
+    empty[0] = read_u8(0xad9c64); // the empty string
+    ReactionText {
+        board, topic, variant, draw, club, degree, manager, manager_ids, subject, subject_ids, chairman, chairman_ids,
+        confidence, expectations, status_flag, form_flag, loyalty_flag, professionalism_flag, days_flag,
+        reputation_flag, on_screen: false, named: false, subject_name: empty, subject_short: empty, chairman_name: empty,
+        chairman_short: empty, manager_name: empty, manager_short: empty,
+    }
+}
+
+/// The names (styles 1 and 5) of the subject, the chairman and the manager; `on_screen` when the manager is the human
+/// on screen (`G_SCREEN_RECORDS_MANAGER` of `G_SCREEN_MANAGER_CURRENT_SLOT`); `named` (the chairman speaks by name)
+/// when there is a chairman with a non-player sheet whose interference % 20 is at least the confidence % 5.
+/// Original: part of `Media::write_board_fans_reaction_news_text` (0x739063..0x7391dd).
+pub(crate) unsafe fn reaction_text_names(s: &mut ReactionText) {
+    let name = |ids: [u32; 3], buf: &mut [u8; 0x78], style: u32, p: Staff| {
+        exe::database_format_name_from_ids(ids[0], ids[1], ids[2], buf.as_mut_ptr(), 0x78, style, read_u32(p.addr()));
+    };
+    if !s.subject.is_null() {
+        name(s.subject_ids, &mut s.subject_name, 1, s.subject);
+        name(s.subject_ids, &mut s.subject_short, 5, s.subject);
+    }
+    if !s.chairman.is_null() {
+        name(s.chairman_ids, &mut s.chairman_name, 1, s.chairman);
+        name(s.chairman_ids, &mut s.chairman_short, 5, s.chairman);
+    }
+    name(s.manager_ids, &mut s.manager_name, 1, s.manager);
+    name(s.manager_ids, &mut s.manager_short, 5, s.manager);
+    let screen = read_usize(G_SCREEN_RECORDS_MANAGER.wrapping_add((read_i16(G_SCREEN_MANAGER_CURRENT_SLOT) as i32 as usize).wrapping_mul(0x300)));
+    s.on_screen = screen == s.manager.addr();
+    s.named = !s.chairman.is_null() && {
+        let sheet = s.chairman.non_player();
+        !sheet.is_null() && sheet.interference() as i32 % 20 >= s.confidence % 5
+    };
+}
+
+/// The board's headline: on the subject's settling (topic 1: confident of his loyalty, or concerned by the
+/// revelations when surprised or distressed); on the media's praise of the subject (topics 0x28..0x3b with a
+/// subject: pleased by the recognition or the handling, or concerned; a degree other than 2..5 or 9 writes nothing);
+/// otherwise by degree and the manager's answer: backs, slams, unhappy with, delighted with, fine with or happy with
+/// the manager, by the chairman's name or the board.
+/// Original: part of `Media::write_board_fans_reaction_news_text` (0x7391f7..0x739a39).
+pub(crate) unsafe fn reaction_headline_board(s: &ReactionText) {
+    covered!("sx01b_1 reaction headline board");
+    let a = s.args();
+    let (v, named) = (s.variant, s.named);
+    if s.topic == 1 {
+        if matches!(s.degree, 9 | 5) {
+            reaction!(0xa36c74, 0x64, a.subj_s);
+        } else {
+            reaction!(0xa36cb8, 0x64, a.subj_s);
+        }
+        return;
+    }
+    if praise_topic(s.topic) && !s.subject.is_null() {
+        match s.degree {
+            9 | 5 | 4 => {
+                if named {
+                    reaction!(0xa36b28, a.chair_s);
+                } else {
+                    reaction!(0xa36af8);
+                }
+            }
+            2 | 3 => match v {
+                1 if named => reaction!(0xa36be8, a.chair_s),
+                1 => reaction!(0xa36c30, 0x64, a.subj_s),
+                2 if named => reaction!(0xa36be8, a.chair_s),
+                2 => reaction!(0xa36ba8, a.subj_s),
+                _ => reaction!(0xa36b70),
+            },
+            _ => {} // writes nothing: the shared buffer keeps its last text
+        }
+        return;
+    }
+    let about = s.about_subject();
+    match s.degree {
+        9 if about => match v {
+            1 if named => reaction!(0xa36ac8, a.chair_s),
+            1 => reaction!(0xa36aa0, a.subj_s),
+            2 if named => reaction!(0xa36a4c, a.chair_s, a.subj_s),
+            _ => reaction!(0xa36a0c, a.subj_s),
+        },
+        9 => match v {
+            1 | 2 if named => reaction!(0xa3691c, 0x64, a.chair_s, a.mgr_s),
+            1 | 2 => reaction!(0xa368f4),
+            _ if named => reaction!(0xa369b4, 0x64, a.chair_s, a.mgr_s),
+            _ => reaction!(0xa36974, 0x64, a.mgr_s),
+        },
+        5 if about => match v {
+            1 if named => reaction!(0xa368c4, a.chair_s),
+            1 => reaction!(0xa3689c, a.subj_s),
+            2 if named => reaction!(0xa3684c, 0x64, a.chair_s, a.subj_s),
+            2 => reaction!(0xa36814, 0x64, a.subj_s),
+            _ => reaction!(0xa367e0, 0x64, a.subj_s),
+        },
+        5 => match v {
+            1 | 2 if named => reaction!(0xa36700, 0x64, a.chair_s, a.mgr_s),
+            1 | 2 => reaction!(0xa366e0),
+            _ if named => reaction!(0xa3678c, 0x64, a.chair_s, a.mgr_s),
+            _ => reaction!(0xa36754, 0x64, a.mgr_s),
+        },
+        4 if about => match v {
+            1 if named => reaction!(0xa36694, a.chair_s, a.mgr_s),
+            1 => reaction!(0xa36664, a.subj_s),
+            2 if named => reaction!(0xa36620, a.chair_s, a.subj_s),
+            2 => reaction!(0xa365f4, a.subj_s),
+            _ => reaction!(0xa367e0, 0x64, a.subj_s),
+        },
+        4 => match v {
+            2 if named => reaction!(0xa36598, 0x64, a.chair_s, a.mgr_s),
+            1 if named => reaction!(0xa36540, 0x64, a.chair_s, a.mgr_s),
+            1 | 2 => reaction!(0xa36518),
+            _ => reaction!(0xa364f0),
+        },
+        2 if about => {
+            if named {
+                reaction!(0xa36318, a.chair_s, a.subj_s);
+            } else if v == 1 {
+                reaction!(0xa364b4, a.subj_s);
+            } else {
+                reaction!(0xa36480, a.subj_s);
+            }
+        }
+        2 => match v {
+            2 if named => reaction!(0xa36428, 0x64, a.chair_s, a.mgr_s),
+            2 => reaction!(0xa36404),
+            1 if named => reaction!(0xa363c8, a.chair_s),
+            1 => reaction!(0xa363a8),
+            _ => reaction!(0xa3636c, 0x64, a.mgr_s),
+        },
+        _ if about => match v {
+            1 if named => reaction!(0xa36318, a.chair_s, a.subj_s),
+            1 => reaction!(0xa362e0, 0x64, a.subj_s),
+            _ if named => reaction!(0xa3628c, 0x64, 0x64, a.subj_s, a.chair_s),
+            _ => reaction!(0xa3624c, 0x64, a.subj_s),
+        },
+        _ => match v {
+            2 if named => reaction!(0xa36214, a.chair_s),
+            2 => reaction!(0xa361dc, 0x64, a.mgr_s),
+            1 if named => reaction!(0xa361a0, a.chair_s),
+            1 => reaction!(0xa36164, 0x64, a.mgr_s),
+            _ => reaction!(0xa3612c, 0x64, a.mgr_s),
+        },
+    }
+}
+
+/// The supporters' headline: on the media's praise of the subject (pleased by your praise or firm handling, or
+/// worried); on the subject's settling (topic 1: happy with him, or concerned); on the team's performances (topics
+/// 0x3c, 0x3d: reassured, want changes, unconvinced, worried, complain about the silence); otherwise by degree and
+/// answer: surprised, slam, unhappy with, pay tribute, disgusted, delighted, pleased.
+/// Original: part of `Media::write_board_fans_reaction_news_text` (0x739a39..0x739f1a).
+pub(crate) unsafe fn reaction_headline_fans(s: &ReactionText) {
+    covered!("sx01b_1 reaction headline fans");
+    let a = s.args();
+    let (t, v) = (s.topic, s.variant);
+    if praise_topic(t) && !s.subject.is_null() {
+        match (s.degree, v) {
+            (9 | 5 | 4, 1) => reaction!(0xa36030, a.subj_s),
+            (9 | 5 | 4, _) => reaction!(0xa36000),
+            (_, 1) => reaction!(0xa360e8, 0x64, a.subj_s),
+            (_, 2) => reaction!(0xa360a0, 0x64, a.subj_s),
+            _ => reaction!(0xa36074),
+        }
+        return;
+    }
+    if t == 1 {
+        if matches!(s.degree, 9 | 5) {
+            reaction!(0xa35e50, 0x64, a.subj_s);
+        } else {
+            reaction!(0xa35fd0, 0x64, a.subj_s);
+        }
+        return;
+    }
+    if t == 60 || t == 61 {
+        match (s.degree, v) {
+            (9 | 5 | 4, 1) => reaction!(0xa35ae8),
+            (9 | 5 | 4, 2) => reaction!(0xa35ac8),
+            (9 | 5 | 4, _) => reaction!(0xa35aa4),
+            (_, 1) => reaction!(0xa35b14),
+            (_, 2) => reaction!(0xa35b00),
+            _ => reaction!(0xa35aa4),
+        }
+        return;
+    }
+    let about = s.about_subject();
+    match s.degree {
+        9 if about => match v {
+            1 => reaction!(0xa35f88, 0x64, a.subj_s),
+            2 => reaction!(0xa35f40, 0x64, a.subj_s),
+            _ => reaction!(0xa35e50, 0x64, a.subj_s),
+        },
+        9 => match v {
+            2 => reaction!(0xa35f14),
+            1 => reaction!(0xa35ef0),
+            _ => reaction!(0xa35ee0),
+        },
+        5 if about => match v {
+            1 => reaction!(0xa35eb8, a.subj_s),
+            2 => reaction!(0xa35e84, 0x64, a.subj_s),
+            _ => reaction!(0xa35e50, 0x64, a.subj_s),
+        },
+        5 => match v {
+            2 => reaction!(0xa35e28),
+            1 => reaction!(0xa35e04),
+            _ => reaction!(0xa35dec),
+        },
+        4 if about => match v {
+            1 => reaction!(0xa35dbc, 0x64, a.subj_s),
+            2 => reaction!(0xa35d90, 0x64, a.subj_s),
+            _ => reaction!(0xa35e50, 0x64, a.subj_s),
+        },
+        4 => match v {
+            2 => reaction!(0xa35d64),
+            1 => reaction!(0xa35d40),
+            _ => reaction!(0xa35d1c),
+        },
+        2 if about => {
+            if t == 33 {
+                reaction!(0xa35ce0, 0x64, a.subj_s);
+            } else if v == 1 {
+                reaction!(0xa35cac, 0x64, a.subj_s);
+            } else {
+                reaction!(0xa35c70, 0x64, a.subj_s);
+            }
+        }
+        2 => {
+            if v == 2 {
+                reaction!(0xa35c4c);
+            } else {
+                reaction!(0xa35c24);
+            }
+        }
+        _ if about => {
+            if v != 1 {
+                reaction!(0xa35b74, 0x64, a.subj_s);
+            } else if t == 82 {
+                reaction!(0xa35be8, 0x64, a.subj_s);
+            } else if t == 33 {
+                reaction!(0xa35ce0, 0x64, a.subj_s);
+            } else {
+                reaction!(0xa35bb0, 0x64, a.subj_s);
+            }
+        }
+        _ => {
+            if v == 2 {
+                reaction!(0xa35b50);
+            } else {
+                reaction!(0xa35b30);
+            }
+        }
+    }
+}
+
+/// The body's paragraph by who reacts and the topic: the board (outburst, settling, praise, then by degree) or the
+/// supporters (future, outburst, performances, praise with a subject, then by degree).
+/// Original: part of `Media::write_board_fans_reaction_news_text` (0x739f32..0x73e048).
+pub(crate) unsafe fn reaction_body(s: &ReactionText) {
+    let t = s.topic;
+    if s.board {
+        match t {
+            33 => reaction_board_outburst(s),
+            1 => reaction_board_unsettled(s),
+            _ if praise_topic(t) => reaction_board_praise(s),
+            _ => match s.degree {
+                9 => reaction_board_surprised(s),
+                5 => reaction_board_distressed(s),
+                4 => reaction_board_disappointed(s),
+                2 => reaction_board_delighted(s),
+                _ => reaction_board_pleased(s),
+            },
+        }
+        return;
+    }
+    match t {
+        3 => reaction_fans_future(s),
+        33 => reaction_fans_outburst(s),
+        60 | 61 => reaction_fans_performances(s),
+        _ if praise_topic(t) && !s.subject.is_null() => reaction_fans_praise(s),
+        _ => match s.degree {
+            9 => reaction_fans_surprised(s),
+            5 => reaction_fans_distressed(s),
+            4 => reaction_fans_disappointed(s),
+            2 => reaction_fans_delighted(s),
+            _ => reaction_fans_pleased(s),
+        },
+    }
+}
+
+/// The body's closing paragraph, appended after the text is set (topic 1 has none). The supporters: above 9,500
+/// confidence when delighted, the manager's respect (by the confidence % 3); below 4,250 when distressed or
+/// disappointed, his failing to impress. The board, to the manager on screen with expectations set: the first
+/// expectation bit by the confidence % 3: a place in Europe (bit 0x1, unless the club's nation is outside Europe), the
+/// championship (0x2), promotion (0x4), the play-offs (0x8), survival (0x10), continental or European glory (0x400);
+/// % 3 = 2 is always "raise their expectations".
+/// Original: part of `Media::write_board_fans_reaction_news_text` (0x73e048..0x73e349).
+pub(crate) unsafe fn reaction_follow_up(s: &ReactionText, out: usize) {
+    let a = s.args();
+    let c = s.confidence % 3;
+    if !s.board && s.topic != 1 {
+        if s.confidence > 9500 && s.degree == 2 {
+            reaction!(by_confidence(c, 0xa27fd0, 0xa2806c, 0xa2811c), 0x64, a.mgr_s);
+        } else if s.confidence < 4250 && matches!(s.degree, 5 | 4) {
+            reaction!(by_confidence(c, 0xa27e28, 0xa27eb0, 0xa27f34), 0x64, a.mgr_s);
+        } else {
+            return;
+        }
+        covered!("sx01b_1 reaction fans follow-up");
+    } else {
+        let e = s.expectations;
+        if e == 0 || !s.on_screen || s.topic == 1 {
+            return;
+        }
+        let nation = s.club.nation();
+        let outside_europe = !nation.is_null() && nation.continent() != 0 && read_u32(nation.continent()) != read_u32(KEY_CONTINENT_EUROPE);
+        let raise = 0xa27db0;
+        let tpl = if e & 1 != 0 && !outside_europe {
+            by_confidence(c, 0xa27cd8, 0xa27d38, raise)
+        } else if e & 2 != 0 {
+            by_confidence(c, 0xa27c14, 0xa27c6c, raise)
+        } else if e & 4 != 0 {
+            by_confidence(c, 0xa27b50, 0xa27ba8, raise)
+        } else if e & 8 != 0 {
+            by_confidence(c, 0xa27a80, 0xa27ae8, raise)
+        } else if e & 0x10 != 0 {
+            by_confidence(c, 0xa279bc, 0xa27a18, raise)
+        } else if e & 0x400 != 0 {
+            match c {
+                0 if outside_europe => 0xa27874,
+                0 => 0xa27814,
+                1 if outside_europe => 0xa27948,
+                1 => 0xa278d8,
+                _ => raise,
+            }
+        } else {
+            return;
+        };
+        covered!("sx01b_1 reaction board expectations");
+        reaction!(tpl);
+    }
+    exe::text_append_string(out, BACKGROUND_TEXT);
+}
+
+/// The links: the club (0x7d5, name and short name), the subject (0x7d7, both names) and the chairman (his name) when
+/// their name ids still match (`database_staff_matches_names`), and the manager (both names).
+/// Original: part of `Media::write_board_fans_reaction_news_text` (0x73e349..0x73e464).
+pub(crate) unsafe fn reaction_links(s: &ReactionText, out: usize) {
+    covered!("sx01b_1 reaction links");
+    let c = s.club;
+    exe::text_add_link(out, c.name_addr() as *const u8, 0x7d5, c);
+    exe::text_add_link(out, (c.addr() + club::SHORT_NAME) as *const u8, 0x7d5, c);
+    let matches = |p: Staff, ids: [u32; 3]| exe::database_staff_matches_names(p, ids[0], ids[1], ids[2], 0usize) != 0;
+    if !s.subject.is_null() && matches(s.subject, s.subject_ids) {
+        exe::text_add_link(out, s.subject_name.as_ptr(), 0x7d7, s.subject.addr());
+        exe::text_add_link(out, s.subject_short.as_ptr(), 0x7d7, s.subject.addr());
+    }
+    if !s.chairman.is_null() && matches(s.chairman, s.chairman_ids) {
+        exe::text_add_link(out, s.chairman_name.as_ptr(), 0x7d7, s.chairman.addr());
+    }
+    if !s.manager.is_null() && matches(s.manager, s.manager_ids) {
+        exe::text_add_link(out, s.manager_name.as_ptr(), 0x7d7, s.manager.addr());
+        exe::text_add_link(out, s.manager_short.as_ptr(), 0x7d7, s.manager.addr()); // sx01b_1: the manager's links
+    }
+}
+
+/// The comparer of the media text writers of sx01e: `compare_text_writer` (the original into `out`, the copy into a
+/// local Text, the generator restored and checked), the text not compared when the copy left it unset
+/// (`MEDIA_TEXT_UNSET`); the message names the writer, the part and the slot `kind_slot`.
+pub(crate) unsafe fn compare_media_text_writer(what: &str, news: usize, body: u32, kind_slot: u32, out: usize, original: impl FnOnce(), rust: impl FnOnce(usize)) {
+    MEDIA_TEXT_UNSET.store(false, Relaxed);
+    let mut local = [0usize; 2];
+    let lp = local.as_mut_ptr() as usize;
+    let (_, _, same_rng, _, _) = crate::comparison::side_by_side(&crate::rng::STATE_REGIONS, original, || crate::rng::without_counting(|| rust(lp)));
+    let (mo, mr) = (text_contents(out), text_contents(lp));
+    exe::drop_text(local.as_mut_ptr());
+    let unset = MEDIA_TEXT_UNSET.swap(false, Relaxed);
+    let show = |t: &(Vec<u8>, Vec<(Vec<u8>, u32, u32)>)| {
+        format!("{:?} {:x?}", String::from_utf8_lossy(&t.0), t.1.iter().map(|l| (String::from_utf8_lossy(&l.0).into_owned(), l.1, l.2)).collect::<Vec<_>>())
+    };
+    SCOREBOARD.record(same_rng && (unset || mo.0 == mr.0) && mo.1 == mr.1, || {
+        format!("{}({}, slot {} = {}, unset {}): original {} rust {}", what, if body != 0 { "body" } else { "headline" }, kind_slot,
+            exe::newsitem_get_slot(news, kind_slot) as i32, unset, show(&mo), show(&mr))
+    });
+}
+
+/// Writes the body of news item 0xbdb, a player's apology (`write_player_apology_news_text`): slots 0..3 the player,
+/// 4 the club, 5 the kind, 7 the variant; the player's full name (0x190, style 1). By kind: 0x25 he will fight for
+/// his place; 0x78 sorry for his form, thanks for your defence; 0x11 his form fell short, your defence is
+/// appreciated; 0, 2..5, 0xd, 0xe by variant (0 his form not up to the club's standards, with the club's long name; 1
+/// a press report of his apology; 2 sorry, your criticism was fair; other an apology to the supporters); 1 embarrassed
+/// about media quotes; 0x1e an apology to his team-mates; 0x20 an apology to the club's supporters over quotes, with
+/// the club's short name; 6 his disciplinary record; 0x23 comments about you; 8 missing training; 0x13 his playing
+/// position; 0xa petulance after a substitution; others (and kinds above 0x78) his unprofessional behaviour. The name
+/// links to the player when the names match.
+pub(crate) unsafe fn apology_body(news: usize, t: &mut MediaText) {
+    let player = NewsName::read(news, 0, 0x190, 1);
+    let club = club_at(exe::newsitem_get_slot(news, 4) as i32 as isize);
+    let kind = exe::newsitem_get_slot(news, 5);
+    exe::newsitem_get_slot(news, 6);
+    let variant = exe::newsitem_get_slot(news, 7) as i32;
+    let p = player.ptr();
+    covered!("sx01e_3 apology text body");
+    match kind {
+        0x25 => media_text!(t, 0xa18840, p), // "... is prepared to fight for his place in the team."
+        0x78 => media_text!(t, 0xa1877c, p),
+        0x11 => media_text!(t, 0xa18694, p),
+        0 | 2..=5 | 0xd | 0xe => match variant {
+            0 => {
+                let (g, name) = club_long_name(club);
+                media_text!(t, 0xa183c0, g, g, p, name); // "... not been up to the standards expected by {}<club>{} ..."
+            }
+            1 => media_text!(t, 0xa1848c, 0x64, p), // "A press report appeared today containing an apology by ..."
+            2 => media_text!(t, 0xa18510, p),
+            _ => media_text!(t, 0xa185d0, p), // "... has publicly apologised to club supporters ..."
+        },
+        1 => media_text!(t, 0xa18308, p),
+        0x1e => media_text!(t, 0xa18228, p),
+        0x20 => {
+            let (g, name) = club_short_name(club);
+            media_text!(t, 0xa18130, g, g, p, name); // "... publicly apologised to {}<club>{} supporters over quotes ..."
+        }
+        6 => media_text!(t, 0xa18078, p),
+        0x23 => media_text!(t, 0xa17f8c, p),
+        8 => media_text!(t, 0xa17f00, p),
+        0x13 => media_text!(t, 0xa17e34, p),
+        0xa => media_text!(t, 0xa17d98, p),
+        _ => media_text!(t, 0xa17cd8, p), // "... letting the club down with his recent unprofessional behaviour ..."
+    }
+    t.set();
+    if player.matches() {
+        player.link(t);
+    }
+}
+
+/// Writes the headline of news item 0xbdb: the player's short name (0x190, style 5); kind 0x25 "will fight for his
+/// place", otherwise by the variant's parity "apologises" (odd) or "admits his mistake" (even); the name links to the
+/// player when the names match.
+pub(crate) unsafe fn apology_headline(news: usize, t: &mut MediaText) {
+    let player = NewsName::read(news, 0, 0x190, 5);
+    let kind = exe::newsitem_get_slot(news, 5);
+    let variant = exe::newsitem_get_slot(news, 7) as i32;
+    covered!("sx01e_3 apology text headline");
+    let tpl = if kind == 0x25 {
+        0xa17c80 // "... indicates he will fight for his place in the team"
+    } else if variant % 2 != 0 {
+        0xa17c54 // "... apologises"
+    } else {
+        0xa17c20 // "... admits his mistake"
+    };
+    media_text!(t, tpl, player.ptr());
+    t.set();
+    if player.matches() {
+        player.link(t);
+    }
+}
+
+/// Writes the body of news item 0xbcf, a player or his agent asking you for support against the media: slots 0..3 the
+/// player (full name, 0x190, style 1), 4 the club, 5 the kind, 6 the media topic, 7 your reply, 8 the case, 9 the
+/// "no longer needed" mark. Kind 2 is the player himself: case 3 the end of his career at the club; topic 2 he wants
+/// public support; topic 3 misquoted (reply 2), upset at your answer to his honesty (reply 4) or doubts about his
+/// future; other topics a training ground argument. Otherwise his agent: case 3 his player talks to other clubs (with
+/// the mark) or wants your help to leave the club (short name); topic 2 or 3 more support (3: misquoted); reply 4 a
+/// fax to accept the player's assessment or he moves on; reply 0 disbelief at your attack; others more support or he
+/// moves on. The name links to the player when the names match.
+pub(crate) unsafe fn backing_request_body(news: usize, t: &mut MediaText) {
+    let player = NewsName::read(news, 0, 0x190, 1);
+    let club = club_at(exe::newsitem_get_slot(news, 4) as i32 as isize);
+    let s = |k: u32| exe::newsitem_get_slot(news, k) as i32;
+    let (kind, topic, reply, case, unwanted) = (s(5), s(6), s(7), s(8), s(9));
+    let p = player.ptr();
+    if kind == 2 {
+        covered!("sx01e_3 backing request text from the player");
+        if case == 3 {
+            media_text!(t, 0xa3879c, p); // "... very disappointed by your public announcement of the end of his career ..."
+        } else if topic == 2 {
+            media_text!(t, 0xa386f0, 0x64, p);
+        } else if topic == 3 {
+            match reply {
+                2 => media_text!(t, 0xa385d0, p), // "... upset that he has been misquoted by the media ..."
+                4 => media_text!(t, 0xa384fc, p), // "... upset at your response to his honesty to the press ..."
+                _ => media_text!(t, 0xa38408, p), // "... the media are casting doubts on his future at the club ..."
+            }
+        } else {
+            media_text!(t, 0xa3834c, p); // "In a training ground argument ..."
+        }
+    } else {
+        covered!("sx01e_3 backing request text from the agent");
+        if case == 3 {
+            let (g, name) = club_short_name(club);
+            let tpl = if unwanted != 0 { 0xa38d18 } else { 0xa38c2c }; // "... talking to other clubs" / "... facilitate his player's move"
+            media_text!(t, tpl, 0x64, g, g, p, name);
+        } else if topic == 2 {
+            media_text!(t, 0xa38ba4, 0x64, p);
+        } else if topic == 3 {
+            media_text!(t, 0xa38ad0, 0x64, p);
+        } else if reply == 4 {
+            media_text!(t, 0xa38a04, 0x64, p); // "... informed you in a fax ..."
+        } else if reply == 0 {
+            media_text!(t, 0xa38928, 0x64, p); // "... expressed disbelief at your vicious attack on him ..."
+        } else {
+            media_text!(t, 0xa3882c, 0x64, p, p);
+        }
+    }
+    t.set();
+    if player.matches() {
+        player.link(t);
+    }
+}
+
+/// Writes the headline of news item 0xbcf (the player's short name, 0x190, style 5): kind 2 "requests backing"
+/// (topic 2), "responds to criticism" (reply 4) or "demands support"; otherwise the agent's "request", "responds to
+/// criticism" or "Agent demands support"; the name links to the player when the names match.
+pub(crate) unsafe fn backing_request_headline(news: usize, t: &mut MediaText) {
+    let player = NewsName::read(news, 0, 0x190, 5);
+    let s = |k: u32| exe::newsitem_get_slot(news, k) as i32;
+    let (kind, topic, reply) = (s(5), s(6), s(7));
+    let p = player.ptr();
+    match (kind == 2, topic == 2, reply == 4) {
+        (true, true, _) => media_text!(t, 0xa38264, p), // "... requests backing"
+        (true, false, true) => media_text!(t, 0xa3822c, p), // "... responds to criticism"
+        (true, false, false) => media_text!(t, 0xa381f8, p), // "... demands support"
+        (false, true, _) => media_text!(t, 0xa38318, 0x64, p), // "...{} agent request"
+        (false, false, true) => media_text!(t, 0xa382d8, 0x64, p), // "...{} agent responds to criticism"
+        (false, false, false) => media_text!(t, 0xa38298, 0x64, p), // "Agent demands support for ..."
+    }
+    t.set();
+    if player.matches() {
+        player.link(t);
+    }
+}
+
+/// Writes the body of news item 0xbdc, a player answering his manager's criticism or the media attention: slots 0..3
+/// the player (full and short names, 0x78), 4 the club (short name), 5 the case, 6 the variant, 9..12 the manager
+/// (full and short names, 0x78). Case 0: variant 2 he acknowledged the criticism, otherwise he is unperturbed; case 1:
+/// variant 1 or 3 unaffected (a player of his ability), 2 he is too important for the manager to act; case 2 (and any
+/// case above 4): variant 1 or 3 unruffled (the fans will back him), 2 unconcerned (a loyal servant); case 3 he
+/// dismissed the criticism (the manager will not keep his job), 4 likewise (he will outlast the manager). Cases 1 and
+/// 2 with another variant leave the text unwritten (the original copies its uninitialised buffer, `MEDIA_TEXT_UNSET`).
+/// Links: the player's two names and the manager's two names when the names match, the club's short name.
+pub(crate) unsafe fn criticism_reaction_body(news: usize, t: &mut MediaText) {
+    let player = NewsName::read(news, 0, 0x78, 1);
+    let player_short = player.restyled(0x78, 5);
+    let club = club_at(exe::newsitem_get_slot(news, 4) as i32 as isize);
+    let case = exe::newsitem_get_slot(news, 5);
+    let variant = exe::newsitem_get_slot(news, 6) as i32;
+    exe::newsitem_get_slot(news, 7);
+    let manager = NewsName::read(news, 9, 0x78, 1);
+    let manager_short = manager.restyled(0x78, 5);
+    let (g, name) = club_short_name(club);
+    let (p, m, ms) = (player.ptr(), manager.ptr(), manager_short.ptr());
+    covered!("sx01e_3 criticism reaction text body");
+    match case {
+        0 if variant == 2 => media_text!(t, 0xa392a0, g, g, 0x64, name, p, m, ms), // "... has acknowledged manager ...{s} criticism"
+        0 => media_text!(t, 0xa393a4, g, g, name, p), // "... appears to be unperturbed by the media attention ..."
+        3 => media_text!(t, 0xa395d8, g, g, 0x64, name, p, m, ms), // "... doesn't expect ... to keep his job ..."
+        4 => media_text!(t, 0xa39498, g, g, 0x64, name, p, m, ms), // "... is likely to leave the club before he does."
+        1 => match variant {
+            1 | 3 => media_text!(t, 0xa39064, g, g, name, p), // "... a player of his own ability is not easily distracted ..."
+            2 => media_text!(t, 0xa39158, g, g, 0x64, name, p, m, ms), // "... so important to the club ..."
+            _ => t.unset(),
+        },
+        _ => match variant {
+            1 | 3 => media_text!(t, 0xa38e40, g, g, name, p), // "... the fans will back him through any difficulties ..."
+            2 => media_text!(t, 0xa38f40, g, g, 0x64, name, p, m), // "... a loyal servant of the club ..."
+            _ => t.unset(),
+        },
+    }
+    t.set();
+    if player.matches() {
+        player.link(t);
+        player_short.link(t);
+    }
+    if manager.matches() {
+        manager.link(t);
+        manager_short.link(t);
+    }
+    t.link_club_short(club);
+}
+
+/// Writes the headline of news item 0xbdc (the player's short name, 0x190, style 5): "questions boss" with slot 7 set
+/// and case 3 or 4, otherwise "quoted in media"; the name links to the player when the names match.
+pub(crate) unsafe fn criticism_reaction_headline(news: usize, t: &mut MediaText) {
+    let player = NewsName::read(news, 0, 0x190, 5);
+    let case = exe::newsitem_get_slot(news, 5);
+    let reply = exe::newsitem_get_slot(news, 7);
+    let tpl = if reply != 0 && (case == 3 || case == 4) { 0xa38e10 } else { 0xa38ddc }; // "... questions boss" / "... quoted in media"
+    media_text!(t, tpl, player.ptr());
+    t.set();
+    if player.matches() {
+        player.link(t);
+    }
+}
+
+/// Writes the body of news item (6, 0x178e), a manager complaining to the FA: slots 0 the club (long and short names),
+/// 1..4 the manager (full and short names, 0x190), 5 the case, 6..9 the player (full name), 10 the games of his ban
+/// (-1 for a ban in days), 11 the days, 12 a nation (its adjective, `exe::nation_get_nationality_adjective`, fetched
+/// and not used), 13 the matches of the touchline ban. Case 0 the manager stood by the player; 1 cap in hand to the
+/// FA for the removal of his ban (games or days); 2 outspoken against the refereeing; 3 a refereeing conspiracy; 4 the
+/// FA losing patience; 5 the FA fined the club 25000 (`exe::cash_get_display_amount`, `exe::cash_format_money`) and a
+/// touchline ban; above 5 the text is unwritten (`MEDIA_TEXT_UNSET`). Links: the club's short and long names, the
+/// player and the manager when the names match.
+pub(crate) unsafe fn fa_complaint_body(news: usize, t: &mut MediaText, club: Club) {
+    let manager = NewsName::read(news, 1, 0x190, 1);
+    let manager_short = manager.restyled(0x190, 5);
+    let player = NewsName::read(news, 6, 0x190, 1);
+    let s = |k: u32| exe::newsitem_get_slot(news, k) as i32;
+    let (case, games, days, matches) = (s(5), s(10), s(11), s(13));
+    let (lg, long) = club_long_name(club);
+    let (sg, short) = club_short_name(club);
+    let (m, ms, p) = (manager.ptr(), manager_short.ptr(), player.ptr());
+    covered!("sx01e_3 FA complaint text body");
+    match case {
+        0 => media_text!(t, 0xa56984, lg, lg, long, m, p, ms), // "... stood by ... today."
+        1 if games != -1 => media_text!(t, 0xa567e8, lg, lg, 0x64, games, sg, sg, games, long, m, p, games, short, p, games),
+        1 => media_text!(t, 0xa5665c, lg, lg, 0x64, sg, sg, long, m, p, days, short, p, days), // "... day ban."
+        2 => media_text!(t, 0xa564c4, lg, lg, sg, sg, long, m, ms, short), // "Outspoken ... manager ..."
+        3 => media_text!(t, 0xa56360, lg, lg, long, m, ms), // "... a refereeing conspiracy against his side."
+        4 => media_text!(t, 0xa561e0, lg, lg, long, m, ms), // "Sources at the FA have said that they are losing patience ..."
+        5 => {
+            let fine: u32 = 0x61a8;
+            let amount = exe::cash_get_display_amount(&fine, 6);
+            let mut money = [0u8; 0x1f4];
+            exe::cash_format_money(money.as_mut_ptr() as usize, 0x1f4, amount, 6);
+            media_text!(t, 0xa56064, lg, lg, 0x64, matches, long, money.as_ptr(), m, ms, matches); // "The Football Association have fined ..."
+        }
+        _ => t.unset(),
+    }
+    t.set();
+    t.link_club_short(club);
+    t.link(long, 0x7d5, club.addr());
+    if player.matches() {
+        player.link(t);
+    }
+    if manager.matches() {
+        manager.link(t);
+    }
+}
+
+/// Writes the headline of news item (6, 0x178e) (the manager's and the player's short names, 0x190, style 5): 0 the
+/// manager defends the player, 1 clutches at straws, 2 criticises refereeing, 3 attacks a referee conspiracy, 4 the FA
+/// losing patience, 5 the FA fine the club (short name) over his outburst; above 5 unwritten (`MEDIA_TEXT_UNSET`).
+/// Links: the manager when the names match, the club's short name.
+pub(crate) unsafe fn fa_complaint_headline(news: usize, t: &mut MediaText, club: Club) {
+    let manager = NewsName::read(news, 1, 0x190, 5);
+    let player = NewsName::read(news, 6, 0x190, 5);
+    let case = exe::newsitem_get_slot(news, 5);
+    let m = manager.ptr();
+    match case {
+        0 => media_text!(t, 0xa56018, m, player.ptr()), // "... defends ..."
+        1 => media_text!(t, 0xa55fe0, m), // "... clutches at straws"
+        2 => media_text!(t, 0xa55f98, m), // "... criticises poor refereeing standards"
+        3 => media_text!(t, 0xa55f58, m), // "... attacks referee conspiracy"
+        4 => media_text!(t, 0xa55f0c, m), // "FA rumoured to be losing patience with ..."
+        5 => {
+            let (g, short) = club_short_name(club);
+            media_text!(t, 0xa55eac, g, g, 0x64, short, m); // "FA fine {}<club>{} over ...{s} outburst"
+        }
+        _ => t.unset(),
+    }
+    t.set();
+    if manager.matches() {
+        manager.link(t);
+    }
+    t.link_club_short(club);
+}
+
+/// Writes the body of news item 0xbcb, a player filmed making obscene gestures to the fans (into the shared buffer
+/// 0xde1f64): slots 0..3 the player (full and short names, 0x190), 4 his club, 5 the form of the story, the match
+/// record from slot 6 and the shoot-out after it. The score is "%d-%d" with the higher goals first. With slot 5 set:
+/// "During {club}'s {score} {competition} draw / win / defeat against {opponent}, {player} incited fury ..."; without
+/// it "{player} has been captured on camera making obscene gestures to {opponent} fans during ..."; a draw gets the
+/// shoot-out sentence (`append_shootout`). Links: the club's long and short names, the opponent's, the competition
+/// (0x7d0), the score (`NewsMatch::link_score`) and the player's two names when they match.
+pub(crate) unsafe fn obscene_gesture_body(news: usize, t: &mut MediaText) {
+    let player = NewsName::read(news, 0, 0x190, 1);
+    let club = club_at(exe::newsitem_get_slot(news, 4) as i32 as isize);
+    let filmed_at_match = exe::newsitem_get_slot(news, 5) != 0;
+    let mut k: u8 = 6;
+    let m = NewsMatch::read(news, &mut k);
+    let shootout = exe::newsitem_get_slot(news, k as u32);
+    let short = player.restyled(0x190, 5);
+    let (g1, g2) = m.goals();
+    let mut score = [0u8; 0x20];
+    story_crt!(score.as_mut_ptr(), 0x98c114, g1.max(g2) as i32, g1.min(g2) as i32); // "%d-%d"
+    let comp = m.competition();
+    let other = m.other_club();
+    let (pg, own) = club_short_name(club);
+    let (og, other_long) = club_long_name(other);
+    let cg = read_i8(comp + competition::SHORT_GENDER_NAME) as i32;
+    let comp_short = comp + competition::SHORT_NAME;
+    let (full, sc) = (player.ptr(), score.as_ptr() as usize);
+    if filmed_at_match {
+        covered!("sx01e_4 obscene gesture text during the match");
+        let tpl = if g1 == g2 { 0xa55d48 } else if g1 > g2 { 0xa55be4 } else { 0xa55a7c }; // draw / win / defeat
+        media_text!(t, tpl, pg, pg, cg, cg, og, og, own, sc, comp_short, other_long, full, short.ptr());
+    } else if g1 == g2 {
+        media_text!(t, 0xa55924, 0x64, pg, pg, og, og, cg, cg, own, full, other_long, sc, comp_short);
+    } else {
+        let tpl = if g1 > g2 { 0xa557cc } else { 0xa55674 }; // win / defeat
+        media_text!(t, tpl, 0x64, 0x64, og, og, pg, pg, 0x64, cg, cg, full, other_long, own, sc, comp_short);
+    }
+    if g1 == g2 {
+        append_shootout(t, shootout, club);
+    }
+    t.set();
+    t.link(club.addr() + club::NAME, 0x7d5, club.addr());
+    t.link_club_short(club);
+    t.link(other_long, 0x7d5, other.addr());
+    t.link_club_short(other);
+    t.link(comp_short, 0x7d0, comp);
+    m.link_score(t, sc);
+    if player.matches() {
+        player.link(t);
+        short.link(t);
+    }
+}
+
+/// Writes the headline of news item 0xbcb (into 0xde1f64): the player's short name (0x190, style 5); "caught on camera"
+/// when (slot 5 + 1) × his id mod 7 is above 3, otherwise "banned for gesture"; the name links to him with type
+/// 0x7da when the names match.
+pub(crate) unsafe fn obscene_gesture_headline(news: usize, t: &mut MediaText) {
+    let player = NewsName::read(news, 0, 0x190, 5);
+    let form = exe::newsitem_get_slot(news, 5) as i32;
+    let tpl = if form.wrapping_add(1).wrapping_mul(player.id as i32) % 7 > 3 { 0xa55640 } else { 0xa55608 };
+    media_text!(t, tpl, 0x64, player.ptr());
+    t.set();
+    if player.matches() {
+        t.link(player.ptr(), 0x7da, staff_at(player.id as i32 as isize).addr());
+    }
+}
+
+/// Reads news item 0xbe4 and writes its outlet (`media_story_outlet`, which no template uses).
+pub(crate) unsafe fn sale_unrest_read(news: usize) -> SaleUnrest {
+    let s = |k: u32| exe::newsitem_get_slot(news, k) as i32;
+    let player = NewsName::read(news, 4, 0x190, 1);
+    let player_short = player.restyled(0x190, 5);
+    let manager = NewsName::read(news, 0, 0x190, 1);
+    let manager_short = manager.restyled(0x190, 5);
+    let sold = NewsName::read(news, 8, 0x190, 1);
+    let sold_short = sold.restyled(0x190, 5);
+    let seller = club_at(s(12) as isize);
+    let mut outlet = [0u8; 0x78];
+    media_story_outlet(seller, s(12), s(15), s(16), &mut outlet);
+    SaleUnrest { manager, manager_short, player, player_short, sold, sold_short, seller, buyer: club_at(s(13) as isize), case: s(14), story: s(17) == 2 }
+}
+
+/// Writes the body of news item 0xbe4: without the story form the tea lady's line ("Mary the tea-lady was upset by
+/// the sale of Roy Keane ..."); otherwise by case: 0 several players declined to comment, 1 the manager's decision
+/// sparked rumours of discontent, 2 the buyer's acquisition prompted the player to speak out against the manager,
+/// other the player is unhappy that his former colleague was transferred. Links: the seller's and buyer's short and
+/// long names and the player's two names when they match.
+pub(crate) unsafe fn sale_unrest_body(u: &SaleUnrest, t: &mut MediaText) {
+    let (sl, seller_long) = club_long_name(u.seller);
+    let (ss, seller_short) = club_short_name(u.seller);
+    let (bl, buyer_long) = club_long_name(u.buyer);
+    let (bs, buyer_short) = club_short_name(u.buyer);
+    if !u.story {
+        covered!("sx01e_4 sale unrest text tea lady");
+        story_crt!(t.buf(), 0xa5a304); // "Mary the tea-lady was upset by the sale of Roy Keane ..."
+    } else {
+        covered!("sx01e_4 sale unrest text body");
+        match u.case {
+            0 => media_text!(t, 0xa59e14, sl, sl, 0x64, bs, bs, seller_long, u.sold.ptr(), buyer_short), // "Several ... players have declined to comment ..."
+            1 => media_text!(t, 0xa59f70, bl, bl, ss, ss, 0x64, u.manager.ptr(), u.sold.ptr(), buyer_long, seller_short), // "Manager ...{s} decision ..."
+            2 => media_text!(t, 0xa5a080, bl, bl, ss, ss, 0x64, buyer_long, seller_short, u.sold.ptr(), u.player.ptr(), u.manager_short.ptr()),
+            _ => media_text!(t, 0xa5a1ec, sl, sl, 0x64, 0x64, bs, bs, seller_long, u.player.ptr(), u.sold.ptr(), buyer_short), // "Worried ... star ..."
+        }
+    }
+    t.set();
+    t.link_club_short(u.seller);
+    t.link(seller_long, 0x7d5, u.seller.addr());
+    t.link_club_short(u.buyer);
+    t.link(buyer_long, 0x7d5, u.buyer.addr());
+    if u.player.matches() {
+        u.player.link(t);
+        u.player_short.link(t);
+    }
+}
+
+/// Writes the headline of news item 0xbe4 (the player's name formatted again in style 5): without the story form "Mary
+/// the tea lady celebrates victory"; cases 0 and 1 "{sold player} sale causes unrest", others "{player} worried by sale
+/// of {sold player}". Links: the player's and the sold player's short names when they match.
+pub(crate) unsafe fn sale_unrest_headline(news: usize, u: &SaleUnrest, t: &mut MediaText) {
+    NewsName::read(news, 4, 0x190, 5);
+    if !u.story {
+        story_crt!(t.buf(), 0xa593a4); // "Mary the tea lady celebrates victory"
+    } else if (0..=1).contains(&u.case) {
+        media_text!(t, 0xa59dd4, u.sold_short.ptr());
+    } else {
+        media_text!(t, 0xa59d70, u.player_short.ptr(), u.sold_short.ptr());
+    }
+    t.set();
+    if u.player.matches() {
+        u.player_short.link(t);
+    }
+    if u.sold.matches() {
+        u.sold_short.link(t);
+    }
+}
+
+/// Writes the body of news item 0xbe6: slots 0..19 the people, 8 the form, 9 the player's club, 10 the other club, 11
+/// his red cards, 20 the response, the match record from 21. The story (`sent_off_story`) and, with a response, the
+/// reply (`sent_off_reply`) joined by "%s\n\n%s". Links: the other club's short and long names, the player's club's,
+/// the player's two names, his club manager, the other player and the other manager, each when the names match.
+pub(crate) unsafe fn sent_off_body(news: usize, t: &mut MediaText) {
+    let names = SentOffNames {
+        player: NewsName::read(news, 0, 0x190, 1),
+        player_short: NewsName::read(news, 0, 0x190, 5),
+        other_player: NewsName::read(news, 4, 0x190, 1),
+        manager: NewsName::read(news, 12, 0x190, 5),
+        other_manager: NewsName::read(news, 16, 0x190, 5),
+    };
+    let own = club_at(exe::newsitem_get_slot(news, 9) as i32 as isize);
+    let other_id = exe::newsitem_get_slot(news, 10) as i32;
+    let other = if other_id != -1 { club_at(other_id as isize) } else { Club(0) }; // the original keeps a stale register
+    let mut k: u8 = 21;
+    let m = NewsMatch::read(news, &mut k);
+    covered!("sx01e_4 sending off text body");
+    let mut story = [0u8; 0x1400];
+    let mut reply = [0u8; 0x1400];
+    sent_off_story(news, &mut story, &names, own, other, &m);
+    if sent_off_reply(news, &mut reply, &names, own) {
+        story_crt!(t.buf(), 0x991948, story.as_ptr(), reply.as_ptr()); // "%s\n\n%s"
+    } else {
+        story_crt!(t.buf(), 0x991944, story.as_ptr()); // "%s"
+    }
+    t.set();
+    t.link_club_short(other);
+    t.link(other.addr() + club::NAME, 0x7d5, other.addr());
+    t.link_club_short(own);
+    t.link(own.addr() + club::NAME, 0x7d5, own.addr());
+    if names.player.matches() {
+        names.player.link(t);
+        names.player_short.link(t);
+    }
+    for n in [&names.manager, &names.other_player, &names.other_manager] {
+        if n.matches() {
+            n.link(t);
+        }
+    }
+}
+
+/// Writes the headline of news item 0xbe6 (the player's short name, 0x190, style 5): with slot 8 "{player} lashes out",
+/// otherwise "{player} should be put on a leash"; the name links to the player when the names match.
+pub(crate) unsafe fn sent_off_headline(news: usize, t: &mut MediaText) {
+    let player = NewsName::read(news, 0, 0x190, 5);
+    covered!("sx01e_4 sending off text headline");
+    let tpl = if exe::newsitem_get_slot(news, 8) != 0 { 0xa56ae4 } else { 0xa56aa4 };
+    media_text!(t, tpl, player.ptr());
+    t.set();
+    if player.matches() {
+        player.link(t);
+    }
+}
+
+/// Reads news item 0xbe5 and writes the names, the position (`exe::write_position_name`) and the outlet
+/// (`media_story_outlet`).
+pub(crate) unsafe fn signing_text_read(news: usize) -> SigningText {
+    let s = |k: u32| exe::newsitem_get_slot(news, k);
+    let club_index = s(4) as i32;
+    let who = s(9) as i32;
+    let (spokesman_id, spokesman, k) = if who == 2 {
+        (s(11) as i32, NewsName::read(news, 11, 0x190, 1), 15)
+    } else {
+        let mut n = NewsName { id: 0, names: [0; 3], text: [0; 0x190] };
+        story_crt!(n.text.as_mut_ptr(), 0xa592c8); // "Jake Vaughan"
+        (0, n, 11)
+    };
+    let named = s(k);
+    let person = NewsName::new(s(k + 1), [s(k + 2), s(k + 3), s(k + 4)], 0x190, 5);
+    let player = NewsName::read(news, 0, 0x190, 1);
+    let player_short = player.restyled(0x190, 5);
+    let mut t = SigningText {
+        player, player_short, club: club_at(club_index as isize), form: s(5), who, spokesman_id, spokesman, named, person,
+        position: [0; 0xc8], position_gender: 0, outlet: [0; 0x78], outlet_gender: 0,
+    };
+    t.position_gender = exe::write_position_name(s(8), t.position.as_mut_ptr() as usize, 0xc8, 1) as i8 as i32;
+    t.outlet_gender = media_story_outlet(t.club, club_index, s(6) as i32, s(7) as i32, &mut t.outlet) as i8 as i32;
+    t
+}
+
+/// Writes the body of news item 0xbe5: the squad (2) with or without a named spokesman and by the form, the stadium's
+/// name in the texts; the fans (1) with the named person, or by the form with the position (and the outlet); others
+/// the tea lady ("Mary the tea lady was pleased by signing of %s ..."). Links: the club's short and long names, the
+/// spokesman (2) and the player's two names when they match.
+pub(crate) unsafe fn signing_body(s: &SigningText, t: &mut MediaText) {
+    let (lg, long) = club_long_name(s.club);
+    let (sg, short) = club_short_name(s.club);
+    let (p, spokes, person) = (s.player.ptr(), s.spokesman.ptr(), s.person.ptr());
+    match s.who {
+        2 => {
+            covered!("sx01e_5 signing text squad");
+            let (stg, stadium) = club_stadium_name(s.club);
+            match (s.named != 0, s.form != 0) {
+                (true, true) => media_text!(t, 0xa59144, lg, lg, 0x64, stg, stg, 0x64, long, spokes, stadium, p),
+                (true, false) => media_text!(t, 0xa58fe4, lg, lg, 0x64, stg, stg, 0x64, sg, sg, long, spokes, stadium, p, short),
+                (false, true) => media_text!(t, 0xa58df0, lg, lg, 0x64, stg, stg, 0x64, sg, sg, long, p, stadium, spokes, short),
+                (false, false) => media_text!(t, 0xa58d0c, lg, lg, 0x64, 0x64, long, p, spokes),
+            }
+        }
+        1 => {
+            covered!("sx01e_5 signing text fans");
+            let (pg, og) = (s.position_gender, s.outlet_gender);
+            let pos = s.position.as_ptr() as usize;
+            if s.named != 0 {
+                media_text!(t, 0xa58b9c, lg, lg, 0x64, 0x64, long, person, p);
+            } else if s.form != 0 {
+                media_text!(t, 0xa58a78, lg, lg, 0x64, pg, pg, 0x64, sg, sg, long, person, pos, p, short);
+            } else {
+                media_text!(t, 0xa588cc, lg, lg, pg, pg, 0x64, og, og, 0x64, sg, sg, long, pos, p, s.outlet.as_ptr(), person, short);
+            }
+        }
+        _ => story_crt!(t.buf(), 0xa5922c, p), // "Mary the tea lady was pleased by signing of %s ..."
+    }
+    t.set();
+    t.link_club_short(s.club);
+    t.link(long, 0x7d5, s.club.addr());
+    if s.who == 2 && s.spokesman.matches() {
+        s.spokesman.link(t);
+    }
+    if s.player.matches() {
+        s.player.link(t);
+        s.player_short.link(t);
+    }
+}
+
+/// Writes the headline of news item 0xbe5 (the player's short name, and the spokesman's short name when there is one):
+/// the fans celebrate (1), the players celebrate or the spokesman celebrates (2), or the tea lady is pleased. Links:
+/// the spokesman (2) and the player when the names match.
+pub(crate) unsafe fn signing_headline(s: &mut SigningText, t: &mut MediaText) {
+    let player = s.player.restyled(0x190, 5);
+    if s.who == 2 && s.spokesman_id != -1 {
+        s.spokesman = s.spokesman.restyled(0x190, 5);
+    }
+    let p = player.ptr();
+    match s.who {
+        1 => media_text!(t, 0xa587b0, 0x64, p), // "Fans celebrate signing of ..."
+        2 if s.spokesman_id == -1 => media_text!(t, 0xa5885c, 0x64, p), // "Players celebrate signing of ..."
+        2 => media_text!(t, 0xa587f4, 0x64, s.spokesman.ptr(), p), // "... celebrates signing ..."
+        _ => story_crt!(t.buf(), 0xa588a0, p), // "Mary the tea lady pleased by signing of %s"
+    }
+    t.set();
+    if s.who == 2 && s.spokesman.matches() {
+        s.spokesman.link(t);
+    }
+    if player.matches() {
+        player.link(t);
+    }
+}
+
+/// Reads news item (2, 0x2e) and writes the outlet (`media_story_outlet`, used by no template).
+pub(crate) unsafe fn trophy_text_read(news: usize) -> TrophyText {
+    let s = |k: u32| exe::newsitem_get_slot(news, k) as i32;
+    let manager = NewsName::read(news, 0, 0x190, 1);
+    let manager_short = manager.restyled(0x190, 5);
+    let club = club_at(s(4) as isize);
+    let mut outlet = [0u8; 0x78];
+    media_story_outlet(club, s(4), s(7), s(8), &mut outlet);
+    TrophyText {
+        manager, manager_short, club,
+        comp: read_usize(G_CLUB_COMP_TABLE).wrapping_add((s(5) as usize).wrapping_mul(0x6b)),
+        who: s(9), before: s(10), mark: s(11) as u32, days: s(12), now: s(13),
+    }
+}
+
+/// Writes the body of news item (2, 0x2e): the board (3) or the supporters (1) praise the manager after the title or
+/// cup, with a second paragraph by his ratings and time at the club, joined by "%s\n\n%s"; others the tea lady.
+/// Links: the club's short and long names, the manager's two names when they match and the competition's name (0x7d0).
+pub(crate) unsafe fn trophy_body(s: &TrophyText, t: &mut MediaText) {
+    let (lg, long) = club_long_name(s.club);
+    let (sg, short) = club_short_name(s.club);
+    let (kg, comp_short) = (read_i8(s.comp + competition::SHORT_GENDER_NAME) as i32, s.comp + competition::SHORT_NAME);
+    let ms = s.manager_short.ptr();
+    let mut head = [0u8; 0x1400];
+    let mut second = [0u8; 0x1400];
+    let (h, x) = (head.as_mut_ptr(), second.as_mut_ptr());
+    let joined = match s.who {
+        3 => {
+            covered!("sx01e_5 trophy text board");
+            let tpl = if s.mark != 0 { 0xa59c18 } else if s.before < 0x128e { 0xa5997c } else { 0xa598e8 };
+            story_lang!(h, tpl, lg, lg, kg, kg, long, comp_short);
+            let paragraph = trophy_board_second(s);
+            match paragraph {
+                Some((tpl, 0)) => story_lang!(x, tpl),
+                Some((tpl, 1)) => story_lang!(x, tpl, ms),
+                Some((tpl, _)) => story_lang!(x, tpl, sg, sg, short, ms),
+                None => {}
+            }
+            paragraph.is_some()
+        }
+        1 => {
+            covered!("sx01e_5 trophy text supporters");
+            let tpl = if s.mark != 0 { 0xa59604 } else { 0xa5955c };
+            story_lang!(h, tpl, lg, lg, 0x64, kg, kg, long, s.manager.ptr(), comp_short);
+            if s.standing() > 10 && s.now < 0x1a5e && s.before > 0x1f40 {
+                story_lang!(x, 0xa594e0, ms);
+                true
+            } else if s.now < 0x1c52 && s.before < 0x1a5e {
+                story_lang!(x, 0xa59444, 0x64, ms);
+                true
+            } else if s.standing() > 10 && s.now < 0x1c52 && s.now > 0x1482 {
+                story_lang!(x, 0xa593cc, 0x64, ms);
+                true
+            } else {
+                false
+            }
+        }
+        _ => {
+            story_crt!(t.buf(), 0xa59cd0); // "Mary the tea lady was pleased by the team winning ..."
+            t.set();
+            trophy_body_links(s, t, long);
+            return;
+        }
+    };
+    if joined {
+        story_crt!(t.buf(), 0x991948, h, x); // "%s\n\n%s"
+    } else {
+        story_crt!(t.buf(), 0x991944, h); // "%s"
+    }
+    t.set();
+    trophy_body_links(s, t, long);
+}
+
+/// Writes the headline of news item (2, 0x2e) (the manager's short name formatted again): the fans celebrate winning
+/// the competition (1), the board is pleased (before below 5250) or delighted (3), or the tea lady celebrates. Links:
+/// the manager when the names match, the competition's short name (0x7d0).
+pub(crate) unsafe fn trophy_headline(s: &TrophyText, t: &mut MediaText) {
+    let manager = s.manager.restyled(0x190, 5);
+    covered!("sx01e_5 trophy text headline");
+    let (kg, comp_short) = (read_i8(s.comp + competition::SHORT_GENDER_NAME) as i32, s.comp + competition::SHORT_NAME);
+    match s.who {
+        1 => media_text!(t, 0xa592d8, kg, kg, comp_short), // "Fans celebrate winning the ..."
+        3 => media_text!(t, if s.before < 0x1482 { 0xa59360 } else { 0xa5931c }, kg, kg, comp_short), // "Board pleased / delighted by ..."
+        _ => story_crt!(t.buf(), 0xa593a4), // "Mary the tea lady celebrates victory"
+    }
+    t.set();
+    if manager.matches() {
+        manager.link(t);
+    }
+    t.link(comp_short, 0x7d0, s.comp);
+}
+
+/// Writes the body of news item 0xbda (into the shared buffer 0xde1f64), a player thanking the manager: slots 0..3 the
+/// player (full and short), 4 the club, 5 the topic, 6 a mark, 7 the variant, 8..11 the manager (full and short), 12
+/// 0x420e9 when slots 13..16 hold the assistant (full name; empty without one). By topic and variant (the
+/// original's two jump tables): private meetings, the assistant's report, your dismissal of press criticism, the
+/// club's youngster or starlet, the manager's response... Links: the player's and the manager's two names when they
+/// match, the club's short and long names.
+pub(crate) unsafe fn gratitude_body(news: usize, t: &mut MediaText) {
+    let s = |k: u32| exe::newsitem_get_slot(news, k);
+    let player = NewsName::read(news, 0, 0x190, 1);
+    let player_short = player.restyled(0x190, 5);
+    let manager = NewsName::read(news, 8, 0x190, 1);
+    let manager_short = manager.restyled(0x190, 5);
+    let club = club_at(s(4) as i32 as isize);
+    let (topic, mark, variant) = (s(5), s(6), s(7));
+    let assistant_id = if s(12) == 0x420e9 { s(13) as i32 } else { -1 };
+    let mut assistant = NewsName { id: 0, names: [0; 3], text: [0; 0x190] };
+    assistant.text[0] = read_u8(0xad9c64); // the empty string
+    if assistant_id > -1 {
+        assistant = NewsName::new(assistant_id as u32, [s(14), s(15), s(16)], 0x190, 1);
+    }
+    let (g, short) = club_short_name(club);
+    let (p, m, ms, a, ps) = (player.ptr(), manager.ptr(), manager_short.ptr(), assistant.ptr(), player_short.ptr());
+    covered!("sx01e_5 gratitude text body");
+    match topic {
+        0x82 => media_text!(t, 0xa25de8, p), // "After training today ..."
+        0x13 => media_text!(t, 0xa25d30, p),
+        5 | 7 => match variant {
+            0 => media_text!(t, 0xa2596c, p, m),
+            1 => media_text!(t, 0xa25a78, g, g, short, p, m), // "... youngster ..."
+            2 => media_text!(t, 0xa25b40, g, g, p, short, m), // "Press speculation that ..."
+            _ => media_text!(t, 0xa25c58, g, g, 0x64, short, p, m), // "... starlet ..."
+        },
+        9 => match variant {
+            0 => media_text!(t, 0xa25730, p),
+            1 => media_text!(t, 0xa257cc, p), // "Your rebuttal of press criticism of your new ..."
+            _ => media_text!(t, 0xa258a0, p),
+        },
+        2 if variant != 0 => media_text!(t, 0xa2568c, g, g, p, short),
+        2 => media_text!(t, 0xa2558c, 0x64, g, g, p, m, short),
+        4 if mark == 1 => media_text!(t, 0xa254cc, p), // "In a private meeting ..."
+        4 => match variant {
+            0 => media_text!(t, 0xa251e0, 0x64, 0x64, m, p, ms), // "...{s} response ..."
+            1 => media_text!(t, 0xa252f4, p, m),
+            _ => media_text!(t, 0xa253b0, 0x64, p, m, ms), // "Press speculation that ..."
+        },
+        0x23 => media_text!(t, 0xa25120, p),
+        0 | 6 | 0xd | 0xe | 0x11 if mark == 1 => media_text!(t, 0xa25060, p),
+        0 | 6 | 0xd | 0xe | 0x11 => match variant {
+            0 if assistant_id > -1 => media_text!(t, 0xa24f80, a, p), // "Your assistant ..."
+            0 => media_text!(t, 0xa24eb4, p), // "A member of your coaching staff reported that ..."
+            1 if assistant_id > -1 => media_text!(t, 0xa24ddc, a, p),
+            1 => media_text!(t, 0xa24d1c, p),
+            2 => media_text!(t, 0xa24c5c, 0x64, p), // "Your dismissal of press criticism of ..."
+            3 => media_text!(t, 0xa24b90, 0x64, p, m),
+            _ => media_text!(t, 0xa24ad0, p),
+        },
+        0x21 => match variant {
+            0 => media_text!(t, 0xa248c0, 0x64, p, m),
+            1 => media_text!(t, 0xa24950, 0x64, m, p), // "In the wake of ..."
+            _ => media_text!(t, 0xa24a60, p),
+        },
+        0xc | 0x12 | 0x22 => media_text!(t, 0xa24a60, p),
+        3 => media_text!(t, 0xa247ec, p),
+        0x25 => media_text!(t, 0xa24750, p),
+        0x1e if variant == 0 => media_text!(t, 0xa244d8, 0x64, g, g, m, p, short, ps),
+        0x1e if variant == 1 => media_text!(t, 0xa24638, p, m, ps), // "... is pleased ..."
+        0x28..=0x34 => media_text!(t, 0xa24474, p),
+        _ => media_text!(t, 0xa243f8, p), // "In a private meeting ..."
+    }
+    t.set();
+    if player.matches() {
+        player.link(t);
+        player_short.link(t);
+    }
+    if manager.matches() {
+        manager.link(t);
+        manager_short.link(t);
+    }
+    if club.addr() != 0 {
+        t.link_club_short(club);
+        t.link(club.addr() + club::NAME, 0x7d5, club.addr());
+    }
+}
+
+/// Writes the headline of news item 0xbda (into 0xde1f64; the player's short name): topic 0x13 he accepts your
+/// decision; 0, 6, 0xd, 0xe, 0x11 and 0x23 with the mark he reacts to the manager, with variant 0 or 1 the "Report from
+/// assistant manager"; 0x12, 0x21 and 0x22 he acknowledges support; otherwise he thanks the manager. The name links to
+/// him when the names match.
+pub(crate) unsafe fn gratitude_headline(news: usize, t: &mut MediaText) {
+    let player = NewsName::read(news, 0, 0x190, 5);
+    let (topic, mark, variant) = (exe::newsitem_get_slot(news, 5), exe::newsitem_get_slot(news, 6), exe::newsitem_get_slot(news, 7));
+    let p = player.ptr();
+    covered!("sx01e_5 gratitude text headline");
+    match topic {
+        0x13 => media_text!(t, 0xa243bc, p), // "... accepts your decision"
+        0 | 6 | 0xd | 0xe | 0x11 | 0x23 if mark == 1 => media_text!(t, 0xa24384, p), // "... reacts to manager"
+        0 | 6 | 0xd | 0xe | 0x11 | 0x23 if variant <= 1 => media_text!(t, 0xa24364), // "Report from assistant manager"
+        0x12 | 0x21 | 0x22 => media_text!(t, 0xa24328, p), // "... acknowledges support"
+        _ => media_text!(t, 0xa242f0, p), // "... thanks manager"
+    }
+    t.set();
+    if player.matches() {
+        player.link(t);
+    }
+}
+
+/// The body of news item 0xbe8 by the case (slot 15): 2 your empty promises (with a promise and a reassurance 1..3
+/// dismissed 0xa586fc; a rating above 25 unconvinced by your sincerity 0xa58688; else 0xa585c8); 1 your reassurance
+/// (0xa58520 first with a reassurance of 1 or 2, then by the second rating: below 21 0xa58490, above 34 0xa58414, else
+/// 0xa58520); 0 the story (`wants_first_team_story`) and, with a reply, your reply (`wants_first_team_reply`) after a
+/// blank line; other cases leave the text unwritten. Links: the club's short and long names, the player's two names
+/// and the manager when the names match.
+pub(crate) unsafe fn wants_first_team_body(w: &WantsFirstTeam, t: &mut MediaText) {
+    let (lg, long) = club_long_name(w.club);
+    let p = w.player.ptr();
+    covered!("sxB_2 wants first team body");
+    match w.s[15] {
+        2 => {
+            if w.s[20] != 0 && matches!(w.s[19], 1 | 2 | 3) {
+                story_lang!(t.buf(), 0xa586fc, lg, lg, p, long); // "... angrily dismissed your empty promises ..."
+            } else if w.s[16] > 0x19 {
+                story_lang!(t.buf(), 0xa58688, p);
+            } else {
+                story_lang!(t.buf(), 0xa585c8, lg, lg, p, long);
+            }
+        }
+        1 => {
+            if matches!(w.s[19], 1 | 2) {
+                story_lang!(t.buf(), 0xa58520, lg, lg, p, long); // overwritten below, as in the original
+            }
+            if w.s[17] < 0x15 {
+                story_lang!(t.buf(), 0xa58490, p);
+            } else if w.s[17] > 0x22 {
+                story_lang!(t.buf(), 0xa58414, p);
+            } else {
+                story_lang!(t.buf(), 0xa58520, lg, lg, p, long);
+            }
+        }
+        0 => {
+            let mut para = [0u8; 0x1388];
+            let mut reply = [0u8; 0x1388];
+            wants_first_team_story(w, para.as_mut_ptr() as usize);
+            if w.s[18] == 0 {
+                story_crt!(t.buf(), 0x991944, para.as_ptr()); // "%s"
+            } else if wants_first_team_reply(w, reply.as_mut_ptr() as usize) {
+                story_crt!(t.buf(), 0x991948, para.as_ptr(), reply.as_ptr()); // "%s\n\n%s"
+            } else {
+                t.unset(); // the original joins its unwritten reply buffer
+            }
+        }
+        _ => t.unset(),
+    }
+    t.set();
+    t.link_club_short(w.club);
+    t.link(long, 0x7d5, w.club.addr());
+    if w.player.matches() {
+        w.player.link(t);
+        w.player_short.link(t);
+    }
+    if w.manager.matches() {
+        w.manager.link(t);
+    }
+}
+
+/// The headline of news item 0xbe8 (the player's short name, 0x190, style 5): case 0 "desperate to play" (variant
+/// set) or "wants first team football", 1 "thanks his manager", 2 "unconvinced by his manager"; other cases leave it
+/// unwritten. The name links to the player when the names match.
+pub(crate) unsafe fn wants_first_team_headline(w: &WantsFirstTeam, t: &mut MediaText) {
+    let short = w.player.restyled(0x190, 5);
+    let tpl = match w.s[15] {
+        0 if w.s[10] != 0 => 0xa57878, // "... desperate to play"
+        0 => 0xa57838, // "... wants first team football"
+        1 => 0xa578b0, // "... thanks his manager"
+        2 => 0xa578e8, // "... unconvinced by his manager"
+        _ => 0,
+    };
+    covered!("sxB_2 wants first team headline");
+    if tpl != 0 {
+        story_lang!(t.buf(), tpl, short.ptr());
+    } else {
+        t.unset();
+    }
+    t.set();
+    if short.matches() {
+        short.link(t);
+    }
+}
+
+/// The body of news item 0xbd9 (the player's full name twice, 0x78, style 1; the score "%d-%d" of the match, more
+/// first): the lack of service (with the media story 0xa271e0, else 0xa270f0); the assistant's report
+/// (`outburst_assistant_report`, the assistant's full name, 0x190); else unhappy with his team-mates (captain: media
+/// story 0xa262bc, else 0xa261d4; not captain 0xa260f8, else 0xa2601c). Then your reply, or his manager's when the
+/// human does not manage the club (slot 10: 1 the player may have a point, 2 dealt with internally, other the empty
+/// text 0xad9c64), after a blank line. Links: the player's two names when the names match, the assistant when set and
+/// his names match, the club's short name, the club's nation (`exe::database_get_national_team`: its name, short name
+/// and nationality adjectives of forms 0x16..0x1f), and with a match the score when the fixture matches and the
+/// opponent's long name.
+pub(crate) unsafe fn outburst_body(o: &Outburst, t: &mut MediaText) {
+    let name = o.name(1);
+    let name2 = o.name(1);
+    let mut score = [0u8; 0x14];
+    let sp = score.as_mut_ptr() as usize;
+    if o.has_match {
+        let (g1, g2) = o.m.goals();
+        story_crt!(sp, 0x98c114, g1.max(g2) as i32, g1.min(g2) as i32); // "%d-%d"
+    }
+    let (cs, short) = club_short_name(o.club);
+    let og = o.outlet_gender as i8 as i32;
+    let (p, outlet) = (name.ptr(), o.outlet.as_ptr());
+    let mut assistant = [0u8; 0x190];
+    let mut para = [0u8; 0x1388];
+    let pp = para.as_mut_ptr() as usize;
+    let mut reply = [0u8; 0x1f4];
+    covered!("sxB_2 outburst body");
+    if o.kind == 0x52 {
+        if o.media != 0 {
+            story_lang!(pp, 0xa271e0, og, og, cs, cs, outlet, short, p, name2.ptr());
+        } else {
+            story_lang!(pp, 0xa270f0, cs, cs, og, og, short, p, outlet);
+        }
+    } else if o.assistant_report != 0 && o.assistant[0] > -1 {
+        let [id, a, b, c] = o.assistant;
+        exe::database_format_name_from_ids(a as u32, b as u32, c as u32, assistant.as_mut_ptr(), 0x190, 1, id as u32);
+        outburst_assistant_report(o, pp, p, assistant.as_ptr() as usize, sp);
+    } else {
+        let tpl = match (o.captain != 0, o.media != 0) {
+            (true, true) => 0xa262bc,
+            (true, false) => 0xa261d4,
+            (false, true) => 0xa260f8,
+            (false, false) => 0xa2601c,
+        };
+        if o.media != 0 {
+            story_lang!(pp, tpl, og, og, cs, cs, outlet, short, p);
+        } else {
+            story_lang!(pp, tpl, cs, cs, og, og, short, p, outlet);
+        }
+    }
+    let rp = reply.as_mut_ptr() as usize;
+    let mine = o.human == o.manager;
+    match o.reply {
+        1 => story_lang!(rp, if mine { 0xa25f7c } else { 0xa25eec }), // "... the player may have a point."
+        2 => story_lang!(rp, if mine { 0xa25fc0 } else { 0xa25f28 }), // "... dealt with internally by the club."
+        _ => story_crt!(rp, 0xad9c64),
+    }
+    story_crt!(t.buf(), 0x991948, pp, rp); // "%s\n\n%s"
+    t.set();
+    if name.matches() {
+        name.link(t);
+        name2.link(t);
+    }
+    if o.assistant[0] > -1 {
+        let [id, a, b, c] = o.assistant;
+        if exe::database_staff_matches_names(staff_at(id as isize), a as u32, b as u32, c as u32, 0usize) != 0 {
+            t.link(assistant.as_ptr() as usize, 0x7d7, staff_at(id as isize).addr());
+        }
+    }
+    t.link_club_short(o.club);
+    let nation = o.club.nation();
+    t.link(nation.addr() + 4, 0x7d5, exe::database_get_national_team(nation)); // the nation's name
+    t.link(nation.addr() + nation::SHORT_NAME, 0x7d5, exe::database_get_national_team(nation));
+    let mut adjective = [0u8; 0x78];
+    for form in 0x16..=0x1f {
+        exe::nation_get_nationality_adjective(nation, adjective.as_mut_ptr() as usize, 0x78, form);
+        t.link(adjective.as_ptr() as usize, 0x7d5, exe::database_get_national_team(nation));
+    }
+    if o.has_match {
+        let m = &o.m;
+        if exe::match_stats_fixture_entry_matches(read_usize(G_MATCH_STATS), m.fixture() as i32, read_i32(m.at(0x11)),
+            read_i32(m.at(0x15)), read_i32(m.at(0)), read_i32(m.at(2))) != 0 {
+            t.link(sp, 0x7d3, m.fixture() as usize);
+        }
+        let opponent = club_at(read_i32(m.at(0x15)) as isize);
+        t.link(opponent.addr() + club::NAME, 0x7d5, opponent.addr());
+    }
+}
+
+/// The headline of news item 0xbd9 (the player's short name, 0x78, style 5): the lack of service "blasts lack of
+/// service"; the assistant's report "Feedback from Assistant Manager"; a media story when not captain "blast at club";
+/// else "disheartened". When the assistant reports to the human who manages the club, no link; otherwise, when the
+/// player's names match, the player's and the club's short name's links.
+pub(crate) unsafe fn outburst_headline(o: &Outburst, t: &mut MediaText) {
+    let name = o.name(5);
+    covered!("sxB_2 outburst headline");
+    if o.kind == 0x52 {
+        story_lang!(t.buf(), 0xa273d4, name.ptr()); // "... blasts lack of service"
+    } else if o.assistant_report != 0 && o.assistant[0] > -1 {
+        story_lang!(t.buf(), 0xa273b4); // "Feedback from Assistant Manager"
+    } else if o.media != 0 && o.captain == 0 {
+        story_lang!(t.buf(), 0xa27380, 0x64, name.ptr()); // "...{s} blast at club"
+    } else {
+        story_lang!(t.buf(), 0xa27350, name.ptr()); // "... disheartened"
+    }
+    t.set();
+    if o.report_to_human() {
+        return;
+    }
+    if name.matches() {
+        name.link(t);
+        t.link_club_short(o.club);
+    }
+}
+
+/// The praise topics (0x28..0x3b): the media praised the subject.
+pub(crate) fn praise_topic(t: i32) -> bool {
+    (0x28..=0x3b).contains(&t)
+}
+
+/// The board on the subject's outburst (topic 33): believes you were right to admit he is unhappy (answer 2) or are
+/// handling it correctly; when surprised, distressed or disappointed, worried your reaction unsettles him further or
+/// disappointed by your defence of him.
+/// Original: part of `Media::write_board_fans_reaction_news_text` (0x739f41..0x73a08e).
+pub(crate) unsafe fn reaction_board_outburst(s: &ReactionText) {
+    covered!("sx01b_1 reaction board outburst");
+    let a = s.args();
+    let two = s.variant == 2;
+    if !matches!(s.degree, 9 | 5 | 4) {
+        match (s.named, two) {
+            (true, true) => reaction!(0xa35974, 0x64, a.chair, a.subj, a.chair_s),
+            (true, false) => reaction!(0xa35898, 0x64, a.chair, a.subj, a.chair_s),
+            (false, true) => reaction!(0xa357b0, 0x64, a.subj),
+            (false, false) => reaction!(0xa35720, 0x64, a.subj),
+        }
+        return;
+    }
+    match (s.named, two) {
+        (true, true) => reaction!(0xa3562c, 0x64, a.chair, a.subj, a.chair_s),
+        (false, true) => reaction!(0xa35530, 0x64, a.subj_s),
+        (true, false) => reaction!(0xa3548c, 0x64, a.chair, a.subj),
+        (false, false) => reaction!(0xa35414, 0x64, a.subj_s),
+    }
+}
+
+/// The board on the rumours that the subject is not settling in the area (topic 1): pleased with your handling, or
+/// (surprised, distressed, disappointed) worried, and with answer 2 that admitting it attracts more attention.
+/// Original: part of `Media::write_board_fans_reaction_news_text` (0x73a08e..0x73a172).
+pub(crate) unsafe fn reaction_board_unsettled(s: &ReactionText) {
+    covered!("sx01b_1 reaction board unsettled");
+    let a = s.args();
+    if !matches!(s.degree, 9 | 5 | 4) {
+        if s.named {
+            reaction!(0xa3530c, 0x64, a.chair, a.subj, a.chair_s);
+        } else {
+            reaction!(0xa3525c, 0x64, a.subj_s);
+        }
+    } else if !s.named {
+        reaction!(0xa35008, 0x64, a.subj_s);
+    } else if s.variant == 2 {
+        reaction!(0xa35108, 0x64, a.chair, a.subj, a.chair_s);
+    } else {
+        reaction!(0xa35070, 0x64, a.chair, a.subj);
+    }
+}
+
+/// The board on the media's praise of the subject (topics 0x28..0x3b, with or without a subject). Pleased or
+/// delighted: your praise (answer 1: a role model when a senior squad member with professionalism, commended when in
+/// form, loyal and professional, otherwise building his confidence), your words of wisdom (answer 2; without the
+/// chairman's name the template still names "Marc Vaughan"), or not pandering to the media. Surprised, distressed or
+/// disappointed: over-confidence, dented self-belief, or the media turning on you. Another degree writes nothing.
+/// Original: part of `Media::write_board_fans_reaction_news_text` (0x73a172..0x73a352).
+pub(crate) unsafe fn reaction_board_praise(s: &ReactionText) {
+    covered!("sx01b_1 reaction board praise");
+    let a = s.args();
+    match (s.degree, s.variant) {
+        (2 | 3, 1) if s.named => {
+            if s.status_flag != 0 && s.professionalism_flag != 0 {
+                reaction!(0xa34f10, 0x64, a.chair, a.subj);
+            } else if s.form_flag != 0 && s.loyalty_flag != 0 && s.professionalism_flag != 0 {
+                reaction!(0xa34e18, 0x64, a.chair, a.subj);
+            } else {
+                reaction!(0xa34d4c, 0x64, a.chair, a.subj);
+            }
+        }
+        (2 | 3, 1) => reaction!(0xa34cb4, 0x64, a.subj_s),
+        (2 | 3, 2) if s.named => reaction!(0xa34bd0, 0x64, a.chair_s, a.subj_s),
+        (2 | 3, 2) => reaction!(0xa34bd0, 0x64, 0x99adf0, a.subj_s), // "Marc Vaughan"
+        (2 | 3, _) => reaction!(0xa34b6c),
+        (9 | 5 | 4, 1) if s.named => reaction!(0xa34aa4, 0x64, a.chair, a.subj),
+        (9 | 5 | 4, 1) => reaction!(0xa34a3c, 0x64, a.subj_s),
+        (9 | 5 | 4, 2) if s.named => reaction!(0xa34960, 0x64, a.chair, a.subj),
+        (9 | 5 | 4, 2) => reaction!(0xa34890, 0x64, a.subj_s, a.subj_s),
+        (9 | 5 | 4, _) => reaction!(0xa34820),
+        _ => {} // writes nothing: the shared buffer keeps its last text
+    }
+}
+
+/// The board surprised (degree 9). About the subject: by your defence of his performances (the money invested for
+/// topic 9) or of his actions (wages and training for topic 8), by your lack of support (rest for topic 7, a special
+/// talent for topic 6 with the reputation flag), by your criticism, or "career effectively over" (topic 3) when the
+/// manager is not on screen. Otherwise: your lack of optimism (answer 2), false hopes (1), your silence.
+/// Original: part of `Media::write_board_fans_reaction_news_text` (0x73a352..0x73aaf8).
+pub(crate) unsafe fn reaction_board_surprised(s: &ReactionText) {
+    covered!("sx01b_1 reaction board surprised");
+    let a = s.args();
+    let t = s.topic;
+    let act = actions_topic(t);
+    if !s.about_subject() {
+        match (s.variant, s.on_screen) {
+            (2, true) => s.to_you_plain(0xa33160, 0xa33100),
+            (2, false) => s.of_manager_plain(0xa33044, 0xa32fa0),
+            (1, true) => s.to_you_plain(0xa32e8c, 0xa32d94),
+            (1, false) => s.of_manager_plain(0xa31844, 0xa31764),
+            (_, true) => s.to_you_plain(0xa32cb8, 0xa32bec),
+            (_, false) => s.of_manager_plain(0xa32b34, 0xa32a8c),
+        }
+        return;
+    }
+    match (s.variant, s.on_screen) {
+        (1, true) if !act => {
+            if !s.named {
+                reaction!(0xa3455c, 0x64, a.subj);
+            } else if t == 9 {
+                reaction!(0xa346f8, 0x64, a.chair, a.subj);
+            } else {
+                reaction!(0xa34628, 0x64, a.chair, a.subj);
+            }
+        }
+        (1, true) => match (s.named, t == 8) {
+            (true, true) => reaction!(0xa34440, 0x64, a.chair, a.subj),
+            (true, false) => reaction!(0xa343b0, 0x64, a.chair, a.subj),
+            (false, true) => reaction!(0xa342a8, 0x64, a.subj),
+            (false, false) => reaction!(0xa34230, 0x64, a.subj),
+        },
+        (1, false) if !act => s.of_manager(0xa3417c, 0xa340d4),
+        (1, false) => s.of_manager(0xa34024, 0xa33f90),
+        (2, true) if t == 7 => s.to_you(0xa33eb0, 0xa33e34),
+        (2, true) if t == 6 => {
+            if !s.named {
+                reaction!(0xa33c64, 0x64, a.subj);
+            } else if s.reputation_flag != 0 {
+                reaction!(0xa33d5c, 0x64, a.chair, a.subj);
+            } else {
+                reaction!(0xa33cd4, 0x64, a.chair, a.subj);
+            }
+        }
+        (2, true) if !act => s.to_you(0xa33b68, 0xa33ad0),
+        (2, true) => s.to_you(0xa33a30, 0xa33400),
+        (2, false) if !act => s.of_manager(0xa33938, 0xa33860),
+        (2, false) => match (s.named, t == 3) {
+            (true, true) => reaction!(0xa3371c, a.cg, a.cg, 0x64, a.cg, a.cg, a.cs, a.chair, a.mgr, a.subj, a.cs),
+            (true, false) => reaction!(0xa33634, a.cg, a.cg, 0x64, 0x64, a.cs, a.chair, a.mgr, a.subj),
+            (false, true) => reaction!(0xa33560, a.cg, a.cg, 0x64, a.cs, a.mgr, a.subj),
+            (false, false) => s.club_manager_subject(0xa33490),
+        },
+        (_, true) => s.subject_line(if act { 0xa33400 } else { 0xa33ad0 }),
+        (_, false) => s.club_manager_subject(if act { 0xa33248 } else { 0xa33318 }),
+    }
+}
+
+/// The board distressed (degree 5): extremely disappointed by your defence of the subject, upset by your lack of
+/// support (rest for topic 7, special talent for topic 6) or angry at your criticism; otherwise angered by your lack
+/// of optimism, concerned by false hopes (the degree-9 text when on screen) or by your lack of comment.
+/// Original: part of `Media::write_board_fans_reaction_news_text` (0x73aaf8..0x73b1de).
+pub(crate) unsafe fn reaction_board_distressed(s: &ReactionText) {
+    covered!("sx01b_1 reaction board distressed");
+    let a = s.args();
+    let t = s.topic;
+    let act = actions_topic(t);
+    if !s.about_subject() {
+        match (s.variant, s.on_screen) {
+            (2, true) => s.to_you_plain(0xa31b04, 0xa31aa4),
+            (2, false) => s.of_manager_plain(0xa319e4, 0xa31940),
+            (1, true) => s.to_you_plain(0xa32e8c, 0xa32d94),
+            (1, false) => s.of_manager_plain(0xa31844, 0xa31764),
+            (_, true) => s.to_you_plain(0xa3168c, 0xa315bc),
+            (_, false) => s.of_manager_plain(0xa31504, 0xa3145c),
+        }
+        return;
+    }
+    match (s.variant, s.on_screen) {
+        (1, true) if !act => s.to_you(0xa329f4, 0xa32974),
+        (1, true) => s.to_you(0xa328e0, 0xa32864),
+        (1, false) if !act => s.of_manager(0xa32784, 0xa326bc),
+        (1, false) => s.of_manager(0xa325e0, 0xa3251c),
+        (2, true) if t == 7 => s.to_you(0xa33eb0, 0xa33e34),
+        (2, true) if t == 6 => {
+            if !s.named {
+                reaction!(0xa323d0, 0x64, a.subj);
+            } else if s.reputation_flag != 0 {
+                reaction!(0xa32440, 0x64, a.chair, a.subj);
+            } else {
+                reaction!(0xa33cd4, 0x64, a.chair, a.subj);
+            }
+        }
+        (2, true) if !act => s.to_you(0xa3231c, 0xa31da8),
+        (2, true) => s.to_you(0xa32280, 0xa321f0),
+        (2, false) if !act => s.of_manager(0xa320f4, 0xa32010),
+        (2, false) => s.of_manager(0xa31f20, 0xa31e44),
+        (_, true) => s.subject_line(if act { 0xa321f0 } else { 0xa31da8 }),
+        (_, false) => s.club_manager_subject(if act { 0xa31bec } else { 0xa31cc0 }),
+    }
+}
+
+/// The board disappointed (degree 4): somewhat disappointed by your defence of the subject, upset by your refusal to
+/// back him, surprised at your lack of support; otherwise surprised at your lack of optimism, a little concerned by
+/// false hopes, a little surprised at your lack of comment.
+/// Original: part of `Media::write_board_fans_reaction_news_text` (0x73b1de..0x73b845).
+pub(crate) unsafe fn reaction_board_disappointed(s: &ReactionText) {
+    covered!("sx01b_1 reaction board disappointed");
+    let a = s.args();
+    let act = actions_topic(s.topic);
+    if !s.about_subject() {
+        match (s.variant, s.on_screen) {
+            (2, true) => s.to_you_plain(0xa30500, 0xa30438),
+            (2, false) if s.named => reaction!(0xa302f4, a.cg, a.cg, 0x64, a.cs, a.chair, a.mgr, a.chair_s),
+            (2, false) => s.club_manager(0xa30250),
+            (1, true) => s.to_you_plain(0xa3013c, 0xa30048),
+            (1, false) => s.of_manager_plain(0xa2ff4c, 0xa2fe64),
+            (_, true) => reaction!(0xa2fdfc),
+            (_, false) => s.club_manager(0xa2fd4c),
+        }
+        return;
+    }
+    match (s.variant, s.on_screen) {
+        (1, true) if !act => s.to_you(0xa313c8, 0xa31348),
+        (1, true) => s.to_you(0xa312b8, 0xa3123c),
+        (1, false) if !act => s.of_manager(0xa3115c, 0xa31094),
+        (1, false) => s.of_manager(0xa30fbc, 0xa30ef8),
+        (2, true) if !act => s.to_you(0xa30e58, 0xa30dd0),
+        (2, true) => s.to_you(0xa30d3c, 0xa30cb8),
+        (2, false) if !act => s.of_manager(0xa30bc8, 0xa30af4),
+        (2, false) => s.of_manager(0xa30a14, 0xa30948),
+        (_, true) if !act => s.to_you(0xa308a4, 0xa30814),
+        (_, true) => s.subject_line(0xa3078c),
+        (_, false) => s.club_manager_subject(if act { 0xa305d8 } else { 0xa306b0 }),
+    }
+}
+
+/// The board delighted (degree 2): by your defence of the subject, in agreement with your criticism, happy at your
+/// lack of support (the club's boss criticising him, with the chairman's name, when not on screen); otherwise
+/// approving your caution (a title or promotion bid for topics 63 and 96), delighted with your optimism or your
+/// unwillingness to comment.
+/// Original: part of `Media::write_board_fans_reaction_news_text` (0x73b845..0x73bf4b).
+pub(crate) unsafe fn reaction_board_delighted(s: &ReactionText) {
+    covered!("sx01b_1 reaction board delighted");
+    let a = s.args();
+    let bid = matches!(s.topic, 63 | 96);
+    let act = actions_topic(s.topic);
+    if !s.about_subject() {
+        match (s.variant, s.on_screen) {
+            (2, true) => s.to_you_plain(if bid { 0xa2ed90 } else { 0xa2ee6c }, 0xa2ed38),
+            (2, false) if s.named => reaction!(if bid { 0xa2ead0 } else { 0xa2ec04 }, a.cg, a.cg, 0x64, a.cs, a.chair, a.mgr, a.chair_s),
+            (2, false) => s.club_manager(0xa2ea30),
+            (1, true) => s.to_you_plain(0xa2e9c4, 0xa2e96c),
+            (1, false) if s.named && bid => reaction!(0xa2e710, a.cg, a.cg, 0x64, a.cs, a.chair, a.mgr, a.chair_s),
+            (1, false) if s.named => reaction!(0xa2e834, a.cg, a.cg, 0x64, 0x64, a.cs, a.chair, a.mgr, a.chair_s, a.mgr_s),
+            (1, false) => s.club_manager(0xa2e67c),
+            (_, true) => reaction!(0xa2e614),
+            (_, false) => s.club_manager(0xa2e564),
+        }
+        return;
+    }
+    match (s.variant, s.on_screen) {
+        (1, true) if !act => s.to_you(0xa2fcc4, 0xa2fc50),
+        (1, true) => s.to_you(0xa2fbcc, 0xa2fb5c),
+        (1, false) if !act => s.of_manager(0xa2fa84, 0xa2f9c8),
+        (1, false) => s.of_manager(0xa2f8f8, 0xa2f840),
+        (2, true) if !act => s.to_you(0xa2f778, 0xa2f6d4),
+        (2, true) => s.to_you(0xa2f5e4, 0xa2f50c),
+        (2, false) if !act => s.of_manager(0xa2f424, 0xa2f350),
+        (2, false) => s.club_manager_subject(0xa2f298),
+        (_, true) => s.subject_line(if act { 0xa2f184 } else { 0xa2f20c }),
+        (_, false) if !act => s.club_manager_subject(0xa2f0ac),
+        (_, false) if s.named => reaction!(0xa2ef44, a.cg, a.cg, 0x64, 0x64, a.cs, a.mgr, a.subj, a.chair, a.chair_s),
+        (_, false) => s.club_manager_subject(0xa2d8f8),
+    }
+}
+
+/// The board pleased (degree 3 and any other): by your defence of the subject (the board's "we" by the draw's
+/// parity; the chairman's personal backing above 7,500 confidence when not on screen), agreeing with your criticism,
+/// unperturbed by your lack of support; otherwise glad you are not over-confident, pleased at your confidence,
+/// reassured by your unwillingness to comment.
+/// Original: part of `Media::write_board_fans_reaction_news_text` (0x73bf4b..0x73c646).
+pub(crate) unsafe fn reaction_board_pleased(s: &ReactionText) {
+    covered!("sx01b_1 reaction board pleased");
+    let a = s.args();
+    let bid = matches!(s.topic, 63 | 96);
+    let act = actions_topic(s.topic);
+    if !s.about_subject() {
+        match (s.variant, s.on_screen) {
+            (2, true) if bid => s.to_you_plain(0xa2d744, 0xa2d6c8),
+            (2, true) => s.to_you_plain(0xa2d860, 0xa2d7e4),
+            (2, false) => s.of_manager_plain(0xa2d614, 0xa2d578),
+            (1, true) if bid => s.to_you_plain(0xa2d40c, 0xa2d3ac),
+            (1, true) => s.to_you_plain(0xa2d4f8, 0xa2d498),
+            (1, false) => s.club_manager(0xa2d30c),
+            (_, true) => reaction!(0xa2d298),
+            (_, false) => s.of_manager_plain(0xa2d1c0, 0xa2d104),
+        }
+        return;
+    }
+    match (s.variant, s.on_screen) {
+        (1, true) if act => s.subject_line(0xa2e290),
+        (1, true) if s.named => reaction!(0xa2e464, 0x64, a.chair, a.subj),
+        (1, true) => s.subject_line(if s.draw % 2 != 0 { 0xa2e3a0 } else { 0xa2e2fc }),
+        (1, false) if act => s.club_manager_subject(0xa2dee4),
+        (1, false) if !s.named => s.club_manager_subject(0xa2df9c),
+        (1, false) if s.confidence > 7500 => reaction!(0xa2e12c, a.cg, a.cg, 0x64, 0x64, a.cs, a.chair, a.mgr, a.subj, a.chair_s),
+        (1, false) => reaction!(0xa2e058, a.cg, a.cg, 0x64, 0x64, a.cs, a.chair, a.mgr, a.subj),
+        (2, true) if !act => s.to_you(0xa2de28, 0xa2dd90),
+        (2, true) => s.to_you(0xa2dc6c, 0xa2dbec),
+        (2, false) if !act => s.club_manager_subject(0xa2f350),
+        (2, false) => s.of_manager(0xa2db18, 0xa2f298),
+        (_, true) => s.subject_line(if act { 0xa2d9c4 } else { 0xa2da84 }),
+        (_, false) => s.club_manager_subject(if act { 0xa2d8f8 } else { 0xa2f0ac }),
+    }
+}
+
+/// The supporters on the subject's future (topic 3): reassured he features in the manager's plans, pleased by the
+/// announcement, or the supporters' club spokesman; when surprised, distressed or disappointed: unconvinced, shocked,
+/// or the spokesman on the manager.
+/// Original: part of `Media::write_board_fans_reaction_news_text` (0x73c646..0x73c760).
+pub(crate) unsafe fn reaction_fans_future(s: &ReactionText) {
+    covered!("sx01b_1 reaction fans future");
+    let a = s.args();
+    match (matches!(s.degree, 9 | 5 | 4), s.variant) {
+        (true, 1) => reaction!(0xa2cd4c, a.cg, a.cg, a.cs, a.subj),
+        (true, 2) => reaction!(0xa2cc60, a.cg, a.cg, a.cs, a.subj),
+        (true, _) => reaction!(0xa2cb24, a.cg, a.cg, a.cs, a.mgr),
+        (false, 1) => reaction!(0xa2d058, a.cg, a.cg, a.cs, a.subj),
+        (false, 2) => reaction!(0xa2cf60, a.cg, a.cg, a.cs, a.subj),
+        (false, _) => reaction!(0xa2ce10, a.cg, a.cg, a.cs, a.mgr, a.subj),
+    }
+}
+
+/// The supporters on the subject's outburst (topic 33): disgust, or (surprised, distressed, disappointed) disgust when
+/// he is one of the club's disliked staff and disappointment otherwise.
+/// Original: part of `Media::write_board_fans_reaction_news_text` (0x73c760..0x73c814).
+pub(crate) unsafe fn reaction_fans_outburst(s: &ReactionText) {
+    covered!("sx01b_1 reaction fans outburst");
+    if !matches!(s.degree, 9 | 5 | 4) {
+        s.club_subject(0xa2ca2c);
+    } else if !s.subject.is_null() && s.subject_in(club::DIS_STAFF1) {
+        s.club_subject(0xa2c9a8);
+    } else {
+        s.club_subject(0xa2c91c);
+    }
+}
+
+/// The supporters on the team's performances (topics 60, 61): appreciate the reassurances, or feel the manager is out
+/// of touch; when surprised, distressed or disappointed: unconvinced, fed up with excuses, out of touch.
+/// Original: part of `Media::write_board_fans_reaction_news_text` (0x73df7e..0x73e048).
+pub(crate) unsafe fn reaction_fans_performances(s: &ReactionText) {
+    covered!("sx01b_1 reaction fans performances");
+    let a = s.args();
+    match (matches!(s.degree, 9 | 5 | 4), s.variant) {
+        (true, 1) => reaction!(0xa28368, a.cg, a.cg, a.cs),
+        (true, 2) => reaction!(0xa2828c, a.cg, a.cg, a.cs),
+        (true, _) => reaction!(0xa281cc, a.cg, a.cg, a.cs),
+        (false, 1) => s.club_manager(0xa28638),
+        (false, 2) => s.club_manager(0xa28530),
+        (false, _) => reaction!(0xa2844c, a.cg, a.cg, a.cs, a.mgr),
+    }
+}
+
+/// The supporters on the media's praise of the subject (topics 0x28..0x3b with a subject). Pleased or delighted:
+/// you acknowledged his contribution (by topic), your cautious reaction (by topic, a disliked player, his ambition,
+/// loyalty and pressure), your non-reaction. Otherwise: your praise worries them (a disliked player by his work rate,
+/// pressure, professionalism and aggression; a club reputation below 4,250 with a hard-working player), or your lack
+/// of praise (a favourite with long service, a hard-working professional).
+/// Original: part of `Media::write_board_fans_reaction_news_text` (0x73c848..0x73cd34).
+pub(crate) unsafe fn reaction_fans_praise(s: &ReactionText) {
+    covered!("sx01b_1 reaction fans praise");
+    let a = s.args();
+    let (t, p) = (s.topic, s.subject);
+    if !matches!(s.degree, 9 | 5 | 4) {
+        match s.variant {
+            1 => match t {
+                48 | 45 => s.club_subject_short(0xa2c294),
+                46 => reaction!(0xa2c814, a.cg, a.cg, 0x64, a.cg, a.cg, a.cs, a.subj_s, a.cs),
+                49 => reaction!(0xa2c720, a.cg, a.cg, 0x64, a.cg, a.cg, a.cs, a.subj_s, a.cs),
+                50 => reaction!(0xa2c608, a.cg, a.cg, 0x64, a.cg, a.cg, a.cs, a.subj_s, a.cs),
+                42 => s.club_subject_short(0xa2c518),
+                41 | 44 => s.club_subject_short(0xa2c380),
+                _ => s.club_subject_short(0xa2c47c),
+            },
+            2 => {
+                let tpl = if t == 41 || t == 44 {
+                    0xa2bd74
+                } else if t == 42 {
+                    0xa2be5c
+                } else if s.subject_in(club::DIS_STAFF1) {
+                    0xa2bf58
+                } else if p.ambition() as i32 > 15 && (p.loyalty() as i32) < 6 {
+                    0xa2c1a8
+                } else if (p.pressure() as i32) < 6 {
+                    0xa2c0c8
+                } else {
+                    0xa2c038
+                };
+                s.club_subject_short(tpl);
+            }
+            _ => s.club_subject_short(0xa2bce8),
+        }
+        return;
+    }
+    if s.variant == 1 {
+        let tpl = if s.subject_in(club::DIS_STAFF1) {
+            let sheet = p.player();
+            if (sheet.work_rate() as i32) < 6 {
+                0xa2baec
+            } else if ((p.pressure() as i32) < 10 || (p.professionalism() as i32) < 10) && sheet.aggression() as i32 > 15 {
+                0xa2b9fc
+            } else if p.professionalism() == 1 {
+                0xa2b900
+            } else {
+                0xa2bbac
+            }
+        } else if (s.club.reputation() as i32) < 4250 && !p.player().is_null() && p.player().work_rate() as i32 > 15 {
+            0xa2bc48
+        } else {
+            // the original also compares the sheet's work rate with 10 here and ignores the result
+            0xa2bbac
+        };
+        reaction!(tpl, a.cg, a.cg, a.cs, a.subj_s);
+    } else if s.subject_in(club::FAV_STAFF1) && s.days_flag != 0 {
+        s.club_subject_short(0xa2b83c);
+    } else if p.player().work_rate() as i32 > 15 && p.professionalism() as i32 > 10 {
+        s.club_subject_short(0xa2b74c);
+    } else {
+        s.club_subject_short(0xa2b6a4);
+    }
+}
+
+/// The supporters surprised (degree 9). About the subject: by the manager's backing (by the draw's parity; on
+/// actions; a spokesman or spokeswoman by the club's id % 7), by his criticism, by his silence; topic 1 is the
+/// representative echoing the disappointment at his not settling. Otherwise: his caution, his optimism, his silence.
+/// Original: part of `Media::write_board_fans_reaction_news_text` (0x73cd38..0x73d159).
+pub(crate) unsafe fn reaction_fans_surprised(s: &ReactionText) {
+    covered!("sx01b_1 reaction fans surprised");
+    let a = s.args();
+    let t = s.topic;
+    let act = actions_topic(t);
+    if !s.about_subject() {
+        match s.variant {
+            2 => s.club_manager(0xa2aecc),
+            1 => reaction!(0xa2adb4, a.cg, a.cg, 0x64, a.cs, a.mgr, a.mgr_s),
+            _ => s.club_manager(0xa2ad24),
+        }
+        return;
+    }
+    let echo = 0xa2b504;
+    match s.variant {
+        1 if s.draw % 2 != 0 => {
+            if act {
+                s.club_manager_subject(0xa2b450);
+            } else if t == 1 {
+                s.club_subject(echo);
+            } else {
+                s.club_manager_subject(0xa2b5f4);
+            }
+        }
+        1 => {
+            if act {
+                s.club_manager_subject(0xa2b220);
+            } else if t == 1 {
+                s.club_subject(echo);
+            } else {
+                s.club_manager_subject(if read_i32(s.club.addr()) % 7 != 0 { 0xa2b39c } else { 0xa2b2e4 }); // the club's id
+            }
+        }
+        2 => {
+            if act {
+                s.club_manager_subject(0xa2b000);
+            } else if t == 1 {
+                s.club_subject(echo);
+            } else {
+                reaction!(0xa2b0bc, a.cg, a.cg, 0x64, 0x64, a.cs, a.mgr, a.subj, a.mgr_s);
+            }
+        }
+        _ => {
+            if act {
+                s.club_manager_subject(0xa29d24);
+            } else if t == 1 {
+                s.club_subject(echo);
+            } else {
+                s.club_manager_subject(0xa2af50);
+            }
+        }
+    }
+}
+
+/// The supporters distressed (degree 5): extremely distressed by the manager's backing (spokesman or spokeswoman by
+/// the club's id % 7), the spokesman criticising or slamming him; topic 1 is the representative echoing the
+/// supporters. Otherwise: slammed lack of caution, mocked optimism, hit out at the silence.
+/// Original: part of `Media::write_board_fans_reaction_news_text` (0x73d159..0x73d4f8).
+pub(crate) unsafe fn reaction_fans_distressed(s: &ReactionText) {
+    covered!("sx01b_1 reaction fans distressed");
+    let a = s.args();
+    let t = s.topic;
+    let act = actions_topic(t);
+    if !s.about_subject() {
+        match s.variant {
+            2 => reaction!(0xa2a5bc, a.cg, a.cg, 0x64, a.cs, a.mgr, a.mgr_s),
+            1 => reaction!(0xa2a4b8, a.cg, a.cg, 0x64, a.cs, a.mgr, a.mgr_s),
+            _ => s.club_manager(0xa2a428),
+        }
+        return;
+    }
+    let echo = 0xa29e8c;
+    match s.variant {
+        1 if s.draw % 2 != 0 => {
+            if act {
+                s.club_manager_subject(0xa2abb0);
+            } else if t == 1 {
+                s.club_subject(echo);
+            } else {
+                s.club_manager_subject(0xa2ac68);
+            }
+        }
+        1 => {
+            if act {
+                s.club_manager_subject(0xa2a980);
+            } else if t == 1 {
+                s.club_subject(echo);
+            } else {
+                s.club_manager_subject(if read_i32(s.club.addr()) % 7 != 0 { 0xa2aaf4 } else { 0xa2aa38 }); // the club's id
+            }
+        }
+        2 => {
+            if act {
+                s.club_manager_subject(0xa2a6bc);
+            } else if t == 1 {
+                s.club_subject(echo);
+            } else {
+                reaction!(0xa2a820, a.cg, a.cg, 0x64, 0x64, a.cs, a.mgr, a.subj, a.mgr_s);
+            }
+        }
+        _ => s.club_manager_subject(if act || t == 1 { 0xa2a6bc } else { 0xa2a770 }),
+    }
+}
+
+/// The supporters disappointed (degree 4): somewhat disappointed or disillusioned by the manager's backing, the
+/// spokesman (or spokeswoman, by the club's id % 7) criticising or questioning him; topic 1 is the representative
+/// echoing the supporters. Otherwise: disappointment at the caution, expectations, concern (a title or promotion bid
+/// for topics 63 and 96).
+/// Original: part of `Media::write_board_fans_reaction_news_text` (0x73d4f8..0x73d912).
+pub(crate) unsafe fn reaction_fans_disappointed(s: &ReactionText) {
+    covered!("sx01b_1 reaction fans disappointed");
+    let a = s.args();
+    let t = s.topic;
+    let act = actions_topic(t);
+    if !s.about_subject() {
+        match s.variant {
+            2 => reaction!(0xa29c10, a.cg, a.cg, 0x64, a.cs, a.mgr, a.mgr_s),
+            1 => s.club_manager(0xa29b40),
+            _ => s.club_manager(if matches!(t, 96 | 63) { 0xa299f4 } else { 0xa29a9c }),
+        }
+        return;
+    }
+    let echo = 0xa29e8c;
+    match s.variant {
+        1 if s.draw % 2 != 0 => s.club_manager_subject(if act || t == 1 { 0xa2a2bc } else { 0xa2a36c }),
+        1 => {
+            if act {
+                s.club_manager_subject(0xa2a08c);
+            } else if t == 1 {
+                s.club_subject(echo);
+            } else {
+                s.club_manager_subject(if read_i32(s.club.addr()) % 7 != 0 { 0xa2a200 } else { 0xa2a138 }); // the club's id
+            }
+        }
+        2 => {
+            if act {
+                s.club_manager_subject(0xa29ddc);
+            } else if t == 1 {
+                s.club_subject(echo);
+            } else {
+                reaction!(0xa29f68, a.cg, a.cg, 0x64, 0x64, a.cs, a.mgr, a.subj, a.mgr_s);
+            }
+        }
+        _ => {
+            if act {
+                s.club_manager_subject(0xa29d24);
+            } else if t == 1 {
+                s.club_subject(echo);
+            } else {
+                s.club_manager_subject(0xa2af50);
+            }
+        }
+    }
+}
+
+/// The supporters delighted (degree 2): delighted by the manager's backing (a high-profile supporter for topic 82),
+/// backing his criticism, pleased at his silence; topic 1 is the representative echoing the supporters. Otherwise:
+/// the caution, the confidence (title or promotion bid for topics 63 and 96), delight.
+/// Original: part of `Media::write_board_fans_reaction_news_text` (0x73d912..0x73dc30).
+pub(crate) unsafe fn reaction_fans_delighted(s: &ReactionText) {
+    covered!("sx01b_1 reaction fans delighted");
+    let t = s.topic;
+    let act = actions_topic(t);
+    if !s.about_subject() {
+        match s.variant {
+            2 => s.club_manager(0xa2922c),
+            1 => s.club_manager(if matches!(t, 96 | 63) { 0xa29070 } else { 0xa29158 }),
+            _ => s.club_manager(0xa28fd0),
+        }
+        return;
+    }
+    match s.variant {
+        1 if t == 82 => s.club_manager_subject(0xa2987c),
+        1 if act => s.club_manager_subject(0xa28d28),
+        1 if t == s.variant => s.club_subject(0xa29748),
+        1 => s.club_manager_subject(0xa29948),
+        2 if act => s.club_manager_subject(0xa29490),
+        2 if t == 1 => s.club_subject(0xa2954c),
+        2 => s.club_manager_subject(0xa2967c),
+        _ => s.club_manager_subject(if act || t == 1 { 0xa2930c } else { 0xa293cc }),
+    }
+}
+
+/// The supporters pleased (degree 3 and any other): pleased at the manager's backing (a high-profile supporter on
+/// actions), a telephone poll (65..84 percent, the confidence % 20 + 65) backing his criticism, pleased at his
+/// silence; topic 1 is the representative. Otherwise: the caution, the confidence, reassured.
+/// Original: part of `Media::write_board_fans_reaction_news_text` (0x73dc30..0x73df7e).
+pub(crate) unsafe fn reaction_fans_pleased(s: &ReactionText) {
+    covered!("sx01b_1 reaction fans pleased");
+    let a = s.args();
+    let t = s.topic;
+    let act = actions_topic(t);
+    if !s.about_subject() {
+        match s.variant {
+            2 => s.club_manager(0xa2897c),
+            1 => s.club_manager(if matches!(t, 96 | 63) { 0xa287b4 } else { 0xa28898 }),
+            _ => s.club_manager(0xa28718),
+        }
+        return;
+    }
+    match s.variant {
+        1 if act => s.club_manager_subject(if t == 82 { 0xa2987c } else { 0xa28d28 }),
+        1 if t == s.variant => s.club_subject(0xa28dec),
+        1 => s.club_manager_subject(0xa28f28),
+        2 if act => {
+            covered!("sx01b_1 reaction fans poll");
+            reaction!(0xa28a48, a.cg, a.cg, 0x64, 0x64, s.confidence % 20 + 65, a.cs, a.mgr, a.subj);
+        }
+        2 if t == 1 => s.club_subject(0xa28b20),
+        2 => s.club_manager_subject(0xa28c5c),
+        _ if act => s.club_manager_subject(0xa2930c),
+        _ if t == 1 => s.club_subject(0xa28b20),
+        _ => s.club_manager_subject(0xa293cc),
+    }
+}
+
+/// The template by the confidence % 3: 0, 1, or any other remainder (as the original's `sub`/`dec` chain).
+pub(crate) fn by_confidence(c: i32, zero: usize, one: usize, other: usize) -> usize {
+    match c {
+        0 => zero,
+        1 => one,
+        _ => other,
+    }
+}
+
+/// A club's long name and its gender byte (`club::NAME`, `.gender_name()`).
+pub(crate) unsafe fn club_long_name(c: Club) -> (i32, usize) {
+    (c.gender_name() as i32, c.addr() + club::NAME)
+}
+
+/// A club's short name and its gender byte (`club::SHORT_NAME`, `.short_gender_name()`).
+pub(crate) unsafe fn club_short_name(c: Club) -> (i32, usize) {
+    (c.short_gender_name() as i8 as i32, c.addr() + club::SHORT_NAME)
+}
+
+/// The penalty shoot-out sentence appended to a drawn match (`story_strcat` into the text): slot value 1 the club won
+/// after a penalty shoot-out, 2 lost on penalties, 3 won after a shoot-out, 4 lost on a shoot-out (with the club's
+/// short name); other values nothing.
+pub(crate) unsafe fn append_shootout(t: &mut MediaText, result: u32, club: Club) {
+    let tpl = match result {
+        1 => 0xa21e0c,
+        2 => 0xa21684,
+        3 => 0xa21dc0,
+        4 => 0xa21d74,
+        _ => return,
+    };
+    covered!("sx01e_4 shoot-out sentence");
+    let (g, short) = club_short_name(club);
+    let mut line = [0u8; 0x200];
+    story_lang!(line.as_mut_ptr(), tpl, g, g, short);
+    story_strcat(t.buf(), line.as_ptr() as usize);
+}
+
+/// The media outlet of a story about `club` (its index, -1 none), written into `out` as the originals do before
+/// choosing the text: with the club, the outlet type, the pundit, the club's nation and the human manager on screen at
+/// home (his club job's nation, or his own nation without one, is the club's), the pundit's name
+/// (`exe::punditlist_get_pundit_name`); otherwise by type the national or local newspaper, radio station, the
+/// magazine, the sports paper or the website, plain at home or "{nationality} ..." abroad
+/// (`exe::nation_get_nationality_adjective`). The gender byte: the pundit's, or 1 for the magazine in language 8.
+pub(crate) unsafe fn media_story_outlet(club: Club, club_index: i32, outlet: i32, pundit: i32, out: &mut [u8; 0x78]) -> u8 {
+    let human = Staff(read_usize(G_SCREEN_RECORDS_MANAGER.wrapping_add((read_i16(G_SCREEN_MANAGER_CURRENT_SLOT) as i32 as usize).wrapping_mul(0x300))));
+    let nation = club.nation().addr();
+    let home = !human.is_null() && if !human.club_job().is_null() { human.club_job().nation().addr() == nation } else { nation == human.nation().addr() };
+    if club_index != -1 && outlet != -1 && pundit != -1 && nation != 0 && home {
+        let mut gender = 0u8;
+        exe::punditlist_get_pundit_name(read_usize(G_PUNDIT_LIST), outlet as u32, pundit as u32, out.as_mut_ptr() as usize, &mut gender);
+        return gender;
+    }
+    let (plain, form, abroad) = match outlet.wrapping_sub(1) {
+        0 => (0xa242cc, 0x16, 0xa24294), // national newspaper
+        1 => (0xa24284, 0x17, 0xa24250), // local newspaper
+        2 => (0xa24238, 0x18, 0xa24208), // national radio station
+        3 => (0xa241f4, 0x18, 0xa241bc), // local radio station
+        4 => (0xa241b0, 0x19, 0xa24184), // magazine
+        5 => (0xa24174, 0x1a, 0xa24144), // sports paper
+        _ => (0xa2413c, 0x1a, 0xa24110), // website
+    };
+    if home {
+        story_lang!(out.as_mut_ptr(), plain);
+    } else {
+        let mut adjective = [0u8; 0x78];
+        exe::nation_get_nationality_adjective(nation, adjective.as_mut_ptr() as usize, 0x78, form);
+        story_lang!(out.as_mut_ptr(), abroad, 0x64, adjective.as_ptr());
+    }
+    if outlet.wrapping_sub(1) == 4 { (exe::langlib_get_language() == 8) as u8 } else { 0 }
+}
+
+/// The story paragraph of news item 0xbe6 (a sending off), into `story`: slot 8 picks the form (set: "{player}" with
+/// the clubs, the score, the opponent and his red cards in slot 11; clear: with the ordinal of slot 11
+/// (`exe::utils_format_ordinal`), the other club's manager and his own), the result picks the text (0 draw, 1 win,
+/// other defeat). The result and the score come from the match record: when the player's club is the record's first
+/// club, a win is 1 and "g1-g2", a draw 0, a defeat 0xff and "g2-g1"; when it is the second club, its win is 1 with
+/// "g1-g2", a draw 0 and its defeat also 0 with "g2-g1" (a defect of the original: a defeat away reads as a draw).
+pub(crate) unsafe fn sent_off_story(news: usize, story: &mut [u8; 0x1400], names: &SentOffNames, own: Club, other: Club, m: &NewsMatch) {
+    let red_cards = exe::newsitem_get_slot(news, 11) as i32;
+    let mut ordinal = [0u8; 0x80];
+    praise_strcpy(ordinal.as_mut_ptr() as usize, exe::utils_format_ordinal(red_cards, -1));
+    let (g1, g2) = m.goals();
+    let first = m.dword(0x11) == read_i32(own.addr());
+    let (result, high, low): (u8, i8, i8) = if first {
+        if g1 > g2 { (1, g1, g2) } else if g1 == g2 { (0, g1, g2) } else { (0xff, g2, g1) }
+    } else if g1 > g2 {
+        (0, g2, g1)
+    } else if g1 == g2 {
+        (0, g1, g2)
+    } else {
+        (1, g1, g2)
+    };
+    let mut score = [0u8; 0x20];
+    story_lang!(score.as_mut_ptr(), 0x9c116c, high as i32, low as i32); // "<%d - goals 1>-<%d - goals 2>"
+    let (og, own_long) = club_long_name(own);
+    let (tg, other_long) = club_long_name(other);
+    let (sc, full) = (score.as_ptr() as usize, names.player.ptr());
+    let s = story.as_mut_ptr();
+    if exe::newsitem_get_slot(news, 8) != 0 {
+        let tpl = match result { 0 => 0xa576a0, 1 => 0xa57504, _ => 0xa5736c };
+        story_lang!(s, tpl, 0x64, og, og, tg, tg, full, own_long, sc, other_long, names.player_short.ptr(), red_cards);
+    } else {
+        let tpl = match result { 0 => 0xa5719c, 1 => 0xa56fcc, _ => 0xa56dfc };
+        story_lang!(s, tpl, og, og, tg, tg, full, ordinal.as_ptr(), own_long, sc, other_long, names.other_manager.ptr(), names.manager.ptr());
+    }
+}
+
+/// The reply paragraph of news item 0xbe6 (slot 20, the response), into `reply`. When the player himself is the human
+/// manager on screen (the original compares the player, not his manager: a defect, the second person is never used
+/// otherwise): 1 and 2 two answers in the second person, 3 "You have chosen to ignore this story"; otherwise the
+/// manager's comment for 1 and 2, or 3 his club's short name and the manager. Another response leaves the reply
+/// unwritten (`MEDIA_TEXT_UNSET`). False without a response (slot 20 = 0).
+pub(crate) unsafe fn sent_off_reply(news: usize, reply: &mut [u8; 0x1400], names: &SentOffNames, own: Club) -> bool {
+    let response = exe::newsitem_get_slot(news, 20) as i32;
+    if response == 0 {
+        return false;
+    }
+    let human = read_usize(G_SCREEN_RECORDS_MANAGER.wrapping_add((read_i16(G_SCREEN_MANAGER_CURRENT_SLOT) as i32 as usize).wrapping_mul(0x300)));
+    let r = reply.as_mut_ptr();
+    let (full, manager) = (names.player.ptr(), names.manager.ptr());
+    if staff_at(names.player.id as i32 as isize).addr() == human {
+        covered!("sx01e_4 sending off text your reply");
+        match response {
+            1 => story_lang!(r, 0xa56cf8, 0x64, full),
+            2 => story_lang!(r, 0xa56d68, 0x64, full),
+            3 => story_lang!(r, 0xa56dd4), // "You have chosen to ignore this story"
+            _ => MEDIA_TEXT_UNSET.store(true, Relaxed),
+        }
+    } else {
+        match response {
+            1 => story_lang!(r, 0xa56b14, 0x64, 0x64, manager, full),
+            2 => story_lang!(r, 0xa56bb8, 0x64, 0x64, manager, full),
+            3 => {
+                let (g, short) = (own.gender_name() as i32, own.addr() + club::SHORT_NAME);
+                story_lang!(r, 0xa56c58, g, g, short, manager);
+            }
+            _ => MEDIA_TEXT_UNSET.store(true, Relaxed),
+        }
+    }
+    true
+}
+
+/// The name of a club's stadium record (`club::STADIUM`: +4 the name, +0x37 its gender byte).
+pub(crate) unsafe fn club_stadium_name(c: Club) -> (i32, usize) {
+    let stadium = c.stadium().addr();
+    (read_i8(stadium + 0x37) as i32, stadium + 4)
+}
+
+/// The board's second paragraph: the template and its arguments (0 none, 1 the manager's short name, 2 the club's
+/// short name with its gender and the manager's short name); `None`: no second paragraph. With the mark: a first
+/// season (under 365 days), a remarkable feat (now − 1500 below 500 × the standing), a rise (now below 7250, before
+/// above 7250) or more of the same (now above 7250, before below 6750). Without it: the board's private praise (before
+/// below 4750), a first season, a remarkable feat, a rise (now below 5250 or 7250, before above 7250), more of the
+/// same (standing above 10, now above 7250, before below 6750) or "they expect" (now below 7250, before below 6750).
+pub(crate) unsafe fn trophy_board_second(s: &TrophyText) -> Option<(usize, u8)> {
+    let feat = s.now - 1500 < s.standing() * 500;
+    let more_of_the_same = (0xa59a08, 0); // "They expect him to continue this success next season."
+    if s.mark != 0 {
+        if s.days < 365 {
+            Some((0xa59b78, 1))
+        } else if feat {
+            Some((0xa59abc, 2))
+        } else if s.now < 0x1c52 && s.before > 0x1c52 {
+            Some((0xa59a40, 1))
+        } else if s.now > 0x1c52 && s.before < 0x1a5e {
+            Some(more_of_the_same)
+        } else {
+            None
+        }
+    } else if s.before < 0x128e {
+        Some((0xa59874, 0))
+    } else if s.days < 365 {
+        Some((0xa59b78, 1))
+    } else if feat {
+        Some((0xa597bc, 2))
+    } else if s.now < 0x1482 && s.before > 0x1c52 {
+        Some((0xa59748, 1))
+    } else if s.now < 0x1c52 && s.before > 0x1c52 {
+        Some((0xa59a40, 1))
+    } else if s.standing() > 10 && s.now > 0x1c52 && s.before < 0x1a5e {
+        Some(more_of_the_same)
+    } else if s.now < 0x1c52 && s.before < 0x1a5e {
+        Some((0xa596c4, 1))
+    } else {
+        None
+    }
+}
+
+/// The links of the trophy body: the club's short and long names, the manager's two names when they match and the
+/// competition's long name (0x7d0).
+pub(crate) unsafe fn trophy_body_links(s: &TrophyText, t: &MediaText, long: usize) {
+    t.link_club_short(s.club);
+    t.link(long, 0x7d5, s.club.addr());
+    if s.manager.matches() {
+        s.manager.link(t);
+        s.manager_short.link(t);
+    }
+    t.link(s.comp + competition::NAME, 0x7d0, s.comp);
+    // and the short name too (0x75ce7d, then 0x75cf7b; batch 356's real game)
+    t.link(s.comp + competition::SHORT_NAME, 0x7d0, s.comp);
+}
+
+/// The story paragraph of case 0 into `para` (slot 9 bit 1, bit 4, else the variant of slot 10): the goalkeeper's
+/// jersey competition (0xa58308), unease at the competitive atmosphere at the stadium (0xa581b0, the club's stadium
+/// `club::STADIUM`), or restless as a squad player (variant 0 0xa57c24, 1 0xa57dd4, other 0xa57f98, with the position).
+pub(crate) unsafe fn wants_first_team_story(w: &WantsFirstTeam, para: usize) {
+    let c = w.club;
+    let (cs, short) = club_short_name(c);
+    let stadium = c.stadium();
+    let (sg, ground) = (stadium.gender_name() as i8 as i32, stadium.addr() + stadium::NAME);
+    let og = w.outlet_gender as i8 as i32;
+    let pg = w.position_gender as i8 as i32;
+    let (outlet, p, pos, ms) = (w.outlet.as_ptr(), w.player.ptr(), w.position.as_ptr(), w.manager.ptr());
+    let flags = w.s[9] as u8;
+    if flags & 1 != 0 {
+        story_lang!(para, 0xa58308, og, og, cs, cs, outlet, p, short); // "... the first team goalkeeper's jersey ..."
+    } else if flags & 4 != 0 {
+        story_lang!(para, 0xa581b0, cs, cs, sg, sg, og, og, short, p, ground, outlet); // "... unease at the furiously competitive atmosphere ..."
+    } else {
+        match w.s[10] {
+            0 => story_lang!(para, 0xa57c24, 0x64, sg, sg, cs, cs, og, og, p, ground, short, outlet, ms),
+            1 => story_lang!(para, 0xa57dd4, og, og, cs, cs, pg, pg, sg, sg, outlet, short, pos, p, ground, ms),
+            _ => story_lang!(para, 0xa57f98, og, og, cs, cs, pg, pg, sg, sg, cs, cs, outlet, short, pos, p, ground, short, ms, p),
+        }
+    }
+}
+
+/// Your reply (slot 18, 1..3) into `reply`, false when none was written: when the player is the human manager on
+/// screen (the original compares the player, not the manager), "You have indicated that ..." (1 part of your plans
+/// 0xa57adc, 2 surplus 0xa57bc8 or learn to handle the pressure 0xa57b3c by slot 21, 3 you ignored the story
+/// 0xa56dd4); otherwise the manager's (1 0xa57928, 2 0xa57a60 or 0xa579b0, 3 the press officer 0xa56c58).
+pub(crate) unsafe fn wants_first_team_reply(w: &WantsFirstTeam, reply: usize) -> bool {
+    let human = read_usize(G_SCREEN_RECORDS_MANAGER + (read_i16(G_SCREEN_MANAGER_CURRENT_SLOT) as i32 as usize).wrapping_mul(0x300));
+    let (p, ms) = (w.player.ptr(), w.manager.ptr());
+    let surplus = w.s[21] != 0;
+    if staff_at(w.s[0] as isize).addr() == human {
+        match w.s[18] {
+            1 => story_lang!(reply, 0xa57adc, 0x64, p),
+            2 => story_lang!(reply, if surplus { 0xa57bc8 } else { 0xa57b3c }, p),
+            3 => story_lang!(reply, 0xa56dd4), // "You have chosen to ignore this story"
+            _ => return false,
+        }
+    } else {
+        match w.s[18] {
+            1 => story_lang!(reply, 0xa57928, 0x64, 0x64, ms, p),
+            2 => story_lang!(reply, if surplus { 0xa57a60 } else { 0xa579b0 }, 0x64, 0x64, ms, p),
+            3 => {
+                let g = w.club.gender_name() as i8 as i32;
+                story_lang!(reply, 0xa56c58, g, g, w.club.addr() + club::SHORT_NAME, ms); // the press officer
+            }
+            _ => return false,
+        }
+    }
+    true
+}
+
+/// The assistant manager's report on the player (slot 8 with an assistant id): as captain (strip him of the
+/// captaincy) or not, his own words (slot 7: "Your assistant manager blames ...") or "Your assistant <name> believes
+/// ...", with a match by the club's result (draw, win, defeat: the score and the opponent's long name), without one
+/// "in the last match".
+pub(crate) unsafe fn outburst_assistant_report(o: &Outburst, para: usize, p: usize, assistant: usize, score: usize) {
+    let (g1, g2) = o.m.goals();
+    let result = if g1 == g2 { 0 } else if g1 > g2 { 1 } else { 2 };
+    let opponent = club_at(read_i32(o.m.at(0x15)) as isize);
+    let (og, opp) = club_long_name(opponent);
+    // [blames: draw, win, defeat, last match], [believes: draw, win, defeat, last match]
+    let forms: [[usize; 4]; 2] = if o.captain != 0 {
+        [[0xa27004, 0xa26f18, 0xa26e2c, 0xa26d84], [0xa26c6c, 0xa26b54, 0xa26a38, 0xa26954]]
+    } else {
+        [[0xa268a8, 0xa267fc, 0xa2674c, 0xa266d8], [0xa265fc, 0xa26520, 0xa26444, 0xa263a0]]
+    };
+    if o.media != 0 {
+        if o.has_match {
+            story_lang!(para, forms[0][result], 0x64, og, og, p, score, opp);
+        } else {
+            story_lang!(para, forms[0][3], 0x64, p);
+        }
+    } else if o.has_match {
+        story_lang!(para, forms[1][result], og, og, assistant, p, score, opp);
+    } else {
+        story_lang!(para, forms[1][3], assistant, p);
+    }
+}
+
+/// The topics about the subject's recent actions rather than his performances.
+pub(crate) fn actions_topic(t: i32) -> bool {
+    matches!(t, 30 | 31 | 32 | 3 | 8 | 10 | 11 | 82 | 35 | 34)
+}
+
+/// What `write_board_fans_reaction_news_text` reads from the news item and prepares before writing (the original's
+/// frame). The news is posted by `adjust_board_confidence` (board) and `adjust_supporter_confidence` (supporters).
+pub(crate) struct ReactionText {
+    pub(crate) board: bool,
+    pub(crate) topic: i32,
+    pub(crate) variant: i32,
+    pub(crate) draw: i32,
+    pub(crate) club: Club,
+    pub(crate) degree: i32,
+    pub(crate) manager: Staff,
+    pub(crate) manager_ids: [u32; 3],
+    pub(crate) subject: Staff,
+    pub(crate) subject_ids: [u32; 3],
+    pub(crate) chairman: Staff,
+    pub(crate) chairman_ids: [u32; 3],
+    pub(crate) confidence: i32,
+    pub(crate) expectations: u32,
+    pub(crate) status_flag: u32,
+    pub(crate) form_flag: u32,
+    pub(crate) loyalty_flag: u32,
+    pub(crate) professionalism_flag: u32,
+    pub(crate) days_flag: u32,
+    pub(crate) reputation_flag: u32,
+    pub(crate) on_screen: bool,
+    pub(crate) named: bool,
+    pub(crate) subject_name: [u8; 0x78],
+    pub(crate) subject_short: [u8; 0x78],
+    pub(crate) chairman_name: [u8; 0x78],
+    pub(crate) chairman_short: [u8; 0x78],
+    pub(crate) manager_name: [u8; 0x78],
+    pub(crate) manager_short: [u8; 0x78],
+}
+
+impl ReactionText {
+    pub(crate) fn args(&self) -> ReactionArgs {
+        let p = |b: &[u8; 0x78]| b.as_ptr() as usize;
+        ReactionArgs {
+            cg: unsafe { self.club.short_gender_name() as i8 as i32 },
+            cs: self.club.addr() + club::SHORT_NAME,
+            chair: p(&self.chairman_name),
+            chair_s: p(&self.chairman_short),
+            subj: p(&self.subject_name),
+            subj_s: p(&self.subject_short),
+            mgr: p(&self.manager_name),
+            mgr_s: p(&self.manager_short),
+        }
+    }
+    /// The reaction is about the subject (there is one and the topic is not a team story).
+    pub(crate) fn about_subject(&self) -> bool {
+        !self.subject.is_null() && !team_story_kind(self.topic)
+    }
+    /// The subject is one of the club's three favoured (`club::FAV_STAFF1`) or disliked (`club::DIS_STAFF1`) staff.
+    pub(crate) unsafe fn subject_in(&self, first: usize) -> bool {
+        (0..3).any(|k| read_usize(self.club.addr() + first + 4 * k) == self.subject.addr())
+    }
+    /// The chairman's name to you, or the board: `named` (0x64, chairman, subject) or `board` (0x64, subject).
+    pub(crate) unsafe fn to_you(&self, named: usize, board: usize) {
+        let a = self.args();
+        if self.named {
+            reaction!(named, 0x64, a.chair, a.subj);
+        } else {
+            reaction!(board, 0x64, a.subj);
+        }
+    }
+    /// As `to_you` without the subject: `named` (chairman) or `board` ().
+    pub(crate) unsafe fn to_you_plain(&self, named: usize, board: usize) {
+        let a = self.args();
+        if self.named {
+            reaction!(named, a.chair);
+        } else {
+            reaction!(board);
+        }
+    }
+    /// The club's chairman or board on the manager and the subject (another club's manager on the screen).
+    pub(crate) unsafe fn of_manager(&self, named: usize, board: usize) {
+        let a = self.args();
+        if self.named {
+            reaction!(named, a.cg, a.cg, 0x64, 0x64, a.cs, a.chair, a.mgr, a.subj);
+        } else {
+            self.club_manager_subject(board);
+        }
+    }
+    /// As `of_manager` without the subject.
+    pub(crate) unsafe fn of_manager_plain(&self, named: usize, board: usize) {
+        let a = self.args();
+        if self.named {
+            reaction!(named, a.cg, a.cg, 0x64, a.cs, a.chair, a.mgr);
+        } else {
+            self.club_manager(board);
+        }
+    }
+    /// A line with (0x64, subject).
+    pub(crate) unsafe fn subject_line(&self, tpl: usize) {
+        let a = self.args();
+        reaction!(tpl, 0x64, a.subj);
+    }
+    /// A line with (club gender ×2, 0x64 ×2, club, manager, subject).
+    pub(crate) unsafe fn club_manager_subject(&self, tpl: usize) {
+        let a = self.args();
+        reaction!(tpl, a.cg, a.cg, 0x64, 0x64, a.cs, a.mgr, a.subj);
+    }
+    /// A line with (club gender ×2, 0x64, club, manager).
+    pub(crate) unsafe fn club_manager(&self, tpl: usize) {
+        let a = self.args();
+        reaction!(tpl, a.cg, a.cg, 0x64, a.cs, a.mgr);
+    }
+    /// A line with (club gender ×2, 0x64, club, subject): the supporters' club representative.
+    pub(crate) unsafe fn club_subject(&self, tpl: usize) {
+        let a = self.args();
+        reaction!(tpl, a.cg, a.cg, 0x64, a.cs, a.subj);
+    }
+    /// A line with (club gender ×2, 0x64, club, subject's short name).
+    pub(crate) unsafe fn club_subject_short(&self, tpl: usize) {
+        let a = self.args();
+        reaction!(tpl, a.cg, a.cg, 0x64, a.cs, a.subj_s);
+    }
+}
+
+/// The match of a media story, as `exe::read_match_record_from_news` reads it from the news slots (0x1f bytes, after
+/// `exe::date_date_54a110`): +0 and +2 the date, +8 the competition index, +0x11 the first club's id, +0x15 the other
+/// club's id, +0x19 and +0x1a the goals, +0x1b the match statistics index.
+pub(crate) struct NewsMatch {
+    pub(crate) record: [u8; 0x20],
+}
+
+impl NewsMatch {
+    /// Reads the record from slot `k` on; `k` is left on the slot after it.
+    pub(crate) unsafe fn read(news: usize, k: &mut u8) -> Self {
+        let mut m = NewsMatch { record: [0; 0x20] };
+        exe::date_date_54a110(m.record.as_mut_ptr() as usize);
+        exe::read_match_record_from_news(news, k, m.record.as_mut_ptr());
+        m
+    }
+    pub(crate) fn dword(&self, at: usize) -> i32 {
+        i32::from_le_bytes([self.record[at], self.record[at + 1], self.record[at + 2], self.record[at + 3]])
+    }
+    pub(crate) fn goals(&self) -> (i8, i8) {
+        (self.record[0x19] as i8, self.record[0x1a] as i8)
+    }
+    pub(crate) unsafe fn competition(&self) -> usize {
+        read_usize(G_CLUB_COMP_TABLE).wrapping_add((self.dword(8) as usize).wrapping_mul(0x6b)) // the 0x6b-byte competition records
+    }
+    pub(crate) unsafe fn other_club(&self) -> Club {
+        club_at(self.dword(0x15) as isize)
+    }
+    /// Links the score text to the match (0x7d3, the statistics index) when `Match_Stats::fixture_entry_matches` finds
+    /// it.
+    pub(crate) unsafe fn link_score(&self, t: &MediaText, score: usize) {
+        if exe::match_stats_fixture_entry_matches(read_usize(G_MATCH_STATS), self.dword(0x1b), self.dword(0x11), self.dword(0x15), self.dword(0), self.dword(2)) != 0 {
+            t.link(score, 0x7d3, self.dword(0x1b) as u32 as usize);
+        }
+    }
+}
+
+/// The people and clubs of news item 0xbe4 (a player unhappy at a team mate's sale): slots 0..3 the manager, 4..7 the
+/// player, 8..11 the sold player (all full and short names, 0x190), 12 the selling club, 13 the buying club, 14 the
+/// case, 15 the outlet type, 16 the pundit, 17 the form (2 the story, otherwise the tea lady).
+pub(crate) struct SaleUnrest {
+    pub(crate) manager: NewsName,
+    pub(crate) manager_short: NewsName,
+    pub(crate) player: NewsName,
+    pub(crate) player_short: NewsName,
+    pub(crate) sold: NewsName,
+    pub(crate) sold_short: NewsName,
+    pub(crate) seller: Club,
+    pub(crate) buyer: Club,
+    pub(crate) case: i32,
+    pub(crate) story: bool,
+}
+
+/// The names of news item 0xbe6 (0x190 each): slots 0..3 the player (full and short), 4..7 the other player (full),
+/// 12..15 the player's club manager (short), 16..19 the other club's manager (short).
+pub(crate) struct SentOffNames {
+    pub(crate) player: NewsName,
+    pub(crate) player_short: NewsName,
+    pub(crate) other_player: NewsName,
+    pub(crate) manager: NewsName,
+    pub(crate) other_manager: NewsName,
+}
+
+/// What news item 0xbe5 (a new signing welcomed) holds: slots 0..3 the player (full and short, 0x190), 4 the club, 5
+/// the form, 6 the outlet type, 7 the pundit, 8 his position, 9 who welcomes him (1 the fans, 2 a squad spokesman,
+/// other the tea lady); with 2, slots 11..14 the spokesman (full name), otherwise the name "Jake Vaughan"; then, from
+/// slot 11 or 15, the mark of a named person, the person and his names (short).
+pub(crate) struct SigningText {
+    pub(crate) player: NewsName,
+    pub(crate) player_short: NewsName,
+    pub(crate) club: Club,
+    pub(crate) form: u32,
+    pub(crate) who: i32,
+    pub(crate) spokesman_id: i32,
+    pub(crate) spokesman: NewsName,
+    pub(crate) named: u32,
+    pub(crate) person: NewsName,
+    pub(crate) position: [u8; 0xc8],
+    pub(crate) position_gender: i32,
+    pub(crate) outlet: [u8; 0x78],
+    pub(crate) outlet_gender: i32,
+}
+
+/// What news item (2, 0x2e) (a trophy won) holds: slots 0..3 the manager (full and short, 0x190), 4 the club, 5 the
+/// competition index (records of 0x6b bytes in `G_CLUB_COMP_TABLE`; its word +0x69 [inference: its standing]), 7
+/// and 8 the outlet type and pundit, 9 who praises (1 the fans, 3 the board, other the tea lady), 10 and 13 two ratings
+/// [inference: his reputation before and now], 11 a mark, 12 his days at the club.
+pub(crate) struct TrophyText {
+    pub(crate) manager: NewsName,
+    pub(crate) manager_short: NewsName,
+    pub(crate) club: Club,
+    pub(crate) comp: usize,
+    pub(crate) who: i32,
+    pub(crate) before: i32,
+    pub(crate) mark: u32,
+    pub(crate) days: i32,
+    pub(crate) now: i32,
+}
+
+impl TrophyText {
+    pub(crate) unsafe fn standing(&self) -> i32 {
+        read_i16(self.comp + 0x69) as i32
+    }
+}
+
+/// What the text writer of news item 0xbe8 (a player wants first team football) reads and prepares for both parts:
+/// slots 0..3 the player (full and short names, 0x190), 4..7 the manager (short name), 8 the club, 9 the story flags,
+/// 10 the variant, 11 the outlet type, 12 the pundit, 14 the player's position (`exe::write_position_name`, 200
+/// bytes, its gender), 15 the case, 16 and 17 two ratings, 18 your reply, 19 the reassurance, 20 a promise made, 21
+/// "surplus to requirements"; slot 13 is read and dropped. The outlet (`media_outlet_name`) uses the pundit when the
+/// club, the outlet and the pundit are set, the club has a nation and the media is local.
+pub(crate) struct WantsFirstTeam {
+    pub(crate) player: NewsName,
+    pub(crate) player_short: NewsName,
+    pub(crate) manager: NewsName,
+    pub(crate) club: Club,
+    pub(crate) s: [i32; 22],
+    pub(crate) position: [u8; 200],
+    pub(crate) position_gender: u8,
+    pub(crate) outlet: [u8; 0x1f4],
+    pub(crate) outlet_gender: u8,
+}
+
+impl WantsFirstTeam {
+    pub(crate) unsafe fn read(news: usize) -> Self {
+        let s: [i32; 22] = core::array::from_fn(|k| exe::newsitem_get_slot(news, k as u32) as i32);
+        let club = club_at(s[8] as isize);
+        let player = NewsName::new(s[0] as u32, [s[1] as u32, s[2] as u32, s[3] as u32], 0x190, 1);
+        let player_short = player.restyled(0x190, 5);
+        let manager = NewsName::new(s[4] as u32, [s[5] as u32, s[6] as u32, s[7] as u32], 0x190, 5);
+        let mut w = WantsFirstTeam { player, player_short, manager, club, s, position: [0; 200], position_gender: 0, outlet: [0; 0x1f4], outlet_gender: 0 };
+        w.position_gender = exe::write_position_name(s[14] as u32, w.position.as_mut_ptr() as usize, 200, 1);
+        let nation = club.nation().addr();
+        let local = media_is_local(nation);
+        let pundit = (s[8] != -1 && s[11] != -1 && s[12] != -1 && nation != 0 && local).then_some(s[12]);
+        w.outlet_gender = media_outlet_name(s[11], pundit, nation, local, w.outlet.as_mut_ptr() as usize);
+        w
+    }
+}
+
+/// What the text writer of news item 0xbd9 (a player's outburst) reads and prepares: slots 0..3 the player, 4 the
+/// club, 5 the captain, 6 the kind (0x52 the lack of service), 7 the media story, 8 the assistant manager's report, 10
+/// your reply, 11..14 the assistant (id and names), 15 the match flag; with a match its record
+/// (`read_match_record_from_news`, the slot index moving on) and one more slot; then the outlet type and the pundit
+/// (slot 9 is skipped). The media nation is the club's, or, for the lack of service and a draw (`exe::utils_random(2)`)
+/// when the player's nation has a reputation above 5000, the player's. The outlet uses the pundit when the club has a
+/// nation, the outlet and the pundit are set and the media is local (for the media nation); the club's manager is
+/// `club::MANAGER` (0 none).
+pub(crate) struct Outburst {
+    pub(crate) player: [u32; 4],
+    pub(crate) club: Club,
+    pub(crate) captain: u8,
+    pub(crate) kind: i32,
+    pub(crate) media: u32,
+    pub(crate) assistant_report: u32,
+    pub(crate) reply: u32,
+    pub(crate) assistant: [i32; 4],
+    pub(crate) has_match: bool,
+    pub(crate) m: BanMatch,
+    pub(crate) outlet: [u8; 0x1f4],
+    pub(crate) outlet_gender: u8,
+    pub(crate) manager: usize,
+    pub(crate) human: usize,
+}
+
+impl Outburst {
+    pub(crate) unsafe fn read(news: usize) -> Self {
+        let slot = |k: u8| exe::newsitem_get_slot(news, k as u32);
+        let player = [slot(0), slot(1), slot(2), slot(3)];
+        let club_id = slot(4) as i32;
+        let captain = slot(5) as u8;
+        let kind = slot(6) as i32;
+        let media = slot(7);
+        let assistant_report = slot(8);
+        let reply = slot(10);
+        let assistant = [slot(11) as i32, slot(12) as i32, slot(13) as i32, slot(14) as i32];
+        let has_match = slot(15) != 0;
+        let mut m = BanMatch([0; 0x20]);
+        m.0[..8].copy_from_slice(&BAN_DEFAULT_DATE);
+        let mut next: u8 = 16;
+        if has_match {
+            exe::read_match_record_from_news(news, &mut next, m.0.as_mut_ptr());
+            slot(next);
+            next = next.wrapping_add(1);
+        }
+        let outlet_type = slot(next) as i32;
+        let pundit = slot(next.wrapping_add(1)) as i32;
+        let club = club_at(club_id as isize);
+        let human = read_usize(G_SCREEN_RECORDS_MANAGER + (read_i16(G_SCREEN_MANAGER_CURRENT_SLOT) as i32 as usize).wrapping_mul(0x300));
+        let mut nation = club.nation().addr();
+        if kind == 0x52 && exe::utils_random(2) != 0 {
+            let own = staff_at(player[0] as i32 as isize).nation();
+            if own.reputation() > 0x1388 {
+                nation = own.addr();
+            }
+        }
+        let local = media_is_local(nation);
+        let mut o = Outburst { player, club, captain, kind, media, assistant_report, reply, assistant, has_match, m, outlet: [0; 0x1f4], outlet_gender: 0, manager: 0, human };
+        let pundit = (club.nation().addr() != 0 && outlet_type != -1 && pundit != -1 && local).then_some(pundit);
+        o.outlet_gender = media_outlet_name(outlet_type, pundit, nation, local, o.outlet.as_mut_ptr() as usize);
+        o.manager = club.manager().addr();
+        o
+    }
+    pub(crate) unsafe fn name(&self, style: u32) -> NewsName {
+        NewsName::new(self.player[0], [self.player[1], self.player[2], self.player[3]], 0x78, style)
+    }
+    /// The assistant reports and the human manages the club.
+    pub(crate) fn report_to_human(&self) -> bool {
+        self.assistant_report != 0 && self.human == self.manager
+    }
+}
+
+/// The arguments the templates take: the club's short name and its gender byte, and the six names.
+#[derive(Clone, Copy)]
+pub(crate) struct ReactionArgs {
+    pub(crate) cg: i32,
+    pub(crate) cs: usize,
+    pub(crate) chair: usize,
+    pub(crate) chair_s: usize,
+    pub(crate) subj: usize,
+    pub(crate) subj_s: usize,
+    pub(crate) mgr: usize,
+    pub(crate) mgr_s: usize,
+}
+
+/// A person named in a media text: his staff id and three name ids from the news slots, and the name written by
+/// `exe::database_format_name_from_ids` (style 1 the full name, 5 the short one) into a buffer of the original's size.
+pub(crate) struct NewsName {
+    pub(crate) id: u32,
+    pub(crate) names: [u32; 3],
+    pub(crate) text: [u8; 0x190],
+}
+
+impl NewsName {
+    /// The person of slots k (id) and k + 1..k + 3 (names), formatted with the buffer size and style.
+    pub(crate) unsafe fn read(news: usize, k: u32, size: u32, style: u32) -> Self {
+        let s = |i: u32| exe::newsitem_get_slot(news, k + i);
+        Self::new(s(0), [s(1), s(2), s(3)], size, style)
+    }
+    pub(crate) unsafe fn new(id: u32, names: [u32; 3], size: u32, style: u32) -> Self {
+        let mut n = NewsName { id, names, text: [0; 0x190] };
+        exe::database_format_name_from_ids(names[0], names[1], names[2], n.text.as_mut_ptr(), size, style, id);
+        n
+    }
+    pub(crate) fn ptr(&self) -> usize {
+        self.text.as_ptr() as usize
+    }
+    /// The same person in another style (the original formats a second buffer from the same slots).
+    pub(crate) unsafe fn restyled(&self, size: u32, style: u32) -> Self {
+        Self::new(self.id, self.names, size, style)
+    }
+    /// The person still bears the names (`exe::database_staff_matches_names`).
+    pub(crate) unsafe fn matches(&self) -> bool {
+        exe::database_staff_matches_names(staff_at(self.id as i32 as isize), self.names[0], self.names[1], self.names[2], 0usize) != 0
+    }
+    /// Links the name to the person (0x7d7).
+    pub(crate) unsafe fn link(&self, t: &MediaText) {
+        t.link(self.ptr(), 0x7d7, staff_at(self.id as i32 as isize).addr());
+    }
+}
