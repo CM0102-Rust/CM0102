@@ -453,3 +453,17 @@ pub(crate) unsafe fn fra_cup_create_comp_stats(this: Cup) -> bool {
 
 /// The fixed fields `construct_fra_cup` writes on a new cup, for the comparer: (offset, width, value).
 pub(crate) const COUPE_DE_FRANCE_CONSTRUCTOR_FIELDS: [(usize, u8, u32); 10] = [(cup::PRIZE_FUND, 4, 0xf4240), (cup::STAGE_COUNT, 4, 0x0), (cup::CURRENT_STAGE, 4, 0xffffffff), (cup::CLUB_SIDES, 1, 0x1), (cup::STAGE_INDEX, 1, 0xff), (cup::SUBSTITUTES_NAMED, 1, 0x3), (cup::SUBSTITUTIONS_ALLOWED, 1, 0x3), (cup::DISCIPLINE_INDEX, 1, 0xc), (cup::CURRENT_ROUND, 1, 0x0), (cup::RUN_BY_STAGES, 1, 0x0)];
+
+/// The rounds of the cups that share this virtual (the Coupe de France, the English League Cup, the German Cup, the
+/// Scottish FA and League Cups, the Spanish Cup and the US Open Cup): a prize fund of 1,000,000 and the round table
+/// (`set_up_prize_rounds`). Returns 1.
+/// Original: `FraCup::set_up_rounds` (0x5bb000, fra_cup.cpp, thiscall, ret 0).
+pub(crate) unsafe extern "thiscall" fn fra_cup_set_up_rounds(this: usize) -> i32 {
+    covered!("cx02_4 cup rounds with a 1,000,000 prize fund");
+    set_up_prize_rounds(Cup(this), 1_000_000)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_fra_cup_set_up_rounds(this: usize) -> i32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> i32>(IDX_FRA_CUP_SET_UP_ROUNDS);
+    compare_set_up_prize_rounds("fra_cup_set_up_rounds", Cup(this), || o(this), || fra_cup_set_up_rounds(this))
+}

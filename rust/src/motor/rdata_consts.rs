@@ -28,6 +28,7 @@ pub(crate) mod rdata {
     pub(crate) const F32_0_200000003: usize = 0x96d668; // f32 = 0.20000000298023224
     pub(crate) const F32_0_200000003_AT_96B028: usize = 0x96b028; // f32 = 0.20000000298023224
     pub(crate) const F32_0_25: usize = 0x96d22c; // f32 = 0.25
+    pub(crate) const F32_0_3000000119: usize = 0x96a324; // f32 = 0.30000001192092896
     pub(crate) const F32_0_3333333433: usize = 0x968f08; // f32 = 0.3333333432674408
     pub(crate) const F32_0_5: usize = 0x968f18; // f32 = 0.5
     pub(crate) const F32_0_5263158083: usize = 0x96d6ec; // f32 = 0.5263158082962036
@@ -345,6 +346,7 @@ pub(crate) mod rdata {
     pub(crate) const F64_1_41: usize = 0x96d7a8; // f64 = 1.41
     pub(crate) const F64_1_4165: usize = 0x969060; // f64 = 1.4165
     pub(crate) const F64_1_5: usize = 0x968940; // f64 = 1.5
+    pub(crate) const F64_1_52625: usize = 0x96af18; // f64 = 1.5262499999999999
     pub(crate) const F64_1_538461538: usize = 0x96f9b0; // f64 = 1.5384615384615383
     pub(crate) const F64_1_55: usize = 0x96d748; // f64 = 1.55
     pub(crate) const F64_1_6: usize = 0x969018; // f64 = 1.6
@@ -446,6 +448,7 @@ pub(crate) mod rdata {
     pub(crate) const F64_60: usize = 0x96d5f0; // f64 = 60.0
     pub(crate) const F64_600: usize = 0x96a690; // f64 = 600.0
     pub(crate) const F64_6000: usize = 0x96d300; // f64 = 6000.0
+    pub(crate) const F64_60000: usize = 0x96af10; // f64 = 60000.0
     pub(crate) const F64_6000000: usize = 0x968e90; // f64 = 6000000.0
     pub(crate) const F64_65: usize = 0x969568; // f64 = 65.0
     pub(crate) const F64_65000: usize = 0x968ea0; // f64 = 65000.0

@@ -3376,3 +3376,858 @@ pub(crate) const VEIKKAUSLIIGA_ROUNDS: [EngFirstScheduleRound; 33] = [
     (25, 9, 0, 2, 2, &[(-1, -1, -1)]), // 31: 25/out
     (28, 9, 0, 5, 1, &[(-1, -1, -1)]), // 32: 28/out (mwe12: the Veikkausliiga last round)
 ];
+
+/// Runs the daily finance pass of every club.
+///
+/// Nothing before the game start date (`G_GAME_START_DATE`). On 16/05/2004 Brighton (key 0x9d025c) moves to
+/// Falmer and Everton (`G_KEY_CLUB_EVERTON`) to the Kings Dock (`finance_move_to_new_stadium`). Then, club by club up
+/// to the first national team: a club whose books do not run (`club_has_finances`) but has a nation gets its balance
+/// clamped by the professional status (`finance_clamp_balance`); one whose books run pays the week on Sundays (weekday
+/// 6, `finance_weekly_pass`). On the last day of a month every club with books runs the month end
+/// (`finance_month_end`) and the whole pass ends at the first national team; on the other days the clubs in crisis or
+/// in administration run their finance events (`finance_daily_events`).
+/// Defect of the original: on 16/05/2004 the Kings Dock move looks for Southampton's fixtures (`[0x9d0260]`), not
+/// Everton's, so Everton's home fixtures keep the old ground.
+/// Original: `FinanceTable::daily_update` (0x59b9c0, fin_prm.cpp (finance.CPP), thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn finance_daily_update(this: usize, today: usize) {
+    let (start_day, start_year) = (read_i16(G_GAME_START_DATE), read_u16(G_GAME_START_DATE + 2));
+    let (day, year) = (read_i16(today), read_u16(today + 2));
+    if start_year > year || (start_year == year && start_day > day) {
+        return;
+    }
+    let mut moving_day = [0u16; 4];
+    let d = exe::date_date_549f70(&mut moving_day, 16, 5, 2004, u32::MAX);
+    if read_u16(d + 2) == year && read_i16(d) == day {
+        finance_stadium_moves(today);
+    }
+    for k in 0..read_i32(G_CLUB_COUNT).max(0) as usize {
+        let club = club_at(k as isize);
+        if club.nation().is_null() {
+            continue;
+        }
+        if exe::database_is_national_team(club) != 0 {
+            break;
+        }
+        let fin = finance_at(this, k);
+        if !club_has_finances(club) {
+            finance_clamp_balance(club, fin);
+        } else if exe::date_get_weekday(today) as u16 == 6 {
+            finance_weekly_pass(this, club, fin);
+        }
+    }
+    let mut tomorrow = [0u16; 4];
+    let next = exe::date_add_days(today, &mut tomorrow as *mut [u16; 4] as usize, 1);
+    let month_end = exe::date_get_month(today) != exe::date_get_month(next);
+    for k in 0..read_i32(G_CLUB_COUNT).max(0) as usize {
+        let club = club_at(k as isize);
+        if exe::database_is_national_team(club) != 0 {
+            return;
+        }
+        if !club_has_finances(club) {
+            continue;
+        }
+        if month_end {
+            finance_month_end(this, club, finance_at(this, k));
+        } else {
+            finance_daily_events(this, club, finance_at(this, k));
+        }
+    }
+}
+
+/// Comparer for `finance_daily_update`: only the original runs (the pass sends news, fixes contracts and runs every
+/// club's finance events). On a month end it checks what no later call undoes: the last club that the month pass
+/// reaches has its month block (`finance::MONTH_PLAYERS_BOUGHT`, 0x50 bytes) zeroed.
+pub(crate) unsafe extern "thiscall" fn compare_finance_daily_update(this: usize, today: usize) {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize)>(IDX_FINANCE_DAILY_UPDATE);
+    let (start_day, start_year) = (read_i16(G_GAME_START_DATE), read_u16(G_GAME_START_DATE + 2));
+    let (day, year) = (read_i16(today), read_u16(today + 2));
+    let mut tomorrow = [0u16; 4];
+    let next = exe::date_add_days(today, &mut tomorrow as *mut [u16; 4] as usize, 1);
+    if start_year > year || (start_year == year && start_day > day) || exe::date_get_month(today) == exe::date_get_month(next) {
+        return o(this, today);
+    }
+    let mut last = None;
+    for k in 0..read_i32(G_CLUB_COUNT).max(0) as usize {
+        let club = club_at(k as isize);
+        if exe::database_is_national_team(club) != 0 {
+            break;
+        }
+        let mut b_team: u32 = 0;
+        if club_has_finances(club) && !(exe::club_get_linked_b_team(club, &mut b_team, 1) != 0 && b_team == 0) {
+            last = Some(k);
+        }
+    }
+    o(this, today);
+    if let Some(k) = last {
+        let block = finance_at(this, k).addr() + finance::MONTH_PLAYERS_BOUGHT;
+        let zeroed = core::slice::from_raw_parts(block as *const u8, 0x50).iter().all(|&x| x == 0);
+        SCOREBOARD.record(zeroed, || format!("finance_daily_update(day {}, year {}) club {}: the month block was not zeroed", day, year, k));
+    }
+}
+
+/// Sets up a club's finance record at the start of the game.
+///
+/// The club's id goes to `finance::CLUB_ID`; a national team gets a zero balance, highest wage, wage bill and
+/// instalments and nothing else. A semi-professional club (status 3) whose division or reserve division has a
+/// competition object becomes status 2. The season ticket ratio starts at 0.1. The balance: with cash
+/// (`club::CASH`) under 1.5 × reputation², or for Rushden (the name's first 6 letters), the cash + random(cash / 10) -
+/// random(cash / 10); otherwise the table by reputation (`starting_balance_base`; 0 without a nation) and, when
+/// positive, league standard² / 19 × base × 0.05 / the state of development (from 1 to 3), at most reputation² × 0.5,
+/// a third for status 2 and a fifth for status 3; a negative one becomes 50000 on random(2); then + random(B × 0.2) -
+/// random(B × 0.2); in South Korea above 250000 the excess is halved. The squeeze counter starts at 10 without an own
+/// ground or in wealth band 0, 5 in bands 1 and 2, else 15; the crisis state at 0; every month, last month, season and
+/// last season total (+0x20 to +0x160) at 0; the season tickets at 0 with the sales step at 3. The wage ceiling: only
+/// in England, Italy and Spain, reputation above 4750 and wealth band 1 or 2: v = 2 × reputation - 4750 (band 2),
+/// 2 × reputation - 5250 above 5250 or reputation + 250 (band 1), in 16 bits; a plc (`club::PLC`) gets (v - 1250) × 6
+/// under 5750, else v × 8 - 10000 in band 1 or (v - 1250) × 10; any other the same from 750 and 6000; else 0.
+/// Without a club: the error box (finance.CPP 0x8e) and the game ends.
+/// Original: `Finance::init_for_club` (0x5961d0, fin_prm.cpp (finance.CPP), thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn init_for_club(this: usize, club: usize) {
+    let (fin, club) = (Finance(this), Club(club));
+    if club.is_null() {
+        fatal_error_at(0x9c8784, 0x8e);
+    }
+    fin.set_club_id(read_usize(club.addr()));
+    if exe::database_is_national_team(club) != 0 {
+        write_i64(fin.addr() + finance::BALANCE, 0);
+        fin.set_highest_wage(0);
+        fin.set_wage_bill(0);
+        fin.set_instalment_balance(0);
+        return;
+    }
+    let comps = read_usize(G_COMP_OBJECT_TABLE);
+    let has_object = |c: Competition| !c.is_null() && comps != 0 && read_usize(comps + read_i32(c.addr()) as usize * 4) != 0;
+    if club.professional_status() == 3 && (has_object(club.division()) || has_object(club.reserve_division())) {
+        club.set_professional_status(2);
+    }
+    fin.set_season_ticket_ratio(0.1);
+    let balance = starting_balance(fin, club);
+    write_i64(fin.addr() + finance::BALANCE, ftol_i64(balance));
+    let band = get_wealth_band(fin.addr()) as i8;
+    fin.set_squeeze_counter(match band {
+        _ if club.own_stadium() == 0 => 10,
+        0 => 10,
+        1 | 2 => 5,
+        _ => 15,
+    });
+    fin.set_crisis_state(0);
+    core::ptr::write_bytes((fin.addr() + 0x20) as *mut u8, 0, 0x140); // last month, month, season and last season totals
+    fin.set_season_tickets_sold(0);
+    fin.set_season_ticket_step(3);
+    fin.set_instalment_balance(0);
+    fin.set_wage_ceiling(starting_wage_ceiling(club, band));
+}
+
+/// Builds the finance table: after the CD check (`find_game_cd`; the no-CD patch of the running exe is honoured), one
+/// finance record per club (`operator new`, the count in front, `FINANCE_SIZE` bytes each); without memory the error
+/// box (finance.CPP 0xf1d) and the table stays empty. From a save (`save` not 0) the records are loaded
+/// (`FinanceTable::load_from_save`); when that fails, or for a new game, each club's record is set up
+/// (`Finance::init_for_club`), in club order. Returns `this`.
+/// Original: `FinanceTable::FinanceTable` (0x59a370, fin_prm.cpp (finance.CPP), thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn new_finance_table(this: usize, save: usize) -> usize {
+    find_game_cd(0x59a3c3, 0x59a406);
+    let count = read_i32(G_CLUB_COUNT);
+    let mem = exe::crt_operator_new((count as u32).wrapping_mul(FINANCE_SIZE as u32).wrapping_add(4));
+    let mut table = 0;
+    if mem != 0 {
+        write_i32(mem, count);
+        table = mem + 4;
+        exe::crt_vector_constructor_iterator(table, FINANCE_SIZE as u32, count as u32, 0x5961c0, FN_SHARED_NOOP_RET0_5A8F60); // Finance::Finance, the empty destructor
+    }
+    write_usize(this, table);
+    if table == 0 {
+        show_error_at(0x9c8784, 0xf1d);
+        return this;
+    }
+    if save != 0 && load_from_save(this, save) != 0 {
+        return this;
+    }
+    for k in 0..read_i32(G_CLUB_COUNT).max(0) as usize {
+        init_for_club(table + k * FINANCE_SIZE, club_at(k as isize).addr());
+    }
+    this
+}
+
+/// Raises a club's ground to a competition's minimum seats and capacity; returns 1 when done (or nothing to do), 0
+/// when not done.
+///
+/// No national team, no stadium: 0. The seats to add are the minimum seats - the seating (`stadium::SEATING_CAPACITY`),
+/// at least 0. An all-seater requirement (minimum seats = minimum capacity) adds also the standing places over the
+/// minimum (capacity - seating, when the capacity is above the minimum) and no capacity; otherwise the capacity to add
+/// is the minimum capacity - the capacity - the seats, at least 0. Nothing to add: 1. When the seats to add pass the
+/// seating, the converted places are the excess, at most the standing places. The cost: (6000 × (seats / 1000 + 1) +
+/// seats) × 125 + 75 × converted (16 bits) + 50 × capacity.
+/// When optional, a ground above 120000 is not touched (0). The expansion capacity (`stadium::EXPANSION_CAPACITY`)
+/// grows to at least capacity + capacity to add + seats. When optional: with a chairman with a non-player record, a
+/// cost not under the balance must be under 500000 × his resources (`.resources()`), else his resources grow by 1 (up
+/// to 20) and nothing more is done (0); without one, a cost not under the balance and of 1000000 or more is refused on
+/// random(5) not 0. Done: the capacity grows by capacity to add + seats and the seating by seats + converted (16 bits); with the chairman, random(resources) = 0 with a cost above the
+/// balance and under 500000 × resources makes the board pay it (other income, month and season, and the balance); the
+/// cost goes to the month's and season's ground costs and out of the balance; the manager gets the plans news (kind 0
+/// when only converting places, else 1), and an all-seater requirement makes the seating the whole capacity. The
+/// mandatory way does it without asking.
+/// Original: `Finance::upgrade_stadium_for_league` (0x599e00, fin_prm.cpp (finance.CPP), thiscall, ret 0x10).
+pub(crate) unsafe extern "thiscall" fn upgrade_stadium_for_league(this: usize, min_seats: i32, min_capacity: i32, comp: u32, optional: u8) -> u8 {
+    let fin = Finance(this);
+    let club = club_at(fin.club_id() as isize);
+    if exe::database_is_national_team(club) != 0 {
+        return 0;
+    }
+    let stadium = club.stadium();
+    if stadium.is_null() {
+        return 0;
+    }
+    let seating = stadium.seating_capacity();
+    let capacity = stadium.capacity();
+    let mut seats = (min_seats - seating).max(0);
+    let mut more = 0;
+    if min_seats == min_capacity {
+        if capacity > min_seats && capacity - seating > 0 {
+            seats += capacity - seating;
+        }
+    } else {
+        more = (min_capacity - capacity - seats).max(0);
+    }
+    if seats == 0 && more == 0 {
+        return 1;
+    }
+    let mut converted = 0;
+    if seats > seating && capacity - seating > 0 {
+        converted = (seats - seating).min(capacity - seating);
+    }
+    if optional != 0 && capacity > 120000 {
+        return 0;
+    }
+    let target = capacity.wrapping_add(more).wrapping_add(seats);
+    if stadium.expansion_capacity() < target {
+        stadium.set_expansion_capacity(target);
+    }
+    let cost = (6000i32.wrapping_mul(seats / 1000 + 1).wrapping_add(seats)).wrapping_mul(125)
+        .wrapping_add(75 * converted as i16 as i32)
+        .wrapping_add(more.wrapping_mul(50));
+    let balance = read_i64(fin.addr() + finance::BALANCE);
+    if optional != 0 {
+        let chairman = club.chairman();
+        let np = if !chairman.is_null() { chairman.non_player() } else { NonPlayer(0) };
+        if !np.is_null() {
+            if cost as i64 >= balance && cost >= 500000 * np.resources() as i32 {
+                if np.resources() < 20 {
+                    np.set_resources(np.resources() + 1);
+                }
+                return 0;
+            }
+        } else if cost as i64 >= balance && cost >= 1_000_000 && exe::utils_random(5) != 0 {
+            return 0;
+        }
+        grow_stadium(stadium, more, seats, converted);
+        if !np.is_null() && exe::utils_random(np.resources() as i32) == 0 && cost as i64 > balance && cost < 500000 * np.resources() as i32 {
+            covered!("sbA_2 board pays the ground works");
+            add_to_i32(fin.addr() + finance::SEASON_OTHER_INCOME, cost);
+            add_to_i32(fin.addr() + finance::MONTH_OTHER_INCOME, cost);
+            add_i32_to_balance(fin.addr(), cost);
+        }
+    } else {
+        grow_stadium(stadium, more, seats, converted);
+    }
+    add_to_i32(fin.addr() + finance::MONTH_GROUND_COSTS, cost);
+    add_to_i32(fin.addr() + finance::SEASON_GROUND_COSTS, cost);
+    add_i32_to_balance(fin.addr(), cost.wrapping_neg());
+    let kind = if converted as i16 != 0 && more == 0 { 0 } else { 1 };
+    let news: unsafe extern "thiscall" fn(usize, u32, u32, u32) = core::mem::transmute(FN_FINANCE_POST_GROUND_UPGRADE_PLANS_NEWS);
+    news(read_usize(G_FINANCE_TABLE), fin.club_id() as u32, comp, kind);
+    if min_seats == min_capacity {
+        let s = club.stadium();
+        s.set_seating_capacity(s.capacity());
+    }
+    1
+}
+
+/// Comparer for `init_for_club`: side by side on the finance record, the club's professional status and the random
+/// state (the copy without counting the draws). Without a club only the original runs (it ends the game).
+pub(crate) unsafe extern "thiscall" fn compare_init_for_club(this: usize, club: usize) {
+    let club = Club(club);
+    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize)>(IDX_INIT_FOR_CLUB);
+    if club.is_null() {
+        return o(this, club.addr());
+    }
+    let mut regions = vec![(this, FINANCE_SIZE), (club.addr() + club::PROFESSIONAL_STATUS, 1)];
+    regions.extend(crate::rng::STATE_REGIONS);
+    let (_, _, equal, mo, mr) = crate::comparison::side_by_side(&regions, || o(this, club.addr()), || crate::rng::without_counting(|| init_for_club(this, club.addr())));
+    SCOREBOARD.record(equal, || format!("init_for_club(fin {:#x}, club {:#x}) original={:x?} rust={:x?}", this, club.addr(), mo, mr));
+}
+
+/// Comparer for `new_finance_table`: only the original runs (it allocates the table and draws each club's balance);
+/// it checks the table it leaves: one record per club, the count in front.
+pub(crate) unsafe extern "thiscall" fn compare_new_finance_table(this: usize, save: usize) -> usize {
+    let r = original_fn::<unsafe extern "thiscall" fn(usize, usize) -> usize>(IDX_NEW_FINANCE_TABLE)(this, save);
+    let table = read_usize(this);
+    SCOREBOARD.record(r == this && table != 0 && read_i32(table - 4) == read_i32(G_CLUB_COUNT),
+        || format!("new_finance_table(save {:#x}): table {:#x}, count {}", save, table, if table != 0 { read_i32(table - 4) } else { -1 }));
+    r
+}
+
+/// Comparer for `upgrade_stadium_for_league`: side by side on the finance record, the stadium, the chairman's
+/// resources and the random state (the copy without counting the draws), with the result. The plans news goes only to
+/// a human manager: with one (or a national team, or no stadium) only the original runs.
+pub(crate) unsafe extern "thiscall" fn compare_upgrade_stadium_for_league(this: usize, min_seats: i32, min_capacity: i32, comp: u32, optional: u8) -> u8 {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize, i32, i32, u32, u8) -> u8>(IDX_UPGRADE_STADIUM_FOR_LEAGUE);
+    let club = club_at(Finance(this).club_id() as isize);
+    let stadium = club.stadium();
+    if stadium.is_null() || exe::database_is_national_team(club) != 0 || fin_prm_has_human_manager(club) {
+        return o(this, min_seats, min_capacity, comp, optional);
+    }
+    let mut regions = vec![(this, FINANCE_SIZE), (stadium.addr(), stadium::SIZE)];
+    let chairman = club.chairman();
+    if !chairman.is_null() && !chairman.non_player().is_null() {
+        regions.push((chairman.non_player().addr() + non_player::RESOURCES, 1));
+    }
+    regions.extend(crate::rng::STATE_REGIONS);
+    let (ro, rr, equal, mo, mr) = crate::comparison::side_by_side(&regions, || o(this, min_seats, min_capacity, comp, optional),
+        || crate::rng::without_counting(|| upgrade_stadium_for_league(this, min_seats, min_capacity, comp, optional)));
+    SCOREBOARD.record(equal && ro == rr, || format!("upgrade_stadium_for_league(fin {:#x}, {}, {}, comp {}, optional {}) original={} {:x?} rust={} {:x?}",
+        this, min_seats, min_capacity, comp, optional, ro, mo, rr, mr));
+    ro
+}
+
+/// The club's finance record in the finance table `this`: the k-th one, in club order.
+pub(crate) unsafe fn finance_at(this: usize, k: usize) -> Finance {
+    Finance(read_usize(this).wrapping_add(k.wrapping_mul(FINANCE_SIZE)))
+}
+
+/// Whether the finance pass runs a club's books: it has a division and a nation, and in a nation with its league
+/// selected the division is not the lower division key (`KEY_CLUB_COMP_A_LOWER_DIVISION`); in a nation without it, the
+/// club's reputation is at least 5000.
+pub(crate) unsafe fn club_has_finances(club: Club) -> bool {
+    let division = club.division();
+    let nation = club.nation();
+    if division.is_null() || nation.is_null() {
+        return false;
+    }
+    if nation.league_selected() != 0 {
+        read_i32(division.addr()) != read_i32(KEY_CLUB_COMP_A_LOWER_DIVISION)
+    } else {
+        club.reputation() >= 5000
+    }
+}
+
+/// The two stadium moves of 16/05/2004: Brighton to the first stadium named "Falmer" (6 letters) and Everton to the
+/// first not yet built (`stadium::CAPACITY` below -10000) named "Kings Do" (8 letters), each only when the key club
+/// exists and is not there already.
+pub(crate) unsafe fn finance_stadium_moves(today: usize) {
+    let brighton = read_i32(0x9d025c); // the Brighton and Hove Albion key
+    let everton = read_i32(G_KEY_CLUB_EVERTON);
+    if brighton == -1 || everton == -1 {
+        return;
+    }
+    let (count, stadiums) = (read_i32(G_STADIUM_COUNT), read_usize(G_STADIUM_TABLE));
+    let stadium_at = |k: i32| Stadium(stadiums.wrapping_add((k as usize).wrapping_mul(stadium::SIZE)));
+    let falmer = (0..count).find(|&k| exe::crt_strncmp(stadium_at(k).addr() + stadium::NAME, 0x9c87c8, 6) == 0); // "Falmer"
+    if let Some(k) = falmer {
+        let club = club_at(brighton as isize);
+        if read_i32(club.stadium().addr()) != k {
+            club.set_own_stadium(1);
+            club.set_stadium(stadium_at(k));
+            // (reputation above, attendance added, minimum attendance)
+            finance_move_to_new_stadium(club, [(3000, 2750, 12500), (1500, 1750, 7500), (i16::MIN as i32, 1250, 5750)], 3750, 30000, brighton, today);
+        }
+    }
+    let kings_dock = (0..count).find(|&k| stadium_at(k).capacity() < -10000 && exe::crt_strncmp(stadium_at(k).addr() + stadium::NAME, 0x9c87bc, 8) == 0); // "Kings Dock"
+    if let Some(k) = kings_dock {
+        let club = club_at(everton as isize);
+        let old = club.stadium();
+        if read_i32(old.addr()) != k {
+            club.set_own_stadium(1);
+            old.set_capacity(old.capacity().wrapping_neg());
+            let new = stadium_at(k);
+            club.set_stadium(new);
+            if new.capacity() < 0 {
+                new.set_capacity(new.capacity().wrapping_neg());
+            }
+            // the defect: the fixtures searched are Southampton's (`[0x9d0260]`)
+            finance_move_to_new_stadium(club, [(6750, 7500, 35000), (5250, 5000, 22500), (i16::MIN as i32, 2750, 17750)], 4250, 55000, read_i32(0x9d0260), today);
+        }
+    }
+}
+
+/// After a club moved to a new stadium: its attendance grows by the first reputation step it passes (at least that
+/// step's minimum), the minimum and maximum attendances are set, the manager gets the news 0x177f (slots: 0 the club,
+/// 1 the stadium's city, 2 the stadium) and the home fixtures of `fixtures_club` from today to day 200 of next year
+/// move to the new stadium (`FIXTURE_MANAGER::remove_fixture`, stadium and its id, `add_fixture` with 1).
+pub(crate) unsafe fn finance_move_to_new_stadium(club: Club, steps: [(i32, i32, i32); 3], min: i32, max: i32, fixtures_club: i32, today: usize) {
+    let rep = club.reputation() as i32;
+    let &(_, add, floor) = steps.iter().find(|s| rep > s.0).unwrap_or(&steps[2]);
+    club.set_attendance(club.attendance().wrapping_add(add).max(floor));
+    club.set_min_attendance(min);
+    club.set_max_attendance(max);
+    let stadium = club.stadium();
+    let mut item = [0u8; NEWS_NEWS_ITEM_SIZE + 1];
+    let it = item.as_mut_ptr() as usize;
+    exe::new_newsitem(it, 0x177f, 0);
+    exe::newsitem_set_slot(it, 0, read_u32(club.addr()));
+    exe::newsitem_set_slot(it, 1, read_u32(stadium.city()));
+    exe::newsitem_set_slot(it, 2, read_u32(stadium.addr()));
+    exe::news_send_to_club_manager(read_usize(G_NEWS), it, club);
+    let mut list = [0u8; 0x10];
+    let l = list.as_mut_ptr() as usize;
+    exe::new_llist(l);
+    let (day, year) = (read_u16(today) as u32, read_u16(today + 2) as u32);
+    // simplification: the original pushes day and year with whatever its registers held above the low word
+    exe::fixture_manager_find_fixtures(read_usize(G_FIXTURE_MANAGER), day, year, 200, year + 1, fixtures_club as u32, l, u32::MAX, (-2i32) as u32, u32::MAX);
+    write_u32(l + llist::CURSOR, read_u32(l + llist::HEAD));
+    loop {
+        let f = Fixture(exe::llist_get_next(l));
+        if f.is_null() {
+            break;
+        }
+        if f.home_club() == club {
+            exe::fixture_manager_remove_fixture(read_usize(G_FIXTURE_MANAGER), f);
+            f.set_stadium(club.stadium().addr());
+            f.set_stadium_id((read_i32(club.stadium().addr())) as usize);
+            exe::fixture_manager_add_fixture(read_usize(G_FIXTURE_MANAGER), f, 1);
+        }
+    }
+    exe::drop_llist(l);
+}
+
+/// The balance of a club whose books do not run is kept in a band by its professional status
+/// (`club::PROFESSIONAL_STATUS`): 2, ±250000 with a reputation above 2500, else ±25000; 3, from -10000 to 2500; any
+/// other, ±2250000, but past either end a random(5) of 0 swaps it to the other side (175000 below, -175000 above).
+pub(crate) unsafe fn finance_clamp_balance(club: Club, fin: Finance) {
+    let b = read_i64(fin.addr() + finance::BALANCE);
+    let set = |v: i64| write_i64(fin.addr() + finance::BALANCE, v);
+    match club.professional_status() as i8 {
+        2 => {
+            let band = if club.reputation() > 2500 { 250_000 } else { 25_000 };
+            if b < -band {
+                set(-band);
+            } else if b > band {
+                set(band);
+            }
+        }
+        3 => {
+            if b < -10_000 {
+                set(-10_000);
+            } else if b > 2500 {
+                set(2500);
+            }
+        }
+        _ => {
+            if b < -2_250_000 {
+                covered!("sbA_1 balance below the band");
+                set(if exe::utils_random(5) != 0 { -2_250_000 } else { 175_000 });
+            } else if b > 2_250_000 {
+                set(if exe::utils_random(5) != 0 { 2_250_000 } else { -175_000 });
+            }
+        }
+    }
+}
+
+/// Sunday's books of a club: the wage bill is recalculated (`Finance::update_wage_bill`) and paid (season and month
+/// wages, out of the balance); the weekly merchandising comes in; while the season is still to start
+/// (`finance_get_days_to_season_start`) season tickets are sold with the days passed, else the tickets sold and the
+/// sales step go back to 0.
+pub(crate) unsafe fn finance_weekly_pass(this: usize, club: Club, fin: Finance) {
+    update_wage_bill(fin.addr());
+    let wages = fin.wage_bill();
+    add_to_i32(fin.addr() + finance::SEASON_WAGES, wages);
+    add_to_i32(fin.addr() + finance::MONTH_WAGES, wages);
+    sub_i32_from_balance(fin, wages);
+    add_weekly_merchandising_income(this, club.addr());
+    // simplification: the original leaves its local unset (finance_get_days_to_season_start always writes it)
+    let mut passed = 0u32;
+    if finance_get_days_to_season_start(this, club.addr(), &mut passed) != 0 {
+        sell_season_tickets(fin.addr(), passed as i32);
+    } else {
+        fin.set_season_tickets_sold(0);
+        fin.set_season_ticket_step(0);
+    }
+}
+
+/// The month end of a club with books, in order: the players' unrest of a club in crisis
+/// (`finance_crisis_unrest`), the stadium's covered stands and undersoil heating, the training ground, the gate
+/// receipts of a club in a division without a competition object, the bank interest (`finance_bank_interest`), the
+/// board's other costs and the sponsorship (`finance_other_costs_and_sponsors`), the plc's other income, the ground
+/// maintenance (`finance_ground_maintenance`), the finance events of the month (`FinanceTable::process_club_finance_events`
+/// with 1) and the month rollover: the month block (`finance::MONTH_PLAYERS_BOUGHT`, 0x50 bytes) is copied to last
+/// month's (+0x20) and zeroed.
+pub(crate) unsafe fn finance_month_end(this: usize, club: Club, fin: Finance) {
+    let mut b_team: u32 = 0;
+    if exe::club_get_linked_b_team(club, &mut b_team, 1) != 0 && b_team == 0 {
+        return;
+    }
+    let rep = club.reputation() as i32;
+    if get_wealth_band(fin.addr()) == 0xfe && exe::utils_random(rep) > exe::utils_random(20000) {
+        finance_crisis_unrest(club);
+    }
+    let stadium = club.stadium();
+    if !stadium.is_null() {
+        let mut cost = if stadium.covered() != 0 { 12500 } else { 0 };
+        if stadium.under_soil_heating() != 0 {
+            cost += if rep > 4500 { 12500 } else { 7500 };
+        }
+        if cost != 0 {
+            finance_add_ground_cost(fin, cost);
+        }
+    }
+    let t = club.training() as i32;
+    let training = if t < 6 {
+        t.wrapping_mul(400)
+    } else if t < 16 {
+        (t - 2).wrapping_mul(1000)
+    } else if t >= 20 && rep >= 6250 {
+        40000
+    } else {
+        (t - 12).wrapping_mul(4000)
+    };
+    finance_add_ground_cost(fin, training);
+    let division_id = read_i32(club.division().addr()) as usize;
+    if read_usize(read_usize(G_COMP_OBJECT_TABLE) + division_id * 4) == 0 {
+        let v = ftol(rep.wrapping_mul(club.attendance()) as f64 * read_f64(rdata::F64_0_005));
+        add_to_i32(fin.addr() + finance::SEASON_GATE_RECEIPTS, v);
+        add_to_i32(fin.addr() + finance::MONTH_GATE_RECEIPTS, v);
+        add_i32_to_balance(fin.addr(), v);
+    }
+    finance_bank_interest(club, fin);
+    finance_other_costs_and_sponsors(club, fin);
+    if club.plc() != 0 {
+        let x = (exe::utils_random(100) + 1) as f64 * read_f64(rdata::F64_0_01) + read_f64(rdata::F64_0_75);
+        let v = finance_reputation_income(rep, x, 5000);
+        add_to_i32(fin.addr() + finance::MONTH_OTHER_INCOME, v);
+        add_to_i32(fin.addr() + finance::SEASON_OTHER_INCOME, v);
+        add_i32_to_balance(fin.addr(), v);
+    }
+    finance_ground_maintenance(club, fin);
+    process_club_finance_events(this, club.addr(), 1);
+    let block = fin.addr() + finance::MONTH_PLAYERS_BOUGHT;
+    core::ptr::copy(block as *const u8, (fin.addr() + 0x20) as *mut u8, 0x50); // +0x20: last month's block
+    core::ptr::write_bytes(block as *mut u8, 0, 0x50);
+}
+
+/// A day that is not a month end: a club in crisis or in administration (`finance::CRISIS_STATE` 1 or 2) runs its
+/// finance events, weekly with a chance of 1 in max((11000 - reputation) / 1000, 10)
+/// (`FinanceTable::process_club_finance_events`). A club below 4250 of reputation in a division without a competition
+/// object (id from 1 to the club competition count - 2) is left out.
+pub(crate) unsafe fn finance_daily_events(this: usize, club: Club, fin: Finance) {
+    let comps = read_usize(G_COMP_OBJECT_TABLE);
+    let id = read_i32(club.division().addr());
+    if comps != 0 && id > 0 && id < read_i32(G_CLUB_COMP_COUNT) - 1 && club.reputation() < 4250 && read_usize(comps + id as usize * 4) == 0 {
+        return;
+    }
+    if matches!(fin.crisis_state(), 1 | 2) {
+        let n = ((11000 - club.reputation() as i32) / 1000).max(10);
+        let week = (exe::utils_random(n) == 0) as u32;
+        process_club_finance_events(this, club.addr(), week);
+    }
+}
+
+/// The starting balance of a club by its reputation, from the table at 0x9c8290 (21 doubles, one per 500 of
+/// reputation, from -450000 to 27500000): row reputation / 500 - 1, at least 0.
+pub(crate) unsafe fn starting_balance_base(reputation: i16) -> f64 {
+    let row = ((reputation as i32 / 500) as u8).wrapping_sub(1) as i8;
+    read_f64(0x9c8290 + row.max(0) as usize * 8)
+}
+
+/// The starting balance (before truncation): see `init_for_club`.
+pub(crate) unsafe fn starting_balance(fin: Finance, club: Club) -> f64 {
+    let cash = club.cash();
+    let rep = club.reputation() as f64;
+    let from_cash = |cash: i32| {
+        let a = exe::utils_random(cash / 10);
+        let b = exe::utils_random(cash / 10);
+        b.wrapping_sub(a) as f64 + cash as f64
+    };
+    if cash != 0 && (cash as f64) < rep * rep * read_f64(rdata::F64_1_5) {
+        return from_cash(cash);
+    }
+    if exe::crt_strncmp(club.addr() + club::NAME, 0x9c877c, 6) == 0 { // "Rushden"
+        covered!("sbA_2 Rushden starting balance");
+        return from_cash(cash);
+    }
+    let nation = club.nation();
+    let mut b = 0.0;
+    if !nation.is_null() {
+        b = starting_balance_base(club.reputation());
+        if b > 0.0 {
+            let n = (nation.state_of_development() as i8 as f64).clamp(read_f64(rdata::F64_1), read_f64(rdata::F64_3));
+            let standard = nation.league_standard() as i8 as i32;
+            b = (standard.wrapping_mul(standard) as f64 * read_f64(rdata::F64_0_05263157895)) * (b * read_f64(rdata::F64_0_05)) / n;
+            let own = club_at(fin.club_id() as isize).reputation() as i32;
+            let most = ftol(own.wrapping_mul(own) as f64 * read_f64(rdata::F64_0_5)) as f64;
+            if b > most {
+                b = most;
+            }
+            match club.professional_status() as i8 {
+                2 => b *= read_f64(rdata::F64_0_3333333333),
+                3 => b *= read_f64(rdata::F64_0_2),
+                _ => {}
+            }
+        }
+        if b < 0.0 && exe::utils_random(2) != 0 {
+            b = 50000.0;
+        }
+    }
+    let spread = ftol(b * read_f64(rdata::F64_0_2));
+    let r1 = exe::utils_random(spread);
+    let r2 = exe::utils_random(spread);
+    let mut v = r1.wrapping_sub(r2) as f64 + b;
+    if !nation.is_null() && read_i32(nation.addr()) == read_i32(KEY_NATION_SOUTH_KOREA) && v > read_f64(rdata::F64_250000) {
+        covered!("sbA_2 South Korea balance halved");
+        let top = read_f64(rdata::F64_250000);
+        v = ftol((v - top) * read_f64(rdata::F64_0_5) + top) as f64;
+    }
+    v
+}
+
+/// The starting wage ceiling: see `init_for_club`.
+pub(crate) unsafe fn starting_wage_ceiling(club: Club, band: i8) -> i32 {
+    let nation = club.nation();
+    if nation.is_null() {
+        return 0;
+    }
+    let id = read_i32(nation.addr());
+    if id != read_i32(KEY_NATION_ENGLAND) && id != read_i32(KEY_NATION_ITALY) && id != read_i32(KEY_NATION_SPAIN) {
+        return 0;
+    }
+    let rep = club.reputation();
+    if rep <= 4750 || !matches!(band, 1 | 2) {
+        return 0;
+    }
+    let v = if band == 2 {
+        rep.wrapping_mul(2).wrapping_sub(4750)
+    } else if rep > 5250 {
+        rep.wrapping_mul(2).wrapping_sub(5250)
+    } else {
+        rep.wrapping_add(250)
+    } as i32;
+    let (low, high) = if club.plc() != 0 { (1250, 10000) } else { (750, 6000) };
+    if v < 5750 {
+        (v - low) * 6
+    } else if band == 1 {
+        v * 8 - high
+    } else {
+        (v - low) * 10
+    }
+}
+
+/// The ground works: the capacity grows by capacity + seats and the seating by seats + converted (each sum in 16
+/// bits, sign-extended).
+pub(crate) unsafe fn grow_stadium(stadium: Stadium, more: i32, seats: i32, converted: i32) {
+    stadium.set_capacity(stadium.capacity().wrapping_add(more.wrapping_add(seats) as i16 as i32));
+    stadium.set_seating_capacity(stadium.seating_capacity().wrapping_add(seats.wrapping_add(converted) as i16 as i32));
+}
+
+/// Subtracts `v` from the i64 balance at `finance::BALANCE` (the amount sign-extended).
+pub(crate) unsafe fn sub_i32_from_balance(fin: Finance, v: i32) {
+    add_i32_to_balance(fin.addr(), v.wrapping_neg());
+}
+
+/// A ground cost: added to the season's and the month's ground costs and taken from the balance.
+pub(crate) unsafe fn finance_add_ground_cost(fin: Finance, v: i32) {
+    add_to_i32(fin.addr() + finance::SEASON_GROUND_COSTS, v);
+    add_to_i32(fin.addr() + finance::MONTH_GROUND_COSTS, v);
+    sub_i32_from_balance(fin, v);
+}
+
+/// An income by the reputation and a factor `x`: with the reputation above `above`, reputation × x; else
+/// x × (reputation² × 0.0002 + 50), truncated.
+pub(crate) unsafe fn finance_reputation_income(rep: i32, x: f64, above: i32) -> i32 {
+    if rep > above {
+        ftol(rep as f64 * x)
+    } else {
+        let r = rep as f64;
+        ftol(x * (r * r * read_f64(rdata::F64_0_0002) + read_f64(rdata::F64_50)))
+    }
+}
+
+/// The unrest of a club in crisis (wealth band -2, won by random(reputation) over random(20000)): the media post the
+/// financial trouble news and each of the 50 squad slots whose player, under contract with the club, is not on loan
+/// (`contract::SQUAD_STATUS` high nibble 0x70) nor listed may ask to leave: the weight starts at 10 (15 under 21, 13
+/// under 24, 11 over 32; from 24 to 32, 5 for a first team, rotation or backup player of reputation above 3250 under
+/// 4750 or under the club's), + 21 - loyalty and, when the manager dislikes him, + 20 - professionalism, with ambition
+/// above 15; + loyalty × -0.5 when the manager favours him; - 3 with reputation above 5750 and ambition under 10;
+/// - pressure (all in 16 bits); random(weight) over random(20) sets the contract's event flag 0x400000.
+pub(crate) unsafe fn finance_crisis_unrest(club: Club) {
+    post_financial_trouble_news(read_usize(G_MEDIA), club.addr());
+    for i in 0..50 {
+        let player = Staff(club.squad(i));
+        if player.is_null() || player.player().is_null() {
+            continue;
+        }
+        let contract = Contract(exe::contract_manager_get_contract_for_club(read_usize(G_CONTRACT_MANAGER), player, club));
+        if contract.is_null() || contract.squad_status() & 0xf0 == 0x70 || exe::staff_is_transfer_listed_or_requested(player, club) != 0 {
+            continue;
+        }
+        let age = player.age() as i8; // the original reads one byte
+        let reputation = player.player().current_reputation();
+        let mut w: i16 = if age < 21 {
+            15
+        } else if age < 24 {
+            13
+        } else if age > 32 {
+            11
+        } else if matches!(contract.squad_status() & 0xf0, 0x10 | 0x20 | 0x30) && reputation > 3250 && (reputation < 4750 || reputation < club.reputation()) {
+            5
+        } else {
+            10
+        };
+        let manager = club.manager().addr();
+        if player.ambition() > 15 {
+            w = w.wrapping_add(21 - player.loyalty() as i16);
+            if exe::staff_is_disliked_by(manager, player) != 0 {
+                w = w.wrapping_add(20 - player.professionalism() as i16);
+            }
+        }
+        if exe::staff_is_favoured_by(manager, player) != 0 {
+            w = w.wrapping_add(ftol(player.loyalty() as f64 * read_f64(rdata::F64_NEG_0_5)) as i16);
+        }
+        if reputation > 5750 && player.ambition() < 10 {
+            w = w.wrapping_sub(3);
+        }
+        w = w.wrapping_sub(player.pressure() as i16);
+        if exe::utils_random(w as i32) > exe::utils_random(20) {
+            covered!("sbA_1 crisis unrest");
+            exe::staff_contract_apply_event_flags(contract, 0x400000, 0);
+        }
+    }
+}
+
+/// The month's bank interest: a positive balance earns 0.25% (into +0xb0 and +0x150, the interest received); a
+/// negative one or 0 pays 1.2% above -1000 × reputation, 1.8% above -2500 × reputation, else 2.4% (into +0x84 and
+/// +0x124, the interest paid), truncated.
+pub(crate) unsafe fn finance_bank_interest(club: Club, fin: Finance) {
+    let b = read_i64(fin.addr() + finance::BALANCE);
+    if b > 0 {
+        let v = ftol(b as f64 * read_f64(rdata::F64_0_0025));
+        add_to_i32(fin.addr() + 0x150, v); // season interest received
+        add_to_i32(fin.addr() + 0xb0, v); // month interest received
+        add_i32_to_balance(fin.addr(), v);
+        return;
+    }
+    let rep = club.reputation() as i32;
+    let rate = if b > rep.wrapping_mul(-1000) as i64 {
+        0x96a718 // 0.012
+    } else if b > rep.wrapping_mul(-2500) as i64 {
+        0x96a710 // 0.018
+    } else {
+        0x96a708 // 0.024
+    };
+    let v = ftol(-(b as f64 * read_f64(rate)));
+    add_to_i32(fin.addr() + 0x84, v); // month interest paid
+    add_to_i32(fin.addr() + 0x124, v); // season interest paid
+    sub_i32_from_balance(fin, v);
+}
+
+/// The board's other costs and the sponsorship of the month. A factor f (f32) = random(n) + 1, × 0.01 + 1.5, with n =
+/// (31 - the chairman's business) × 10 (150 without a chairman with a non-player record), doubled when random(business
+/// + 1) (random(11)) is 0: the costs are (reputation + 125) × f for a professional club (status 1), else (reputation +
+/// 50) × f × 0.25, into the month's and season's other costs (+0x80, +0x120), out of the balance. Then x = random(m) +
+/// 1, × 0.01 + 1.5, with m = business × 10 (100): the sponsorship is (reputation + 50) × x for a professional club of
+/// reputation 5000 or more, else x × (reputation² × 0.0002 + 50), into +0xa4 and +0x144, onto the balance.
+pub(crate) unsafe fn finance_other_costs_and_sponsors(club: Club, fin: Finance) {
+    let rep = club.reputation() as i32;
+    let chairman = club.chairman();
+    let business = if !chairman.is_null() && !chairman.non_player().is_null() { Some(chairman.non_player().business() as i8 as i32) } else { None };
+    let (n, odds) = match business {
+        Some(b) => ((31 - b) * 10, b + 1),
+        None => (150, 11),
+    };
+    let f = ((exe::utils_random(n) + 1) as f64 * read_f64(rdata::F64_0_01) + read_f64(rdata::F64_1_5)) as f32;
+    let f = if exe::utils_random(odds) == 0 { f as f64 + f as f64 } else { f as f64 };
+    let costs = if club.professional_status() == 1 {
+        ftol((rep + 125) as f64 * f)
+    } else {
+        ftol((rep + 50) as f64 * f * read_f64(rdata::F64_0_25))
+    };
+    add_to_i32(fin.addr() + finance::MONTH_OTHER_COSTS, costs);
+    add_to_i32(fin.addr() + finance::SEASON_OTHER_COSTS, costs);
+    sub_i32_from_balance(fin, costs);
+    let m = business.map_or(100, |b| b * 10);
+    let x = (exe::utils_random(m) + 1) as f64 * read_f64(rdata::F64_0_01) + read_f64(rdata::F64_1_5);
+    let sponsors = if club.professional_status() == 1 && rep >= 5000 {
+        ftol((rep + 50) as f64 * x)
+    } else {
+        finance_reputation_income(rep, x, i32::MAX)
+    };
+    add_to_i32(fin.addr() + 0xa4, sponsors); // month sponsorship
+    add_to_i32(fin.addr() + 0x144, sponsors); // season sponsorship
+    add_i32_to_balance(fin.addr(), sponsors);
+}
+
+/// The month's ground maintenance, x × A truncated, into the month's and season's ground costs, out of the balance.
+/// A professional club (status 1): a ground it does not own costs capacity × 1.5, no ground 2500; its own ground the
+/// capacity × the factor (`finance_ground_factor`), × 0.8 in Germany (`KEY_NATION_GERMANY`), × 1.35, 1.25, 1.15 or 1.05
+/// with reputation above 7250, 5750, 4250 or 1250; x = (random(25) + 1) × 0.01 + 0.75. Any other: a ground it does
+/// not own costs its capacity, its own the capacity × 0.45 in crisis (state 1) or × 0.5, no ground 1000; above 750 it
+/// becomes 750 - (A - 750) × -0.1 truncated; x = (random(25) + 1) × 0.01 + 0.6.
+pub(crate) unsafe fn finance_ground_maintenance(club: Club, fin: Finance) {
+    let stadium = club.stadium();
+    let rep = club.reputation() as i32;
+    let state = fin.crisis_state();
+    let (a, base) = if club.professional_status() == 1 {
+        let a = if club.own_stadium() == 0 && !stadium.is_null() {
+            ftol(stadium.capacity() as f64 * read_f64(rdata::F64_1_5))
+        } else if stadium.is_null() {
+            2500
+        } else {
+            let cap = stadium.capacity();
+            let mut a = match finance_ground_factor(state, cap) {
+                Some(f) => ftol(cap as f64 * read_f64(f)),
+                None => cap,
+            };
+            let nation = club.nation();
+            if !nation.is_null() && read_i32(nation.addr()) == read_i32(KEY_NATION_GERMANY) {
+                a = ftol(a as f64 * read_f64(rdata::F64_0_8));
+            }
+            let tier = if rep > 7250 {
+                rdata::F64_1_35
+            } else if rep > 5750 {
+                rdata::F64_1_25
+            } else if rep > 4250 {
+                rdata::F64_1_15
+            } else if rep > 1250 {
+                rdata::F64_1_05
+            } else {
+                0
+            };
+            if tier != 0 {
+                a = ftol(a as f64 * read_f64(tier));
+            }
+            a
+        };
+        (a, rdata::F64_0_75)
+    } else {
+        let mut a = if club.own_stadium() == 0 && !stadium.is_null() {
+            stadium.capacity()
+        } else if !stadium.is_null() {
+            ftol(stadium.capacity() as f64 * read_f64(if state == 1 { rdata::F64_0_45 } else { rdata::F64_0_5 }))
+        } else {
+            1000
+        };
+        if a > 750 {
+            a = 750 - ftol((a - 750) as f64 * read_f64(rdata::F64_NEG_0_1));
+        }
+        (a, rdata::F64_0_6)
+    };
+    let x = (exe::utils_random(25) + 1) as f64 * read_f64(rdata::F64_0_01) + read_f64(base);
+    finance_add_ground_cost(fin, ftol(x * a as f64));
+}
+
+/// The stadium's capacity factor of a professional club that owns its ground, by the financial state
+/// (`finance::CRISIS_STATE`) and the capacity steps 70000, 50000, 27500, 21000 and 10000 (0 = None: the capacity as it
+/// is).
+pub(crate) unsafe fn finance_ground_factor(state: u8, capacity: i32) -> Option<usize> {
+    let step = [70000, 50000, 27500, 21000, 10000].iter().position(|&s| capacity > s).unwrap_or(5);
+    let row: [usize; 6] = match state {
+        0 => [0x96a700, 0x968fa8, 0x96a6f8, 0x96a5a8, 0, 0x96a678], // 1.425 1.375 1.325 1.125 (1) 0.875
+        1 => [0x96a6f8, 0x96a6f0, 0x96a6e0, 0x96a6d8, 0x969520, 0x96a6a0], // 1.325 1.275 1.225 0.975 0.85 0.725
+        _ => [0x968fa8, 0x96a6f8, 0x96a6f0, 0x968fa0, 0x9689d8, 0x96a6e8], // 1.375 1.325 1.275 1.025 0.9 0.775
+    };
+    if row[step] == 0 { None } else { Some(row[step]) }
+}
+
+/// The size of a club's finance record in the finance table (`[G_FINANCE_TABLE]`, one per club, by club id).
+pub(crate) const FINANCE_SIZE: usize = 0x167;
+
+/// `finance_post_ground_upgrade_plans_news(club id, competition, kind)` (0x5a0410, thiscall on the finance table, ret
+/// 0xc): the manager's news that the board plans the ground works a competition requires.
+pub(crate) const FN_FINANCE_POST_GROUND_UPGRADE_PLANS_NEWS: usize = 0x5a0410;

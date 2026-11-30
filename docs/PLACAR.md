@@ -2,7 +2,7 @@
 
 Gerado por `python engenharia-reversa/fronteiras.py --placar` a cada leva. Fronteira de função = alvo de `call` ou rotina já portada; tamanho = até a próxima fronteira.
 
-**Motor de partidas:** 100,0% · **sem as telas:** 100,0% · **executável inteiro:** 4366 de 5524 KB (79,03%) · **4633 cópias Rust**
+**Motor de partidas:** 100,0% · **sem as telas:** 100,0% · **executável inteiro:** 4421 de 5524 KB (80,02%) · **4687 cópias Rust**
 
 | Módulo | Funções | KB | Coberto |
 |---|---|---|---|

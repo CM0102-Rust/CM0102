@@ -2305,3 +2305,451 @@ pub(crate) unsafe extern "C" fn mark_calendar_year(game: usize) {
     }
 }
 
+/// Builds a year block of the fixture calendar.
+///
+/// The other year's block (`fixture_manager::OTHER_YEAR`) is the one given; without it the main block checks the CD
+/// first (`find_game_cd`; the no-CD patch of the running exe is honoured). No moved news queue yet; the main flag
+/// (`fixture_manager::IS_PRIMARY`); the main block loads the club dates (`fix_man_load_club_dates`) and, with a game
+/// data version of at least 254000 either way (`G_GAME_DATA_VERSION`), the leg checks
+/// (`fix_man_load_fixture_leg_checks`). The year and whether it is a leap year (`date_is_leap_year`). For each of the
+/// 366 days, the three slices' arrays of one list per active key nation (`G_KEY_NATION_ACTIVE_COUNT`, malloc of 4 per
+/// nation; failing: the error box 0xaf and the block stays half built) and the lists (`operator new` of 0xe and
+/// `LLIST::LLIST`; failing: the box 0xba). Then the year's fixtures are loaded (`FIXTURE_MANAGER::load_fixtures`).
+/// Returns `this`.
+/// Original: `FIXTURE_MANAGER::FIXTURE_MANAGER` (0x5a9cf0, fix_man.cpp, thiscall, ret 0xc).
+pub(crate) unsafe extern "thiscall" fn new_fixture_manager(this: usize, year: u32, other: usize, is_main: u8) -> usize {
+    if other == 0 && is_main != 0 {
+        find_game_cd(0x5a9d65, 0x5a9da7);
+    }
+    write_usize(this + fixture_manager::OTHER_YEAR, other);
+    write_usize(this + fixture_manager::MOVED_NEWS_QUEUE, 0);
+    write_u8(this + fixture_manager::IS_PRIMARY, is_main);
+    if is_main != 0 {
+        fix_man_load_club_dates();
+        if read_i32(G_GAME_DATA_VERSION).wrapping_abs() >= 254000 {
+            fix_man_load_fixture_leg_checks();
+        }
+    }
+    write_u16(this + fixture_manager::YEAR, year as u16);
+    write_u8(this + fixture_manager::LEAP_YEAR, (exe::date_is_leap_year(year) != 0) as u8);
+    let nations = || read_i8(G_KEY_NATION_ACTIVE_COUNT) as i32;
+    for day in 0..0x16e {
+        let slices = this + fixture_manager::DAY_LISTS + day * 0xc;
+        for j in 0..3 {
+            write_usize(slices + j * 4, exe::crt_malloc((nations() * 4) as u32));
+        }
+        if (0..3).any(|j| read_usize(slices + j * 4) == 0) {
+            show_error_at(FIX_MAN_CPP, 0xaf);
+            return this;
+        }
+        let mut k: i16 = 0;
+        while (k as i32) < nations() {
+            for j in 0..3 {
+                let mem = exe::crt_operator_new(0xe);
+                let list = if mem != 0 { exe::new_llist(mem) } else { 0 };
+                write_usize(read_usize(slices + j * 4) + k as usize * 4, list);
+            }
+            if (0..3).any(|j| read_usize(read_usize(slices + j * 4) + k as usize * 4) == 0) {
+                show_error_at(FIX_MAN_CPP, 0xba);
+                return this;
+            }
+            k += 1;
+        }
+    }
+    exe::fixture_manager_load_fixtures(this);
+    this
+}
+
+/// Destroys a year block of the fixture calendar: the moved news queue (`LLIST::~LLIST` and delete), the year saved
+/// (`FIXTURE_MANAGER::save_fixtures` with 0; failing: the error box 0xe3), every day's lists destroyed and their slots
+/// cleared, the three arrays freed; the main block also destroys the other year's block and frees the club dates table
+/// (`G_CLUB_FIXTURE_YEAR_TABLE`, then 0).
+/// Original: `FIXTURE_MANAGER::~FIXTURE_MANAGER` (0x5aa0d0, fix_man.cpp, thiscall, ret 0).
+pub(crate) unsafe extern "thiscall" fn drop_fixture_manager(this: usize) {
+    let queue = read_usize(this + fixture_manager::MOVED_NEWS_QUEUE);
+    if queue != 0 {
+        exe::drop_llist(queue);
+        exe::crt_operator_delete(queue);
+    }
+    if save_fixtures(this, 0) == 0 {
+        show_error_at(FIX_MAN_CPP, 0xe3);
+    }
+    for day in 0..0x16e {
+        let slices = this + fixture_manager::DAY_LISTS + day * 0xc;
+        let mut k: i16 = 0;
+        while (k as i32) < read_i8(G_KEY_NATION_ACTIVE_COUNT) as i32 {
+            for j in 0..3 {
+                let slot = read_usize(slices + j * 4) + k as usize * 4;
+                let list = read_usize(slot);
+                if list != 0 {
+                    exe::drop_llist(list);
+                    exe::crt_operator_delete(list);
+                    write_usize(slot, 0);
+                }
+            }
+            k += 1;
+        }
+        for j in 0..3 {
+            exe::crt_free(read_usize(slices + j * 4));
+        }
+    }
+    if read_u8(this + fixture_manager::IS_PRIMARY) != 0 {
+        let other = read_usize(this + fixture_manager::OTHER_YEAR);
+        if other != 0 {
+            drop_fixture_manager(other);
+            exe::crt_operator_delete(other);
+            write_usize(this + fixture_manager::OTHER_YEAR, 0);
+        }
+        exe::crt_free(read_usize(G_CLUB_FIXTURE_YEAR_TABLE));
+        write_usize(G_CLUB_FIXTURE_YEAR_TABLE, 0);
+    }
+}
+
+/// Saves the year's fixtures into CM3_TEMP\fixtures_<year>.tmp (the name kept at `fixture_manager::FILE_NAME`): the
+/// count, then every fixture (0x4f bytes) of every day, key nation and slice, and the count again at the start. Not
+/// opened: the error box 0x69f and 0; a failed write of the count or the seek: the boxes 0x6ab, 0x6d2 and 0x6d8, the file
+/// closed and 0 (the fixtures' writes are not checked). With no fixture the file is removed. With `save_all` the main
+/// block also saves the other year (failing: 0), the club dates and the leg checks. Returns 1.
+/// Defect of the original: the empty file is removed by its bare name (`remove("fixtures_<year>.tmp")`), not in
+/// CM3_TEMP, so it stays.
+/// Original: `FIXTURE_MANAGER::save_fixtures` (0x5ac060, fix_man.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn save_fixtures(this: usize, save_all: u32) -> u32 {
+    let format: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF);
+    let name = this + fixture_manager::FILE_NAME;
+    format(name, 0x9cc238, read_u16(this + fixture_manager::YEAR) as u32); // "fixtures_%d.tmp"
+    let f = open_temp_file(name, 0x9a7f28); // "wb"
+    if f == 0 {
+        show_error_at(FIX_MAN_CPP, 0x69f);
+        return 0;
+    }
+    let mut count: i32 = 0;
+    let write_count = |count: i32| exe::crt_fwrite(&count as *const i32 as usize, 4, 1, f) == 1;
+    let fail = |row: u32| {
+        show_error_at(FIX_MAN_CPP, row);
+        exe::crt_fclose(f);
+        0
+    };
+    if !write_count(count) {
+        return fail(0x6ab);
+    }
+    for day in 0..0x16e {
+        let slices = this + fixture_manager::DAY_LISTS + day * 0xc;
+        let mut k = 0;
+        while k < read_i8(G_KEY_NATION_ACTIVE_COUNT) as i32 {
+            for j in 0..3 {
+                let list = read_usize(read_usize(slices + j * 4) + k as usize * 4);
+                let mut fixture = list_first(list);
+                while fixture != 0 {
+                    exe::crt_fwrite(fixture, 0x4f, 1, f);
+                    count += 1;
+                    fixture = exe::llist_get_next(list);
+                }
+            }
+            k += 1;
+        }
+    }
+    if exe::crt_fseek(f, 0, 0) != 0 {
+        return fail(0x6d2);
+    }
+    if !write_count(count) {
+        return fail(0x6d8);
+    }
+    exe::crt_fclose(f);
+    if count == 0 {
+        covered!("sbA_7 empty fixtures file");
+        exe::crt_remove(name as *const u8);
+    }
+    if save_all != 0 && read_u8(this + fixture_manager::IS_PRIMARY) != 0 {
+        let other = read_usize(this + fixture_manager::OTHER_YEAR);
+        if other != 0 && save_fixtures(other, 1) == 0 {
+            return 0;
+        }
+        fix_man_save_club_dates();
+        fix_man_save_fixture_leg_checks();
+    }
+    1
+}
+
+/// Comparer for `new_fixture_manager`: only the original runs (it allocates the lists and loads the year); it checks
+/// the year, the leap year flag, the main flag, the other year and the first day's lists.
+pub(crate) unsafe extern "thiscall" fn compare_new_fixture_manager(this: usize, year: u32, other: usize, is_main: u8) -> usize {
+    let r = original_fn::<unsafe extern "thiscall" fn(usize, u32, usize, u8) -> usize>(IDX_NEW_FIXTURE_MANAGER)(this, year, other, is_main);
+    let ok = r == this && read_u16(this + fixture_manager::YEAR) == year as u16
+        && read_u8(this + fixture_manager::LEAP_YEAR) == (exe::date_is_leap_year(year) != 0) as u8
+        && read_u8(this + fixture_manager::IS_PRIMARY) == is_main && read_usize(this + fixture_manager::OTHER_YEAR) == other
+        && (0..3).all(|j| read_usize(this + j * 4) != 0);
+    SCOREBOARD.record(ok, || format!("new_fixture_manager(year {}, other {:#x}, main {}): the block is not the planned", year as u16, other, is_main));
+    r
+}
+
+/// Comparer for `drop_fixture_manager`: only the original runs (it frees the block); a main block must leave the club
+/// dates table freed (0) and no other year.
+pub(crate) unsafe extern "thiscall" fn compare_drop_fixture_manager(this: usize) {
+    let main = read_u8(this + fixture_manager::IS_PRIMARY) != 0;
+    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_FIXTURE_MANAGER)(this);
+    if main {
+        SCOREBOARD.record(read_usize(G_CLUB_FIXTURE_YEAR_TABLE) == 0 && read_usize(this + fixture_manager::OTHER_YEAR) == 0,
+            || "drop_fixture_manager: the main block kept the club dates or the other year".to_string());
+    }
+}
+
+/// Comparer for `save_fixtures`: both write the same file (the second write replaces the first); the year's file
+/// after each and the results must be the same.
+pub(crate) unsafe extern "thiscall" fn compare_save_fixtures(this: usize, save_all: u32) -> u32 {
+    let r = original_fn::<unsafe extern "thiscall" fn(usize, u32) -> u32>(IDX_SAVE_FIXTURES)(this, save_all);
+    let name = this + fixture_manager::FILE_NAME;
+    let original = read_temp_file(name);
+    let n = save_fixtures(this, save_all);
+    let copy = read_temp_file(name);
+    SCOREBOARD.record(r == n && original == copy, || format!("save_fixtures(year {}, all {}): original {} ({} bytes) rust {} ({} bytes)",
+        read_u16(this + fixture_manager::YEAR), save_all, r, original.len(), n, copy.len()));
+    r
+}
+
+/// Scans the fixture calendar from a date and slice, forwards or backwards, copying the fixtures that pass the filters
+/// (`ScanFilter`) into `out` (`LLIST::add_tail`, 0x4f bytes); returns how many.
+///
+/// The lists read are those of the scan's key nations (`scan_fixtures_nations`) for each day and slice
+/// (`FIXTURE_MANAGER::get_fixture_list`). With a maximum (`max`, word) the scan stops when it is reached, writing the
+/// day, year and slice where it stopped; with -2 it stops after the first day with something copied (slice 0 forwards,
+/// 2 backwards); with -1 it stops after one more year, otherwise after 5, writing the first (forwards) or last
+/// (backwards) day of the year it reached, the year and the slice it had. Forwards the days run to 365 and the year
+/// grows; backwards they run down to 0 and the year shrinks. A failed copy shows the error box (0xa54 forwards, 0xaf5
+/// backwards) and returns the count without writing the position.
+/// Original: `FIXTURE_MANAGER::scan_fixtures` (0x5acee0, fix_man.cpp, thiscall, ret 0x48).
+#[allow(clippy::too_many_arguments)]
+pub(crate) unsafe extern "thiscall" fn scan_fixtures(this: usize, year_at: *mut i16, day_at: *mut i16, slice_at: *mut u8, forward: u32,
+                                                     comp: i32, round_min: i32, round_max: i32, club_a: i32, club_b: i32,
+                                                     _a10: u32, _a11: u32, _a12: u32, max: u32, out: usize, played: u32,
+                                                     stage: u32, leg: u32, with_odd: u32) -> u32 {
+    let filter = ScanFilter { comp, round_min, round_max, club_a, club_b, played: played as u8, stage: stage as u8, side: leg as u8, with_odd: with_odd as u8 };
+    let max = max as u16 as i16;
+    let start_year = *year_at as i32;
+    let (mut year, mut day, mut slice) = (*year_at, *day_at, *slice_at as i16);
+    let nations = scan_fixtures_nations(comp, club_a, club_b);
+    let mut count: u16 = 0;
+    let stop = |year: i16, day: i16, slice: u8| {
+        *day_at = day;
+        *year_at = year;
+        *slice_at = slice;
+    };
+    // the lists of one day and slice: Err(()) after the error box, Ok(true) when the maximum is reached
+    let scan_slice = |year: i16, day: i16, slice: i16, count: &mut u16, row: u32| -> Result<bool, ()> {
+        for &nation in &nations {
+            if nation == 0xff {
+                continue;
+            }
+            let list = exe::fixture_manager_get_fixture_list(this, year as u32, day as u32, slice as u32, nation as u32);
+            if list == 0 {
+                continue;
+            }
+            let mut f = list_first(list);
+            while f != 0 {
+                if scan_filter_matches(Fixture(f), &filter) {
+                    if exe::llist_add_tail(out, f, 0x4f) == 0 {
+                        show_error_at(0x9cc208, row);
+                        return Err(());
+                    }
+                    *count = count.wrapping_add(1);
+                    if max != -1 && *count as i32 == max as i32 {
+                        return Ok(true);
+                    }
+                }
+                f = exe::llist_get_next(list);
+            }
+        }
+        Ok(false)
+    };
+    if forward != 0 {
+        loop {
+            while day < 0x16e {
+                while slice < 3 {
+                    match scan_slice(year, day, slice, &mut count, 0xa54) {
+                        Err(()) => return count as u32,
+                        Ok(true) => {
+                            stop(year, day, slice as u8);
+                            return count as u32;
+                        }
+                        Ok(false) => {}
+                    }
+                    slice += 1;
+                }
+                if max == -2 && count != 0 {
+                    stop(year, day, 0);
+                    return count as u32;
+                }
+                slice = 0;
+                day += 1;
+            }
+            year += 1;
+            day = 0;
+            let years = year as i32 - start_year;
+            if years >= 5 || (max == -1 && years > 1) {
+                stop(year, 0, slice as u8);
+                return count as u32;
+            }
+        }
+    }
+    loop {
+        while day >= 0 {
+            while slice >= 0 {
+                match scan_slice(year, day, slice, &mut count, 0xaf5) {
+                    Err(()) => return count as u32,
+                    Ok(true) => {
+                        stop(year, day, slice as u8);
+                        return count as u32;
+                    }
+                    Ok(false) => {}
+                }
+                slice -= 1;
+            }
+            slice = 2;
+            if max == -2 && count != 0 {
+                stop(year, day, 2);
+                return count as u32;
+            }
+            day -= 1;
+        }
+        year -= 1;
+        day = 0x16d;
+        let years = start_year - year as i32;
+        if years >= 5 || (max == -1 && years > 1) {
+            stop(year, 0x16d, slice as u8);
+            return count as u32;
+        }
+    }
+}
+
+/// Comparer for `scan_fixtures`: the original on the real list and position; the copy on a temporary list and copies
+/// of the position: the count, the copied fixtures and the position written must match.
+#[allow(clippy::too_many_arguments)]
+pub(crate) unsafe extern "thiscall" fn compare_scan_fixtures(this: usize, year_at: *mut i16, day_at: *mut i16, slice_at: *mut u8, forward: u32,
+                                                             comp: i32, round_min: i32, round_max: i32, club_a: i32, club_b: i32,
+                                                             a10: u32, a11: u32, a12: u32, max: u32, out: usize, played: u32,
+                                                             stage: u32, leg: u32, with_odd: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize, *mut i16, *mut i16, *mut u8, u32, i32, i32, i32, i32, i32, u32, u32, u32, u32, usize, u32, u32, u32, u32) -> u32>(IDX_SCAN_FIXTURES);
+    let (mut y, mut d, mut s) = (*year_at, *day_at, *slice_at);
+    let (count_before, tail_before) = (read_u16(out), read_u32(out + llist::TAIL));
+    let r = o(this, year_at, day_at, slice_at, forward, comp, round_min, round_max, club_a, club_b, a10, a11, a12, max, out, played, stage, leg, with_odd);
+    let (n, equal) = run_with_temp_list(out, count_before, tail_before, |p| scan_fixtures(this, &mut y, &mut d, &mut s, forward, comp, round_min,
+        round_max, club_a, club_b, a10, a11, a12, max, p, played, stage, leg, with_odd));
+    let same_place = (y, d, s) == (*year_at, *day_at, *slice_at);
+    SCOREBOARD.record(equal && same_place && r as u16 == n as u16,
+        || format!("scan_fixtures(forward {}, comp {}, clubs {}/{}, max {}) original={} at {}/{}/{} rust={} at {}/{}/{} items equal {}",
+            forward, comp, club_a, club_b, max as u16 as i16, r as u16, *year_at, *day_at, *slice_at, n as u16, y, d, s, equal));
+    r
+}
+
+/// The whole of a CM3_TEMP file (empty when it does not open).
+pub(crate) unsafe fn read_temp_file(name: usize) -> Vec<u8> {
+    let f = open_temp_file(name, 0x98f928); // "rb"
+    if f == 0 {
+        return Vec::new();
+    }
+    exe::crt_fseek(f, 0, 2);
+    let size = exe::crt_ftell(f).max(0) as usize;
+    exe::crt_fseek(f, 0, 0);
+    let mut v = vec![0u8; size];
+    if size != 0 {
+        exe::crt_fread(v.as_mut_ptr() as usize, size as u32, 1, f);
+    }
+    exe::crt_fclose(f);
+    v
+}
+
+/// The key nations whose fixture lists a calendar scan reads: the competition's (`comp_key_nation`), or for club A a
+/// national team's 0 and 1 or a club's own (`comp_active_key_nation_of_club`), its partner
+/// (`fix_man_get_partner_key_nation_index`) and the continental entries of its nation's continent (the entries of
+/// `G_LEAGUE_TABLE` without a nation whose +4 is that continent), then the same three for club B; a repeated nation is
+/// left out (0xff).
+pub(crate) unsafe fn scan_fixtures_nations(comp: i32, club_a: i32, club_b: i32) -> Vec<u8> {
+    let mut nations = Vec::new();
+    let club_nations = |club: Club, nations: &mut Vec<u8>| {
+        nations.push(exe::comp_active_key_nation_of_club(club));
+        nations.push(exe::fix_man_get_partner_key_nation_index(club));
+        for e in 0..0x23 {
+            let entry = G_LEAGUE_TABLE + e * 0x48;
+            let nation = club.nation();
+            if read_usize(entry) == 0 && !nation.is_null() && read_usize(entry + 4) == nation.continent() { // +4: the entry's continent
+                nations.push(read_u8(entry + key_nation_record::ACTIVE_INDEX));
+            }
+        }
+    };
+    if comp != -1 {
+        nations.push(comp_key_nation(comp as u32));
+    } else {
+        if club_a != -1 {
+            let club = club_at(club_a as isize);
+            if exe::database_is_national_team(club) != 0 {
+                nations.extend_from_slice(&[0, 1]);
+            } else {
+                club_nations(club, &mut nations);
+            }
+        }
+        if club_b != -1 {
+            club_nations(club_at(club_b as isize), &mut nations);
+        }
+    }
+    for i in 0..nations.len().saturating_sub(1) {
+        for j in i + 1..nations.len() {
+            if (nations[i] as i8) > -1 && nations[i] == nations[j] {
+                nations[j] = 0xff;
+            }
+        }
+    }
+    nations
+}
+
+pub(crate) unsafe fn scan_filter_matches(f: Fixture, s: &ScanFilter) -> bool {
+    let a = f;
+    let mut ok = s.stage == 0xfe || s.stage == a.stage_index();
+    if s.comp != -1 && s.comp != read_i32(a.addr()) {
+        ok = false;
+    }
+    if s.round_min != -1 {
+        let round = a.round_number() as i32;
+        if s.round_max != -1 {
+            if s.round_min > round || s.round_max < round {
+                ok = false;
+            }
+        } else if s.round_min != round {
+            ok = false;
+        }
+    }
+    for club in [s.club_a, s.club_b] {
+        if club != -1 && club != (a.home_club_id() as i32) && club != (a.away_club_id() as i32) {
+            ok = false;
+        }
+    }
+    if s.side != 0xff && (s.side != a.home_side_mark() || s.side != (a.away_side_mark() as u8)) {
+        ok = false;
+    }
+    let goals = a.home_goals() as u8;
+    if (s.played == 0 && goals != 0xff) || (s.played == 1 && goals == 0xff) {
+        ok = false;
+    }
+    if s.with_odd == 0 && (goals as i8) < -1 {
+        return false;
+    }
+    ok
+}
+
+/// The source file named in the fixture calendar's error boxes.
+pub(crate) const FIX_MAN_CPP: usize = 0x9cc208;
+
+/// The filters of a calendar scan: the stage (+0x42; 0xfe any), the competition (+0; -1 any), the round (+0x34, word:
+/// from `round_min` to `round_max`, or exactly `round_min` without a maximum; -1 any), clubs A and B (home +0xc or
+/// away +0x10; -1 any), the side marks (`fixture::HOME_SIDE_MARK` and `AWAY_SIDE_MARK` both; 0xff any), played (0: not played yet, +0x43 = 0xff; 1: played;
+/// other any) and, without `with_odd`, a result byte not under -1.
+#[derive(Clone, Copy)]
+pub(crate) struct ScanFilter {
+    pub(crate) comp: i32,
+    pub(crate) round_min: i32,
+    pub(crate) round_max: i32,
+    pub(crate) club_a: i32,
+    pub(crate) club_b: i32,
+    pub(crate) played: u8,
+    pub(crate) stage: u8,
+    pub(crate) side: u8,
+    pub(crate) with_odd: u8,
+}

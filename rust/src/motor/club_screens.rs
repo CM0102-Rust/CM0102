@@ -13772,3 +13772,8 @@ pub(crate) unsafe extern "C" fn compare_club_screen_input(widget: u32) -> i32 {
     }
     r
 }
+
+/// The address of a local date.
+pub(crate) fn at(d: &[u8; 8]) -> usize {
+    d.as_ptr() as usize
+}

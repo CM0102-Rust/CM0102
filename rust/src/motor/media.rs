@@ -15323,3 +15323,93 @@ impl NewsName {
         t.link(self.ptr(), 0x7d7, staff_at(self.id as i32 as isize).addr());
     }
 }
+
+/// The team media story kinds (0x3c..0x44, 0x5a..0x63; the original's byte-indexed jump tables).
+pub(crate) fn team_story_kind(t: i32) -> bool {
+    matches!(t, 0x3c..=0x44 | 0x5a..=0x63)
+}
+
+/// The media is local when `nation` is the nation of the human manager on screen: his club's nation, or his own
+/// nation without a club; never without a human.
+pub(crate) unsafe fn media_is_local(nation: usize) -> bool {
+    let human = Staff(read_usize(G_SCREEN_RECORDS_MANAGER + (read_i16(G_SCREEN_MANAGER_CURRENT_SLOT) as i32 as usize).wrapping_mul(0x300)));
+    if human.is_null() {
+        return false;
+    }
+    let job = human.club_job();
+    if !job.is_null() { job.nation().addr() == nation } else { nation == human.nation().addr() }
+}
+
+/// The name of the media outlet a story quotes into `out`, returning its grammar mark: the pundit's name and mark
+/// (`exe::punditlist_get_pundit_name`) when `pundit` is given; otherwise by the outlet type (1 national newspaper, 2
+/// local newspaper, 3 national radio station, 4 local radio station, 5 magazine, 6 sports paper, other website), the
+/// plain name when the media is local, else "<nationality> ..." with the adjective of `nation` (forms 0x16..0x1a,
+/// `exe::nation_get_nationality_adjective`, 0x78 bytes); the mark is 1 for a magazine in language 8, else 0.
+pub(crate) unsafe fn media_outlet_name(outlet: i32, pundit: Option<i32>, nation: usize, local: bool, out: usize) -> u8 {
+    let mut mark = 0u8;
+    if let Some(p) = pundit {
+        exe::punditlist_get_pundit_name(read_usize(G_PUNDIT_LIST), outlet as u32, p as u32, out, &mut mark);
+        return mark;
+    }
+    let (plain, form, foreign) = match outlet {
+        1 => (0xa242cc, 0x16, 0xa24294), // national newspaper
+        2 => (0xa24284, 0x17, 0xa24250), // local newspaper
+        3 => (0xa24238, 0x18, 0xa24208), // national radio station
+        4 => (0xa241f4, 0x18, 0xa241bc), // local radio station
+        5 => (0xa241b0, 0x19, 0xa24184), // magazine
+        6 => (0xa24174, 0x1a, 0xa24144), // sports paper
+        _ => (0xa2413c, 0x1a, 0xa24110), // website
+    };
+    if local {
+        story_lang!(out, plain);
+    } else {
+        let mut adjective = [0u8; 0x78];
+        exe::nation_get_nationality_adjective(nation, adjective.as_mut_ptr() as usize, 0x78, form);
+        story_lang!(out, foreign, 0x64, adjective.as_ptr());
+    }
+    if outlet == 5 { (exe::langlib_get_language() == 8) as u8 } else { 0 }
+}
+
+/// The media text a copy writes: its own buffer (the originals' frame buffers hold 0x400 to 0x4000 bytes) or, as some
+/// originals do, the shared buffer `PRAISE_TEXT_BUFFER` (0xde1f64), and the Text.
+pub(crate) struct MediaText {
+    pub(crate) out: usize,
+    pub(crate) shared: bool,
+    pub(crate) text: [u8; 0x4000],
+}
+
+impl MediaText {
+    pub(crate) fn new(out: usize) -> Self {
+        MediaText { out, shared: false, text: [0; 0x4000] }
+    }
+    /// A text formatted in the shared buffer 0xde1f64.
+    pub(crate) fn shared(out: usize) -> Self {
+        MediaText { out, shared: true, text: [0; 0x4000] }
+    }
+    pub(crate) fn buf(&mut self) -> usize {
+        if self.shared { PRAISE_TEXT_BUFFER } else { self.text.as_mut_ptr() as usize }
+    }
+    /// The original copies its unwritten frame buffer: an empty text here (`MEDIA_TEXT_UNSET`).
+    pub(crate) unsafe fn unset(&mut self) {
+        MEDIA_TEXT_UNSET.store(true, Relaxed);
+        write_u8(self.buf(), 0);
+    }
+    /// Puts the text into the Text (`exe::text_set_string`).
+    pub(crate) unsafe fn set(&mut self) {
+        let b = self.buf();
+        exe::text_set_string(self.out, b as *const u8);
+    }
+    /// Links a text to a record (`exe::text_add_link`: 0x7d5 club, 0x7d7 person...).
+    pub(crate) unsafe fn link(&self, text: usize, kind: u32, record: usize) {
+        exe::text_add_link(self.out, text as *const u8, kind, record);
+    }
+    /// Links a club's short name to the club (0x7d5).
+    pub(crate) unsafe fn link_club_short(&self, c: Club) {
+        self.link(c.addr() + club::SHORT_NAME, 0x7d5, c.addr());
+    }
+}
+
+/// Set by a media text copy where the original hands the Text its frame buffer without writing a template into it (a
+/// kind or variant with no case: the text is whatever the stack held). The copy writes an empty text there and
+/// `compare_media_text_writer` accepts any text.
+pub(crate) static MEDIA_TEXT_UNSET: AtomicBool = AtomicBool::new(false);

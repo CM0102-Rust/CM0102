@@ -1623,3 +1623,895 @@ pub(crate) unsafe fn european_cup_constructor_body(this: usize, year: u32, owner
 
 /// The fixed fields the Champions League constructor writes on a new cup (offset, width, value).
 pub(crate) const CHAMPIONS_LEAGUE_FIELDS: [(usize, u8, u32); 13] = [(0x1c, 4, 0xffffffff), (0x20, 4, 0xffffffff), (cup::STAGE_COUNT, 4, 0xd), (cup::CURRENT_STAGE, 4, 0xffffffff), (cup::CLUB_SIDES, 1, 0x2), (cup::STAGE_INDEX, 1, 0xff), (cup::SUBSTITUTES_NAMED, 1, 0x7), (cup::SUBSTITUTIONS_ALLOWED, 1, 0x3), (cup::DISCIPLINE_INDEX, 1, 0x1), (cup::IMPORTANCE_BIAS, 1, 0xa), (0x52, 1, 0x3), (cup::CURRENT_ROUND, 1, 0x0), (cup::RUN_BY_STAGES, 1, 0x0)];
+
+/// Writes the headline or body of the story that a club will not sell a player (news 0xfbe): slots 0..3 the player,
+/// 5 the club, 6 the wording and 7..10 the chairman (−1 in slot 7 when he is not quoted). The player's full name
+/// (style 1) and short name (style 5) and, when quoted, the chairman's full name, each in 0x78 bytes; the text goes into
+/// the shared buffer [`PRAISE_TEXT_BUFFER`] with the club's gender twice and short name first:
+/// - headline: 0x9c4d00 ("<club> dismiss <player> transfer talk") with the short name;
+/// - wording 0: with the chairman, 0x9c4ef4 (chairman, player) when his id is odd, otherwise 0x9c4df0 (player,
+///   chairman, short name); without him 0x9c4d60 (player);
+/// - wording 1: 0x9c5040 (chairman, player) or 0x9c4fb0 (player);
+/// - any other wording: with the chairman, 0x9c52b8 with the gender of the club's stadium name, then the player, the
+///   chairman, the short name and the stadium's name when the club has a stadium, otherwise 0x9c5184 (player,
+///   chairman, short name); without him 0x9c5100 (player).
+/// Links: both of the player's names to him (0x7d7, when he still bears the names), the chairman's name to him, and the
+/// club's short name to the club (0x7d5).
+/// Original: `news_not_for_sale_text` (0x587800, european_cup.cpp, cdecl).
+pub(crate) unsafe extern "C" fn news_not_for_sale_text(news: usize, body: u32, text: usize) {
+    let player = NewsPerson::read(news, 0);
+    exe::newsitem_get_slot(news, 4);
+    let club = club_at(exe::newsitem_get_slot(news, 5) as i32 as isize);
+    let wording = exe::newsitem_get_slot(news, 6);
+    let chairman = NewsPerson::read(news, 7);
+    let (mut full_buf, mut short_buf, mut chairman_buf) = ([0u8; 0x78], [0u8; 0x78], [0u8; 0x78]);
+    let full = player.format(&mut full_buf, 1);
+    let short = player.format(&mut short_buf, 5);
+    let quoted = chairman.present();
+    let chair = if quoted { chairman.format(&mut chairman_buf, 1) } else { chairman_buf.as_ptr() as usize };
+    let g = club.short_gender_name() as i8 as i32;
+    let club_name = club.addr() + club::SHORT_NAME;
+    let out = PRAISE_TEXT_BUFFER;
+    if body == 0 {
+        story_lang!(out, 0x9c4d00, g, g, club_name, short); // "<club> dismiss <player> transfer talk"
+    } else {
+        covered!("sbD_1 not for sale text body");
+        match wording {
+            0 if quoted && (chairman.id as i32) % 2 != 0 => story_lang!(out, 0x9c4ef4, g, g, club_name, chair, full),
+            0 if quoted => story_lang!(out, 0x9c4df0, g, g, club_name, full, chair, short),
+            0 => story_lang!(out, 0x9c4d60, g, g, club_name, full),
+            1 if quoted => story_lang!(out, 0x9c5040, g, g, club_name, chair, full),
+            1 => story_lang!(out, 0x9c4fb0, g, g, club_name, full),
+            _ if quoted => {
+                let stadium = club.stadium();
+                if !stadium.is_null() {
+                    let sg = stadium.gender_name() as i8 as i32;
+                    story_lang!(out, 0x9c52b8, g, g, sg, club_name, full, chair, short, stadium.name_addr());
+                } else {
+                    story_lang!(out, 0x9c5184, g, g, club_name, full, chair, short);
+                }
+            }
+            _ => story_lang!(out, 0x9c5100, g, g, club_name, full),
+        }
+    }
+    exe::text_set_string(text, out as *const u8);
+    player.link(text, &[full, short], 0x7d7);
+    if quoted {
+        chairman.link(text, &[chair], 0x7d7);
+    }
+    exe::text_add_link(text, club_name as *const u8, 0x7d5, club);
+}
+
+/// Writes the headline or body of the dressing room unrest story (news 0xbc7): slots 0..3 the player, 4..7 the other
+/// party, 8 the kind and 9 the wording, into the shared buffer [`PRAISE_TEXT_BUFFER`].
+/// - Body, with both full names (style 1, 0x190 bytes): kind 0 (a feud) the player alone in 0x9c5678, 0x9c55f0 or
+///   0x9c5574 by the wording 0, 1 or 2, otherwise 0x9c550c; kind 1 0x9c5708 (player, other); any other kind, by the
+///   wording, 0 0x9c5a3c (100, player, other), 1 0x9c59a4, 2 0x9c592c, 3 0x9c58a8, 4 0x9c5800, otherwise 0x9c577c
+///   (player, other). Links: each name to its person (0x7da, when the names still match).
+/// - Headline, with the player's short name (style 5): kind 0 "<player> in training ground bust-up" (0x9c5408) for
+///   the wording 0 or 1, otherwise "<player> voices his concern" (0x9c5448); kind 1 "<player> speaks out on feud"
+///   (0x9c5480); any other kind "<player> voices concern" (0x9c54b8) for the wording 1, 2 or 3, otherwise
+///   "Dressing room unrest reported" (0x9c54ec). Link: the name to the player.
+/// Original: `news_dressing_room_unrest_text` (0x587e90, european_cup.cpp, cdecl).
+pub(crate) unsafe extern "C" fn news_dressing_room_unrest_text(news: usize, body: u32, text: usize) {
+    let player = NewsPerson::read(news, 0);
+    let out = PRAISE_TEXT_BUFFER;
+    let mut player_buf = [0u8; 0x190];
+    if body != 0 {
+        let other = NewsPerson::read(news, 4);
+        let kind = exe::newsitem_get_slot(news, 8);
+        let wording = exe::newsitem_get_slot(news, 9);
+        let mut other_buf = [0u8; 0x190];
+        let a = player.format(&mut player_buf, 1);
+        let b = other.format(&mut other_buf, 1);
+        covered!("sbD_1 dressing room unrest text body");
+        match kind {
+            0 => {
+                let template = match wording {
+                    0 => 0x9c5678,
+                    1 => 0x9c55f0,
+                    2 => 0x9c5574,
+                    _ => 0x9c550c,
+                };
+                story_lang!(out, template, a);
+            }
+            1 => story_lang!(out, 0x9c5708, a, b),
+            _ if wording == 0 => story_lang!(out, 0x9c5a3c, 0x64, a, b),
+            _ => {
+                let template = match wording {
+                    1 => 0x9c59a4,
+                    2 => 0x9c592c,
+                    3 => 0x9c58a8,
+                    4 => 0x9c5800,
+                    _ => 0x9c577c,
+                };
+                story_lang!(out, template, a, b);
+            }
+        }
+        exe::text_set_string(text, out as *const u8);
+        player.link(text, &[a], 0x7da);
+        other.link(text, &[b], 0x7da);
+    } else {
+        let kind = exe::newsitem_get_slot(news, 8);
+        let wording = exe::newsitem_get_slot(news, 9);
+        let a = player.format(&mut player_buf, 5);
+        match kind {
+            0 if wording == 0 || wording == 1 => story_lang!(out, 0x9c5408, a), // "<player> in training ground bust-up"
+            0 => story_lang!(out, 0x9c5448, a),                                 // "<player> voices his concern"
+            1 => story_lang!(out, 0x9c5480, a),                                 // "<player> speaks out on feud"
+            _ if (1..=3).contains(&wording) => story_lang!(out, 0x9c54b8, a),   // "<player> voices concern"
+            _ => story_lang!(out, 0x9c54ec),                                    // "Dressing room unrest reported"
+        }
+        exe::text_set_string(text, out as *const u8);
+        player.link(text, &[a], 0x7da);
+    }
+}
+
+/// Writes the headline or body of the story that a player is unhappy with his role (news 0xbc8; slots 0..3 the player,
+/// 5 whether he is transfer listed, read as a byte): the body 0x9c5b80 when he is listed, otherwise 0x9c5b00, with
+/// his full name; the headline "<player> unhappy with role" (0x9c5ac8) with his short name (`player_story_text`).
+/// Original: `news_unhappy_with_role_text` (0x5883f0, european_cup.cpp, cdecl).
+pub(crate) unsafe extern "C" fn news_unhappy_with_role_text(news: usize, body: u32, text: usize) {
+    covered!("sbD_1 unhappy with role text");
+    player_story_text(news, body, text, |listed| if listed as u8 != 0 { 0x9c5b80 } else { 0x9c5b00 }, 0x9c5ac8);
+}
+
+/// Comparers of the text writers: `compare_text_writer` (the original into the Text, the copy into a local one).
+pub(crate) unsafe extern "C" fn compare_news_not_for_sale_text(news: usize, body: u32, text: usize) {
+    let o = original_fn::<unsafe extern "C" fn(usize, u32, usize)>(IDX_NEWS_NOT_FOR_SALE_TEXT);
+    compare_text_writer(text, || o(news, body, text), |t| news_not_for_sale_text(news, body, t), || format!("news_not_for_sale_text(body {})", body));
+}
+
+pub(crate) unsafe extern "C" fn compare_news_dressing_room_unrest_text(news: usize, body: u32, text: usize) {
+    let o = original_fn::<unsafe extern "C" fn(usize, u32, usize)>(IDX_NEWS_DRESSING_ROOM_UNREST_TEXT);
+    compare_text_writer(text, || o(news, body, text), |t| news_dressing_room_unrest_text(news, body, t), || format!("news_dressing_room_unrest_text(body {})", body));
+}
+
+pub(crate) unsafe extern "C" fn compare_news_unhappy_with_role_text(news: usize, body: u32, text: usize) {
+    let o = original_fn::<unsafe extern "C" fn(usize, u32, usize)>(IDX_NEWS_UNHAPPY_WITH_ROLE_TEXT);
+    compare_text_writer(text, || o(news, body, text), |t| news_unhappy_with_role_text(news, body, t), || format!("news_unhappy_with_role_text(body {})", body));
+}
+
+/// Writes the headline or body of the story that a player is unhappy with training (news 0xbcd; slots 0..3 the
+/// player, 5 the drawn wording): the body 0x9c5ccc ("<player> is unhappy with his training schedule at the club.")
+/// for a wording other than 0, otherwise 0x9c5c5c, with his full name; the headline "<player> unhappy with training"
+/// (0x9c5c20) with his short name (`player_story_text`).
+/// Original: `news_unhappy_with_training_text` (0x5886d0, european_cup.cpp, cdecl).
+pub(crate) unsafe extern "C" fn news_unhappy_with_training_text(news: usize, body: u32, text: usize) {
+    covered!("sbD_2 unhappy with training text");
+    player_story_text(news, body, text, |wording| if wording != 0 { 0x9c5ccc } else { 0x9c5c5c }, 0x9c5c20);
+}
+
+/// Writes the headline or body of the story that two feuding players settled their differences (news 0xbca; slots
+/// 0..3 the player, 4..7 the other): both names, full (style 1) in the body 0x9c5d8c or short (style 5) in the headline
+/// "<player> and <other> settle differences" (0x9c5d28), the other's formatted first; the text into the shared buffer
+/// [`PRAISE_TEXT_BUFFER`]; each name linked to its person (0x7da, when the names still match).
+/// Original: `news_feud_settled_text` (0x5889e0, european_cup.cpp, cdecl).
+pub(crate) unsafe extern "C" fn news_feud_settled_text(news: usize, body: u32, text: usize) {
+    let player = NewsPerson::read(news, 0);
+    let other = NewsPerson::read(news, 4);
+    let style = if body != 0 { 1 } else { 5 };
+    let (mut player_buf, mut other_buf) = ([0u8; 0x190], [0u8; 0x190]);
+    let b = other.format(&mut other_buf, style);
+    let a = player.format(&mut player_buf, style);
+    let template = if body != 0 { 0x9c5d8c } else { 0x9c5d28 };
+    covered!("sbD_2 feud settled text");
+    story_lang!(PRAISE_TEXT_BUFFER, template, a, b);
+    exe::text_set_string(text, PRAISE_TEXT_BUFFER as *const u8);
+    player.link(text, &[a], 0x7da);
+    other.link(text, &[b], 0x7da);
+}
+
+/// Writes the headline or body of a coach's training report on a player (news 0x138d): slots 0..3 the player, 4..7
+/// the reporting coach, 8 the assessment and 9 the kind (999 praise, otherwise criticism), into the shared buffer
+/// [`PRAISE_TEXT_BUFFER`].
+/// - Body, with both full names (style 1, 0x190 bytes, the coach's formatted first): praise, by the assessment, 0
+///   0x9c5ea8 (100, coach, player), 1 0x9c5f64 (100, player, coach), otherwise 0x9c601c (coach, player); criticism,
+///   by the assessment, 0 0x9c6454, 1 0x9c63b0, 2 0x9c62e0, 3 0x9c6234, 4 0x9c6154, otherwise 0x9c60d4, each with
+///   (100, coach, player). Links: each name to its person (0x7da, when the names still match).
+/// - Headline: when the player's id plus the assessment is even, "Training report from <coach>" (0x9c5e70) with
+///   the coach's short name, linked to him; otherwise "<player> training report" (0x9c5e44) with the player's short
+///   name, linked to him.
+/// Original: `news_training_report_text` (0x588f00, european_cup.cpp, cdecl).
+pub(crate) unsafe extern "C" fn news_training_report_text(news: usize, body: u32, text: usize) {
+    let player = NewsPerson::read(news, 0);
+    let coach = NewsPerson::read(news, 4);
+    let assessment = exe::newsitem_get_slot(news, 8);
+    let praise = exe::newsitem_get_slot(news, 9) == 0x3e7;
+    let out = PRAISE_TEXT_BUFFER;
+    let (mut coach_buf, mut player_buf) = ([0u8; 0x190], [0u8; 0x190]);
+    if body != 0 {
+        let c = coach.format(&mut coach_buf, 1);
+        let p = player.format(&mut player_buf, 1);
+        covered!("sbD_2 training report text body");
+        if praise {
+            match assessment {
+                0 => story_lang!(out, 0x9c5ea8, 0x64, c, p),
+                1 => story_lang!(out, 0x9c5f64, 0x64, p, c),
+                _ => story_lang!(out, 0x9c601c, c, p),
+            }
+        } else {
+            let template = match assessment {
+                0 => 0x9c6454,
+                1 => 0x9c63b0,
+                2 => 0x9c62e0,
+                3 => 0x9c6234,
+                4 => 0x9c6154,
+                _ => 0x9c60d4,
+            };
+            story_lang!(out, template, 0x64, c, p);
+        }
+        exe::text_set_string(text, out as *const u8);
+        player.link(text, &[p], 0x7da);
+        coach.link(text, &[c], 0x7da);
+    } else if (assessment as i32).wrapping_add(player.id as i32) % 2 == 0 {
+        let c = coach.format(&mut coach_buf, 5);
+        story_lang!(out, 0x9c5e70, c); // "Training report from <coach>"
+        exe::text_set_string(text, out as *const u8);
+        coach.link(text, &[c], 0x7da);
+    } else {
+        let p = player.format(&mut player_buf, 5);
+        story_lang!(out, 0x9c5e44, p); // "<player> training report"
+        exe::text_set_string(text, out as *const u8);
+        player.link(text, &[p], 0x7da);
+    }
+}
+
+/// Comparers of the text writers: `compare_text_writer` (the original into the Text, the copy into a local one).
+pub(crate) unsafe extern "C" fn compare_news_unhappy_with_training_text(news: usize, body: u32, text: usize) {
+    let o = original_fn::<unsafe extern "C" fn(usize, u32, usize)>(IDX_NEWS_UNHAPPY_WITH_TRAINING_TEXT);
+    compare_text_writer(text, || o(news, body, text), |t| news_unhappy_with_training_text(news, body, t), || format!("news_unhappy_with_training_text(body {})", body));
+}
+
+pub(crate) unsafe extern "C" fn compare_news_feud_settled_text(news: usize, body: u32, text: usize) {
+    let o = original_fn::<unsafe extern "C" fn(usize, u32, usize)>(IDX_NEWS_FEUD_SETTLED_TEXT);
+    compare_text_writer(text, || o(news, body, text), |t| news_feud_settled_text(news, body, t), || format!("news_feud_settled_text(body {})", body));
+}
+
+pub(crate) unsafe extern "C" fn compare_news_training_report_text(news: usize, body: u32, text: usize) {
+    let o = original_fn::<unsafe extern "C" fn(usize, u32, usize)>(IDX_NEWS_TRAINING_REPORT_TEXT);
+    compare_text_writer(text, || o(news, body, text), |t| news_training_report_text(news, body, t), || format!("news_training_report_text(body {})", body));
+}
+
+/// Writes the headline or body of the story that a player credits his manager for his form (news 0xbde): slots 0..3
+/// the player, 5 his fame (1 a local newspaper, otherwise a national one) and 6..9 the manager. Body: the template
+/// 0x9c654c with (100, 0, 0, 100), the player's full name, the newspaper ("local"/"national", 0x9c666c/0x9c6640) and
+/// the manager's full name, the player's name linked to him (0x7da, when the names still match). Headline:
+/// "<player> thanks boss" (0x9c651c). The text goes into a frame buffer.
+/// Original: `news_thanks_manager_text` (0x589480, european_cup.cpp, cdecl).
+pub(crate) unsafe extern "C" fn news_thanks_manager_text(news: usize, body: u32, text: usize) {
+    let mut out = [0u8; 0x1378];
+    if body == 0 {
+        player_headline_text(news, text, &mut out, 0x9c651c); // "<player> thanks boss"
+        return;
+    }
+    let player = NewsPerson::read(news, 0);
+    exe::newsitem_get_slot(news, 4);
+    let fame = exe::newsitem_get_slot(news, 5);
+    let manager = NewsPerson::read(news, 6);
+    let (mut player_buf, mut manager_buf, mut paper_buf) = ([0u8; 0x190], [0u8; 0x190], [0u8; 0x34]);
+    let p = player.format(&mut player_buf, 1);
+    let m = manager.format(&mut manager_buf, 1);
+    let paper = story_newspaper(&mut paper_buf, fame == 1, 0x9c666c, 0x9c6640);
+    covered!("sbD_3 thanks manager text body");
+    story_lang!(out.as_mut_ptr(), 0x9c654c, 0x64, 0, 0, 0x64, p, paper, m);
+    exe::text_set_string(text, out.as_ptr());
+    player.link(text, &[p], 0x7da);
+}
+
+/// Writes the headline or body of the story that a player is ecstatic at the win after a winless run (news 0xbe1):
+/// slots 0..3 the player, 4 the club, 5 his fame, 6..9 the manager, 10 the opponent and 11 the length of the run.
+/// Body: the run as a number (`FN_CRT_SPRINTF` "%d"), the player's and the manager's full names (the manager's is not
+/// used) and the newspaper ("A local newspaper"/"A national newspaper", 0x9c6880/0x9c6844), then the template
+/// 0x9c66d4 with the club's gender, short-name gender and the opponent's short-name gender (each twice), the
+/// newspaper, the club's name, the player, the club's short name, the run and the opponent's short name. Links: the
+/// player (0x7da, when the names still match), the club's short and long names to the club and the opponent's long
+/// name to the opponent (0x7d5). Headline: "<player> ecstatic at turn of fortune" (0x9c6694). Frame buffers.
+/// Original: `news_ecstatic_at_turnaround_text` (0x589880, european_cup.cpp, cdecl).
+pub(crate) unsafe extern "C" fn news_ecstatic_at_turnaround_text(news: usize, body: u32, text: usize) {
+    let mut out = [0u8; 0x1378];
+    if body == 0 {
+        player_headline_text(news, text, &mut out, 0x9c6694); // "<player> ecstatic at turn of fortune"
+        return;
+    }
+    let player = NewsPerson::read(news, 0);
+    let club = club_at(exe::newsitem_get_slot(news, 4) as i32 as isize);
+    let fame = exe::newsitem_get_slot(news, 5);
+    let manager = NewsPerson::read(news, 6);
+    let opponent = club_at(exe::newsitem_get_slot(news, 10) as i32 as isize);
+    let run = exe::newsitem_get_slot(news, 11);
+    let mut number = [0u8; 0x64];
+    story_crt!(number.as_mut_ptr(), 0x98806c, run); // "%d"
+    let (mut player_buf, mut manager_buf, mut paper_buf) = ([0u8; 0x190], [0u8; 0x190], [0u8; 0x34]);
+    let p = player.format(&mut player_buf, 1);
+    manager.format(&mut manager_buf, 1);
+    let paper = story_newspaper(&mut paper_buf, fame == 1, 0x9c6880, 0x9c6844);
+    let g = club.gender_name() as i8 as i32;
+    let sg = club.short_gender_name() as i8 as i32;
+    let og = opponent.short_gender_name() as i8 as i32;
+    let club_short = club.addr() + club::SHORT_NAME;
+    covered!("sbD_3 ecstatic at turnaround text body");
+    story_lang!(out.as_mut_ptr(), 0x9c66d4, g, g, sg, sg, og, og, paper, club.name_addr(), p, club_short, number.as_ptr(), opponent.addr() + club::SHORT_NAME);
+    exe::text_set_string(text, out.as_ptr());
+    player.link(text, &[p], 0x7da);
+    exe::text_add_link(text, club_short as *const u8, 0x7d5, club);
+    exe::text_add_link(text, club.name_addr() as *const u8, 0x7d5, club);
+    exe::text_add_link(text, opponent.name_addr() as *const u8, 0x7d5, opponent);
+}
+
+/// Writes the headline or body of the story that a player is pleased with his first-team chance (news 0xbe2): slots
+/// 0..3 the player, 4 the club, 5 his fame, 6..9 the manager and 10 the drawn wording (0 at smaller clubs). Body, with
+/// the player's and the manager's full names and the newspaper ("a local newspaper"/"a national newspaper",
+/// 0x9c6b8c/0x9c6b50): a drawn wording, 0x9c6a1c with the club's gender twice, its name, the player, the newspaper and
+/// the manager; otherwise 0x9c68f0 with the club's gender and short-name gender (each twice), its name, the player,
+/// the newspaper and its short name. Links: the player (0x7da, when the names still match) and the club's short and
+/// long names to the club (0x7d5). Headline: "<player> pleased to have his chance" (0x9c68b4). Frame buffers.
+/// Original: `news_pleased_with_chance_text` (0x589d60, european_cup.cpp, cdecl).
+pub(crate) unsafe extern "C" fn news_pleased_with_chance_text(news: usize, body: u32, text: usize) {
+    let mut out = [0u8; 0x1378];
+    if body == 0 {
+        player_headline_text(news, text, &mut out, 0x9c68b4); // "<player> pleased to have his chance"
+        return;
+    }
+    let player = NewsPerson::read(news, 0);
+    let club = club_at(exe::newsitem_get_slot(news, 4) as i32 as isize);
+    let fame = exe::newsitem_get_slot(news, 5);
+    let manager = NewsPerson::read(news, 6);
+    let wording = exe::newsitem_get_slot(news, 10);
+    let (mut player_buf, mut manager_buf, mut paper_buf) = ([0u8; 0x190], [0u8; 0x190], [0u8; 0x34]);
+    let p = player.format(&mut player_buf, 1);
+    let m = manager.format(&mut manager_buf, 1);
+    let paper = story_newspaper(&mut paper_buf, fame == 1, 0x9c6b8c, 0x9c6b50);
+    let g = club.gender_name() as i8 as i32;
+    let club_short = club.addr() + club::SHORT_NAME;
+    covered!("sbD_3 pleased with chance text body");
+    if wording != 0 {
+        story_lang!(out.as_mut_ptr(), 0x9c6a1c, g, g, club.name_addr(), p, paper, m);
+    } else {
+        let sg = club.short_gender_name() as i8 as i32;
+        story_lang!(out.as_mut_ptr(), 0x9c68f0, g, g, sg, sg, club.name_addr(), p, paper, club_short);
+    }
+    exe::text_set_string(text, out.as_ptr());
+    player.link(text, &[p], 0x7da);
+    exe::text_add_link(text, club_short as *const u8, 0x7d5, club);
+    exe::text_add_link(text, club.name_addr() as *const u8, 0x7d5, club);
+}
+
+/// Comparers of the text writers: `compare_text_writer` (the original into the Text, the copy into a local one).
+pub(crate) unsafe extern "C" fn compare_news_thanks_manager_text(news: usize, body: u32, text: usize) {
+    let o = original_fn::<unsafe extern "C" fn(usize, u32, usize)>(IDX_NEWS_THANKS_MANAGER_TEXT);
+    compare_text_writer(text, || o(news, body, text), |t| news_thanks_manager_text(news, body, t), || format!("news_thanks_manager_text(body {})", body));
+}
+
+pub(crate) unsafe extern "C" fn compare_news_ecstatic_at_turnaround_text(news: usize, body: u32, text: usize) {
+    let o = original_fn::<unsafe extern "C" fn(usize, u32, usize)>(IDX_NEWS_ECSTATIC_AT_TURNAROUND_TEXT);
+    compare_text_writer(text, || o(news, body, text), |t| news_ecstatic_at_turnaround_text(news, body, t), || format!("news_ecstatic_at_turnaround_text(body {})", body));
+}
+
+pub(crate) unsafe extern "C" fn compare_news_pleased_with_chance_text(news: usize, body: u32, text: usize) {
+    let o = original_fn::<unsafe extern "C" fn(usize, u32, usize)>(IDX_NEWS_PLEASED_WITH_CHANCE_TEXT);
+    compare_text_writer(text, || o(news, body, text), |t| news_pleased_with_chance_text(news, body, t), || format!("news_pleased_with_chance_text(body {})", body));
+}
+
+/// Writes the headline or body of the story that a player credits his manager for an award (news 0xbe3): slots 0..3
+/// the player, 4 the club, 5 his fame, 6..9 the manager and 10 the award (a 101-byte record of
+/// [`G_STAFF_COMP_TABLE`]). Body, with the player's and the manager's full names and the newspaper ("a local
+/// newspaper"/"a national newspaper", 0x9c6b8c/0x9c6b50): the template 0x9c6c0c with the club's gender twice, 0 twice,
+/// the award's name gender twice, the club's name, the player, the newspaper, the manager and the award's name; links:
+/// the player (0x7da, when the names still match) and the club's name to the club (0x7d5). Headline: "<player>
+/// acknowledges his manager's contribution" (0x9c6bc0). Frame buffers.
+/// Original: `news_credits_manager_for_award_text` (0x58a210, european_cup.cpp, cdecl).
+pub(crate) unsafe extern "C" fn news_credits_manager_for_award_text(news: usize, body: u32, text: usize) {
+    let mut out = [0u8; 0x1378];
+    if body == 0 {
+        player_headline_text(news, text, &mut out, 0x9c6bc0); // "<player> acknowledges his manager's contribution"
+        return;
+    }
+    let player = NewsPerson::read(news, 0);
+    let club = club_at(exe::newsitem_get_slot(news, 4) as i32 as isize);
+    let fame = exe::newsitem_get_slot(news, 5);
+    let manager = NewsPerson::read(news, 6);
+    let award = read_usize(G_STAFF_COMP_TABLE).wrapping_add((exe::newsitem_get_slot(news, 10) as usize).wrapping_mul(0x65));
+    let (mut player_buf, mut manager_buf, mut paper_buf) = ([0u8; 0x190], [0u8; 0x190], [0u8; 0x34]);
+    let p = player.format(&mut player_buf, 1);
+    let m = manager.format(&mut manager_buf, 1);
+    let paper = story_newspaper(&mut paper_buf, fame == 1, 0x9c6b8c, 0x9c6b50);
+    let g = club.gender_name() as i8 as i32;
+    let ag = read_u8(award + 0x37) as i8 as i32; // the award's name gender
+    covered!("sbD_4 credits manager for award text body");
+    story_lang!(out.as_mut_ptr(), 0x9c6c0c, g, g, 0, 0, ag, ag, club.name_addr(), p, paper, m, award + 4); // +4: the award's name
+    exe::text_set_string(text, out.as_ptr());
+    player.link(text, &[p], 0x7da);
+    exe::text_add_link(text, club.name_addr() as *const u8, 0x7d5, club);
+}
+
+/// Writes the headline or body of the story of the FA fining a club for its disciplinary record (news 0x178c): slots
+/// 0 the club, 1..4 the manager, 5 the nation, 6 the kind and 7 the amount. Always first the nation's adjective
+/// (`exe::nation_get_nationality_adjective`, 0x78 bytes, style 9) and the amount for display
+/// (`exe::cash_get_display_amount` with 6, `exe::cash_format_money` into 500 bytes).
+/// - Body: the manager's full name is formatted but not used; kind 0, the template 0x9c6ee0 with the nation's, the
+///   club's and the club's short-name genders (each twice), the adjective, the club's name, the amount and its short
+///   name; another kind, 0x9c6dac with the club's, the nation's and the short-name genders (each twice), the club's
+///   name, the amount, the adjective and the short name. Links: the club's short and long names to the club (0x7d5).
+/// - Headline: "<nationality> FA impose fine on <club>" (0x9c6d48) with the nation's and the short-name genders
+///   (each twice), the nation's nationality and the club's short name; link: the club's name to the club.
+/// Frame buffers.
+/// Original: `news_fa_disciplinary_fine_text` (0x58a660, european_cup.cpp, cdecl).
+pub(crate) unsafe extern "C" fn news_fa_disciplinary_fine_text(news: usize, body: u32, text: usize) {
+    let club = club_at(exe::newsitem_get_slot(news, 0) as i32 as isize);
+    let manager = NewsPerson::read(news, 1);
+    let nation_id = exe::newsitem_get_slot(news, 5);
+    let kind = exe::newsitem_get_slot(news, 6);
+    let amount = exe::newsitem_get_slot(news, 7);
+    let nation = Nation(read_usize(G_NATION_TABLE).wrapping_add((nation_id as usize).wrapping_mul(nation::SIZE)));
+    let (mut adjective, mut money) = ([0u8; 0x78], [0u8; 0x1f4]);
+    exe::nation_get_nationality_adjective(nation, adjective.as_mut_ptr() as usize, 0x78, 9);
+    exe::cash_format_money(money.as_mut_ptr() as usize, 0x1f4, exe::cash_get_display_amount(&amount as *const u32, 6), 6);
+    let ng = nation.gender_name() as i8 as i32;
+    let sg = club.short_gender_name() as i8 as i32;
+    let club_short = club.addr() + club::SHORT_NAME;
+    let mut out = [0u8; 0x1378];
+    let o = out.as_mut_ptr();
+    if body != 0 {
+        let mut name = [0u8; 0x190];
+        manager.format(&mut name, 1);
+        let g = club.gender_name() as i8 as i32;
+        covered!("sbD_4 fa disciplinary fine text body");
+        if kind == 0 {
+            story_lang!(o, 0x9c6ee0, ng, ng, g, g, sg, sg, adjective.as_ptr(), club.name_addr(), money.as_ptr(), club_short);
+        } else {
+            story_lang!(o, 0x9c6dac, g, g, ng, ng, sg, sg, club.name_addr(), money.as_ptr(), adjective.as_ptr(), club_short);
+        }
+        exe::text_set_string(text, out.as_ptr());
+        exe::text_add_link(text, club_short as *const u8, 0x7d5, club);
+        exe::text_add_link(text, club.name_addr() as *const u8, 0x7d5, club);
+    } else {
+        story_lang!(o, 0x9c6d48, ng, ng, sg, sg, nation.addr() + nation::NATIONALITY, club_short); // "<nationality> FA impose fine on <club>"
+        exe::text_set_string(text, out.as_ptr());
+        exe::text_add_link(text, club.name_addr() as *const u8, 0x7d5, club);
+    }
+}
+
+/// Comparers of the text writers: `compare_text_writer` (the original into the Text, the copy into a local one).
+pub(crate) unsafe extern "C" fn compare_news_credits_manager_for_award_text(news: usize, body: u32, text: usize) {
+    let o = original_fn::<unsafe extern "C" fn(usize, u32, usize)>(IDX_NEWS_CREDITS_MANAGER_FOR_AWARD_TEXT);
+    compare_text_writer(text, || o(news, body, text), |t| news_credits_manager_for_award_text(news, body, t), || format!("news_credits_manager_for_award_text(body {})", body));
+}
+
+pub(crate) unsafe extern "C" fn compare_news_fa_disciplinary_fine_text(news: usize, body: u32, text: usize) {
+    let o = original_fn::<unsafe extern "C" fn(usize, u32, usize)>(IDX_NEWS_FA_DISCIPLINARY_FINE_TEXT);
+    compare_text_writer(text, || o(news, body, text), |t| news_fa_disciplinary_fine_text(news, body, t), || format!("news_fa_disciplinary_fine_text(body {})", body));
+}
+
+/// Creates the story that a club's scout watched a player (news 0xfbd) and sends it to the manager of the player's club.
+///
+/// `news_create_scout_watching_story(player, club)`: nothing without a player, a player sheet (`.player()`), a club job
+/// (`.club_job()`) or a watching club. The draw (`exe::utils_random`(3)) comes first; then the news: the player
+/// (`set_news_person_slots`, slots 0..3), the watching club's id (4), the player's club id (5) and the draw (6). Sent
+/// only when the watching club is in season (`exe::club_is_in_season` with `G_CURRENT_DATE`), the player is not injured
+/// (`exe::injury_get_player_injury` on `G_INJURY`, when there is one) and he has a selection slot (signed
+/// `exe::tactics_find_selection_slot`(`G_TACTICS`, club, player, 0) not negative): to the player's club manager
+/// (`post_story`). SEH frame for the local news, no destructor.
+/// Original: `news_create_scout_watching_story` (0x587220, european_cup.cpp, cdecl).
+pub(crate) unsafe extern "C" fn news_create_scout_watching_story(player: usize, club: usize) {
+    let player = Staff(player);
+    if player.is_null() || player.player().is_null() || player.club_job().is_null() || club == 0 {
+        return;
+    }
+    let draw = exe::utils_random(3);
+    let mut item = [0u32; LOCAL_NEWS_WORDS];
+    let n = new_local_news(&mut item, 0xfbd);
+    set_news_person_slots(n, 0, player);
+    set_news_slot(n, 4, read_u32(club));
+    set_news_slot(n, 5, read_u32(player.club_job().addr()));
+    set_news_slot(n, 6, draw as u32);
+    if exe::club_is_in_season(club, G_CURRENT_DATE) == 0 {
+        return;
+    }
+    let injury = read_usize(G_INJURY);
+    if injury != 0 && exe::injury_get_player_injury(injury, player) != 0 {
+        return;
+    }
+    if (exe::tactics_find_selection_slot(read_usize(G_TACTICS), club, player, 0) as i8) < 0 {
+        return;
+    }
+    covered!("cx04_7 scout watching story sent");
+    post_story(n, StoryTo::Club(player.club_job().addr()));
+}
+
+/// Posts the dressing room unrest story (news 0xbc7) about a player and a team-mate or his manager to his club's manager.
+///
+/// `news_post_dressing_room_unrest(player, other, kind)`: nothing without a player, a player sheet or the other party;
+/// with a club job, nothing unless a human manages that club (`exe::news_club_has_human_manager`). The news: the player
+/// (slots 0..3), the other party (4..7), the kind (8, signed byte) and the wording (9): kind 0 `unrest_wording_feud`,
+/// kind 2 `unrest_wording_manager`, any other kind a draw of 3. Sent to the player's club manager
+/// (`post_story` with `.club_job()`, even when it is null). SEH frame for the local news.
+/// Original: `news_post_dressing_room_unrest` (0x587c60, european_cup.cpp, cdecl).
+pub(crate) unsafe extern "C" fn news_post_dressing_room_unrest(player: usize, other: usize, kind: u32) {
+    let (player, other) = (Staff(player), Staff(other));
+    if player.is_null() || player.player().is_null() || other.is_null() {
+        return;
+    }
+    if !player.club_job().is_null() && exe::news_club_has_human_manager(read_usize(G_NEWS), player.club_job()) == 0 {
+        return;
+    }
+    let mut item = [0u32; LOCAL_NEWS_WORDS];
+    let n = new_local_news(&mut item, 0xbc7);
+    set_news_person_slots(n, 0, player);
+    set_news_person_slots(n, 4, other);
+    let kind = kind as u8;
+    set_news_slot(n, 8, kind as i8 as i32 as u32);
+    let wording = match kind {
+        0 => unrest_wording_feud(player),
+        2 => unrest_wording_manager(player, other),
+        _ => exe::utils_random(3) as u32,
+    };
+    covered!("cx04_7 dressing room unrest story");
+    set_news_slot(n, 9, wording);
+    post_story(n, StoryTo::Club(player.club_job().addr()));
+}
+
+/// Posts the story that a player is unhappy with his role (news 0xbc8) to his club's manager.
+///
+/// `news_post_player_unhappy_with_role(player, club)`: nothing without a player, a player sheet or a club; with a club
+/// job, nothing unless a human manages it (`exe::news_club_has_human_manager`). The news: the player (slots 0..3), the
+/// club's id (4) and whether he is transfer listed (5: 1 or 0, `exe::staff_is_transfer_listed`(player, 0)). Sent to
+/// the player's club manager (`.club_job()`). SEH frame for the local news.
+/// Original: `news_post_player_unhappy_with_role` (0x5882d0, european_cup.cpp, cdecl).
+pub(crate) unsafe extern "C" fn news_post_player_unhappy_with_role(player: usize, club: usize) {
+    let player = Staff(player);
+    if player.is_null() || player.player().is_null() || club == 0 {
+        return;
+    }
+    if !player.club_job().is_null() && exe::news_club_has_human_manager(read_usize(G_NEWS), player.club_job()) == 0 {
+        return;
+    }
+    let mut item = [0u32; LOCAL_NEWS_WORDS];
+    let n = new_local_news(&mut item, 0xbc8);
+    set_news_person_slots(n, 0, player);
+    set_news_slot(n, 4, read_u32(club));
+    covered!("cx04_7 unhappy with role story");
+    set_news_slot(n, 5, (exe::staff_is_transfer_listed(player, 0) != 0) as u32);
+    post_story(n, StoryTo::Club(player.club_job().addr()));
+}
+
+/// Comparers of the story posters (`compare_story_post`).
+pub(crate) unsafe extern "C" fn compare_news_create_scout_watching_story(player: usize, club: usize) {
+    let o = original_fn::<unsafe extern "C" fn(usize, usize)>(IDX_NEWS_CREATE_SCOUT_WATCHING_STORY);
+    compare_story_post("news_create_scout_watching_story", || o(player, club), || news_create_scout_watching_story(player, club));
+}
+
+pub(crate) unsafe extern "C" fn compare_news_post_dressing_room_unrest(player: usize, other: usize, kind: u32) {
+    let o = original_fn::<unsafe extern "C" fn(usize, usize, u32)>(IDX_NEWS_POST_DRESSING_ROOM_UNREST);
+    compare_story_post("news_post_dressing_room_unrest", || o(player, other, kind), || news_post_dressing_room_unrest(player, other, kind));
+}
+
+pub(crate) unsafe extern "C" fn compare_news_post_player_unhappy_with_role(player: usize, club: usize) {
+    let o = original_fn::<unsafe extern "C" fn(usize, usize)>(IDX_NEWS_POST_PLAYER_UNHAPPY_WITH_ROLE);
+    compare_story_post("news_post_player_unhappy_with_role", || o(player, club), || news_post_player_unhappy_with_role(player, club));
+}
+
+/// Posts the story that a player is unhappy with training (news 0xbcd) to his club's human manager.
+///
+/// `news_post_player_unhappy_with_training(player)`: nothing without a player, a player sheet, a club job or a human
+/// manager at that club (`exe::news_club_has_human_manager`). The news: the player (slots 0..3), his club's id (4) and
+/// a wording drawn among 3 (5). Sent to the player's club manager (`post_story`). SEH frame for the local news.
+/// Original: `news_post_player_unhappy_with_training` (0x5885c0, european_cup.cpp, cdecl).
+pub(crate) unsafe extern "C" fn news_post_player_unhappy_with_training(player: usize) {
+    let player = Staff(player);
+    if player.is_null() || player.player().is_null() || player.club_job().is_null() {
+        return;
+    }
+    if exe::news_club_has_human_manager(read_usize(G_NEWS), player.club_job()) == 0 {
+        return;
+    }
+    let mut item = [0u32; LOCAL_NEWS_WORDS];
+    let n = new_local_news(&mut item, 0xbcd);
+    set_news_person_slots(n, 0, player);
+    set_news_slot(n, 4, read_u32(player.club_job().addr()));
+    covered!("cx04_8 unhappy with training story");
+    set_news_slot(n, 5, exe::utils_random(3) as u32);
+    post_story(n, StoryTo::Club(player.club_job().addr()));
+}
+
+/// Posts the story that two feuding players settle their differences (news 0xbca) to the first player's human manager.
+///
+/// `news_post_feud_settled(player, other)`: nothing without a player and his sheet or the other player and his sheet;
+/// with a club job, nothing unless a human manages that club. The news: the player (slots 0..3) and the other player
+/// (4..7). Sent to the player's club manager (`.club_job()`, even when null). SEH frame for the local news.
+/// Original: `news_post_feud_settled` (0x5888a0, european_cup.cpp, cdecl).
+pub(crate) unsafe extern "C" fn news_post_feud_settled(player: usize, other: usize) {
+    let (player, other) = (Staff(player), Staff(other));
+    if player.is_null() || player.player().is_null() || other.is_null() || other.player().is_null() {
+        return;
+    }
+    if !player.club_job().is_null() && exe::news_club_has_human_manager(read_usize(G_NEWS), player.club_job()) == 0 {
+        return;
+    }
+    let mut item = [0u32; LOCAL_NEWS_WORDS];
+    let n = new_local_news(&mut item, 0xbca);
+    set_news_person_slots(n, 0, player);
+    covered!("cx04_8 feud settled story");
+    set_news_person_slots(n, 4, other);
+    post_story(n, StoryTo::Club(player.club_job().addr()));
+}
+
+/// Posts an assistant's training report on a player (news 0x138d), praising or criticising him, to a club's manager.
+///
+/// `news_post_training_report(player, reporter, club, praise)`: nothing without a player and his sheet, a reporter with
+/// a non-player sheet (`staff::NON_PLAYER`) or a club. The news: the player (slots 0..3) and the reporter (4..7); with
+/// `praise`, a wording drawn among 2 (players over 24) or 3 (8) and 0x3e7 (9); otherwise
+/// `training_report_assessment` (8) and 0 (9). Sent to `club`'s manager. SEH frame for the local news.
+/// Original: `news_post_training_report` (0x588cd0, european_cup.cpp, cdecl).
+pub(crate) unsafe extern "C" fn news_post_training_report(player: usize, reporter: usize, club: usize, praise: u32) {
+    let (player, reporter) = (Staff(player), Staff(reporter));
+    if player.is_null() || player.player().is_null() || reporter.is_null() || reporter.non_player().addr() == 0 || club == 0 {
+        return;
+    }
+    let mut item = [0u32; LOCAL_NEWS_WORDS];
+    let n = new_local_news(&mut item, 0x138d);
+    set_news_person_slots(n, 0, player);
+    set_news_person_slots(n, 4, reporter);
+    let (wording, extra) = if praise != 0 {
+        covered!("cx04_8 training report praise");
+        (exe::utils_random(if (player.age() as i8) > 0x18 { 2 } else { 3 }) as u32, 0x3e7)
+    } else {
+        covered!("cx04_8 training report criticism");
+        (training_report_assessment(player), 0)
+    };
+    set_news_slot(n, 8, wording);
+    set_news_slot(n, 9, extra);
+    post_story(n, StoryTo::Club(club));
+}
+
+/// Comparers of the story posters (`compare_story_post`).
+pub(crate) unsafe extern "C" fn compare_news_post_player_unhappy_with_training(player: usize) {
+    let o = original_fn::<unsafe extern "C" fn(usize)>(IDX_NEWS_POST_PLAYER_UNHAPPY_WITH_TRAINING);
+    compare_story_post("news_post_player_unhappy_with_training", || o(player), || news_post_player_unhappy_with_training(player));
+}
+
+pub(crate) unsafe extern "C" fn compare_news_post_feud_settled(player: usize, other: usize) {
+    let o = original_fn::<unsafe extern "C" fn(usize, usize)>(IDX_NEWS_POST_FEUD_SETTLED);
+    compare_story_post("news_post_feud_settled", || o(player, other), || news_post_feud_settled(player, other));
+}
+
+pub(crate) unsafe extern "C" fn compare_news_post_training_report(player: usize, reporter: usize, club: usize, praise: u32) {
+    let o = original_fn::<unsafe extern "C" fn(usize, usize, usize, u32)>(IDX_NEWS_POST_TRAINING_REPORT);
+    compare_story_post("news_post_training_report", || o(player, reporter, club, praise), || news_post_training_report(player, reporter, club, praise));
+}
+
+/// Writes which newspaper carries a player's story into `buf`: the `local` template or the `national` one, with the
+/// empty string for its comment. Returns the buffer's address.
+pub(crate) unsafe fn story_newspaper(buf: &mut [u8; 0x34], local: bool, local_template: usize, national_template: usize) -> usize {
+    story_lang!(buf.as_mut_ptr(), if local { local_template } else { national_template }, EMPTY_STRING);
+    buf.as_ptr() as usize
+}
+
+/// Writes the text of a story about one player (slots 0..3) into the shared buffer [`PRAISE_TEXT_BUFFER`]: the body
+/// with the full name (style 1) and the template `body_template` chooses from slot 5, or the headline with the short
+/// name (style 5) and `headline`; the name is linked to the player (0x7da).
+pub(crate) unsafe fn player_story_text(news: usize, body: u32, text: usize, body_template: impl FnOnce(u32) -> usize, headline: usize) {
+    let player = NewsPerson::read(news, 0);
+    let mut name = [0u8; 0x190];
+    if body != 0 {
+        exe::newsitem_get_slot(news, 4);
+        let template = body_template(exe::newsitem_get_slot(news, 5));
+        let full = player.format(&mut name, 1);
+        story_lang!(PRAISE_TEXT_BUFFER, template, full);
+    } else {
+        let short = player.format(&mut name, 5);
+        story_lang!(PRAISE_TEXT_BUFFER, headline, short);
+    }
+    exe::text_set_string(text, PRAISE_TEXT_BUFFER as *const u8);
+    player.link(text, &[name.as_ptr() as usize], 0x7da);
+}
+
+/// Writes a headline about one player (slots 0..3) into `out`: his short name (style 5) in `template`, set into the
+/// Text and linked to him (0x7da, when he still bears the names).
+pub(crate) unsafe fn player_headline_text(news: usize, text: usize, out: &mut [u8], template: usize) {
+    let player = NewsPerson::read(news, 0);
+    let mut name = [0u8; 0x190];
+    let short = player.format(&mut name, 5);
+    story_lang!(out.as_mut_ptr(), template, short);
+    exe::text_set_string(text, out.as_ptr());
+    player.link(text, &[short], 0x7da);
+}
+
+/// Builds a news item of `kind` in `item` (`exe::new_newsitem`(item, kind, 0)) and returns its address.
+pub(crate) unsafe fn new_local_news(item: &mut [u32; LOCAL_NEWS_WORDS], kind: u32) -> usize {
+    let n = item.as_mut_ptr() as usize;
+    exe::new_newsitem(n, kind, 0);
+    n
+}
+
+/// Sends a story built on the stack (`n`) where `to` says; in the comparer's rehearsal, keeps it instead.
+pub(crate) unsafe fn post_story(n: usize, to: StoryTo) {
+    if STORY_DRY_RUN.load(Relaxed) {
+        let mut item = [0u8; 0xe0];
+        core::ptr::copy_nonoverlapping(n as *const u8, item.as_mut_ptr(), 0xe0);
+        let reach = match to {
+            StoryTo::Club(_) => 0,
+            StoryTo::Nation(_) => 2,
+            StoryTo::All => 4,
+        };
+        *core::ptr::addr_of_mut!(STORY_PLANNED) = Some((reach, item));
+        return;
+    }
+    let news = read_usize(G_NEWS);
+    match to {
+        StoryTo::Club(c) => exe::news_send_to_club_manager(news, n, c),
+        StoryTo::Nation(x) => exe::news_send_to_nation_managers(news, n, x),
+        StoryTo::All => exe::news_send_to_all_managers(news, n),
+    };
+}
+
+/// The comparer of the story posters: the copy runs first as a rehearsal (`STORY_DRY_RUN`: it builds the story without
+/// sending it; its draws not counted), then the generator is put back and the original runs. Must hold: the copy's
+/// draws are the beginning of the original's (a holiday auto-reply may draw after the delivery); each human manager's
+/// inbox (News +8: 12 bytes per human, ring start at +0, next slot at +4) that advanced received the copy's story (type
+/// +0..4, data and date +5..0xd6, scope +0xde); with no story planned, no inbox advances.
+pub(crate) unsafe fn compare_story_post(name: &str, original: impl FnOnce(), copy: impl FnOnce()) {
+    let news = read_usize(G_NEWS);
+    let inboxes = if news != 0 { read_usize(news + 8) } else { 0 };
+    let before_inboxes: Vec<(i32, i32)> = if inboxes != 0 { (0..0x10).map(|k| (read_i32(inboxes + 12 * k), read_i32(inboxes + 12 * k + 4))).collect() } else { Vec::new() };
+    let rng = crate::comparison::MemorySnapshot::read(&crate::rng::STATE_REGIONS.to_vec());
+    *core::ptr::addr_of_mut!(STORY_PLANNED) = None;
+    STORY_DRY_RUN.store(true, Relaxed);
+    let (_, rr) = crate::rng::trace(|| crate::rng::without_counting(copy));
+    STORY_DRY_RUN.store(false, Relaxed);
+    let planned = (*core::ptr::addr_of_mut!(STORY_PLANNED)).take();
+    rng.write_back();
+    let (_, ro) = crate::rng::trace(original);
+    let (mut delivered, mut same_story) = (0, true);
+    let inboxes = if news != 0 { read_usize(news + 8) } else { 0 };
+    if inboxes != 0 && before_inboxes.len() == 0x10 {
+        for (k, &(start, slot)) in before_inboxes.iter().enumerate() {
+            let e = inboxes + 12 * k;
+            if read_i32(e + 4) == slot && read_i32(e) == start {
+                continue;
+            }
+            delivered += 1;
+            let v = if start == -1 { read_i32(e) } else { slot }; // the first news item opens the ring at the start
+            let g = core::slice::from_raw_parts(read_usize(news).wrapping_add((v as usize).wrapping_mul(0xdf)) as *const u8, 0xdf);
+            same_story &= match &planned {
+                Some((reach, item)) => g[0..4] == item[0..4] && g[5..0xd6] == item[5..0xd6] && g[0xde] == *reach,
+                None => false,
+            };
+        }
+    }
+    let same = ro.len() >= rr.len() && ro[..rr.len()] == rr[..] && same_story && (planned.is_some() || delivered == 0);
+    SCOREBOARD.record(same, || format!("{}: original draws {:?} rust draws {:?}; planned {} delivered {} same story {}", name, ro, rr, planned.is_some(), delivered, same_story));
+}
+
+/// The wording of the dressing room unrest story (slot 9) for a feud of `kind` 0: a player of professionalism 1 has a
+/// 3 in 4 chance of wording 0; below 5, a player who favours his club (`exe::staff_favours_club`) gets wording 0 with
+/// a 1 in 4 chance, and then wording 1 with a 3 in 4 chance; above 15, wording 2 with a 3 in 4 chance; otherwise 3.
+pub(crate) unsafe fn unrest_wording_feud(player: Staff) -> u32 {
+    if player.professionalism() == 1 && exe::utils_random(4) != 0 {
+        return 0;
+    }
+    if player.professionalism() < 5 {
+        if exe::staff_favours_club(player, player.club_job()) != 0 && exe::utils_random(4) == 0 {
+            return 0;
+        }
+        if player.professionalism() < 5 && exe::utils_random(4) != 0 {
+            return 1;
+        }
+    }
+    if player.professionalism() > 0xf && exe::utils_random(4) != 0 {
+        return 2;
+    }
+    3
+}
+
+/// The wording of the dressing room unrest story for a dispute with the manager (`kind` 2): with professionalism above
+/// 15, an other party of professionalism below 5 gives 0, then the player's work rate below 5 gives 1 and his teamwork
+/// below 5 gives 2 (both read from the other party's player sheet when it has one); otherwise 3 + a draw of 3.
+pub(crate) unsafe fn unrest_wording_manager(player: Staff, other: Staff) -> u32 {
+    if player.professionalism() > 0xf {
+        if other.professionalism() < 5 {
+            return 0;
+        }
+        let sheet = other.player();
+        if !sheet.is_null() {
+            if sheet.work_rate() < 5 {
+                return 1;
+            }
+            if sheet.teamwork() < 5 {
+                return 2;
+            }
+        }
+    }
+    exe::utils_random(3) as u32 + 3
+}
+
+/// The assessment in a critical training report (slot 8), from the player's contract (`exe::contract_manager_get_contract`
+/// on `G_CONTRACT_MANAGER`) and the squad status he deserves (`exe::contract_manager_get_deserved_squad_status`, signed
+/// byte). Below 4: professionalism below a draw of 7 gives 0; ambition below a draw of 7 gives 1; under 21, pressure
+/// below a draw of 8 gives 2; a grievance among 0x30321 (`contract::GRIEVANCES`) gives 3; otherwise 5 + a draw of 4.
+/// Status 7: 4. Others: 3 with such a grievance, else 5. Defect of the original: a player without a contract
+/// (get_contract 0) has his grievances read from address 0x45 (a crash); the copy does the same.
+pub(crate) unsafe fn training_report_assessment(player: Staff) -> u32 {
+    let contract = exe::contract_manager_get_contract(read_usize(G_CONTRACT_MANAGER), player);
+    let aggrieved = |c: usize| read_u32(c + contract::GRIEVANCES) & 0x30321 != 0;
+    if contract == 0 {
+        return if aggrieved(contract) { 3 } else { 5 };
+    }
+    let status = exe::contract_manager_get_deserved_squad_status(read_usize(G_CONTRACT_MANAGER), player, contract) as i8;
+    if status < 4 {
+        if (player.professionalism() as i32) < exe::utils_random(7) {
+            return 0;
+        }
+        if (player.ambition() as i32) < exe::utils_random(7) {
+            return 1;
+        }
+        if (player.age() as i8) < 0x15 && (player.pressure() as i32) < exe::utils_random(8) {
+            return 2;
+        }
+        if aggrieved(contract) {
+            return 3;
+        }
+        return exe::utils_random(4) as u32 + 5;
+    }
+    if status == 7 {
+        return 4;
+    }
+    if aggrieved(contract) { 3 } else { 5 }
+}
+
+/// A person written into four slots of a news item (as `set_news_person_slots` writes him): the id and the three name
+/// ids (first, second, common).
+#[derive(Clone, Copy)]
+pub(crate) struct NewsPerson {
+    pub(crate) id: u32,
+    pub(crate) names: [u32; 3],
+}
+
+impl NewsPerson {
+    /// Reads the person from slots `first`..`first + 3` of the news item (`exe::newsitem_get_slot`).
+    pub(crate) unsafe fn read(news: usize, first: u32) -> Self {
+        let slot = |k: u32| exe::newsitem_get_slot(news, k);
+        NewsPerson { id: slot(first), names: [slot(first + 1), slot(first + 2), slot(first + 3)] }
+    }
+
+    /// Whether a person is there: the stories write −1 into the id slot for nobody.
+    pub(crate) fn present(self) -> bool {
+        self.id as i32 > -1
+    }
+
+    /// Formats the name into `buf` (`exe::database_format_name_from_ids`, room for the whole buffer): style 1 the full
+    /// name, 5 the short one. Returns the buffer's address.
+    pub(crate) unsafe fn format(self, buf: &mut [u8], style: u32) -> usize {
+        exe::database_format_name_from_ids(self.names[0], self.names[1], self.names[2], buf.as_mut_ptr(), buf.len() as u32, style, self.id);
+        buf.as_ptr() as usize
+    }
+
+    /// Links each of the formatted names to the person (`exe::text_add_link` with `kind`) when he still bears the names
+    /// (`exe::database_staff_matches_names`).
+    pub(crate) unsafe fn link(self, text: usize, names: &[usize], kind: u32) {
+        let person = staff_at(self.id as i32 as isize);
+        if exe::database_staff_matches_names(person, self.names[0], self.names[1], self.names[2], 0usize) != 0 {
+            for &name in names {
+                exe::text_add_link(text, name as *const u8, kind, person);
+            }
+        }
+    }
+}
+
+/// The size of a news item built on the stack (NewsItem::NewsItem, the frames' 0xe0 bytes).
+pub(crate) const LOCAL_NEWS_WORDS: usize = 0x38;
+
+/// Where a story goes: the club's manager (`exe::news_send_to_club_manager`, club scope 0), the nation's managers
+/// (`exe::news_send_to_nation_managers`, scope 2) or every manager (`exe::news_send_to_all_managers`, scope 4).
+#[derive(Clone, Copy)]
+pub(crate) enum StoryTo {
+    Club(usize),
+    Nation(usize),
+    All,
+}
+
+/// The rehearsal of the story posters' comparer: the copy builds the news item but, instead of sending it, keeps it with
+/// its scope in `STORY_PLANNED`.
+pub(crate) static STORY_DRY_RUN: AtomicBool = AtomicBool::new(false);
+
+pub(crate) static mut STORY_PLANNED: Option<(u8, [u8; 0xe0])> = None;

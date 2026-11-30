@@ -4777,8 +4777,62 @@ routines! {
     Prologue { address: 0x90ba90, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => utils_swap_bytes, compare_utils_swap_bytes;
     Prologue { address: 0x90cc50, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x81, 0xec, 0x08, 0x01, 0x00, 0x00] } => utils_copy_file, compare_utils_copy_file;
     Prologue { address: 0x90d130, bytes: &[0xb8, 0x94, 0x43, 0xad, 0x00] } => utils_get_version_string, compare_utils_get_version_string;
+    Prologue { address: 0x90c140, bytes: &[0x53, 0x56, 0x57, 0x8b, 0x7c, 0x24, 0x10] } => utils_read_file_format_marker, compare_utils_read_file_format_marker;
+    Prologue { address: 0x68cfc0, bytes: &[0x53, 0x56, 0x57, 0x66, 0x8b, 0x7c, 0x24, 0x14] } => llist_node_new, compare_llist_node_new;
+    Prologue { address: 0x68d010, bytes: &[0x8b, 0x01, 0x50, 0xe8, 0x7c, 0x7c, 0x2b, 0x00] } => llist_node_drop, compare_llist_node_drop;
+    Prologue { address: 0x68d020, bytes: &[0x8b, 0xc1, 0x33, 0xc9, 0x89, 0x48, 0x02] } => llist_new, compare_llist_new;
+    Prologue { address: 0x68d040, bytes: &[0x56, 0x8b, 0xf1, 0x8b, 0x46, 0x02] } => llist_free_nodes, compare_llist_free_nodes;
+    Prologue { address: 0x68d1d0, bytes: &[0x8b, 0x51, 0x0a, 0x85, 0xd2] } => llist_prev_item, compare_llist_prev_item;
+    Prologue { address: 0x68d280, bytes: &[0x8b, 0x41, 0x02, 0x56, 0x8b, 0x74, 0x24, 0x08] } => llist_unlink, compare_llist_unlink;
+    Prologue { address: 0x68d2f0, bytes: &[0x56, 0x8b, 0xf1, 0x57, 0x8b, 0x46, 0x02] } => llist_assign, compare_llist_assign;
+    Prologue { address: 0x923cc0, bytes: &[0x64, 0xa1, 0x00, 0x00, 0x00, 0x00] } => post_postponed_news, compare_post_postponed_news;
+    Prologue { address: 0x923dd0, bytes: &[0x8b, 0x44, 0x24, 0x08, 0x53] } => write_postponed_news_text, compare_write_postponed_news_text;
+    Prologue { address: 0x924050, bytes: &[0x64, 0xa1, 0x00, 0x00, 0x00, 0x00] } => post_abandoned_news, compare_post_abandoned_news;
+    Prologue { address: 0x924160, bytes: &[0x8b, 0x44, 0x24, 0x08, 0x53] } => write_abandoned_news_text, compare_write_abandoned_news_text;
+    Prologue { address: 0x9227d0, bytes: &[0x56, 0x8b, 0xf1, 0x8b, 0x06] } => weather_free_tables, compare_weather_free_tables;
+    Prologue { address: 0x59b9c0, bytes: &[0x6a, 0xff, 0x68, 0x57, 0x90, 0x95, 0x00] } => finance_daily_update, compare_finance_daily_update;
+    Prologue { address: 0x5961d0, bytes: &[0x55, 0x8b, 0xec, 0x83, 0xe4, 0xf8] } => init_for_club, compare_init_for_club;
+    Prologue { address: 0x59a370, bytes: &[0x6a, 0xff, 0x68, 0x0e, 0x90, 0x95, 0x00] } => new_finance_table, compare_new_finance_table;
+    Prologue { address: 0x599e00, bytes: &[0x83, 0xec, 0x14, 0x53, 0x55, 0x56] } => upgrade_stadium_for_league, compare_upgrade_stadium_for_league;
+    Prologue { address: 0x58cea0, bytes: &[0x6a, 0xff, 0x68, 0x0b, 0x8e, 0x95, 0x00] } => new_fifa_rankings, compare_new_fifa_rankings;
+    Prologue { address: 0x58cf70, bytes: &[0x81, 0xec, 0x20, 0x02, 0x00, 0x00] } => fifa_record_match_result, compare_fifa_record_match_result;
+    Prologue { address: 0x58e280, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => new_file_llist, compare_new_file_llist;
+    Prologue { address: 0x58e340, bytes: &[0x81, 0xec, 0x08, 0x02, 0x00, 0x00] } => file_llist_add_node, compare_file_llist_add_node;
+    Prologue { address: 0x58e9b0, bytes: &[0x81, 0xec, 0x08, 0x02, 0x00, 0x00] } => file_llist_add_node_list, compare_file_llist_add_node_list;
+    Prologue { address: 0x58f110, bytes: &[0x8b, 0x44, 0x24, 0x08, 0xc7, 0x00, 0xff, 0xff, 0xff, 0xff] } => file_llist_reset_last_offset, compare_file_llist_reset_last_offset;
+    Prologue { address: 0x58f120, bytes: &[0x64, 0xa1, 0x00, 0x00, 0x00, 0x00] } => file_llist_get_nodes, compare_file_llist_get_nodes;
+    Prologue { address: 0x5a9cf0, bytes: &[0x6a, 0xff, 0x68, 0xaa, 0x95, 0x95, 0x00] } => new_fixture_manager, compare_new_fixture_manager;
+    Prologue { address: 0x5aa0d0, bytes: &[0x81, 0xec, 0x10, 0x02, 0x00, 0x00] } => drop_fixture_manager, compare_drop_fixture_manager;
+    Prologue { address: 0x5ac060, bytes: &[0x81, 0xec, 0x10, 0x02, 0x00, 0x00] } => save_fixtures, compare_save_fixtures;
+    Prologue { address: 0x5acee0, bytes: &[0x81, 0xec, 0x28, 0x02, 0x00, 0x00] } => scan_fixtures, compare_scan_fixtures;
+    Prologue { address: 0x690d80, bytes: &[0x81, 0xec, 0x2c, 0x0a, 0x00, 0x00] } => build_board_confidence_text, compare_build_board_confidence_text;
+    Prologue { address: 0x7f9d10, bytes: &[0x6a, 0xff, 0x64, 0xa1, 0x00, 0x00, 0x00, 0x00] } => write_scout_report_news_text, compare_write_scout_report_news_text;
+    Prologue { address: 0x587800, bytes: &[0x81, 0xec, 0x84, 0x01, 0x00, 0x00] } => news_not_for_sale_text, compare_news_not_for_sale_text;
+    Prologue { address: 0x587e90, bytes: &[0x8b, 0x44, 0x24, 0x08, 0x81, 0xec, 0x38, 0x03, 0x00, 0x00] } => news_dressing_room_unrest_text, compare_news_dressing_room_unrest_text;
+    Prologue { address: 0x5883f0, bytes: &[0x8b, 0x44, 0x24, 0x08, 0x81, 0xec, 0x98, 0x01, 0x00, 0x00] } => news_unhappy_with_role_text, compare_news_unhappy_with_role_text;
+    Prologue { address: 0x5886d0, bytes: &[0x8b, 0x44, 0x24, 0x08, 0x81, 0xec, 0x94, 0x01, 0x00, 0x00] } => news_unhappy_with_training_text, compare_news_unhappy_with_training_text;
+    Prologue { address: 0x5889e0, bytes: &[0x8b, 0x44, 0x24, 0x08, 0x81, 0xec, 0x34, 0x03, 0x00, 0x00] } => news_feud_settled_text, compare_news_feud_settled_text;
+    Prologue { address: 0x588f00, bytes: &[0x81, 0xec, 0x38, 0x03, 0x00, 0x00] } => news_training_report_text, compare_news_training_report_text;
+    Prologue { address: 0x589480, bytes: &[0xb8, 0xf0, 0x16, 0x00, 0x00] } => news_thanks_manager_text, compare_news_thanks_manager_text;
+    Prologue { address: 0x589880, bytes: &[0xb8, 0x60, 0x17, 0x00, 0x00] } => news_ecstatic_at_turnaround_text, compare_news_ecstatic_at_turnaround_text;
+    Prologue { address: 0x589d60, bytes: &[0xb8, 0xfc, 0x16, 0x00, 0x00] } => news_pleased_with_chance_text, compare_news_pleased_with_chance_text;
+    Prologue { address: 0x58a210, bytes: &[0xb8, 0xf8, 0x16, 0x00, 0x00] } => news_credits_manager_for_award_text, compare_news_credits_manager_for_award_text;
+    Prologue { address: 0x58a660, bytes: &[0x6a, 0xff, 0x64, 0xa1, 0x00, 0x00, 0x00, 0x00] } => news_fa_disciplinary_fine_text, compare_news_fa_disciplinary_fine_text;
+    Prologue { address: 0x5c5820, bytes: &[0x6a, 0xff, 0x68, 0x97, 0xa0, 0x95, 0x00] } => friendly_process_tournament_replies, compare_friendly_process_tournament_replies;
+    Prologue { address: 0x5c75a0, bytes: &[0x6a, 0xff, 0x68, 0x2f, 0xa2, 0x95, 0x00] } => friendly_get_club_date_status, compare_friendly_get_club_date_status;
+    Prologue { address: 0x5bb000, bytes: &[0x56, 0x8b, 0xf1, 0x6a, 0x00] } => fra_cup_set_up_rounds, compare_fra_cup_set_up_rounds;
+    Prologue { address: 0x571650, bytes: &[0x56, 0x8b, 0xf1, 0x6a, 0x00] } => eng_fa_trophy_set_up_rounds, compare_eng_fa_trophy_set_up_rounds;
+    Prologue { address: 0x56c240, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x8b, 0x49, 0x08] } => eng_auto_cup_set_club_progress, compare_eng_auto_cup_set_club_progress;
+    Prologue { address: 0x56b2b0, bytes: &[0x8b, 0x44, 0x24, 0x24, 0x53] } => eng_auto_cup_build_fate_news_text, compare_eng_auto_cup_build_fate_news_text;
+    Prologue { address: 0x633af0, bytes: &[0x8b, 0x44, 0x24, 0x08, 0x3c, 0x01] } => intertoto_cup_build_fate_news_text, compare_intertoto_cup_build_fate_news_text;
+    Prologue { address: 0x587220, bytes: &[0x64, 0xa1, 0x00, 0x00, 0x00, 0x00] } => news_create_scout_watching_story, compare_news_create_scout_watching_story;
+    Prologue { address: 0x587c60, bytes: &[0x64, 0xa1, 0x00, 0x00, 0x00, 0x00] } => news_post_dressing_room_unrest, compare_news_post_dressing_room_unrest;
+    Prologue { address: 0x5882d0, bytes: &[0x64, 0xa1, 0x00, 0x00, 0x00, 0x00] } => news_post_player_unhappy_with_role, compare_news_post_player_unhappy_with_role;
+    Prologue { address: 0x5885c0, bytes: &[0x64, 0xa1, 0x00, 0x00, 0x00, 0x00] } => news_post_player_unhappy_with_training, compare_news_post_player_unhappy_with_training;
+    Prologue { address: 0x5888a0, bytes: &[0x64, 0xa1, 0x00, 0x00, 0x00, 0x00] } => news_post_feud_settled, compare_news_post_feud_settled;
+    Prologue { address: 0x588cd0, bytes: &[0x64, 0xa1, 0x00, 0x00, 0x00, 0x00] } => news_post_training_report, compare_news_post_training_report;
 }
-const N: usize = 4619;
+const N: usize = 4673;
 include!(concat!(env!("OUT_DIR"), "/indices.rs")); // IDX_<NAME>: the position of each routine (build.rs)
 
 /// Size of the engine object (the game allocates it with new(0xf63b)): side 1's block (+0xf5f2, 0x36
@@ -4978,6 +5032,9 @@ pub(crate) use self::comp_cups_eng_charity::*;
 #[path = "motor/comp/cups/eng_fa_cup.rs"]
 pub(crate) mod comp_cups_eng_fa_cup;
 pub(crate) use self::comp_cups_eng_fa_cup::*;
+#[path = "motor/comp/cups/eng_fa_trophy.rs"]
+pub(crate) mod comp_cups_eng_fa_trophy;
+pub(crate) use self::comp_cups_eng_fa_trophy::*;
 #[path = "motor/comp/cups/fin_cup.rs"]
 pub(crate) mod comp_cups_fin_cup;
 pub(crate) use self::comp_cups_fin_cup::*;
@@ -6381,58 +6438,17 @@ pub(crate) use self::zipdir::*;
 
 compare_value!(compare_staff_criterion, staff_criterion, IDX_STAFF_CRITERION, () -> u32);
 
+// ---------- sbA_8: scanning the fixture calendar from a date (fix_man.cpp) ----------
+
+// --- sbB_1: the board's confidence in the manager, the sentence of the board report (manager_manager.cpp) ---
+
+// --- sbB_2: the text of a scout report news item (scout_manager.cpp) ---
+
+// ---------- cx04_8: the unhappy-with-training, feud settled and training report stories (european_cup.cpp) ----------
+
 // --- sx01b_1: Media::write_board_fans_reaction_news_text (0x738d50, media.cpp, 23,328 bytes), the whole routine in named pieces ---
 
-/// The team media story kinds (0x3c..0x44, 0x5a..0x63; the original's byte-indexed jump tables).
-fn team_story_kind(t: i32) -> bool {
-    matches!(t, 0x3c..=0x44 | 0x5a..=0x63)
-}
-
 // --- sx01e_3: the media text writers (media.cpp): apology, backing request, criticism reaction, FA complaint ---
-
-/// Set by a media text copy where the original hands the Text its frame buffer without writing a template into it (a
-/// kind or variant with no case: the text is whatever the stack held). The copy writes an empty text there and
-/// `compare_media_text_writer` accepts any text.
-pub(crate) static MEDIA_TEXT_UNSET: AtomicBool = AtomicBool::new(false);
-
-/// The media text a copy writes: its own buffer (the originals' frame buffers hold 0x400 to 0x4000 bytes) or, as some
-/// originals do, the shared buffer `PRAISE_TEXT_BUFFER` (0xde1f64), and the Text.
-pub(crate) struct MediaText {
-    out: usize,
-    shared: bool,
-    text: [u8; 0x4000],
-}
-
-impl MediaText {
-    fn new(out: usize) -> Self {
-        MediaText { out, shared: false, text: [0; 0x4000] }
-    }
-    /// A text formatted in the shared buffer 0xde1f64.
-    fn shared(out: usize) -> Self {
-        MediaText { out, shared: true, text: [0; 0x4000] }
-    }
-    fn buf(&mut self) -> usize {
-        if self.shared { PRAISE_TEXT_BUFFER } else { self.text.as_mut_ptr() as usize }
-    }
-    /// The original copies its unwritten frame buffer: an empty text here (`MEDIA_TEXT_UNSET`).
-    unsafe fn unset(&mut self) {
-        MEDIA_TEXT_UNSET.store(true, Relaxed);
-        write_u8(self.buf(), 0);
-    }
-    /// Puts the text into the Text (`exe::text_set_string`).
-    unsafe fn set(&mut self) {
-        let b = self.buf();
-        exe::text_set_string(self.out, b as *const u8);
-    }
-    /// Links a text to a record (`exe::text_add_link`: 0x7d5 club, 0x7d7 person...).
-    unsafe fn link(&self, text: usize, kind: u32, record: usize) {
-        exe::text_add_link(self.out, text as *const u8, kind, record);
-    }
-    /// Links a club's short name to the club (0x7d5).
-    unsafe fn link_club_short(&self, c: Club) {
-        self.link(c.addr() + club::SHORT_NAME, 0x7d5, c.addr());
-    }
-}
 
 // --- sx01e_4: the media text writers (media.cpp): obscene gesture, sale unrest, sending off ---
 
@@ -6445,47 +6461,6 @@ impl MediaText {
 // --- sx09c_9: the text of the further ban news (discipline.cpp) ---
 
 // --- sxB_2: the media texts of a player who wants first team football and of a player's outburst (media.cpp) ---
-
-/// The media is local when `nation` is the nation of the human manager on screen: his club's nation, or his own
-/// nation without a club; never without a human.
-unsafe fn media_is_local(nation: usize) -> bool {
-    let human = Staff(read_usize(G_SCREEN_RECORDS_MANAGER + (read_i16(G_SCREEN_MANAGER_CURRENT_SLOT) as i32 as usize).wrapping_mul(0x300)));
-    if human.is_null() {
-        return false;
-    }
-    let job = human.club_job();
-    if !job.is_null() { job.nation().addr() == nation } else { nation == human.nation().addr() }
-}
-
-/// The name of the media outlet a story quotes into `out`, returning its grammar mark: the pundit's name and mark
-/// (`exe::punditlist_get_pundit_name`) when `pundit` is given; otherwise by the outlet type (1 national newspaper, 2
-/// local newspaper, 3 national radio station, 4 local radio station, 5 magazine, 6 sports paper, other website), the
-/// plain name when the media is local, else "<nationality> ..." with the adjective of `nation` (forms 0x16..0x1a,
-/// `exe::nation_get_nationality_adjective`, 0x78 bytes); the mark is 1 for a magazine in language 8, else 0.
-unsafe fn media_outlet_name(outlet: i32, pundit: Option<i32>, nation: usize, local: bool, out: usize) -> u8 {
-    let mut mark = 0u8;
-    if let Some(p) = pundit {
-        exe::punditlist_get_pundit_name(read_usize(G_PUNDIT_LIST), outlet as u32, p as u32, out, &mut mark);
-        return mark;
-    }
-    let (plain, form, foreign) = match outlet {
-        1 => (0xa242cc, 0x16, 0xa24294), // national newspaper
-        2 => (0xa24284, 0x17, 0xa24250), // local newspaper
-        3 => (0xa24238, 0x18, 0xa24208), // national radio station
-        4 => (0xa241f4, 0x18, 0xa241bc), // local radio station
-        5 => (0xa241b0, 0x19, 0xa24184), // magazine
-        6 => (0xa24174, 0x1a, 0xa24144), // sports paper
-        _ => (0xa2413c, 0x1a, 0xa24110), // website
-    };
-    if local {
-        story_lang!(out, plain);
-    } else {
-        let mut adjective = [0u8; 0x78];
-        exe::nation_get_nationality_adjective(nation, adjective.as_mut_ptr() as usize, 0x78, form);
-        story_lang!(out, foreign, 0x64, adjective.as_ptr());
-    }
-    if outlet == 5 { (exe::langlib_get_language() == 8) as u8 } else { 0 }
-}
 
 // --- sxB_4: the news texts of a job rumour, the FA's expectations and a job offer to the human (manager_manager.cpp) ---
 
