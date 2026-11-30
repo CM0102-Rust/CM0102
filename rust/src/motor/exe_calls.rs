@@ -360,6 +360,16 @@ pub(crate) mod exe {
         f(a0.addr(), a1.addr())
     }
     #[inline(always)]
+    pub(crate) unsafe fn belsecond_send_period_winner_news(a0: impl Addr, a1: impl Addr, a2: u32) {
+        let f: unsafe extern "thiscall" fn(usize, usize, u32) = core::mem::transmute(FN_BELSECOND_SEND_PERIOD_WINNER_NEWS);
+        f(a0.addr(), a1.addr(), a2)
+    }
+    #[inline(always)]
+    pub(crate) unsafe fn belthird_add_period_winner_news(a0: impl Addr, a1: impl Addr, a2: u32) {
+        let f: unsafe extern "thiscall" fn(usize, usize, u32) = core::mem::transmute(FN_BELTHIRD_ADD_PERIOD_WINNER_NEWS);
+        f(a0.addr(), a1.addr(), a2)
+    }
+    #[inline(always)]
     pub(crate) unsafe fn belthird_create_group_b_stage(a0: impl Addr) {
         let f: unsafe extern "thiscall" fn(usize) = core::mem::transmute(FN_BELTHIRD_CREATE_GROUP_B_STAGE);
         f(a0.addr())
@@ -368,6 +378,11 @@ pub(crate) mod exe {
     pub(crate) unsafe fn belthird_fill_league_table(a0: impl Addr) -> u32 {
         let f: unsafe extern "thiscall" fn(usize) -> u32 = core::mem::transmute(FN_BELTHIRD_FILL_LEAGUE_TABLE);
         f(a0.addr())
+    }
+    #[inline(always)]
+    pub(crate) unsafe fn belthird_find_or_create_period_stage(a0: impl Addr, a1: u32, a2: u32, a3: u32) -> i8 {
+        let f: unsafe extern "thiscall" fn(usize, u32, u32, u32) -> i8 = core::mem::transmute(FN_BELTHIRD_FIND_OR_CREATE_PERIOD_STAGE);
+        f(a0.addr(), a1, a2, a3)
     }
     #[inline(always)]
     pub(crate) unsafe fn bit_index_to_mask64(a0: u32) -> u64 {
@@ -4493,6 +4508,11 @@ pub(crate) mod exe {
     pub(crate) unsafe fn league_update_head_to_head(a0: impl Addr, a1: impl Addr, a2: i32, a3: i32, a4: i8, a5: i8) {
         let f: unsafe extern "thiscall" fn(usize, usize, i32, i32, i8, i8) = core::mem::transmute(FN_LEAGUE_UPDATE_HEAD_TO_HEAD);
         f(a0.addr(), a1.addr(), a2, a3, a4, a5)
+    }
+    #[inline(always)]
+    pub(crate) unsafe fn league_update_positions_and_status(a0: impl Addr) {
+        let f: unsafe extern "thiscall" fn(usize) = core::mem::transmute(FN_LEAGUE_UPDATE_POSITIONS_AND_STATUS);
+        f(a0.addr())
     }
     #[inline(always)]
     pub(crate) unsafe fn league_update_staff_records_for_status(a0: impl Addr, a1: impl Addr, a2: u32, a3: u32, a4: u32, a5: impl Addr, a6: u32) -> u32 {

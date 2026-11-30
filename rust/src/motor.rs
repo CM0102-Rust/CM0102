@@ -4582,8 +4582,74 @@ routines! {
     Prologue { address: 0x90c2d0, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x3c, 0x20] } => utils_char_to_upper, compare_utils_char_to_upper;
     Prologue { address: 0x90c2f0, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x3c, 0x20] } => utils_char_to_lower, compare_utils_char_to_lower;
     Prologue { address: 0x90c1d0, bytes: &[0x51, 0x53, 0x55, 0x56, 0x57] } => utils_string_compare, compare_utils_string_compare;
+    Prologue { address: 0x7dbca0, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x56] } => rb_belgium_league_construct, compare_rb_belgium_league_construct;
+    Prologue { address: 0x7dbcf0, bytes: &[0x6a, 0xff, 0x68, 0x46, 0xfe, 0x95, 0x00] } => rb_belgium_league_process_match_cards, compare_rb_belgium_league_process_match_cards;
+    Prologue { address: 0x7db8f0, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x56] } => rb_belgium_cup_construct, compare_rb_belgium_cup_construct;
+    Prologue { address: 0x7db940, bytes: &[0x6a, 0xff, 0x68, 0x16, 0xfe, 0x95, 0x00] } => rb_belgium_cup_process_match_cards, compare_rb_belgium_cup_process_match_cards;
+    Prologue { address: 0x7ded90, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x56] } => rb_holland_construct, compare_rb_holland_construct;
+    Prologue { address: 0x7dede0, bytes: &[0x6a, 0xff, 0x68, 0x8c, 0x01, 0x96, 0x00] } => rb_holland_process_match_cards, compare_rb_holland_process_match_cards;
+    Prologue { address: 0x7de620, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x56] } => rb_germany_league_construct, compare_rb_germany_league_construct;
+    Prologue { address: 0x7de670, bytes: &[0x6a, 0xff, 0x68, 0xf6, 0x00, 0x96, 0x00] } => rb_germany_league_process_match_cards, compare_rb_germany_league_process_match_cards;
+    Prologue { address: 0x7de2e0, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x56] } => rb_germany_cup_construct, compare_rb_germany_cup_construct;
+    Prologue { address: 0x7de330, bytes: &[0x6a, 0xff, 0x68, 0xc6, 0x00, 0x96, 0x00] } => rb_germany_cup_process_match_cards, compare_rb_germany_cup_process_match_cards;
+    Prologue { address: 0x7dcae0, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x56] } => rb_denmark_construct, compare_rb_denmark_construct;
+    Prologue { address: 0x7dcb30, bytes: &[0x6a, 0xff, 0x68, 0x46, 0xff, 0x95, 0x00] } => rb_denmark_process_match_cards, compare_rb_denmark_process_match_cards;
+    Prologue { address: 0x421a00, bytes: &[0x8a, 0x44, 0x24, 0x04, 0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => bel_third_create_schedule, compare_bel_third_create_schedule;
+    Prologue { address: 0x420790, bytes: &[0x8a, 0x44, 0x24, 0x0c, 0x53] } => bel_second_update_staff_records_for_status, compare_bel_second_update_staff_records_for_status;
+    Prologue { address: 0x4209c0, bytes: &[0x8a, 0x44, 0x24, 0x0c, 0x53] } => bel_second_build_fate_news_text, compare_bel_second_build_fate_news_text;
+    Prologue { address: 0x5dc3a0, bytes: &[0x8a, 0x44, 0x24, 0x04, 0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => ger_lge_cup_create_round_table, compare_ger_lge_cup_create_round_table;
+    Prologue { address: 0x5f36e0, bytes: &[0x8a, 0x44, 0x24, 0x04, 0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => hol_cup_create_schedule, compare_hol_cup_create_schedule;
+    Prologue { address: 0x5f4220, bytes: &[0x6a, 0xff, 0x68, 0xde, 0xac, 0x95, 0x00] } => hol_cup_create_group_stage, compare_hol_cup_create_group_stage;
+    Prologue { address: 0x5f4480, bytes: &[0x64, 0xa1, 0x00, 0x00, 0x00, 0x00] } => hol_cup_create_knockout_stage, compare_hol_cup_create_knockout_stage;
+    Prologue { address: 0x5f3450, bytes: &[0x6a, 0xff, 0x68, 0x99, 0xac, 0x95, 0x00] } => construct_hol_cup, compare_construct_hol_cup;
+    Prologue { address: 0x5f3f10, bytes: &[0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => hol_cup_start_new_season, compare_hol_cup_start_new_season;
+    Prologue { address: 0x5f3e70, bytes: &[0x53, 0x56, 0x8b, 0xf1, 0xb0, 0x04] } => hol_cup_set_up_rules, compare_hol_cup_set_up_rules;
+    Prologue { address: 0x5f5120, bytes: &[0x81, 0xec, 0x20, 0x02, 0x00, 0x00] } => hol_cup_set_predicted_positions, compare_hol_cup_set_predicted_positions;
+    Prologue { address: 0x5f4d40, bytes: &[0x8a, 0x44, 0x24, 0x0c, 0x56] } => hol_cup_update_staff_records_for_status, compare_hol_cup_update_staff_records_for_status;
+    Prologue { address: 0x5f3d70, bytes: &[0x81, 0xec, 0x04, 0x02, 0x00, 0x00] } => hol_cup_create_group_table, compare_hol_cup_create_group_table;
+    Prologue { address: 0x5f3f00, bytes: &[0x8b, 0x41, 0x0c, 0x8b, 0x48, 0x4c] } => hol_cup_record_season_honours, compare_hol_cup_record_season_honours;
+    Prologue { address: 0x420230, bytes: &[0x6a, 0xff, 0x68, 0x3e, 0x40, 0x95, 0x00] } => bel_second_create_playoff_group, compare_bel_second_create_playoff_group;
+    Prologue { address: 0x4204d0, bytes: &[0x6a, 0xff, 0x68, 0x5e, 0x40, 0x95, 0x00] } => bel_second_create_period_stage, compare_bel_second_create_period_stage;
+    Prologue { address: 0x420680, bytes: &[0x83, 0xec, 0x08, 0x56, 0x8b, 0xf1] } => bel_second_update_positions_and_status, compare_bel_second_update_positions_and_status;
+    Prologue { address: 0x420ca0, bytes: &[0x6a, 0xff, 0x68, 0x7b, 0x40, 0x95, 0x00] } => bel_second_send_period_winner_news, compare_bel_second_send_period_winner_news;
+    Prologue { address: 0x420d40, bytes: &[0x53, 0x55, 0x8b, 0x6c, 0x24, 0x0c] } => bel_second_set_club_progress, compare_bel_second_set_club_progress;
+    Prologue { address: 0x422c50, bytes: &[0x8b, 0x44, 0x24, 0x08, 0x53, 0x56] } => bel_third_add_result, compare_bel_third_add_result;
+    Prologue { address: 0x422cf0, bytes: &[0x6a, 0xff, 0x68, 0x5e, 0x41, 0x95, 0x00] } => bel_third_find_or_create_period_stage, compare_bel_third_find_or_create_period_stage;
+    Prologue { address: 0x424380, bytes: &[0x8b, 0x44, 0x24, 0x08, 0x8b, 0x54, 0x24, 0x04] } => bel_third_compare_period_stages, compare_bel_third_compare_period_stages;
+    Prologue { address: 0x422f70, bytes: &[0x83, 0xec, 0x14, 0x53, 0x55, 0x56, 0x57, 0x8b, 0xf1] } => bel_third_update_positions_and_status, compare_bel_third_update_positions_and_status;
+    Prologue { address: 0x4242e0, bytes: &[0x6a, 0xff, 0x68, 0xdb, 0x41, 0x95, 0x00] } => bel_third_add_period_winner_news, compare_bel_third_add_period_winner_news;
+    Prologue { address: 0x4241b0, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x8b, 0x49, 0x08] } => bel_third_set_club_progress, compare_bel_third_set_club_progress;
+    Prologue { address: 0x4230d0, bytes: &[0x8a, 0x44, 0x24, 0x0c, 0x56] } => bel_third_update_staff_records_for_status, compare_bel_third_update_staff_records_for_status;
+    Prologue { address: 0x423640, bytes: &[0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => bel_third_advance_stage, compare_bel_third_advance_stage;
+    Prologue { address: 0x423710, bytes: &[0x6a, 0xff, 0x68, 0x7e, 0x41, 0x95, 0x00] } => bel_third_create_title_decider_stage, compare_bel_third_create_title_decider_stage;
+    Prologue { address: 0x423880, bytes: &[0x64, 0xa1, 0x00, 0x00, 0x00, 0x00] } => bel_third_create_promotion_playoff_stage, compare_bel_third_create_promotion_playoff_stage;
+    Prologue { address: 0x423ba0, bytes: &[0x6a, 0xff, 0x68, 0xbe, 0x41, 0x95, 0x00] } => bel_third_create_relegation_playoff_stage, compare_bel_third_create_relegation_playoff_stage;
+    Prologue { address: 0x4224e0, bytes: &[0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => bel_third_fill_league_table, compare_bel_third_fill_league_table;
+    Prologue { address: 0x4226f0, bytes: &[0x53, 0x56, 0x8b, 0xf1, 0xb2, 0x03] } => bel_third_set_up_rules, compare_bel_third_set_up_rules;
+    Prologue { address: 0x424030, bytes: &[0x81, 0xec, 0x04, 0x02, 0x00, 0x00] } => bel_third_set_predicted_positions, compare_bel_third_set_predicted_positions;
+    Prologue { address: 0x422970, bytes: &[0x6a, 0xff, 0x68, 0x3e, 0x41, 0x95, 0x00] } => bel_third_create_group_b_stage, compare_bel_third_create_group_b_stage;
+    Prologue { address: 0x4216f0, bytes: &[0x6a, 0xff, 0x68, 0xf9, 0x40, 0x95, 0x00] } => construct_bel_third, compare_construct_bel_third;
+    Prologue { address: 0x5f6720, bytes: &[0x6a, 0xff, 0x68, 0x7c, 0xad, 0x95, 0x00] } => hol_first_create_play_off_groups, compare_hol_first_create_play_off_groups;
+    Prologue { address: 0x5f6ee0, bytes: &[0x51, 0xa1, 0xfc, 0xad, 0xad, 0x00] } => hol_first_update_staff_records_for_status, compare_hol_first_update_staff_records_for_status;
+    Prologue { address: 0x5f7110, bytes: &[0x8b, 0x44, 0x24, 0x0c, 0x53] } => hol_first_build_fate_news_text, compare_hol_first_build_fate_news_text;
+    Prologue { address: 0x5df650, bytes: &[0x6a, 0xff, 0x68, 0xe9, 0xa6, 0x95, 0x00] } => germany_awards_construct, compare_germany_awards_construct;
+    Prologue { address: 0x5df790, bytes: &[0x6a, 0xff, 0x68, 0xc4, 0xa7, 0x95, 0x00] } => germany_awards_init, compare_germany_awards_init;
+    Prologue { address: 0x5dfd70, bytes: &[0x83, 0xec, 0x10, 0x56, 0x57] } => germany_awards_daily_update, compare_germany_awards_daily_update;
+    Prologue { address: 0x5dff40, bytes: &[0x56, 0x8b, 0xf1, 0x6a, 0xff] } => germany_awards_on_month_change, compare_germany_awards_on_month_change;
+    Prologue { address: 0x424480, bytes: &[0x6a, 0xff, 0x68, 0xf8, 0x41, 0x95, 0x00] } => belgium_awards_construct, compare_belgium_awards_construct;
+    Prologue { address: 0x424510, bytes: &[0x64, 0xa1, 0x00, 0x00, 0x00, 0x00] } => belgium_awards_init, compare_belgium_awards_init;
+    Prologue { address: 0x4249c0, bytes: &[0x83, 0xec, 0x10, 0x56, 0x57] } => belgium_awards_daily_update, compare_belgium_awards_daily_update;
+    Prologue { address: 0x5f8fe0, bytes: &[0x6a, 0xff, 0x68, 0x78, 0xae, 0x95, 0x00] } => holland_awards_construct, compare_holland_awards_construct;
+    Prologue { address: 0x5f9070, bytes: &[0x64, 0xa1, 0x00, 0x00, 0x00, 0x00] } => holland_awards_init, compare_holland_awards_init;
+    Prologue { address: 0x5f94c0, bytes: &[0x83, 0xec, 0x10, 0x56, 0x57] } => holland_awards_daily_update, compare_holland_awards_daily_update;
+    Prologue { address: 0x554dc0, bytes: &[0x6a, 0xff, 0x68, 0xb8, 0x7b, 0x95, 0x00] } => denmark_awards_construct, compare_denmark_awards_construct;
+    Prologue { address: 0x554e50, bytes: &[0x64, 0xa1, 0x00, 0x00, 0x00, 0x00] } => denmark_awards_init, compare_denmark_awards_init;
+    Prologue { address: 0x5552a0, bytes: &[0x83, 0xec, 0x10, 0x56, 0x57] } => denmark_awards_daily_update, compare_denmark_awards_daily_update;
+    Prologue { address: 0x424b60, bytes: &[0x8b, 0x51, 0x04, 0x8b, 0x44, 0x24, 0x04] } => belgium_awards_team_of_the_week, compare_belgium_awards_team_of_the_week;
+    Prologue { address: 0x5f9670, bytes: &[0x8b, 0x51, 0x04, 0x8b, 0x44, 0x24, 0x04] } => holland_awards_team_of_the_week, compare_holland_awards_team_of_the_week;
+    Prologue { address: 0x555430, bytes: &[0x8b, 0x51, 0x04, 0x8b, 0x44, 0x24, 0x04] } => denmark_awards_team_of_the_week, compare_denmark_awards_team_of_the_week;
 }
-const N: usize = 4424;
+const N: usize = 4490;
 include!(concat!(env!("OUT_DIR"), "/indices.rs")); // IDX_<NAME>: the position of each routine (build.rs)
 
 /// Size of the engine object (the game allocates it with new(0xf63b)): side 1's block (+0xf5f2, 0x36
@@ -4606,6 +4672,9 @@ pub(crate) use self::award_award_manager::*;
 #[path = "motor/award/award_shortlist.rs"]
 pub(crate) mod award_award_shortlist;
 pub(crate) use self::award_award_shortlist::*;
+#[path = "motor/award/belgium_awards.rs"]
+pub(crate) mod award_belgium_awards;
+pub(crate) use self::award_belgium_awards::*;
 #[path = "motor/award/brazil_awards.rs"]
 pub(crate) mod award_brazil_awards;
 pub(crate) use self::award_brazil_awards::*;
@@ -4624,6 +4693,12 @@ pub(crate) use self::award_finland_awards::*;
 #[path = "motor/award/france_awards.rs"]
 pub(crate) mod award_france_awards;
 pub(crate) use self::award_france_awards::*;
+#[path = "motor/award/germany_awards.rs"]
+pub(crate) mod award_germany_awards;
+pub(crate) use self::award_germany_awards::*;
+#[path = "motor/award/holland_awards.rs"]
+pub(crate) mod award_holland_awards;
+pub(crate) use self::award_holland_awards::*;
 #[path = "motor/award/international_awards.rs"]
 pub(crate) mod award_international_awards;
 pub(crate) use self::award_international_awards::*;
@@ -5989,12 +6064,30 @@ pub(crate) use self::records::*;
 #[path = "motor/ruling_body/rb_asia.rs"]
 pub(crate) mod ruling_body_rb_asia;
 pub(crate) use self::ruling_body_rb_asia::*;
+#[path = "motor/ruling_body/rb_belgium_cup.rs"]
+pub(crate) mod ruling_body_rb_belgium_cup;
+pub(crate) use self::ruling_body_rb_belgium_cup::*;
+#[path = "motor/ruling_body/rb_belgium_league.rs"]
+pub(crate) mod ruling_body_rb_belgium_league;
+pub(crate) use self::ruling_body_rb_belgium_league::*;
+#[path = "motor/ruling_body/rb_denmark.rs"]
+pub(crate) mod ruling_body_rb_denmark;
+pub(crate) use self::ruling_body_rb_denmark::*;
 #[path = "motor/ruling_body/rb_england.rs"]
 pub(crate) mod ruling_body_rb_england;
 pub(crate) use self::ruling_body_rb_england::*;
 #[path = "motor/ruling_body/rb_europe.rs"]
 pub(crate) mod ruling_body_rb_europe;
 pub(crate) use self::ruling_body_rb_europe::*;
+#[path = "motor/ruling_body/rb_germany_cup.rs"]
+pub(crate) mod ruling_body_rb_germany_cup;
+pub(crate) use self::ruling_body_rb_germany_cup::*;
+#[path = "motor/ruling_body/rb_germany_league.rs"]
+pub(crate) mod ruling_body_rb_germany_league;
+pub(crate) use self::ruling_body_rb_germany_league::*;
+#[path = "motor/ruling_body/rb_holland.rs"]
+pub(crate) mod ruling_body_rb_holland;
+pub(crate) use self::ruling_body_rb_holland::*;
 #[path = "motor/ruling_body/rb_international.rs"]
 pub(crate) mod ruling_body_rb_international;
 pub(crate) use self::ruling_body_rb_international::*;
@@ -6152,6 +6245,22 @@ pub(crate) use self::zipdir::*;
 // ---------- 161st batch: watch list, position code and staff criterion ----------
 
 compare_value!(compare_staff_criterion, staff_criterion, IDX_STAFF_CRITERION, () -> u32);
+
+// ---------- sx18_14: the German league ruling body (constructor and card rules) and the German cup body's constructor (ruling_body/rb_germany_league.cpp, rb_germany_cup.cpp) ----------
+
+/// The German league ruling body: vtable 0x96ebd4, record slot 0, rule set 0xd, ban scale 7, Germany in Europe, league
+/// rule 0xd, cup rule 0xe, the European rule 1.
+pub(crate) const GERMANY_LEAGUE_RULING_BODY: RulingBodyClass = RulingBodyClass { vtable: 0x96ebd4, record_slot: 0, rule_set: 0xd, scale: 7,
+    nation: Some(KEY_NATION_GERMANY), continent: Some(KEY_CONTINENT_EUROPE), league_rule: 0xd, cup_rule: 0xe, continental_rule: 1 };
+
+/// The German cup ruling body: vtable 0x96ebb4, record slot 1, rule set 0xe, ban scale 10, Germany in Europe, league
+/// rule 0xd, cup rule 0xe, the European rule 1.
+pub(crate) const GERMANY_CUP_RULING_BODY: RulingBodyClass = RulingBodyClass { vtable: 0x96ebb4, record_slot: 1, rule_set: 0xe, scale: 0xa,
+    nation: Some(KEY_NATION_GERMANY), continent: Some(KEY_CONTINENT_EUROPE), league_rule: 0xd, cup_rule: 0xe, continental_rule: 1 };
+
+// ---------- cx09_8: the Belgian Third Division period tables: a result, the period stage and its order (bel_third.cpp) ----------
+
+compare_order!(compare_bel_third_compare_period_stages, bel_third_compare_period_stages, IDX_BEL_THIRD_COMPARE_PERIOD_STAGES);
 
 // ---------- sx04c_21: the old Irish awards: the object, its seventeen awards and the season's end (award/old_ireland_awards.cpp) ----------
 

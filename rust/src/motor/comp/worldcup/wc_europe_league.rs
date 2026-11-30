@@ -1483,7 +1483,6 @@ pub(crate) const FN_WC_EUROPE_LEAGUE_GET_GROUP_SIZE: usize = 0x918dd0;
 /// by the table update (the second through its detour).
 pub(crate) const FN_WC_EUROPE_LEAGUE_MARK_PLAY_OFF_QUALIFIERS: usize = 0x91a7e0;
 
-pub(crate) const FN_LEAGUE_UPDATE_POSITIONS_AND_STATUS: usize = 0x684cd0;
 
 /// The European qualifying's play-off stage index (+0x101, signed byte; −1 before the format is set), after the last
 /// group stage (`WC_EUROPE_LAST_GROUP`, +0xff) and the runners-up stage (+0x100).

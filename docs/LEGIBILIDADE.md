@@ -8,19 +8,19 @@ Gerado por `python engenharia-reversa/legibilidade.py`. O que ainda atrapalha qu
 
 | Medida | Quantidade |
 |---|---:|
-| deslocamentos crus | 4203 |
-| chaves fixas cruas | 1132 |
+| deslocamentos crus | 4217 |
+| chaves fixas cruas | 1133 |
 | chamadas por endereço | 0 |
 | cópias de acesso à memória | 0 |
 | rotinas sem cabeçalho | 0 |
 | locais/parâmetros em português | 222 |
-| linhas | 427815 |
+| linhas | 431058 |
 
 ## Por arquivo (os 40 piores, pelos deslocamentos crus)
 
 | Arquivo | deslocamentos crus | chaves fixas cruas | chamadas por endereço | cópias de acesso à memória | rotinas sem cabeçalho | locais/parâmetros em português | linhas |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| `motor.rs` | 583 | 0 | 0 | 0 | 0 | 72 | 13285 |
+| `motor.rs` | 583 | 0 | 0 | 0 | 0 | 72 | 13394 |
 | `motor/comp_screens.rs` | 339 | 11 | 0 | 0 | 0 | 0 | 9539 |
 | `motor/club_screens.rs` | 321 | 2 | 0 | 0 | 0 | 0 | 13774 |
 | `motor/news.rs` | 170 | 0 | 0 | 0 | 0 | 0 | 4297 |
@@ -36,7 +36,7 @@ Gerado por `python engenharia-reversa/legibilidade.py`. O que ainda atrapalha qu
 | `motor/player_search.rs` | 63 | 0 | 0 | 0 | 0 | 0 | 1890 |
 | `motor/search_screens.rs` | 61 | 1 | 0 | 0 | 0 | 0 | 4877 |
 | `motor/national_teams.rs` | 57 | 1 | 0 | 0 | 0 | 2 | 4845 |
-| `motor/comp/worldcup/wc_europe_league.rs` | 57 | 0 | 0 | 0 | 0 | 0 | 1490 |
+| `motor/comp/worldcup/wc_europe_league.rs` | 57 | 0 | 0 | 0 | 0 | 0 | 1489 |
 | `motor/fields.rs` | 51 | 0 | 0 | 0 | 0 | 0 | 3414 |
 | `motor/manager_manager.rs` | 50 | 0 | 0 | 0 | 0 | 0 | 8833 |
 | `motor/transfer_manager.rs` | 50 | 0 | 0 | 0 | 0 | 3 | 12650 |

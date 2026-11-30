@@ -164,6 +164,28 @@ def sem_comentarios(codigo):
     return re.sub(r'//[^\n]*', '', codigo)
 
 
+CONST = re.compile(r'^(?:///[^\n]*\n)*pub(?:\(crate\))? const ([A-Z_][A-Z0-9_]*): ([^=\n]+?) = ([^;\n]+);[^\n]*\n', re.M)
+
+
+def sem_constantes_repetidas(codigos, motor):
+    """29/11/2026: a constant an item defines again (another item of the batch, batch 353, or one already in rust/src,
+    batch 354: E0428 or an ambiguous glob import) leaves the item with its doc comment when the value is the same; with
+    a different value the batch stops."""
+    vistos = {nome: (t.strip(), v.strip()) for nome, t, v in re.findall(r'^\s*pub(?:\(crate\))? const ([A-Z_][A-Z0-9_]*): ([^=\n]+?) = ([^;\n]+);', motor, re.M)}
+    saida = []
+    for cod in codigos:
+        def tirar(m):
+            nome, valor = m.group(1), (m.group(2).strip(), m.group(3).strip())
+            if nome not in vistos:
+                vistos[nome] = valor
+                return m.group(0)
+            if vistos[nome] != valor:
+                sys.exit('constante %s definida de novo com outro valor: %s x %s' % (nome, vistos[nome], valor))
+            return ''
+        saida.append(CONST.sub(tirar, cod))
+    return saida
+
+
 def materializar(nomes, n, base, antes):
     destino = os.path.join(R, 'levas', str(n))
     os.makedirs(destino, exist_ok=False)
@@ -189,6 +211,7 @@ def materializar(nomes, n, base, antes):
         interessa += [t for t in rot.get('INTERESSA', []) if t not in interessa]
         marcas.append((os.path.join(src, 'materializada.txt'), f'leva {n}, índices {b}..{b + len(rot["ROTINAS"]) - 1}\n'))
         b += len(rot['ROTINAS'])
+    codigos = sem_constantes_repetidas(codigos, texto_do_motor(R))
     assert len({m[0] for m in mutacoes}) == len(mutacoes), 'mutações com o mesmo nome em itens diferentes'
     # o trecho de cada mutação tem de aparecer uma vez só no motor.rs com a leva (24/10: a dq10_contar casava 8
     # vezes e a cadeia da 225a parou sem rodar as mutações)
