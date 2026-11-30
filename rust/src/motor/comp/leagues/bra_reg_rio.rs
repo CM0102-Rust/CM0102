@@ -814,3 +814,19 @@ pub(crate) const RIO_SCHEDULE_STAGE_2_OPS: [AsiaClubChampScheduleOp; 18] = [
     Cqp11W(0xf, 0x804), Cqp11W(0x1e, 0), Cqp11B(0x20, 0), Cqp11B(0x22, 7), Cqp11X(0x5c, 0), Cqp11X(0x60, 0xa4cb8),
     Cqp11X(0x64, 0x3d090),
 ];
+
+/// rule: the Rio state league news of a club's fate, as the Gaucho's with the final at stage 2
+/// (`state_league_fate_news` with the final stage 2).
+/// Original: `BraRegRio::build_fate_news_text` (0x43ab20, bra_reg_rio.cpp, thiscall, ret 0x28).
+#[allow(clippy::too_many_arguments)]
+pub(crate) unsafe extern "thiscall" fn bra_reg_rio_build_fate_news_text(this: usize, club_id: u32, outcome: u32, stage: u32, a4: u32, a5: u32, a6: u32, _a7: u32, a8: u32, news: u32, text: usize) {
+    state_league_fate_news(this, club_id, outcome, stage, a4, a5, a6, a8, news, text, 2) // rx13_9: the Rio final is stage 2
+}
+
+#[allow(clippy::too_many_arguments)]
+pub(crate) unsafe extern "thiscall" fn compare_bra_reg_rio_build_fate_news_text(this: usize, club_id: u32, outcome: u32, stage: u32, a4: u32, a5: u32, a6: u32, a7: u32, a8: u32, news: u32, text: usize) {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, u32, u32, u32, u32, u32, u32, u32, u32, usize)>(IDX_BRA_REG_RIO_BUILD_FATE_NEWS_TEXT);
+    compare_fate_text("bra_reg_rio_build_fate_news_text", state_league_text_only(stage, outcome, news, 2), club_id, outcome, stage, news, text,
+        || o(this, club_id, outcome, stage, a4, a5, a6, a7, a8, news, text),
+        |t| bra_reg_rio_build_fate_news_text(this, club_id, outcome, stage, a4, a5, a6, a7, a8, news, t));
+}

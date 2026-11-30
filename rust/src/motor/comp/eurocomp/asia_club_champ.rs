@@ -1003,3 +1003,54 @@ pub(crate) const ASIAN_CLUB_CHAMPIONSHIP_PARTS: AsianClubCupParts = AsianClubCup
 
 /// The 32 predicted positions, in array order (the two halves).
 pub(crate) const ASIAN_CUP_WINNERS_PREDICTED_POSITIONS: [u32; 32] = [1, 3, 5, 7, 9, 9, 9, 9, 17, 17, 17, 17, 17, 17, 17, 17, 1, 3, 5, 7, 9, 9, 9, 9, 17, 17, 17, 17, 17, 17, 17, 17];
+
+/// rule: the Asian Club Championship news of a club's fate: in the zone rounds (stages below 1) the cup tie result; in
+/// the two groups (stages 1 and 2) qualification through the generic group sentence and elimination with "{club} have
+/// failed to qualify from Phase 2 of the {competition}." (the full name) with a news object, "{club} knocked out of
+/// {competition}" (the short name) without; from the semi-finals on the generic competition news.
+///
+/// `build_fate_news_text(club_id, outcome, stage, a4, a5, a6, a7, a8, news, text)` (10 dwords, ret 0x28). Stage (a
+/// signed byte) below 1: `exe::comp_util_write_cup_tie_result_news`(club_id, a5, a8, outcome, a6, text) (cdecl). Below
+/// 3: outcome 6, `exe::comp_util_write_group_qualify_news`(club_id, a4, the competition `+4`, 6, news, text) (cdecl);
+/// 0xfe, `european_cup_fate_text` with the format 0x987ae0, `competition::GENDER_NAME` and `competition::NAME` when
+/// `news` is set, else the format 0x987a80 ("{club} knocked out of {competition}"), `competition::SHORT_GENDER_NAME` and
+/// `competition::SHORT_NAME`, the competition linked; other outcomes nothing. From stage 3: Comp::build_fate_news_text
+/// (`exe::comp_build_fate_news_text`, thiscall, ret 0x28) with the same arguments but a7 cleared.
+/// Original: `AsiaClubChamp::build_fate_news_text` (0x40b460, asia_club_champ.cpp, thiscall, ret 0x28).
+#[allow(clippy::too_many_arguments)]
+pub(crate) unsafe extern "thiscall" fn asia_club_champ_build_fate_news_text(this: usize, club_id: u32, outcome: u32, stage: u32, a4: u32, a5: u32, a6: u32, _a7: u32, a8: u32, news: u32, text: usize) {
+    let (d, f) = (outcome as u8, stage as u8 as i8);
+    let comp = Competition(read_usize(this + 4));
+    if f < 1 {
+        return exe::comp_util_write_cup_tie_result_news(club_id, a5, a8, outcome, a6, text);
+    }
+    if f >= 3 {
+        return exe::comp_build_fate_news_text(this, club_id, outcome, stage as i32, a4, a5 as usize, a6, 0, a8, news, text);
+    }
+    if d == 6 {
+        exe::comp_util_write_group_qualify_news(club_id, a4, comp, 6, news, text);
+    } else if d == 0xfe {
+        covered!("cx03_17 asian club championship knocked out in the groups");
+        if news != 0 {
+            european_cup_fate_text(text, club_id, 0x987ae0, comp.gender_name(), comp.addr() + competition::NAME, comp.addr());
+        } else {
+            european_cup_fate_text(text, club_id, 0x987a80, comp.short_gender_name(), comp.addr() + competition::SHORT_NAME, comp.addr());
+        }
+    }
+}
+
+/// Comparer for `asia_club_champ_build_fate_news_text`. The paths that only write the text (the zone tie result 0x4b0b80 and the "knocked out" text) side by side with
+/// `compare_text_writer`; the group sentence and the generic competition news (which may also write the news object)
+/// only the original.
+#[allow(clippy::too_many_arguments)]
+pub(crate) unsafe extern "thiscall" fn compare_asia_club_champ_build_fate_news_text(this: usize, club_id: u32, outcome: u32, stage: u32, a4: u32, a5: u32, a6: u32, a7: u32, a8: u32, news: u32, text: usize) {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, u32, u32, u32, u32, u32, u32, u32, u32, usize)>(IDX_ASIA_CLUB_CHAMP_BUILD_FATE_NEWS_TEXT);
+    let f = stage as u8 as i8;
+    let text_only = text != 0 && (f < 1 || (f < 3 && outcome as u8 == 0xfe));
+    if !text_only {
+        return o(this, club_id, outcome, stage, a4, a5, a6, a7, a8, news, text);
+    }
+    compare_text_writer(text, || o(this, club_id, outcome, stage, a4, a5, a6, a7, a8, news, text),
+        |t| asia_club_champ_build_fate_news_text(this, club_id, outcome, stage, a4, a5, a6, a7, a8, news, t),
+        || format!("asia_club_champ_build_fate_news_text(club {}, outcome {}, stage {})", club_id, outcome as u8, f));
+}

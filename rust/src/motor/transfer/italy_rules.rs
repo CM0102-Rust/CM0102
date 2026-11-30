@@ -130,3 +130,115 @@ pub(crate) unsafe extern "thiscall" fn italy_rules_post_deadline_news(this: usiz
 pub(crate) unsafe extern "thiscall" fn compare_italy_rules_post_deadline_news(this: usize, window: usize, kind: u32, year: u32) {
     original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, u32)>(IDX_ITALY_RULES_POST_DEADLINE_NEWS)(this, window, kind, year)
 }
+
+/// Italy's squad limits of a match: an age rule (byte +6 21) and the players outside it (byte +8): four in Serie A and
+/// Serie B, five elsewhere.
+///
+/// `ITALY_RULES::fill_squad_restrictions(fixture, out)`: the 42-byte record at 0xff, byte +6 21 and byte +8 4 when the
+/// id of the fixture's `competition()` is `KEY_CLUB_COMP_ITALIAN_SERIE_B` or `KEY_CLUB_COMP_ITALIAN_SERIE_A`, else 5
+/// [inference: +6 an age and +8 how many may break it; the same pair as Belgium's]. The fixture is not checked.
+/// Original: `ITALY_RULES::fill_squad_restrictions` (0x6619e0, italy_rules.cpp, thiscall, ret 8).
+pub(crate) unsafe extern "thiscall" fn italy_rules_fill_squad_restrictions(_this: usize, fixture: usize, out: usize) {
+    covered!("sx21_14 italy squad limits");
+    let id = read_u32(Fixture(fixture).competition().addr());
+    let top = id == read_u32(KEY_CLUB_COMP_ITALIAN_SERIE_B) || id == read_u32(KEY_CLUB_COMP_ITALIAN_SERIE_A);
+    fill_squad_restrictions_with(out, &[(6, 0x15), (8, if top { 4 } else { 5 })]); // sx21_14: four in Serie A and B
+}
+
+/// Comparer for `italy_rules_fill_squad_restrictions`.
+pub(crate) unsafe extern "thiscall" fn compare_italy_rules_fill_squad_restrictions(this: usize, fixture: usize, out: usize) {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, usize)>(IDX_ITALY_RULES_FILL_SQUAD_RESTRICTIONS);
+    compare_squad_restrictions("italy_rules_fill_squad_restrictions", o, italy_rules_fill_squad_restrictions, this, fixture, out);
+}
+
+/// Whether a club may sign a player under the Italian rules: the base rules in the first two windows; in the third
+/// only a free agent or a player leaving his club on a free (Bosman); outside the windows no (9).
+///
+/// `ITALY_RULES::can_sign_player(club, player, seller, date, reason)`, the vtable slot
+/// `transfer_rules_vtable::CAN_SIGN_PLAYER` of Italy. No window open on `date` (`exe::transfer_rules_find_open_window`):
+/// reason 9. Inside window 0 or 1 (`date_in_window`): the base answer (`transfer_rules_can_sign_player`). Not inside
+/// window 2 either: reason 9. Inside window 2: with a seller, a player without a contract
+/// (`exe::contract_manager_get_contract`) or whose contract is not `leaving_on_bosman()`: reason 9; otherwise the base
+/// answer.
+/// Original: `ITALY_RULES::can_sign_player` (0x661520, italy_rules.cpp, thiscall, ret 0x14).
+pub(crate) unsafe extern "thiscall" fn italy_rules_can_sign_player(this: usize, club: usize, player: usize, seller: usize, date: usize, reason: *mut u16) -> u32 {
+    let refuse = || {
+        if !reason.is_null() {
+            *reason = 9;
+        }
+        0
+    };
+    let mut window = 0usize;
+    if exe::transfer_rules_find_open_window(this, date, &mut window as *mut usize as usize as u32) == 0 {
+        return refuse();
+    }
+    if date_in_window(this, date, 0) || date_in_window(this, date, 1) {
+        return transfer_rules_can_sign_player(this, club, player, seller as u32, date, reason);
+    }
+    if !date_in_window(this, date, 2) {
+        return refuse();
+    }
+    let contract = || exe::contract_manager_get_contract(read_usize(G_CONTRACT_MANAGER), player);
+    if seller != 0 && (contract() == 0 || Contract(contract()).leaving_on_bosman() == 0) {
+        covered!("sx21_21 italy third window not on a free");
+        return refuse(); // sx21_21: the third window is for free transfers only
+    }
+    transfer_rules_can_sign_player(this, club, player, seller as u32, date, reason)
+}
+
+/// Comparer for `italy_rules_can_sign_player` (`compare_rule_check`).
+pub(crate) unsafe extern "thiscall" fn compare_italy_rules_can_sign_player(this: usize, club: usize, player: usize, seller: usize, date: usize, reason: *mut u16) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, usize, usize, usize, *mut u16) -> u32>(IDX_ITALY_RULES_CAN_SIGN_PLAYER);
+    compare_rule_check("italy_rules_can_sign_player", reason, || o(this, club, player, seller, date, reason), || italy_rules_can_sign_player(this, club, player, seller, date, reason), || format!("rules {:#x}, club {:#x}, player {:#x}, seller {:#x}", this, club, player, seller))
+}
+
+/// Whether a club may take part in an offer under the Italian rules: the buyer only inside a window, and in the third
+/// only with a pre-contract (a free transfer); a seller with exchange players only inside a window; otherwise the base
+/// rules.
+///
+/// `ITALY_RULES::can_make_offer(offer, club, date, reason)`, the vtable slot `transfer_rules_vtable::CAN_MAKE_OFFER` of
+/// Italy. A selling club (not `offer.buyer_club_id()`) without exchange players: the base answer
+/// (`transfer_rules_can_make_offer`). Otherwise no window open on `date` (`exe::transfer_rules_find_open_window`): reason
+/// 9. Inside window 0 or 1 (`date_in_window`): the base answer. Not inside window 2 either: reason 9. Inside window 2:
+/// the buyer without `offer.pre_contract()`: reason 9; otherwise the base answer.
+/// Original: `ITALY_RULES::can_make_offer` (0x661630, italy_rules.cpp, thiscall, ret 0x10).
+pub(crate) unsafe extern "thiscall" fn italy_rules_can_make_offer(this: usize, offer: usize, club: usize, date: usize, reason: *mut u16) -> u32 {
+    let o = Offer(offer);
+    let buyer = club == club_at(o.buyer_club_id() as isize).addr();
+    if !buyer && o.exchange_players().addr() == 0 {
+        return transfer_rules_can_make_offer(this, offer, club, date, reason);
+    }
+    let refuse = || {
+        if !reason.is_null() {
+            *reason = 9;
+        }
+        0
+    };
+    let mut window = 0usize;
+    if exe::transfer_rules_find_open_window(this, date, &mut window as *mut usize as usize as u32) == 0 {
+        return refuse();
+    }
+    if date_in_window(this, date, 0) || date_in_window(this, date, 1) {
+        return transfer_rules_can_make_offer(this, offer, club, date, reason);
+    }
+    if !date_in_window(this, date, 2) {
+        return refuse();
+    }
+    if buyer && o.pre_contract() == 0 {
+        covered!("sx21_21 italy third window bid not on a free");
+        return refuse(); // sx21_21: third window bids only on a free
+    }
+    transfer_rules_can_make_offer(this, offer, club, date, reason)
+}
+
+/// Comparer for `italy_rules_can_make_offer` (`compare_rule_check`).
+pub(crate) unsafe extern "thiscall" fn compare_italy_rules_can_make_offer(this: usize, offer: usize, club: usize, date: usize, reason: *mut u16) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, usize, usize, *mut u16) -> u32>(IDX_ITALY_RULES_CAN_MAKE_OFFER);
+    compare_rule_check("italy_rules_can_make_offer", reason, || o(this, offer, club, date, reason), || italy_rules_can_make_offer(this, offer, club, date, reason), || format!("rules {:#x}, offer {:#x}, club {:#x}", this, offer, club))
+}
+
+/// Whether `date` is inside window `k` of the rule set (`exe::transfer_window_contains_date` with the 12-byte entry `k`
+/// of the table at +4).
+pub(crate) unsafe fn date_in_window(this: usize, date: usize, k: usize) -> bool {
+    exe::transfer_window_contains_date(this, date, read_usize(this + 4) + k * 12) != 0
+}

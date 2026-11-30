@@ -431,3 +431,76 @@ pub(crate) const ASIAN_CUP_WINNERS_EAST_ZONE_KEYS: [usize; 23] = [KEY_NATION_BAN
     KEY_NATION_INDONESIA, KEY_NATION_JAPAN, KEY_NATION_KAMPUCHEA, KEY_NATION_LAOS, KEY_NATION_PAKISTAN, KEY_NATION_MACAU, KEY_NATION_MALAYSIA, KEY_NATION_MALDIVES,
     KEY_NATION_MYANMAR, KEY_NATION_NEPAL, KEY_NATION_NORTH_KOREA, KEY_NATION_SINGAPORE, KEY_NATION_SOUTH_KOREA, KEY_NATION_SRI_LANKA, KEY_NATION_TAIWAN,
     KEY_NATION_THAILAND, KEY_NATION_THE_PHILIPPINES, KEY_NATION_VIETNAM];
+
+/// The slot of the club's nation in a list of `count` nation ids (`club.nation()`, the id its record starts with; no
+/// club or no nation: −1, which no slot holds in practice), or 0xff when it is not there. `count` is a signed byte.
+/// Original: `asia_cup_winner_find_club_nation_slot` (0x40cba0, asia_cup_winner.cpp, cdecl).
+pub(crate) unsafe extern "C" fn asia_cup_winner_find_club_nation_slot(club: usize, list: usize, count: u32) -> u8 {
+    let nation = if club != 0 && Club(club).nation().addr() != 0 { read_u32(Club(club).nation().addr()) } else { 0xffff_ffff };
+    let count = count as u8 as i8;
+    let mut k: i8 = 0;
+    while k < count {
+        if read_u32(list + k as usize * 4) == nation {
+            return k as u8;
+        }
+        k += 1;
+    }
+    0xff
+}
+
+/// rule: whether a club plays the Asian Club Championship this season: it is among the cup's teams, or among the
+/// teams of its first stage (the same slots).
+///
+/// The Asian Club Championship is found once and kept (the static at 0xad9c5c): the first active key-nation entry
+/// (`key_nation_entry`, `G_KEY_NATION_ACTIVE_COUNT` of them) with no nation whose continent (+4) is Asia
+/// (`KEY_CONTINENT_ASIA`), its competition object ([[+0x10]]); none: the original reads through a null object. Then
+/// each of the cup's `cup::TEAM_COUNT` slots, in the cup's `cup::TEAM_TABLE` and in the same slot of its first stage's
+/// (`cup::STAGES`[0]): the club there gives 1. Otherwise 0.
+/// Original: `asia_cup_winner_club_in_club_championship` (0x40e7b0, asia_cup_winner.cpp, cdecl).
+pub(crate) unsafe extern "C" fn asia_cup_winner_club_in_club_championship(club: usize) -> u32 {
+    let mut champ = read_usize(0xad9c5c); // the Asian Club Championship, found once
+    if champ == 0 {
+        let n = read_u8(G_KEY_NATION_ACTIVE_COUNT) as i8 as i16;
+        let mut k: i16 = 0;
+        while k < n {
+            let entry = key_nation_entry(k as i8);
+            let continent = read_usize(entry + 4);
+            if continent != 0 && read_usize(continent) == read_usize(KEY_CONTINENT_ASIA) && read_usize(entry) == 0 {
+                covered!("cx03_17 asian club championship found");
+                champ = read_usize(read_usize(entry + 0x10)); // the entry's competition object
+                write_usize(0xad9c5c, champ);
+                break;
+            }
+            k += 1;
+        }
+    }
+    let cup = Cup(champ);
+    let first = Cup(read_usize(cup.stages()));
+    let n = cup.team_count();
+    let mut i: i16 = 0;
+    while i < n {
+        let slot = i as usize * 6;
+        if read_usize(cup.team_table() + slot) == club || read_usize(first.team_table() + slot) == club {
+            return 1;
+        }
+        i += 1;
+    }
+    0
+}
+
+/// Comparer for `asia_cup_winner_find_club_nation_slot` (pure: both run, the slots compared).
+pub(crate) unsafe extern "C" fn compare_asia_cup_winner_find_club_nation_slot(club: usize, list: usize, count: u32) -> u8 {
+    let r = original_fn::<unsafe extern "C" fn(usize, usize, u32) -> u8>(IDX_ASIA_CUP_WINNER_FIND_CLUB_NATION_SLOT)(club, list, count);
+    let c = asia_cup_winner_find_club_nation_slot(club, list, count);
+    SCOREBOARD.record(r == c, || format!("asia_cup_winner_find_club_nation_slot({:#x}, {} ids) original {} copy {}", club, count as u8 as i8, r, c));
+    r
+}
+
+/// Comparer for `asia_cup_winner_club_in_club_championship` (both run: the copy finds the cup the original kept; the
+/// answers compared).
+pub(crate) unsafe extern "C" fn compare_asia_cup_winner_club_in_club_championship(club: usize) -> u32 {
+    let r = original_fn::<unsafe extern "C" fn(usize) -> u32>(IDX_ASIA_CUP_WINNER_CLUB_IN_CLUB_CHAMPIONSHIP)(club);
+    let c = asia_cup_winner_club_in_club_championship(club);
+    SCOREBOARD.record(r == c, || format!("asia_cup_winner_club_in_club_championship({:#x}) original {} copy {}", club, r, c));
+    r
+}

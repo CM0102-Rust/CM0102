@@ -13,3 +13,22 @@ pub(crate) unsafe extern "thiscall" fn construct_usa_rules(this: usize, a1: u32,
     write_u8(this + 0x13, 4);
     this
 }
+
+/// The USA's squad limits of a match: four foreign players (byte +2), except in the MLS All-Star game.
+///
+/// `USA_RULES::fill_squad_restrictions(fixture, out)`: the 42-byte record at 0xff and, with a fixture whose `comp_id()`
+/// is not `KEY_CLUB_COMP_AMERICAN_MLS_ALL_STARS`, byte +2 [inference: the foreign limit in the match squad] 4.
+/// Original: `USA_RULES::fill_squad_restrictions` (0x90ba60, usa_rules.cpp, thiscall, ret 8).
+pub(crate) unsafe extern "thiscall" fn usa_rules_fill_squad_restrictions(_this: usize, fixture: usize, out: usize) {
+    covered!("sx21_12 usa squad limits");
+    fill_squad_restrictions_with(out, &[]);
+    if fixture != 0 && Fixture(fixture).comp_id() as u32 != read_u32(KEY_CLUB_COMP_AMERICAN_MLS_ALL_STARS) {
+        write_u8(out + 2, 4); // sx21_12: four foreign players in the USA
+    }
+}
+
+/// Comparer for `usa_rules_fill_squad_restrictions`.
+pub(crate) unsafe extern "thiscall" fn compare_usa_rules_fill_squad_restrictions(this: usize, fixture: usize, out: usize) {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, usize)>(IDX_USA_RULES_FILL_SQUAD_RESTRICTIONS);
+    compare_squad_restrictions("usa_rules_fill_squad_restrictions", o, usa_rules_fill_squad_restrictions, this, fixture, out);
+}

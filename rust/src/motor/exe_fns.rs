@@ -2156,3 +2156,4 @@ pub const FN_BELTHIRD_FIND_OR_CREATE_PERIOD_STAGE: usize = 0x422cf0; // BelThird
 pub const FN_BELTHIRD_ADD_PERIOD_WINNER_NEWS: usize = 0x4242e0; // BelThird::add_period_winner_news
 pub const FN_HOLCUP_SET_UP_RULES: usize = 0x5f3e70; // HolCup::set_up_rules
 pub const FN_LEAGUE_UPDATE_POSITIONS_AND_STATUS: usize = 0x684cd0; // League::update_positions_and_status
+pub const FN_EUROCHAMPQUAL_CREATE_GROUP_STAGE: usize = 0x57ed10; // EuroChampQual::create_group_stage

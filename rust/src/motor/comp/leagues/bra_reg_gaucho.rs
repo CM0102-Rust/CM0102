@@ -207,3 +207,71 @@ pub(crate) unsafe extern "thiscall" fn compare_bra_reg_gaucho_set_club_progress(
     compare_league_stage_progress("bra_reg_gaucho_set_club_progress", this, club, || o(this, club, stage, current, best, worst),
         || bra_reg_gaucho_set_club_progress(this, club, stage, current, best, worst))
 }
+
+/// rule: the Gaucho state league news of a club's fate: over the season a club through to the semi finals ("{club}
+/// have qualified for the {league} semi finals." with the full news, or the short headline); in the final (stage 0)
+/// the champion without the full news, "{club} have won the {league} championship."; every other fate, the base
+/// competition text (`state_league_fate_news` with the final stage 0).
+/// Original: `BraRegGaucho::build_fate_news_text` (0x432770, bra_reg_gaucho.cpp, thiscall, ret 0x28).
+#[allow(clippy::too_many_arguments)]
+pub(crate) unsafe extern "thiscall" fn bra_reg_gaucho_build_fate_news_text(this: usize, club_id: u32, outcome: u32, stage: u32, a4: u32, a5: u32, a6: u32, _a7: u32, a8: u32, news: u32, text: usize) {
+    state_league_fate_news(this, club_id, outcome, stage, a4, a5, a6, a8, news, text, 0) // rx13_9: the Gaucho final is stage 0
+}
+
+#[allow(clippy::too_many_arguments)]
+pub(crate) unsafe extern "thiscall" fn compare_bra_reg_gaucho_build_fate_news_text(this: usize, club_id: u32, outcome: u32, stage: u32, a4: u32, a5: u32, a6: u32, a7: u32, a8: u32, news: u32, text: usize) {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, u32, u32, u32, u32, u32, u32, u32, u32, usize)>(IDX_BRA_REG_GAUCHO_BUILD_FATE_NEWS_TEXT);
+    compare_fate_text("bra_reg_gaucho_build_fate_news_text", state_league_text_only(stage, outcome, news, 0), club_id, outcome, stage, news, text,
+        || o(this, club_id, outcome, stage, a4, a5, a6, a7, a8, news, text),
+        |t| bra_reg_gaucho_build_fate_news_text(this, club_id, outcome, stage, a4, a5, a6, a7, a8, news, t));
+}
+
+/// The fate news text of the Gaucho and Rio state leagues (the same body, read instruction by instruction; only the
+/// final stage differs: 0 for the Gaucho, 2 for Rio). The competition goes by its full name (`competition::NAME`) with
+/// its short name's gender.
+///
+/// Stage (byte) 0xff: outcome (byte) 6, the semi final headline (`fate_headline`: the long one with the competition's
+/// words when `news`, the short one otherwise; both links); another outcome, the base text with stage −1. The final
+/// stage: with `news` the base text with that stage; without, outcome 1 the championship headline (with the
+/// competition's words, only the club's link), another outcome the base text with that stage and the 9th argument 0.
+/// Other stages: nothing.
+#[allow(clippy::too_many_arguments)]
+pub(crate) unsafe fn state_league_fate_news(this: usize, club_id: u32, outcome: u32, stage: u32, a4: u32, a5: u32, a6: u32, a8: u32, news: u32, text: usize,
+    final_stage: u8) {
+    let comp = read_usize(this + 4);
+    let s = stage as u8;
+    if s == 0xff {
+        if outcome as u8 != 6 {
+            return fate_base_text(this, club_id, outcome, -1, a4, a5, a6, a8, news, text);
+        }
+        covered!("rx13_9 state league semi final headline");
+        let long = news != 0;
+        let t = if long { STATE_SEMI_FINAL_TEXT } else { STATE_SEMI_FINAL_SHORT_TEXT };
+        return fate_headline(text, club_id, comp, competition::NAME, t, long, true);
+    }
+    if s != final_stage {
+        return;
+    }
+    if news != 0 {
+        return fate_base_text(this, club_id, outcome, final_stage as i32, a4, a5, a6, a8, news, text);
+    }
+    if outcome as u8 == 1 {
+        covered!("rx13_9 state league champion headline");
+        return fate_headline(text, club_id, comp, competition::NAME, STATE_CHAMPIONSHIP_TEXT, true, false); // rx13_9: only the club's link
+    }
+    fate_base_text(this, club_id, outcome, final_stage as i32, a4, a5, a6, a8, 0, text)
+}
+
+/// Whether a state league fate takes only the text (the headlines), for the comparer.
+pub(crate) fn state_league_text_only(stage: u32, outcome: u32, news: u32, final_stage: u8) -> bool {
+    let s = stage as u8;
+    (s == 0xff && outcome as u8 == 6) || (s == final_stage && news == 0 && outcome as u8 == 1)
+}
+
+/// "{club} have qualified for the {league} semi finals.", "{club} qualify for semi finals" and "{club} have won the
+/// {league} championship." (the Gaucho and Rio state leagues).
+pub(crate) const STATE_SEMI_FINAL_TEXT: usize = 0x98ad98;
+
+pub(crate) const STATE_SEMI_FINAL_SHORT_TEXT: usize = 0x98ad5c;
+
+pub(crate) const STATE_CHAMPIONSHIP_TEXT: usize = 0x98acec;

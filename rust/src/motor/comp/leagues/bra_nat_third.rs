@@ -749,3 +749,86 @@ pub(crate) unsafe extern "thiscall" fn compare_bra_nat_third_advance_stage(this:
     let after = l.current_stage() as i32;
     SCOREBOARD.record(if last { after == before } else { after > before }, || format!("bra_nat_third_advance_stage({:#x}) before={} after={}", this, before, after));
 }
+
+/// rule: the Brazilian third division news of a club's fate: in the first round (stages below 7) a club through gets
+/// "{club} have qualified for the second round of the {league}." (with a news object) or "{club} qualify for second
+/// round"; the champion of the last stage (10) without a news object gets the title headline; every other fate up to
+/// stage 10, the base competition text
+///
+/// `BraNatThird::build_fate_news_text(..)` (10 dwords, ret 0x28). Outcome (byte) 6 with the stage (signed byte) below 7:
+/// the headline (`fate_headline`, the long one when `news`; both links). Otherwise, stage 7: the base text with stage
+/// 7; stages below 10: the base text with the stage argument as passed; stage 10: without `news` and outcome 1, the
+/// title (`bra_third_champion_headline`); else the base text with stage 10 and then, again, the shared buffer set as the
+/// text with both links (`bra_third_relink`). Above 10: nothing.
+/// Original: `BraNatThird::build_fate_news_text` (0x42ec60, bra_nat_third.cpp, thiscall, ret 0x28).
+#[allow(clippy::too_many_arguments)]
+pub(crate) unsafe extern "thiscall" fn bra_nat_third_build_fate_news_text(this: usize, club_id: u32, outcome: u32, stage: u32, a4: u32, a5: u32, a6: u32, _a7: u32, a8: u32, news: u32, text: usize) {
+    let s = stage as u8 as i8;
+    if outcome as u8 == 6 && s < 7 {
+        covered!("rx13_8 brazilian third second round headline");
+        let long = news != 0;
+        let t = if long { BRA_THIRD_SECOND_ROUND_TEXT } else { BRA_THIRD_SECOND_ROUND_SHORT_TEXT };
+        return fate_headline(text, club_id, read_usize(this + 4), competition::SHORT_NAME, t, long, true);
+    }
+    match s {
+        7 => fate_base_text(this, club_id, outcome, 7, a4, a5, a6, a8, news, text),
+        s if s < 10 => fate_base_text(this, club_id, outcome, stage as i32, a4, a5, a6, a8, news, text),
+        10 if news == 0 && outcome as u8 == 1 => {
+            covered!("rx13_8 brazilian third champion");
+            bra_third_champion_headline(text, club_id, read_usize(this + 4))
+        }
+        10 => {
+            fate_base_text(this, club_id, outcome, 10, a4, a5, a6, a8, news, text);
+            bra_third_relink(text, club_id, read_usize(this + 4)) // rx13_8: the base text set again
+        }
+        _ => {}
+    }
+}
+
+#[allow(clippy::too_many_arguments)]
+pub(crate) unsafe extern "thiscall" fn compare_bra_nat_third_build_fate_news_text(this: usize, club_id: u32, outcome: u32, stage: u32, a4: u32, a5: u32, a6: u32, a7: u32, a8: u32, news: u32, text: usize) {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, u32, u32, u32, u32, u32, u32, u32, u32, usize)>(IDX_BRA_NAT_THIRD_BUILD_FATE_NEWS_TEXT);
+    let s = stage as u8 as i8;
+    let text_only = (outcome as u8 == 6 && s < 7) || (s == 10 && news == 0 && outcome as u8 == 1);
+    compare_fate_text("bra_nat_third_build_fate_news_text", text_only, club_id, outcome, stage, news, text,
+        || o(this, club_id, outcome, stage, a4, a5, a6, a7, a8, news, text),
+        |t| bra_nat_third_build_fate_news_text(this, club_id, outcome, stage, a4, a5, a6, a7, a8, news, t));
+}
+
+/// The base fate text of a competition (`exe::comp_build_fate_news_text`) with the routine's own arguments, the stage
+/// it passes, the 7th argument 0 and the 8th and 9th as given (some paths pass 0).
+#[allow(clippy::too_many_arguments)]
+pub(crate) unsafe fn fate_base_text(this: usize, club_id: u32, outcome: u32, stage: i32, a4: u32, a5: u32, a6: u32, a8: u32, news: u32, text: usize) {
+    exe::comp_build_fate_news_text(this, club_id, outcome, stage, a4, a5 as usize, a6, 0, a8, news, text)
+}
+
+/// The third division's title headline, as the original pushes it: the club's gender twice, the competition's gender
+/// once, then the club's name, the competition's short name twice (the template wants four genders and two names, so
+/// the club's name goes in as the fourth gender and the competition's name in the club's place: a defect of the
+/// original); then the text and both links (`bra_third_relink`).
+pub(crate) unsafe fn bra_third_champion_headline(text: usize, club_id: u32, comp: usize) {
+    let club = club_at(club_id as isize);
+    let g = club.short_gender_name() as i8 as i32;
+    let cg = read_u8(comp + competition::SHORT_GENDER_NAME) as i8 as i32;
+    let name = club.addr() + club::SHORT_NAME;
+    let comp_name = comp + competition::SHORT_NAME;
+    story_lang!(PRAISE_TEXT_BUFFER, BRA_THIRD_WIN_TEXT, g, g, cg, name, comp_name, comp_name); // rx13_8: the original's arguments
+    bra_third_relink(text, club_id, comp);
+}
+
+/// The end of the third division's stage 10: the shared buffer set as the text (`exe::text_set_string`) and the club's
+/// (0x7d5) and the competition's (0x7d0) links.
+pub(crate) unsafe fn bra_third_relink(text: usize, club_id: u32, comp: usize) {
+    let club = club_at(club_id as isize);
+    exe::text_set_string(text, PRAISE_TEXT_BUFFER as *const u8);
+    exe::text_add_link(text, (club.addr() + club::SHORT_NAME) as *const u8, 0x7d5, club);
+    exe::text_add_link(text, (comp + competition::SHORT_NAME) as *const u8, 0x7d0, comp);
+}
+
+/// "{club} have qualified for the second round of the {league}." and "{club} qualify for second round".
+pub(crate) const BRA_THIRD_SECOND_ROUND_TEXT: usize = 0x98ac50;
+
+pub(crate) const BRA_THIRD_SECOND_ROUND_SHORT_TEXT: usize = 0x98ac24;
+
+/// "{club} win {competition}" (the third division's champion).
+pub(crate) const BRA_THIRD_WIN_TEXT: usize = 0x98abe4;

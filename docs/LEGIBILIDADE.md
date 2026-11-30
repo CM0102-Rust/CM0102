@@ -8,19 +8,19 @@ Gerado por `python engenharia-reversa/legibilidade.py`. O que ainda atrapalha qu
 
 | Medida | Quantidade |
 |---|---:|
-| deslocamentos crus | 4332 |
+| deslocamentos crus | 4364 |
 | chaves fixas cruas | 1133 |
 | chamadas por endereço | 0 |
 | cópias de acesso à memória | 0 |
 | rotinas sem cabeçalho | 0 |
 | locais/parâmetros em português | 222 |
-| linhas | 446490 |
+| linhas | 449052 |
 
 ## Por arquivo (os 40 piores, pelos deslocamentos crus)
 
 | Arquivo | deslocamentos crus | chaves fixas cruas | chamadas por endereço | cópias de acesso à memória | rotinas sem cabeçalho | locais/parâmetros em português | linhas |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| `motor.rs` | 583 | 0 | 0 | 0 | 0 | 72 | 13729 |
+| `motor.rs` | 583 | 0 | 0 | 0 | 0 | 72 | 13840 |
 | `motor/comp_screens.rs` | 339 | 11 | 0 | 0 | 0 | 0 | 9539 |
 | `motor/club_screens.rs` | 321 | 2 | 0 | 0 | 0 | 0 | 13779 |
 | `motor/news.rs` | 170 | 0 | 0 | 0 | 0 | 0 | 4297 |
@@ -37,12 +37,12 @@ Gerado por `python engenharia-reversa/legibilidade.py`. O que ainda atrapalha qu
 | `motor/search_screens.rs` | 61 | 1 | 0 | 0 | 0 | 0 | 4877 |
 | `motor/national_teams.rs` | 57 | 1 | 0 | 0 | 0 | 2 | 4845 |
 | `motor/comp/worldcup/wc_europe_league.rs` | 57 | 0 | 0 | 0 | 0 | 0 | 1489 |
+| `motor/comp/intercomp/euro_champ_qual.rs` | 55 | 0 | 0 | 0 | 0 | 0 | 1308 |
 | `motor/manager_manager.rs` | 53 | 0 | 0 | 0 | 0 | 0 | 10363 |
 | `motor/club_records.rs` | 51 | 3 | 0 | 0 | 0 | 0 | 3038 |
-| `motor/fields.rs` | 51 | 0 | 0 | 0 | 0 | 0 | 3417 |
+| `motor/fields.rs` | 51 | 0 | 0 | 0 | 0 | 0 | 3418 |
 | `motor/transfer_manager.rs` | 50 | 0 | 0 | 0 | 0 | 3 | 12650 |
 | `motor/comp/cup.rs` | 47 | 3 | 0 | 0 | 0 | 2 | 4548 |
-| `motor/comp/intercomp/euro_champ_qual.rs` | 42 | 0 | 0 | 0 | 0 | 0 | 870 |
 | `motor/award_screens.rs` | 41 | 0 | 0 | 0 | 0 | 0 | 1110 |
 | `motor/menubar.rs` | 40 | 0 | 0 | 0 | 0 | 0 | 2904 |
 | `motor/comp/worldcup/wc_concacaf_cup.rs` | 39 | 0 | 0 | 0 | 0 | 0 | 1385 |

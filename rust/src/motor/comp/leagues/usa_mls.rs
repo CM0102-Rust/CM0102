@@ -1075,3 +1075,80 @@ pub(crate) const MLS_CUP_FINAL_ROUND: [AsiaClubChampScheduleOp; 18] = [
     Cqp11W(9, 0), Cqp11W(0xb, 0), Cqp11W(0xd, 0x220), Cqp11B(0x17, 5), Cqp11W(0x1a, 1), Cqp11W(0xf, 0), Cqp11W(0x1e, 0),
     Cqp11B(0x20, 0), Cqp11B(0x21, 1), Cqp11B(0x22, 0), Cqp11X(0x5c, 0), Cqp11X(0x60, 0), Cqp11X(0x64, 0)
 ];
+
+/// rule: the MLS news of a club's fate: before the play-offs a club through to the quarter finals (the generic group
+/// sentence with the full news, else "{club} qualify for quarter finals"); in the semi finals and the final, the tie
+/// result with the full news, else "{club} qualify for {league} final" and "{club} win {league}" for the winner and the
+/// generic win or defeat sentence for the others
+///
+/// `UsaMls::build_fate_news_text(..)` (10 dwords, ret 0x28). Stage (signed byte) below 2 with outcome (byte) 6: with
+/// `news`, `exe::comp_util_write_group_qualify_news`(club_id, a4, the competition, 6, news, text); without, the short
+/// headline with the club's link whose target is the club's name, not the club (a defect of the original:
+/// `mls_quarter_final_headline`). Stages 2 and 3: with `news`, `exe::comp_util_write_cup_tie_result_news`(club_id, a5,
+/// a8, outcome, a6, text); without, outcome 1 the headline (`fate_headline` with the competition's words and both
+/// links), else `exe::comp_util_write_cup_win_or_defeat_news`(club_id, a5, outcome, text). Other cases: nothing.
+/// Original: `UsaMls::build_fate_news_text` (0x908360, usa_mls.cpp, thiscall, ret 0x28).
+#[allow(clippy::too_many_arguments)]
+pub(crate) unsafe extern "thiscall" fn usa_mls_build_fate_news_text(this: usize, club_id: u32, outcome: u32, stage: u32, a4: u32, a5: u32, a6: u32, _a7: u32, a8: u32, news: u32, text: usize) {
+    let comp = read_usize(this + 4);
+    let s = stage as u8 as i8;
+    if s < 2 && outcome as u8 == 6 {
+        if news != 0 {
+            return exe::comp_util_write_group_qualify_news(club_id, a4, comp, 6, news, text);
+        }
+        covered!("rx13_9 mls quarter final headline");
+        return mls_quarter_final_headline(text, club_id);
+    }
+    if s != 2 && s != 3 {
+        return;
+    }
+    if news != 0 {
+        return exe::comp_util_write_cup_tie_result_news(club_id, a5, a8, outcome, a6, text);
+    }
+    match mls_headline(stage, outcome) {
+        Some(t) => {
+            covered!("rx13_9 mls final headline");
+            fate_headline(text, club_id, comp, competition::SHORT_NAME, t, true, true)
+        }
+        None => exe::comp_util_write_cup_win_or_defeat_news(club_id, a5, outcome, text),
+    }
+}
+
+#[allow(clippy::too_many_arguments)]
+pub(crate) unsafe extern "thiscall" fn compare_usa_mls_build_fate_news_text(this: usize, club_id: u32, outcome: u32, stage: u32, a4: u32, a5: u32, a6: u32, a7: u32, a8: u32, news: u32, text: usize) {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, u32, u32, u32, u32, u32, u32, u32, u32, usize)>(IDX_USA_MLS_BUILD_FATE_NEWS_TEXT);
+    let text_only = news == 0 && mls_headline(stage, outcome).is_some();
+    compare_fate_text("usa_mls_build_fate_news_text", text_only, club_id, outcome, stage, news, text,
+        || o(this, club_id, outcome, stage, a4, a5, a6, a7, a8, news, text),
+        |t| usa_mls_build_fate_news_text(this, club_id, outcome, stage, a4, a5, a6, a7, a8, news, t));
+}
+
+/// The MLS headline a fate gets without a news object, or None: before the play-offs (stage below 2, signed) a club
+/// through (6) to the quarter finals; in the semi finals (2) the final reached and in the final (3) the title (outcome
+/// 1).
+pub(crate) fn mls_headline(stage: u32, outcome: u32) -> Option<usize> {
+    match (stage as u8 as i8, outcome as u8) {
+        (s, 6) if s < 2 => Some(MLS_QUARTER_FINAL_TEXT),
+        (2, 1) => Some(MLS_FINAL_TEXT),
+        (3, 1) => Some(MLS_WIN_TEXT),
+        _ => None,
+    }
+}
+
+/// The MLS quarter final headline (`MLS_QUARTER_FINAL_TEXT` with the club's gender twice and its short name) set as the
+/// text, with the club's link (0x7d5) whose target is the club's short name address, as the original pushes it.
+pub(crate) unsafe fn mls_quarter_final_headline(text: usize, club_id: u32) {
+    let club = club_at(club_id as isize);
+    let g = club.short_gender_name() as i8 as i32;
+    let name = club.addr() + club::SHORT_NAME;
+    story_lang!(PRAISE_TEXT_BUFFER, MLS_QUARTER_FINAL_TEXT, g, g, name);
+    exe::text_set_string(text, PRAISE_TEXT_BUFFER as *const u8);
+    exe::text_add_link(text, name as *const u8, 0x7d5, name); // rx13_9: the name as the link's target
+}
+
+/// "{club} qualify for quarter finals", "{club} qualify for {league} final" and "{club} win {league}" (the MLS).
+pub(crate) const MLS_QUARTER_FINAL_TEXT: usize = 0xaa2064;
+
+pub(crate) const MLS_FINAL_TEXT: usize = 0xaa2020;
+
+pub(crate) const MLS_WIN_TEXT: usize = 0xaa1fec;

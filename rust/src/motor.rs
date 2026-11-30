@@ -4831,8 +4831,66 @@ routines! {
     Prologue { address: 0x5885c0, bytes: &[0x64, 0xa1, 0x00, 0x00, 0x00, 0x00] } => news_post_player_unhappy_with_training, compare_news_post_player_unhappy_with_training;
     Prologue { address: 0x5888a0, bytes: &[0x64, 0xa1, 0x00, 0x00, 0x00, 0x00] } => news_post_feud_settled, compare_news_post_feud_settled;
     Prologue { address: 0x588cd0, bytes: &[0x64, 0xa1, 0x00, 0x00, 0x00, 0x00] } => news_post_training_report, compare_news_post_training_report;
+    Prologue { address: 0x7dfd70, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x56] } => rb_italy_league_construct, compare_rb_italy_league_construct;
+    Prologue { address: 0x7dfdc0, bytes: &[0x6a, 0xff, 0x68, 0xac, 0x02, 0x96, 0x00] } => rb_italy_league_process_match_cards, compare_rb_italy_league_process_match_cards;
+    Prologue { address: 0x7df960, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x56] } => rb_italy_cup_construct, compare_rb_italy_cup_construct;
+    Prologue { address: 0x7df9b0, bytes: &[0x6a, 0xff, 0x68, 0x5c, 0x02, 0x96, 0x00] } => rb_italy_cup_process_match_cards, compare_rb_italy_cup_process_match_cards;
+    Prologue { address: 0x7ddcc0, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x56] } => rb_france_construct, compare_rb_france_construct;
+    Prologue { address: 0x7dc080, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x56] } => rb_brazil_national_construct, compare_rb_brazil_national_construct;
+    Prologue { address: 0x7ddd10, bytes: &[0x6a, 0xff, 0x68, 0x92, 0x00, 0x96, 0x00] } => rb_france_process_match_cards, compare_rb_france_process_match_cards;
+    Prologue { address: 0x7dc0d0, bytes: &[0x64, 0xa1, 0x00, 0x00, 0x00, 0x00] } => rb_brazil_national_process_match_cards, compare_rb_brazil_national_process_match_cards;
+    Prologue { address: 0x7dc3c0, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x56] } => rb_brazil_regional_construct, compare_rb_brazil_regional_construct;
+    Prologue { address: 0x7dc410, bytes: &[0x64, 0xa1, 0x00, 0x00, 0x00, 0x00] } => rb_brazil_regional_process_match_cards, compare_rb_brazil_regional_process_match_cards;
+    Prologue { address: 0x7e0490, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x56] } => rb_japan_league_construct, compare_rb_japan_league_construct;
+    Prologue { address: 0x7e04e0, bytes: &[0x6a, 0xff, 0x68, 0xe8, 0x02, 0x96, 0x00] } => rb_japan_league_process_match_cards, compare_rb_japan_league_process_match_cards;
+    Prologue { address: 0x7e01b0, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x56] } => rb_japan_cup_construct, compare_rb_japan_cup_construct;
+    Prologue { address: 0x7e0200, bytes: &[0x6a, 0xff, 0x68, 0xc8, 0x02, 0x96, 0x00] } => rb_japan_cup_process_match_cards, compare_rb_japan_cup_process_match_cards;
+    Prologue { address: 0x7db5b0, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x56] } => rb_australia_construct, compare_rb_australia_construct;
+    Prologue { address: 0x7db600, bytes: &[0x6a, 0xff, 0x68, 0xdb, 0xfd, 0x95, 0x00] } => rb_australia_process_match_cards, compare_rb_australia_process_match_cards;
+    Prologue { address: 0x7e2f80, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x56] } => rb_spain_league_construct, compare_rb_spain_league_construct;
+    Prologue { address: 0x7e2fd0, bytes: &[0x6a, 0xff, 0x68, 0x71, 0x05, 0x96, 0x00] } => rb_spain_league_process_match_cards, compare_rb_spain_league_process_match_cards;
+    Prologue { address: 0x7e2c30, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x56] } => rb_spain_cup_construct, compare_rb_spain_cup_construct;
+    Prologue { address: 0x7e2c80, bytes: &[0x6a, 0xff, 0x68, 0x31, 0x05, 0x96, 0x00] } => rb_spain_cup_process_match_cards, compare_rb_spain_cup_process_match_cards;
+    Prologue { address: 0x7e40f0, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x56] } => rb_usa_construct, compare_rb_usa_construct;
+    Prologue { address: 0x7e4140, bytes: &[0x6a, 0xff, 0x68, 0x88, 0x06, 0x96, 0x00] } => rb_usa_process_match_cards, compare_rb_usa_process_match_cards;
+    Prologue { address: 0x7e13d0, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x56] } => rb_oceania_construct, compare_rb_oceania_construct;
+    Prologue { address: 0x7e1420, bytes: &[0x6a, 0xff, 0x68, 0x98, 0x03, 0x96, 0x00] } => rb_oceania_process_match_cards, compare_rb_oceania_process_match_cards;
+    Prologue { address: 0x5c1710, bytes: &[0x6a, 0xff, 0x68, 0xd8, 0x9c, 0x95, 0x00] } => france_rules_daily_update, compare_france_rules_daily_update;
+    Prologue { address: 0x5c17d0, bytes: &[0x8b, 0x54, 0x24, 0x04, 0x56] } => france_rules_record_transfer, compare_france_rules_record_transfer;
+    Prologue { address: 0x5c1830, bytes: &[0x51, 0x56, 0x57, 0x8b, 0x7c, 0x24, 0x1c] } => france_rules_can_sign_player, compare_france_rules_can_sign_player;
+    Prologue { address: 0x412db0, bytes: &[0x8b, 0x54, 0x24, 0x08, 0x57] } => australia_rules_fill_squad_restrictions, compare_australia_rules_fill_squad_restrictions;
+    Prologue { address: 0x90ba60, bytes: &[0x8b, 0x54, 0x24, 0x08, 0x57] } => usa_rules_fill_squad_restrictions, compare_usa_rules_fill_squad_restrictions;
+    Prologue { address: 0x667090, bytes: &[0x8b, 0x54, 0x24, 0x08, 0x57] } => japan_rules_fill_squad_restrictions, compare_japan_rules_fill_squad_restrictions;
+    Prologue { address: 0x43f2a0, bytes: &[0x8b, 0x54, 0x24, 0x08, 0x57] } => brazil_rules_fill_squad_restrictions, compare_brazil_rules_fill_squad_restrictions;
+    Prologue { address: 0x43f210, bytes: &[0x53, 0x56, 0x57, 0x8b, 0x7c, 0x24, 0x14] } => brazil_rules_get_ineligibility_code, compare_brazil_rules_get_ineligibility_code;
+    Prologue { address: 0x859570, bytes: &[0x8b, 0x54, 0x24, 0x08, 0x57] } => spain_rules_fill_squad_restrictions, compare_spain_rules_fill_squad_restrictions;
+    Prologue { address: 0x8595e0, bytes: &[0x56, 0x57, 0x8b, 0x7c, 0x24, 0x10] } => spain_rules_get_ineligibility_code, compare_spain_rules_get_ineligibility_code;
+    Prologue { address: 0x6619e0, bytes: &[0x8b, 0x54, 0x24, 0x08, 0x57] } => italy_rules_fill_squad_restrictions, compare_italy_rules_fill_squad_restrictions;
+    Prologue { address: 0x5c1a30, bytes: &[0x8b, 0x54, 0x24, 0x08, 0x57] } => france_rules_fill_squad_restrictions, compare_france_rules_fill_squad_restrictions;
+    Prologue { address: 0x5c1930, bytes: &[0x51, 0x53, 0x55, 0x56, 0x8b, 0x74, 0x24, 0x14] } => france_rules_can_make_offer, compare_france_rules_can_make_offer;
+    Prologue { address: 0x661520, bytes: &[0x51, 0x53, 0x55, 0x56, 0x57] } => italy_rules_can_sign_player, compare_italy_rules_can_sign_player;
+    Prologue { address: 0x661630, bytes: &[0x53, 0x55, 0x56, 0x57, 0x8b, 0x7c, 0x24, 0x14] } => italy_rules_can_make_offer, compare_italy_rules_can_make_offer;
+    Prologue { address: 0x859780, bytes: &[0x51, 0x53, 0x55, 0x56, 0x57] } => spain_rules_can_sign_player, compare_spain_rules_can_sign_player;
+    Prologue { address: 0x859850, bytes: &[0x83, 0xec, 0x10, 0x53, 0x55] } => spain_rules_can_make_offer, compare_spain_rules_can_make_offer;
+    Prologue { address: 0x666d40, bytes: &[0x51, 0x53, 0x55, 0x56, 0x8b, 0xf1] } => japan_rules_can_sign_player, compare_japan_rules_can_sign_player;
+    Prologue { address: 0x666e20, bytes: &[0x83, 0xec, 0x0c, 0x53, 0x55] } => japan_rules_can_make_offer, compare_japan_rules_can_make_offer;
+    Prologue { address: 0x40b460, bytes: &[0x8b, 0x44, 0x24, 0x0c, 0x53] } => asia_club_champ_build_fate_news_text, compare_asia_club_champ_build_fate_news_text;
+    Prologue { address: 0x40cba0, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x83, 0xc9, 0xff] } => asia_cup_winner_find_club_nation_slot, compare_asia_cup_winner_find_club_nation_slot;
+    Prologue { address: 0x40e7b0, bytes: &[0x53, 0x55, 0x56, 0x8b, 0x35, 0x5c, 0x9c, 0xad, 0x00] } => asia_cup_winner_club_in_club_championship, compare_asia_cup_winner_club_in_club_championship;
+    Prologue { address: 0x57f920, bytes: &[0x6a, 0xff, 0x68, 0x1b, 0x89, 0x95, 0x00] } => euro_champ_qual_create_runners_up_stage, compare_euro_champ_qual_create_runners_up_stage;
+    Prologue { address: 0x57fa10, bytes: &[0x6a, 0xff, 0x68, 0x80, 0x89, 0x95, 0x00] } => euro_champ_qual_update_runners_up_table, compare_euro_champ_qual_update_runners_up_table;
+    Prologue { address: 0x580bd0, bytes: &[0x81, 0xec, 0x24, 0x02, 0x00, 0x00] } => euro_champ_qual_create_groups_and_results, compare_euro_champ_qual_create_groups_and_results;
+    Prologue { address: 0x582ef0, bytes: &[0x64, 0xa1, 0x00, 0x00, 0x00, 0x00] } => euro_champ_qual_add_historic_fixture, compare_euro_champ_qual_add_historic_fixture;
+    Prologue { address: 0x43d340, bytes: &[0x64, 0xa1, 0x00, 0x00, 0x00, 0x00] } => brazil_awards_init_awards, compare_brazil_awards_init_awards;
+    Prologue { address: 0x42ac70, bytes: &[0x8a, 0x44, 0x24, 0x0c, 0x53] } => bra_nat_first_build_fate_news_text, compare_bra_nat_first_build_fate_news_text;
+    Prologue { address: 0x42d0d0, bytes: &[0x8a, 0x44, 0x24, 0x0c, 0x53] } => bra_nat_second_build_fate_news_text, compare_bra_nat_second_build_fate_news_text;
+    Prologue { address: 0x42ec60, bytes: &[0x8b, 0x44, 0x24, 0x08, 0x53] } => bra_nat_third_build_fate_news_text, compare_bra_nat_third_build_fate_news_text;
+    Prologue { address: 0x432770, bytes: &[0x8a, 0x44, 0x24, 0x0c, 0x56] } => bra_reg_gaucho_build_fate_news_text, compare_bra_reg_gaucho_build_fate_news_text;
+    Prologue { address: 0x43ab20, bytes: &[0x8a, 0x44, 0x24, 0x0c, 0x56] } => bra_reg_rio_build_fate_news_text, compare_bra_reg_rio_build_fate_news_text;
+    Prologue { address: 0x908360, bytes: &[0x8b, 0x44, 0x24, 0x08, 0x53] } => usa_mls_build_fate_news_text, compare_usa_mls_build_fate_news_text;
+    Prologue { address: 0x796fd0, bytes: &[0x6a, 0xff, 0x68, 0xa9, 0xea, 0x95, 0x00] } => construct_oceania_club_champ, compare_construct_oceania_club_champ;
 }
-const N: usize = 4673;
+const N: usize = 4731;
 include!(concat!(env!("OUT_DIR"), "/indices.rs")); // IDX_<NAME>: the position of each routine (build.rs)
 
 /// Size of the engine object (the game allocates it with new(0xf63b)): side 1's block (+0xf5f2, 0x36
@@ -6256,12 +6314,21 @@ pub(crate) use self::records::*;
 #[path = "motor/ruling_body/rb_asia.rs"]
 pub(crate) mod ruling_body_rb_asia;
 pub(crate) use self::ruling_body_rb_asia::*;
+#[path = "motor/ruling_body/rb_australia.rs"]
+pub(crate) mod ruling_body_rb_australia;
+pub(crate) use self::ruling_body_rb_australia::*;
 #[path = "motor/ruling_body/rb_belgium_cup.rs"]
 pub(crate) mod ruling_body_rb_belgium_cup;
 pub(crate) use self::ruling_body_rb_belgium_cup::*;
 #[path = "motor/ruling_body/rb_belgium_league.rs"]
 pub(crate) mod ruling_body_rb_belgium_league;
 pub(crate) use self::ruling_body_rb_belgium_league::*;
+#[path = "motor/ruling_body/rb_brazil_national.rs"]
+pub(crate) mod ruling_body_rb_brazil_national;
+pub(crate) use self::ruling_body_rb_brazil_national::*;
+#[path = "motor/ruling_body/rb_brazil_regional.rs"]
+pub(crate) mod ruling_body_rb_brazil_regional;
+pub(crate) use self::ruling_body_rb_brazil_regional::*;
 #[path = "motor/ruling_body/rb_denmark.rs"]
 pub(crate) mod ruling_body_rb_denmark;
 pub(crate) use self::ruling_body_rb_denmark::*;
@@ -6271,6 +6338,9 @@ pub(crate) use self::ruling_body_rb_england::*;
 #[path = "motor/ruling_body/rb_europe.rs"]
 pub(crate) mod ruling_body_rb_europe;
 pub(crate) use self::ruling_body_rb_europe::*;
+#[path = "motor/ruling_body/rb_france.rs"]
+pub(crate) mod ruling_body_rb_france;
+pub(crate) use self::ruling_body_rb_france::*;
 #[path = "motor/ruling_body/rb_germany_cup.rs"]
 pub(crate) mod ruling_body_rb_germany_cup;
 pub(crate) use self::ruling_body_rb_germany_cup::*;
@@ -6283,9 +6353,33 @@ pub(crate) use self::ruling_body_rb_holland::*;
 #[path = "motor/ruling_body/rb_international.rs"]
 pub(crate) mod ruling_body_rb_international;
 pub(crate) use self::ruling_body_rb_international::*;
+#[path = "motor/ruling_body/rb_italy_cup.rs"]
+pub(crate) mod ruling_body_rb_italy_cup;
+pub(crate) use self::ruling_body_rb_italy_cup::*;
+#[path = "motor/ruling_body/rb_italy_league.rs"]
+pub(crate) mod ruling_body_rb_italy_league;
+pub(crate) use self::ruling_body_rb_italy_league::*;
+#[path = "motor/ruling_body/rb_japan_cup.rs"]
+pub(crate) mod ruling_body_rb_japan_cup;
+pub(crate) use self::ruling_body_rb_japan_cup::*;
+#[path = "motor/ruling_body/rb_japan_league.rs"]
+pub(crate) mod ruling_body_rb_japan_league;
+pub(crate) use self::ruling_body_rb_japan_league::*;
+#[path = "motor/ruling_body/rb_oceania.rs"]
+pub(crate) mod ruling_body_rb_oceania;
+pub(crate) use self::ruling_body_rb_oceania::*;
 #[path = "motor/ruling_body/rb_south_america.rs"]
 pub(crate) mod ruling_body_rb_south_america;
 pub(crate) use self::ruling_body_rb_south_america::*;
+#[path = "motor/ruling_body/rb_spain_cup.rs"]
+pub(crate) mod ruling_body_rb_spain_cup;
+pub(crate) use self::ruling_body_rb_spain_cup::*;
+#[path = "motor/ruling_body/rb_spain_league.rs"]
+pub(crate) mod ruling_body_rb_spain_league;
+pub(crate) use self::ruling_body_rb_spain_league::*;
+#[path = "motor/ruling_body/rb_usa.rs"]
+pub(crate) mod ruling_body_rb_usa;
+pub(crate) use self::ruling_body_rb_usa::*;
 #[path = "motor/ruling_body/ruling_body.rs"]
 pub(crate) mod ruling_body_ruling_body;
 pub(crate) use self::ruling_body_ruling_body::*;
@@ -6437,6 +6531,28 @@ pub(crate) use self::zipdir::*;
 // ---------- 161st batch: watch list, position code and staff criterion ----------
 
 compare_value!(compare_staff_criterion, staff_criterion, IDX_STAFF_CRITERION, () -> u32);
+
+// ---------- cx06_15: the Euro 2000 qualifying groups and results of a 1999 game (euro_champ_qual.cpp) ----------
+
+/// One past qualifying fixture: the stage (−1 is group 1), the date (month from 0 = January), the home nation's key
+/// and goals, the away nation's key and goals.
+#[derive(Clone, Copy)]
+pub(crate) struct HistoricFixture {
+    pub(crate) stage: i8,
+    pub(crate) day: u8,
+    pub(crate) month: u8,
+    pub(crate) year: u16,
+    pub(crate) home: usize,
+    pub(crate) home_goals: u8,
+    pub(crate) away: usize,
+    pub(crate) away_goals: u8,
+}
+
+/// A `HistoricFixture` (the order of the original's arguments).
+#[allow(clippy::too_many_arguments)]
+const fn hf(stage: i8, day: u8, month: u8, year: u16, home: usize, home_goals: u8, away: usize, away_goals: u8) -> HistoricFixture {
+    HistoricFixture { stage, day, month, year, home, home_goals, away, away_goals }
+}
 
 // ---------- sbA_8: scanning the fixture calendar from a date (fix_man.cpp) ----------
 
@@ -6743,11 +6859,6 @@ pub(crate) const fn south_american_cup_ctor_fields(stages: u32) -> [(usize, u8, 
     [(league::STAGE_COUNT, 4, stages), (league::CURRENT_STAGE, 4, 0xffff_ffff), (league::CLUB_COUNT, 2, 0), (league::STAGE_INDEX, 1, 0xff), (league::ACTIVE, 4, 0),
         (league::DISCIPLINE_RULE, 1, 2), (league::IMPORTANCE, 1, 0xf), (league::TABLE, 4, 0), (league::LEAGUE_FLAGS, 2, 0x28), (conmebol_liber::DRAWN_CLUBS, 4, 0)]
 }
-
-// ---------- rx09_13: the Brazilian awards object and its day (award/brazil_awards.cpp) ----------
-
-/// "E:\dev\CM3\cm3 00-01\cm3\code\award\brazil_awards.cpp" (the error box).
-pub(crate) const BRAZIL_AWARDS_CPP: usize = 0x98b0cc;
 
 // ---------- sx04b_8: a nation's player of the year by the season statistics and the orders of its candidates (nation_awards.cpp) ----------
 

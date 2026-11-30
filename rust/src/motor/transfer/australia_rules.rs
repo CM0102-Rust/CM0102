@@ -44,3 +44,19 @@ pub(crate) unsafe extern "thiscall" fn compare_australia_rules_can_loan_player(t
     let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, usize, usize, *mut u16) -> u32>(IDX_AUSTRALIA_RULES_CAN_LOAN_PLAYER);
     england_rules_compare_can_loan(o, australia_rules_can_loan_player, "australia_rules_can_loan_player", this, club, player, msg, reason)
 }
+
+/// Australia's squad limits of a match: six foreign players (byte +2) in every competition.
+///
+/// `AUSTRALIA_RULES::fill_squad_restrictions(fixture, out)`: the 42-byte record at 0xff and byte +2 [inference: the
+/// foreign limit in the match squad] 6. The fixture is not read.
+/// Original: `AUSTRALIA_RULES::fill_squad_restrictions` (0x412db0, australia_rules.cpp, thiscall, ret 8).
+pub(crate) unsafe extern "thiscall" fn australia_rules_fill_squad_restrictions(_this: usize, _fixture: usize, out: usize) {
+    covered!("sx21_12 australia squad limits");
+    fill_squad_restrictions_with(out, &[(2, 6)]); // sx21_12: six foreign players in Australia
+}
+
+/// Comparer for `australia_rules_fill_squad_restrictions`.
+pub(crate) unsafe extern "thiscall" fn compare_australia_rules_fill_squad_restrictions(this: usize, fixture: usize, out: usize) {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, usize)>(IDX_AUSTRALIA_RULES_FILL_SQUAD_RESTRICTIONS);
+    compare_squad_restrictions("australia_rules_fill_squad_restrictions", o, australia_rules_fill_squad_restrictions, this, fixture, out);
+}

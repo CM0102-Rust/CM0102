@@ -1,6 +1,4 @@
 # competicoes.py: cobertura.py cm3/code/comp/ _rules.cpp + simular.py --cobertura (8 ligas ate 2002-06-01, modo rust): endereco, prologo, arquivo, chamadas
-57f920 6aff681b8995 euro_champ_qual.cpp 1
-57fa10 6aff68808995 euro_champ_qual.cpp 1
 5c1f80 6aff686b9d95 friendly.cpp 1
 5c8a00 6aff683ba395 friendly.cpp 1
 5f97c0 81ece0040000 host_country.cpp 1
