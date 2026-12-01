@@ -247,3 +247,24 @@ pub(crate) unsafe fn construct_spa_super_body(this: Cup, year: u32, record: usiz
 
 /// The fixed fields `construct_spa_super` writes on a new cup, for the comparer: (offset, width, value).
 pub(crate) const SPANISH_SUPER_CUP_CONSTRUCTOR_FIELDS: [(usize, u8, u32); 9] = [(cup::STAGE_COUNT, 4, 0x0), (cup::CURRENT_STAGE, 4, 0xffffffff), (cup::CLUB_SIDES, 1, 0x1), (cup::STAGE_INDEX, 1, 0xff), (cup::SUBSTITUTES_NAMED, 1, 0x7), (cup::SUBSTITUTIONS_ALLOWED, 1, 0x3), (cup::DISCIPLINE_INDEX, 1, 0x1a), (cup::CURRENT_ROUND, 1, 0x0), (cup::RUN_BY_STAGES, 1, 0x0)];
+
+/// Destroys the Spanish Super Cup (`drop_national_cup`).
+/// Original: `SpaSuper::~SpaSuper` (0x858890, spa_super.cpp, thiscall, ret 0).
+pub(crate) unsafe extern "thiscall" fn drop_spa_super(this: usize) {
+    drop_national_cup(this, 0x96fd38);
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_drop_spa_super(this: usize) {
+    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_SPA_SUPER)(this)
+}
+
+/// The scalar deleting destructor of the Spanish Super Cup: `SpaSuper::~SpaSuper` and, with bit 0 of `flags`, the object (`delete_through`).
+/// Original: `SpaSuper::scalar_deleting_destructor` (0x858870, spa_super.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn delete_spa_super(this: usize, flags: u32) -> usize {
+    delete_through(this, flags, 0x858890)
+}
+
+/// The comparers of the destructors: they free memory (cannot run twice); only the original runs.
+pub(crate) unsafe extern "thiscall" fn compare_delete_spa_super(this: usize, flags: u32) -> usize {
+    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_SPA_SUPER)(this, flags)
+}

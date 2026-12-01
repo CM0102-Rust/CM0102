@@ -359,3 +359,23 @@ pub(crate) unsafe extern "thiscall" fn compare_swe_prm_apply_second_division_mov
     SCOREBOARD.record(wrong.is_empty() && not_down.is_empty(), || format!(
         "swe_prm_apply_second_division_moves({:#x}) stored clubs outside the Second Division: {:?}; relegated rows not in the lower division: {:x?}", this, wrong, not_down));
 }
+
+/// Destroys the Swedish Allsvenskan (`drop_plain_league` with the vtable 0x970198).
+/// Original: `SwePrm::~SwePrm` (0x88fe20, swe_prm.cpp, thiscall, ret 0).
+pub(crate) unsafe extern "thiscall" fn drop_swe_prm(this: usize) {
+    drop_plain_league((League(this)).addr(), 0x970198);
+}
+
+/// The scalar deleting destructor of the Swedish Allsvenskan (`delete_through`).
+/// Original: `SwePrm::scalar_deleting_destructor` (0x88fe00, swe_prm.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn delete_swe_prm(this: usize, flags: u32) -> usize {
+    delete_through(this, flags, 0x88fe20)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_drop_swe_prm(this: usize) {
+    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_SWE_PRM)(this)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_delete_swe_prm(this: usize, flags: u32) -> usize {
+    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_SWE_PRM)(this, flags)
+}

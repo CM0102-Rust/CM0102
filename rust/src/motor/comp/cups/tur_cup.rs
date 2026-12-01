@@ -134,3 +134,23 @@ pub(crate) const TURKISH_CUP_ROUNDS: [FraSuperCupRound; 7] = [
     cql12r((6, 1, 1, 1), (0xe, 1, 1, 2, 2, 0), 0x82, (0, 0x83, 0), 6, (4, 2, 0, 0), (0, 1, 0), (0, 0xffffffff, 0)),
     cql12r((0xf, 1, 1, 3), (2, 4, 1, 2, 2, 4), 0x96, (0, 0x83, 0), 6, (2, 1, 0, 0), (0, 1, 0), (0, 0xffffffff, 0)),
 ];
+
+/// Destroys the Turkish Cup (`drop_national_cup`).
+/// Original: `TurCup::~TurCup` (0x8fc5a0, tur_cup.cpp, thiscall, ret 0).
+pub(crate) unsafe extern "thiscall" fn drop_tur_cup(this: usize) {
+    drop_national_cup(this, 0x97048c);
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_drop_tur_cup(this: usize) {
+    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_TUR_CUP)(this)
+}
+
+/// The scalar deleting destructor of the Turkish Cup: `TurCup::~TurCup` and, with bit 0 of `flags`, the object (`delete_through`).
+/// Original: `TurCup::scalar_deleting_destructor` (0x8fc580, tur_cup.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn delete_tur_cup(this: usize, flags: u32) -> usize {
+    delete_through(this, flags, 0x8fc5a0)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_delete_tur_cup(this: usize, flags: u32) -> usize {
+    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_TUR_CUP)(this, flags)
+}

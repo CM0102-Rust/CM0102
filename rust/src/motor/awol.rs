@@ -1474,3 +1474,29 @@ pub(crate) enum NewsPost {
     Continent(usize),
     All,
 }
+
+/// Destroys the AWOL state: the flag table freed (`exe::crt_free`) and each of the three lists destroyed
+/// (`exe::drop_llist`) and freed, every pointer cleared.
+/// Original: `AWOL::~AWOL` (0x4185f0, awol.cpp, thiscall).
+pub(crate) unsafe extern "thiscall" fn awol_destruct(this: usize) {
+    let flags = read_usize(this + awol_fields::PERSON_FLAGS);
+    if flags != 0 {
+        exe::crt_free(flags);
+        write_usize(this + awol_fields::PERSON_FLAGS, 0);
+    }
+    for (off, _) in AWOL_LISTS {
+        let list = read_usize(this + off);
+        if list != 0 {
+            exe::drop_llist(list);
+            exe::crt_operator_delete(list);
+            write_usize(this + off, 0);
+        }
+    }
+}
+
+/// Comparer for `awol_destruct`: it frees; only the original runs, and every pointer must end cleared.
+pub(crate) unsafe extern "thiscall" fn compare_awol_destruct(this: usize) {
+    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_AWOL_DESTRUCT)(this);
+    let ok = read_usize(this + awol_fields::PERSON_FLAGS) == 0 && AWOL_LISTS.iter().all(|&(off, _)| read_usize(this + off) == 0);
+    SCOREBOARD.record(ok, || format!("awol_destruct({:#x}): pointers left", this));
+}

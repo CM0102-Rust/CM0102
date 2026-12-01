@@ -171,3 +171,24 @@ pub(crate) const NORWEGIAN_CUP_ROUNDS: [FraSuperCupRound; 7] = [
 
 /// The source file of the Norwegian Cup's error boxes.
 pub(crate) const NOR_CUP_FILE: usize = 0xa69708;
+
+/// Destroys the Norwegian Cup (`drop_national_cup`).
+/// Original: `NorCup::~NorCup` (0x78f210, nor_cup.cpp, thiscall, ret 0).
+pub(crate) unsafe extern "thiscall" fn drop_nor_cup(this: usize) {
+    drop_national_cup(this, 0x96dd80);
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_drop_nor_cup(this: usize) {
+    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_NOR_CUP)(this)
+}
+
+/// The scalar deleting destructor of the Norwegian Cup: `NorCup::~NorCup` (0x78f210) and, with bit 0 of `flags`, the object
+/// (`delete_through`). Returns the object.
+/// Original: `NorCup::scalar_deleting_destructor` (0x78f1f0, nor_cup.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn delete_nor_cup(this: usize, flags: u32) -> usize {
+    delete_through(this, flags, 0x78f210)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_delete_nor_cup(this: usize, flags: u32) -> usize {
+    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_NOR_CUP)(this, flags)
+}

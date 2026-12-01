@@ -118,3 +118,23 @@ pub(crate) const CROATIAN_SECOND_DIVISION_SOUTH: LeagueDivision = LeagueDivision
     rows: [0x50, 0x57, 0x5e, 0x67, 0x6e],
     low: false,
 };
+
+/// Destroys the Croatian Second Division group B (`drop_plain_league`).
+/// Original: `CroA2b::~CroA2b` (0x516670, cro_a2b.cpp, thiscall, ret 0).
+pub(crate) unsafe extern "thiscall" fn drop_cro_a2b(this: usize) {
+    drop_plain_league(this, 0x96922c);
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_drop_cro_a2b(this: usize) {
+    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_CRO_A2B)(this)
+}
+
+/// The scalar deleting destructor of the Croatian Second Division group B: `CroA2b::~CroA2b` and, with bit 0 of `flags`, the object (`delete_through`).
+/// Original: `CroA2b::scalar_deleting_destructor` (0x516650, cro_a2b.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn delete_cro_a2b(this: usize, flags: u32) -> usize {
+    delete_through(this, flags, 0x516670)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_delete_cro_a2b(this: usize, flags: u32) -> usize {
+    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_CRO_A2B)(this, flags)
+}

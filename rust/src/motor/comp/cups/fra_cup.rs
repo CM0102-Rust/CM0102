@@ -467,3 +467,24 @@ pub(crate) unsafe extern "thiscall" fn compare_fra_cup_set_up_rounds(this: usize
     let o = original_fn::<unsafe extern "thiscall" fn(usize) -> i32>(IDX_FRA_CUP_SET_UP_ROUNDS);
     compare_set_up_prize_rounds("fra_cup_set_up_rounds", Cup(this), || o(this), || fra_cup_set_up_rounds(this))
 }
+
+/// Destroys the Coupe de France (`drop_national_cup`).
+/// Original: `FraCup::~FraCup` (0x5ba320, fra_cup.cpp, thiscall, ret 0).
+pub(crate) unsafe extern "thiscall" fn drop_fra_cup(this: usize) {
+    drop_national_cup(this, 0x96a864);
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_drop_fra_cup(this: usize) {
+    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_FRA_CUP)(this)
+}
+
+/// The scalar deleting destructor of the French Cup: `FraCup::~FraCup` (0x5ba320),
+/// called through its detour, and, with bit 0 of `flags`, the object (`delete_through`). Returns the object.
+/// Original: `FraCup::scalar_deleting_destructor` (0x5ba300, fra_cup.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn delete_fra_cup(this: usize, flags: u32) -> usize {
+    delete_through(this, flags, 0x5ba320)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_delete_fra_cup(this: usize, flags: u32) -> usize {
+    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_FRA_CUP)(this, flags)
+}

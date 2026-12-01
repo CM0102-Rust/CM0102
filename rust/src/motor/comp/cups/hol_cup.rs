@@ -464,3 +464,24 @@ pub(crate) const DUTCH_CUP_VTABLE: usize = 0x96b7b8;
 /// The Dutch Cup groups: as the Greek Cup's (3 points for a win, 1 for a draw, category 4, the tie-breaks 4, 1, 2, two
 /// places through per group), with an 800,000 prize fund.
 pub(crate) const DUTCH_CUP_GROUP_RULES: GroupStageRules = GroupStageRules { win: 3, draw: 1, category: 4, tiebreak: [4, 1, 2, 0], slots: 2, prize: Some(0xc3500), bits: None };
+
+/// Destroys the Dutch Cup (`drop_group_cup` with its entrant list).
+/// Original: `HolCup::~HolCup` (0x5f3600, hol_cup.cpp, thiscall, ret 0).
+pub(crate) unsafe extern "thiscall" fn drop_hol_cup(this: usize) {
+    drop_group_cup(this, 0x96b7b8, true);
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_drop_hol_cup(this: usize) {
+    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_HOL_CUP)(this)
+}
+
+/// The scalar deleting destructor of the Dutch Cup: `HolCup::~HolCup` (0x5f3600),
+/// called through its detour, and, with bit 0 of `flags`, the object (`delete_through`). Returns the object.
+/// Original: `HolCup::scalar_deleting_destructor` (0x5f35e0, hol_cup.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn delete_hol_cup(this: usize, flags: u32) -> usize {
+    delete_through(this, flags, 0x5f3600)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_delete_hol_cup(this: usize, flags: u32) -> usize {
+    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_HOL_CUP)(this, flags)
+}

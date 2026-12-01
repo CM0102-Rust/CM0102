@@ -76,3 +76,17 @@ pub(crate) const FN_JAPAN_AWARDS_INIT: usize = 0x666720;
 /// The Japanese awards' class: the vtable 0x96cce8, Japan (`KEY_NATION_JAPAN`), nation id 0xe, type 1, no month
 /// ratings.
 pub(crate) const JAPAN_AWARDS: NationAwardsClass = NationAwardsClass { vtable: 0x96cce8, nation_key: Some(KEY_NATION_JAPAN), nation_id: 0xe, kind: 1, month_ratings: None };
+
+/// Builds the team of the week of a team award of Japan: only for the J1 and J2 League teams of the week (awards 4 and 6) (`JAPAN_TEAMS_OF_THE_WEEK`).
+/// Original: `JapanAwards::update_team_of_the_week` (0x666bb0, japan_awards.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn japan_awards_team_of_the_week(this: usize, award: usize) {
+    nation_awards_team_of_the_week_of(this, award, &JAPAN_TEAMS_OF_THE_WEEK);
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_japan_awards_team_of_the_week(this: usize, award: usize) {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize)>(IDX_JAPAN_AWARDS_TEAM_OF_THE_WEEK);
+    compare_team_of_the_week_of(this, award, &JAPAN_TEAMS_OF_THE_WEEK, || o(this, award), "japan_awards_team_of_the_week");
+}
+
+/// The team awards of Japan: the J1 and J2 League teams of the week (awards 4 and 6).
+pub(crate) const JAPAN_TEAMS_OF_THE_WEEK: [usize; 2] = [4, 6];

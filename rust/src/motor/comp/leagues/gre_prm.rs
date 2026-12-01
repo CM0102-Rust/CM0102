@@ -261,3 +261,25 @@ pub(crate) const GREEK_FIRST_DIVISION: LeagueDivision = LeagueDivision {
     rows: [0x49, 0x50, 0x57, 0x60, 0x67],
     low: false,
 };
+
+/// Destroys the Greek First Division (`drop_plain_league` with the vtable 0x96b568).
+/// Original: `GrePrm::~GrePrm` (0x5ea640, gre_prm.cpp, thiscall, ret 0).
+pub(crate) unsafe extern "thiscall" fn drop_gre_prm(this: usize) {
+    covered!("cx10_3 greek first division destroyed");
+    drop_plain_league((League(this)).addr(), 0x96b568);
+}
+
+/// The scalar deleting destructor of the Greek First Division (`delete_through`).
+/// Original: `GrePrm::scalar_deleting_destructor` (0x5ea620, gre_prm.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn delete_gre_prm(this: usize, flags: u32) -> usize {
+    delete_through(this, flags, 0x5ea640)
+}
+
+/// Comparers of the destructors: they free memory (they cannot run twice); only the original runs.
+pub(crate) unsafe extern "thiscall" fn compare_drop_gre_prm(this: usize) {
+    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_GRE_PRM)(this)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_delete_gre_prm(this: usize, flags: u32) -> usize {
+    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_GRE_PRM)(this, flags)
+}

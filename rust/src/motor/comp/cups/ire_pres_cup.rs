@@ -133,3 +133,24 @@ pub(crate) const IRISH_PRESIDENTS_CUP_ROUNDS: [EngCcCupCupRound; 1] = [
 /// fund, no final ranking; the error box lines 0x3f, 0x4d and 0x54 of ire_pres_cup.cpp.
 pub(crate) const IRISH_PRESIDENTS_CUP_CONSTRUCTOR: IrishCupConstructor = IrishCupConstructor { vtable: 0x96bf74, bench: None, discipline: discipline_rule::IRELAND,
     entrants: 0x639670, fails_when_negative: true, prize: None, rank: false, file: 0x9ea000, rows: [0x3f, 0x4d, 0x54] };
+
+/// Destroys the Irish President Cup (`drop_national_cup`).
+/// Original: `IrePresCup::~IrePresCup` (0x639460, ire_pres_cup.cpp, thiscall, ret 0).
+pub(crate) unsafe extern "thiscall" fn drop_ire_pres_cup(this: usize) {
+    drop_national_cup(this, 0x96bf74);
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_drop_ire_pres_cup(this: usize) {
+    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_IRE_PRES_CUP)(this)
+}
+
+/// The scalar deleting destructor of the Irish President's Cup: `IrePresCup::~IrePresCup` (0x639460),
+/// called through its detour, and, with bit 0 of `flags`, the object (`delete_through`). Returns the object.
+/// Original: `IrePresCup::scalar_deleting_destructor` (0x639440, ire_pres_cup.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn delete_ire_pres_cup(this: usize, flags: u32) -> usize {
+    delete_through(this, flags, 0x639460)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_delete_ire_pres_cup(this: usize, flags: u32) -> usize {
+    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_IRE_PRES_CUP)(this, flags)
+}

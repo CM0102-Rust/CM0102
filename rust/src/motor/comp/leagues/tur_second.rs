@@ -148,3 +148,23 @@ pub(crate) const TURKISH_SECOND_DIVISION: LeagueDivision = LeagueDivision {
     rows: [0x48, 0x4f, 0x56, 0x5f, 0x66],
     low: false,
 };
+
+/// Destroys the Turkish Second Division (category A) (`drop_plain_league` with the vtable 0x9705e0).
+/// Original: `TurSecond::~TurSecond` (0x8fe920, tur_second.cpp, thiscall, ret 0).
+pub(crate) unsafe extern "thiscall" fn drop_tur_second(this: usize) {
+    drop_plain_league((League(this)).addr(), 0x9705e0);
+}
+
+/// The scalar deleting destructor of the Turkish Second Division (category A) (`delete_through`).
+/// Original: `TurSecond::scalar_deleting_destructor` (0x8fe900, tur_second.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn delete_tur_second(this: usize, flags: u32) -> usize {
+    delete_through(this, flags, 0x8fe920)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_drop_tur_second(this: usize) {
+    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_TUR_SECOND)(this)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_delete_tur_second(this: usize, flags: u32) -> usize {
+    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_TUR_SECOND)(this, flags)
+}

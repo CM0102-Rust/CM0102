@@ -702,3 +702,24 @@ pub(crate) unsafe fn con_merc_cup_predicted_plan(this: usize, table: usize, roun
 
 /// The fixed fields the Mercosur Cup constructor writes (offset, width, value), checked by the comparer.
 pub(crate) const MERCOSUR_CUP_CTOR_FIELDS: [(usize, u8, u32); 10] = [(league::STAGE_COUNT, 4, 0x4), (league::CURRENT_STAGE, 4, 0xffffffff), (league::CLUB_COUNT, 2, 0x0), (league::STAGE_INDEX, 1, 0xff), (league::ACTIVE, 4, 0x0), (league::DISCIPLINE_RULE, 1, 0xff), (league::IMPORTANCE, 1, 0xf), (league::TABLE, 4, 0x0), (league::LEAGUE_FLAGS, 2, 0x28), (con_merc_cup::DRAWN_CLUBS, 4, 0x0)];
+
+/// Destroys the Copa Merconorte (`drop_group_cup` without an entrant list).
+/// Original: `ConMercCup::~ConMercCup` (0x4c18a0, con_merc_cup.cpp, thiscall, ret 0).
+pub(crate) unsafe extern "thiscall" fn drop_con_merc_cup(this: usize) {
+    drop_group_cup(this, 0x968b40, false);
+}
+
+/// The comparers of the destructors: they free memory (cannot run twice); only the original runs.
+pub(crate) unsafe extern "thiscall" fn compare_drop_con_merc_cup(this: usize) {
+    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_CON_MERC_CUP)(this)
+}
+
+/// The scalar deleting destructor of the Copa Merconorte: `ConMercCup::~ConMercCup` and, with bit 0 of `flags`, the object (`delete_through`).
+/// Original: `ConMercCup::scalar_deleting_destructor` (0x4c1880, con_merc_cup.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn delete_con_merc_cup(this: usize, flags: u32) -> usize {
+    delete_through(this, flags, 0x4c18a0)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_delete_con_merc_cup(this: usize, flags: u32) -> usize {
+    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_CON_MERC_CUP)(this, flags)
+}

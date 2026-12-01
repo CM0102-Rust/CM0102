@@ -26,3 +26,14 @@ pub(crate) unsafe extern "thiscall" fn fra_lower_create_table(this: usize, clubs
 pub(crate) unsafe extern "thiscall" fn fra_lower_create_schedule(this: usize, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> usize {
     create_league_schedule(League(this), stage, rounds, extra, league, &LOWER_DIVISION_LEAGUE)
 }
+
+/// The scalar deleting destructor of the French lower leagues (FraLower::~FraLower, already ported, and
+/// `delete_through`).
+/// Original: `FraLower::scalar_deleting_destructor` (0x5bd850, fra_lower.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn delete_fra_lower(this: usize, flags: u32) -> usize {
+    delete_through(this, flags, 0x5bd870)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_delete_fra_lower(this: usize, flags: u32) -> usize {
+    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_FRA_LOWER)(this, flags)
+}

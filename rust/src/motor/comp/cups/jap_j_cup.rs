@@ -504,3 +504,24 @@ pub(crate) unsafe fn construct_jap_j_cup_body(this: Cup, year: u32, record: usiz
 
 /// The fixed fields `construct_jap_j_cup` writes on a new cup, for the comparer: (offset, width, value).
 pub(crate) const J_LEAGUE_CUP_CONSTRUCTOR_FIELDS: [(usize, u8, u32); 10] = [(cup::PRIZE_FUND, 4, 0x1e8480), (cup::STAGE_COUNT, 4, 0x0), (cup::CURRENT_STAGE, 4, 0xffffffff), (cup::CLUB_SIDES, 1, 0x1), (cup::STAGE_INDEX, 1, 0xff), (cup::SUBSTITUTES_NAMED, 1, 0x5), (cup::SUBSTITUTIONS_ALLOWED, 1, 0x3), (cup::DISCIPLINE_INDEX, 1, 0x14), (cup::CURRENT_ROUND, 1, 0x0), (cup::RUN_BY_STAGES, 1, 0x0)];
+
+/// Destroys the J League Cup (`drop_national_cup`).
+/// Original: `JapJCup::~JapJCup` (0x665570, jap_j_cup.cpp, thiscall, ret 0).
+pub(crate) unsafe extern "thiscall" fn drop_jap_j_cup(this: usize) {
+    drop_national_cup(this, 0x96cba8);
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_drop_jap_j_cup(this: usize) {
+    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_JAP_J_CUP)(this)
+}
+
+/// The scalar deleting destructor of the J League Cup: `JapJCup::~JapJCup` (0x665570),
+/// called through its detour, and, with bit 0 of `flags`, the object (`delete_through`). Returns the object.
+/// Original: `JapJCup::scalar_deleting_destructor` (0x665550, jap_j_cup.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn delete_jap_j_cup(this: usize, flags: u32) -> usize {
+    delete_through(this, flags, 0x665570)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_delete_jap_j_cup(this: usize, flags: u32) -> usize {
+    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_JAP_J_CUP)(this, flags)
+}

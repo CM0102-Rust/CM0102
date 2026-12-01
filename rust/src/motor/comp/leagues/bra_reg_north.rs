@@ -120,3 +120,24 @@ pub(crate) const NORTH_REGION_SCHEDULE_STAGE_0_OPS: [AsiaClubChampScheduleOp; 36
     Cqp11W(0x77, 0x804), Cqp11W(0x86, 0), Cqp11B(0x88, 0), Cqp11B(0x89, 2), Cqp11B(0x8a, 7), Cqp11X(0xc4, 0),
     Cqp11X(0xc8, 0x55730), Cqp11X(0xcc, 0x186a0),
 ];
+
+/// Destroys the North regional championship (`drop_regional_league`).
+/// Original: `BraRegNorth::~BraRegNorth` (0x435580, bra_reg_north.cpp, thiscall, ret 0).
+pub(crate) unsafe extern "thiscall" fn drop_bra_reg_north(this: usize) {
+    drop_regional_league(this, 0x968338);
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_drop_bra_reg_north(this: usize) {
+    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_BRA_REG_NORTH)(this)
+}
+
+/// The scalar deleting destructor of the North regional championship: `BraRegNorth::~BraRegNorth` and, with bit 0 of `flags`, the object (`delete_through`).
+/// Original: `BraRegNorth::scalar_deleting_destructor` (0x435560, bra_reg_north.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn delete_bra_reg_north(this: usize, flags: u32) -> usize {
+    delete_through(this, flags, 0x435580)
+}
+
+/// Comparers of the destructors: they free memory (they cannot run twice); only the original runs.
+pub(crate) unsafe extern "thiscall" fn compare_delete_bra_reg_north(this: usize, flags: u32) -> usize {
+    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_BRA_REG_NORTH)(this, flags)
+}

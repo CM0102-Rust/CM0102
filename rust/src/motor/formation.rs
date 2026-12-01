@@ -1036,3 +1036,1082 @@ pub(crate) const FORMATION_DEFAULT_MARKING_TYPE: u8 = 0x12;
 /// The dword after `formation_fields::HAS_PASSWORD`: 1 once the formation was read from or written to a file
 /// [inference: "saved"].
 pub(crate) const FORMATION_SAVED: usize = 0x1887;
+
+/// Builds a formation from one side of a match record, named after the opposing club.
+///
+/// `Formation::Formation(record, side)`: no record: the formation.cpp 0xb5 box and the record is left as it was (not
+/// even cleared: a defect of the original). Otherwise the name is "Formation vs <club>" with the short name of the other
+/// side's club (side 0 gives the away club, `match_record::AWAY_CLUB_ID`; any other the home club) and its gender twice
+/// (`langlib_sprintf`); the password and creator empty and the display order zeroed; each of the 11 slots gets the
+/// side's general position (the word at side block +0x154 + 2 × slot) and then its extra position (+0x16a + 2 × slot)
+/// through `Formation::set_slot_position`; the team instructions from the side block +0x180; then, as in the default
+/// constructor, each player's instructions 0x15552221 with 0xa, marking types 0x12, no designated people, the position
+/// lookup rebuilt, no password, not saved and changed = 1. The rest of the record is not touched. Returns `this`.
+/// Used by the tactics screens to show the opposition's formation of a match.
+/// Original: `Formation::Formation` (0x5b2930, formation.cpp, thiscall, ret 8).
+pub(crate) unsafe extern "thiscall" fn formation_new_vs_club(this: usize, record: usize, side: u32) -> usize {
+    if record == 0 {
+        formation_error_box(0xb5);
+        return this;
+    }
+    let side = side as u8 as i8;
+    let opponent = club_at(read_i32(record + if side == 0 { match_record::AWAY_CLUB_ID } else { match_record::HOME_CLUB_ID }) as isize);
+    let gender = opponent.short_gender_name() as i8 as i32;
+    let langlib: unsafe extern "C" fn(usize, usize, ...) -> usize = core::mem::transmute(FN_LANGLIB_SPRINTF);
+    langlib(this, FORMATION_VS_CLUB_NAME, gender, gender, opponent.addr() + club::SHORT_NAME);
+    write_u8(this + formation_fields::PASSWORD, 0);
+    write_u8(this + formation_fields::CREATOR, 0);
+    core::ptr::write_bytes((this + formation_fields::DISPLAY_ORDER) as *mut u8, 0, 11);
+    let block = (record as isize + side as isize * match_record::SIDE_SIZE as isize) as usize;
+    for slot in 0..11usize {
+        // the side block's general (+0x154) and extra (+0x16a) position words of each slot
+        exe::formation_set_slot_position(this, slot as u32, read_u16(block + 0x154 + 2 * slot) as u32, 0); // sx10_7: the side's general positions
+        exe::formation_set_slot_position(this, slot as u32, read_u16(block + 0x16a + 2 * slot) as u32, 1);
+    }
+    write_u32(this + formation_fields::FLAGS, read_u32(block + 0x180)); // the side block's team instructions
+    for k in 0..11usize {
+        write_u64(this + formation_fields::PLAYER_INSTRUCTIONS + 8 * k, 0x0000_000a_1555_2221);
+        write_u8(this + formation_fields::MARKING_TYPES + k, 0x12);
+        write_i32(this + formation_fields::DESIGNATED_PEOPLE + 4 * k, -1);
+    }
+    exe::formation_build_position_lookup(this);
+    write_u32(this + formation_fields::HAS_PASSWORD, 0);
+    write_u32(this + 0x1887, 0); // saved [inference]
+    write_u32(this + formation_fields::CHANGED_FLAG, 1);
+    covered!("sx10_7 formation vs club");
+    this
+}
+
+/// Swaps two slots completely.
+///
+/// `Formation::swap_slots(a, b)`: a slot outside 0..10: the formation.cpp box (0x1df for `a`, 0x1e7 for `b`) and 0.
+/// The general positions are exchanged one at a time, each only if it differs: `a` takes `b`'s (then the display order
+/// of `a` is 1 and 0 on every other slot with that position, `b` included) and `b` takes `a`'s old one (display order 1,
+/// 0 on the others with it), each redoing the mask (`Formation::update_shape_code`). Then the extra positions, the 24
+/// pitch coordinates of each slot (both phases, every zone), the player instructions, the marking types and the
+/// designated people are exchanged (`utils_swap_bytes`). Changed = 0. Returns 1.
+/// Original: `Formation::swap_slots` (0x5b2f30, formation.cpp, thiscall, ret 8).
+pub(crate) unsafe extern "thiscall" fn formation_swap_slots(this: usize, a: u32, b: u32) -> u32 {
+    if !formation_slot_ok(a) {
+        formation_error_box(0x1df);
+        return 0;
+    }
+    if !formation_slot_ok(b) {
+        formation_error_box(0x1e7);
+        return 0;
+    }
+    let (a, b) = (a as u8 as usize, b as u8 as usize);
+    let old_a = formation_general(this, a);
+    if old_a != formation_general(this, b) {
+        formation_take_position(this, a, formation_general(this, b)); // sx10_7: a takes b's position
+    }
+    if formation_general(this, b) != old_a {
+        formation_take_position(this, b, old_a);
+    }
+    let swap = |offset: usize, size: usize| exe::utils_swap_bytes((this + offset + size * a) as *mut i32, (this + offset + size * b) as *mut i32, size as u32);
+    swap(formation_fields::EXTRA_SLOT_CELLS, 2);
+    swap(formation_fields::SLOT_COORDINATES, 0x60); // ponytail: one swap of the 0x60 bytes; the original makes 24 of 4
+    swap(formation_fields::PLAYER_INSTRUCTIONS, 8);
+    swap(formation_fields::MARKING_TYPES, 1);
+    swap(formation_fields::DESIGNATED_PEOPLE, 4);
+    write_u32(this + formation_fields::CHANGED_FLAG, 0);
+    covered!("sx10_7 swap slots");
+    1
+}
+
+/// Lists the 11 slots from the goalkeeper forwards, left to right within each line.
+///
+/// `Formation::get_slots_in_position_order(out, size)`: no buffer: the formation.cpp 0x221 box and 0; a size below 11:
+/// the 0x229 box and 0. Then 11 times the slot not listed yet with the smallest sort key of its general position (line
+/// × 10 plus side: left, right, centre left, centre, centre right; the first one on a tie) goes into `out`. Returns 1.
+/// Original: `Formation::get_slots_in_position_order` (0x5b31b0, formation.cpp, thiscall, ret 8).
+pub(crate) unsafe extern "thiscall" fn formation_slots_in_position_order(this: usize, out: usize, size: u32) -> u32 {
+    if out == 0 {
+        formation_error_box(0x221);
+        return 0;
+    }
+    if (size as i32) < 11 {
+        formation_error_box(0x229);
+        return 0;
+    }
+    let mut listed = [false; 11];
+    for k in 0..11usize {
+        let mut best: i16 = 1000;
+        for slot in 0..11usize {
+            if listed[slot] {
+                continue;
+            }
+            let key = formation_position_order(formation_general(this, slot));
+            if key < best { // sx10_7: the smallest key first
+                best = key;
+                write_u8(out + k, slot as u8);
+            }
+        }
+        listed[read_u8(out + k) as usize] = true;
+    }
+    1
+}
+
+/// Sets the pitch coordinates of all 11 slots for one phase and ball zone.
+///
+/// `Formation::set_zone_coordinates(phase, zone, coordinates)`: phase outside 0..1: the formation.cpp 0x383 box and 0;
+/// zone outside band 0..2, height 0..3: 0x38c; no array: 0x394. Each slot k gets coordinate k of the array through
+/// `Formation::set_slot_coordinate` (which also picks its positions). Changed = 0. Returns 1.
+/// Original: `Formation::set_zone_coordinates` (0x5b3de0, formation.cpp, thiscall, ret 0xc).
+pub(crate) unsafe extern "thiscall" fn formation_set_zone_coordinates(this: usize, stage: u32, zone: u32, coordinates: usize) -> u32 {
+    let line = if !formation_stage_ok(stage) { 0x383 } else if !formation_zone_ok(zone) { 0x38c } else if coordinates == 0 { 0x394 } else { 0 };
+    if line != 0 {
+        formation_error_box(line);
+        return 0;
+    }
+    for slot in 0..11usize {
+        exe::formation_set_slot_coordinate(this, slot as i32, stage as i32, zone, read_u32(coordinates + 4 * slot));
+    }
+    write_u32(this + formation_fields::CHANGED_FLAG, 0);
+    covered!("sx10_7 set zone coordinates");
+    1
+}
+
+/// Copies the pitch coordinates of all 11 slots for one phase and ball zone.
+///
+/// `Formation::get_zone_coordinates(phase, zone, out)`: phase outside 0..1: the formation.cpp 0x3b7 box and 0; zone
+/// outside band 0..2, height 0..3: 0x3c0; no array: 0x3c8. Coordinate k of `out` is slot k's
+/// (`Formation::get_slot_coordinate`). Returns 1.
+/// Original: `Formation::get_zone_coordinates` (0x5b3f90, formation.cpp, thiscall, ret 0xc).
+pub(crate) unsafe extern "thiscall" fn formation_get_zone_coordinates(this: usize, stage: u32, zone: u32, out: usize) -> u32 {
+    let line = if !formation_stage_ok(stage) { 0x3b7 } else if !formation_zone_ok(zone) { 0x3c0 } else if out == 0 { 0x3c8 } else { 0 };
+    if line != 0 {
+        formation_error_box(line);
+        return 0;
+    }
+    for slot in 0..11usize {
+        exe::formation_get_slot_coordinate(this, slot as i8, stage as i8, zone, (out + 4 * slot) as *mut u32);
+    }
+    1
+}
+
+/// Sets the pitch coordinates of every slot in every ball zone of one phase.
+///
+/// `Formation::set_phase_coordinates(phase, coordinates)`: phase outside 0..1: the formation.cpp 0x3e9 box and 0; no
+/// array: 0x3f1. The array runs band 0..2, then height 0..3, then slot 0..10 (132 coordinates), each set through
+/// `Formation::set_slot_coordinate`. Changed = 0. Returns 1.
+/// Original: `Formation::set_phase_coordinates` (0x5b4120, formation.cpp, thiscall, ret 8).
+pub(crate) unsafe extern "thiscall" fn formation_set_phase_coordinates(this: usize, stage: u32, coordinates: usize) -> u32 {
+    let line = if !formation_stage_ok(stage) { 0x3e9 } else if coordinates == 0 { 0x3f1 } else { 0 };
+    if line != 0 {
+        formation_error_box(line);
+        return 0;
+    }
+    let mut next = coordinates;
+    for band in 0..3u32 {
+        for height in 0..4u32 {
+            for slot in 0..11i32 {
+                exe::formation_set_slot_coordinate(this, slot, stage as i32, band | height << 16, read_u32(next));
+                next += 4;
+            }
+        }
+    }
+    write_u32(this + formation_fields::CHANGED_FLAG, 0);
+    covered!("sx10_7 set phase coordinates");
+    1
+}
+
+/// Copies the pitch coordinates of every slot in every ball zone of one phase.
+///
+/// `Formation::get_phase_coordinates(phase, out)`: phase outside 0..1: the formation.cpp 0x41f box and 0; no array:
+/// 0x427. Fills `out` band 0..2, then height 0..3, then slot 0..10 (`Formation::get_slot_coordinate`). Returns 1.
+/// Original: `Formation::get_phase_coordinates` (0x5b42a0, formation.cpp, thiscall, ret 8).
+pub(crate) unsafe extern "thiscall" fn formation_get_phase_coordinates(this: usize, stage: u32, out: usize) -> u32 {
+    let line = if !formation_stage_ok(stage) { 0x41f } else if out == 0 { 0x427 } else { 0 };
+    if line != 0 {
+        formation_error_box(line);
+        return 0;
+    }
+    let mut next = out;
+    for band in 0..3u32 {
+        for height in 0..4u32 {
+            for slot in 0..11i8 {
+                exe::formation_get_slot_coordinate(this, slot, stage as i8, band | height << 16, next as *mut u32);
+                next += 4;
+            }
+        }
+    }
+    1
+}
+
+/// Finds the slot standing on a pitch point in one phase and ball zone.
+///
+/// `Formation::find_slot_at_coordinate(phase, zone, point)`: phase outside 0..1: the formation.cpp 0x453 box and 0;
+/// zone outside band 0..2, height 0..3: 0x45c; a point outside x 0..0x1a, y 0..0x23: 0x465. Otherwise the first slot
+/// whose coordinate (`Formation::get_slot_coordinate`) equals the point, or 0xff. Only `al` is the result.
+/// Original: `Formation::find_slot_at_coordinate` (0x5b4410, formation.cpp, thiscall, ret 0xc).
+pub(crate) unsafe extern "thiscall" fn formation_find_slot_at_coordinate(this: usize, stage: u32, zone: u32, point: u32) -> u8 {
+    let line = if !formation_stage_ok(stage) { 0x453 } else if !formation_zone_ok(zone) { 0x45c } else if !formation_point_ok(point) { 0x465 } else { 0 };
+    if line != 0 {
+        formation_error_box(line);
+        return 0;
+    }
+    let mut at = 0u32;
+    for slot in 0..11i8 {
+        exe::formation_get_slot_coordinate(this, slot, stage as i8, zone, &mut at);
+        if at == point { // sx10_7: the slot on the point
+            return slot as u8;
+        }
+    }
+    0xff
+}
+
+/// Exchanges the pitch coordinates of two slots in one phase and ball zone.
+///
+/// `Formation::swap_slot_coordinates(a, b, phase, zone)`: `a` outside 0..10: the formation.cpp 0x48b box and 0; `b`:
+/// 0x493; phase outside 0..1: 0x49b; zone outside band 0..2, height 0..3: 0x4a4. Reads both coordinates
+/// (`Formation::get_slot_coordinate`), sets `a` to `b`'s and then `b` to `a`'s (`Formation::set_slot_coordinate`, which
+/// picks their positions again). Changed = 0. Returns 1.
+/// Original: `Formation::swap_slot_coordinates` (0x5b45b0, formation.cpp, thiscall, ret 0x10).
+pub(crate) unsafe extern "thiscall" fn formation_swap_slot_coordinates(this: usize, a: u32, b: u32, stage: u32, zone: u32) -> u32 {
+    let line = if !formation_slot_ok(a) {
+        0x48b
+    } else if !formation_slot_ok(b) {
+        0x493
+    } else if !formation_stage_ok(stage) {
+        0x49b
+    } else if !formation_zone_ok(zone) {
+        0x4a4
+    } else {
+        0
+    };
+    if line != 0 {
+        formation_error_box(line);
+        return 0;
+    }
+    let (mut at_a, mut at_b) = (0u32, 0u32);
+    exe::formation_get_slot_coordinate(this, a as i8, stage as i8, zone, &mut at_a);
+    exe::formation_get_slot_coordinate(this, b as i8, stage as i8, zone, &mut at_b);
+    exe::formation_set_slot_coordinate(this, a as i32, stage as i32, zone, at_b); // sx10_7: a gets b's point
+    exe::formation_set_slot_coordinate(this, b as i32, stage as i32, zone, at_a);
+    write_u32(this + formation_fields::CHANGED_FLAG, 0);
+    covered!("sx10_7 swap slot coordinates");
+    1
+}
+
+/// Copies one ball zone's coordinates to the opposite flank, mirrored left to right.
+///
+/// `Formation::mirror_zone_coordinates(phase, zone)`: phase outside 0..1: the formation.cpp 0x4c9 box and 0; zone
+/// outside band 0..2, height 0..3: 0x4d2. Reads the 11 coordinates of the zone and mirrors each across (x becomes 0x1a −
+/// x). Then, line by line (goalkeeper to forward) among the slots of that line not yet paired, the leftmost and the
+/// rightmost (smallest and largest mirrored x; the first one on a tie) exchange their coordinates and are paired, again
+/// until a line has fewer than two left (or both ends are the same slot): so each left player keeps the left side.
+/// Every slot then gets its coordinate in the zone of the opposite band (2 − band, same height) through
+/// `Formation::set_slot_coordinate`. Changed = 0. Returns 1.
+/// Original: `Formation::mirror_zone_coordinates` (0x5b47a0, formation.cpp, thiscall, ret 8).
+pub(crate) unsafe extern "thiscall" fn formation_mirror_zone_coordinates(this: usize, stage: u32, zone: u32) -> u32 {
+    let line = if !formation_stage_ok(stage) { 0x4c9 } else if !formation_zone_ok(zone) { 0x4d2 } else { 0 };
+    if line != 0 {
+        formation_error_box(line);
+        return 0;
+    }
+    let mut points = [0u32; 11];
+    for slot in 0..11usize {
+        exe::formation_get_slot_coordinate(this, slot as i8, stage as i8, zone, &mut points[slot]);
+        let x = FORMATION_MAX_X.wrapping_sub(points[slot] as u16 as i16) as u16; // sx10_7: mirrored across
+        points[slot] = (points[slot] & 0xffff_0000) | x as u32;
+    }
+    let mut paired = [false; 11];
+    for &bit in FORMATION_LINE_BITS.iter() {
+        loop {
+            let (mut min_x, mut max_x) = (FORMATION_MAX_X + 1, -1i16);
+            let (mut left, mut right) = (0usize, 0usize);
+            for slot in 0..11usize {
+                if paired[slot] || formation_general(this, slot) & bit == 0 {
+                    continue;
+                }
+                let x = points[slot] as u16 as i16;
+                if x < min_x {
+                    min_x = x;
+                    left = slot;
+                }
+                if x > max_x {
+                    max_x = x;
+                    right = slot;
+                }
+            }
+            if min_x > FORMATION_MAX_X || max_x < 0 || left == right {
+                break;
+            }
+            points.swap(left, right); // sx10_7: the two ends of the line swap
+            paired[left] = true;
+            paired[right] = true;
+        }
+    }
+    let opposite = (zone & 0xffff_0000) | (2u16.wrapping_sub(zone as u16)) as u32;
+    for slot in 0..11usize {
+        exe::formation_set_slot_coordinate(this, slot as i32, stage as i32, opposite, points[slot]);
+    }
+    write_u32(this + formation_fields::CHANGED_FLAG, 0);
+    covered!("sx10_7 mirror zone");
+    1
+}
+
+/// Whether any coordinate of a slot differs from the default its positions give.
+///
+/// `Formation::is_slot_customised(slot)`: slot outside 0..10: the formation.cpp 0x538 box and 0. Otherwise 1 as soon as
+/// `Formation::is_slot_coordinate_customised` answers 1 for a phase (0..1), band (0..2) and height (0..3), else 0.
+/// Original: `Formation::is_slot_customised` (0x5b4a60, formation.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn formation_is_slot_customised(this: usize, slot: u32) -> u32 {
+    if !formation_slot_ok(slot) {
+        formation_error_box(0x538);
+        return 0;
+    }
+    let customised: unsafe extern "thiscall" fn(usize, u32, u32, u32) -> u32 = core::mem::transmute(FN_FORMATION_IS_SLOT_COORDINATE_CUSTOMISED);
+    for stage in 0..2u32 {
+        for band in 0..3u32 {
+            for height in 0..4u32 {
+                if customised(this, slot, stage, band | height << 16) != 0 {
+                    return 1;
+                }
+            }
+        }
+    }
+    0
+}
+
+/// Whether a slot's coordinate in one phase and ball zone differs from the default its positions give.
+///
+/// `Formation::is_slot_coordinate_customised(slot, phase, zone)`: slot outside 0..10: the formation.cpp 0x567 box and
+/// 0; phase outside 0..1: 0x56f; zone outside band 0..8, height 0..0xb: 0x578 (wider than the 3 × 4 zones: a defect of
+/// the original, an out-of-range zone reads another slot's coordinates). The default coordinates come from the slot's
+/// positions as `Formation::set_slot_position` lays them out (`formation_get_default_coordinate`): with the general and
+/// extra positions equal, both phases from the general one; otherwise, by sectors (`formation_split_position_code`), an
+/// extra in a sector below the general's gives the extra without the ball and the general with it, else the reverse.
+/// The phase asked is compared with the stored coordinate (`formation_fields::SLOT_COORDINATES`, + 0x30 with the ball):
+/// 1 if it differs, else 0.
+/// Original: `Formation::is_slot_coordinate_customised` (0x5b4b70, formation.cpp, thiscall, ret 0xc).
+pub(crate) unsafe extern "thiscall" fn formation_is_slot_coordinate_customised(this: usize, slot: u32, stage: u32, zone: u32) -> u32 {
+    let (band, height) = (zone as u16 as i16, (zone >> 16) as u16 as i16);
+    let line = if !formation_slot_ok(slot) {
+        0x567
+    } else if !formation_stage_ok(stage) {
+        0x56f
+    } else if !(0..=8).contains(&band) || !(0..=0xb).contains(&height) {
+        0x578
+    } else {
+        0
+    };
+    if line != 0 {
+        formation_error_box(line);
+        return 0;
+    }
+    let (slot, stage) = (slot as u8 as usize, stage as u8);
+    let general = formation_general(this, slot);
+    let extra = read_u16(this + formation_fields::EXTRA_SLOT_CELLS + 2 * slot);
+    let (without_ball, with_ball) = if general == extra {
+        (general, general)
+    } else {
+        let (mut general_sector, mut extra_sector, mut side) = (0u16, 0u16, 0u16);
+        exe::formation_split_position_code(general as u32, &mut general_sector, &mut side);
+        exe::formation_split_position_code(extra as u32, &mut extra_sector, &mut side);
+        if (extra_sector as i16) < (general_sector as i16) {
+            (extra, general)
+        } else {
+            (general, extra)
+        }
+    };
+    let stored = |phase: usize| {
+        let index = height as isize + 4 * (band as isize + 6 * slot as isize);
+        read_u32((this as isize + (formation_fields::SLOT_COORDINATES + 0x30 * phase) as isize + 4 * index) as usize)
+    };
+    let mut default = 0u32;
+    exe::formation_get_default_coordinate(without_ball as u32, 0, zone, (&mut default) as *mut u32 as *mut i16);
+    if stage == 0 && stored(0) != default { // sx10_7: the phase without the ball moved
+        return 1;
+    }
+    exe::formation_get_default_coordinate(with_ball as u32, 1, zone, (&mut default) as *mut u32 as *mut i16);
+    if stage == 1 && stored(1) != default {
+        return 1;
+    }
+    0
+}
+
+/// Comparer for `formation_new_vs_club`: side by side over the record (a bad record shows the box: original only).
+pub(crate) unsafe extern "thiscall" fn compare_formation_new_vs_club(this: usize, record: usize, side: u32) -> usize {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32) -> usize>(IDX_FORMATION_NEW_VS_CLUB);
+    if record == 0 {
+        return o(this, record, side);
+    }
+    formation_side_by_side(&format!("Formation vs club ({:#x}, side {})", this, side as u8), &formation_whole(this), || o(this, record, side), || formation_new_vs_club(this, record, side))
+}
+
+/// Comparer for `formation_swap_slots`.
+pub(crate) unsafe extern "thiscall" fn compare_formation_swap_slots(this: usize, a: u32, b: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, u32) -> u32>(IDX_FORMATION_SWAP_SLOTS);
+    if !formation_slot_ok(a) || !formation_slot_ok(b) {
+        return o(this, a, b);
+    }
+    formation_side_by_side(&format!("Formation::swap_slots({}, {})", a as u8, b as u8), &formation_whole(this), || o(this, a, b), || formation_swap_slots(this, a, b))
+}
+
+/// Comparer for `formation_slots_in_position_order`: the 11 bytes written.
+pub(crate) unsafe extern "thiscall" fn compare_formation_slots_in_position_order(this: usize, out: usize, size: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32) -> u32>(IDX_FORMATION_SLOTS_IN_POSITION_ORDER);
+    if out == 0 || (size as i32) < 11 {
+        return o(this, out, size);
+    }
+    formation_side_by_side("Formation::get_slots_in_position_order", &[(out, 11)], || o(this, out, size), || formation_slots_in_position_order(this, out, size))
+}
+
+/// Comparer for `formation_set_zone_coordinates`.
+pub(crate) unsafe extern "thiscall" fn compare_formation_set_zone_coordinates(this: usize, stage: u32, zone: u32, coordinates: usize) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, u32, usize) -> u32>(IDX_FORMATION_SET_ZONE_COORDINATES);
+    if !formation_stage_ok(stage) || !formation_zone_ok(zone) || coordinates == 0 {
+        return o(this, stage, zone, coordinates);
+    }
+    formation_side_by_side(&format!("Formation::set_zone_coordinates({}, {:#x})", stage as u8, zone), &formation_whole(this), || o(this, stage, zone, coordinates), || formation_set_zone_coordinates(this, stage, zone, coordinates))
+}
+
+/// Comparer for `formation_get_zone_coordinates`: the 11 coordinates written.
+pub(crate) unsafe extern "thiscall" fn compare_formation_get_zone_coordinates(this: usize, stage: u32, zone: u32, out: usize) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, u32, usize) -> u32>(IDX_FORMATION_GET_ZONE_COORDINATES);
+    if !formation_stage_ok(stage) || !formation_zone_ok(zone) || out == 0 {
+        return o(this, stage, zone, out);
+    }
+    formation_side_by_side(&format!("Formation::get_zone_coordinates({}, {:#x})", stage as u8, zone), &[(out, 44)], || o(this, stage, zone, out), || formation_get_zone_coordinates(this, stage, zone, out))
+}
+
+/// Comparer for `formation_set_phase_coordinates`.
+pub(crate) unsafe extern "thiscall" fn compare_formation_set_phase_coordinates(this: usize, stage: u32, coordinates: usize) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, usize) -> u32>(IDX_FORMATION_SET_PHASE_COORDINATES);
+    if !formation_stage_ok(stage) || coordinates == 0 {
+        return o(this, stage, coordinates);
+    }
+    formation_side_by_side(&format!("Formation::set_phase_coordinates({})", stage as u8), &formation_whole(this), || o(this, stage, coordinates), || formation_set_phase_coordinates(this, stage, coordinates))
+}
+
+/// Comparer for `formation_get_phase_coordinates`: the 132 coordinates written.
+pub(crate) unsafe extern "thiscall" fn compare_formation_get_phase_coordinates(this: usize, stage: u32, out: usize) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, usize) -> u32>(IDX_FORMATION_GET_PHASE_COORDINATES);
+    if !formation_stage_ok(stage) || out == 0 {
+        return o(this, stage, out);
+    }
+    formation_side_by_side(&format!("Formation::get_phase_coordinates({})", stage as u8), &[(out, 132 * 4)], || o(this, stage, out), || formation_get_phase_coordinates(this, stage, out))
+}
+
+/// Comparer for `formation_find_slot_at_coordinate`: the slot found.
+pub(crate) unsafe extern "thiscall" fn compare_formation_find_slot_at_coordinate(this: usize, stage: u32, zone: u32, point: u32) -> u8 {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, u32, u32) -> u8>(IDX_FORMATION_FIND_SLOT_AT_COORDINATE);
+    let r = o(this, stage, zone, point);
+    if !formation_stage_ok(stage) || !formation_zone_ok(zone) || !formation_point_ok(point) {
+        return r;
+    }
+    let n = formation_find_slot_at_coordinate(this, stage, zone, point);
+    SCOREBOARD.record(r == n, || format!("Formation::find_slot_at_coordinate({}, {:#x}, {:#x}) {}/{}", stage as u8, zone, point, r, n));
+    r
+}
+
+/// Comparer for `formation_swap_slot_coordinates`.
+pub(crate) unsafe extern "thiscall" fn compare_formation_swap_slot_coordinates(this: usize, a: u32, b: u32, stage: u32, zone: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, u32, u32, u32) -> u32>(IDX_FORMATION_SWAP_SLOT_COORDINATES);
+    if !formation_slot_ok(a) || !formation_slot_ok(b) || !formation_stage_ok(stage) || !formation_zone_ok(zone) {
+        return o(this, a, b, stage, zone);
+    }
+    formation_side_by_side(&format!("Formation::swap_slot_coordinates({}, {}, {}, {:#x})", a as u8, b as u8, stage as u8, zone), &formation_whole(this), || o(this, a, b, stage, zone), || formation_swap_slot_coordinates(this, a, b, stage, zone))
+}
+
+/// Comparer for `formation_mirror_zone_coordinates`.
+pub(crate) unsafe extern "thiscall" fn compare_formation_mirror_zone_coordinates(this: usize, stage: u32, zone: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, u32) -> u32>(IDX_FORMATION_MIRROR_ZONE_COORDINATES);
+    if !formation_stage_ok(stage) || !formation_zone_ok(zone) {
+        return o(this, stage, zone);
+    }
+    formation_side_by_side(&format!("Formation::mirror_zone_coordinates({}, {:#x})", stage as u8, zone), &formation_whole(this), || o(this, stage, zone), || formation_mirror_zone_coordinates(this, stage, zone))
+}
+
+/// Comparer for `formation_is_slot_customised`: the answer.
+pub(crate) unsafe extern "thiscall" fn compare_formation_is_slot_customised(this: usize, slot: u32) -> u32 {
+    let r = original_fn::<unsafe extern "thiscall" fn(usize, u32) -> u32>(IDX_FORMATION_IS_SLOT_CUSTOMISED)(this, slot);
+    if formation_slot_ok(slot) {
+        let n = formation_is_slot_customised(this, slot);
+        SCOREBOARD.record(r == n, || format!("Formation::is_slot_customised({}) {}/{}", slot as u8, r, n));
+    }
+    r
+}
+
+/// Comparer for `formation_is_slot_coordinate_customised`: the answer (a bad argument shows the box: original only).
+pub(crate) unsafe extern "thiscall" fn compare_formation_is_slot_coordinate_customised(this: usize, slot: u32, stage: u32, zone: u32) -> u32 {
+    let r = original_fn::<unsafe extern "thiscall" fn(usize, u32, u32, u32) -> u32>(IDX_FORMATION_IS_SLOT_COORDINATE_CUSTOMISED)(this, slot, stage, zone);
+    let (band, height) = (zone as u16 as i16, (zone >> 16) as u16 as i16);
+    if formation_slot_ok(slot) && formation_stage_ok(stage) && (0..=8).contains(&band) && (0..=0xb).contains(&height) {
+        let n = formation_is_slot_coordinate_customised(this, slot, stage, zone);
+        SCOREBOARD.record(r == n, || format!("Formation::is_slot_coordinate_customised({}, {}, {:#x}) {}/{}", slot as u8, stage as u8, zone, r, n));
+    }
+    r
+}
+
+/// Finds another slot standing on the same pitch point in one phase and ball zone.
+///
+/// `Formation::check_duplicate_coordinate(slot, phase, zone, out)`: slot outside 0..10: the formation.cpp 0x5ce box and
+/// 0; phase outside 0..1: 0x5d6; zone outside band 0..8, height 0..0xb: 0x5df (wider than the 3 × 4 zones, as in
+/// is_slot_coordinate_customised). Otherwise `out` = 0 and the first other slot whose stored coordinate
+/// (`formation_fields::SLOT_COORDINATES`, + 0x30 with the ball) equals this slot's decides: a later slot sets `out` =
+/// 1 and gives 1, an earlier one gives 0. No other slot there: 1.
+/// Original: `Formation::check_duplicate_coordinate` (0x5b4ee0, formation.cpp, thiscall, ret 0x10).
+pub(crate) unsafe extern "thiscall" fn formation_check_duplicate_coordinate(this: usize, slot: u32, stage: u32, zone: u32, out: *mut u32) -> u32 {
+    let (s, phase) = (slot as u8 as i8, stage as u8 as i8);
+    let (band, height) = (zone as u16 as i16, (zone >> 16) as u16 as i16);
+    let line = if !(0..=10).contains(&s) {
+        0x5ce
+    } else if !(0..=1).contains(&phase) {
+        0x5d6
+    } else if !(0..=8).contains(&band) || !(0..=0xb).contains(&height) {
+        0x5df
+    } else {
+        0
+    };
+    if line != 0 {
+        formation_error_box(line);
+        return 0;
+    }
+    let point = |k: i32| {
+        let index = height as i32 + 4 * (band as i32 + 3 * phase as i32 + 6 * k);
+        read_u32((this as isize + formation_fields::SLOT_COORDINATES as isize + 4 * index as isize) as usize)
+    };
+    *out = 0;
+    for k in 0..11i32 {
+        if k == s as i32 || point(k) != point(s as i32) {
+            continue;
+        }
+        if k > s as i32 { // sx10_8: a later slot on the same point
+            *out = 1;
+            return 1;
+        }
+        return 0;
+    }
+    1
+}
+
+/// Writes the formation to a .pct file.
+///
+/// `Formation::save_to_disk(path, quiet, obfuscated)`: no path (line 0x9ca) or a file that does not open for writing
+/// (0x9f4): 0, with the formation.cpp box unless `quiet`. Then, each write checked: the identifier 0x98ec5e (plus
+/// 123456789 when `obfuscated`; 0xa03), the password (`formation_fields::PASSWORD`, 50 bytes) inverted for the file and
+/// inverted back afterwards (0xa16), the creator (200 bytes, 0xa26), the formation mask (0xa33), the 11 general
+/// positions (0xa40), the display order (0xa4d), the 11 extra positions (0xa5a) and the coordinates (0x420 bytes,
+/// 0xa67): a failed one closes the file and gives 0 (the box unless `quiet`). The team instructions (0xa74), the player
+/// instructions (0x58 bytes, 0xa7f) and the marking types (0xa8a) only show the box when they fail. The file ends with
+/// the native format marker (`utils` 0x90c1a0) and is closed; the formation takes the file's name (`_splitpath` into
+/// +0), changed = 1, has password = the password is not empty, saved = 1. Returns 1. The designated people are not
+/// saved. The original also formats a specific message for each failure into a local that is never shown.
+/// Original: `Formation::save_to_disk` (0x5b6900, formation.cpp, thiscall, ret 0xc).
+pub(crate) unsafe extern "thiscall" fn formation_save_to_disk(this: usize, path: usize, quiet: u32, obfuscated: u32) -> u32 {
+    if path == 0 {
+        if quiet == 0 {
+            formation_error_box(0x9ca);
+        }
+        return 0;
+    }
+    let file = exe::crt_fopen(path, FORMATION_WRITE_MODE);
+    if file == 0 {
+        if quiet == 0 {
+            formation_error_box(0x9f4);
+        }
+        return 0;
+    }
+    let mut id = FORMATION_FILE_ID;
+    if obfuscated != 0 {
+        id = id.wrapping_add(FORMATION_FILE_OBFUSCATION);
+    }
+    let write = |at: usize, size: u32| exe::crt_fwrite(at, size, 1, file) == 1;
+    if !write(&mut id as *mut u32 as usize, 4) {
+        return formation_save_failed(quiet, 0xa03, file);
+    }
+    let password = this + formation_fields::PASSWORD;
+    formation_flip_password(password); // sx10_8: the password inverted for the file
+    let written = write(password, 0x32);
+    formation_flip_password(password);
+    if !written {
+        return formation_save_failed(quiet, 0xa16, file);
+    }
+    for (offset, size, line) in [
+        (formation_fields::CREATOR, 200, 0xa26),
+        (formation_fields::FORMATION_MASK, 4, 0xa33),
+        (formation_fields::SLOT_CELLS, 0x16, 0xa40),
+        (formation_fields::DISPLAY_ORDER, 0xb, 0xa4d),
+        (formation_fields::EXTRA_SLOT_CELLS, 0x16, 0xa5a),
+        (formation_fields::SLOT_COORDINATES, 0x420, 0xa67),
+    ] {
+        if !write(this + offset, size) {
+            return formation_save_failed(quiet, line, file);
+        }
+    }
+    for (offset, size, line) in [(formation_fields::FLAGS, 4, 0xa74), (formation_fields::PLAYER_INSTRUCTIONS, 0x58, 0xa7f), (formation_fields::MARKING_TYPES, 0xb, 0xa8a)] {
+        if !write(this + offset, size) && quiet == 0 {
+            formation_error_box(line);
+        }
+    }
+    let marker: unsafe extern "C" fn(usize, u32) = core::mem::transmute(FN_UTILS_WRITE_FILE_FORMAT_MARKER);
+    marker(file, FORMATION_FILE_NATIVE_MARKER);
+    exe::crt_fclose(file);
+    exe::crt_strtok(path, 0, 0, this as *mut u8, core::ptr::null_mut());
+    write_u32(this + formation_fields::CHANGED_FLAG, 1);
+    write_u32(this + formation_fields::HAS_PASSWORD, (read_u8(password) != 0) as u32);
+    write_u32(this + 0x1887, 1); // saved [inference]
+    covered!("sx10_8 formation saved");
+    1
+}
+
+/// Writes the long name of a position code with its side, e.g. "Defender Centre Left".
+///
+/// `formation_get_position_name(code, out, size, strict)`: no buffer or a size below 100: the formation.cpp 0xc80 box
+/// and 0. The goalkeeper (bit 1) gives "Goalkeeper". Otherwise the first line bit (sweeper 2, defender 4, defensive
+/// midfielder 8, midfielder 0x10, attacking midfielder 0x20, forward 0x40) and the first side bit (left 0x80, centre
+/// left 0x100, centre 0x200, centre right 0x400, right 0x800) are joined as "<position> <side>" (`langlib_sprintf`);
+/// a missing one is empty, or with `strict` the box (0xcbd for the line, 0xcea for the side) and 0. Returns 1.
+/// Original: `formation_get_position_name` (0x5b7580, formation.cpp, cdecl).
+pub(crate) unsafe extern "C" fn formation_position_name(code: u32, out: usize, size: u32, strict: u32) -> u32 {
+    let mut position = [0u8; 100];
+    let mut side = [0u8; 100];
+    position[0] = read_u8(EMPTY_STRING);
+    side[0] = read_u8(EMPTY_STRING);
+    if out == 0 || (size as i32) < 100 {
+        formation_error_box(0xc80);
+        return 0;
+    }
+    write_u8(out, 0);
+    let code = code as u16;
+    if code & 1 != 0 {
+        formation_name_text(out, FORMATION_GOALKEEPER_NAME);
+        return 1;
+    }
+    match FORMATION_LINE_NAMES.iter().find(|(bit, _)| code & bit != 0) {
+        Some(&(_, name)) => formation_name_text(position.as_mut_ptr() as usize, name),
+        None if strict != 0 => {
+            formation_error_box(0xcbd);
+            return 0;
+        }
+        None => {}
+    }
+    match FORMATION_SIDE_NAMES.iter().find(|(bit, _)| code & bit != 0) {
+        Some(&(_, name)) => formation_name_text(side.as_mut_ptr() as usize, name), // sx10_8: the side's name
+        None if strict != 0 => {
+            formation_error_box(0xcea);
+            return 0;
+        }
+        None => {}
+    }
+    let langlib: unsafe extern "C" fn(usize, usize, ...) -> usize = core::mem::transmute(FN_LANGLIB_SPRINTF);
+    langlib(out, FORMATION_POSITION_AND_SIDE, position.as_ptr(), side.as_ptr());
+    1
+}
+
+/// Writes the abbreviation of a position code, such as GK, DL or AMC.
+///
+/// `formation_get_position_abbreviation(code, out, size, line_only)`: no buffer or a size below 10: the formation.cpp
+/// 0xd0c box and 0. The goalkeeper gives "GK". Otherwise the first line bit gives SW, D, DM, M, AM or F (none: the
+/// 0xd47 box and 0); with `line_only` an abbreviation longer than one letter is the whole result (written with
+/// `sprintf` using it as the format). The first side bit adds L, C (centre left, centre and centre right alike) or R
+/// (none: the 0xd79 box and 0), joined with "%s%s". Returns 1. The line goes into an 8-byte local just before the side's:
+/// a translated line abbreviation of 8 letters or more runs into it (a defect of the original, the side overwrites it).
+/// Original: `formation_get_position_abbreviation` (0x5b7810, formation.cpp, cdecl).
+pub(crate) unsafe extern "C" fn formation_position_abbreviation(code: u32, out: usize, size: u32, line_only: u32) -> u32 {
+    if out == 0 || (size as i32) < 10 {
+        formation_error_box(0xd0c);
+        return 0;
+    }
+    write_u8(out, 0);
+    let code = code as u16;
+    if code & 1 != 0 {
+        formation_name_text(out, FORMATION_GOALKEEPER_ABBREVIATION);
+        return 1;
+    }
+    // the line at +0 and the side at +8, as the original's two adjacent locals
+    let mut parts = [0u8; 0x18];
+    let (line, side) = (parts.as_mut_ptr() as usize, parts.as_mut_ptr() as usize + 8);
+    match FORMATION_LINE_ABBREVIATIONS.iter().find(|(bit, _)| code & bit != 0) {
+        Some(&(_, name)) => formation_name_text(line, name),
+        None => {
+            formation_error_box(0xd47);
+            return 0;
+        }
+    }
+    let sprintf: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF);
+    if line_only != 0 && c_string_len(line) > 1 { // sx10_8: a two-letter line stands alone
+        sprintf(out, line);
+        return 1;
+    }
+    match FORMATION_SIDE_ABBREVIATIONS.iter().find(|(bit, _)| code & bit != 0) {
+        Some(&(_, name)) => formation_name_text(side, name),
+        None => {
+            formation_error_box(0xd79);
+            return 0;
+        }
+    }
+    sprintf(out, FORMATION_TWO_STRINGS, line, side);
+    1
+}
+
+/// Writes the name of a single line or side flag, or "Free Role" for 0x1000.
+///
+/// `formation_get_position_flag_name(flag, out, size)`: no buffer or a size below 100: the formation.cpp 0xd96 box and
+/// 0. A flag equal to one line bit gives its long name (Goalkeeper ... Forward), one side bit its side (Left ... Right),
+/// 0x1000 "Free Role"; anything else the empty string. Returns 1.
+/// Original: `formation_get_position_flag_name` (0x5b7ab0, formation.cpp, cdecl).
+pub(crate) unsafe extern "C" fn formation_position_flag_name(flag: u32, out: usize, size: u32) -> u32 {
+    if out == 0 || (size as i32) < 100 {
+        formation_error_box(0xd96);
+        return 0;
+    }
+    write_u8(out, 0);
+    let flag = flag as u16;
+    let name = if flag == 1 {
+        Some(FORMATION_GOALKEEPER_NAME)
+    } else if flag == FORMATION_FREE_ROLE {
+        Some(FORMATION_FREE_ROLE_NAME)
+    } else {
+        FORMATION_LINE_NAMES.iter().chain(FORMATION_SIDE_NAMES.iter()).find(|(bit, _)| *bit == flag).map(|&(_, name)| name)
+    };
+    match name {
+        Some(name) => formation_name_text(out, name), // sx10_8: the flag's name
+        None => copy_c_string(out, EMPTY_STRING),
+    }
+    1
+}
+
+/// Reads the password and creator of a .pct formation file.
+///
+/// `formation_read_file_password(path, password, creator, obfuscated)`: a missing argument: the formation.cpp 0x101b
+/// box and 0. Both outputs are emptied; a file that does not open: 0. The identifier (byte-swapped when the file's
+/// marker is the other order; minus 123456789 when `obfuscated`) must be at least 0x98ec59; then the 50-byte password,
+/// inverted back (0xff stays), and the 200-byte creator. Any short read closes the file and gives 0; otherwise 1.
+/// Original: `formation_read_file_password` (0x5b8600, formation.cpp, cdecl).
+pub(crate) unsafe extern "C" fn formation_read_file_password(path: usize, password: *mut u8, creator: *mut u8, obfuscated: u32) -> u32 {
+    if path == 0 || password.is_null() || creator.is_null() {
+        formation_error_box(0x101b);
+        return 0;
+    }
+    let (password, creator) = (password as usize, creator as usize);
+    write_u8(password, 0);
+    write_u8(creator, 0);
+    let file = exe::crt_fopen(path, FORMATION_READ_MODE);
+    if file == 0 {
+        return 0;
+    }
+    let swapped = exe::utils_read_file_format_marker(file) == FORMATION_FILE_SWAPPED_MARKER;
+    let read = |at: usize, size: u32| exe::crt_fread(at, size, 1, file) == 1;
+    let mut id = 0u32;
+    let ok = read(&mut id as *mut u32 as usize, 4) && {
+        if swapped {
+            id = id.swap_bytes();
+        }
+        if obfuscated != 0 {
+            id = id.wrapping_sub(FORMATION_FILE_OBFUSCATION);
+        }
+        id as i32 >= FORMATION_FILE_OLDEST_ID // sx10_8: old files have no password
+    } && read(password, 0x32) && {
+        formation_flip_password(password);
+        read(creator, 200)
+    };
+    exe::crt_fclose(file);
+    ok as u32
+}
+
+/// Checks a plain formation file's password against the current human manager's.
+///
+/// `formation_check_file_password(path)`: reads the file's password (`formation_read_file_password`, not obfuscated):
+/// 2 when it cannot be read, 1 when it is empty; otherwise 9 when it equals the current human manager's
+/// (`HUMAN_MANAGER::get_password`), else 5. Called through the tactics screens' function pointers.
+/// Original: `formation_check_file_password` (0x5b87e0, formation.cpp, cdecl).
+pub(crate) unsafe extern "C" fn formation_check_file_password(path: usize) -> u32 {
+    formation_file_password_verdict(path, 0)
+}
+
+/// Checks an obfuscated formation file's password against the current human manager's: the same answers as
+/// `formation_check_file_password`, reading the file as obfuscated.
+/// Original: `formation_check_file_password_obfuscated` (0x5b88a0, formation.cpp, cdecl).
+pub(crate) unsafe extern "C" fn formation_check_file_password_obfuscated(path: usize) -> u32 {
+    formation_file_password_verdict(path, 1)
+}
+
+/// Comparer for `formation_check_duplicate_coordinate`: the answer and the flag.
+pub(crate) unsafe extern "thiscall" fn compare_formation_check_duplicate_coordinate(this: usize, slot: u32, stage: u32, zone: u32, out: *mut u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, u32, u32, *mut u32) -> u32>(IDX_FORMATION_CHECK_DUPLICATE_COORDINATE);
+    let (band, height) = (zone as u16 as i16, (zone >> 16) as u16 as i16);
+    if !(0..=10).contains(&(slot as u8 as i8)) || !(0..=1).contains(&(stage as u8 as i8)) || !(0..=8).contains(&band) || !(0..=0xb).contains(&height) {
+        return o(this, slot, stage, zone, out);
+    }
+    let (mut so, mut sr) = (0xdead_u32, 0xbeef_u32);
+    let r = o(this, slot, stage, zone, &mut so);
+    let n = formation_check_duplicate_coordinate(this, slot, stage, zone, &mut sr);
+    SCOREBOARD.record(r == n && so == sr, || format!("Formation::check_duplicate_coordinate({}, {}, {:#x}) {}/{} out {}/{}", slot as u8, stage as u8, zone, r, n, so, sr));
+    *out = so;
+    r
+}
+
+/// Comparer for `formation_save_to_disk`: it writes a file, so only the original runs; the plan is checked afterwards
+/// (after a save: changed = 1, has password = the password is not empty, saved = 1).
+pub(crate) unsafe extern "thiscall" fn compare_formation_save_to_disk(this: usize, path: usize, quiet: u32, obfuscated: u32) -> u32 {
+    let r = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, u32) -> u32>(IDX_FORMATION_SAVE_TO_DISK)(this, path, quiet, obfuscated);
+    if r == 1 {
+        let plan = read_u32(this + formation_fields::CHANGED_FLAG) == 1
+            && read_u32(this + formation_fields::HAS_PASSWORD) == (read_u8(this + formation_fields::PASSWORD) != 0) as u32
+            && read_u32(this + 0x1887) == 1;
+        SCOREBOARD.record(plan, || format!("Formation::save_to_disk({:#x}): the formation's flags after the save", this));
+    }
+    r
+}
+
+/// Comparer for `formation_position_name` (a bad buffer or an unnamed position with `strict` shows the box: original
+/// only).
+pub(crate) unsafe extern "C" fn compare_formation_position_name(code: u32, out: usize, size: u32, strict: u32) -> u32 {
+    let o = original_fn::<unsafe extern "C" fn(u32, usize, u32, u32) -> u32>(IDX_FORMATION_POSITION_NAME);
+    let has = |list: &[(u16, usize)]| list.iter().any(|(bit, _)| code as u16 & bit != 0);
+    if out == 0 || (size as i32) < 100 || (strict != 0 && code & 1 == 0 && (!has(&FORMATION_LINE_NAMES) || !has(&FORMATION_SIDE_NAMES))) {
+        return o(code, out, size, strict);
+    }
+    formation_name_side_by_side(&format!("formation_get_position_name({:#x})", code as u16), out, size, || o(code, out, size, strict), || formation_position_name(code, out, size, strict))
+}
+
+/// Comparer for `formation_position_abbreviation` (a bad buffer or a code without line or side shows the box: original
+/// only).
+pub(crate) unsafe extern "C" fn compare_formation_position_abbreviation(code: u32, out: usize, size: u32, line_only: u32) -> u32 {
+    let o = original_fn::<unsafe extern "C" fn(u32, usize, u32, u32) -> u32>(IDX_FORMATION_POSITION_ABBREVIATION);
+    let has = |list: &[(u16, usize)]| list.iter().any(|(bit, _)| code as u16 & bit != 0);
+    if out == 0 || (size as i32) < 10 || (code & 1 == 0 && (!has(&FORMATION_LINE_ABBREVIATIONS) || !has(&FORMATION_SIDE_ABBREVIATIONS))) {
+        return o(code, out, size, line_only);
+    }
+    formation_name_side_by_side(&format!("formation_get_position_abbreviation({:#x}, {})", code as u16, line_only), out, size, || o(code, out, size, line_only), || formation_position_abbreviation(code, out, size, line_only))
+}
+
+/// Comparer for `formation_position_flag_name` (a bad buffer shows the box: original only).
+pub(crate) unsafe extern "C" fn compare_formation_position_flag_name(flag: u32, out: usize, size: u32) -> u32 {
+    let o = original_fn::<unsafe extern "C" fn(u32, usize, u32) -> u32>(IDX_FORMATION_POSITION_FLAG_NAME);
+    if out == 0 || (size as i32) < 100 {
+        return o(flag, out, size);
+    }
+    formation_name_side_by_side(&format!("formation_get_position_flag_name({:#x})", flag as u16), out, size, || o(flag, out, size), || formation_position_flag_name(flag, out, size))
+}
+
+/// Comparer for `formation_read_file_password`: it only reads the file, so both run side by side over the two outputs
+/// (a missing argument shows the box: original only).
+pub(crate) unsafe extern "C" fn compare_formation_read_file_password(path: usize, password: *mut u8, creator: *mut u8, obfuscated: u32) -> u32 {
+    let o = original_fn::<unsafe extern "C" fn(usize, *mut u8, *mut u8, u32) -> u32>(IDX_FORMATION_READ_FILE_PASSWORD);
+    if path == 0 || password.is_null() || creator.is_null() {
+        return o(path, password, creator, obfuscated);
+    }
+    let reg = [(password as usize, 0x32), (creator as usize, 200)];
+    let (r, n, same, mo, mr) = crate::comparison::side_by_side(&reg, || o(path, password, creator, obfuscated), || formation_read_file_password(path, password, creator, obfuscated));
+    SCOREBOARD.record(same && r == n, || format!("formation_read_file_password({}) {}/{} {:?}", obfuscated, r, n, first_differences(&mo, &mr)));
+    r
+}
+
+/// Comparer for `formation_check_file_password`: it only reads the file, so both run and the answers are compared.
+pub(crate) unsafe extern "C" fn compare_formation_check_file_password(path: usize) -> u32 {
+    let r = original_fn::<unsafe extern "C" fn(usize) -> u32>(IDX_FORMATION_CHECK_FILE_PASSWORD)(path);
+    let n = formation_check_file_password(path);
+    SCOREBOARD.record(r == n, || format!("formation_check_file_password {}/{}", r, n));
+    r
+}
+
+/// Comparer for `formation_check_file_password_obfuscated`: both run and the answers are compared.
+pub(crate) unsafe extern "C" fn compare_formation_check_file_password_obfuscated(path: usize) -> u32 {
+    let r = original_fn::<unsafe extern "C" fn(usize) -> u32>(IDX_FORMATION_CHECK_FILE_PASSWORD_OBFUSCATED)(path);
+    let n = formation_check_file_password_obfuscated(path);
+    SCOREBOARD.record(r == n, || format!("formation_check_file_password_obfuscated {}/{}", r, n));
+    r
+}
+
+/// A slot argument (its low byte, signed) is 0..10.
+pub(crate) fn formation_slot_ok(slot: u32) -> bool {
+    (0..=10).contains(&(slot as u8 as i8))
+}
+
+/// A phase argument (its low byte, signed) is 0 (without the ball) or 1 (with it).
+pub(crate) fn formation_stage_ok(stage: u32) -> bool {
+    (0..=1).contains(&(stage as u8 as i8))
+}
+
+/// A ball zone argument: band 0..2 in the low word, height 0..3 in the high word (both signed).
+pub(crate) fn formation_zone_ok(zone: u32) -> bool {
+    (0..=2).contains(&(zone as u16 as i16)) && (0..=3).contains(&((zone >> 16) as u16 as i16))
+}
+
+/// The general position code of a slot (`formation_fields::SLOT_CELLS`).
+pub(crate) unsafe fn formation_general(this: usize, slot: usize) -> u16 {
+    read_u16(this + formation_fields::SLOT_CELLS + 2 * slot)
+}
+
+/// Gives a slot the general position `position` the way the original does it inline: the mask redone
+/// (`Formation::update_shape_code`), the slot's display order 1 and 0 on every other slot with the same position.
+pub(crate) unsafe fn formation_take_position(this: usize, slot: usize, position: u16) {
+    write_u16(this + formation_fields::SLOT_CELLS + 2 * slot, position);
+    exe::formation_update_shape_code(this);
+    write_u8(this + formation_fields::DISPLAY_ORDER + slot, 1);
+    for k in 0..11usize {
+        if k != slot && formation_general(this, k) == position {
+            write_u8(this + formation_fields::DISPLAY_ORDER + k, 0);
+        }
+    }
+}
+
+/// The sort key of a general position code: its line (goalkeeper 0, sweeper 10, defender 20, defensive midfielder 30,
+/// midfielder 40, attacking midfielder 50, forward 60) plus its side (left 0, right 1, centre left 2, centre and the
+/// goalkeeper 3, centre right 4). A code without a line (formation.cpp 0xe50) or without a side (0xe79) shows the box
+/// and gives 0.
+pub(crate) unsafe fn formation_position_order(code: u16) -> i16 {
+    let line = match FORMATION_LINE_BITS.iter().position(|&bit| code & bit != 0) {
+        Some(k) => 10 * k as i16,
+        None => {
+            formation_error_box(0xe50);
+            return 0;
+        }
+    };
+    if code & 0x80 != 0 {
+        line
+    } else if code & 0x100 != 0 {
+        line + 2
+    } else if code & 0x200 != 0 || code & 1 != 0 {
+        line + 3
+    } else if code & 0x400 != 0 {
+        line + 4
+    } else if code & 0x800 != 0 {
+        line + 1
+    } else {
+        formation_error_box(0xe79);
+        0
+    }
+}
+
+/// A pitch point argument: x 0..0x1a in the low word, y 0..0x23 in the high word (both signed).
+pub(crate) fn formation_point_ok(point: u32) -> bool {
+    (0..=FORMATION_MAX_X).contains(&(point as u16 as i16)) && (0..=FORMATION_MAX_Y).contains(&((point >> 16) as u16 as i16))
+}
+
+/// The record regions a formation routine may change: the whole record.
+pub(crate) fn formation_whole(this: usize) -> [(usize, usize); 1] {
+    [(this, formation_fields::SIZE)]
+}
+
+/// Side by side over `regions` for a formation routine of the tactics screens, recorded under `name`.
+pub(crate) unsafe fn formation_side_by_side<R: PartialEq + Copy + core::fmt::Debug>(name: &str, regions: &[(usize, usize)], original: impl FnOnce() -> R, rust: impl FnOnce() -> R) -> R {
+    let (r, n, same, mo, mr) = crate::comparison::side_by_side(regions, original, rust);
+    SCOREBOARD.record(same && r == n, || format!("{} {:?}/{:?} {:?}", name, r, n, first_differences(&mo, &mr)));
+    r
+}
+
+/// Inverts the bytes of a formation password in place (0xff stays), up to its terminator: the same call stores and
+/// restores it.
+pub(crate) unsafe fn formation_flip_password(password: usize) {
+    let mut k = 0;
+    while k < c_string_len(password) {
+        let b = read_u8(password + k);
+        write_u8(password + k, if b == 0xff { 0xff } else { !b });
+        k += 1;
+    }
+}
+
+/// `langlib_sprintf(out, format, EMPTY_STRING)`: the localised text of a name (the empty string fills the "<%s -
+/// COMMENT>" some carry; the others ignore it).
+pub(crate) unsafe fn formation_name_text(out: usize, format: usize) {
+    let langlib: unsafe extern "C" fn(usize, usize, ...) -> usize = core::mem::transmute(FN_LANGLIB_SPRINTF);
+    langlib(out, format, EMPTY_STRING); // ponytail: the extra argument is ignored by the names without a %s
+}
+
+/// A failed write of `Formation::save_to_disk`: the formation.cpp box at `line` (unless `quiet`), the file closed and
+/// 0.
+pub(crate) unsafe fn formation_save_failed(quiet: u32, line: u32, file: usize) -> u32 {
+    fail_read(quiet, line, file)
+}
+
+/// Compares a formation file's password with the current human manager's: 2 when it cannot be read, 1 when it has
+/// none, 9 when they match, 5 otherwise.
+pub(crate) unsafe fn formation_file_password_verdict(path: usize, obfuscated: u32) -> u32 {
+    let mut password = [0u8; 0x34];
+    let mut creator = [0u8; 200];
+    if exe::formation_read_file_password(path, password.as_mut_ptr(), creator.as_mut_ptr(), obfuscated) == 0 {
+        return FORMATION_PASSWORD_UNREADABLE;
+    }
+    if password[0] == 0 {
+        return FORMATION_PASSWORD_NONE;
+    }
+    let mine = exe::human_manager_get_password(read_usize(G_HUMAN_MANAGER), 0);
+    if exe_strcmp(mine, password.as_ptr() as usize) == 0 { // sx10_8: the manager's own password
+        FORMATION_PASSWORD_MATCHES
+    } else {
+        FORMATION_PASSWORD_DIFFERS
+    }
+}
+
+/// Side by side over the text a name routine writes (`size` bytes, at most 0x100).
+pub(crate) unsafe fn formation_name_side_by_side(name: &str, out: usize, size: u32, original: impl FnOnce() -> u32, rust: impl FnOnce() -> u32) -> u32 {
+    let (r, n, same, mo, mr) = crate::comparison::side_by_side(&[(out, (size as usize).min(0x100))], original, rust);
+    SCOREBOARD.record(same && r == n, || format!("{} {}/{} {:?}", name, r, n, first_differences(&mo, &mr)));
+    r
+}
+
+/// "Formation vs {}<%s - club name>{}": the name of a formation built from a match.
+pub(crate) const FORMATION_VS_CLUB_NAME: usize = 0x9cc3b8;
+
+/// Formation::is_slot_coordinate_customised (thiscall, ret 0xc).
+pub(crate) const FN_FORMATION_IS_SLOT_COORDINATE_CUSTOMISED: usize = 0x5b4b70;
+
+/// The line bits of a general position code, goalkeeper to forward (the original's local word table, ended by 0xffff).
+pub(crate) const FORMATION_LINE_BITS: [u16; 7] = [0x1, 0x2, 0x4, 0x8, 0x10, 0x20, 0x40];
+
+/// The largest pitch coordinate across (x 0..0x1a) and along (y 0..0x23).
+pub(crate) const FORMATION_MAX_X: i16 = 0x1a;
+
+pub(crate) const FORMATION_MAX_Y: i16 = 0x23;
+
+/// The identifier a formation file starts with (the current .pct version); obfuscated files add
+/// `FORMATION_FILE_OBFUSCATION`.
+pub(crate) const FORMATION_FILE_ID: u32 = 0x98ec5e;
+
+/// The oldest identifier whose password and creator can be read.
+pub(crate) const FORMATION_FILE_OLDEST_ID: i32 = 0x98ec59;
+
+/// The format marker appended to a file written on this machine; a file whose marker is `FORMATION_FILE_SWAPPED_MARKER`
+/// has the other byte order.
+pub(crate) const FORMATION_FILE_NATIVE_MARKER: u32 = 0xf2ff_fff2;
+
+/// The fopen modes "wb" and "rb".
+pub(crate) const FORMATION_WRITE_MODE: usize = 0x9a7f28;
+
+pub(crate) const FORMATION_READ_MODE: usize = 0x98f928;
+
+/// Seeks to the end of an open file and writes a 4-byte format marker (utils.cpp, cdecl(file, marker)).
+pub(crate) const FN_UTILS_WRITE_FILE_FORMAT_MARKER: usize = 0x90c1a0;
+
+/// "%s%s".
+pub(crate) const FORMATION_TWO_STRINGS: usize = 0x99ec04;
+
+/// "<%s - position> <%s - side>".
+pub(crate) const FORMATION_POSITION_AND_SIDE: usize = 0x9ccab0;
+
+/// The long names of the lines and sides (some carry a "<%s - COMMENT>" that takes the empty string).
+pub(crate) const FORMATION_GOALKEEPER_NAME: usize = 0x9b7600; // "Goalkeeper"
+
+pub(crate) const FORMATION_LINE_NAMES: [(u16, usize); 6] = [(0x2, 0x9b75dc), (0x4, 0x9b75b0), (0x8, 0x9b756c), (0x10, 0x9b74f8), (0x20, 0x9b7528), (0x40, 0x9b7484)];
+
+pub(crate) const FORMATION_SIDE_NAMES: [(u16, usize); 5] = [(0x80, 0x9b7444), (0x100, 0x9ccacc), (0x200, 0x9b7420), (0x400, 0x9ccaa0), (0x800, 0x9b7464)];
+
+pub(crate) const FORMATION_FREE_ROLE_NAME: usize = 0x9ccad8; // "Free Role"
+
+pub(crate) const FORMATION_FREE_ROLE: u16 = 0x1000;
+
+/// The abbreviations: "GK", the lines (SW, D, DM, M, AM, F) and the sides (L, C, C, C, R).
+pub(crate) const FORMATION_GOALKEEPER_ABBREVIATION: usize = 0x9b7610;
+
+pub(crate) const FORMATION_LINE_ABBREVIATIONS: [(u16, usize); 6] = [(0x2, 0x9b75e4), (0x4, 0x9b75c0), (0x8, 0x9b7588), (0x10, 0x9b7508), (0x20, 0x9b7544), (0x40, 0x9b74b4)];
+
+pub(crate) const FORMATION_SIDE_ABBREVIATIONS: [(u16, usize); 5] = [(0x80, 0x9b744c), (0x100, 0x9b7428), (0x200, 0x9b7428), (0x400, 0x9b7428), (0x800, 0x9b746c)];
+
+/// The answers of `Formation::check_file_password`.
+pub(crate) const FORMATION_PASSWORD_UNREADABLE: u32 = 2;
+
+pub(crate) const FORMATION_PASSWORD_NONE: u32 = 1;
+
+pub(crate) const FORMATION_PASSWORD_MATCHES: u32 = 9;
+
+pub(crate) const FORMATION_PASSWORD_DIFFERS: u32 = 5;
+
+pub(crate) const FORMATION_FILE_OBFUSCATION: u32 = 0x75bcd15;
+
+pub(crate) const FORMATION_FILE_SWAPPED_MARKER: u32 = 0xf1ff_fff1;

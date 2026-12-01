@@ -111,3 +111,24 @@ pub(crate) unsafe fn construct_fra_lge_cup_body(this: Cup, year: u32, record: us
 
 /// The fixed fields `construct_fra_lge_cup` writes on a new cup, for the comparer: (offset, width, value).
 pub(crate) const FRENCH_LEAGUE_CUP_CONSTRUCTOR_FIELDS: [(usize, u8, u32); 10] = [(cup::PRIZE_FUND, 4, 0x7a120), (cup::STAGE_COUNT, 4, 0x0), (cup::CURRENT_STAGE, 4, 0xffffffff), (cup::CLUB_SIDES, 1, 0x1), (cup::STAGE_INDEX, 1, 0xff), (cup::SUBSTITUTES_NAMED, 1, 0x3), (cup::SUBSTITUTIONS_ALLOWED, 1, 0x3), (cup::DISCIPLINE_INDEX, 1, 0xc), (cup::CURRENT_ROUND, 1, 0x0), (cup::RUN_BY_STAGES, 1, 0x0)];
+
+/// Destroys the French League Cup (`drop_national_cup`).
+/// Original: `FraLgeCup::~FraLgeCup` (0x5bcb70, fra_lge_cup.cpp, thiscall, ret 0).
+pub(crate) unsafe extern "thiscall" fn drop_fra_lge_cup(this: usize) {
+    drop_national_cup(this, 0x96aad8);
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_drop_fra_lge_cup(this: usize) {
+    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_FRA_LGE_CUP)(this)
+}
+
+/// The scalar deleting destructor of the French League Cup: `FraLgeCup::~FraLgeCup` (0x5bcb70),
+/// called through its detour, and, with bit 0 of `flags`, the object (`delete_through`). Returns the object.
+/// Original: `FraLgeCup::scalar_deleting_destructor` (0x5bcb50, fra_lge_cup.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn delete_fra_lge_cup(this: usize, flags: u32) -> usize {
+    delete_through(this, flags, 0x5bcb70)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_delete_fra_lge_cup(this: usize, flags: u32) -> usize {
+    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_FRA_LGE_CUP)(this, flags)
+}

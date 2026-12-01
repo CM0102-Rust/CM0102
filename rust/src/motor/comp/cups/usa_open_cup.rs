@@ -86,3 +86,24 @@ pub(crate) const USA_OPEN_CUP_VTABLE: usize = 0x970998;
 
 /// The fixed fields the US Open Cup constructor writes on a new cup (offset, width, value).
 pub(crate) const USA_OPEN_CUP_CTOR_FIELDS: [(usize, u8, u32); 8] = [(cup::PRIZE_FUND, 4, 0xf4240), (cup::STAGE_COUNT, 4, 0x0), (cup::CURRENT_STAGE, 4, 0xffffffff), (cup::CLUB_SIDES, 1, 0x1), (cup::STAGE_INDEX, 1, 0xff), (cup::DISCIPLINE_INDEX, 1, 0x1e), (cup::CURRENT_ROUND, 1, 0x0), (cup::RUN_BY_STAGES, 1, 0x0)];
+
+/// Destroys the US Open Cup (`drop_national_cup`).
+/// Original: `UsaOpenCup::~UsaOpenCup` (0x90b0a0, usa_open_cup.cpp, thiscall, ret 0).
+pub(crate) unsafe extern "thiscall" fn drop_usa_open_cup(this: usize) {
+    drop_national_cup(this, 0x970998);
+}
+
+/// The comparers of the destructors: they free memory (cannot run twice); only the original runs.
+pub(crate) unsafe extern "thiscall" fn compare_drop_usa_open_cup(this: usize) {
+    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_USA_OPEN_CUP)(this)
+}
+
+/// The scalar deleting destructor of the US Open Cup: `UsaOpenCup::~UsaOpenCup` and, with bit 0 of `flags`, the object (`delete_through`).
+/// Original: `UsaOpenCup::scalar_deleting_destructor` (0x90b080, usa_open_cup.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn delete_usa_open_cup(this: usize, flags: u32) -> usize {
+    delete_through(this, flags, 0x90b0a0)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_delete_usa_open_cup(this: usize, flags: u32) -> usize {
+    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_USA_OPEN_CUP)(this, flags)
+}

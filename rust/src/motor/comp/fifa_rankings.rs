@@ -1067,3 +1067,39 @@ pub(crate) const FILE_LLIST_DISK_IO: (usize, usize) = (0x9c7970, 0x9c78b0);
 
 /// The "Disk Space Error" box: (title, body).
 pub(crate) const FILE_LLIST_DISK_SPACE: (usize, usize) = (0x9c7774, 0x9c7680);
+
+/// Destroys the FIFA ranking table: with a table (+0), each nation's results history (`fifa_ranking_entry::HISTORY`,
+/// `G_NATION_COUNT` entries of 0x2c bytes) freed when present, then the table; nothing is cleared.
+/// Original: `FIFA_RANKINGS::~FIFA_RANKINGS` (0x58cf20, fifa_rankings.cpp, thiscall, ret 0).
+pub(crate) unsafe extern "thiscall" fn drop_fifa_rankings(this: usize) {
+    let table = read_usize(this);
+    if table == 0 {
+        return;
+    }
+    let mut i = 0i32;
+    while i < read_i32(G_NATION_COUNT) {
+        let history = read_usize(read_usize(this) + i as usize * 0x2c + fifa_ranking_entry::HISTORY);
+        if history != 0 {
+            exe::crt_free(history);
+        }
+        i += 1;
+    }
+    exe::crt_free(read_usize(this));
+}
+
+/// Destroys a file-backed list: the backing file path (+0) that the constructor copied is freed when present.
+/// Original: `FILE_LLIST::~FILE_LLIST` (0x58e330, fifa_rankings.cpp, thiscall, ret 0).
+pub(crate) unsafe extern "thiscall" fn drop_file_llist(this: usize) {
+    let path = read_usize(this);
+    if path != 0 {
+        exe::crt_free(path);
+    }
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_drop_fifa_rankings(this: usize) {
+    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_FIFA_RANKINGS)(this)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_drop_file_llist(this: usize) {
+    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_FILE_LLIST)(this)
+}

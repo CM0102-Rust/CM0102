@@ -207,3 +207,23 @@ pub(crate) unsafe extern "thiscall" fn rus_prm_save_extra_data(this: usize, file
 pub(crate) unsafe extern "thiscall" fn compare_rus_prm_save_extra_data(this: usize, file: usize) -> u32 {
     original_fn::<unsafe extern "thiscall" fn(usize, usize) -> u32>(IDX_RUS_PRM_SAVE_EXTRA_DATA)(this, file)
 }
+
+/// Destroys the Russian Premier League (`drop_plain_league` with the vtable 0x96f278).
+/// Original: `RusPrm::~RusPrm` (0x7eacc0, rus_prm.cpp, thiscall, ret 0).
+pub(crate) unsafe extern "thiscall" fn drop_rus_prm(this: usize) {
+    drop_plain_league((League(this)).addr(), 0x96f278);
+}
+
+/// The scalar deleting destructor of the Russian Premier League (`delete_through`).
+/// Original: `RusPrm::scalar_deleting_destructor` (0x7eaca0, rus_prm.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn delete_rus_prm(this: usize, flags: u32) -> usize {
+    delete_through(this, flags, 0x7eacc0)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_drop_rus_prm(this: usize) {
+    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_RUS_PRM)(this)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_delete_rus_prm(this: usize, flags: u32) -> usize {
+    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_RUS_PRM)(this, flags)
+}

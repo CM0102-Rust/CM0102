@@ -594,3 +594,23 @@ pub(crate) unsafe extern "thiscall" fn compare_fin_first_save_extra_data(this: u
 /// The Finnish First Division's four stored Second Division club ids (4 bytes each), picked for promotion by
 /// FinFirst::create_play_off_stages.
 pub(crate) const FIN_FIRST_STORED_CLUBS: usize = 0xee;
+
+/// Destroys the Finnish First Division (`drop_group_cup` without an entrant list).
+/// Original: `FinFirst::~FinFirst` (0x593100, fin_first.cpp, thiscall, ret 0).
+pub(crate) unsafe extern "thiscall" fn drop_fin_first(this: usize) {
+    drop_group_cup(this, 0x96a400, false);
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_drop_fin_first(this: usize) {
+    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_FIN_FIRST)(this)
+}
+
+/// The scalar deleting destructor of the Finnish First Division: `FinFirst::~FinFirst` and, with bit 0 of `flags`, the object (`delete_through`).
+/// Original: `FinFirst::scalar_deleting_destructor` (0x5930e0, fin_first.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn delete_fin_first(this: usize, flags: u32) -> usize {
+    delete_through(this, flags, 0x593100)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_delete_fin_first(this: usize, flags: u32) -> usize {
+    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_FIN_FIRST)(this, flags)
+}

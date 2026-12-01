@@ -1152,3 +1152,25 @@ pub(crate) const MLS_QUARTER_FINAL_TEXT: usize = 0xaa2064;
 pub(crate) const MLS_FINAL_TEXT: usize = 0xaa2020;
 
 pub(crate) const MLS_WIN_TEXT: usize = 0xaa1fec;
+
+/// Destroys the MLS (`drop_stats_league` with the vtable 0x970844).
+/// Original: `UsaMls::~UsaMls` (0x907210, usa_mls.cpp, thiscall, ret 0).
+pub(crate) unsafe extern "thiscall" fn drop_usa_mls(this: usize) {
+    covered!("cx15_1 mls destroyed");
+    drop_stats_league(this, 0x970844);
+}
+
+/// The scalar deleting destructor of the MLS (`delete_through`).
+/// Original: `UsaMls::scalar_deleting_destructor` (0x9071f0, usa_mls.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn delete_usa_mls(this: usize, flags: u32) -> usize {
+    delete_through(this, flags, 0x907210)
+}
+
+/// Comparers of the destructors: they free memory (they cannot run twice); only the original runs.
+pub(crate) unsafe extern "thiscall" fn compare_drop_usa_mls(this: usize) {
+    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_USA_MLS)(this)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_delete_usa_mls(this: usize, flags: u32) -> usize {
+    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_USA_MLS)(this, flags)
+}

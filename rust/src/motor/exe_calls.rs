@@ -15,6 +15,11 @@ pub(crate) mod exe {
         f(a0.addr(), a1.addr(), a2.addr(), a3.addr(), a4)
     }
     #[inline(always)]
+    pub(crate) unsafe fn at_944c1c(a0: impl Addr, a1: impl Addr, a2: impl Addr) -> i32 {
+        let f: unsafe extern "system" fn(usize, usize, usize) -> i32 = core::mem::transmute(FN_944C1C);
+        f(a0.addr(), a1.addr(), a2.addr())
+    }
+    #[inline(always)]
     pub(crate) unsafe fn at_944c28(a0: impl Addr, a1: i32) -> i32 {
         let f: unsafe extern "system" fn(usize, i32) -> i32 = core::mem::transmute(FN_944C28);
         f(a0.addr(), a1)
@@ -992,6 +997,11 @@ pub(crate) mod exe {
     #[inline(always)]
     pub(crate) unsafe fn new_comp(a0: impl Addr) -> usize {
         let f: unsafe extern "thiscall" fn(usize) -> usize = core::mem::transmute(FN_COMP_COMP);
+        f(a0.addr())
+    }
+    #[inline(always)]
+    pub(crate) unsafe fn drop_comp(a0: impl Addr) {
+        let f: unsafe extern "thiscall" fn(usize) = core::mem::transmute(FN_COMP_DESTRUCTOR_COMP);
         f(a0.addr())
     }
     #[inline(always)]
@@ -3705,6 +3715,11 @@ pub(crate) mod exe {
         f(a0.addr(), a1, a2.addr(), a3)
     }
     #[inline(always)]
+    pub(crate) unsafe fn hall_of_fame_unscramble_and_check(a0: impl Addr, a1: i32, a2: u32) -> u32 {
+        let f: unsafe extern "C" fn(usize, i32, u32) -> u32 = core::mem::transmute(FN_HALL_OF_FAME_UNSCRAMBLE_AND_CHECK);
+        f(a0.addr(), a1, a2)
+    }
+    #[inline(always)]
     pub(crate) unsafe fn handle_club_screen_action(a0: u32) -> i32 {
         let f: unsafe extern "C" fn(u32) -> i32 = core::mem::transmute(FN_HANDLE_CLUB_SCREEN_ACTION);
         f(a0)
@@ -5535,6 +5550,11 @@ pub(crate) mod exe {
         f(a0.addr(), a1.addr(), a2.addr(), a3)
     }
     #[inline(always)]
+    pub(crate) unsafe fn media_queue_wants_first_team_story(a0: impl Addr, a1: impl Addr, a2: u32) {
+        let f: unsafe extern "thiscall" fn(usize, usize, u32) = core::mem::transmute(FN_MEDIA_QUEUE_WANTS_FIRST_TEAM_STORY);
+        f(a0.addr(), a1.addr(), a2)
+    }
+    #[inline(always)]
     pub(crate) unsafe fn media_rate_player_form_for_story(a0: impl Addr, a1: impl Addr, a2: impl Addr, a3: impl Addr, a4: u32, a5: u32, a6: f32) -> f64 {
         let f: unsafe extern "thiscall" fn(usize, usize, usize, usize, u32, u32, f32) -> f64 = core::mem::transmute(FN_MEDIA_RATE_PLAYER_FORM_FOR_STORY);
         f(a0.addr(), a1.addr(), a2.addr(), a3.addr(), a4, a5, a6)
@@ -6620,6 +6640,11 @@ pub(crate) mod exe {
         f(a0.addr(), a1, a2, a3, a4, a5)
     }
     #[inline(always)]
+    pub(crate) unsafe fn player_search_write_traits_report_text(a0: u32, a1: u32, a2: u32, a3: u32, a4: impl Addr, a5: impl Addr, a6: impl Addr) {
+        let f: unsafe extern "C" fn(u32, u32, u32, u32, usize, usize, usize) = core::mem::transmute(FN_PLAYER_SEARCH_WRITE_TRAITS_REPORT_TEXT);
+        f(a0, a1, a2, a3, a4.addr(), a5.addr(), a6.addr())
+    }
+    #[inline(always)]
     pub(crate) unsafe fn player_stats_get_apps_for_club(a0: impl Addr, a1: impl Addr, a2: impl Addr) -> u16 {
         let f: unsafe extern "thiscall" fn(usize, usize, usize) -> u16 = core::mem::transmute(FN_PLAYER_STATS_GET_APPS_FOR_CLUB);
         f(a0.addr(), a1.addr(), a2.addr())
@@ -7338,6 +7363,11 @@ pub(crate) mod exe {
     pub(crate) unsafe fn setup_create_or_join_network_game(a0: u32, a1: impl Addr) -> i32 {
         let f: unsafe extern "C" fn(u32, usize) -> i32 = core::mem::transmute(FN_SETUP_CREATE_OR_JOIN_NETWORK_GAME);
         f(a0, a1.addr())
+    }
+    #[inline(always)]
+    pub(crate) unsafe fn setup_open_manager_status_screen() {
+        let f: unsafe extern "C" fn() = core::mem::transmute(FN_SETUP_OPEN_MANAGER_STATUS_SCREEN);
+        f()
     }
     #[inline(always)]
     pub(crate) unsafe fn set_cursor_mode(a0: u32) {

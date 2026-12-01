@@ -105,3 +105,14 @@ pub(crate) unsafe fn international_card_verdict(row: MatchRecordRow, entry: usiz
 /// continent, no league, cup or continental rule.
 pub(crate) const INTERNATIONAL_RULING_BODY: RulingBodyClass = RulingBodyClass { vtable: 0x96ec34, record_slot: 3, rule_set: 0, scale: 0xa,
     nation: None, continent: None, league_rule: 0xff, cup_rule: 0xff, continental_rule: 0xff };
+
+/// Writes "International" into the buffer as the body's name (`ruling_body_name`; under 20 bytes, the error box at line 0x9f).
+/// Original: `RbInternational::get_name` (0x7df320, rb_international.cpp, thiscall, ret 0xc).
+pub(crate) unsafe extern "thiscall" fn rb_international_get_name(_this: usize, out: usize, len: i32, form: u32) -> u32 {
+    ruling_body_name(out, len, form, RulingBodyName::Text(0xa799a8), 0xa799b8, 0x9f)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_rb_international_get_name(this: usize, out: usize, len: i32, form: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, i32, u32) -> u32>(IDX_RB_INTERNATIONAL_GET_NAME);
+    compare_ruling_body_name(out, len, || o(this, out, len, form), |b| rb_international_get_name(this, b, len, form), "rb_international_get_name")
+}

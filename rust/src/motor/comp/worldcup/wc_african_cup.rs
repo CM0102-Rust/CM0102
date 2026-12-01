@@ -846,3 +846,129 @@ pub(crate) unsafe fn qualifier_list_is_clubs(this: usize, q: &QualifierList) -> 
         c == 0 || (c >= table && c < table + n * club::SIZE && (c - table) % club::SIZE == 0)
     })
 }
+
+/// Destroys the African World Cup qualifiers: the vtable 0x970ad0 back, the team table and the round table freed, each
+/// round's tie array (`cup::TIE_TABLES`, `cup::ROUND_COUNT` of them) and the array freed (all left as they are); every
+/// stage up to the current one destroyed (virtual slot 0 with 1) and the stage vector freed and cleared; the statistics
+/// destroyed; the entrant list (`wc_cup_turnover_consts::CUP_ENTRANT_LIST`) freed without a test; then the Cup base
+/// (`exe::drop_cup`). The same body as `drop_european_cup` up to the statistics.
+/// Original: `WcAfricanCup::~WcAfricanCup` (0x90f4f0, wc_african_cup.cpp, thiscall, ret 0).
+pub(crate) unsafe extern "thiscall" fn drop_wc_african_cup(this: usize) {
+    let cup = Cup(this);
+    write_usize(this, 0x970ad0); // the African qualifiers vtable
+    for table in [cup.team_table(), cup.round_table()] {
+        if table != 0 {
+            exe::crt_free(table);
+        }
+    }
+    let ties = cup.tie_tables();
+    if ties != 0 {
+        let mut r = 0i32;
+        while r < cup.round_count() as i32 {
+            let round = read_usize(ties + 4 * r as usize);
+            if round != 0 {
+                exe::crt_free(round);
+            }
+            r += 1;
+        }
+        exe::crt_free(cup.tie_tables());
+    }
+    destroy_owned_stages(League(this));
+    delete_comp_stats(League(this).comp_stats());
+    exe::crt_free(read_usize(this + wc_cup_turnover_consts::CUP_ENTRANT_LIST));
+    exe::drop_cup(this);
+}
+
+/// The scalar deleting destructor of the African World Cup qualifiers (`delete_through`).
+/// Original: `WcAfricanCup::scalar_deleting_destructor` (0x90f4d0, wc_african_cup.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn delete_wc_african_cup(this: usize, flags: u32) -> usize {
+    delete_through(this, flags, 0x90f4f0)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_drop_wc_african_cup(this: usize) {
+    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_WC_AFRICAN_CUP)(this)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_delete_wc_african_cup(this: usize, flags: u32) -> usize {
+    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_WC_AFRICAN_CUP)(this, flags)
+}
+
+/// rule: a nation's African qualifying progress reads "Qualified For World Cup" or "Final" in the final group,
+/// "Qualified For World Cup", "Qualified For Final" or "Second Round" in the groups, and "First Round" in the first
+/// round
+///
+/// Into `buf` (`qualifying_progress_sprintf`): a buffer under 30 bytes shows the wc_african_cup.cpp box (line 0x307) and
+/// writes nothing. By the stage label `stage` (a signed word): 0x96 (the final group) "Qualified For World Cup" (with
+/// the competition's gender byte) with status 1, else "Final"; 0x407 to 0x40b and 0x472 (the groups) "Qualified For
+/// World Cup" with status 7, "Qualified For Final" with 6, else "Second Round"; otherwise, with the round code `round`
+/// 10, "First Round", else nothing. Returns the writer's result (0 when nothing is written; the original leaves garbage
+/// in eax). `this` is not read.
+/// Original: `WcAfricanCup::write_progress_text` (0x910260, wc_african_cup.cpp, thiscall, ret 0x18).
+pub(crate) unsafe extern "thiscall" fn wc_african_cup_write_progress_text(_this: usize, buf: usize, size: i32, stage: u32, round: u32, status: u32, comp: usize) -> i32 {
+    if size < 0x1e {
+        show_error_at(wc_cup_turnover_consts::WC_AFRICAN_CUP_CPP, 0x307);
+        return 0;
+    }
+    covered!("rx11_11 african progress text");
+    let (stage, status) = (stage as u16 as i16, status as u8);
+    if stage == 0x96 {
+        // "Qualified For World Cup" / "Final"
+        return if status == 1 { qualifying_progress_sprintf(buf, 0xad4658, Some(comp)) } else { qualifying_progress_sprintf(buf, 0x9a757c, None) };
+    }
+    if (0x407..=0x40b).contains(&stage) || stage == 0x472 {
+        return match status {
+            7 => qualifying_progress_sprintf(buf, 0xad4658, Some(comp)), // "Qualified For World Cup"
+            6 => qualifying_progress_sprintf(buf, 0xad4634, Some(comp)), // rx11_11: "Qualified For Final"
+            _ => qualifying_progress_sprintf(buf, 0x9a7b94, None),       // "Second Round"
+        };
+    }
+    if round as u16 == 0xa {
+        return qualifying_progress_sprintf(buf, 0x9a7c04, None); // "First Round"
+    }
+    0
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_wc_african_cup_write_progress_text(this: usize, buf: usize, size: i32, stage: u32, round: u32, status: u32, comp: usize) -> i32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, i32, u32, u32, u32, usize) -> i32>(IDX_WC_AFRICAN_CUP_WRITE_PROGRESS_TEXT);
+    compare_qualifying_progress_text("wc_african_cup_write_progress_text", buf, size, stage, round, status, || o(this, buf, size, stage, round, status, comp),
+        |b, n| wc_african_cup_write_progress_text(this, b, n, stage, round, status, comp))
+}
+
+/// Every stage up to the current one destroyed (`destroy_comp_stages`), then the stage vector freed and cleared when
+/// there is one: the stage part of `drop_stats_league`.
+pub(crate) unsafe fn destroy_owned_stages(l: League) {
+    destroy_comp_stages(l);
+    if l.stages() != 0 {
+        exe::crt_free(l.stages());
+        l.set_stages(0);
+    }
+}
+
+/// A World Cup qualifying progress text into `buf` (`FN_LANGLIB_SPRINTF`, cdecl, translated): the format alone or, for
+/// a "Qualified ..." one (`comp` given), with the competition's gender byte (`competition::GENDER_NAME`, signed) and the
+/// empty string 0xad9c64. Returns what the writer returned.
+pub(crate) unsafe fn qualifying_progress_sprintf(buf: usize, format: usize, comp: Option<usize>) -> i32 {
+    let f: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF);
+    match comp {
+        Some(c) => f(buf, format, read_u8(c + competition::GENDER_NAME) as i8 as i32, 0xad9c64usize),
+        None => f(buf, format),
+    }
+}
+
+/// Side-by-side comparer of a progress text writer: the original into the caller's buffer, the copy into a local one
+/// of the same size (up to 4 KB) that starts as the caller's did; the texts must match. Below 30 bytes (the box) only
+/// the original.
+#[allow(clippy::too_many_arguments)]
+pub(crate) unsafe fn compare_qualifying_progress_text(name: &str, buf: usize, size: i32, stage: u32, round: u32, status: u32, o: impl FnOnce() -> i32, c: impl FnOnce(usize, i32) -> i32) -> i32 {
+    if size < 0x1e || buf == 0 {
+        return o();
+    }
+    let n = (size as usize).min(0x1000);
+    let mut local = core::slice::from_raw_parts(buf as *const u8, n).to_vec(); // the paths that write nothing leave it as it was
+    let r = o();
+    c(local.as_mut_ptr() as usize, n as i32);
+    let text = |p: *const u8| core::ffi::CStr::from_ptr(p as *const core::ffi::c_char).to_bytes().to_vec();
+    let (mo, mr) = (text(buf as *const u8), if local.contains(&0) { text(local.as_ptr()) } else { local.clone() });
+    SCOREBOARD.record(mo == mr, || format!("{}(stage {:#x}, round {:#x}, status {}): original {:?} rust {:?}", name, stage as u16, round as u16, status as u8, String::from_utf8_lossy(&mo), String::from_utf8_lossy(&mr)));
+    r
+}

@@ -511,3 +511,51 @@ pub(crate) const YEAR_AWARD_CPP: usize = 0xad59b0;
 
 /// `AWARD_SHORTLIST::save(file)` (0x417720, thiscall, ret 4), through its hook.
 pub(crate) const FN_AWARD_SHORTLIST_SAVE: usize = 0x417720;
+
+/// Destroys a year award: its vtable back to the year award's, its shortlist (when there is one) destroyed (its entries
+/// freed, `FILE_LLIST_DESTRUCT`) and freed (the pointer is left as it was), then the award base destructor.
+/// Original: `YEAR_AWARD::~YEAR_AWARD` (0x92ff80, year_award.cpp, thiscall).
+pub(crate) unsafe extern "thiscall" fn year_award_destruct(this: usize) {
+    write_usize(this, year_award_obj::VTABLE);
+    let shortlist = read_usize(this + year_award_obj::SHORTLIST);
+    if shortlist != 0 {
+        covered!("sx05b_10 shortlist freed");
+        let destruct: unsafe extern "thiscall" fn(usize) = core::mem::transmute(FILE_LLIST_DESTRUCT);
+        destruct(shortlist);
+        exe::crt_operator_delete(shortlist);
+    }
+    award_destruct_base(this);
+}
+
+/// The year award's deleting destructor: `YEAR_AWARD::~YEAR_AWARD`, then the object freed with bit 0 of the flags.
+/// Original: `YEAR_AWARD::scalar deleting destructor` (0x92ff60, year_award.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn year_award_deleting_destruct(this: usize, flags: u32) -> usize {
+    award_deleting_destruct(this, flags, FN_YEAR_AWARD_DESTRUCT)
+}
+
+/// Comparer for `year_award_destruct`: it frees the shortlist; only the original runs.
+pub(crate) unsafe extern "thiscall" fn compare_year_award_destruct(this: usize) {
+    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_YEAR_AWARD_DESTRUCT)(this)
+}
+
+/// Comparer for `year_award_deleting_destruct`: only the original runs.
+pub(crate) unsafe extern "thiscall" fn compare_year_award_deleting_destruct(this: usize, flags: u32) -> usize {
+    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_YEAR_AWARD_DELETING_DESTRUCT)(this, flags)
+}
+
+/// The year award's past winners: the history records between its offsets (`AWARD_MANAGER::get_year_award_records`).
+/// Original: `YEAR_AWARD::get_history_list` (0x9304d0, year_award.cpp, thiscall).
+pub(crate) unsafe extern "thiscall" fn year_award_get_history_list(this: usize) -> usize {
+    award_history_records(FN_AWARD_MANAGER_GET_YEAR_AWARD_RECORDS, read_u32(this + year_award_obj::HISTORY_FIRST), read_u32(this + year_award_obj::HISTORY_LAST))
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_year_award_get_history_list(this: usize) -> usize {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> usize>(IDX_YEAR_AWARD_GET_HISTORY_LIST)(this);
+    compare_award_history(o, year_award_get_history_list(this), 0x4a, "year_award_get_history_list")
+}
+
+pub(crate) const FN_YEAR_AWARD_DESTRUCT: usize = 0x92ff80;
+
+/// `AWARD_MANAGER::get_year_award_records(first, last)` (0x4142e0) and `get_team_award_records(first, last)`
+/// (0x414320), thiscall on `G_AWARD_MANAGER`, ret 8: a new LLIST of the history records between two offsets (or 0).
+pub(crate) const FN_AWARD_MANAGER_GET_YEAR_AWARD_RECORDS: usize = 0x4142e0;

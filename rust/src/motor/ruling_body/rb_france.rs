@@ -92,3 +92,28 @@ pub(crate) unsafe fn france_booking_node(row: MatchRecordRow, fixture: usize, ru
 /// 0xc, no cup rule, the European rule 1.
 pub(crate) const FRANCE_RULING_BODY: RulingBodyClass = RulingBodyClass { vtable: 0x96eb94, record_slot: 0, rule_set: 0xc, scale: 5,
     nation: Some(KEY_NATION_FRANCE), continent: Some(KEY_CONTINENT_EUROPE), league_rule: 0xc, cup_rule: 0xff, continental_rule: 1 };
+
+/// Writes the French nationality adjective into the buffer as the body's name (`ruling_body_name`; under 20 bytes, the error box at line 0xe6).
+/// Original: `RbFrance::get_name` (0x7de1a0, rb_france.cpp, thiscall, ret 0xc).
+pub(crate) unsafe extern "thiscall" fn rb_france_get_name(_this: usize, out: usize, len: i32, form: u32) -> u32 {
+    ruling_body_name(out, len, form, RulingBodyName::Nationality(KEY_NATION_FRANCE), 0xa79860, 0xe6)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_rb_france_get_name(this: usize, out: usize, len: i32, form: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, i32, u32) -> u32>(IDX_RB_FRANCE_GET_NAME);
+    compare_ruling_body_name(out, len, || o(this, out, len, form), |b| rb_france_get_name(this, b, len, form), "rb_france_get_name")
+}
+
+/// Whether one more booking bans the player under the body's rules (when the booking window, without the oldest match, already holds 2 or more): the outputs, when given, get one match and
+/// no days (`one_booking_outputs`).
+/// Original: `RbFrance::is_one_booking_from_ban` (0x7de260, rb_france.cpp, thiscall, ret 0x10).
+pub(crate) unsafe extern "thiscall" fn rb_france_is_one_booking_from_ban(_this: usize, e: usize, matches: usize, days: usize, _competition: u32) -> u32 {
+    one_booking_outputs(matches, days);
+    let window = ((read_u8(e + 0xa) >> 1) as u32).count_ones() + (read_u8(e + 0xb) & 1) as u32 + (read_u8(e + 0xc) & 1) as u32; // the French booking window
+    (window as i8 >= 2) as u32
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_rb_france_is_one_booking_from_ban(this: usize, e: usize, matches: usize, days: usize, competition: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, usize, usize, u32) -> u32>(IDX_RB_FRANCE_IS_ONE_BOOKING_FROM_BAN);
+    compare_one_booking(matches, days, || o(this, e, matches, days, competition), |m, d| rb_france_is_one_booking_from_ban(this, e, m, d, competition), "rb_france_is_one_booking_from_ban")
+}

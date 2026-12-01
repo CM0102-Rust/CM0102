@@ -275,3 +275,23 @@ pub(crate) const STATE_SEMI_FINAL_TEXT: usize = 0x98ad98;
 pub(crate) const STATE_SEMI_FINAL_SHORT_TEXT: usize = 0x98ad5c;
 
 pub(crate) const STATE_CHAMPIONSHIP_TEXT: usize = 0x98acec;
+
+/// Destroys the Rio Grande do Sul state championship (`drop_regional_league`).
+/// Original: `BraRegGaucho::~BraRegGaucho` (0x431a00, bra_reg_gaucho.cpp, thiscall, ret 0).
+pub(crate) unsafe extern "thiscall" fn drop_bra_reg_gaucho(this: usize) {
+    drop_regional_league(this, 0x96811c);
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_drop_bra_reg_gaucho(this: usize) {
+    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_BRA_REG_GAUCHO)(this)
+}
+
+/// The scalar deleting destructor of the Rio Grande do Sul state championship: `BraRegGaucho::~BraRegGaucho` and, with bit 0 of `flags`, the object (`delete_through`).
+/// Original: `BraRegGaucho::scalar_deleting_destructor` (0x4319e0, bra_reg_gaucho.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn delete_bra_reg_gaucho(this: usize, flags: u32) -> usize {
+    delete_through(this, flags, 0x431a00)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_delete_bra_reg_gaucho(this: usize, flags: u32) -> usize {
+    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_BRA_REG_GAUCHO)(this, flags)
+}

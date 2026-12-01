@@ -132,3 +132,24 @@ pub(crate) const LEINSTER_SENIOR_CUP_CONSTRUCTOR: IrishCupConstructor = IrishCup
 pub(crate) unsafe fn ire_club_is_in_leinster(club: Club) -> bool {
     exe::ire_club_is_in_leinster(club) != 0
 }
+
+/// Destroys the Leinster Cup (`drop_national_cup`).
+/// Original: `IreLeinsterCup::~IreLeinsterCup` (0x636690, ire_leinster_cup.cpp, thiscall, ret 0).
+pub(crate) unsafe extern "thiscall" fn drop_ire_leinster_cup(this: usize) {
+    drop_national_cup(this, 0x96bd80);
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_drop_ire_leinster_cup(this: usize) {
+    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_IRE_LEINSTER_CUP)(this)
+}
+
+/// The scalar deleting destructor of the Leinster Cup: `IreLeinsterCup::~IreLeinsterCup` (0x636690),
+/// called through its detour, and, with bit 0 of `flags`, the object (`delete_through`). Returns the object.
+/// Original: `IreLeinsterCup::scalar_deleting_destructor` (0x636670, ire_leinster_cup.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn delete_ire_leinster_cup(this: usize, flags: u32) -> usize {
+    delete_through(this, flags, 0x636690)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_delete_ire_leinster_cup(this: usize, flags: u32) -> usize {
+    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_IRE_LEINSTER_CUP)(this, flags)
+}

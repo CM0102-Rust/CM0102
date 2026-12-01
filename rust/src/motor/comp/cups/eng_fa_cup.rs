@@ -592,3 +592,24 @@ pub(crate) unsafe extern "thiscall" fn compare_eng_fa_cup_load_extra_data(this: 
 pub(crate) unsafe extern "thiscall" fn compare_eng_fa_cup_save_extra_data(this: usize, file: usize) -> u32 {
     original_fn::<unsafe extern "thiscall" fn(usize, usize) -> u32>(IDX_ENG_FA_CUP_SAVE_EXTRA_DATA)(this, file)
 }
+
+/// Destroys the FA Cup (`drop_national_cup`).
+/// Original: `EngFaCup::~EngFaCup` (0x56f250, eng_fa_cup.cpp, thiscall, ret 0).
+pub(crate) unsafe extern "thiscall" fn drop_eng_fa_cup(this: usize) {
+    drop_national_cup(this, 0x969b28);
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_drop_eng_fa_cup(this: usize) {
+    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_ENG_FA_CUP)(this)
+}
+
+/// The scalar deleting destructor of the FA Cup: `EngFaCup::~EngFaCup` (0x56f250),
+/// called through its detour, and, with bit 0 of `flags`, the object (`delete_through`). Returns the object.
+/// Original: `EngFaCup::scalar_deleting_destructor` (0x56f230, eng_fa_cup.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn delete_eng_fa_cup(this: usize, flags: u32) -> usize {
+    delete_through(this, flags, 0x56f250)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_delete_eng_fa_cup(this: usize, flags: u32) -> usize {
+    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_ENG_FA_CUP)(this, flags)
+}

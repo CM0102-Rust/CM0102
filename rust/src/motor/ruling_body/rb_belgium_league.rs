@@ -57,3 +57,14 @@ pub(crate) unsafe fn belgium_league_card_verdict(this: usize, row: MatchRecordRo
 /// rule 4, cup rule 5, the European rule 1.
 pub(crate) const BELGIUM_LEAGUE_RULING_BODY: RulingBodyClass = RulingBodyClass { vtable: 0x96ea74, record_slot: 0, rule_set: 4, scale: 5,
     nation: Some(KEY_NATION_BELGIUM), continent: Some(KEY_CONTINENT_EUROPE), league_rule: 4, cup_rule: 5, continental_rule: 1 };
+
+/// Writes "Belgian league" into the buffer as the body's name (`ruling_body_name`; under 20 bytes, the error box at line 0xc5).
+/// Original: `RbBelgiumLeague::get_name` (0x7dbfe0, rb_belgium_league.cpp, thiscall, ret 0xc).
+pub(crate) unsafe extern "thiscall" fn rb_belgium_league_get_name(_this: usize, out: usize, len: i32, form: u32) -> u32 {
+    ruling_body_name(out, len, form, RulingBodyName::Text(0xa795d8), 0xa795e8, 0xc5)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_rb_belgium_league_get_name(this: usize, out: usize, len: i32, form: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, i32, u32) -> u32>(IDX_RB_BELGIUM_LEAGUE_GET_NAME);
+    compare_ruling_body_name(out, len, || o(this, out, len, form), |b| rb_belgium_league_get_name(this, b, len, form), "rb_belgium_league_get_name")
+}

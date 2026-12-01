@@ -1334,3 +1334,29 @@ pub(crate) unsafe extern "thiscall" fn compare_world_cup_save_extra_data(this: u
 /// The World Cup's saved fields, in the order the game writes and reads them: the 32 draw slots of 5 bytes
 /// (`world_cup_fields::DRAW_SLOT_CLUB`, club and pot), the seeding day and its year offset (a word each).
 pub(crate) const WORLD_CUP_SAVED_FIELDS: [(usize, u32, u32); 3] = [(world_cup_fields::DRAW_SLOT_CLUB, 5, 0x20), (world_cup_fields::SEEDING_DAY, 2, 1), (world_cup_fields::SEEDING_YEAR_OFFSET, 2, 1)];
+
+/// Destroys the World Cup (thiscall, ret 0; SEH frame only for the unwinding): the body of the continental cups run on
+/// the League base (`drop_stats_league`): its vtable back, the table and the round dates freed, the stages up to the
+/// current one deleted and their vector freed and cleared, the statistics destroyed, then League::~League.
+/// Original: `WorldCup::~WorldCup` (0x92c1d0, world_cup.cpp, thiscall, ret 0).
+pub(crate) unsafe extern "thiscall" fn drop_world_cup(this: usize) {
+    covered!("cx17_1 world cup destroyed");
+    drop_stats_league(this, WORLD_CUP_VTABLE);
+}
+
+/// The scalar deleting destructor of the World Cup (`delete_through` with `WorldCup::~WorldCup`).
+/// Original: `WorldCup::scalar_deleting_destructor` (0x92c1b0, world_cup.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn delete_world_cup(this: usize, flags: u32) -> usize {
+    delete_through(this, flags, 0x92c1d0)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_drop_world_cup(this: usize) {
+    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_WORLD_CUP)(this)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_delete_world_cup(this: usize, flags: u32) -> usize {
+    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_WORLD_CUP)(this, flags)
+}
+
+/// The World Cup's vtable (WorldCup).
+pub(crate) const WORLD_CUP_VTABLE: usize = 0x9712f0;

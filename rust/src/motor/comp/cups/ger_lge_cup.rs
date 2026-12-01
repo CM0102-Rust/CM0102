@@ -233,3 +233,25 @@ pub(crate) const GERMAN_LEAGUE_CUP_EVEN_YEAR_ROUNDS: [EngCcCupCupRound; 3] = [
 /// The match-day slots of the German League Cup quarter- and semi-finals (round, weekday, time, code; slot 0 holds the
 /// day, slot 1 is left empty): (odd year, even year).
 pub(crate) const GERMAN_LEAGUE_CUP_SLOTS: [[(i32, i32, i32, i32); 2]; 2] = [[(0, 5, 2, 3), (1, 1, 2, 3)], [(0, 3, 2, 3), (1, 6, 1, 3)]];
+
+/// Destroys the German League Cup (`drop_national_cup`).
+/// Original: `GerLgeCup::~GerLgeCup` (0x5dc2d0, ger_lge_cup.cpp, thiscall, ret 0).
+pub(crate) unsafe extern "thiscall" fn drop_ger_lge_cup(this: usize) {
+    drop_national_cup(this, 0x96b1b0);
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_drop_ger_lge_cup(this: usize) {
+    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_GER_LGE_CUP)(this)
+}
+
+/// The scalar deleting destructor of the German League Cup: `GerLgeCup::~GerLgeCup` (0x5dc2d0),
+/// called through its detour, and, with bit 0 of `flags`, the object (`delete_through`). Returns the object.
+/// Original: `GerLgeCup::scalar_deleting_destructor` (0x5dc2b0, ger_lge_cup.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn delete_ger_lge_cup(this: usize, flags: u32) -> usize {
+    delete_through(this, flags, 0x5dc2d0)
+}
+
+/// Comparers of the scalar deleting destructors: they free memory (they cannot run twice); only the original runs.
+pub(crate) unsafe extern "thiscall" fn compare_delete_ger_lge_cup(this: usize, flags: u32) -> usize {
+    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_GER_LGE_CUP)(this, flags)
+}

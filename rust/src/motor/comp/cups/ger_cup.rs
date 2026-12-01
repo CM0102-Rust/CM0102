@@ -220,3 +220,24 @@ pub(crate) const GER_CUP_LATER_ROUNDS: [FraCupCupRound; 6] = [
     cql11r((0x15, 0xb, 0, 3), (7, 1, 1, 2, 2, 0), 0x82, (1, 3, 0), 6, (4, 2, 0, 0), (0, 1, 0), (0, 0xffffffff, 0)),
     cql11r((8, 1, 1, 3), (0x1a, 4, 1, 5, 1, 4), 0x96, (0, 3, 0), 6, (2, 1, 0, 0), (0, 1, 0), (0, 0xffffffff, 0)),
 ];
+
+/// Destroys the German Cup (`drop_national_cup`).
+/// Original: `GerCup::~GerCup` (0x5d8e10, ger_cup.cpp, thiscall, ret 0).
+pub(crate) unsafe extern "thiscall" fn drop_ger_cup(this: usize) {
+    drop_national_cup(this, 0x96b044);
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_drop_ger_cup(this: usize) {
+    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_GER_CUP)(this)
+}
+
+/// The scalar deleting destructor of the German Cup: `GerCup::~GerCup` (0x5d8e10),
+/// called through its detour, and, with bit 0 of `flags`, the object (`delete_through`). Returns the object.
+/// Original: `GerCup::scalar_deleting_destructor` (0x5d8df0, ger_cup.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn delete_ger_cup(this: usize, flags: u32) -> usize {
+    delete_through(this, flags, 0x5d8e10)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_delete_ger_cup(this: usize, flags: u32) -> usize {
+    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_GER_CUP)(this, flags)
+}

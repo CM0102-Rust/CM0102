@@ -324,3 +324,23 @@ pub(crate) unsafe extern "thiscall" fn compare_spa_second_start_new_season(this:
     let o = original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_SPA_SECOND_START_NEW_SEASON);
     compare_state_league_new_season("spa_second_start_new_season", League(this), || o(this))
 }
+
+/// Destroys the Spanish Second Division (`drop_stats_league` with the vtable 0x96fbd0).
+/// Original: `SpaSecond::~SpaSecond` (0x853bd0, spa_second.cpp, thiscall, ret 0).
+pub(crate) unsafe extern "thiscall" fn drop_spa_second(this: usize) {
+    drop_stats_league(this, 0x96fbd0);
+}
+
+/// The scalar deleting destructor of the Spanish Second Division (`delete_through`).
+/// Original: `SpaSecond::scalar_deleting_destructor` (0x853bb0, spa_second.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn delete_spa_second(this: usize, flags: u32) -> usize {
+    delete_through(this, flags, 0x853bd0)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_drop_spa_second(this: usize) {
+    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_SPA_SECOND)(this)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_delete_spa_second(this: usize, flags: u32) -> usize {
+    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_SPA_SECOND)(this, flags)
+}

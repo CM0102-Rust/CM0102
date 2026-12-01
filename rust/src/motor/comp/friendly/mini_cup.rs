@@ -56,3 +56,29 @@ pub(crate) unsafe extern "thiscall" fn compare_load_mini_cup(this: usize, record
     SCOREBOARD.record(ok, || format!("load_mini_cup({:#x}): vtable {:#x}", this.addr(), read_usize(this.addr())));
     r
 }
+
+/// Destroys a friendly mini cup: the national cups' mould (`drop_national_cup` of cx01_14: the team table, the round
+/// table, each round's tie array and the array freed, the statistics destroyed, then `Cup::~Cup`) with the mini cup's
+/// vtable.
+/// Original: `MiniCup::~MiniCup` (0x765ea0, mini_cup.cpp, thiscall, ret 0).
+pub(crate) unsafe extern "thiscall" fn drop_mini_cup(this: usize) {
+    covered!("cx05_1 mini cup destroyed");
+    drop_national_cup(this, MINI_CUP_VTABLE);
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_drop_mini_cup(this: usize) {
+    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_MINI_CUP)(this)
+}
+
+/// The scalar deleting destructor of the pre-season mini cup: `MiniCup::~MiniCup` (0x765ea0) and, with bit 0 of `flags`, the object
+/// (`delete_through`). Returns the object.
+/// Original: `MiniCup::scalar_deleting_destructor` (0x765e10, mini_cup.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn delete_mini_cup(this: usize, flags: u32) -> usize {
+    delete_through(this, flags, 0x765ea0)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_delete_mini_cup(this: usize, flags: u32) -> usize {
+    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_MINI_CUP)(this, flags)
+}
+
+pub(crate) const MINI_CUP_VTABLE: usize = 0x96d8ac;

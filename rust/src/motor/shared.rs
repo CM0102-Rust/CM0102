@@ -661,7 +661,6 @@ pub(crate) unsafe fn setup_process_quick_start_file(f: usize) -> bool {
     ok
 }
 
-pub(crate) const FN_SETUP_OPEN_MANAGER_STATUS_SCREEN: usize = 0x81fea0; // setup_open_manager_status_screen()
 
 pub(crate) const FN_CREDITS_SCREEN_OPEN: usize = 0x4e5920; // credits_screen_open()
 

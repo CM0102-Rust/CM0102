@@ -127,3 +127,24 @@ pub(crate) const NORWEGIAN_PREMIER_DIVISION: LeagueDivision = LeagueDivision {
     rows: [0x45, 0x4c, 0x53, 0x5c, 0x63],
     low: false,
 };
+
+/// Destroys the Norwegian Premier Division: the table, the round dates and the statistics (no stages), then
+/// League::~League (`drop_plain_league` with the vtable 0x96ded4).
+/// Original: `NorPrm::~NorPrm` (0x791730, nor_prm.cpp, thiscall, ret 0).
+pub(crate) unsafe extern "thiscall" fn drop_nor_prm(this: usize) {
+    drop_plain_league((League(this)).addr(), 0x96ded4);
+}
+
+/// The scalar deleting destructor of the Norwegian Premier Division (`delete_through`).
+/// Original: `NorPrm::scalar_deleting_destructor` (0x791710, nor_prm.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn delete_nor_prm(this: usize, flags: u32) -> usize {
+    delete_through(this, flags, 0x791730)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_drop_nor_prm(this: usize) {
+    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_NOR_PRM)(this)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_delete_nor_prm(this: usize, flags: u32) -> usize {
+    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_NOR_PRM)(this, flags)
+}

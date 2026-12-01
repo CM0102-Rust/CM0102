@@ -605,3 +605,23 @@ pub(crate) const SCOTTISH_PREMIER_AFTER: [EngFirstScheduleRound; 15] = [
     (5, 4, 1, 5, 1, &[(5, 2, 2), (-1, -1, -1)]), // 36: 5/mai
     (12, 4, 1, 5, 1, &[(-1, -1, -1)]), // 37: 12/mai
 ];
+
+/// Destroys the Scottish Premier Division (`drop_plain_league` with the vtable 0x96f608).
+/// Original: `ScoPrm::~ScoPrm` (0x7f0df0, sco_prm.cpp, thiscall, ret 0).
+pub(crate) unsafe extern "thiscall" fn drop_sco_prm(this: usize) {
+    drop_plain_league((League(this)).addr(), 0x96f608);
+}
+
+/// The scalar deleting destructor of the Scottish Premier Division (`delete_through`).
+/// Original: `ScoPrm::scalar_deleting_destructor` (0x7f0dd0, sco_prm.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn delete_sco_prm(this: usize, flags: u32) -> usize {
+    delete_through(this, flags, 0x7f0df0)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_drop_sco_prm(this: usize) {
+    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_SCO_PRM)(this)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_delete_sco_prm(this: usize, flags: u32) -> usize {
+    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_SCO_PRM)(this, flags)
+}

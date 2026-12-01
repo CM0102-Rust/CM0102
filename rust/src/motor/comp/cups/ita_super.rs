@@ -100,3 +100,24 @@ pub(crate) const ITA_SUPER_VTABLE: usize = 0x96c8b8;
 
 /// The fixed fields the Italian Super Cup constructor writes on a new cup (offset, width, value).
 pub(crate) const ITA_SUPER_CTOR_FIELDS: [(usize, u8, u32); 9] = [(cup::STAGE_COUNT, 4, 0x0), (cup::CURRENT_STAGE, 4, 0xffffffff), (cup::CLUB_SIDES, 1, 0x1), (cup::STAGE_INDEX, 1, 0xff), (cup::SUBSTITUTES_NAMED, 1, 0x7), (cup::SUBSTITUTIONS_ALLOWED, 1, 0x3), (cup::DISCIPLINE_INDEX, 1, 0x11), (cup::CURRENT_ROUND, 1, 0x0), (cup::RUN_BY_STAGES, 1, 0x0)];
+
+/// Destroys the Italian Super Cup (`drop_national_cup`).
+/// Original: `ItaSuper::~ItaSuper` (0x65f850, ita_super.cpp, thiscall, ret 0).
+pub(crate) unsafe extern "thiscall" fn drop_ita_super(this: usize) {
+    drop_national_cup(this, 0x96c8b8);
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_drop_ita_super(this: usize) {
+    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_ITA_SUPER)(this)
+}
+
+/// The scalar deleting destructor of the Italian Super Cup: `ItaSuper::~ItaSuper` (0x65f850),
+/// called through its detour, and, with bit 0 of `flags`, the object (`delete_through`). Returns the object.
+/// Original: `ItaSuper::scalar_deleting_destructor` (0x65f830, ita_super.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn delete_ita_super(this: usize, flags: u32) -> usize {
+    delete_through(this, flags, 0x65f850)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_delete_ita_super(this: usize, flags: u32) -> usize {
+    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_ITA_SUPER)(this, flags)
+}

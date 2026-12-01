@@ -130,3 +130,26 @@ pub(crate) const BEL_SUPER_CUP_PARAMS: NationCup = NationCup {
 pub(crate) const BEL_SUPER_ROUNDS: [FraCupCupRound; 1] = [
     cql11r((5, 6, 0, 5), (5, 7, 0, 5, 2, 0), 0, (8, 0x201, 0), 6, (2, 1, 2, 0), (0, 1, 0), (0, 0, 0)), // mwc12 bel_super round 0
 ];
+
+/// Destroys the Belgian Super Cup (`drop_national_cup`).
+/// Original: `BelSuper::~BelSuper` (0x4210e0, bel_super.cpp, thiscall, ret 0).
+pub(crate) unsafe extern "thiscall" fn drop_bel_super(this: usize) {
+    drop_national_cup(this, BEL_SUPER_VTABLE);
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_drop_bel_super(this: usize) {
+    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_BEL_SUPER)(this)
+}
+
+/// The scalar deleting destructor of the Belgian Super Cup: `BelSuper::~BelSuper` (0x4210e0),
+/// called through its detour, and, with bit 0 of `flags`, the object (`delete_through`). Returns the object.
+/// Original: `BelSuper::scalar_deleting_destructor` (0x4210c0, bel_super.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn delete_bel_super(this: usize, flags: u32) -> usize {
+    delete_through(this, flags, 0x4210e0)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_delete_bel_super(this: usize, flags: u32) -> usize {
+    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_BEL_SUPER)(this, flags)
+}
+
+pub(crate) const BEL_SUPER_VTABLE: usize = 0x967aa8;

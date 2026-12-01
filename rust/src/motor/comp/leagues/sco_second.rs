@@ -106,3 +106,23 @@ pub(crate) const SCOTTISH_SECOND_SCHEDULE: ScottishSchedule = ScottishSchedule {
     file: 0xa7afa8,
     rows: (0xa5, 0x109),
 };
+
+/// Destroys the Scottish Second Division (`drop_stats_league` with the vtable 0x96f6bc).
+/// Original: `ScoSecond::~ScoSecond` (0x7f3480, sco_second.cpp, thiscall, ret 0).
+pub(crate) unsafe extern "thiscall" fn drop_sco_second(this: usize) {
+    drop_stats_league(this, 0x96f6bc);
+}
+
+/// The scalar deleting destructor of the Scottish Second Division (`delete_through`).
+/// Original: `ScoSecond::scalar_deleting_destructor` (0x7f3460, sco_second.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn delete_sco_second(this: usize, flags: u32) -> usize {
+    delete_through(this, flags, 0x7f3480)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_drop_sco_second(this: usize) {
+    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_SCO_SECOND)(this)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_delete_sco_second(this: usize, flags: u32) -> usize {
+    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_SCO_SECOND)(this, flags)
+}

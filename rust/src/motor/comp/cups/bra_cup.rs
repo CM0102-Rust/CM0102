@@ -477,3 +477,24 @@ pub(crate) const BRA_CUP_STATE_LEAGUES: [(usize, usize, usize, i8); 12] = [
     (KEY_CLUB_COMP_BRAZILIAN_SANTA_CATARINA_STATE_CHAMPIONS, 0x6, 1, 5),
     (KEY_CLUB_COMP_BRAZILIAN_SAO_PAULO_STATE_CHAMP, 0x8, 2, 5),
 ];
+
+/// Destroys the Brazilian Cup (`drop_national_cup`).
+/// Original: `BraCup::~BraCup` (0x427630, bra_cup.cpp, thiscall, ret 0).
+pub(crate) unsafe extern "thiscall" fn drop_bra_cup(this: usize) {
+    drop_national_cup(this, BRA_CUP_VTABLE);
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_drop_bra_cup(this: usize) {
+    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_BRA_CUP)(this)
+}
+
+/// The scalar deleting destructor of the Brazilian Cup: `BraCup::~BraCup` (0x427630),
+/// called through its detour, and, with bit 0 of `flags`, the object (`delete_through`). Returns the object.
+/// Original: `BraCup::scalar_deleting_destructor` (0x427610, bra_cup.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn delete_bra_cup(this: usize, flags: u32) -> usize {
+    delete_through(this, flags, 0x427630)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_delete_bra_cup(this: usize, flags: u32) -> usize {
+    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_BRA_CUP)(this, flags)
+}

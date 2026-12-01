@@ -322,3 +322,23 @@ pub(crate) const GER_FIRST_LATER_ROUNDS: [FraThirdLeagueRound; 34] = [
     (12, 4, 1, 5, 1, &[(-1, -1, -1)]), // 32: 12 May (+1 year)
     (19, 4, 1, 5, 1, &[(-1, -1, -1)]), // 33: 19 May (+1 year)
 ];
+
+/// Destroys the German First Division (`drop_plain_league` with the vtable 0x96b0e4).
+/// Original: `GerFirst::~GerFirst` (0x5d9be0, ger_first.cpp, thiscall, ret 0).
+pub(crate) unsafe extern "thiscall" fn drop_ger_first(this: usize) {
+    drop_plain_league((League(this)).addr(), 0x96b0e4);
+}
+
+/// The scalar deleting destructor of the German First Division (`delete_through`).
+/// Original: `GerFirst::scalar_deleting_destructor` (0x5d9bc0, ger_first.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn delete_ger_first(this: usize, flags: u32) -> usize {
+    delete_through(this, flags, 0x5d9be0)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_drop_ger_first(this: usize) {
+    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_GER_FIRST)(this)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_delete_ger_first(this: usize, flags: u32) -> usize {
+    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_GER_FIRST)(this, flags)
+}

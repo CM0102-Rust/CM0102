@@ -1487,3 +1487,79 @@ pub(crate) const FN_WC_EUROPE_LEAGUE_MARK_PLAY_OFF_QUALIFIERS: usize = 0x91a7e0;
 /// The European qualifying's play-off stage index (+0x101, signed byte; −1 before the format is set), after the last
 /// group stage (`WC_EUROPE_LAST_GROUP`, +0xff) and the runners-up stage (+0x100).
 pub(crate) const WC_EUROPE_PLAY_OFF_STAGE: usize = 0x101;
+
+/// Destroys the European World Cup qualifying (thiscall, ret 0; SEH frame only for the unwinding): its vtable back, the
+/// table freed (`exe::league_free_table` with 0), the round dates freed and cleared, the stages deleted and their vector
+/// freed and cleared (`delete_stages_and_vector`), the list (`wc_cup_turnover_consts::EUROPE_LIST`) destroyed (LLIST::~LLIST
+/// `exe::drop_llist` and `exe::crt_operator_delete`, left), the statistics destroyed (`delete_comp_stats`), the dwords
+/// +0xf7 (the drawn groups) and +0xee (the entry pool) freed when there (left), then League::~League (`exe::drop_league`).
+/// Original: `WcEuropeLeague::~WcEuropeLeague` (0x9184c0, wc_europe_league.cpp, thiscall, ret 0).
+pub(crate) unsafe extern "thiscall" fn drop_wc_europe_league(this: usize) {
+    covered!("cx16_5 european qualifying destroyed");
+    let league = League(this);
+    write_usize(this, 0x970cc4); // the WcEuropeLeague vtable
+    exe::league_free_table(league, 0);
+    if league.round_dates() != 0 {
+        exe::crt_free(league.round_dates());
+        league.set_round_dates(0);
+    }
+    delete_stages_and_vector(league);
+    let list = read_usize(this + wc_cup_turnover_consts::EUROPE_LIST);
+    if list != 0 {
+        exe::drop_llist(list);
+        exe::crt_operator_delete(list);
+    }
+    delete_comp_stats(league.comp_stats());
+    for p in [read_usize(this + 0xf7), read_usize(this + 0xee)] {
+        if p != 0 {
+            exe::crt_free(p);
+        }
+    }
+    exe::drop_league(this);
+}
+
+/// The scalar deleting destructor of the European qualifying (`delete_through` with `WcEuropeLeague::~WcEuropeLeague`).
+/// Original: `WcEuropeLeague::scalar_deleting_destructor` (0x9184a0, wc_europe_league.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn delete_wc_europe_league(this: usize, flags: u32) -> usize {
+    delete_through(this, flags, 0x9184c0)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_drop_wc_europe_league(this: usize) {
+    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_WC_EUROPE_LEAGUE)(this)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_delete_wc_europe_league(this: usize, flags: u32) -> usize {
+    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_WC_EUROPE_LEAGUE)(this, flags)
+}
+
+/// Writes a nation's European qualifying progress into `buf`: in a group (the stage label `stage`, a signed word, 0x3e8
+/// to 0x3f5) "Qualified For World Cup" with status 7, "Playoff" with status 1, else "Group Stage"; outside, with the
+/// round code 0xa0 (the play-off) "Qualified For World Cup" with status 1, else "Playoff"; otherwise nothing
+/// (`qualifying_progress_sprintf`). A buffer under 30 bytes shows the wc_europe_league.cpp box (line 0x2fc). Returns the
+/// writer's result (0 when nothing is written). `this` is not read.
+/// Original: `WcEuropeLeague::write_progress_text` (0x9192c0, wc_europe_league.cpp, thiscall, ret 0x18).
+pub(crate) unsafe extern "thiscall" fn wc_europe_league_write_progress_text(_this: usize, buf: usize, size: i32, stage: u32, round: u32, status: u32, comp: usize) -> i32 {
+    if size < 0x1e {
+        show_error_at(wc_cup_turnover_consts::WC_EUROPE_LEAGUE_CPP, 0x2fc);
+        return 0;
+    }
+    covered!("cx16_5 european progress text");
+    let status = status as u8;
+    if (0x3e8..=0x3f5).contains(&(stage as u16 as i16)) {
+        return match status {
+            7 => qualifying_progress_sprintf(buf, 0xad4658, Some(comp)), // "Qualified For World Cup"
+            1 => qualifying_progress_sprintf(buf, 0x9a751c, None),       // "Playoff"
+            _ => qualifying_progress_sprintf(buf, 0x99b800, None),       // "Group Stage"
+        };
+    }
+    if round as u16 != 0xa0 {
+        return 0;
+    }
+    if status == 1 { qualifying_progress_sprintf(buf, 0xad4658, Some(comp)) } else { qualifying_progress_sprintf(buf, 0x9a751c, None) }
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_wc_europe_league_write_progress_text(this: usize, buf: usize, size: i32, stage: u32, round: u32, status: u32, comp: usize) -> i32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, i32, u32, u32, u32, usize) -> i32>(IDX_WC_EUROPE_LEAGUE_WRITE_PROGRESS_TEXT);
+    compare_qualifying_progress_text("wc_europe_league_write_progress_text", buf, size, stage, round, status, || o(this, buf, size, stage, round, status, comp),
+        |b, n| wc_europe_league_write_progress_text(this, b, n, stage, round, status, comp))
+}

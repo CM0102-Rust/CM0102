@@ -137,3 +137,23 @@ pub(crate) const SAO_PAULO_SCHEDULE_STAGE_0_OPS: [AsiaClubChampScheduleOp; 36] =
     Cqp11W(0x77, 0x804), Cqp11W(0x86, 0), Cqp11B(0x88, 0), Cqp11B(0x89, 2), Cqp11B(0x8a, 7), Cqp11X(0xc4, 0),
     Cqp11X(0xc8, 0xa4cb8), Cqp11X(0xcc, 0x2ab98),
 ];
+
+/// Destroys the Sao Paulo state championship (`drop_regional_league`).
+/// Original: `BraRegSp::~BraRegSp` (0x43c4e0, bra_reg_sp.cpp, thiscall, ret 0).
+pub(crate) unsafe extern "thiscall" fn drop_bra_reg_sp(this: usize) {
+    drop_regional_league(this, 0x968770);
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_drop_bra_reg_sp(this: usize) {
+    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_BRA_REG_SP)(this)
+}
+
+/// The scalar deleting destructor of the Sao Paulo state championship: `BraRegSp::~BraRegSp` and, with bit 0 of `flags`, the object (`delete_through`).
+/// Original: `BraRegSp::scalar_deleting_destructor` (0x43c4c0, bra_reg_sp.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn delete_bra_reg_sp(this: usize, flags: u32) -> usize {
+    delete_through(this, flags, 0x43c4e0)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_delete_bra_reg_sp(this: usize, flags: u32) -> usize {
+    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_BRA_REG_SP)(this, flags)
+}

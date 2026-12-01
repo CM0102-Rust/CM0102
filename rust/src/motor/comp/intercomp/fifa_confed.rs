@@ -289,3 +289,27 @@ pub(crate) const FIFA_CONFED_RULE_FIELDS: [(usize, u8, u32); 15] = [(0xc2, 1, 3)
 /// 0x32b, 0x332 and 0x339 of fifa_confed.cpp; the count +0xf2 zeroed as a dword.
 pub(crate) const FIFA_CONFED_DAY: NationsDayPlan = NationsDayPlan { light_day_first: false, draw_needs_light_day: true, draw: 0x58c6b0, group_table: 0x58bcb0,
     file: 0x9c7474, rows: [0x32b, 0x332, 0x339], group_stage: 0x58c100, group_stages: None, count_as_dword: true };
+
+/// Destroys the Confederations Cup: the national tournaments' body (`drop_stats_league` with the vtable 0x96a270: the
+/// table, the round dates, every stage up to the current one and the stage vector, the statistics, then
+/// League::~League).
+/// Original: `FifaConfed::~FifaConfed` (0x58b4a0, fifa_confed.cpp, thiscall, ret 0).
+pub(crate) unsafe extern "thiscall" fn drop_fifa_confed(this: usize) {
+    covered!("cx06_1 confederations cup destroyed");
+    drop_stats_league(this, 0x96a270); // the Confederations Cup vtable
+}
+
+/// The scalar deleting destructor of the Confederations Cup: `FifaConfed::~FifaConfed` and, with bit 0 of `flags`, the
+/// object (`delete_through`).
+/// Original: `FifaConfed::scalar_deleting_destructor` (0x58b480, fifa_confed.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn delete_fifa_confed(this: usize, flags: u32) -> usize {
+    delete_through(this, flags, 0x58b4a0)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_drop_fifa_confed(this: usize) {
+    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_FIFA_CONFED)(this)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_delete_fifa_confed(this: usize, flags: u32) -> usize {
+    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_FIFA_CONFED)(this, flags)
+}

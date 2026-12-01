@@ -239,3 +239,23 @@ pub(crate) const NORTHEAST_REGION_SCHEDULE_STAGE_0_OPS: [AsiaClubChampScheduleOp
     Cqp11W(0x77, 0x804), Cqp11W(0x86, 0), Cqp11B(0x88, 0), Cqp11B(0x89, 2), Cqp11B(0x8a, 7), Cqp11X(0xc4, 0),
     Cqp11X(0xc8, 0x249f0), Cqp11X(0xcc, 0x186a0),
 ];
+
+/// Destroys the Northeast regional championship (`drop_regional_league`).
+/// Original: `BraRegNortheast::~BraRegNortheast` (0x436630, bra_reg_northeast.cpp, thiscall, ret 0).
+pub(crate) unsafe extern "thiscall" fn drop_bra_reg_northeast(this: usize) {
+    drop_regional_league(this, 0x9683ec);
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_drop_bra_reg_northeast(this: usize) {
+    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_BRA_REG_NORTHEAST)(this)
+}
+
+/// The scalar deleting destructor of the Northeast regional championship: `BraRegNortheast::~BraRegNortheast` and, with bit 0 of `flags`, the object (`delete_through`).
+/// Original: `BraRegNortheast::scalar_deleting_destructor` (0x436610, bra_reg_northeast.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn delete_bra_reg_northeast(this: usize, flags: u32) -> usize {
+    delete_through(this, flags, 0x436630)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_delete_bra_reg_northeast(this: usize, flags: u32) -> usize {
+    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_BRA_REG_NORTHEAST)(this, flags)
+}

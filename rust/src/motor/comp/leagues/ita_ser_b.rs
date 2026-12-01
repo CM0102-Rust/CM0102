@@ -184,3 +184,23 @@ pub(crate) unsafe extern "thiscall" fn compare_ita_ser_b_start_new_season(this: 
     let o = original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_ITA_SER_B_START_NEW_SEASON);
     compare_state_league_new_season("ita_ser_b_start_new_season", League(this), || o(this))
 }
+
+/// Destroys the Italian Serie B (`drop_plain_league` with the vtable 0x96c480).
+/// Original: `ItaSerB::~ItaSerB` (0x645a60, ita_ser_b.cpp, thiscall, ret 0).
+pub(crate) unsafe extern "thiscall" fn drop_ita_ser_b(this: usize) {
+    drop_plain_league((League(this)).addr(), 0x96c480);
+}
+
+/// The scalar deleting destructor of the Italian Serie B (`delete_through`).
+/// Original: `ItaSerB::scalar_deleting_destructor` (0x645a40, ita_ser_b.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn delete_ita_ser_b(this: usize, flags: u32) -> usize {
+    delete_through(this, flags, 0x645a60)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_drop_ita_ser_b(this: usize) {
+    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_ITA_SER_B)(this)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_delete_ita_ser_b(this: usize, flags: u32) -> usize {
+    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_ITA_SER_B)(this, flags)
+}

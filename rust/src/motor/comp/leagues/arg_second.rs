@@ -54,3 +54,23 @@ pub(crate) unsafe extern "thiscall" fn compare_construct_arg_second(this: usize,
 }
 
 pub(crate) const ARG_SECOND_FILE: usize = 0x9874ec;
+
+/// Destroys the Argentine Second Division (`drop_argentine_league` with the vtable 0x9673d8).
+/// Original: `ArgSecond::~ArgSecond` (0x406e40, arg_second.cpp, thiscall, ret 0).
+pub(crate) unsafe extern "thiscall" fn drop_arg_second(this: usize) {
+    drop_argentine_league(League(this), 0x9673d8);
+}
+
+/// The scalar deleting destructor of the Argentine Second Division (`delete_through`).
+/// Original: `ArgSecond::scalar_deleting_destructor` (0x406e20, arg_second.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn delete_arg_second(this: usize, flags: u32) -> usize {
+    delete_through(this, flags, 0x406e40)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_drop_arg_second(this: usize) {
+    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_ARG_SECOND)(this)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_delete_arg_second(this: usize, flags: u32) -> usize {
+    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_ARG_SECOND)(this, flags)
+}

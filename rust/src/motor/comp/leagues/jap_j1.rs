@@ -665,3 +665,25 @@ pub(crate) enum J1Record {
     /// The championship final lost (Staff_Records::add_knocked_out_record with 0, 0x96, 0x50).
     FinalLoser,
 }
+
+/// Destroys the Japanese J1 League: the table, the round dates, every stage up to the current one, the current
+/// stage back to −1, the stage vector (not tested nor cleared) and the statistics, then League::~League
+/// (`drop_argentine_league` with the vtable 0x96ca40).
+/// Original: `JapJ1::~JapJ1` (0x662d70, jap_j1.cpp, thiscall, ret 0).
+pub(crate) unsafe extern "thiscall" fn drop_jap_j1(this: usize) {
+    drop_argentine_league(League(this), 0x96ca40);
+}
+
+/// The scalar deleting destructor of the Japanese J1 League (`delete_through`).
+/// Original: `JapJ1::scalar_deleting_destructor` (0x662d50, jap_j1.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn delete_jap_j1(this: usize, flags: u32) -> usize {
+    delete_through(this, flags, 0x662d70)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_drop_jap_j1(this: usize) {
+    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_JAP_J1)(this)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_delete_jap_j1(this: usize, flags: u32) -> usize {
+    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_JAP_J1)(this, flags)
+}

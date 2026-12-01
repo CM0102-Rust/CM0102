@@ -635,3 +635,24 @@ pub(crate) unsafe extern "thiscall" fn compare_aus_nsl_set_fixture_substitutes(t
     let (_, _, same, mo, mr) = crate::comparison::side_by_side(&[(fixture.addr() + fixture::SQUAD_RULES, 2)], || o(this, fixture.addr()), || aus_nsl_set_fixture_substitutes(this, fixture.addr()));
     SCOREBOARD.record(same, || format!("aus_nsl_set_fixture_substitutes({:#x}): original {:x?} rust {:x?}", fixture.addr(), mo, mr));
 }
+
+/// Destroys the Australian National Soccer League: the table, the round dates, every stage up to the current one, the
+/// stage vector and the statistics, then League::~League (`drop_stats_league` with the vtable 0x967768).
+/// Original: `AusNsl::~AusNsl` (0x4110e0, aus_nsl.cpp, thiscall, ret 0).
+pub(crate) unsafe extern "thiscall" fn drop_aus_nsl(this: usize) {
+    drop_stats_league(this, 0x967768);
+}
+
+/// The scalar deleting destructor of the Australian league (`delete_through`).
+/// Original: `AusNsl::scalar_deleting_destructor` (0x4110c0, aus_nsl.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn delete_aus_nsl(this: usize, flags: u32) -> usize {
+    delete_through(this, flags, 0x4110e0)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_drop_aus_nsl(this: usize) {
+    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_AUS_NSL)(this)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_delete_aus_nsl(this: usize, flags: u32) -> usize {
+    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_AUS_NSL)(this, flags)
+}

@@ -684,3 +684,23 @@ pub(crate) const COPA_LIBERTADORES: SouthAmericanCup = SouthAmericanCup {
 
 /// ConmebolLiber::set_up_rules (thiscall, ret 0; 0 = failure).
 pub(crate) const FN_CONMEBOLLIBER_SET_UP_RULES: usize = 0x4c3890;
+
+/// Destroys the Copa Libertadores (`drop_group_cup` without an entrant list).
+/// Original: `ConmebolLiber::~ConmebolLiber` (0x4c3100, conmebol_liber.cpp, thiscall, ret 0).
+pub(crate) unsafe extern "thiscall" fn drop_conmebol_liber(this: usize) {
+    drop_group_cup(this, 0x968bf4, false);
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_drop_conmebol_liber(this: usize) {
+    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_CONMEBOL_LIBER)(this)
+}
+
+/// The scalar deleting destructor of the Copa Libertadores: `ConmebolLiber::~ConmebolLiber` and, with bit 0 of `flags`, the object (`delete_through`).
+/// Original: `ConmebolLiber::scalar_deleting_destructor` (0x4c30e0, conmebol_liber.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn delete_conmebol_liber(this: usize, flags: u32) -> usize {
+    delete_through(this, flags, 0x4c3100)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_delete_conmebol_liber(this: usize, flags: u32) -> usize {
+    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_CONMEBOL_LIBER)(this, flags)
+}

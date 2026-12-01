@@ -10505,3 +10505,18 @@ pub(crate) unsafe fn provoke_confidence(e: MatchPlayer, base: f64, step: f64) {
         e.set_confidence(100.0);
     }
 }
+
+/// `v` moved toward `target` by at most `step` (never past it).
+pub(crate) fn approach(v: i32, target: i32, step: i32) -> i32 {
+    if v > target {
+        target.max(v.wrapping_sub(step))
+    } else {
+        target.min(v.wrapping_add(step))
+    }
+}
+
+/// Comparers: the facing test value against value; the rest only the original (they change the hinter; proved on the
+/// emulator).
+pub(crate) unsafe extern "C" fn compare_glyph_hint_collect_stem_widths_checked(h: GlyphHinter, g: HintGlyph, figure: i16, a4: i32, xw: usize, xc: usize, yw: usize, yc: usize) -> i32 {
+    original_fn::<unsafe extern "C" fn(GlyphHinter, HintGlyph, i16, i32, usize, usize, usize, usize) -> i32>(IDX_GLYPH_HINT_COLLECT_STEM_WIDTHS_CHECKED)(h, g, figure, a4, xw, xc, yw, yc)
+}

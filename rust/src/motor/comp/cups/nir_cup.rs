@@ -165,3 +165,24 @@ pub(crate) const NORTHERN_IRISH_CUP_ROUNDS: [EngCcCupCupRound; 5] = [
 /// a prize fund of 0, the final ranking; the lines 0x43, 0x51 and 0x58 of nir_cup.cpp.
 pub(crate) const NORTHERN_IRISH_CUP_CONSTRUCTOR: IrishCupConstructor = IrishCupConstructor { vtable: 0x96dac4, bench: Some((3, 3)), discipline: discipline_rule::NORTHERN_IRELAND,
     entrants: 0x78ac90, fails_when_negative: false, prize: Some(0), rank: true, file: 0xa69628, rows: [0x43, 0x51, 0x58] };
+
+/// Destroys the Northern Irish Cup (`drop_national_cup`).
+/// Original: `NirCup::~NirCup` (0x78a7a0, nir_cup.cpp, thiscall, ret 0).
+pub(crate) unsafe extern "thiscall" fn drop_nir_cup(this: usize) {
+    drop_national_cup(this, 0x96dac4);
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_drop_nir_cup(this: usize) {
+    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_NIR_CUP)(this)
+}
+
+/// The scalar deleting destructor of the Northern Irish Cup: `NirCup::~NirCup` (0x78a7a0) and, with bit 0 of `flags`, the object
+/// (`delete_through`). Returns the object.
+/// Original: `NirCup::scalar_deleting_destructor` (0x78a780, nir_cup.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn delete_nir_cup(this: usize, flags: u32) -> usize {
+    delete_through(this, flags, 0x78a7a0)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_delete_nir_cup(this: usize, flags: u32) -> usize {
+    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_NIR_CUP)(this, flags)
+}

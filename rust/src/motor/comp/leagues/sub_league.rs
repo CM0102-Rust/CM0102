@@ -202,3 +202,27 @@ pub(crate) unsafe extern "thiscall" fn compare_sub_league_add_results_between_me
 
 /// The size of the SubLeague object (operator new 0xee before SubLeague::SubLeague at 0x46f4db).
 pub(crate) const SUB_LEAGUE_SIZE: usize = 0xee;
+
+/// Destroys a sub league: the vtable 0x96ff90 back, the table freed (`exe::league_free_table` with 0), then
+/// League::~League (`exe::drop_league`). A sub league has no round table, stages nor statistics of its own.
+/// Original: `SubLeague::~SubLeague` (0x88c990, sub_league.cpp, thiscall, ret 0).
+pub(crate) unsafe extern "thiscall" fn drop_sub_league(this: usize) {
+    covered!("cx14_1 sub league destroyed");
+    write_usize(this, 0x96ff90);
+    exe::league_free_table(this, 0);
+    exe::drop_league(this);
+}
+
+/// The scalar deleting destructor of the sub league (the table of a group of clubs) (`delete_through`).
+/// Original: `SubLeague::scalar_deleting_destructor` (0x88c970, sub_league.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn delete_sub_league(this: usize, flags: u32) -> usize {
+    delete_through(this, flags, 0x88c990)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_drop_sub_league(this: usize) {
+    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_SUB_LEAGUE)(this)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_delete_sub_league(this: usize, flags: u32) -> usize {
+    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_SUB_LEAGUE)(this, flags)
+}

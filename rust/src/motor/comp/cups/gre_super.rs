@@ -140,3 +140,24 @@ pub(crate) const GREEK_SUPER_CUP: EastNationCup = EastNationCup {
     file: 0x9cdb58,
     rows: [0x41, 0x4f, 0x56],
 };
+
+/// Destroys the Greek Super Cup (`drop_national_cup`).
+/// Original: `GreSuper::~GreSuper` (0x5ec220, gre_super.cpp, thiscall, ret 0).
+pub(crate) unsafe extern "thiscall" fn drop_gre_super(this: usize) {
+    drop_national_cup(this, 0x96b6d0);
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_drop_gre_super(this: usize) {
+    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_GRE_SUPER)(this)
+}
+
+/// The scalar deleting destructor of the Greek Super Cup: `GreSuper::~GreSuper` (0x5ec220),
+/// called through its detour, and, with bit 0 of `flags`, the object (`delete_through`). Returns the object.
+/// Original: `GreSuper::scalar_deleting_destructor` (0x5ec200, gre_super.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn delete_gre_super(this: usize, flags: u32) -> usize {
+    delete_through(this, flags, 0x5ec220)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_delete_gre_super(this: usize, flags: u32) -> usize {
+    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_GRE_SUPER)(this, flags)
+}

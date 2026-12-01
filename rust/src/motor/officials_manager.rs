@@ -1072,3 +1072,378 @@ pub(crate) const OFF_DAT: usize = 0xa6a260;
 
 /// The game data version from which off.dat holds the 17-byte statistics rows (before it, 16-byte rows).
 pub(crate) const OFF_DAT_17_BYTES_VERSION: i32 = 0x3e043;
+
+/// Orders two official stats rows by the officials' second names, ascending.
+/// Original: `official_stats_compare_surname_asc` (0x79b040, officials_manager.cpp, cdecl qsort callback).
+pub(crate) unsafe extern "C" fn official_stats_compare_surname_asc(a: usize, b: usize) -> i32 {
+    official_stats_by_surname(a, b)
+}
+
+/// Orders two official stats rows by the officials' second names, descending.
+/// Original: `official_stats_compare_surname_desc` (0x79b090, officials_manager.cpp, cdecl qsort callback).
+pub(crate) unsafe extern "C" fn official_stats_compare_surname_desc(a: usize, b: usize) -> i32 {
+    official_stats_by_surname(b, a)
+}
+
+/// Orders two rows by games (`official_stats::MATCHES`, signed word), ascending, then by second name.
+/// Original: `official_stats_compare_games_asc` (0x79b0e0, officials_manager.cpp, cdecl).
+pub(crate) unsafe extern "C" fn official_stats_compare_games_asc(a: usize, b: usize) -> i32 {
+    official_stats_by_value(a, b, |r| read_i16(r + official_stats::MATCHES) as i32, true)
+}
+
+/// Orders two rows by games, descending, then by second name (the screen's first order).
+/// Original: `official_stats_compare_games_desc` (0x79b150, officials_manager.cpp, cdecl).
+pub(crate) unsafe extern "C" fn official_stats_compare_games_desc(a: usize, b: usize) -> i32 {
+    official_stats_by_value(a, b, |r| read_i16(r + official_stats::MATCHES) as i32, false)
+}
+
+/// Orders two rows by red cards (`official_stats::CARDS`, unsigned byte), ascending, then by second name.
+/// Original: `official_stats_compare_red_cards_asc` (0x79b1c0, officials_manager.cpp, cdecl).
+pub(crate) unsafe extern "C" fn official_stats_compare_red_cards_asc(a: usize, b: usize) -> i32 {
+    official_stats_by_value(a, b, |r| read_u8(r + official_stats::CARDS) as i32, true)
+}
+
+/// Orders two rows by red cards, descending, then by second name.
+/// Original: `official_stats_compare_red_cards_desc` (0x79b230, officials_manager.cpp, cdecl).
+pub(crate) unsafe extern "C" fn official_stats_compare_red_cards_desc(a: usize, b: usize) -> i32 {
+    official_stats_by_value(a, b, |r| read_u8(r + official_stats::CARDS) as i32, false)
+}
+
+/// Orders two rows by yellow cards (`official_stats::FOULS`, signed word), ascending, then by second name.
+/// Original: `official_stats_compare_yellow_cards_asc` (0x79b2a0, officials_manager.cpp, cdecl).
+pub(crate) unsafe extern "C" fn official_stats_compare_yellow_cards_asc(a: usize, b: usize) -> i32 {
+    official_stats_by_value(a, b, |r| read_i16(r + official_stats::FOULS) as i32, true)
+}
+
+/// Orders two rows by yellow cards, descending, then by second name.
+/// Original: `official_stats_compare_yellow_cards_desc` (0x79b310, officials_manager.cpp, cdecl).
+pub(crate) unsafe extern "C" fn official_stats_compare_yellow_cards_desc(a: usize, b: usize) -> i32 {
+    official_stats_by_value(a, b, |r| read_i16(r + official_stats::FOULS) as i32, false)
+}
+
+/// Orders two rows by rating, the higher first, then by second name.
+/// Original: `official_stats_compare_rating_desc` (0x79b380, officials_manager.cpp, cdecl).
+pub(crate) unsafe extern "C" fn official_stats_compare_rating_desc(a: usize, b: usize) -> i32 {
+    official_stats_by_rating(a, b, true)
+}
+
+/// Orders two rows by rating, the lower first, then by second name.
+/// Original: `official_stats_compare_rating_asc` (0x79b410, officials_manager.cpp, cdecl).
+pub(crate) unsafe extern "C" fn official_stats_compare_rating_asc(a: usize, b: usize) -> i32 {
+    official_stats_by_rating(a, b, false)
+}
+
+/// Orders two rows by the harshness code (+0xe, signed byte), ascending, then by second name.
+/// Original: `official_stats_compare_harshness_asc` (0x79b4a0, officials_manager.cpp, cdecl).
+pub(crate) unsafe extern "C" fn official_stats_compare_harshness_asc(a: usize, b: usize) -> i32 {
+    official_stats_by_value(a, b, |r| read_i8(r + OFFICIAL_STATS_HARSHNESS) as i32, true)
+}
+
+/// Orders two rows by the harshness code, descending, then by second name.
+/// Original: `official_stats_compare_harshness_desc` (0x79b510, officials_manager.cpp, cdecl).
+pub(crate) unsafe extern "C" fn official_stats_compare_harshness_desc(a: usize, b: usize) -> i32 {
+    official_stats_by_value(a, b, |r| read_i8(r + OFFICIAL_STATS_HARSHNESS) as i32, false)
+}
+
+/// Handles a click on the Official Stats screen: a column header sorts the table, a second click on the same column
+/// reverses it; anything else goes to the menu bar.
+///
+/// The parameters: 0x2d the sorted column, 0x2e the rows (17 bytes each), 0x2f their count, 0x31 the reversed flag (a
+/// byte). Without rows, the menu bar. With a widget, parameter 0x2c keeps the scroll row of the area in parameter 0x30
+/// (`ScreenManager::get_area_scroll_row`). The id is the widget's (`item_id_or_default`, the default command id for 0
+/// and −1). A header (`OFFICIAL_STATS_COLUMNS`): the same column not reversed sorts by its second order and sets the
+/// flag; otherwise its first order and the flag cleared (`qsort`, 17 bytes); the flag and the column stored; −11 (redraw).
+/// Otherwise `menubar_handle_command(widget)` and, when it answers 0, `menubar_handle_object_link(widget)`.
+/// Original: `official_stats_screen_handle_click` (0x79aba0, officials_manager.cpp, cdecl).
+pub(crate) unsafe extern "C" fn official_stats_screen_handle_click(widget: u32) -> i32 {
+    let w = widget as i16;
+    let column = get_screen_param(0x2d) as u16;
+    let rows = get_screen_param(0x2e);
+    let count = get_screen_param(0x2f) as i16;
+    let reversed = get_screen_param(0x31) as u8;
+    if rows != 0 {
+        if w != -1 {
+            let area = get_screen_param(0x30);
+            set_screen_param(0x2c, exe::screenmanager_get_area_scroll_row(G_SCREEN_MANAGER, area));
+        }
+        let id = item_id_or_default(w);
+        if let Some(&(_, number, first, second)) = OFFICIAL_STATS_COLUMNS.iter().find(|c| c.0 == id) {
+            covered!("sx16_4 official stats sort");
+            let again = column == number && reversed == 0;
+            exe::crt_qsort(rows, count as i32 as u32, OFFICIAL_STATS_SIZE as u32, if again { second } else { first });
+            set_screen_param(0x31, again as usize);
+            set_screen_param(0x2d, number as usize);
+            return -11;
+        }
+    }
+    let r = exe::menubar_handle_command(widget);
+    if r != 0 { r } else { exe::menubar_handle_object_link(widget) }
+}
+
+/// Comparer for `official_stats_screen_handle_click`: a header sort side by side over the screen parameters, the
+/// screen manager block and the rows; the menu bar only through the original.
+pub(crate) unsafe extern "C" fn compare_official_stats_screen_handle_click(widget: u32) -> i32 {
+    let o = original_fn::<unsafe extern "C" fn(u32) -> i32>(IDX_OFFICIAL_STATS_SCREEN_HANDLE_CLICK);
+    let rows = get_screen_param(0x2e);
+    let sorts = rows != 0 && OFFICIAL_STATS_COLUMNS.iter().any(|c| c.0 == item_id_or_default(widget as i16));
+    if !sorts {
+        return o(widget);
+    }
+    let mut regions = screen_param_regions();
+    regions.push((G_SCREEN_MANAGER, 0x3840));
+    regions.push((rows, (get_screen_param(0x2f) as i16).max(0) as usize * OFFICIAL_STATS_SIZE));
+    let (ro, rr, same, mo, mr) = crate::comparison::side_by_side(&regions, || o(widget), || official_stats_screen_handle_click(widget));
+    SCOREBOARD.record(same && ro == rr, || format!("Official Stats screen click(widget {}): return {} x {}, differences {:?}", widget as i16, ro, rr, first_differences(&mo, &mr)));
+    ro
+}
+
+pub(crate) unsafe extern "C" fn compare_official_stats_compare_surname_asc(a: usize, b: usize) -> i32 {
+    compare_official_stats_order("official_stats_compare_surname_asc", IDX_OFFICIAL_STATS_COMPARE_SURNAME_ASC, a, b, official_stats_compare_surname_asc)
+}
+
+pub(crate) unsafe extern "C" fn compare_official_stats_compare_surname_desc(a: usize, b: usize) -> i32 {
+    compare_official_stats_order("official_stats_compare_surname_desc", IDX_OFFICIAL_STATS_COMPARE_SURNAME_DESC, a, b, official_stats_compare_surname_desc)
+}
+
+pub(crate) unsafe extern "C" fn compare_official_stats_compare_games_asc(a: usize, b: usize) -> i32 {
+    compare_official_stats_order("official_stats_compare_games_asc", IDX_OFFICIAL_STATS_COMPARE_GAMES_ASC, a, b, official_stats_compare_games_asc)
+}
+
+pub(crate) unsafe extern "C" fn compare_official_stats_compare_games_desc(a: usize, b: usize) -> i32 {
+    compare_official_stats_order("official_stats_compare_games_desc", IDX_OFFICIAL_STATS_COMPARE_GAMES_DESC, a, b, official_stats_compare_games_desc)
+}
+
+pub(crate) unsafe extern "C" fn compare_official_stats_compare_red_cards_asc(a: usize, b: usize) -> i32 {
+    compare_official_stats_order("official_stats_compare_red_cards_asc", IDX_OFFICIAL_STATS_COMPARE_RED_CARDS_ASC, a, b, official_stats_compare_red_cards_asc)
+}
+
+pub(crate) unsafe extern "C" fn compare_official_stats_compare_red_cards_desc(a: usize, b: usize) -> i32 {
+    compare_official_stats_order("official_stats_compare_red_cards_desc", IDX_OFFICIAL_STATS_COMPARE_RED_CARDS_DESC, a, b, official_stats_compare_red_cards_desc)
+}
+
+pub(crate) unsafe extern "C" fn compare_official_stats_compare_yellow_cards_asc(a: usize, b: usize) -> i32 {
+    compare_official_stats_order("official_stats_compare_yellow_cards_asc", IDX_OFFICIAL_STATS_COMPARE_YELLOW_CARDS_ASC, a, b, official_stats_compare_yellow_cards_asc)
+}
+
+pub(crate) unsafe extern "C" fn compare_official_stats_compare_yellow_cards_desc(a: usize, b: usize) -> i32 {
+    compare_official_stats_order("official_stats_compare_yellow_cards_desc", IDX_OFFICIAL_STATS_COMPARE_YELLOW_CARDS_DESC, a, b, official_stats_compare_yellow_cards_desc)
+}
+
+pub(crate) unsafe extern "C" fn compare_official_stats_compare_rating_desc(a: usize, b: usize) -> i32 {
+    compare_official_stats_order("official_stats_compare_rating_desc", IDX_OFFICIAL_STATS_COMPARE_RATING_DESC, a, b, official_stats_compare_rating_desc)
+}
+
+pub(crate) unsafe extern "C" fn compare_official_stats_compare_rating_asc(a: usize, b: usize) -> i32 {
+    compare_official_stats_order("official_stats_compare_rating_asc", IDX_OFFICIAL_STATS_COMPARE_RATING_ASC, a, b, official_stats_compare_rating_asc)
+}
+
+pub(crate) unsafe extern "C" fn compare_official_stats_compare_harshness_asc(a: usize, b: usize) -> i32 {
+    compare_official_stats_order("official_stats_compare_harshness_asc", IDX_OFFICIAL_STATS_COMPARE_HARSHNESS_ASC, a, b, official_stats_compare_harshness_asc)
+}
+
+pub(crate) unsafe extern "C" fn compare_official_stats_compare_harshness_desc(a: usize, b: usize) -> i32 {
+    compare_official_stats_order("official_stats_compare_harshness_desc", IDX_OFFICIAL_STATS_COMPARE_HARSHNESS_DESC, a, b, official_stats_compare_harshness_desc)
+}
+
+/// Clears the statistics row of one official: the cards (`official_stats::CARDS`), the fouls, the grade sum, the
+/// matches and the average grade; the last grade stays. Nothing without an official.
+/// Original: `OfficialsManager::reset_official_stats` (0x79d190, officials_manager.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn reset_official_stats(this: usize, official: usize) {
+    if official == 0 {
+        return;
+    }
+    let row = official_stats_row(this, official);
+    write_u8(row + official_stats::CARDS, 0);
+    write_u16(row + official_stats::FOULS, 0);
+    write_u16(row + official_stats::GRADE_SUM, 0);
+    write_u16(row + official_stats::MATCHES, 0);
+    write_u32(row + official_stats::AVERAGE_GRADE, 0);
+}
+
+/// Comparer for `reset_official_stats`: side by side over the official's row.
+pub(crate) unsafe extern "thiscall" fn compare_reset_official_stats(this: usize, official: usize) {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize)>(IDX_RESET_OFFICIAL_STATS);
+    if official == 0 {
+        return o(this, official);
+    }
+    let (_, _, same, mo, mr) = crate::comparison::side_by_side(&[(official_stats_row(this, official), OFFICIAL_STATS_SIZE)], || o(this, official), || reset_official_stats(this, official));
+    SCOREBOARD.record(same, || format!("OfficialsManager::reset_official_stats(official {}): differences {:?}", read_i32(official), first_differences(&mo, &mr)));
+}
+
+/// Copies the statistics rows of the officials who referee a league competition (`comp_officials_range`) into `out`
+/// (17 bytes each) and returns how many (a word; 0 for no competition or a non-positive count).
+/// Original: `OfficialsManager::copy_comp_official_stats` (0x79d1f0, officials_manager.cpp, thiscall, ret 8).
+pub(crate) unsafe extern "thiscall" fn copy_comp_official_stats(this: usize, comp: usize, out: usize) -> i16 {
+    let Some((first, count)) = comp_officials_range(this, comp) else { return 0 };
+    covered!("sx16_5 copy the officials' rows");
+    let rows = read_usize(this + officials_manager_fields::GRADE_ROWS);
+    for k in 0..count.max(0) as usize {
+        let from = rows + (first as usize + k) * OFFICIAL_STATS_SIZE;
+        core::ptr::copy_nonoverlapping(from as *const u8, (out + k * OFFICIAL_STATS_SIZE) as *mut u8, OFFICIAL_STATS_SIZE);
+    }
+    count as i16
+}
+
+/// Comparer for `copy_comp_official_stats`: side by side over the output (the count the copy gives, 17 bytes each) and
+/// the generator (a competition without a nation draws one).
+pub(crate) unsafe extern "thiscall" fn compare_copy_comp_official_stats(this: usize, comp: usize, out: usize) -> i16 {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, usize) -> i16>(IDX_COPY_COMP_OFFICIAL_STATS);
+    // the row count, without leaving a trace on the generator (a competition without a nation draws one)
+    let rng = crate::comparison::MemorySnapshot::read(&crate::rng::STATE_REGIONS);
+    let n = crate::rng::without_counting(|| comp_officials_range(this, comp)).map(|(_, c)| c.max(0) as usize).unwrap_or(0);
+    rng.write_back();
+    let mut regions = crate::rng::STATE_REGIONS.to_vec();
+    regions.push((out, n.max(1) * OFFICIAL_STATS_SIZE));
+    let (r, c, same, mo, mr) = crate::comparison::side_by_side(&regions, || o(this, comp, out), || copy_comp_official_stats(this, comp, out));
+    SCOREBOARD.record(same && r == c, || format!("OfficialsManager::copy_comp_official_stats: {} x {}, differences {:?}", r, c, first_differences(&mo, &mr)));
+    r
+}
+
+/// How many officials referee a league competition (`comp_officials_range`), at most 100; 0 for no competition.
+/// Original: `OfficialsManager::get_comp_official_count` (0x79d300, officials_manager.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn get_comp_official_count(this: usize, comp: usize) -> i16 {
+    match comp_officials_range(this, comp) {
+        Some((_, count)) => count.min(0x64) as i16,
+        None => 0,
+    }
+}
+
+/// Comparer for `get_comp_official_count`: the same count and the same generator state.
+pub(crate) unsafe extern "thiscall" fn compare_get_comp_official_count(this: usize, comp: usize) -> i16 {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize) -> i16>(IDX_GET_COMP_OFFICIAL_COUNT);
+    let (r, n, same, _, _) = crate::comparison::side_by_side(&crate::rng::STATE_REGIONS, || o(this, comp), || get_comp_official_count(this, comp));
+    SCOREBOARD.record(same && r == n, || format!("OfficialsManager::get_comp_official_count: original={} rust={}", r, n));
+    r
+}
+
+/// An official's last match grade (`official_stats::LAST_GRADE`), 7 when none is recorded (0xff), 6 without an
+/// official.
+/// Original: `OfficialsManager::get_last_match_rating` (0x79d3b0, officials_manager.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn official_last_match_rating(this: usize, official: usize) -> u8 {
+    if official == 0 {
+        return 6;
+    }
+    match read_u8(official_stats_row(this, official) + official_stats::LAST_GRADE) {
+        0xff => 7,
+        g => g,
+    }
+}
+
+/// Comparer for `official_last_match_rating`: the same grade.
+pub(crate) unsafe extern "thiscall" fn compare_official_last_match_rating(this: usize, official: usize) -> u8 {
+    let r = original_fn::<unsafe extern "thiscall" fn(usize, usize) -> u8>(IDX_OFFICIAL_LAST_MATCH_RATING)(this, official);
+    let n = official_last_match_rating(this, official);
+    SCOREBOARD.record(r == n, || format!("OfficialsManager::get_last_match_rating: original={} rust={}", r, n));
+    r
+}
+
+/// An official's average grade (`official_stats::AVERAGE_GRADE`), 6.0 (`rdata::F32_6`) without an official.
+/// Original: `OfficialsManager::get_average_rating` (0x79d3e0, officials_manager.cpp, thiscall, ret 4, the answer in
+/// st(0)).
+pub(crate) unsafe extern "thiscall" fn official_average_rating(this: usize, official: usize) -> f32 {
+    if official == 0 {
+        return read_f32(rdata::F32_6);
+    }
+    read_f32(official_stats_row(this, official) + official_stats::AVERAGE_GRADE)
+}
+
+/// Comparer for `official_average_rating`: the same value, bit for bit.
+pub(crate) unsafe extern "thiscall" fn compare_official_average_rating(this: usize, official: usize) -> f32 {
+    let r = original_fn::<unsafe extern "thiscall" fn(usize, usize) -> f32>(IDX_OFFICIAL_AVERAGE_RATING)(this, official);
+    let n = official_average_rating(this, official);
+    SCOREBOARD.record(r.to_bits() == n.to_bits(), || format!("OfficialsManager::get_average_rating: original={} rust={}", r, n));
+    r
+}
+
+/// The tie-break of every order: the two officials' second names (`official::SECOND_NAME`) by `utils_string_compare(a,
+/// b, 1, 0)`, ascending.
+pub(crate) unsafe fn official_stats_by_surname(a: usize, b: usize) -> i32 {
+    exe::utils_string_compare(read_usize(official_of_row(a) + official::SECOND_NAME) as *const u8,
+        read_usize(official_of_row(b) + official::SECOND_NAME) as *const u8, 1, 0)
+}
+
+/// The order by one value: different values by `a − b` (ascending) or `b − a`, equal ones by the second name.
+pub(crate) unsafe fn official_stats_by_value(a: usize, b: usize, value: impl Fn(usize) -> i32, ascending: bool) -> i32 {
+    let (va, vb) = (value(a), value(b));
+    if va == vb {
+        official_stats_by_surname(a, b)
+    } else if ascending {
+        va - vb
+    } else {
+        vb - va
+    }
+}
+
+/// The order by the average rating (`official_stats::AVERAGE_GRADE`, f32): equal by second name; the higher first
+/// (`descending`) or the lower first; unordered (NaN) 0.
+pub(crate) unsafe fn official_stats_by_rating(a: usize, b: usize, descending: bool) -> i32 {
+    let (ra, rb) = (read_f32(a + official_stats::AVERAGE_GRADE), read_f32(b + official_stats::AVERAGE_GRADE));
+    if ra == rb {
+        official_stats_by_surname(a, b)
+    } else if ra > rb {
+        if descending { -1 } else { 1 }
+    } else if ra < rb {
+        if descending { 1 } else { -1 }
+    } else {
+        0
+    }
+}
+
+/// The comparer of a row order: the same answer for the same two rows.
+pub(crate) unsafe fn compare_official_stats_order(name: &str, k: usize, a: usize, b: usize, rust: unsafe extern "C" fn(usize, usize) -> i32) -> i32 {
+    let r = original_fn::<unsafe extern "C" fn(usize, usize) -> i32>(k)(a, b);
+    let n = rust(a, b);
+    SCOREBOARD.record(r == n, || format!("{}(official {} x {}): original={} rust={}", name, read_i32(a), read_i32(b), r, n));
+    r
+}
+
+/// The 17-byte statistics row of an official (`officials_manager_fields::GRADE_ROWS` + id × 17).
+pub(crate) unsafe fn official_stats_row(this: usize, official: usize) -> usize {
+    read_usize(this + officials_manager_fields::GRADE_ROWS) + read_i32(official) as usize * OFFICIAL_STATS_SIZE
+}
+
+/// The officials' range of a league competition in its nation's block: the competition's object
+/// (`G_COMP_OBJECT_TABLE`) must exist, not be of types 2 or 4 (`cup::CLUB_SIDES`) and be a league division
+/// (`comp_util_is_league_division`). The block of the competition's nation (`competition::NATION`; without one, a
+/// random nation: `utils_random(G_NATION_COUNT)`); the first of its competition slots (`COMP_COUNT` of them) with the
+/// competition's id, else the whole block (`FIRST_REFEREE`, `REFEREE_COUNT`): (first, count). None for no competition.
+pub(crate) unsafe fn comp_officials_range(this: usize, comp: usize) -> Option<(i32, i32)> {
+    if comp == 0 {
+        return None;
+    }
+    let id = read_i32(comp);
+    let object = read_usize(read_usize(G_COMP_OBJECT_TABLE) + id as usize * 4);
+    if object == 0 {
+        return None;
+    }
+    let kind = read_u8(object + cup::CLUB_SIDES);
+    if kind == 4 || kind == 2 || exe::comp_util_is_league_division(id) == 0 {
+        return None;
+    }
+    let nation = read_usize(comp + competition::NATION);
+    let nation_id = if nation != 0 { read_i32(nation) } else { friendly_random(read_i32(G_NATION_COUNT)) };
+    let block = nation_officials_block(this, nation_id);
+    let slots = read_i16(block + officials_nation_block::COMP_COUNT) as i32;
+    let slot = (0..slots.max(0) as usize).map(|k| block + officials_nation_block::COMP_SLOTS + k * 0x10)
+        .find(|&s| read_i32(s + 0xc) == id); // the slot's competition id at +0xc
+    Some(match slot {
+        Some(s) => (read_i32(s + officials_comp_slot::FIRST), read_i32(s + officials_comp_slot::SHARE)),
+        None => (read_i32(block + officials_nation_block::FIRST_REFEREE), read_i32(block + officials_nation_block::REFEREE_COUNT)),
+    })
+}
+
+/// The official of a stats row (its +0 is the official's id in `G_OFFICIAL_TABLE`).
+pub(crate) unsafe fn official_of_row(row: usize) -> usize {
+    official_record(read_i32(row))
+}
+
+/// The column headers of the Official Stats table: (button id, column number kept in parameter 0x2d, first order,
+/// order on a second click of the same column).
+pub(crate) const OFFICIAL_STATS_COLUMNS: [(u16, u16, usize, usize); 6] = [
+    (0x1389, 5, 0x79b040, 0x79b090), // Name: surname ascending, then descending
+    (0x138a, 6, 0x79b150, 0x79b0e0), // Games: descending, then ascending
+    (0x138b, 3, 0x79b230, 0x79b1c0), // Red
+    (0x138c, 2, 0x79b310, 0x79b2a0), // Yellow
+    (0x138d, 4, 0x79b380, 0x79b410), // Rating
+    (0x138e, 1, 0x79b510, 0x79b4a0), // Harshness
+];

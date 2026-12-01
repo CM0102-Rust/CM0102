@@ -278,3 +278,27 @@ pub(crate) const ASIA_NATIONS_OPS_5: [GoldcupScheduleOp; 80] = [
     Cqp12W(0x147, 0x0), Cqp12W(0x156, 0x0), Cqp12B(0x158, 0x0), Cqp12B(0x159, 0x1), Cqp12B(0x15a, 0x0),
     Cqp12X(0x194, 0x0), Cqp12X(0x198, 0x0), Cqp12X(0x19c, 0x0),
 ];
+
+/// Destroys the Asian Cup (`drop_nations_tournament` with its vtable).
+/// Original: `AsiaNations::~AsiaNations` (0x40ea40, asia_nations.cpp, thiscall, ret 0).
+pub(crate) unsafe extern "thiscall" fn drop_asia_nations(this: usize) {
+    covered!("cx05_1 asian cup destroyed");
+    drop_nations_tournament(League(this), ASIA_NATIONS_VTABLE);
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_drop_asia_nations(this: usize) {
+    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_ASIA_NATIONS)(this)
+}
+
+/// The scalar deleting destructor of the Asian Cup: `AsiaNations::~AsiaNations` (0x40ea40),
+/// called through its detour, and, with bit 0 of `flags`, the object (`delete_through`). Returns the object.
+/// Original: `AsiaNations::scalar_deleting_destructor` (0x40ea20, asia_nations.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn delete_asia_nations(this: usize, flags: u32) -> usize {
+    delete_through(this, flags, 0x40ea40)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_delete_asia_nations(this: usize, flags: u32) -> usize {
+    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_ASIA_NATIONS)(this, flags)
+}
+
+pub(crate) const ASIA_NATIONS_VTABLE: usize = 0x967614;

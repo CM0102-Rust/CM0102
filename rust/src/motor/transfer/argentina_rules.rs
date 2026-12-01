@@ -127,3 +127,31 @@ pub(crate) unsafe extern "thiscall" fn compare_construct_argentina_rules(this: u
     });
     r
 }
+
+/// Writes the Argentine deadline story when the second window lifts the restrictions, else the base text.
+///
+/// `ARGENTINA_RULES::write_deadline_news_text(news, story, text)`, the vtable slot
+/// `transfer_rules_vtable::WRITE_DEADLINE_NEWS_TEXT` of Argentina. The news item's slots 1 (the deadline state), 2 (the
+/// window number) and 5 (the nation) (`exe::newsitem_get_slot`). The story (`story` set) of state 3 (lifted) in window
+/// 1: the format 0x98799c (Argentine clubs may buy again, two signings at most before February) with the nationality
+/// adjective (`format_with_nationality`) into the text (`exe::text_set_string`). Otherwise the base text
+/// (`transfer_rules_write_deadline_news_text`).
+/// Original: `ARGENTINA_RULES::write_deadline_news_text` (0x40aa30, argentina_rules.cpp, thiscall, ret 0xc).
+pub(crate) unsafe extern "thiscall" fn argentina_rules_write_deadline_news_text(this: usize, news: usize, story: u32, text: usize) {
+    let state = exe::newsitem_get_slot(news, 1) as u8;
+    let window = exe::newsitem_get_slot(news, 2) as u8;
+    let nation = exe::newsitem_get_slot(news, 5);
+    if state == 3 && window == 1 && story != 0 { // sx21_31: the second window opens
+        covered!("sx21_31 argentina second window story");
+        format_with_nationality(0x98799c, nation);
+        exe::text_set_string(text, BACKGROUND_TEXT as *const u8);
+        return;
+    }
+    transfer_rules_write_deadline_news_text(this, news, story, text);
+}
+
+/// Comparer for `argentina_rules_write_deadline_news_text` (`compare_text_writer`).
+pub(crate) unsafe extern "thiscall" fn compare_argentina_rules_write_deadline_news_text(this: usize, news: usize, story: u32, text: usize) {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, usize)>(IDX_ARGENTINA_RULES_WRITE_DEADLINE_NEWS_TEXT);
+    compare_text_writer(text, || o(this, news, story, text), |t| argentina_rules_write_deadline_news_text(this, news, story, t), || format!("argentina_rules_write_deadline_news_text(story {})", story));
+}

@@ -161,3 +161,22 @@ pub(crate) const ITALY_AWARDS: NationAwardsClass = NationAwardsClass { vtable: 0
 pub(crate) const ITALY_DIVISIONS: [(usize, usize); 7] = [(KEY_CLUB_COMP_ITALIAN_SERIE_A, 0), (KEY_CLUB_COMP_ITALIAN_SERIE_B, 10),
     (KEY_CLUB_COMP_ITALIAN_SERIE_C1_A, 15), (KEY_CLUB_COMP_ITALIAN_SERIE_C1_B, 20), (KEY_CLUB_COMP_ITALIAN_SERIE_C2_A, 25),
     (KEY_CLUB_COMP_ITALIAN_SERIE_C2_B, 30), (KEY_CLUB_COMP_ITALIAN_SERIE_C2_C, 35)];
+
+/// Builds the team of the week of an Italian team award: only for the divisions' teams of the week
+/// (`italy_team_of_the_week_slots`), `build_team_of_the_week` with the award's competition.
+/// Original: `ItalyAwards::update_team_of_the_week` (0x661330, italy_awards.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn italy_awards_team_of_the_week(this: usize, award: usize) {
+    nation_awards_team_of_the_week_of(this, award, italy_team_of_the_week_slots(this));
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_italy_awards_team_of_the_week(this: usize, award: usize) {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize)>(IDX_ITALY_AWARDS_TEAM_OF_THE_WEEK);
+    compare_team_of_the_week_of(this, award, italy_team_of_the_week_slots(this), || o(this, award), "italy_awards_team_of_the_week");
+}
+
+/// The Italian team awards: Serie A, Serie B, C1 A and C1 B (awards 0, 10, 15, 20) and, with the lower divisions
+/// (`awards_lower_divisions`), the three Serie C2 groups (25, 30, 35).
+pub(crate) unsafe fn italy_team_of_the_week_slots(this: usize) -> &'static [usize] {
+    const SLOTS: [usize; 7] = [0, 10, 15, 20, 25, 30, 35];
+    if awards_lower_divisions(this) { &SLOTS } else { &SLOTS[..4] }
+}

@@ -150,3 +150,23 @@ pub(crate) const HOL_PRM_SCHEDULE_ROUNDS: [FraThirdLeagueRound; 34] = [
     (7, 4, 1, 6, 2, &[(-1, -1, -1)]), // 32: 7 May (+1 year)
     (14, 4, 1, 6, 2, &[(-1, -1, -1)]), // 33: 14 May (+1 year)
 ];
+
+/// Destroys the Dutch Premier Division (`drop_plain_league` with the vtable 0x96b920).
+/// Original: `HolPrm::~HolPrm` (0x5f7840, hol_prm.cpp, thiscall, ret 0).
+pub(crate) unsafe extern "thiscall" fn drop_hol_prm(this: usize) {
+    drop_plain_league((League(this)).addr(), 0x96b920);
+}
+
+/// The scalar deleting destructor of the Dutch Premier Division (`delete_through`).
+/// Original: `HolPrm::scalar_deleting_destructor` (0x5f7820, hol_prm.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn delete_hol_prm(this: usize, flags: u32) -> usize {
+    delete_through(this, flags, 0x5f7840)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_drop_hol_prm(this: usize) {
+    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_HOL_PRM)(this)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_delete_hol_prm(this: usize, flags: u32) -> usize {
+    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_HOL_PRM)(this, flags)
+}

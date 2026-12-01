@@ -232,3 +232,23 @@ pub(crate) const EUR_SUPER_CUP_VTABLE: usize = 0x969f80;
 
 /// The fixed fields the European Super Cup constructor writes on a new cup (offset, width, value).
 pub(crate) const EUR_SUPER_CUP_CTOR_FIELDS: [(usize, u8, u32); 10] = [(cup::STAGE_COUNT, 4, 0x0), (cup::CURRENT_STAGE, 4, 0xffffffff), (cup::CLUB_SIDES, 1, 0x2), (cup::STAGE_INDEX, 1, 0xff), (cup::SUBSTITUTES_NAMED, 1, 0x7), (cup::SUBSTITUTIONS_ALLOWED, 1, 0x3), (cup::DISCIPLINE_INDEX, 1, 0x1), (0x52, 1, 0x3), (cup::CURRENT_ROUND, 1, 0x0), (cup::RUN_BY_STAGES, 1, 0x0)];
+
+/// Destroys the European Super Cup (`drop_national_cup`).
+/// Original: `EurSuperCup::~EurSuperCup` (0x57a2f0, eur_super_cup.cpp, thiscall, ret 0).
+pub(crate) unsafe extern "thiscall" fn drop_eur_super_cup(this: usize) {
+    drop_national_cup(this, 0x969f80);
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_drop_eur_super_cup(this: usize) {
+    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_EUR_SUPER_CUP)(this)
+}
+
+/// The scalar deleting destructor of the European Super Cup: `EurSuperCup::~EurSuperCup` and, with bit 0 of `flags`, the object (`delete_through`).
+/// Original: `EurSuperCup::scalar_deleting_destructor` (0x57a2d0, eur_super_cup.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn delete_eur_super_cup(this: usize, flags: u32) -> usize {
+    delete_through(this, flags, 0x57a2f0)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_delete_eur_super_cup(this: usize, flags: u32) -> usize {
+    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_EUR_SUPER_CUP)(this, flags)
+}

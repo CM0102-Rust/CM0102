@@ -2978,3 +2978,239 @@ pub(crate) const STAGE_NAME_GENDER_IDS: [u16; 323] = [
     0x46d, 0x46e, 0x46f, 0x470, 0x471, 0x472, 0x473, 0x474, 0x475, 0x476, 0x477, 0x478, 0x479, 0x47a, 0x47b, 0x47c, 0x47d, 0x47e, 0x47f, 0x480,
     0x481, 0x482, 0x483,
 ];
+
+/// Writes a fixture's competition, stage and round label into `buf` (`size` bytes) in `form`, returning what
+/// `comp_util_format_comp_stage_round_label` returns: no fixture, no buffer or under 0x67 bytes shows the comp_util.cpp
+/// error box (line 0x2587) and 0; a fixture without a competition the box of line 0x258f and 0.
+/// Original: `comp_util_format_fixture_round_label` (0x4bf930, comp_util.cpp, cdecl).
+pub(crate) unsafe extern "C" fn comp_util_format_fixture_round_label(fixture: usize, form: u32, buf: usize, size: i32) -> u32 {
+    if fixture == 0 || buf == 0 || size < 0x67 {
+        show_error_at(COMP_UTIL_SOURCE_FILE, 0x2587);
+        return 0;
+    }
+    let f = Fixture(fixture);
+    if f.competition().is_null() {
+        show_error_at(COMP_UTIL_SOURCE_FILE, 0x258f);
+        return 0;
+    }
+    covered!("cx01_15 fixture round label");
+    // simplification: the original pushes the prefix and the name with stale high halves; the label reads the words
+    comp_util_format_comp_stage_round_label(f.competition().addr(), f.round_prefix() as u16 as u32, f.round_name() as u16 as u32, form, buf, size)
+}
+
+/// Copies every competition history row (`G_CLUB_COMP_HISTORY_TABLE`, 0x1a bytes) in which `club` or `other` finishes
+/// first, second or third into a new array (grown by 10 rows with `exe::crt_realloc`; failing: the comp_util.cpp error
+/// box, line 0x2703, and 0 with `*out` left null), sorts it (`exe::crt_qsort` with `compare_club_honours`, the two clubs
+/// set in `HONOURS_CLUB`/`HONOURS_SECOND_CLUB`) and returns the row count, the array in `*out`.
+/// Original: `comp_util_collect_club_honours` (0x4c0140, comp_util.cpp, cdecl).
+pub(crate) unsafe extern "C" fn comp_util_collect_club_honours(club: usize, other: usize, out: usize) -> i32 {
+    write_usize(out, 0);
+    let (mut rows, mut n, mut capacity) = (0usize, 0usize, 0usize);
+    for i in 0..read_i32(G_CLUB_COMP_HISTORY_COUNT).max(0) as usize {
+        let row = read_usize(G_CLUB_COMP_HISTORY_TABLE) + i * 0x1a;
+        if read_usize(row + 4) == 0 || !honours_row_names(row, club, other) {
+            continue;
+        }
+        if n == capacity {
+            capacity += 10;
+            rows = exe::crt_realloc(rows, (capacity * 0x1a) as u32);
+            if rows == 0 {
+                show_error_at(COMP_UTIL_SOURCE_FILE, 0x2703);
+                return 0;
+            }
+        }
+        core::ptr::copy_nonoverlapping(row as *const u8, (rows + n * 0x1a) as *mut u8, 0x1a);
+        n += 1;
+    }
+    covered!("cx01_15 club honours");
+    write_usize(HONOURS_CLUB, club);
+    write_usize(HONOURS_SECOND_CLUB, other);
+    exe::crt_qsort(rows, n as u32, 0x1a, 0x4c02f0usize); // compare_club_honours
+    write_usize(out, rows);
+    n as i32
+}
+
+/// qsort order of two history rows for the club honours list: continental competitions (a continent) before the
+/// others and national ones (a nation) before the rest; between two national ones, a competition that is not a top
+/// league (`honours_comp_is_league`) before a league; then the higher competition reputation, the higher competition
+/// id, the better finishing place of the honours clubs (`honours_place`) and the earlier season (+8).
+/// Original: `compare_club_honours` (0x4c02f0, comp_util.cpp, cdecl).
+pub(crate) unsafe extern "C" fn compare_club_honours(a: *const usize, b: *const usize) -> i32 {
+    let (a, b) = (a as usize, b as usize);
+    let (ka, kb) = (Competition(read_usize(a + 4)), Competition(read_usize(b + 4)));
+    let (ca, cb) = (ka.continent(), kb.continent());
+    let (na, nb) = (ka.nation().addr(), kb.nation().addr());
+    if (ca == 0 && cb != 0) || (na == 0 && nb != 0) {
+        return -1;
+    }
+    if (cb == 0 && ca != 0) || (nb == 0 && na != 0) {
+        return 1;
+    }
+    if nb != 0 && na != 0 {
+        match (honours_comp_is_league(ka), honours_comp_is_league(kb)) {
+            (false, true) => return -1,
+            (true, false) => return 1,
+            _ => {}
+        }
+    }
+    let by_reputation = kb.reputation() as i32 - ka.reputation() as i32;
+    if by_reputation != 0 {
+        return by_reputation;
+    }
+    let by_id = read_u32(ka.addr()).wrapping_sub(read_u32(kb.addr())) as i32;
+    if by_id != 0 {
+        return by_id;
+    }
+    let (pa, pb) = (honours_place(a), honours_place(b));
+    if pa == pb {
+        covered!("cx01_15 honours by season");
+        return read_i16(a + 8) as i32 - read_i16(b + 8) as i32;
+    }
+    if pa < pb { -1 } else { 1 }
+}
+
+/// Sorts a linked list of 0x4f-byte fixture records (LLIST): the records copied into an array (`exe::crt_malloc`; the
+/// cursor reset to the head and `exe::llist_get_next`), sorted (`exe::crt_qsort` with
+/// `compare_fixtures_by_round_and_home_name`), the list cleared (`exe::llist_clear`) and rebuilt in order
+/// (`exe::llist_add_tail`), the array freed; 1. No list (line 0x2782), an empty one (0x278d) or no memory (0x2796) shows
+/// the comp_util.cpp error box and 0.
+/// Original: `comp_util_sort_fixture_list` (0x4c0520, comp_util.cpp, cdecl).
+pub(crate) unsafe extern "C" fn comp_util_sort_fixture_list(list: usize) -> u32 {
+    if list == 0 {
+        show_error_at(COMP_UTIL_SOURCE_FILE, 0x2782);
+        return 0;
+    }
+    let n = read_i16(list + llist::COUNT) as i32;
+    if n == 0 {
+        show_error_at(COMP_UTIL_SOURCE_FILE, 0x278d);
+        return 0;
+    }
+    let array = exe::crt_malloc((n * 0x4f) as u32);
+    if array == 0 {
+        show_error_at(COMP_UTIL_SOURCE_FILE, 0x2796);
+        return 0;
+    }
+    covered!("cx01_15 fixture list sorted");
+    write_usize(list + llist::CURSOR, read_usize(list + llist::HEAD));
+    for k in 0..n.max(0) as usize {
+        core::ptr::copy_nonoverlapping(exe::llist_get_next(list) as *const u8, (array + k * 0x4f) as *mut u8, 0x4f);
+    }
+    exe::crt_qsort(array, n as u32, 0x4f, 0x4c06c0usize); // compare_fixtures_by_round_and_home_name
+    exe::llist_clear(list);
+    for k in 0..n.max(0) as usize {
+        exe::llist_add_tail(list, array + k * 0x4f, 0x4f);
+    }
+    exe::crt_free(array);
+    1
+}
+
+/// qsort order of two fixture records: by the stage index byte, the round prefix, the round number and the round name
+/// (each as a signed difference), then the home clubs' short names (`exe::utils_string_compare` with 1, 0).
+/// Original: `compare_fixtures_by_round_and_home_name` (0x4c06c0, comp_util.cpp, cdecl).
+pub(crate) unsafe extern "C" fn compare_fixtures_by_round_and_home_name(a: *const usize, b: *const usize) -> i32 {
+    let (fa, fb) = (Fixture(a as usize), Fixture(b as usize));
+    for d in [fa.stage_index() as i8 as i32 - fb.stage_index() as i8 as i32, fa.round_prefix() as i32 - fb.round_prefix() as i32,
+        fa.round_number() as i32 - fb.round_number() as i32, fa.round_name() as i32 - fb.round_name() as i32] {
+        if d != 0 {
+            return d;
+        }
+    }
+    exe::utils_string_compare((fa.home_club().addr() + club::SHORT_NAME) as *const u8, (fb.home_club().addr() + club::SHORT_NAME) as *const u8, 1, 0)
+}
+
+/// Comparer for `comp_util_format_fixture_round_label`: the original into `buf` and the copy into a local buffer of the
+/// same size; the texts and the returns must match (the error boxes: only the original).
+pub(crate) unsafe extern "C" fn compare_comp_util_format_fixture_round_label(fixture: usize, form: u32, buf: usize, size: i32) -> u32 {
+    let o = original_fn::<unsafe extern "C" fn(usize, u32, usize, i32) -> u32>(IDX_COMP_UTIL_FORMAT_FIXTURE_ROUND_LABEL);
+    if fixture == 0 || buf == 0 || size < 0x67 || Fixture(fixture).competition().is_null() {
+        return o(fixture, form, buf, size);
+    }
+    let mut mine = vec![0u8; size as usize];
+    core::ptr::copy_nonoverlapping(buf as *const u8, mine.as_mut_ptr(), size as usize);
+    let n = comp_util_format_fixture_round_label(fixture, form, mine.as_mut_ptr() as usize, size);
+    let r = o(fixture, form, buf, size);
+    let (a, b) = (c_string_bytes(buf), c_string_bytes(mine.as_ptr() as usize));
+    SCOREBOARD.record(r == n && a == b, || format!("comp_util_format_fixture_round_label({:#x}, form {}): original {} {:?} rust {} {:?}", fixture, form, r,
+        String::from_utf8_lossy(&a), n, String::from_utf8_lossy(&b)));
+    r
+}
+
+/// Comparer for `comp_util_collect_club_honours`: the original's array and the copy's (freed afterwards) must hold the
+/// same rows in the same order; the count must match.
+pub(crate) unsafe extern "C" fn compare_comp_util_collect_club_honours(club: usize, other: usize, out: usize) -> i32 {
+    let r = original_fn::<unsafe extern "C" fn(usize, usize, usize) -> i32>(IDX_COMP_UTIL_COLLECT_CLUB_HONOURS)(club, other, out);
+    let theirs = read_usize(out);
+    let mut mine = 0usize;
+    let n = comp_util_collect_club_honours(club, other, &mut mine as *mut usize as usize);
+    let rows = |p: usize, k: i32| if p != 0 && k > 0 { core::slice::from_raw_parts(p as *const u8, k as usize * 0x1a).to_vec() } else { Vec::new() };
+    let same = r == n && rows(theirs, r) == rows(mine, n);
+    if mine != 0 {
+        exe::crt_free(mine);
+    }
+    SCOREBOARD.record(same, || format!("comp_util_collect_club_honours({:#x}, {:#x}): original {} rows, rust {}", club, other, r, n));
+    r
+}
+
+/// Comparer for `comp_util_sort_fixture_list`: it rebuilds the list (cannot run twice); only the original runs, and the
+/// list must then be in the copy's order (`compare_fixtures_by_round_and_home_name` never above 0 between neighbours).
+pub(crate) unsafe extern "C" fn compare_comp_util_sort_fixture_list(list: usize) -> u32 {
+    let r = original_fn::<unsafe extern "C" fn(usize) -> u32>(IDX_COMP_UTIL_SORT_FIXTURE_LIST)(list);
+    if r != 1 {
+        return r;
+    }
+    let mut node = read_usize(list + llist::HEAD);
+    let mut ordered = true;
+    while node != 0 && read_usize(node + llist_node::NEXT) != 0 {
+        let next = read_usize(node + llist_node::NEXT);
+        let (a, b) = (read_usize(node + llist_node::DATA), read_usize(next + llist_node::DATA));
+        ordered &= compare_fixtures_by_round_and_home_name(a as *const usize, b as *const usize) <= 0;
+        node = next;
+    }
+    SCOREBOARD.record(ordered, || format!("comp_util_sort_fixture_list({:#x}): the list is not in order", list));
+    r
+}
+
+/// Whether a history row names `club` (or, when given, `other`) as champion, runner-up or third.
+pub(crate) unsafe fn honours_row_names(row: usize, club: usize, other: usize) -> bool {
+    let places = [comp_history_row::CHAMPION, comp_history_row::RUNNER_UP, comp_history_row::THIRD_PLACE].map(|p| read_usize(row + p));
+    places.contains(&club) || (other != 0 && places.contains(&other))
+}
+
+/// Whether a competition record counts as a top league for the honours order: the Spanish and French lower divisions
+/// and the CFA always; otherwise a competition with a nation whose object is a league with clubs and a table whose
+/// first club has it as its division or reserve division.
+pub(crate) unsafe fn honours_comp_is_league(comp: Competition) -> bool {
+    let id = read_u32(comp.addr());
+    if [KEY_CLUB_COMP_SPANISH_LOWER_DIVISION, KEY_CLUB_COMP_FRENCH_CFA, KEY_CLUB_COMP_FRENCH_LOWER_DIVISION].iter().any(|&k| read_u32(k) == id) {
+        return true;
+    }
+    if read_usize(read_usize(G_CLUB_COMP_TABLE) + id as usize * 0x6b + competition::NATION) == 0 {
+        return false;
+    }
+    let object = League(read_usize(read_usize(G_COMP_OBJECT_TABLE) + id as usize * 4));
+    if object.is_null() || object.comp_type() != 2 || object.club_count() == 0 || object.table() == 0 {
+        return false;
+    }
+    let first = Club(read_usize(object.table()));
+    first.division() == object.competition() || first.reserve_division() == object.competition()
+}
+
+/// The finishing place of the honours clubs in a history row: 1 champion, 2 runner-up, 3 otherwise.
+pub(crate) unsafe fn honours_place(row: usize) -> i8 {
+    let (club, other) = (read_usize(HONOURS_CLUB), read_usize(HONOURS_SECOND_CLUB));
+    let is = |at: usize| { let c = read_usize(row + at); c == club || (other != 0 && c == other) };
+    if is(comp_history_row::CHAMPION) {
+        1
+    } else if is(comp_history_row::RUNNER_UP) {
+        2
+    } else {
+        3
+    }
+}
+
+/// The two clubs whose honours `compare_club_honours` ranks (set by `comp_util_collect_club_honours`).
+pub(crate) const HONOURS_CLUB: usize = 0xae0ff8;
+
+pub(crate) const HONOURS_SECOND_CLUB: usize = 0xae0ffc;
+
+pub(crate) const COMP_UTIL_SOURCE_FILE: usize = 0x99ec20;

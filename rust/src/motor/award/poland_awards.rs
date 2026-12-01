@@ -105,3 +105,17 @@ pub(crate) const POLAND_AWARDS: NationAwardsClass = NationAwardsClass { vtable: 
 /// Poland's two divisions: the competition key and the first slot of the division's block (team of the week, player,
 /// young player, manager of the year, manager of the month).
 pub(crate) const POLAND_DIVISIONS: [(usize, usize); 2] = [(KEY_CLUB_COMP_POLISH_FIRST_DIVISION, 0), (KEY_CLUB_COMP_POLISH_SECOND_DIVISION, 5)];
+
+/// Builds the team of the week of a team award of Poland: only for the First and Second Division teams of the week (awards 0 and 5) (`POLAND_TEAMS_OF_THE_WEEK`).
+/// Original: `PolandAwards::update_team_of_the_week` (0x7cd810, poland_awards.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn poland_awards_team_of_the_week(this: usize, award: usize) {
+    nation_awards_team_of_the_week_of(this, award, &POLAND_TEAMS_OF_THE_WEEK);
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_poland_awards_team_of_the_week(this: usize, award: usize) {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize)>(IDX_POLAND_AWARDS_TEAM_OF_THE_WEEK);
+    compare_team_of_the_week_of(this, award, &POLAND_TEAMS_OF_THE_WEEK, || o(this, award), "poland_awards_team_of_the_week");
+}
+
+/// The team awards of Poland: the First and Second Division teams of the week (awards 0 and 5).
+pub(crate) const POLAND_TEAMS_OF_THE_WEEK: [usize; 2] = [0, 5];

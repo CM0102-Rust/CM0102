@@ -1250,3 +1250,97 @@ pub(crate) const ASIAN_QUALIFIER_LIST: QualifierList = QualifierList {
     list: wc_turnover_consts::ENTRANT_LIST,
     file: wc_turnover_consts::WC_ASIA_LEAGUE_CPP,
 };
+
+/// Destroys the Asian World Cup qualifiers: the vtable 0x970b70 back, the table freed (`exe::league_free_table` with 0),
+/// the round dates freed and cleared, the national team list (`wc_turnover_consts::ENTRANT_LIST`) freed when there is one
+/// (left as it is), every stage up to the current one destroyed and the stage vector freed and cleared, the statistics
+/// destroyed, the first round group draw (+0xf7) freed when there is one (left as it is), then League::~League
+/// (`exe::drop_league`).
+/// Original: `WcAsiaLeague::~WcAsiaLeague` (0x911e10, wc_asia_league.cpp, thiscall, ret 0).
+pub(crate) unsafe extern "thiscall" fn drop_wc_asia_league(this: usize) {
+    covered!("cx15_1 asian qualifiers destroyed");
+    let l = League(this);
+    write_usize(this, 0x970b70); // the Asian qualifiers vtable
+    exe::league_free_table(l, 0);
+    if l.round_dates() != 0 {
+        exe::crt_free(l.round_dates());
+        l.set_round_dates(0);
+    }
+    let entrants = read_usize(this + wc_turnover_consts::ENTRANT_LIST);
+    if entrants != 0 {
+        exe::crt_free(entrants);
+    }
+    destroy_owned_stages(l);
+    delete_comp_stats(l.comp_stats());
+    let draw = read_usize(this + 0xf7); // the first round group draw (draw_first_round_groups)
+    if draw != 0 {
+        exe::crt_free(draw);
+    }
+    exe::drop_league(l);
+}
+
+/// The scalar deleting destructor of the Asian World Cup qualifiers (`delete_through`).
+/// Original: `WcAsiaLeague::scalar_deleting_destructor` (0x911df0, wc_asia_league.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn delete_wc_asia_league(this: usize, flags: u32) -> usize {
+    delete_through(this, flags, 0x911e10)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_drop_wc_asia_league(this: usize) {
+    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_WC_ASIA_LEAGUE)(this)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_delete_wc_asia_league(this: usize, flags: u32) -> usize {
+    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_WC_ASIA_LEAGUE)(this, flags)
+}
+
+/// Writes the stage or progress text of an Asian qualifying nation (virtual +0x38; the ecx is not read): a buffer
+/// shorter than 30 (signed) shows the box at line 0x3b6 and writes nothing. By the round code (signed word): 0x3fd to
+/// 0x406 (the first round groups), status 6 gives 0xad4824 "Qualified For Second Round" and any other 0x9a7c04 "First
+/// Round"; 0x407 and 0x408 (the second round groups), status 7 0xad4658 "Qualified For World Cup", 1 0xad47f8
+/// "Qualified For Third Round" and any other 0x9a7b94 "Second Round"; 0x1e 0x9a7b10 "Third Round"; 0xa0 0x9a751c
+/// "Playoff"; any other code nothing. The "Qualified" texts take the competition's gender byte
+/// (`competition::GENDER_NAME`) and the empty string (`EMPTY_STRING`), through langlib_sprintf.
+/// Original: `WcAsiaLeague::write_progress_text` (0x912f80, wc_asia_league.cpp, thiscall, ret 0x18).
+pub(crate) unsafe extern "thiscall" fn wc_asia_league_write_progress_text(_this: usize, buf: usize, size: i32, round: u32, _sub_round: u32, status: u32, comp: usize) -> i32 {
+    let format: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF);
+    if size < 0x1e {
+        // simplification: after the box the original returns whatever the box left in eax; the callers do not read it
+        show_error_at(wc_turnover_consts::WC_ASIA_LEAGUE_CPP, 0x3b6);
+        return 0;
+    }
+    covered!("rx09_20 asian progress text");
+    let qualified = |text: usize| format(buf, text, read_u8(comp + competition::GENDER_NAME) as i8 as i32, EMPTY_STRING);
+    let s = status as u8;
+    match round as u16 as i16 {
+        0x3fd..=0x406 => if s == 6 { qualified(0xad4824) } else { format(buf, 0x9a7c04) }, // rx09_20: the first round texts
+        0x407..=0x408 => match s {
+            7 => qualified(0xad4658),
+            1 => qualified(0xad47f8),
+            _ => format(buf, 0x9a7b94),
+        },
+        0x1e => format(buf, 0x9a7b10),
+        0xa0 => format(buf, 0x9a751c),
+        // simplification: with any other code the original writes nothing and returns the code left in eax
+        _ => 0,
+    }
+}
+
+/// Comparer for `wc_asia_league_write_progress_text`: the original into the caller's buffer, the copy into a local one
+/// of the same size (up to 4 KB) side by side; the texts must match. Below 30 bytes (the box) only the original.
+pub(crate) unsafe extern "thiscall" fn compare_wc_asia_league_write_progress_text(this: usize, buf: usize, size: i32, round: u32, sub_round: u32, status: u32, comp: usize) -> i32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, i32, u32, u32, u32, usize) -> i32>(IDX_WC_ASIA_LEAGUE_WRITE_PROGRESS_TEXT);
+    let r = o(this, buf, size, round, sub_round, status, comp);
+    if size < 0x1e || buf == 0 {
+        return r;
+    }
+    if !matches!(round as u16 as i16, 0x3fd..=0x408 | 0x1e | 0xa0) {
+        return r;
+    }
+    let mut local = vec![0u8; (size as usize).min(0x1000)];
+    wc_asia_league_write_progress_text(this, local.as_mut_ptr() as usize, local.len() as i32, round, sub_round, status, comp);
+    let c = |p: *const u8| core::ffi::CStr::from_ptr(p as *const core::ffi::c_char).to_bytes().to_vec();
+    let (mo, mr) = (c(buf as *const u8), c(local.as_ptr()));
+    SCOREBOARD.record(mo == mr, || format!("wc_asia_league_write_progress_text(round {:#x}, status {}): original {:?} rust {:?}", round as u16, status as u8, String::from_utf8_lossy(&mo),
+        String::from_utf8_lossy(&mr)));
+    r
+}

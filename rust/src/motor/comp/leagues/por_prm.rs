@@ -289,3 +289,23 @@ pub(crate) const PORTUGUESE_PREMIER_ROUNDS: [EngFirstScheduleRound; 34] = [
     (7, 4, 1, 6, 1, &[(4, 2, 1), (5, 2, 1), (0, 2, 1), (-1, -1, -1)]), // 32: 7/mai (+1 ano)
     (14, 4, 1, 6, 1, &[(-1, -1, -1)]), // 33: 14/mai (+1 ano)
 ];
+
+/// Destroys the Portuguese Premier Division (`drop_plain_league` with the vtable 0x96e6f0).
+/// Original: `PorPrm::~PorPrm` (0x7ce950, por_prm.cpp, thiscall, ret 0).
+pub(crate) unsafe extern "thiscall" fn drop_por_prm(this: usize) {
+    drop_plain_league((League(this)).addr(), 0x96e6f0);
+}
+
+/// The scalar deleting destructor of the Portuguese Premier Division (`delete_through`).
+/// Original: `PorPrm::scalar_deleting_destructor` (0x7ce930, por_prm.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn delete_por_prm(this: usize, flags: u32) -> usize {
+    delete_through(this, flags, 0x7ce950)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_drop_por_prm(this: usize) {
+    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_POR_PRM)(this)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_delete_por_prm(this: usize, flags: u32) -> usize {
+    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_POR_PRM)(this, flags)
+}

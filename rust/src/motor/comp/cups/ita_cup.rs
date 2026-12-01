@@ -1339,3 +1339,24 @@ pub(crate) unsafe extern "thiscall" fn compare_ita_cup_load_extra_data(this: usi
     let o = original_fn::<unsafe extern "thiscall" fn(usize, usize) -> u32>(IDX_ITA_CUP_LOAD_EXTRA_DATA);
     compare_group_cup_entrants_load("ita_cup_load_extra_data", this, file, || o(this, file), || ita_cup_load_extra_data(this, file))
 }
+
+/// Destroys the Coppa Italia (`drop_group_cup` with its entrant list).
+/// Original: `ItaCup::~ItaCup` (0x63eb70, ita_cup.cpp, thiscall, ret 0).
+pub(crate) unsafe extern "thiscall" fn drop_ita_cup(this: usize) {
+    drop_group_cup(this, 0x96c318, true);
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_drop_ita_cup(this: usize) {
+    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_ITA_CUP)(this)
+}
+
+/// The scalar deleting destructor of the Italian Cup: `ItaCup::~ItaCup` (0x63eb70),
+/// called through its detour, and, with bit 0 of `flags`, the object (`delete_through`). Returns the object.
+/// Original: `ItaCup::scalar_deleting_destructor` (0x63eb50, ita_cup.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn delete_ita_cup(this: usize, flags: u32) -> usize {
+    delete_through(this, flags, 0x63eb70)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_delete_ita_cup(this: usize, flags: u32) -> usize {
+    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_ITA_CUP)(this, flags)
+}

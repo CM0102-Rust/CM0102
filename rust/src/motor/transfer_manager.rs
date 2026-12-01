@@ -12648,3 +12648,517 @@ pub(crate) const FN_EUROPEAN_TRANSFER_RULES_CONSTRUCTOR: usize = 0x583280;
 
 /// Size of a transfer rules object (`operator new` of each one).
 pub(crate) const TRANSFER_RULES_OBJECT_SIZE: u32 = 0x19;
+
+/// Writes the text of a bid rejection reason flag into `out`: none (0xa8eaa4 with the empty string), "The offer is
+/// totally unacceptable" (0xa), "This player is indispensable to the club" (0x200), "... an important first team
+/// player" (0x400), "Do not want to sell to a rival club" (0x800), "... to a club in the same division" (0x1000) or
+/// "This player is a hot prospect for the future" (0x2000), through `langlib_sprintf`; any other reason leaves `out`
+/// as it is. With `size` below 50 nothing is written: the transfer_manager.cpp "Error" box (line 0x163d,
+/// `show_error_box`). The reason is compared as a signed word; `this` is not read.
+/// Original: `transfer_manager_get_rejection_reason_text` (0x8c5690, transfer_manager.cpp, thiscall, ret 0xc).
+pub(crate) unsafe extern "thiscall" fn get_rejection_reason_text(_this: usize, reason: u32, out: usize, size: u32) {
+    if (size as i32) < 0x32 {
+        show_error_box(0xa8d514, 0x163d);
+        return;
+    }
+    let fmt = news_text_format();
+    let template = match reason as i16 {
+        0 => {
+            fmt(out, 0xa8eaa4, 0xad9c64); // "None" (the empty comment)
+            return;
+        }
+        0xa => 0xa8eae0, // rx05_10: unacceptable
+        0x200 => 0xa8275c,
+        0x400 => 0xa8272c,
+        0x800 => 0xa8ea4c,
+        0x1000 => 0xa8ea70,
+        0x2000 => 0xa826a0,
+        _ => return,
+    };
+    covered!("rx05_10 rejection reason text");
+    fmt(out, template);
+}
+
+/// Comparer for `get_rejection_reason_text`: side by side over the text (the copy writes into a local buffer of the
+/// same size, up to 0x400 bytes, the original into `out`); with `size` below 50 the original only (the error box).
+pub(crate) unsafe extern "thiscall" fn compare_get_rejection_reason_text(this: usize, reason: u32, out: usize, size: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, usize, u32)>(IDX_GET_REJECTION_REASON_TEXT);
+    if (size as i32) < 0x32 || size > 0x400 {
+        return o(this, reason, out, size); // simplification: original only
+    }
+    let mut mine = [0u8; 0x400];
+    let n = size as usize;
+    mine[..n].copy_from_slice(core::slice::from_raw_parts(out as *const u8, n));
+    o(this, reason, out, size);
+    get_rejection_reason_text(this, reason, mine.as_mut_ptr() as usize, size);
+    let theirs = core::slice::from_raw_parts(out as *const u8, n);
+    SCOREBOARD.record(theirs == &mine[..n], || {
+        format!("get_rejection_reason_text(reason {:#x}): original {:?} rust {:?}", reason as i16,
+            String::from_utf8_lossy(theirs.split(|&b| b == 0).next().unwrap_or(&[])),
+            String::from_utf8_lossy(mine[..n].split(|&b| b == 0).next().unwrap_or(&[])))
+    });
+}
+
+/// Orders two 37-byte past transfer rows by their fee (int at +0x18), the highest first; with equal fees a row of
+/// type 2 (byte at +0x1c) goes after the other, otherwise they tie.
+///
+/// `transfer_manager_compare_past_transfers_by_fee(a, b)`, the qsort comparer of the transfer screens (0x8f5957).
+/// Original: `transfer_manager_compare_past_transfers_by_fee` (0x8e54f0, transfer_manager.cpp, cdecl).
+pub(crate) unsafe extern "C" fn transfer_manager_compare_past_transfers_by_fee(a: *const usize, b: *const usize) -> i32 {
+    let (a, b) = (a as usize, b as usize);
+    let (fa, fb) = (read_i32(a + 0x18), read_i32(b + 0x18)); // the fees
+    if fa > fb {
+        return -1;
+    }
+    if fa < fb {
+        return 1;
+    }
+    let (ta, tb) = (read_u8(a + 0x1c), read_u8(b + 0x1c)); // the types
+    if ta == tb {
+        0
+    } else if ta == 2 {
+        1
+    } else if tb == 2 {
+        -1
+    } else {
+        0
+    }
+}
+
+/// Orders two pointers to past transfer records by their date (+0x1d), the earliest first (`exe::date_operator_3c`
+/// then `exe::date_operator_3e`).
+///
+/// `transfer_manager_compare_past_transfers_by_date(a, b)`, the qsort comparer of the club's transfer history screen
+/// (club_screens, 0x455fa0).
+/// Original: `transfer_manager_compare_past_transfers_by_date` (0x8e5540, transfer_manager.cpp, cdecl).
+pub(crate) unsafe extern "C" fn transfer_manager_compare_past_transfers_by_date(a: *const usize, b: *const usize) -> i32 {
+    let (ra, rb) = (read_usize(a as usize), read_usize(b as usize));
+    let other = (read_u32(rb + 0x1d), read_u32(rb + 0x21)); // the record's date, by value
+    if exe::date_operator_3c(ra + 0x1d, other.0, other.1) != 0 {
+        return -1;
+    }
+    (exe::date_operator_3e(ra + 0x1d, other.0, other.1) != 0) as i32
+}
+
+/// Orders two 27-byte rows of a club's future transfer list: by the kind (signed byte at +0x19, ascending), then the
+/// date at +0 (the earliest first), then the person's full name (the staff id at +8, `database_compare_staff_by_full_name`).
+///
+/// `transfer_manager_compare_future_transfer_rows(a, b)`, the qsort comparer of `get_club_future_transfer_list`
+/// (0x8ccb80).
+/// Original: `transfer_manager_compare_future_transfer_rows` (0x8e55f0, transfer_manager.cpp, cdecl).
+pub(crate) unsafe extern "C" fn transfer_manager_compare_future_transfer_rows(a: *const usize, b: *const usize) -> i32 {
+    let (a, b) = (a as usize, b as usize);
+    let kind = read_i8(a + 0x19) as i32 - read_i8(b + 0x19) as i32;
+    if kind != 0 {
+        return kind;
+    }
+    let other = (read_u32(b), read_u32(b + 4)); // b's date, by value
+    if exe::date_operator_3c(a, other.0, other.1) != 0 {
+        return -1;
+    }
+    if exe::date_operator_3e(a, other.0, other.1) != 0 {
+        return 1;
+    }
+    covered!("rxs1_8 future transfer rows by name");
+    let mut pa = staff_at(read_i32(a + 8) as isize).addr(); // rxs1_8: the people by name
+    let mut pb = staff_at(read_i32(b + 8) as isize).addr();
+    database_compare_staff_by_full_name(&mut pa as *mut usize as usize, &mut pb as *mut usize as usize)
+}
+
+/// Builds the list of a club's future transfers for the club and finance screens: one row per open offer the club made or
+/// received (loans aside), and one per exchange player in it, sorted by stage and date; returns the number of rows and
+/// the array (the caller frees it) through `out`.
+///
+/// `TRANSFER_MANAGER::get_club_future_transfer_list(club, out)`, from the club screen (0x455945) and the transfer budget
+/// (0x5988d8, a human club with `pending`). A local LLIST (`exe::new_llist`) gets the index of every offer of the club as
+/// buyer (`offer::BUYER_CLUB_ID`) still open: not rejected, withdrawn, lapsed, cancelled or completed (statuses 2, 3, 4,
+/// 0x10, 0x14), and a collapsed one (0xf) only while `offer::RESPONSE_ROUND` is below 3; then the offers for the club's
+/// players (TRANSFER_MANAGER::get_open_offers_for_club_players 0x8c6100). For each listed offer that is not a loan
+/// (`offer::OFFER_TYPE` 1): the seller is the club of the target's contract (`exe::contract_manager_get_contract`, kept
+/// in `G_CONTRACT_LOOKUP_RESULT`; none for a loan contract, type 5), the stage `future_list_stage`, and the date the
+/// one of the future transfer of the offer's slot (`transfer_manager_fields::FUTURE_TRANSFERS`, `future_transfer::OFFER_SLOT`),
+/// else the offer's `offer::DUE_DATE`. The row: date, stage, the target, `offer::PLAYER_AWARE`, the fee, and as buyer the
+/// seller's id (−1 without) with outgoing 0, as seller the buyer's id with outgoing 1; kind 4 for a pre-contract
+/// (`offer::PRE_CONTRACT`) without a fee completing at the contract end (timing 3 or 4), else 1 with exchange players,
+/// else 0. Each exchange player (`offer::EXCHANGE_PLAYERS`) adds a row with the same date and stage, his id, the same
+/// clubs with outgoing reversed, fee 0 and kind 1. The rows (0x1b bytes, grown 20 at a time by `exe::crt_realloc`) are
+/// sorted with `exe::crt_qsort` and the comparer 0x8e55f0 (stage, then date). Out of memory: the "Memory Allocation
+/// Error" box (lines 0x2b2c and 0x2b63), `out` = 0 and 0 rows.
+///
+/// Defect of the original: an exchange player's row never gets +0x1a (`future_list_row::PLAYER_AWARE`): it keeps what
+/// the reallocated memory held. Kept (the copy does not write it either).
+/// Original: `TRANSFER_MANAGER::get_club_future_transfer_list` (0x8ccb80, transfer_manager.cpp, thiscall, ret 8).
+pub(crate) unsafe extern "thiscall" fn get_club_future_transfer_list(this: usize, club: usize, out: *mut usize) -> u32 {
+    const GET_OPEN_OFFERS_FOR_CLUB_PLAYERS: usize = 0x8c6100; // TRANSFER_MANAGER::get_open_offers_for_club_players, thiscall, ret 8
+    const COMPARE_FUTURE_ROWS: usize = 0x8e55f0; // the rows' qsort comparer (stage, then date)
+    let tm = TransferManagerFields(this);
+    let mut list_buf = [0u8; 0xe];
+    let list = Llist(list_buf.as_mut_ptr() as usize);
+    exe::new_llist(list);
+    let (mut rows, mut capacity, mut n) = (0usize, 0u32, 0u32);
+    let mut date = [0u32; 2];
+    exe::date_date_54a110(date.as_mut_ptr() as usize);
+    let club_id = read_u32(club);
+    let offer_at = |k: usize| Offer(read_usize(read_usize(this).wrapping_add(k.wrapping_mul(4))));
+    let mut k: i32 = 0;
+    while k < tm.offer_capacity() as i32 {
+        let o = offer_at(k as usize);
+        if !o.is_null() {
+            let open = match o.status() {
+                2 | 3 | 4 | 0x10 | 0x14 => false,
+                0xf => o.response_round() < 3, // r7_08_2: a collapsed offer still open
+                _ => true,
+            };
+            if open && o.buyer_club_id() as u32 == club_id {
+                exe::llist_add_tail(list, (&k) as *const i32 as usize, 4);
+            }
+        }
+        k += 1;
+    }
+    let open_offers: unsafe extern "thiscall" fn(usize, usize, usize) -> u32 = core::mem::transmute(GET_OPEN_OFFERS_FOR_CLUB_PLAYERS);
+    open_offers(this, club, list.addr());
+    list.set_cursor(list.head());
+    let mut e = exe::llist_get_next(list);
+    while e != 0 {
+        let o = offer_at(read_usize(e));
+        if o.offer_type() != 1 {
+            let c = Contract(transfer_manager_get_contract_stored(staff_records_staff_by_id(o.target_staff_id()).addr()));
+            let seller = if c.is_null() || c.contract_type() & 0x3f == 5 { Club(0) } else { transfer_manager_club_by_id(c.club()) };
+            let stage = future_list_stage(o.status());
+            let mut source = o.addr() + offer::DUE_DATE;
+            for i in 0..tm.future_transfer_count() as i32 {
+                let f = tm.future_transfers().wrapping_add((i as usize).wrapping_mul(0xc));
+                if read_usize(f + future_transfer::OFFER_SLOT) == o.slot_index() {
+                    source = f; // r7_08_2: the date of the future transfer
+                    break;
+                }
+            }
+            transfer_manager_assign_date(date.as_mut_ptr() as usize, source);
+            if !future_list_room(&mut rows, &mut capacity, n, 0x2b2c) {
+                return future_list_failed(list, out);
+            }
+            let buying = o.buyer_club_id() as u32 == club_id;
+            let other = if buying { if seller.is_null() { u32::MAX } else { read_u32(seller.addr()) } } else { o.buyer_club_id() as u32 };
+            let row = rows.wrapping_add((n as usize).wrapping_mul(0x1b));
+            write_u8(row + budget_list_rows::FUTURE_STAGE, stage);
+            transfer_manager_assign_date(row + future_list_row::DATE, date.as_ptr() as usize);
+            write_usize(row + budget_list_rows::FUTURE_PERSON_ID, o.target_staff_id());
+            write_u8(row + future_list_row::PLAYER_AWARE, o.player_aware());
+            write_u32(row + future_list_row::OTHER_CLUB_ID, other);
+            write_u32(row + budget_list_rows::FUTURE_OUTGOING, !buying as u32);
+            write_usize(row + budget_list_rows::FUTURE_FEE, o.fee());
+            let kind = if o.pre_contract() != 0 && o.fee() == 0 && matches!(o.completion_timing() & 0xf, 3 | 4) {
+                4
+            } else {
+                !o.exchange_players().is_null() as u8
+            };
+            write_u8(row + future_list_row::KIND, kind);
+            n += 1;
+            let l = o.exchange_players();
+            if !l.is_null() {
+                l.set_cursor(l.head());
+                let mut item = exe::llist_get_next(l);
+                while item != 0 {
+                    if !future_list_room(&mut rows, &mut capacity, n, 0x2b63) {
+                        return future_list_failed(list, out);
+                    }
+                    covered!("r7_08_2 exchange player row");
+                    let row = rows.wrapping_add((n as usize).wrapping_mul(0x1b));
+                    write_u8(row + budget_list_rows::FUTURE_STAGE, stage);
+                    transfer_manager_assign_date(row + future_list_row::DATE, date.as_ptr() as usize);
+                    write_u32(row + budget_list_rows::FUTURE_PERSON_ID, read_u32(item));
+                    write_u32(row + future_list_row::OTHER_CLUB_ID, other);
+                    write_u32(row + budget_list_rows::FUTURE_OUTGOING, buying as u32); // r7_08_2: the exchange player moves the other way
+                    write_u32(row + budget_list_rows::FUTURE_FEE, 0);
+                    write_u8(row + future_list_row::KIND, 1);
+                    n += 1;
+                    item = exe::llist_get_next(l);
+                }
+            }
+        }
+        e = exe::llist_get_next(list);
+    }
+    exe::crt_qsort(rows, n, 0x1b, COMPARE_FUTURE_ROWS);
+    *out = rows;
+    exe::drop_llist(list);
+    n
+}
+
+/// Comparer for `get_club_future_transfer_list`: the original and the copy side by side; the count and the rows must
+/// match (+0x1a only in rows of kind 0 and 4: an exchange player's row leaves it unwritten), and the cached contract.
+/// The copy's array is freed; the caller gets the original's.
+pub(crate) unsafe extern "thiscall" fn compare_get_club_future_transfer_list(this: usize, club: usize, out: *mut usize) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, *mut usize) -> u32>(IDX_GET_CLUB_FUTURE_TRANSFER_LIST);
+    let mut mine = 0usize;
+    let regions = [(G_CONTRACT_LOOKUP_RESULT, 4usize)];
+    let (n_orig, n_rust, same_cache, _, _) = crate::comparison::side_by_side_light(&regions, || o(this, club, out), || get_club_future_transfer_list(this, club, &mut mine));
+    let theirs = *out;
+    let row_same = |k: usize| {
+        let (a, b) = (theirs + k * 0x1b, mine + k * 0x1b);
+        let kind = read_u8(a + future_list_row::KIND);
+        (0..0x1b).all(|i| i == future_list_row::PLAYER_AWARE && kind == 1 || read_u8(a + i) == read_u8(b + i))
+    };
+    let same = same_cache && n_orig == n_rust && (theirs == 0) == (mine == 0) && (theirs == 0 || (0..n_orig as usize).all(row_same));
+    SCOREBOARD.record(same, || format!("get_club_future_transfer_list(club {:#x}) rows original={} rust={}", read_u32(club), n_orig, n_rust));
+    if mine != 0 {
+        exe::crt_free(mine);
+    }
+    n_orig
+}
+
+/// Sets a player's squad status at his club from the transfer screens, with his asking price, and moves his happiness
+/// and morale; a dropped key player may be upset or post an "unhappy with his role" story; then the AI shortlists are
+/// refreshed for him.
+///
+/// `TRANSFER_MANAGER::set_player_squad_status(p, club, value, out, status, flags, unlist)`, from the transfer screens
+/// (0x8efc88, 0x8f08b5, 0x8f0902, 0x8f0af6, 0x8f7fbc). A club in crisis (`finance::CRISIS_STATE` 1 of
+/// `exe::financetable_get_club_finance`) is noted. The player's contract at the club
+/// (`exe::contract_manager_get_contract_for_club`); without one, the "Error" box (transfer_manager.cpp line 0x2f0c) and
+/// nothing else. A player (`.player()`) under a type 2 contract gets `value` as his `.value()`, at a club in crisis only
+/// when it is at most what the human club on screen would pay (`exe::contract_manager_calc_player_value` for the
+/// manager's club, 0, −1, 1).
+///
+/// Status −1 changes nothing but the end. Status 7 (not wanted) takes 100 off the contract's happiness unless he already
+/// had it. Then the morale (`squad_status_morale`), and once the game is a week old
+/// (`exe::date_days_since` from `G_GAME_START_DATE` ≥ 7) the reaction (`squad_status_reaction`); the high nibble of
+/// `contract::SQUAD_STATUS` becomes the status. At the end, `unlist` outside a club in crisis clears bit 2 of
+/// `contract::TRANSFER_STATUS`, and the shortlists stop and restart (`exe::shortlist_manager_suspend_clubs_shortlisting_player`,
+/// `exe::shortlist_manager_add_player_to_club_shortlists`, both with 0).
+/// Original: `TRANSFER_MANAGER::set_player_squad_status` (0x8ce0e0, transfer_manager.cpp, thiscall, ret 0x1c).
+pub(crate) unsafe extern "thiscall" fn set_player_squad_status(this: usize, p: usize, club: usize, value: i32, out: *mut u32, status: u32, flags: u32, unlist: u32) {
+    let p = Staff(p);
+    let club = Club(club);
+    let crisis = !club.is_null() && read_u8(exe::financetable_get_club_finance(read_usize(G_FINANCE_TABLE), club) + finance::CRISIS_STATE) == 1;
+    let c = Contract(exe::contract_manager_get_contract_for_club(read_usize(G_CONTRACT_MANAGER), p, club));
+    if c.is_null() {
+        show_error_box(0xa8d514, 0x2f0c);
+        return;
+    }
+    if c.contract_type() & 0x3f == 2 && !p.player().is_null() {
+        if !crisis || value <= exe::contract_manager_calc_player_value(read_usize(G_CONTRACT_MANAGER), p, current_screen_manager().club_job(), 0, -1, 1) {
+            p.set_value(value as usize);
+        }
+    }
+    let status = status as i8;
+    if status != -1 {
+        if status == 7 && c.squad_status() & 0xf0 != 0x70 {
+            c.set_happiness(squad_mood(c.happiness(), -100)); // r7_08_3: not wanted
+        }
+        squad_status_morale(c, status, flags, out);
+        if exe::date_days_since(G_CURRENT_DATE, read_u32(G_GAME_START_DATE), read_u32(G_GAME_START_DATE_FLAGS)) >= 7 {
+            squad_status_reaction(p, club, c, status);
+        }
+        c.set_squad_status(((status as u8) << 4) | (c.squad_status() & 0xf));
+    }
+    if unlist != 0 && !crisis {
+        c.set_transfer_status(c.transfer_status() & 0xfb);
+    }
+    let sm = read_usize(this + transfer_manager_fields::SHORTLIST_MANAGER);
+    exe::shortlist_manager_suspend_clubs_shortlisting_player(sm, p, 0);
+    exe::shortlist_manager_add_player_to_club_shortlists(sm, p, 0);
+}
+
+/// Comparer for `set_player_squad_status`: the original only (it draws random numbers, posts news, flags the contract and
+/// redoes the shortlists: it cannot run twice); the plan is checked on exit: with a contract and a status other than
+/// −1, the high nibble of `contract::SQUAD_STATUS` is the status.
+pub(crate) unsafe extern "thiscall" fn compare_set_player_squad_status(this: usize, p: usize, club: usize, value: i32, out: *mut u32, status: u32, flags: u32, unlist: u32) {
+    let c = Contract(exe::contract_manager_get_contract_for_club(read_usize(G_CONTRACT_MANAGER), p, club));
+    original_fn::<unsafe extern "thiscall" fn(usize, usize, usize, i32, *mut u32, u32, u32, u32)>(IDX_SET_PLAYER_SQUAD_STATUS)(this, p, club, value, out, status, flags, unlist);
+    if c.is_null() || status as u8 == 0xff {
+        return;
+    }
+    let got = c.squad_status() & 0xf0;
+    SCOREBOARD.record(got == (status as u8) << 4, || format!("set_player_squad_status(person {:#x}) status {} squad status after {:#x}", read_u32(p), status as u8, got));
+}
+
+/// The stage of a future transfer row by the offer's status (the original's jump table): 1 on hold; 2 accepted, pre-contract
+/// or awaiting the player; 3 awaiting the work permit; 4 the clubs' confirmations; 5 refused at the approval stage; 6
+/// both confirmed or completing later; 0 the rest.
+pub(crate) fn future_list_stage(status: u8) -> u8 {
+    match status {
+        1 => 1,
+        5..=8 => 2,
+        0xa => 3, // r7_08_2: awaiting the work permit
+        0xb..=0xd => 4,
+        0x11 | 0x12 => 5,
+        0xe | 0x13 => 6,
+        _ => 0,
+    }
+}
+
+/// Grows the rows by 20 when full (`exe::crt_realloc`); false when the memory runs out (the box for `line` is shown).
+pub(crate) unsafe fn future_list_room(rows: &mut usize, capacity: &mut u32, count: u32, line: u32) -> bool {
+    if count != *capacity {
+        return true;
+    }
+    *capacity = capacity.wrapping_add(20);
+    *rows = exe::crt_realloc(*rows, capacity.wrapping_mul(0x1b));
+    if *rows == 0 {
+        show_transfer_memory_error(line, 0xa8ecfc); // "TRANSFER_MANAGER::get_club_future_transfer_list() : cannot allocate memory"
+        return false;
+    }
+    true
+}
+
+/// The out-of-memory exit of `get_club_future_transfer_list`: `out` = 0, the local list destroyed, 0 rows.
+pub(crate) unsafe fn future_list_failed(list: Llist, out: *mut usize) -> u32 {
+    *out = 0;
+    exe::drop_llist(list);
+    0
+}
+
+/// A contract's happiness or morale moved by `d` within −100..100 (the original's byte arithmetic).
+pub(crate) fn squad_mood(v: i8, d: i32) -> i8 {
+    let s = v as i32 + d;
+    if s > 100 {
+        100
+    } else if s < -100 {
+        -100
+    } else {
+        s as i8
+    }
+}
+
+/// The morale change of a new squad status (0x8ce232..0x8ce52a). From no status (high nibble 0): 1 +100, 2 +50, 3 +25,
+/// or with `flags` & 3 −100 and `out` = 1; 4 nothing, or with `flags` & 3 −100 and `out` = 1; 5 nothing, or with
+/// `flags` & 1 −50 and `out` = 1; 6 −20; 7 −100. From a better status (a lower number): (old − new) × 25, at least
+/// −125, or −50 from 3 to 4.
+pub(crate) unsafe fn squad_status_morale(c: Contract, status: i8, flags: u32, out: *mut u32) {
+    let old = c.squad_status();
+    let add = |d: i32| c.set_morale(squad_mood(c.morale(), d));
+    let refuse = |d: i32| {
+        add(d);
+        *out = 1;
+    };
+    if old & 0xf0 == 0 {
+        let asked = flags & 3 != 0;
+        match status {
+            1 => if asked { refuse(-100) } else { add(100) },
+            2 => if asked { refuse(-100) } else { add(50) },
+            3 => if asked { refuse(-100) } else { add(25) }, // r7_08_3: rotation from no status
+            4 => if asked { refuse(-100) },
+            5 => if flags & 1 != 0 { refuse(-50) },
+            6 => add(-20),
+            7 => add(-100),
+            _ => {}
+        }
+        return;
+    }
+    let was = (old >> 4) as i8;
+    if was >= status {
+        return;
+    }
+    let d = if old & 0xf0 == 0x30 && status == 4 { -50 } else { ((was as i16 - status as i16) * 25).max(-125) as i32 }; // r7_08_3: 25 per place
+    add(d);
+}
+
+/// The player's reaction to the new status once the game is a week old (0x8ce54a..0x8ce896). "Upset" is
+/// `exe::staff_contract_apply_event_flags` 0x200; "by character" means random(professionalism) or random(loyalty) gives 0.
+pub(crate) unsafe fn squad_status_reaction(p: Staff, club: Club, c: Contract, status: i8) {
+    let draw = |n: i32| exe::utils_random(n);
+    let upset = || exe::staff_contract_apply_event_flags(c, 0x200, 0);
+    let by_character = || draw(p.professionalism() as i32) == 0 || draw(p.loyalty() as i32) == 0;
+    if status == 1 {
+        if c.grievances() & 0x4000 != 0 {
+            exe::staff_contract_clear_grievances(c, 0x4000);
+            if by_character() {
+                upset();
+            }
+        }
+        return;
+    }
+    let old = c.squad_status();
+    if old & 0xf0 == 0 || (old >> 4) as i8 >= status {
+        return;
+    }
+    let limit = squad_status_age_limit(p);
+    if old & 0xf0 == 0x10 && (p.age() as i8) < limit {
+        if status != 2 && (by_character() || draw(5) == 0) {
+            covered!("r7_08_3 key player unhappy with his role");
+            const NEWS_PLAYER_UNHAPPY_WITH_ROLE: usize = 0x5882d0; // news_post_player_unhappy_with_role, cdecl(player, club)
+            let news: unsafe extern "C" fn(usize, usize) = core::mem::transmute(NEWS_PLAYER_UNHAPPY_WITH_ROLE);
+            news(p.addr(), club.addr());
+            exe::staff_contract_apply_event_flags(c, 0x4000, 0);
+            c.set_morale(squad_mood(c.morale(), -5));
+            return;
+        }
+        // status 2, or a player who keeps quiet, falls into the same test (the original's code is shared)
+        if draw(5) == 0 && draw(p.ambition() as i32) != 0 {
+            upset();
+        }
+        return;
+    }
+    if status == 3 && old & 0xf0 == 0x20 && club.reputation() >= 0x1676 {
+        return;
+    }
+    let days = exe::date_days_since(G_CURRENT_DATE, (c.date_started() as u32), c.date_started_leap_year());
+    if days < (p.ambition() as i32 + 6) * 5 {
+        upset(); // r7_08_3: a recent signing dropped
+        return;
+    }
+    match exe::contract_manager_get_deserved_squad_status(read_usize(G_CONTRACT_MANAGER), p, c) as i8 {
+        1 => {
+            if by_character() || draw(3) == 0 {
+                upset();
+                c.set_morale(squad_mood(c.morale(), -10));
+            }
+        }
+        2 => {
+            if draw(10) != 0 && by_character() {
+                upset();
+            }
+        }
+        3 | 4 => {
+            if (p.age() as i8) < limit && draw(5) != 0 && p.ambition() > 10 && by_character() {
+                upset();
+            }
+        }
+        5 => {
+            if p.ambition() > 15 && draw(3) != 0 && by_character() {
+                upset();
+            }
+        }
+        _ => {}
+    }
+}
+
+/// The age under which a squad member resents being dropped (0x8ce5b3..0x8ce667): 32, 31 for a loyalty above
+/// random(3) + 15 or 33 below random(3) + 5; one less for a professionalism above random(3) + 15, one more below
+/// random(3) + 5; one more for a goalkeeping rating above 15, one less for an attacking one above 15; an injury of more
+/// than 180 days −10, more than 90 days −7 (professionalism above 5) and more than 30 days −2.
+pub(crate) unsafe fn squad_status_age_limit(p: Staff) -> i8 {
+    let draw = |n: i32| exe::utils_random(n);
+    let mut limit: u8 = 0x20;
+    if p.loyalty() as i32 > draw(3) + 15 {
+        limit = 0x1f;
+    } else if (p.loyalty() as i32) < draw(3) + 5 {
+        limit = 0x21;
+    }
+    if p.professionalism() as i32 > draw(3) + 15 {
+        limit = limit.wrapping_sub(1);
+    } else if (p.professionalism() as i32) < draw(3) + 5 {
+        limit = limit.wrapping_add(1);
+    }
+    let sheet = p.player();
+    if !sheet.is_null() {
+        if sheet.goalkeeper() > 15 {
+            limit = limit.wrapping_add(1);
+        }
+        if sheet.attacker() > 15 {
+            limit = limit.wrapping_sub(1);
+        }
+    }
+    let injury = exe::injury_get_player_injury(read_usize(G_INJURY), p);
+    if injury != 0 {
+        let days = read_i16(injury + 0x2c); // the injury's days left
+        if days > 180 {
+            limit = limit.wrapping_sub(8);
+        } else if days > 90 && p.professionalism() > 5 {
+            limit = limit.wrapping_sub(5);
+        }
+        if days > 30 {
+            limit = limit.wrapping_sub(2);
+        }
+    }
+    limit as i8
+}

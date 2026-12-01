@@ -4889,8 +4889,1226 @@ routines! {
     Prologue { address: 0x43ab20, bytes: &[0x8a, 0x44, 0x24, 0x0c, 0x56] } => bra_reg_rio_build_fate_news_text, compare_bra_reg_rio_build_fate_news_text;
     Prologue { address: 0x908360, bytes: &[0x8b, 0x44, 0x24, 0x08, 0x53] } => usa_mls_build_fate_news_text, compare_usa_mls_build_fate_news_text;
     Prologue { address: 0x796fd0, bytes: &[0x6a, 0xff, 0x68, 0xa9, 0xea, 0x95, 0x00] } => construct_oceania_club_champ, compare_construct_oceania_club_champ;
+    Prologue { address: 0x75a340, bytes: &[0x83, 0xec, 0x08, 0x53, 0x55] } => apply_sent_off_story_response, compare_apply_sent_off_story_response;
+    Prologue { address: 0x75b440, bytes: &[0x53, 0x55, 0x56, 0x57, 0x8b, 0x7c, 0x24, 0x14] } => apply_wants_first_team_response, compare_apply_wants_first_team_response;
+    Prologue { address: 0x766f40, bytes: &[0xc7, 0x01, 0x00, 0xda, 0x96, 0x00] } => month_award_destruct, compare_month_award_destruct;
+    Prologue { address: 0x766f20, bytes: &[0x56, 0x8b, 0xf1, 0xe8, 0x18, 0x00, 0x00, 0x00] } => month_award_deleting_destruct, compare_month_award_deleting_destruct;
+    Prologue { address: 0x7682b0, bytes: &[0x56, 0x57, 0x8b, 0xf1, 0x33, 0xff] } => nation_awards_destruct, compare_nation_awards_destruct;
+    Prologue { address: 0x76a460, bytes: &[0x8b, 0x4c, 0x24, 0x04, 0x33, 0xc0] } => nation_awards_compare_byte_8_descending, compare_nation_awards_compare_byte_8_descending;
+    Prologue { address: 0x769c70, bytes: &[0x6a, 0xff, 0x64, 0xa1, 0x00, 0x00, 0x00, 0x00] } => nation_awards_build_team_of_the_week, compare_nation_awards_build_team_of_the_week;
+    Prologue { address: 0x8af650, bytes: &[0xc7, 0x01, 0xf0, 0x03, 0x97, 0x00] } => team_award_destruct, compare_team_award_destruct;
+    Prologue { address: 0x8af630, bytes: &[0x56, 0x8b, 0xf1, 0xe8, 0x18, 0x00, 0x00, 0x00] } => team_award_deleting_destruct, compare_team_award_deleting_destruct;
+    Prologue { address: 0x92ff80, bytes: &[0x6a, 0xff, 0x68, 0x98, 0x60, 0x96, 0x00] } => year_award_destruct, compare_year_award_destruct;
+    Prologue { address: 0x92ff60, bytes: &[0x56, 0x8b, 0xf1, 0xe8, 0x18, 0x00, 0x00, 0x00] } => year_award_deleting_destruct, compare_year_award_deleting_destruct;
+    Prologue { address: 0x4185f0, bytes: &[0x56, 0x8b, 0xf1, 0x57, 0x8b, 0x46, 0x0c] } => awol_destruct, compare_awol_destruct;
+    Prologue { address: 0x43f440, bytes: &[0x57, 0xbf, 0xa8, 0x9c, 0xad, 0x00] } => cash_currency_prefix_length, compare_cash_currency_prefix_length;
+    Prologue { address: 0x43f4c0, bytes: &[0xdf, 0x6c, 0x24, 0x04, 0x56] } => cash_set_from_display, compare_cash_set_from_display;
+    Prologue { address: 0x43f620, bytes: &[0x8a, 0x44, 0x24, 0x04, 0x81, 0xec, 0x08, 0x02, 0x00, 0x00] } => cash_set_from_preset_index, compare_cash_set_from_preset_index;
+    Prologue { address: 0x43f720, bytes: &[0x81, 0xec, 0x08, 0x02, 0x00, 0x00] } => cash_set_from_amount_table, compare_cash_set_from_amount_table;
+    Prologue { address: 0x4415f0, bytes: &[0x8b, 0x54, 0x24, 0x04, 0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => cash_get_currency_name, compare_cash_get_currency_name;
+    Prologue { address: 0x8b00a0, bytes: &[0x6a, 0xff, 0x68, 0xeb, 0x37, 0x96, 0x00] } => team_award_get_history_list, compare_team_award_get_history_list;
+    Prologue { address: 0x9304d0, bytes: &[0x8b, 0x41, 0x27, 0x8b, 0x49, 0x23] } => year_award_get_history_list, compare_year_award_get_history_list;
+    Prologue { address: 0x8b0730, bytes: &[0x8a, 0x81, 0x5c, 0x02, 0x00, 0x00] } => team_award_apply_formation, compare_team_award_apply_formation;
+    Prologue { address: 0x54a470, bytes: &[0x81, 0xec, 0x08, 0x02, 0x00, 0x00] } => date_get_numeric_date_string, compare_date_get_numeric_date_string;
+    Prologue { address: 0x54a650, bytes: &[0x81, 0xec, 0x0c, 0x02, 0x00, 0x00] } => date_get_short_date_string, compare_date_get_short_date_string;
+    Prologue { address: 0x54a950, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x81, 0xec, 0x0c, 0x02, 0x00, 0x00] } => date_get_weekday_numeric_date_string, compare_date_get_weekday_numeric_date_string;
+    Prologue { address: 0x54b2f0, bytes: &[0x81, 0xec, 0x04, 0x02, 0x00, 0x00] } => date_get_short_month_date_string, compare_date_get_short_month_date_string;
+    Prologue { address: 0x54b550, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x81, 0xec, 0x08, 0x02, 0x00, 0x00] } => date_get_short_weekday_date_string_no_year, compare_date_get_short_weekday_date_string_no_year;
+    Prologue { address: 0x55cbc0, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x56] } => get_ban_history, compare_get_ban_history;
+    Prologue { address: 0x55cc20, bytes: &[0x8b, 0x44, 0x24, 0x0c, 0x81, 0xec, 0xb8, 0x02, 0x00, 0x00] } => describe_ban, compare_describe_ban;
+    Prologue { address: 0x55d0a0, bytes: &[0x8b, 0x44, 0x24, 0x0c, 0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => get_reason_text, compare_get_reason_text;
+    Prologue { address: 0x5a73a0, bytes: &[0x8b, 0x44, 0x24, 0x08, 0x85, 0xc0] } => fine_reason_text, compare_fine_reason_text;
+    Prologue { address: 0x56a560, bytes: &[0x8b, 0x44, 0x24, 0x08, 0x81, 0xec, 0xa0, 0x01, 0x00, 0x00] } => dispute_write_news_text, compare_dispute_write_news_text;
+    Prologue { address: 0x5a76e0, bytes: &[0x81, 0xec, 0x1c, 0x02, 0x00, 0x00] } => write_fine_reaction_news_text, compare_write_fine_reaction_news_text;
+    Prologue { address: 0x5a8090, bytes: &[0xb8, 0xc0, 0x16, 0x00, 0x00] } => write_coach_fine_feedback_news_text, compare_write_coach_fine_feedback_news_text;
+    Prologue { address: 0x5aff00, bytes: &[0xa1, 0x64, 0x23, 0xae, 0x00] } => fog_of_war_map_new, compare_fog_of_war_map_new;
+    Prologue { address: 0x5afd70, bytes: &[0x64, 0xa1, 0x00, 0x00, 0x00, 0x00] } => fog_of_war_add_manager_map, compare_fog_of_war_add_manager_map;
+    Prologue { address: 0x5b0260, bytes: &[0xa1, 0x64, 0x23, 0xae, 0x00] } => fog_of_war_map_daily_update, compare_fog_of_war_map_daily_update;
+    Prologue { address: 0x5b02f0, bytes: &[0x56, 0x8b, 0x74, 0x24, 0x08] } => fog_of_war_map_get_knowledge_level, compare_fog_of_war_map_get_knowledge_level;
+    Prologue { address: 0x5b03e0, bytes: &[0x83, 0xec, 0x08, 0x53, 0x55] } => fog_of_war_initial_knowledge_level, compare_fog_of_war_initial_knowledge_level;
+    Prologue { address: 0x5b06e0, bytes: &[0x83, 0xec, 0x08, 0x53, 0x8b, 0x5c, 0x24, 0x10] } => fog_of_war_minimum_knowledge_level, compare_fog_of_war_minimum_knowledge_level;
+    Prologue { address: 0x5b2930, bytes: &[0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => formation_new_vs_club, compare_formation_new_vs_club;
+    Prologue { address: 0x5b2f30, bytes: &[0x81, 0xec, 0x0c, 0x02, 0x00, 0x00] } => formation_swap_slots, compare_formation_swap_slots;
+    Prologue { address: 0x5b31b0, bytes: &[0x81, 0xec, 0x3c, 0x04, 0x00, 0x00] } => formation_slots_in_position_order, compare_formation_slots_in_position_order;
+    Prologue { address: 0x5b3de0, bytes: &[0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => formation_set_zone_coordinates, compare_formation_set_zone_coordinates;
+    Prologue { address: 0x5b3f90, bytes: &[0x81, 0xec, 0x04, 0x02, 0x00, 0x00] } => formation_get_zone_coordinates, compare_formation_get_zone_coordinates;
+    Prologue { address: 0x5b4120, bytes: &[0x81, 0xec, 0x0c, 0x02, 0x00, 0x00] } => formation_set_phase_coordinates, compare_formation_set_phase_coordinates;
+    Prologue { address: 0x5b42a0, bytes: &[0x81, 0xec, 0x0c, 0x02, 0x00, 0x00] } => formation_get_phase_coordinates, compare_formation_get_phase_coordinates;
+    Prologue { address: 0x5b4410, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x81, 0xec, 0x04, 0x02, 0x00, 0x00] } => formation_find_slot_at_coordinate, compare_formation_find_slot_at_coordinate;
+    Prologue { address: 0x5b45b0, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x81, 0xec, 0x08, 0x02, 0x00, 0x00] } => formation_swap_slot_coordinates, compare_formation_swap_slot_coordinates;
+    Prologue { address: 0x5b47a0, bytes: &[0x81, 0xec, 0x74, 0x02, 0x00, 0x00] } => formation_mirror_zone_coordinates, compare_formation_mirror_zone_coordinates;
+    Prologue { address: 0x5b4a60, bytes: &[0x81, 0xec, 0x0c, 0x02, 0x00, 0x00] } => formation_is_slot_customised, compare_formation_is_slot_customised;
+    Prologue { address: 0x5b4b70, bytes: &[0x81, 0xec, 0x0c, 0x02, 0x00, 0x00] } => formation_is_slot_coordinate_customised, compare_formation_is_slot_coordinate_customised;
+    Prologue { address: 0x5b4ee0, bytes: &[0x8a, 0x44, 0x24, 0x04, 0x81, 0xec, 0x04, 0x02, 0x00, 0x00] } => formation_check_duplicate_coordinate, compare_formation_check_duplicate_coordinate;
+    Prologue { address: 0x5b6900, bytes: &[0x81, 0xec, 0xd4, 0x02, 0x00, 0x00] } => formation_save_to_disk, compare_formation_save_to_disk;
+    Prologue { address: 0x5b7580, bytes: &[0x81, 0xec, 0xc8, 0x02, 0x00, 0x00] } => formation_position_name, compare_formation_position_name;
+    Prologue { address: 0x5b7810, bytes: &[0x81, 0xec, 0x10, 0x02, 0x00, 0x00] } => formation_position_abbreviation, compare_formation_position_abbreviation;
+    Prologue { address: 0x5b7ab0, bytes: &[0x8b, 0x54, 0x24, 0x08, 0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => formation_position_flag_name, compare_formation_position_flag_name;
+    Prologue { address: 0x5b8600, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x81, 0xec, 0x04, 0x02, 0x00, 0x00] } => formation_read_file_password, compare_formation_read_file_password;
+    Prologue { address: 0x5b87e0, bytes: &[0x8b, 0x54, 0x24, 0x04, 0x81, 0xec, 0xfc, 0x00, 0x00, 0x00] } => formation_check_file_password, compare_formation_check_file_password;
+    Prologue { address: 0x5b88a0, bytes: &[0x8b, 0x54, 0x24, 0x04, 0x81, 0xec, 0xfc, 0x00, 0x00, 0x00] } => formation_check_file_password_obfuscated, compare_formation_check_file_password_obfuscated;
+    Prologue { address: 0x5b1f30, bytes: &[0xa1, 0x68, 0x2c, 0xae, 0x00] } => font_set_mode, compare_font_set_mode;
+    Prologue { address: 0x5b1fc0, bytes: &[0xa1, 0x68, 0x2c, 0xae, 0x00] } => font_get_file_count, compare_font_get_file_count;
+    Prologue { address: 0x5b2040, bytes: &[0xa1, 0x68, 0x2c, 0xae, 0x00] } => font_get_mode_name, compare_font_get_mode_name;
+    Prologue { address: 0x5b2170, bytes: &[0x81, 0xec, 0x48, 0x08, 0x00, 0x00] } => font_scan_folder, compare_font_scan_folder;
+    Prologue { address: 0x5b25a0, bytes: &[0x8b, 0x01, 0x56, 0x8b, 0xd0] } => ttf_swap_table_record, compare_ttf_swap_table_record;
+    Prologue { address: 0x5b2650, bytes: &[0x66, 0x8b, 0x01, 0x33, 0xd2] } => ttf_swap_name_table_header, compare_ttf_swap_name_table_header;
+    Prologue { address: 0x5b2680, bytes: &[0x66, 0x8b, 0x01, 0x33, 0xd2] } => ttf_swap_name_record, compare_ttf_swap_name_record;
+    Prologue { address: 0x5b26e0, bytes: &[0x8b, 0x54, 0x24, 0x08, 0x33, 0xc0] } => ttf_read_name_string, compare_ttf_read_name_string;
+    Prologue { address: 0x5b2770, bytes: &[0x56, 0x8b, 0x74, 0x24, 0x08] } => font_file_read_at, compare_font_file_read_at;
+    Prologue { address: 0x5b0ab0, bytes: &[0xa1, 0x68, 0x2c, 0xae, 0x00] } => font_constructor, compare_font_constructor;
+    Prologue { address: 0x5b0b40, bytes: &[0x56, 0x8b, 0xf1, 0xe8, 0xf8, 0x0d, 0x00, 0x00] } => font_destructor, compare_font_destructor;
+    Prologue { address: 0x5b0b60, bytes: &[0x81, 0xec, 0x10, 0x02, 0x00, 0x00] } => font_load_font_file, compare_font_load_font_file;
+    Prologue { address: 0x5b1940, bytes: &[0x51, 0x53, 0x57, 0x8b, 0x39] } => font_unload, compare_font_unload;
+    Prologue { address: 0x5b1a00, bytes: &[0x83, 0xec, 0x2c, 0x53, 0x56] } => font_set_style_and_size, compare_font_set_style_and_size;
+    Prologue { address: 0x5b1ba0, bytes: &[0x83, 0xec, 0x20, 0x53, 0x8b, 0x19] } => font_get_cached_glyph, compare_font_get_cached_glyph;
+    Prologue { address: 0x5b18a0, bytes: &[0x51, 0x53, 0x8b, 0xd9, 0x56] } => font_get_text_width, compare_font_get_text_width;
+    Prologue { address: 0x5b0d80, bytes: &[0x83, 0xec, 0x50, 0x55, 0x57] } => font_draw_text, compare_font_draw_text;
+    Prologue { address: 0x5d7ad0, bytes: &[0x56, 0x57, 0x8b, 0x7c, 0x24, 0x0c] } => config_construct_copy, compare_config_construct_copy;
+    Prologue { address: 0x5d7c60, bytes: &[0x64, 0xa1, 0x00, 0x00, 0x00, 0x00] } => config_set_option, compare_config_set_option;
+    Prologue { address: 0x5d8020, bytes: &[0x81, 0xec, 0xd4, 0x00, 0x00, 0x00] } => config_set_language, compare_config_set_language;
+    Prologue { address: 0x5d8270, bytes: &[0x8a, 0x44, 0x24, 0x04, 0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => config_set_currency, compare_config_set_currency;
+    Prologue { address: 0x5d8310, bytes: &[0x8b, 0x41, 0x08, 0x85, 0xc0] } => config_set_default_currency, compare_config_set_default_currency;
+    Prologue { address: 0x5d83e0, bytes: &[0x66, 0x8b, 0x44, 0x24, 0x04] } => config_set_auto_save_interval, compare_config_set_auto_save_interval;
+    Prologue { address: 0x5d8b40, bytes: &[0x8b, 0x81, 0x17, 0x02, 0x00, 0x00] } => config_get_font_index, compare_config_get_font_index;
+    Prologue { address: 0x5d8b50, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x68, 0x00, 0x01, 0x00, 0x00] } => config_set_font, compare_config_set_font;
+    Prologue { address: 0x5d8b80, bytes: &[0x53, 0x55, 0x56, 0x8b, 0x74, 0x24, 0x10] } => is_font_allowed_for_language, compare_is_font_allowed_for_language;
+    Prologue { address: 0x5d72c0, bytes: &[0x6a, 0xff, 0x68, 0xce, 0xa4, 0x95, 0x00] } => config_construct, compare_config_construct;
+    Prologue { address: 0x5d8480, bytes: &[0x6a, 0xff, 0x68, 0x0e, 0xa5, 0x95, 0x00] } => config_apply_and_save, compare_config_apply_and_save;
+    Prologue { address: 0x5cc6d0, bytes: &[0x64, 0xa1, 0x00, 0x00, 0x00, 0x00] } => game_init_from_command_line, compare_game_init_from_command_line;
+    Prologue { address: 0x5cde40, bytes: &[0x83, 0xec, 0x1c, 0x53, 0x55] } => game_run_human_turn, compare_game_run_human_turn;
+    Prologue { address: 0x5d61b0, bytes: &[0x8b, 0x0d, 0x50, 0x7a, 0xb6, 0x00] } => game_match_day_step_callback, compare_game_match_day_step_callback;
+    Prologue { address: 0x5d7b70, bytes: &[0x83, 0x39, 0x00, 0x75, 0x44] } => config_destruct, compare_config_destruct;
+    Prologue { address: 0x5d7bc0, bytes: &[0x53, 0x56, 0x8b, 0xf1, 0xe8, 0x87, 0x9b, 0x1c, 0x00] } => config_set_defaults, compare_config_set_defaults;
+    Prologue { address: 0x5fc010, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => get_tactic_zone_selection_ptr, compare_get_tactic_zone_selection_ptr;
+    Prologue { address: 0x5fc130, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => get_tactic_prev_zone_selection_ptr, compare_get_tactic_prev_zone_selection_ptr;
+    Prologue { address: 0x5fc250, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => get_tactic_view_mode_ptr, compare_get_tactic_view_mode_ptr;
+    Prologue { address: 0x5fc370, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => get_tactic_prev_view_mode_ptr, compare_get_tactic_prev_view_mode_ptr;
+    Prologue { address: 0x5fc490, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => get_tactic_show_runs_ptr, compare_get_tactic_show_runs_ptr;
+    Prologue { address: 0x5fcff0, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => get_commentary_speed, compare_get_commentary_speed;
+    Prologue { address: 0x5fd100, bytes: &[0x8b, 0x44, 0x24, 0x08, 0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => set_commentary_speed, compare_set_commentary_speed;
+    Prologue { address: 0x5fd930, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => get_contract_offer, compare_get_contract_offer;
+    Prologue { address: 0x5fda30, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => get_bid_offer_slot, compare_get_bid_offer_slot;
+    Prologue { address: 0x5fdb30, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => get_confirm_offer_slot, compare_get_confirm_offer_slot;
+    Prologue { address: 0x5fde40, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => get_password, compare_get_password;
+    Prologue { address: 0x5fdf40, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => get_password_entry, compare_get_password_entry;
+    Prologue { address: 0x5fe950, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => get_squad_view_settings, compare_get_squad_view_settings;
+    Prologue { address: 0x600ee0, bytes: &[0x0f, 0xbf, 0x05, 0x7a, 0x7c, 0xb7, 0x00] } => prune_squad_numbers, compare_prune_squad_numbers;
+    Prologue { address: 0x601070, bytes: &[0x8b, 0x44, 0x24, 0x08, 0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => get_squad_number_player, compare_get_squad_number_player;
+    Prologue { address: 0x601200, bytes: &[0x8b, 0x44, 0x24, 0x0c, 0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => set_squad_number_player, compare_set_squad_number_player;
+    Prologue { address: 0x6013c0, bytes: &[0x8b, 0x44, 0x24, 0x08, 0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => clear_player_squad_number, compare_clear_player_squad_number;
+    Prologue { address: 0x601560, bytes: &[0x8b, 0x44, 0x24, 0x08, 0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => clear_squad_number, compare_clear_squad_number;
+    Prologue { address: 0x6016e0, bytes: &[0x8b, 0x44, 0x24, 0x0c, 0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => swap_squad_numbers, compare_swap_squad_numbers;
+    Prologue { address: 0x601880, bytes: &[0x8b, 0x44, 0x24, 0x08, 0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => get_player_squad_number, compare_get_player_squad_number;
+    Prologue { address: 0x669630, bytes: &[0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => key_nation_format_club_season, compare_key_nation_format_club_season;
+    Prologue { address: 0x6697c0, bytes: &[0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => key_nation_format_comp_season, compare_key_nation_format_comp_season;
+    Prologue { address: 0x669f50, bytes: &[0x8b, 0x4c, 0x24, 0x04, 0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => key_nation_extra_division_name, compare_key_nation_extra_division_name;
+    Prologue { address: 0x6670b0, bytes: &[0x68, 0xc0, 0x53, 0x5a, 0x00] } => key_nation_static_init, compare_key_nation_static_init;
+    Prologue { address: 0x6670e0, bytes: &[0x68, 0xc0, 0x53, 0x5a, 0x00] } => key_nation_static_destroy, compare_key_nation_static_destroy;
+    Prologue { address: 0x5efd00, bytes: &[0x68, 0xc0, 0x53, 0x5a, 0x00] } => hall_of_fame_import_buffer_init, compare_hall_of_fame_import_buffer_init;
+    Prologue { address: 0x5efd30, bytes: &[0x68, 0xc0, 0x53, 0x5a, 0x00] } => hall_of_fame_import_buffer_destroy, compare_hall_of_fame_import_buffer_destroy;
+    Prologue { address: 0x62a8a0, bytes: &[0x56, 0x8b, 0xf1, 0x8b, 0x06] } => injury_destructor, compare_injury_destructor;
+    Prologue { address: 0x5fb730, bytes: &[0x56, 0x8b, 0xf1, 0x83, 0x3e, 0x00] } => human_manager_destructor, compare_human_manager_destructor;
+    Prologue { address: 0x5fb700, bytes: &[0x68, 0xc0, 0x53, 0x5a, 0x00] } => human_record_destructor, compare_human_record_destructor;
+    Prologue { address: 0x669290, bytes: &[0x56, 0x57, 0xbe, 0x6c, 0x3d, 0xb6, 0x00] } => key_nation_delete_all_comps, compare_key_nation_delete_all_comps;
+    Prologue { address: 0x5ef130, bytes: &[0x8a, 0x44, 0x24, 0x04, 0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => hall_of_fame_get_entry, compare_hall_of_fame_get_entry;
+    Prologue { address: 0x5ef200, bytes: &[0x83, 0xec, 0x08, 0x55, 0x8b, 0x6c, 0x24, 0x10] } => hall_of_fame_entry_assign, compare_hall_of_fame_entry_assign;
+    Prologue { address: 0x5ef970, bytes: &[0x8a, 0x44, 0x24, 0x04, 0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => hall_of_fame_merge_entry, compare_hall_of_fame_merge_entry;
+    Prologue { address: 0x5efd50, bytes: &[0x81, 0xec, 0x18, 0x02, 0x00, 0x00] } => hall_of_fame_import_file, compare_hall_of_fame_import_file;
+    Prologue { address: 0x5f0430, bytes: &[0x6a, 0xff, 0x68, 0x3b, 0xac, 0x95, 0x00] } => hall_of_fame_export_to_csv, compare_hall_of_fame_export_to_csv;
+    Prologue { address: 0x5f1090, bytes: &[0x8b, 0x0d, 0xd8, 0xde, 0xb5, 0x00] } => hall_of_fame_try_load_quiet, compare_hall_of_fame_try_load_quiet;
+    Prologue { address: 0x5f10c0, bytes: &[0x32, 0xc0, 0xb9, 0xbc, 0xde, 0xb5, 0x00] } => hall_of_fame_sort_league_order, compare_hall_of_fame_sort_league_order;
+    Prologue { address: 0x5f1100, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x81, 0xec, 0x98, 0x01, 0x00, 0x00] } => hall_of_fame_compare_league_names, compare_hall_of_fame_compare_league_names;
+    Prologue { address: 0x5f07c0, bytes: &[0x8a, 0x4c, 0x24, 0x04, 0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => hall_of_fame_get_table_name, compare_hall_of_fame_get_table_name;
+    Prologue { address: 0x5fc5b0, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => get_folder_path, compare_get_folder_path;
+    Prologue { address: 0x5fc760, bytes: &[0x8b, 0x44, 0x24, 0x08, 0x81, 0xec, 0x0c, 0x07, 0x00, 0x00] } => get_recent_file, compare_get_recent_file;
+    Prologue { address: 0x5fcb60, bytes: &[0x81, 0xec, 0x0c, 0x02, 0x00, 0x00] } => add_recent_file, compare_add_recent_file;
+    Prologue { address: 0x5fd590, bytes: &[0x8b, 0x44, 0x24, 0x08, 0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => set_controls_reserve_team, compare_set_controls_reserve_team;
+    Prologue { address: 0x5fd810, bytes: &[0x8b, 0x44, 0x24, 0x08, 0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => set_controls_all_national_teams, compare_set_controls_all_national_teams;
+    Prologue { address: 0x5fe140, bytes: &[0x8b, 0x44, 0x24, 0x08, 0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => set_computer_controlled, compare_set_computer_controlled;
+    Prologue { address: 0x5fe500, bytes: &[0x8b, 0x44, 0x24, 0x08, 0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => set_watched_fixture, compare_set_watched_fixture;
+    Prologue { address: 0x5feb60, bytes: &[0x8b, 0x54, 0x24, 0x0c, 0x81, 0xec, 0x08, 0x02, 0x00, 0x00] } => human_manager_set_holiday_option, compare_human_manager_set_holiday_option;
+    Prologue { address: 0x600090, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => add_nickname, compare_add_nickname;
+    Prologue { address: 0x6003d0, bytes: &[0x81, 0xec, 0x20, 0x02, 0x00, 0x00] } => remove_nickname, compare_remove_nickname;
+    Prologue { address: 0x6005e0, bytes: &[0x81, 0xec, 0x20, 0x02, 0x00, 0x00] } => get_nickname, compare_get_nickname;
+    Prologue { address: 0x600870, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x81, 0xec, 0x20, 0x02, 0x00, 0x00] } => set_nickname, compare_set_nickname;
+    Prologue { address: 0x601a10, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x85, 0xc0] } => compare_int_keys, compare_compare_int_keys;
+    Prologue { address: 0x62ec20, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => get_player_injury_history, compare_get_player_injury_history;
+    Prologue { address: 0x62ee30, bytes: &[0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => describe_player_injury, compare_describe_player_injury;
+    Prologue { address: 0x630af0, bytes: &[0x64, 0xa1, 0x00, 0x00, 0x00, 0x00] } => format_days_out, compare_format_days_out;
+    Prologue { address: 0x631dc0, bytes: &[0x8b, 0x4c, 0x24, 0x04, 0x83, 0xec, 0x0c] } => injury_write_match_injury_text, compare_injury_write_match_injury_text;
+    Prologue { address: 0x60d780, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => report_missing_key_id, compare_report_missing_key_id;
+    Prologue { address: 0x68d630, bytes: &[0x8b, 0x44, 0x24, 0x08, 0x81, 0xec, 0xd8, 0x01, 0x00, 0x00] } => main_window_proc, compare_main_window_proc;
+    Prologue { address: 0x68dbc0, bytes: &[0xe8, 0x0b, 0xec, 0xf3, 0xff] } => restart_game, compare_restart_game;
+    Prologue { address: 0x69b780, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x50] } => open_resign_confirm_dialog, compare_open_resign_confirm_dialog;
+    Prologue { address: 0x6ae180, bytes: &[0x80, 0x7c, 0x24, 0x08, 0x02] } => is_board_request_available, compare_is_board_request_available;
+    Prologue { address: 0x6a9e20, bytes: &[0x8b, 0x4c, 0x24, 0x08, 0x85, 0xc9] } => get_fa_request_option_text, compare_get_fa_request_option_text;
+    Prologue { address: 0x6a8770, bytes: &[0x8b, 0x44, 0x24, 0x08, 0x85, 0xc0] } => get_board_request_option_text, compare_get_board_request_option_text;
+    Prologue { address: 0x696940, bytes: &[0x53, 0x8b, 0x5c, 0x24, 0x08] } => check_board_blocks_release, compare_check_board_blocks_release;
+    Prologue { address: 0x697240, bytes: &[0x53, 0x55, 0x56, 0x8b, 0x74, 0x24, 0x14] } => judge_player_release, compare_judge_player_release;
+    Prologue { address: 0x697430, bytes: &[0x81, 0xec, 0x04, 0x02, 0x00, 0x00] } => apply_release_confidence_penalty, compare_apply_release_confidence_penalty;
+    Prologue { address: 0x6a0990, bytes: &[0x64, 0xa1, 0x00, 0x00, 0x00, 0x00] } => post_board_release_reaction_news, compare_post_board_release_reaction_news;
+    Prologue { address: 0x69c7e0, bytes: &[0x6a, 0xff, 0x68, 0xbb, 0xcc, 0x95, 0x00] } => post_board_interest_memo_news, compare_post_board_interest_memo_news;
+    Prologue { address: 0x6a9350, bytes: &[0x64, 0xa1, 0x00, 0x00, 0x00, 0x00] } => post_board_request_reply_news, compare_post_board_request_reply_news;
+    Prologue { address: 0x6ac060, bytes: &[0x64, 0xa1, 0x00, 0x00, 0x00, 0x00] } => post_ban_appeal_result_news, compare_post_ban_appeal_result_news;
+    Prologue { address: 0x6a4f80, bytes: &[0x6a, 0xff, 0x68, 0x8b, 0xce, 0x95, 0x00] } => post_job_offer_to_human_news, compare_post_job_offer_to_human_news;
+    Prologue { address: 0x76f1a0, bytes: &[0x6a, 0xff, 0x68, 0x1b, 0xde, 0x95, 0x00] } => national_teams_post_squad_request_news, compare_national_teams_post_squad_request_news;
+    Prologue { address: 0x76f370, bytes: &[0x8b, 0x44, 0x24, 0x08, 0x81, 0xec, 0xac, 0x01, 0x00, 0x00] } => write_squad_request_news_text, compare_write_squad_request_news_text;
+    Prologue { address: 0x76fa40, bytes: &[0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => write_player_withdrawn_news_text, compare_write_player_withdrawn_news_text;
+    Prologue { address: 0x76ff40, bytes: &[0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => write_player_called_up_news_text, compare_write_player_called_up_news_text;
+    Prologue { address: 0x7703f0, bytes: &[0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => write_replacement_needed_news_text, compare_write_replacement_needed_news_text;
+    Prologue { address: 0x7953d0, bytes: &[0x6a, 0xff, 0x68, 0x04, 0xea, 0x95, 0x00] } => notes_add_note, compare_notes_add_note;
+    Prologue { address: 0x795550, bytes: &[0x6a, 0xff, 0x68, 0x23, 0xea, 0x95, 0x00] } => notes_add_note_dated, compare_notes_add_note_dated;
+    Prologue { address: 0x795660, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x53] } => notes_remove_note, compare_notes_remove_note;
+    Prologue { address: 0x7956d0, bytes: &[0x53, 0x8b, 0x5c, 0x24, 0x08] } => notes_replace_note, compare_notes_replace_note;
+    Prologue { address: 0x795710, bytes: &[0x53, 0x8b, 0x5c, 0x24, 0x08] } => notes_replace_note_dated, compare_notes_replace_note_dated;
+    Prologue { address: 0x795750, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x53] } => notes_find_note, compare_notes_find_note;
+    Prologue { address: 0x7957b0, bytes: &[0x8b, 0x44, 0x24, 0x0c, 0x81, 0xec, 0x04, 0x02, 0x00, 0x00] } => notes_format_note_text, compare_notes_format_note_text;
+    Prologue { address: 0x7959e0, bytes: &[0x8b, 0x54, 0x24, 0x04, 0xa1, 0x64, 0x23, 0xae, 0x00] } => notes_get_edit_text, compare_notes_get_edit_text;
+    Prologue { address: 0x795a10, bytes: &[0x8b, 0x54, 0x24, 0x04, 0xa1, 0x64, 0x23, 0xae, 0x00] } => notes_set_edit_text, compare_notes_set_edit_text;
+    Prologue { address: 0x795a60, bytes: &[0x8b, 0x54, 0x24, 0x04, 0xa1, 0x64, 0x23, 0xae, 0x00] } => notes_clear_edit_text, compare_notes_clear_edit_text;
+    Prologue { address: 0x795a90, bytes: &[0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => notes_get_reminder_label, compare_notes_get_reminder_label;
+    Prologue { address: 0x795b90, bytes: &[0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => notes_get_reason_label, compare_notes_get_reason_label;
+    Prologue { address: 0x795e20, bytes: &[0x6a, 0xff, 0x68, 0x3b, 0xea, 0x95, 0x00] } => notes_post_reminder_news, compare_notes_post_reminder_news;
+    Prologue { address: 0x795f50, bytes: &[0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => notes_write_diary_reminder_news, compare_notes_write_diary_reminder_news;
+    Prologue { address: 0x796100, bytes: &[0x0f, 0xbe, 0x44, 0x24, 0x0c] } => notes_is_reason_valid_for_staff, compare_notes_is_reason_valid_for_staff;
+    Prologue { address: 0x79aba0, bytes: &[0x83, 0xec, 0x08, 0x53, 0x55] } => official_stats_screen_handle_click, compare_official_stats_screen_handle_click;
+    Prologue { address: 0x79b040, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x8b, 0x15, 0xe8, 0x23, 0xae, 0x00] } => official_stats_compare_surname_asc, compare_official_stats_compare_surname_asc;
+    Prologue { address: 0x79b090, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x8b, 0x15, 0xe8, 0x23, 0xae, 0x00] } => official_stats_compare_surname_desc, compare_official_stats_compare_surname_desc;
+    Prologue { address: 0x79b0e0, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x57] } => official_stats_compare_games_asc, compare_official_stats_compare_games_asc;
+    Prologue { address: 0x79b150, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x57] } => official_stats_compare_games_desc, compare_official_stats_compare_games_desc;
+    Prologue { address: 0x79b1c0, bytes: &[0x8b, 0x54, 0x24, 0x04, 0x57] } => official_stats_compare_red_cards_asc, compare_official_stats_compare_red_cards_asc;
+    Prologue { address: 0x79b230, bytes: &[0x8b, 0x54, 0x24, 0x04, 0x57] } => official_stats_compare_red_cards_desc, compare_official_stats_compare_red_cards_desc;
+    Prologue { address: 0x79b2a0, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x57] } => official_stats_compare_yellow_cards_asc, compare_official_stats_compare_yellow_cards_asc;
+    Prologue { address: 0x79b310, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x57] } => official_stats_compare_yellow_cards_desc, compare_official_stats_compare_yellow_cards_desc;
+    Prologue { address: 0x79b380, bytes: &[0x8b, 0x4c, 0x24, 0x04, 0x57] } => official_stats_compare_rating_desc, compare_official_stats_compare_rating_desc;
+    Prologue { address: 0x79b410, bytes: &[0x8b, 0x4c, 0x24, 0x04, 0x57] } => official_stats_compare_rating_asc, compare_official_stats_compare_rating_asc;
+    Prologue { address: 0x79b4a0, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x57] } => official_stats_compare_harshness_asc, compare_official_stats_compare_harshness_asc;
+    Prologue { address: 0x79b510, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x57] } => official_stats_compare_harshness_desc, compare_official_stats_compare_harshness_desc;
+    Prologue { address: 0x79d190, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x53] } => reset_official_stats, compare_reset_official_stats;
+    Prologue { address: 0x79d1f0, bytes: &[0x51, 0x53, 0x55, 0x8b, 0x6c, 0x24, 0x10] } => copy_comp_official_stats, compare_copy_comp_official_stats;
+    Prologue { address: 0x79d300, bytes: &[0x53, 0x55, 0x8b, 0x6c, 0x24, 0x0c] } => get_comp_official_count, compare_get_comp_official_count;
+    Prologue { address: 0x79d3b0, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x85, 0xc0] } => official_last_match_rating, compare_official_last_match_rating;
+    Prologue { address: 0x79d3e0, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x85, 0xc0] } => official_average_rating, compare_official_average_rating;
+    Prologue { address: 0x7a1a70, bytes: &[0x68, 0x80, 0x1a, 0x7a, 0x00] } => physio_static_init, compare_physio_static_init;
+    Prologue { address: 0x7a1a80, bytes: &[0xc3, 0x90, 0x90, 0x90, 0x90] } => physio_static_object_destructor, compare_physio_static_object_destructor;
+    Prologue { address: 0x7a25c0, bytes: &[0x8b, 0x4c, 0x24, 0x04, 0x85, 0xc9] } => physio_get_age_stage, compare_physio_get_age_stage;
+    Prologue { address: 0x7a2900, bytes: &[0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => physio_get_days_to_judge, compare_physio_get_days_to_judge;
+    Prologue { address: 0x7ae4f0, bytes: &[0x6a, 0xff, 0x68, 0x62, 0xf3, 0x95, 0x00] } => drop_player_search, compare_drop_player_search;
+    Prologue { address: 0x7af580, bytes: &[0x83, 0xec, 0x08, 0x56, 0x57] } => search_result_copy, compare_search_result_copy;
+    Prologue { address: 0x7af720, bytes: &[0x6a, 0xff, 0x68, 0xa6, 0xf3, 0x95, 0x00] } => player_search_add_player, compare_player_search_add_player;
+    Prologue { address: 0x7af870, bytes: &[0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => player_search_add_result, compare_player_search_add_result;
+    Prologue { address: 0x7b11b0, bytes: &[0x56, 0x8b, 0xf1, 0x57, 0x8b, 0x86, 0xf6, 0x01, 0x00, 0x00] } => player_search_remove_own_squad, compare_player_search_remove_own_squad;
+    Prologue { address: 0x7b1260, bytes: &[0x6a, 0xff, 0x68, 0x56, 0xf4, 0x95, 0x00] } => player_search_remove_player, compare_player_search_remove_player;
+    Prologue { address: 0x7b14a0, bytes: &[0x53, 0x56, 0x8b, 0xf1, 0x33, 0xdb] } => player_search_clear_results, compare_player_search_clear_results;
+    Prologue { address: 0x7b1520, bytes: &[0x83, 0xec, 0x24, 0x53, 0x8b, 0xd9] } => player_search_purge_invalid_results, compare_player_search_purge_invalid_results;
+    Prologue { address: 0x7bce50, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x85, 0xc0] } => player_search_compare_results_by_person, compare_player_search_compare_results_by_person;
+    Prologue { address: 0x7ae780, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x6a, 0x01] } => player_search_set_manager_name, compare_player_search_set_manager_name;
+    Prologue { address: 0x7ae7d0, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => player_search_set_password, compare_player_search_set_password;
+    Prologue { address: 0x7b3d50, bytes: &[0x64, 0xa1, 0x00, 0x00, 0x00, 0x00] } => player_search_set_assigned_club, compare_player_search_set_assigned_club;
+    Prologue { address: 0x7b7690, bytes: &[0x64, 0xa1, 0x00, 0x00, 0x00, 0x00] } => player_search_assign, compare_player_search_assign;
+    Prologue { address: 0x7bcee0, bytes: &[0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => player_search_read_file_header, compare_player_search_read_file_header;
+    Prologue { address: 0x7bd010, bytes: &[0x8b, 0x4c, 0x24, 0x04, 0x81, 0xec, 0x6c, 0x01, 0x00, 0x00] } => player_search_filter_short_list_file, compare_player_search_filter_short_list_file;
+    Prologue { address: 0x7bd0d0, bytes: &[0x8b, 0x4c, 0x24, 0x04, 0x81, 0xec, 0x6c, 0x01, 0x00, 0x00] } => player_search_filter_quick_search_file, compare_player_search_filter_quick_search_file;
+    Prologue { address: 0x7bd190, bytes: &[0x8b, 0x4c, 0x24, 0x04, 0x81, 0xec, 0x6c, 0x01, 0x00, 0x00] } => player_search_filter_staff_search_file, compare_player_search_filter_staff_search_file;
+    Prologue { address: 0x7bd250, bytes: &[0x8b, 0x4c, 0x24, 0x04, 0x81, 0xec, 0x6c, 0x01, 0x00, 0x00] } => player_search_filter_scout_search_file, compare_player_search_filter_scout_search_file;
+    Prologue { address: 0x7ae9c0, bytes: &[0x81, 0xec, 0xdc, 0x02, 0x00, 0x00] } => player_search_start_scout_assignment, compare_player_search_start_scout_assignment;
+    Prologue { address: 0x7aee80, bytes: &[0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => player_search_clear_scout_assignment, compare_player_search_clear_scout_assignment;
+    Prologue { address: 0x7bd8c0, bytes: &[0x8a, 0x81, 0xa1, 0x01, 0x00, 0x00] } => player_search_slot_sum_assists, compare_player_search_slot_sum_assists;
+    Prologue { address: 0x7bd910, bytes: &[0x8a, 0x81, 0xa1, 0x01, 0x00, 0x00] } => player_search_slot_sum_goals_conceded, compare_player_search_slot_sum_goals_conceded;
+    Prologue { address: 0x7bd960, bytes: &[0x51, 0x8a, 0x91, 0xa0, 0x01, 0x00, 0x00] } => player_search_slot_average_rating, compare_player_search_slot_average_rating;
+    Prologue { address: 0x7af160, bytes: &[0x81, 0xec, 0x10, 0x02, 0x00, 0x00] } => player_search_get_result_list, compare_player_search_get_result_list;
+    Prologue { address: 0x7afa70, bytes: &[0x6a, 0xff, 0x68, 0xc6, 0xf3, 0x95, 0x00] } => player_search_collect_known_people, compare_player_search_collect_known_people;
+    Prologue { address: 0x7b0e40, bytes: &[0x6a, 0xff, 0x68, 0x36, 0xf4, 0x95, 0x00] } => player_search_add_own_squad, compare_player_search_add_own_squad;
+    Prologue { address: 0x7b2bf0, bytes: &[0x64, 0xa1, 0x00, 0x00, 0x00, 0x00] } => player_search_load_from_file, compare_player_search_load_from_file;
+    Prologue { address: 0x7b3660, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x81, 0xec, 0x04, 0x02, 0x00, 0x00] } => player_search_save_to_file, compare_player_search_save_to_file;
+    Prologue { address: 0x7bd9d0, bytes: &[0x51, 0x53, 0x55, 0x8b, 0x6c, 0x24, 0x14] } => player_search_assess_player_traits, compare_player_search_assess_player_traits;
+    Prologue { address: 0x7bdd70, bytes: &[0x83, 0xec, 0x08, 0x53, 0x8b, 0x5c, 0x24, 0x10] } => player_search_judge_notices_trait, compare_player_search_judge_notices_trait;
+    Prologue { address: 0x7bdee0, bytes: &[0xb8, 0xfc, 0x11, 0x00, 0x00] } => player_search_write_traits_report_text, compare_player_search_write_traits_report_text;
+    Prologue { address: 0x7bce80, bytes: &[0x8b, 0x4c, 0x24, 0x04, 0x85, 0xc9] } => player_search_compare_results_by_current_rating, compare_player_search_compare_results_by_current_rating;
+    Prologue { address: 0x7bceb0, bytes: &[0x8b, 0x4c, 0x24, 0x04, 0x85, 0xc9] } => player_search_compare_results_by_potential_rating, compare_player_search_compare_results_by_potential_rating;
+    Prologue { address: 0x7be640, bytes: &[0x56, 0x8b, 0x74, 0x24, 0x08] } => player_search_compare_report_entries, compare_player_search_compare_report_entries;
+    Prologue { address: 0x7bfbd0, bytes: &[0x8a, 0x4c, 0x24, 0x04, 0x32, 0xc0] } => player_search_collect_report_midfielders, compare_player_search_collect_report_midfielders;
+    Prologue { address: 0x7bfc50, bytes: &[0x8a, 0x4c, 0x24, 0x04, 0x32, 0xc0] } => player_search_collect_report_strikers, compare_player_search_collect_report_strikers;
+    Prologue { address: 0x7bfcd0, bytes: &[0x8a, 0x4c, 0x24, 0x04, 0x32, 0xc0] } => player_search_collect_report_defenders, compare_player_search_collect_report_defenders;
+    Prologue { address: 0x7db2a0, bytes: &[0x8b, 0x44, 0x24, 0x08, 0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => rb_argentina_get_name, compare_rb_argentina_get_name;
+    Prologue { address: 0x7db510, bytes: &[0x8b, 0x44, 0x24, 0x08, 0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => rb_asia_get_name, compare_rb_asia_get_name;
+    Prologue { address: 0x7db7e0, bytes: &[0x8b, 0x44, 0x24, 0x08, 0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => rb_australia_get_name, compare_rb_australia_get_name;
+    Prologue { address: 0x7dbc00, bytes: &[0x8b, 0x44, 0x24, 0x08, 0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => rb_belgium_cup_get_name, compare_rb_belgium_cup_get_name;
+    Prologue { address: 0x7dbfe0, bytes: &[0x8b, 0x44, 0x24, 0x08, 0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => rb_belgium_league_get_name, compare_rb_belgium_league_get_name;
+    Prologue { address: 0x7dc320, bytes: &[0x8b, 0x44, 0x24, 0x08, 0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => rb_brazil_national_get_name, compare_rb_brazil_national_get_name;
+    Prologue { address: 0x7dc660, bytes: &[0x8b, 0x44, 0x24, 0x08, 0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => rb_brazil_regional_get_name, compare_rb_brazil_regional_get_name;
+    Prologue { address: 0x7dca20, bytes: &[0x8b, 0x44, 0x24, 0x08, 0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => rb_croatia_get_name, compare_rb_croatia_get_name;
+    Prologue { address: 0x7dce70, bytes: &[0x8b, 0x44, 0x24, 0x08, 0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => rb_denmark_get_name, compare_rb_denmark_get_name;
+    Prologue { address: 0x7dd2e0, bytes: &[0x8b, 0x44, 0x24, 0x08, 0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => rb_england_get_name, compare_rb_england_get_name;
+    Prologue { address: 0x7dd5a0, bytes: &[0x8b, 0x44, 0x24, 0x08, 0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => rb_europe_get_name, compare_rb_europe_get_name;
+    Prologue { address: 0x7dd8f0, bytes: &[0x8b, 0x44, 0x24, 0x08, 0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => rb_finland_cup_get_name, compare_rb_finland_cup_get_name;
+    Prologue { address: 0x7ddc20, bytes: &[0x8b, 0x44, 0x24, 0x08, 0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => rb_finland_league_get_name, compare_rb_finland_league_get_name;
+    Prologue { address: 0x7de1a0, bytes: &[0x8b, 0x44, 0x24, 0x08, 0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => rb_france_get_name, compare_rb_france_get_name;
+    Prologue { address: 0x7de580, bytes: &[0x8b, 0x44, 0x24, 0x08, 0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => rb_germany_cup_get_name, compare_rb_germany_cup_get_name;
+    Prologue { address: 0x7de8c0, bytes: &[0x8b, 0x44, 0x24, 0x08, 0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => rb_germany_league_get_name, compare_rb_germany_league_get_name;
+    Prologue { address: 0x7dec90, bytes: &[0x8b, 0x44, 0x24, 0x08, 0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => rb_greece_get_name, compare_rb_greece_get_name;
+    Prologue { address: 0x7df090, bytes: &[0x8b, 0x44, 0x24, 0x08, 0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => rb_holland_get_name, compare_rb_holland_get_name;
+    Prologue { address: 0x7df320, bytes: &[0x8b, 0x44, 0x24, 0x08, 0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => rb_international_get_name, compare_rb_international_get_name;
+    Prologue { address: 0x7df850, bytes: &[0x8b, 0x44, 0x24, 0x08, 0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => rb_ireland_get_name, compare_rb_ireland_get_name;
+    Prologue { address: 0x7dfc90, bytes: &[0x8b, 0x44, 0x24, 0x08, 0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => rb_italy_cup_get_name, compare_rb_italy_cup_get_name;
+    Prologue { address: 0x7e00c0, bytes: &[0x8b, 0x44, 0x24, 0x08, 0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => rb_italy_league_get_name, compare_rb_italy_league_get_name;
+    Prologue { address: 0x7e03b0, bytes: &[0x8b, 0x44, 0x24, 0x08, 0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => rb_japan_cup_get_name, compare_rb_japan_cup_get_name;
+    Prologue { address: 0x7e0690, bytes: &[0x8b, 0x44, 0x24, 0x08, 0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => rb_japan_league_get_name, compare_rb_japan_league_get_name;
+    Prologue { address: 0x7e09e0, bytes: &[0x8b, 0x44, 0x24, 0x08, 0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => rb_korea_get_name, compare_rb_korea_get_name;
+    Prologue { address: 0x7e0d60, bytes: &[0x8b, 0x44, 0x24, 0x08, 0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => rb_northern_ireland_get_name, compare_rb_northern_ireland_get_name;
+    Prologue { address: 0x7e1080, bytes: &[0x8b, 0x44, 0x24, 0x08, 0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => rb_norway_cup_get_name, compare_rb_norway_cup_get_name;
+    Prologue { address: 0x7db8a0, bytes: &[0x8b, 0x44, 0x24, 0x08, 0x85, 0xc0] } => rb_australia_is_one_booking_from_ban, compare_rb_australia_is_one_booking_from_ban;
+    Prologue { address: 0x7dcf30, bytes: &[0x8b, 0x44, 0x24, 0x08, 0x85, 0xc0] } => rb_denmark_is_one_booking_from_ban, compare_rb_denmark_is_one_booking_from_ban;
+    Prologue { address: 0x7dd3a0, bytes: &[0x8b, 0x44, 0x24, 0x08, 0x85, 0xc0] } => rb_england_is_one_booking_from_ban, compare_rb_england_is_one_booking_from_ban;
+    Prologue { address: 0x7de260, bytes: &[0x8b, 0x44, 0x24, 0x08, 0x85, 0xc0] } => rb_france_is_one_booking_from_ban, compare_rb_france_is_one_booking_from_ban;
+    Prologue { address: 0x7ded50, bytes: &[0x8b, 0x44, 0x24, 0x08, 0x85, 0xc0] } => rb_greece_is_one_booking_from_ban, compare_rb_greece_is_one_booking_from_ban;
+    Prologue { address: 0x7df150, bytes: &[0x8b, 0x44, 0x24, 0x08, 0x85, 0xc0] } => rb_holland_is_one_booking_from_ban, compare_rb_holland_is_one_booking_from_ban;
+    Prologue { address: 0x7df910, bytes: &[0x8b, 0x44, 0x24, 0x08, 0x85, 0xc0] } => rb_ireland_is_one_booking_from_ban, compare_rb_ireland_is_one_booking_from_ban;
+    Prologue { address: 0x7dfd30, bytes: &[0x8b, 0x44, 0x24, 0x08, 0x85, 0xc0] } => rb_italy_cup_is_one_booking_from_ban, compare_rb_italy_cup_is_one_booking_from_ban;
+    Prologue { address: 0x7e0160, bytes: &[0x8b, 0x44, 0x24, 0x08, 0x85, 0xc0] } => rb_italy_league_is_one_booking_from_ban, compare_rb_italy_league_is_one_booking_from_ban;
+    Prologue { address: 0x7e0450, bytes: &[0x8b, 0x44, 0x24, 0x08, 0x85, 0xc0] } => rb_japan_cup_is_one_booking_from_ban, compare_rb_japan_cup_is_one_booking_from_ban;
+    Prologue { address: 0x7e0aa0, bytes: &[0x8b, 0x44, 0x24, 0x08, 0x85, 0xc0] } => rb_korea_is_one_booking_from_ban, compare_rb_korea_is_one_booking_from_ban;
+    Prologue { address: 0x7e0e20, bytes: &[0x8b, 0x44, 0x24, 0x0c, 0x85, 0xc0] } => rb_northern_ireland_is_one_booking_from_ban, compare_rb_northern_ireland_is_one_booking_from_ban;
+    Prologue { address: 0x7e1120, bytes: &[0x8b, 0x44, 0x24, 0x08, 0x85, 0xc0] } => rb_norway_cup_is_one_booking_from_ban, compare_rb_norway_cup_is_one_booking_from_ban;
+    Prologue { address: 0x7e4ca0, bytes: &[0x8b, 0x4c, 0x24, 0x08, 0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => format_venue_marker, compare_format_venue_marker;
+    Prologue { address: 0x7e6150, bytes: &[0x6a, 0xff, 0x68, 0x18, 0x07, 0x96, 0x00] } => reserve_comp_destructor, compare_reserve_comp_destructor;
+    Prologue { address: 0x7e6340, bytes: &[0xc7, 0x01, 0xe4, 0xef, 0x96, 0x00] } => under21_int_comp_destructor, compare_under21_int_comp_destructor;
+    Prologue { address: 0x7e6370, bytes: &[0xc7, 0x01, 0x74, 0xf0, 0x96, 0x00] } => b_int_comp_destructor, compare_b_int_comp_destructor;
+    Prologue { address: 0x7e1390, bytes: &[0x8b, 0x44, 0x24, 0x08, 0x85, 0xc0] } => rb_norway_league_is_one_booking_from_ban, compare_rb_norway_league_is_one_booking_from_ban;
+    Prologue { address: 0x7e1a10, bytes: &[0x8b, 0x44, 0x24, 0x08, 0x85, 0xc0] } => rb_poland_is_one_booking_from_ban, compare_rb_poland_is_one_booking_from_ban;
+    Prologue { address: 0x7e1db0, bytes: &[0x8b, 0x44, 0x24, 0x08, 0x85, 0xc0] } => rb_portugal_is_one_booking_from_ban, compare_rb_portugal_is_one_booking_from_ban;
+    Prologue { address: 0x7e2170, bytes: &[0x8b, 0x44, 0x24, 0x08, 0x85, 0xc0] } => rb_russia_is_one_booking_from_ban, compare_rb_russia_is_one_booking_from_ban;
+    Prologue { address: 0x7e2440, bytes: &[0x8b, 0x44, 0x24, 0x08, 0x85, 0xc0] } => rb_scotland_cup_is_one_booking_from_ban, compare_rb_scotland_cup_is_one_booking_from_ban;
+    Prologue { address: 0x7e2930, bytes: &[0x56, 0x8b, 0x74, 0x24, 0x08] } => rb_scotland_league_is_one_booking_from_ban, compare_rb_scotland_league_is_one_booking_from_ban;
+    Prologue { address: 0x7e39c0, bytes: &[0x8b, 0x44, 0x24, 0x08, 0x85, 0xc0] } => rb_sweden_league_is_one_booking_from_ban, compare_rb_sweden_league_is_one_booking_from_ban;
+    Prologue { address: 0x7e40b0, bytes: &[0x8b, 0x44, 0x24, 0x08, 0x85, 0xc0] } => rb_turkey_league_is_one_booking_from_ban, compare_rb_turkey_league_is_one_booking_from_ban;
+    Prologue { address: 0x7e4390, bytes: &[0x8b, 0x44, 0x24, 0x08, 0x85, 0xc0] } => rb_usa_is_one_booking_from_ban, compare_rb_usa_is_one_booking_from_ban;
+    Prologue { address: 0x7e4710, bytes: &[0x8b, 0x44, 0x24, 0x08, 0x85, 0xc0] } => rb_wales_is_one_booking_from_ban, compare_rb_wales_is_one_booking_from_ban;
+    Prologue { address: 0x7e8d60, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x56] } => check_one_booking_from_ban, compare_check_one_booking_from_ban;
+    Prologue { address: 0x7e12f0, bytes: &[0x8b, 0x44, 0x24, 0x08, 0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => rb_norway_league_get_name, compare_rb_norway_league_get_name;
+    Prologue { address: 0x7e1570, bytes: &[0x8b, 0x44, 0x24, 0x08, 0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => rb_oceania_get_name, compare_rb_oceania_get_name;
+    Prologue { address: 0x7e1950, bytes: &[0x8b, 0x44, 0x24, 0x08, 0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => rb_poland_get_name, compare_rb_poland_get_name;
+    Prologue { address: 0x7e1cf0, bytes: &[0x8b, 0x44, 0x24, 0x08, 0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => rb_portugal_get_name, compare_rb_portugal_get_name;
+    Prologue { address: 0x7e20b0, bytes: &[0x8b, 0x44, 0x24, 0x08, 0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => rb_russia_get_name, compare_rb_russia_get_name;
+    Prologue { address: 0x7e23a0, bytes: &[0x8b, 0x44, 0x24, 0x08, 0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => rb_scotland_cup_get_name, compare_rb_scotland_cup_get_name;
+    Prologue { address: 0x7e2890, bytes: &[0x8b, 0x44, 0x24, 0x08, 0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => rb_scotland_league_get_name, compare_rb_scotland_league_get_name;
+    Prologue { address: 0x7e2b90, bytes: &[0x8b, 0x44, 0x24, 0x08, 0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => rb_south_america_get_name, compare_rb_south_america_get_name;
+    Prologue { address: 0x7e2ee0, bytes: &[0x8b, 0x44, 0x24, 0x08, 0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => rb_spain_cup_get_name, compare_rb_spain_cup_get_name;
+    Prologue { address: 0x7e3230, bytes: &[0x8b, 0x44, 0x24, 0x08, 0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => rb_spain_league_get_name, compare_rb_spain_league_get_name;
+    Prologue { address: 0x7e35b0, bytes: &[0x8b, 0x44, 0x24, 0x08, 0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => rb_sweden_cup_get_name, compare_rb_sweden_cup_get_name;
+    Prologue { address: 0x7e3920, bytes: &[0x8b, 0x44, 0x24, 0x08, 0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => rb_sweden_league_get_name, compare_rb_sweden_league_get_name;
+    Prologue { address: 0x7e3cc0, bytes: &[0x8b, 0x44, 0x24, 0x08, 0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => rb_turkey_cup_get_name, compare_rb_turkey_cup_get_name;
+    Prologue { address: 0x7e4010, bytes: &[0x8b, 0x44, 0x24, 0x08, 0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => rb_turkey_league_get_name, compare_rb_turkey_league_get_name;
+    Prologue { address: 0x7e42f0, bytes: &[0x8b, 0x44, 0x24, 0x08, 0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => rb_usa_get_name, compare_rb_usa_get_name;
+    Prologue { address: 0x7e4650, bytes: &[0x8b, 0x44, 0x24, 0x08, 0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => rb_wales_get_name, compare_rb_wales_get_name;
+    Prologue { address: 0x7e8da0, bytes: &[0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => ruling_body_get_name, compare_ruling_body_get_name;
+    Prologue { address: 0x7e88d0, bytes: &[0x64, 0xa1, 0x00, 0x00, 0x00, 0x00] } => ruling_body_get_ban_text, compare_ruling_body_get_ban_text;
+    Prologue { address: 0x7f75f0, bytes: &[0x8b, 0x54, 0x24, 0x04, 0x81, 0xec, 0x04, 0x02, 0x00, 0x00] } => add_to_shortlist, compare_add_to_shortlist;
+    Prologue { address: 0x7f7780, bytes: &[0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => set_compare_player, compare_set_compare_player;
+    Prologue { address: 0x7f7920, bytes: &[0x0f, 0xbf, 0x05, 0x7a, 0x7c, 0xb7, 0x00] } => get_compare_player, compare_get_compare_player;
+    Prologue { address: 0x7f7a20, bytes: &[0x8b, 0x54, 0x24, 0x04, 0x81, 0xec, 0x04, 0x02, 0x00, 0x00] } => remove_from_shortlist, compare_remove_from_shortlist;
+    Prologue { address: 0x7f82f0, bytes: &[0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => scope_current_search_to_club, compare_scope_current_search_to_club;
+    Prologue { address: 0x7f7010, bytes: &[0x6a, 0xff, 0x68, 0x57, 0x0f, 0x96, 0x00] } => collect_current_duty_comps, compare_collect_current_duty_comps;
+    Prologue { address: 0x7f8ff0, bytes: &[0x81, 0xec, 0x10, 0x02, 0x00, 0x00] } => get_scout_request_status, compare_get_scout_request_status;
+    Prologue { address: 0x7f9290, bytes: &[0x81, 0xec, 0x08, 0x02, 0x00, 0x00] } => add_scout_request, compare_add_scout_request;
+    Prologue { address: 0x7f9520, bytes: &[0x6a, 0xff, 0x68, 0x1b, 0x10, 0x96, 0x00] } => record_scout_report, compare_record_scout_report;
+    Prologue { address: 0x7fc270, bytes: &[0x56, 0x8b, 0x74, 0x24, 0x08] } => scout_manager_compare_report_keys, compare_scout_manager_compare_report_keys;
+    Prologue { address: 0x7fc2a0, bytes: &[0x56, 0x8b, 0x74, 0x24, 0x08] } => scout_manager_compare_report_records, compare_scout_manager_compare_report_records;
+    Prologue { address: 0x7fc310, bytes: &[0x51, 0x53, 0x56, 0x32, 0xdb] } => clear_manager_lists, compare_clear_manager_lists;
+    Prologue { address: 0x8041c0, bytes: &[0x6a, 0xff, 0x68, 0x44, 0x11, 0x96, 0x00] } => new_search_edit_session, compare_new_search_edit_session;
+    Prologue { address: 0x8042e0, bytes: &[0x51, 0x53, 0x55, 0x56, 0x8b, 0xf1] } => revert_current_slot, compare_revert_current_slot;
+    Prologue { address: 0x8043c0, bytes: &[0x51, 0x53, 0x56, 0x32, 0xdb] } => refresh_scout_assignments, compare_refresh_scout_assignments;
+    Prologue { address: 0x804450, bytes: &[0x51, 0x53, 0x56, 0x8b, 0xf1] } => save_all_slots, compare_save_all_slots;
+    Prologue { address: 0x8044a0, bytes: &[0x8a, 0x44, 0x24, 0x04, 0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => set_current_search, compare_set_current_search;
+    Prologue { address: 0x804540, bytes: &[0x53, 0x56, 0x8b, 0xf1, 0x32, 0xdb] } => is_player_on_short_list, compare_is_player_on_short_list;
+    Prologue { address: 0x804590, bytes: &[0x83, 0xec, 0x0c, 0x32, 0xd2] } => add_player_to_short_list, compare_add_player_to_short_list;
+    Prologue { address: 0x804670, bytes: &[0x83, 0xec, 0x0c, 0x32, 0xd2] } => remove_player_from_short_list, compare_remove_player_from_short_list;
+    Prologue { address: 0x804750, bytes: &[0x51, 0x56, 0x8b, 0xf1, 0x8a, 0x16] } => unlock_current_search, compare_unlock_current_search;
+    Prologue { address: 0x804810, bytes: &[0x51, 0x56, 0x8b, 0xf1, 0x8a, 0x16] } => lock_current_search, compare_lock_current_search;
+    Prologue { address: 0x8048e0, bytes: &[0x51, 0x53, 0x55, 0x56, 0x8b, 0xf1] } => set_search_scope, compare_set_search_scope;
+    Prologue { address: 0x8049a0, bytes: &[0x51, 0x53, 0x55, 0x56, 0x8b, 0xf1] } => reset_scout_fields, compare_reset_scout_fields;
+    Prologue { address: 0x804a40, bytes: &[0x56, 0x8b, 0xf1, 0x8b, 0x4c, 0x24, 0x08] } => get_current_results, compare_get_current_results;
+    Prologue { address: 0x804ab0, bytes: &[0x51, 0x53, 0x55, 0x56, 0x8b, 0xf1] } => remove_player_from_current_search, compare_remove_player_from_current_search;
+    Prologue { address: 0x804b60, bytes: &[0x51, 0x53, 0x55, 0x56, 0x8b, 0xf1] } => clear_current_results, compare_clear_current_results;
+    Prologue { address: 0x804c10, bytes: &[0x51, 0x53, 0x8b, 0xd9, 0x55] } => set_current_filters, compare_set_current_filters;
+    Prologue { address: 0x804cd0, bytes: &[0x83, 0xec, 0x08, 0x53, 0x55] } => load_search_file, compare_load_search_file;
+    Prologue { address: 0x804e10, bytes: &[0x53, 0x56, 0x8b, 0xf1, 0x57] } => save_current_search, compare_save_current_search;
+    Prologue { address: 0x804f00, bytes: &[0x6a, 0xff, 0x68, 0x5b, 0x11, 0x96, 0x00] } => new_search_engine, compare_new_search_engine;
+    Prologue { address: 0x804fd0, bytes: &[0x8b, 0x41, 0x34, 0x85, 0xc0] } => search_engine_destructor, compare_search_engine_destructor;
+    Prologue { address: 0x804fe0, bytes: &[0x81, 0xec, 0x0c, 0x02, 0x00, 0x00] } => find_clubs, compare_find_clubs;
+    Prologue { address: 0x806260, bytes: &[0x81, 0xec, 0x10, 0x02, 0x00, 0x00] } => search_text_contains, compare_search_text_contains;
+    Prologue { address: 0x805f10, bytes: &[0x56, 0x8b, 0x74, 0x24, 0x08] } => search_text_matches_continent, compare_search_text_matches_continent;
+    Prologue { address: 0x805fb0, bytes: &[0x56, 0x8b, 0x74, 0x24, 0x08] } => search_text_matches_nation, compare_search_text_matches_nation;
+    Prologue { address: 0x806030, bytes: &[0x56, 0x8b, 0x74, 0x24, 0x08] } => search_text_matches_club, compare_search_text_matches_club;
+    Prologue { address: 0x8061f0, bytes: &[0x56, 0x8b, 0x74, 0x24, 0x08] } => search_text_matches_division, compare_search_text_matches_division;
+    Prologue { address: 0x805310, bytes: &[0x81, 0xec, 0x08, 0x02, 0x00, 0x00] } => find_staff, compare_find_staff;
+    Prologue { address: 0x806080, bytes: &[0x56, 0x57, 0x8b, 0x7c, 0x24, 0x0c] } => search_text_matches_staff_name, compare_search_text_matches_staff_name;
+    Prologue { address: 0x8b0a00, bytes: &[0x6a, 0xff, 0x68, 0x36, 0x38, 0x96, 0x00] } => training_edit_session_training_edit_session, compare_training_edit_session_training_edit_session;
+    Prologue { address: 0x8b0b40, bytes: &[0x83, 0xec, 0x08, 0x53, 0x55] } => training_edit_session_apply_changes, compare_training_edit_session_apply_changes;
+    Prologue { address: 0x8b0bf0, bytes: &[0x8a, 0x44, 0x24, 0x04, 0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => training_edit_session_select_schedule, compare_training_edit_session_select_schedule;
+    Prologue { address: 0x8b0c90, bytes: &[0x8b, 0xc1, 0x56, 0x8b, 0x74, 0x24, 0x08] } => training_edit_session_set_current_schedule, compare_training_edit_session_set_current_schedule;
+    Prologue { address: 0x8b0ce0, bytes: &[0x8b, 0xc1, 0x56, 0x8b, 0x74, 0x24, 0x08] } => training_edit_session_set_coach_record, compare_training_edit_session_set_coach_record;
+    Prologue { address: 0x8b0d10, bytes: &[0x8a, 0x44, 0x24, 0x04, 0x6a, 0x00] } => training_edit_session_count_schedule_players, compare_training_edit_session_count_schedule_players;
+    Prologue { address: 0x8b0d60, bytes: &[0x56, 0x8b, 0xf1, 0x8b, 0x4c, 0x24, 0x08] } => training_edit_session_list_schedule_players, compare_training_edit_session_list_schedule_players;
+    Prologue { address: 0x8b0dc0, bytes: &[0x53, 0x56, 0x8b, 0x74, 0x24, 0x0c] } => training_edit_session_set_player_group, compare_training_edit_session_set_player_group;
+    Prologue { address: 0x8b0e00, bytes: &[0x56, 0x8b, 0xf1, 0x57, 0x8b, 0x7c, 0x24, 0x0c] } => training_edit_session_load_schedule_file, compare_training_edit_session_load_schedule_file;
+    Prologue { address: 0x8b0e70, bytes: &[0x0f, 0xbe, 0x91, 0xd9, 0x07, 0x00, 0x00] } => training_edit_session_save_schedule_file, compare_training_edit_session_save_schedule_file;
+    Prologue { address: 0x85e480, bytes: &[0x83, 0xec, 0x10, 0x8d, 0x54, 0x24, 0x00] } => staff_contract_init_trial_offer, compare_staff_contract_init_trial_offer;
+    Prologue { address: 0x85e750, bytes: &[0x6a, 0xff, 0x68, 0x0b, 0x2a, 0x96, 0x00] } => staff_contract_format_wage_text, compare_staff_contract_format_wage_text;
+    Prologue { address: 0x85e8f0, bytes: &[0x8a, 0x41, 0x35, 0x24, 0x3f] } => staff_contract_format_end_date_text, compare_staff_contract_format_end_date_text;
+    Prologue { address: 0x85f7a0, bytes: &[0x8a, 0x44, 0x24, 0x04, 0xb2, 0x01] } => staff_contract_add_release_clause, compare_staff_contract_add_release_clause;
+    Prologue { address: 0x85f7d0, bytes: &[0x0f, 0xbe, 0x44, 0x24, 0x04] } => staff_contract_set_bonus, compare_staff_contract_set_bonus;
+    Prologue { address: 0x85f7e0, bytes: &[0x0f, 0xbe, 0x44, 0x24, 0x04] } => staff_contract_remove_release_clause, compare_staff_contract_remove_release_clause;
+    Prologue { address: 0x85f7f0, bytes: &[0x0f, 0xbe, 0x44, 0x24, 0x04] } => staff_contract_remove_bonus, compare_staff_contract_remove_bonus;
+    Prologue { address: 0x85f9f0, bytes: &[0x8a, 0x41, 0x35, 0x24, 0x3f] } => staff_contract_is_expired, compare_staff_contract_is_expired;
+    Prologue { address: 0x85fa20, bytes: &[0x8a, 0x41, 0x35, 0x24, 0x3f] } => staff_contract_is_rolling, compare_staff_contract_is_rolling;
+    Prologue { address: 0x85f830, bytes: &[0x64, 0xa1, 0x00, 0x00, 0x00, 0x00] } => staff_contract_format_bonus_text, compare_staff_contract_format_bonus_text;
+    Prologue { address: 0x85f940, bytes: &[0x0f, 0xbe, 0x44, 0x24, 0x04] } => staff_contract_format_release_clause_name, compare_staff_contract_format_release_clause_name;
+    Prologue { address: 0x85fa30, bytes: &[0x8a, 0x44, 0x24, 0x08, 0x56] } => staff_contract_format_expiry_text, compare_staff_contract_format_expiry_text;
+    Prologue { address: 0x8679a0, bytes: &[0x0f, 0xbe, 0x44, 0x24, 0x04] } => staff_contract_get_bonus_type_name, compare_staff_contract_get_bonus_type_name;
+    Prologue { address: 0x867a00, bytes: &[0x0f, 0xbe, 0x44, 0x24, 0x04] } => staff_contract_get_release_clause_name, compare_staff_contract_get_release_clause_name;
+    Prologue { address: 0x867ad0, bytes: &[0x8b, 0x44, 0x24, 0x08, 0x33, 0xc9] } => staff_contract_is_clause_allowed, compare_staff_contract_is_clause_allowed;
+    Prologue { address: 0x867b70, bytes: &[0x6a, 0xff, 0x68, 0xc8, 0x2a, 0x96, 0x00] } => staff_contract_increase_wage_step, compare_staff_contract_increase_wage_step;
+    Prologue { address: 0x867c50, bytes: &[0x6a, 0xff, 0x68, 0xe8, 0x2a, 0x96, 0x00] } => staff_contract_decrease_wage_step, compare_staff_contract_decrease_wage_step;
+    Prologue { address: 0x867ef0, bytes: &[0x8b, 0x44, 0x24, 0x08, 0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => staff_contract_get_squad_status_text, compare_staff_contract_get_squad_status_text;
+    Prologue { address: 0x868020, bytes: &[0x8b, 0x44, 0x24, 0x08, 0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => staff_contract_get_release_clause_abbreviation, compare_staff_contract_get_release_clause_abbreviation;
+    Prologue { address: 0x806450, bytes: &[0x33, 0xc0, 0xc7, 0x41, 0x08, 0x10, 0x00, 0x00, 0x00] } => search_filters_set_defaults, compare_search_filters_set_defaults;
+    Prologue { address: 0x8064d0, bytes: &[0x53, 0x33, 0xdb, 0x56, 0x53] } => search_filters_reset_general_filters, compare_search_filters_reset_general_filters;
+    Prologue { address: 0x8065d0, bytes: &[0x53, 0x56, 0x68, 0x00, 0x00, 0x02, 0x00] } => search_filters_reset_attribute_filters, compare_search_filters_reset_attribute_filters;
+    Prologue { address: 0x806ff0, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => search_filters_set_nationality_nation, compare_search_filters_set_nationality_nation;
+    Prologue { address: 0x807090, bytes: &[0x8a, 0x44, 0x24, 0x04, 0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => search_filters_set_nationality_region, compare_search_filters_set_nationality_region;
+    Prologue { address: 0x807130, bytes: &[0x8a, 0x44, 0x24, 0x04, 0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => search_filters_set_language_option, compare_search_filters_set_language_option;
+    Prologue { address: 0x8071d0, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => search_filters_set_based_nation, compare_search_filters_set_based_nation;
+    Prologue { address: 0x807270, bytes: &[0x8a, 0x44, 0x24, 0x04, 0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => search_filters_set_based_region, compare_search_filters_set_based_region;
+    Prologue { address: 0x807310, bytes: &[0x8a, 0x44, 0x24, 0x04, 0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => search_filters_set_value_band, compare_search_filters_set_value_band;
+    Prologue { address: 0x8073b0, bytes: &[0x8a, 0x44, 0x24, 0x04, 0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => search_filters_set_job_filter, compare_search_filters_set_job_filter;
+    Prologue { address: 0x808190, bytes: &[0x8b, 0x44, 0x24, 0x08, 0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => search_filters_get_attribute_minimum, compare_search_filters_get_attribute_minimum;
+    Prologue { address: 0x808280, bytes: &[0x8b, 0x44, 0x24, 0x0c, 0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => search_filters_set_attribute_minimum, compare_search_filters_set_attribute_minimum;
+    Prologue { address: 0x84ca80, bytes: &[0x56, 0x8b, 0xf1, 0x57, 0xb9, 0x0a, 0x00, 0x00, 0x00] } => sound_player_sound_player, compare_sound_player_sound_player;
+    Prologue { address: 0x84caf0, bytes: &[0x56, 0x8b, 0xf1, 0x8b, 0x46, 0x28] } => sound_player_destructor, compare_sound_player_destructor;
+    Prologue { address: 0x84cb10, bytes: &[0x57, 0x8b, 0xf9, 0x8b, 0x47, 0x28] } => sound_player_stop_all, compare_sound_player_stop_all;
+    Prologue { address: 0x84cb70, bytes: &[0x8b, 0x41, 0x28, 0x56, 0x85, 0xc0] } => sound_player_stop_slot, compare_sound_player_stop_slot;
+    Prologue { address: 0x84cbc0, bytes: &[0x53, 0x56, 0x8b, 0xf1, 0x83, 0xcb, 0xff] } => sound_player_play_file, compare_sound_player_play_file;
+    Prologue { address: 0x84cc80, bytes: &[0x8b, 0x41, 0x28, 0x85, 0xc0] } => sound_player_is_slot_playing, compare_sound_player_is_slot_playing;
+    Prologue { address: 0x84ccc0, bytes: &[0x8b, 0x41, 0x28, 0x85, 0xc0] } => sound_player_set_slot_volume, compare_sound_player_set_slot_volume;
+    Prologue { address: 0x84cd10, bytes: &[0x83, 0xec, 0x58, 0x53, 0x8b, 0xd9] } => sound_player_load_wav, compare_sound_player_load_wav;
+    Prologue { address: 0x84cf00, bytes: &[0x51, 0x53, 0x56, 0x8b, 0xf1] } => sound_player_find_free_slot, compare_sound_player_find_free_slot;
+    Prologue { address: 0x84c7f0, bytes: &[0x83, 0xec, 0x1c, 0x8d, 0x44, 0x24, 0x00] } => printer_is_installed, compare_printer_is_installed;
+    Prologue { address: 0x84b330, bytes: &[0x8b, 0x44, 0x24, 0x0c, 0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => shortlist_manager_squad_status_text, compare_shortlist_manager_squad_status_text;
+    Prologue { address: 0x898150, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => tactics_set_shootout_taker_slot, compare_tactics_set_shootout_taker_slot;
+    Prologue { address: 0x86de70, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => staff_records_get_staff_history, compare_staff_records_get_staff_history;
+    Prologue { address: 0x86df90, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => staff_records_get_club_history, compare_staff_records_get_club_history;
+    Prologue { address: 0x86f300, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x81, 0xec, 0xcc, 0x00, 0x00, 0x00] } => staff_records_format_club_history_entry, compare_staff_records_format_club_history_entry;
+    Prologue { address: 0x661b40, bytes: &[0x83, 0xec, 0x64, 0x53, 0x56] } => italy_rules_write_deadline_news_text, compare_italy_rules_write_deadline_news_text;
+    Prologue { address: 0x7948e0, bytes: &[0x83, 0xec, 0x64, 0x53, 0x56] } => norway_rules_write_deadline_news_text, compare_norway_rules_write_deadline_news_text;
+    Prologue { address: 0x40aa30, bytes: &[0x83, 0xec, 0x64, 0x53, 0x56] } => argentina_rules_write_deadline_news_text, compare_argentina_rules_write_deadline_news_text;
+    Prologue { address: 0x5e0420, bytes: &[0x83, 0xec, 0x64, 0x53, 0x56] } => germany_rules_write_deadline_news_text, compare_germany_rules_write_deadline_news_text;
+    Prologue { address: 0x4250b0, bytes: &[0x83, 0xec, 0x64, 0x53, 0x56] } => belgium_rules_write_deadline_news_text, compare_belgium_rules_write_deadline_news_text;
+    Prologue { address: 0x5c1b90, bytes: &[0x83, 0xec, 0x64, 0x53, 0x55] } => france_rules_write_deadline_news_text, compare_france_rules_write_deadline_news_text;
+    Prologue { address: 0x8e56a0, bytes: &[0x6a, 0xff, 0x68, 0xeb, 0x48, 0x96, 0x00] } => construct_transfer_offer_bid, compare_construct_transfer_offer_bid;
+    Prologue { address: 0x8e7f70, bytes: &[0x6a, 0xff, 0x68, 0xc0, 0x49, 0x96, 0x00] } => transfer_offer_has_same_terms, compare_transfer_offer_has_same_terms;
+    Prologue { address: 0x8e81a0, bytes: &[0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => transfer_offer_remove_exchange_player, compare_transfer_offer_remove_exchange_player;
+    Prologue { address: 0x8b2250, bytes: &[0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => set_player_schedule, compare_set_player_schedule;
+    Prologue { address: 0x8b23b0, bytes: &[0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => set_coach_assignments, compare_set_coach_assignments;
+    Prologue { address: 0x8b3410, bytes: &[0x81, 0xec, 0xd4, 0x02, 0x00, 0x00] } => collect_squad_schedules, compare_collect_squad_schedules;
+    Prologue { address: 0x8b35a0, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => get_coach_assignments_copy, compare_get_coach_assignments_copy;
+    Prologue { address: 0x8b42d0, bytes: &[0x83, 0xec, 0x18, 0x53, 0x55] } => update_position_training, compare_update_position_training;
+    Prologue { address: 0x8b4450, bytes: &[0x81, 0xec, 0x04, 0x02, 0x00, 0x00] } => set_position_training_rate, compare_set_position_training_rate;
+    Prologue { address: 0x8b49b0, bytes: &[0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => add_position_training, compare_add_position_training;
+    Prologue { address: 0x8b4e00, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x8b, 0x4c, 0x24, 0x08] } => training_compare_entries_by_staff_id, compare_training_compare_entries_by_staff_id;
+    Prologue { address: 0x8b4f30, bytes: &[0x0f, 0xbe, 0x44, 0x24, 0x04] } => set_category_level, compare_set_category_level;
+    Prologue { address: 0x8b5000, bytes: &[0x51, 0x8b, 0x44, 0x24, 0x10] } => count_players, compare_count_players;
+    Prologue { address: 0x8b5090, bytes: &[0x66, 0x8b, 0x41, 0x16, 0x8b, 0x54, 0x24, 0x04] } => set_position_training, compare_set_position_training;
+    Prologue { address: 0x8b50c0, bytes: &[0x66, 0x8b, 0x41, 0x16, 0x8b, 0x54, 0x24, 0x04] } => set_side_training, compare_set_side_training;
+    Prologue { address: 0x8b50f0, bytes: &[0x83, 0xec, 0x64, 0x56, 0x8b, 0xf1] } => set_default_name, compare_set_default_name;
+    Prologue { address: 0x8b5220, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x83, 0xec, 0x6c] } => load_from_file, compare_load_from_file;
+    Prologue { address: 0x8b53d0, bytes: &[0x55, 0x8b, 0x6c, 0x24, 0x08] } => save_to_file, compare_save_to_file;
+    Prologue { address: 0x8b5520, bytes: &[0x8b, 0x44, 0x24, 0x0c, 0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => training_schedule_get_category_name, compare_training_schedule_get_category_name;
+    Prologue { address: 0x8b5690, bytes: &[0x8b, 0x44, 0x24, 0x0c, 0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => training_schedule_get_intensity_name, compare_training_schedule_get_intensity_name;
+    Prologue { address: 0x8b57e0, bytes: &[0x8b, 0x4c, 0x24, 0x04, 0x83, 0xec, 0x6c] } => training_schedule_check_file, compare_training_schedule_check_file;
+    Prologue { address: 0x8b5820, bytes: &[0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => training_schedule_read_file_header, compare_training_schedule_read_file_header;
+    Prologue { address: 0x90d4f0, bytes: &[0x0f, 0xbf, 0x05, 0x7a, 0x7c, 0xb7, 0x00] } => fill_viewed_club_squad, compare_fill_viewed_club_squad;
+    Prologue { address: 0x90c1a0, bytes: &[0x56, 0x8b, 0x74, 0x24, 0x08] } => utils_append_u32_to_file, compare_utils_append_u32_to_file;
+    Prologue { address: 0x9233a0, bytes: &[0x81, 0xec, 0xdc, 0x05, 0x00, 0x00] } => weather_format_description, compare_weather_format_description;
+    Prologue { address: 0x923b60, bytes: &[0x0f, 0xbe, 0x44, 0x24, 0x08] } => pitch_condition_text, compare_pitch_condition_text;
+    Prologue { address: 0x7fc7e0, bytes: &[0x81, 0xec, 0x38, 0x04, 0x00, 0x00] } => screen_manager_monitor, compare_screen_manager_monitor;
+    Prologue { address: 0x7fdc00, bytes: &[0x81, 0xec, 0x14, 0x06, 0x00, 0x00] } => screen_manager_run_network_client, compare_screen_manager_run_network_client;
+    Prologue { address: 0x8bba10, bytes: &[0x8b, 0xc1, 0x33, 0xc9, 0xc7, 0x00, 0x11, 0x10, 0x00, 0x00] } => training_record_init_header, compare_training_record_init_header;
+    Prologue { address: 0x8ba920, bytes: &[0x56, 0x8b, 0xf1, 0xe8, 0x98, 0xaa, 0xce, 0xff] } => training_schedule_scalar_deleting_destructor, compare_training_schedule_scalar_deleting_destructor;
+    Prologue { address: 0x5694a0, bytes: &[0x8b, 0x41, 0x04, 0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => network_buffer_put_long, compare_network_buffer_put_long;
+    Prologue { address: 0x569540, bytes: &[0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => network_buffer_put_sized_block, compare_network_buffer_put_sized_block;
+    Prologue { address: 0x569610, bytes: &[0x81, 0xec, 0x14, 0x01, 0x00, 0x00] } => display_animate_widgets, compare_display_animate_widgets;
+    Prologue { address: 0x7fc380, bytes: &[0x6a, 0xff, 0x68, 0xac, 0x10, 0x96, 0x00] } => screen_manager_construct, compare_screen_manager_construct;
+    Prologue { address: 0x7fc530, bytes: &[0x6a, 0xff, 0x68, 0xea, 0x10, 0x96, 0x00] } => screen_manager_destruct, compare_screen_manager_destruct;
+    Prologue { address: 0x7fc5e0, bytes: &[0x83, 0xec, 0x08, 0x53, 0x55] } => screen_manager_close_all_channels, compare_screen_manager_close_all_channels;
+    Prologue { address: 0x7fc690, bytes: &[0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => screen_manager_disconnect_network, compare_screen_manager_disconnect_network;
+    Prologue { address: 0x7ff990, bytes: &[0x8b, 0x44, 0x24, 0x08, 0x81, 0xec, 0x10, 0x02, 0x00, 0x00] } => screen_manager_remove_manager_record, compare_screen_manager_remove_manager_record;
+    Prologue { address: 0x562370, bytes: &[0xb8, 0xa4, 0x28, 0x00, 0x00] } => display_send_screen_section, compare_display_send_screen_section;
+    Prologue { address: 0x8ae0d0, bytes: &[0x83, 0xec, 0x0c, 0x8d, 0x44, 0x24, 0x08] } => tcpip_parse_ipv4_address, compare_tcpip_parse_ipv4_address;
+    Prologue { address: 0x8ae140, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x33, 0xc9] } => tcpip_format_ipv4_address, compare_tcpip_format_ipv4_address;
+    Prologue { address: 0x8ae180, bytes: &[0x66, 0x8b, 0x44, 0x24, 0x04] } => tcpip_construct, compare_tcpip_construct;
+    Prologue { address: 0x8ae260, bytes: &[0x56, 0x8b, 0xf1, 0x8b, 0x86, 0xb6, 0x04, 0x00, 0x00] } => tcpip_start_winsock, compare_tcpip_start_winsock;
+    Prologue { address: 0x8ae2a0, bytes: &[0x53, 0x56, 0x57, 0x8b, 0xd9, 0x33, 0xff] } => tcpip_close_all_sockets, compare_tcpip_close_all_sockets;
+    Prologue { address: 0x8ae340, bytes: &[0x56, 0x57, 0x8b, 0xf9, 0x8b, 0x07] } => tcpip_close_connection, compare_tcpip_close_connection;
+    Prologue { address: 0x8aec60, bytes: &[0x56, 0x57, 0x8d, 0xb1, 0x88, 0x02, 0x00, 0x00] } => tcpip_close_broadcast_sockets, compare_tcpip_close_broadcast_sockets;
+    Prologue { address: 0x8aee00, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x6a, 0x02] } => tcpip_can_resolve_address, compare_tcpip_can_resolve_address;
+    Prologue { address: 0x8af290, bytes: &[0x83, 0xec, 0x2c, 0x56, 0x57] } => tcpip_test_loopback_connection, compare_tcpip_test_loopback_connection;
+    Prologue { address: 0x8ae370, bytes: &[0x81, 0xec, 0xa8, 0x02, 0x00, 0x00] } => tcpip_open_listen_sockets, compare_tcpip_open_listen_sockets;
+    Prologue { address: 0x8ae640, bytes: &[0x83, 0xec, 0x1c, 0x53, 0x56] } => tcpip_connect_to_host, compare_tcpip_connect_to_host;
+    Prologue { address: 0x8ae840, bytes: &[0x51, 0x53, 0x55, 0x56, 0x8b, 0xf1] } => tcpip_accept_connection, compare_tcpip_accept_connection;
+    Prologue { address: 0x8ae8d0, bytes: &[0x51, 0x8b, 0x01, 0x53, 0x55] } => tcpip_send_to_connection, compare_tcpip_send_to_connection;
+    Prologue { address: 0x8ae9c0, bytes: &[0x56, 0x57, 0x8b, 0xf9, 0x8b, 0x07] } => tcpip_receive_from_connection, compare_tcpip_receive_from_connection;
+    Prologue { address: 0x8aea80, bytes: &[0x83, 0xec, 0x20, 0x55, 0x56] } => tcpip_open_broadcast_sockets, compare_tcpip_open_broadcast_sockets;
+    Prologue { address: 0x8aec90, bytes: &[0x83, 0xec, 0x14, 0x53, 0x8b, 0x5c, 0x24, 0x1c] } => tcpip_send_datagram, compare_tcpip_send_datagram;
+    Prologue { address: 0x8aed80, bytes: &[0x51, 0x8b, 0x44, 0x24, 0x08] } => tcpip_receive_datagram, compare_tcpip_receive_datagram;
+    Prologue { address: 0x8aee20, bytes: &[0x81, 0xec, 0x88, 0x03, 0x00, 0x00] } => tcpip_scan_adapter_addresses, compare_tcpip_scan_adapter_addresses;
+    Prologue { address: 0x48c650, bytes: &[0x56, 0x8b, 0xf1, 0x8b, 0x46, 0x14] } => drop_comp, compare_drop_comp;
+    Prologue { address: 0x48c600, bytes: &[0x56, 0x8b, 0xf1, 0x8b, 0x46, 0x14] } => delete_comp, compare_delete_comp;
+    Prologue { address: 0x518690, bytes: &[0xc7, 0x01, 0xc8, 0x93, 0x96, 0x00] } => drop_cup, compare_drop_cup;
+    Prologue { address: 0x41d240, bytes: &[0x6a, 0xff, 0x68, 0x78, 0x3f, 0x95, 0x00] } => drop_bel_fa_cup, compare_drop_bel_fa_cup;
+    Prologue { address: 0x4210e0, bytes: &[0x6a, 0xff, 0x68, 0xc8, 0x40, 0x95, 0x00] } => drop_bel_super, compare_drop_bel_super;
+    Prologue { address: 0x427630, bytes: &[0x6a, 0xff, 0x68, 0xf8, 0x43, 0x95, 0x00] } => drop_bra_cup, compare_drop_bra_cup;
+    Prologue { address: 0x517670, bytes: &[0x6a, 0xff, 0x68, 0xe8, 0x74, 0x95, 0x00] } => drop_cro_cup, compare_drop_cro_cup;
+    Prologue { address: 0x425b50, bytes: &[0x6a, 0xff, 0x68, 0x58, 0x43, 0x95, 0x00] } => drop_bra_champ_cup, compare_drop_bra_champ_cup;
+    Prologue { address: 0x5186a0, bytes: &[0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => cup_create_round_table, compare_cup_create_round_table;
+    Prologue { address: 0x518710, bytes: &[0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => cup_set_up_rounds, compare_cup_set_up_rounds;
+    Prologue { address: 0x48cab0, bytes: &[0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => comp_write_progress_text, compare_comp_write_progress_text;
+    Prologue { address: 0x48dfa0, bytes: &[0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => comp_get_club_label_text, compare_comp_get_club_label_text;
+    Prologue { address: 0x522c50, bytes: &[0x8a, 0x51, 0x3e, 0x8b, 0x01] } => cup_update_projected_positions, compare_cup_update_projected_positions;
+    Prologue { address: 0x4bf930, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => comp_util_format_fixture_round_label, compare_comp_util_format_fixture_round_label;
+    Prologue { address: 0x4c0140, bytes: &[0x81, 0xec, 0x14, 0x02, 0x00, 0x00] } => comp_util_collect_club_honours, compare_comp_util_collect_club_honours;
+    Prologue { address: 0x4c02f0, bytes: &[0x83, 0xec, 0x08, 0x8b, 0x44, 0x24, 0x0c] } => compare_club_honours, compare_compare_club_honours;
+    Prologue { address: 0x4c0520, bytes: &[0x81, 0xec, 0x0c, 0x02, 0x00, 0x00] } => comp_util_sort_fixture_list, compare_comp_util_sort_fixture_list;
+    Prologue { address: 0x4c06c0, bytes: &[0x8b, 0x4c, 0x24, 0x04, 0x8b, 0x54, 0x24, 0x08] } => compare_fixtures_by_round_and_home_name, compare_compare_fixtures_by_round_and_home_name;
+    Prologue { address: 0x48d500, bytes: &[0x6a, 0xff, 0x68, 0x4d, 0x60, 0x95, 0x00] } => comp_build_match_date_list, compare_comp_build_match_date_list;
+    Prologue { address: 0x48da90, bytes: &[0x8b, 0x4c, 0x24, 0x04, 0x53] } => comp_compare_fixture_list_entries, compare_comp_compare_fixture_list_entries;
+    Prologue { address: 0x519d90, bytes: &[0x64, 0xa1, 0x00, 0x00, 0x00, 0x00] } => cup_find_scheduled_fixture_for_tie, compare_cup_find_scheduled_fixture_for_tie;
+    Prologue { address: 0x550ba0, bytes: &[0x6a, 0xff, 0x68, 0xa8, 0x7a, 0x95, 0x00] } => drop_den_cup, compare_drop_den_cup;
+    Prologue { address: 0x56c4a0, bytes: &[0x6a, 0xff, 0x68, 0xc8, 0x81, 0x95, 0x00] } => drop_eng_cc_cup, compare_drop_eng_cc_cup;
+    Prologue { address: 0x56d570, bytes: &[0x6a, 0xff, 0x68, 0x18, 0x82, 0x95, 0x00] } => drop_eng_charity, compare_drop_eng_charity;
+    Prologue { address: 0x56f250, bytes: &[0x6a, 0xff, 0x68, 0xb8, 0x82, 0x95, 0x00] } => drop_eng_fa_cup, compare_drop_eng_fa_cup;
+    Prologue { address: 0x570df0, bytes: &[0x6a, 0xff, 0x68, 0x28, 0x83, 0x95, 0x00] } => drop_eng_fa_trophy, compare_drop_eng_fa_trophy;
+    Prologue { address: 0x592440, bytes: &[0x6a, 0xff, 0x68, 0xd8, 0x8e, 0x95, 0x00] } => drop_fin_cup, compare_drop_fin_cup;
+    Prologue { address: 0x5ba320, bytes: &[0x6a, 0xff, 0x68, 0x18, 0x99, 0x95, 0x00] } => drop_fra_cup, compare_drop_fra_cup;
+    Prologue { address: 0x5bcb70, bytes: &[0x6a, 0xff, 0x68, 0x18, 0x9a, 0x95, 0x00] } => drop_fra_lge_cup, compare_drop_fra_lge_cup;
+    Prologue { address: 0x5bf500, bytes: &[0x6a, 0xff, 0x68, 0xf8, 0x9a, 0x95, 0x00] } => drop_fra_super, compare_drop_fra_super;
+    Prologue { address: 0x5d8e10, bytes: &[0x6a, 0xff, 0x68, 0x58, 0xa5, 0x95, 0x00] } => drop_ger_cup, compare_drop_ger_cup;
+    Prologue { address: 0x5dc2d0, bytes: &[0x6a, 0xff, 0x68, 0xf8, 0xa5, 0x95, 0x00] } => drop_ger_lge_cup, compare_drop_ger_lge_cup;
+    Prologue { address: 0x5ec220, bytes: &[0x6a, 0xff, 0x68, 0x98, 0xaa, 0x95, 0x00] } => drop_gre_super, compare_drop_gre_super;
+    Prologue { address: 0x5f8a00, bytes: &[0x6a, 0xff, 0x68, 0x58, 0xae, 0x95, 0x00] } => drop_hol_super, compare_drop_hol_super;
+    Prologue { address: 0x634290, bytes: &[0x6a, 0xff, 0x68, 0x58, 0xb3, 0x95, 0x00] } => drop_ire_chal_cup, compare_drop_ire_chal_cup;
+    Prologue { address: 0x636690, bytes: &[0x6a, 0xff, 0x68, 0x48, 0xb4, 0x95, 0x00] } => drop_ire_leinster_cup, compare_drop_ire_leinster_cup;
+    Prologue { address: 0x638990, bytes: &[0x6a, 0xff, 0x68, 0x28, 0xb5, 0x95, 0x00] } => drop_ire_munster_cup, compare_drop_ire_munster_cup;
+    Prologue { address: 0x639460, bytes: &[0x6a, 0xff, 0x68, 0x78, 0xb5, 0x95, 0x00] } => drop_ire_pres_cup, compare_drop_ire_pres_cup;
+    Prologue { address: 0x63c7c0, bytes: &[0x6a, 0xff, 0x68, 0xf8, 0xb7, 0x95, 0x00] } => drop_ita_c1_super, compare_drop_ita_c1_super;
+    Prologue { address: 0x65f850, bytes: &[0x6a, 0xff, 0x68, 0xd8, 0xbd, 0x95, 0x00] } => drop_ita_super, compare_drop_ita_super;
+    Prologue { address: 0x661f20, bytes: &[0x6a, 0xff, 0x68, 0xc8, 0xc0, 0x95, 0x00] } => drop_jap_emp_cup, compare_drop_jap_emp_cup;
+    Prologue { address: 0x665570, bytes: &[0x6a, 0xff, 0x68, 0xf8, 0xc1, 0x95, 0x00] } => drop_jap_j_cup, compare_drop_jap_j_cup;
+    Prologue { address: 0x665f50, bytes: &[0x6a, 0xff, 0x68, 0x48, 0xc2, 0x95, 0x00] } => drop_jap_super, compare_drop_jap_super;
+    Prologue { address: 0x66a650, bytes: &[0x6a, 0xff, 0x68, 0xa8, 0xc6, 0x95, 0x00] } => drop_kor_fa_cup, compare_drop_kor_fa_cup;
+    Prologue { address: 0x66da00, bytes: &[0x6a, 0xff, 0x68, 0xd8, 0xc7, 0x95, 0x00] } => drop_kor_super_cup, compare_drop_kor_super_cup;
+    Prologue { address: 0x789fd0, bytes: &[0x6a, 0xff, 0x68, 0x28, 0xe3, 0x95, 0x00] } => drop_nir_charity, compare_drop_nir_charity;
+    Prologue { address: 0x78a7a0, bytes: &[0x6a, 0xff, 0x68, 0x78, 0xe3, 0x95, 0x00] } => drop_nir_cup, compare_drop_nir_cup;
+    Prologue { address: 0x78f210, bytes: &[0x6a, 0xff, 0x68, 0x18, 0xe5, 0x95, 0x00] } => drop_nor_cup, compare_drop_nor_cup;
+    Prologue { address: 0x5e8b10, bytes: &[0x6a, 0xff, 0x68, 0x68, 0xa9, 0x95, 0x00] } => drop_gre_cup, compare_drop_gre_cup;
+    Prologue { address: 0x5f3600, bytes: &[0x6a, 0xff, 0x68, 0xb8, 0xac, 0x95, 0x00] } => drop_hol_cup, compare_drop_hol_cup;
+    Prologue { address: 0x637040, bytes: &[0x6a, 0xff, 0x68, 0x98, 0xb4, 0x95, 0x00] } => drop_ire_lge_cup, compare_drop_ire_lge_cup;
+    Prologue { address: 0x63ceb0, bytes: &[0x6a, 0xff, 0x68, 0x48, 0xb8, 0x95, 0x00] } => drop_ita_c_cup, compare_drop_ita_c_cup;
+    Prologue { address: 0x63eb70, bytes: &[0x6a, 0xff, 0x68, 0xe8, 0xb8, 0x95, 0x00] } => drop_ita_cup, compare_drop_ita_cup;
+    Prologue { address: 0x66c160, bytes: &[0x6a, 0xff, 0x68, 0x48, 0xc7, 0x95, 0x00] } => drop_kor_league_cup, compare_drop_kor_league_cup;
+    Prologue { address: 0x78c9f0, bytes: &[0x6a, 0xff, 0x68, 0x38, 0xe4, 0x95, 0x00] } => drop_nir_lge_cup, compare_drop_nir_lge_cup;
+    Prologue { address: 0x56acc0, bytes: &[0x6a, 0xff, 0x68, 0x38, 0x81, 0x95, 0x00] } => drop_eng_auto_cup, compare_drop_eng_auto_cup;
+    Prologue { address: 0x63aea0, bytes: &[0x6a, 0xff, 0x68, 0x48, 0xb6, 0x95, 0x00] } => drop_ire_super_cup, compare_drop_ire_super_cup;
+    Prologue { address: 0x7c7f70, bytes: &[0x6a, 0xff, 0x68, 0x08, 0xf7, 0x95, 0x00] } => drop_pol_cup, compare_drop_pol_cup;
+    Prologue { address: 0x7ca6d0, bytes: &[0x6a, 0xff, 0x68, 0x08, 0xf8, 0x95, 0x00] } => drop_pol_lge_cup, compare_drop_pol_lge_cup;
+    Prologue { address: 0x7ccb00, bytes: &[0x6a, 0xff, 0x68, 0xc8, 0xf8, 0x95, 0x00] } => drop_pol_super, compare_drop_pol_super;
+    Prologue { address: 0x7cdb70, bytes: &[0x6a, 0xff, 0x68, 0xf8, 0xf9, 0x95, 0x00] } => drop_por_cup, compare_drop_por_cup;
+    Prologue { address: 0x7d3020, bytes: &[0x6a, 0xff, 0x68, 0x58, 0xfb, 0x95, 0x00] } => drop_por_super, compare_drop_por_super;
+    Prologue { address: 0x7ecb70, bytes: &[0x6a, 0xff, 0x68, 0xd8, 0x0a, 0x96, 0x00] } => drop_sco_chal_cup, compare_drop_sco_chal_cup;
+    Prologue { address: 0x7ed500, bytes: &[0x6a, 0xff, 0x68, 0x28, 0x0b, 0x96, 0x00] } => drop_sco_fa_cup, compare_drop_sco_fa_cup;
+    Prologue { address: 0x7efbe0, bytes: &[0x6a, 0xff, 0x68, 0xe8, 0x0b, 0x96, 0x00] } => drop_sco_lge_cup, compare_drop_sco_lge_cup;
+    Prologue { address: 0x84d150, bytes: &[0x6a, 0xff, 0x68, 0x68, 0x26, 0x96, 0x00] } => drop_spa_cup, compare_drop_spa_cup;
+    Prologue { address: 0x858890, bytes: &[0x6a, 0xff, 0x68, 0x98, 0x28, 0x96, 0x00] } => drop_spa_super, compare_drop_spa_super;
+    Prologue { address: 0x8fc5a0, bytes: &[0x6a, 0xff, 0x68, 0x98, 0x4f, 0x96, 0x00] } => drop_tur_cup, compare_drop_tur_cup;
+    Prologue { address: 0x90a330, bytes: &[0x6a, 0xff, 0x68, 0x88, 0x54, 0x96, 0x00] } => drop_usa_mls_all_stars, compare_drop_usa_mls_all_stars;
+    Prologue { address: 0x90b0a0, bytes: &[0x6a, 0xff, 0x68, 0x18, 0x55, 0x96, 0x00] } => drop_usa_open_cup, compare_drop_usa_open_cup;
+    Prologue { address: 0x924610, bytes: &[0x6a, 0xff, 0x68, 0xb8, 0x5c, 0x96, 0x00] } => drop_wel_cup, compare_drop_wel_cup;
+    Prologue { address: 0x410840, bytes: &[0x6a, 0xff, 0x68, 0xa8, 0x39, 0x95, 0x00] } => drop_asia_super_cup, compare_drop_asia_super_cup;
+    Prologue { address: 0x4c0e30, bytes: &[0x6a, 0xff, 0x68, 0x58, 0x69, 0x95, 0x00] } => drop_con_champ, compare_drop_con_champ;
+    Prologue { address: 0x57a2f0, bytes: &[0x6a, 0xff, 0x68, 0x58, 0x87, 0x95, 0x00] } => drop_eur_super_cup, compare_drop_eur_super_cup;
+    Prologue { address: 0x7e9420, bytes: &[0x6a, 0xff, 0x68, 0x18, 0x09, 0x96, 0x00] } => drop_rus_cup, compare_drop_rus_cup;
+    Prologue { address: 0x88ce20, bytes: &[0x6a, 0xff, 0x68, 0x88, 0x30, 0x96, 0x00] } => drop_swe_cup, compare_drop_swe_cup;
+    Prologue { address: 0x40ad70, bytes: &[0x6a, 0xff, 0x68, 0x78, 0x37, 0x95, 0x00] } => drop_asia_club_champ, compare_drop_asia_club_champ;
+    Prologue { address: 0x40ce70, bytes: &[0x6a, 0xff, 0x68, 0x38, 0x38, 0x95, 0x00] } => drop_asia_cup_winner, compare_drop_asia_cup_winner;
+    Prologue { address: 0x926100, bytes: &[0x6a, 0xff, 0x68, 0x58, 0x5d, 0x96, 0x00] } => drop_wel_lge_cup, compare_drop_wel_lge_cup;
+    Prologue { address: 0x927a50, bytes: &[0x6a, 0xff, 0x68, 0xf8, 0x5d, 0x96, 0x00] } => drop_wel_prm_cup, compare_drop_wel_prm_cup;
+    Prologue { address: 0x4c18a0, bytes: &[0x6a, 0xff, 0x68, 0xa8, 0x69, 0x95, 0x00] } => drop_con_merc_cup, compare_drop_con_merc_cup;
+    Prologue { address: 0x4c3100, bytes: &[0x6a, 0xff, 0x68, 0x58, 0x6a, 0x95, 0x00] } => drop_conmebol_liber, compare_drop_conmebol_liber;
+    Prologue { address: 0x4c4870, bytes: &[0x6a, 0xff, 0x68, 0x08, 0x6b, 0x95, 0x00] } => drop_conmebol_merc, compare_drop_conmebol_merc;
+    Prologue { address: 0x7c7f50, bytes: &[0x56, 0x8b, 0xf1, 0xe8, 0x18, 0x00, 0x00, 0x00] } => delete_pol_cup, compare_delete_pol_cup;
+    Prologue { address: 0x7ca6b0, bytes: &[0x56, 0x8b, 0xf1, 0xe8, 0x18, 0x00, 0x00, 0x00] } => delete_pol_lge_cup, compare_delete_pol_lge_cup;
+    Prologue { address: 0x7ccae0, bytes: &[0x56, 0x8b, 0xf1, 0xe8, 0x18, 0x00, 0x00, 0x00] } => delete_pol_super, compare_delete_pol_super;
+    Prologue { address: 0x7cdb50, bytes: &[0x56, 0x8b, 0xf1, 0xe8, 0x18, 0x00, 0x00, 0x00] } => delete_por_cup, compare_delete_por_cup;
+    Prologue { address: 0x7d3000, bytes: &[0x56, 0x8b, 0xf1, 0xe8, 0x18, 0x00, 0x00, 0x00] } => delete_por_super, compare_delete_por_super;
+    Prologue { address: 0x7ecb50, bytes: &[0x56, 0x8b, 0xf1, 0xe8, 0x18, 0x00, 0x00, 0x00] } => delete_sco_chal_cup, compare_delete_sco_chal_cup;
+    Prologue { address: 0x7ed4e0, bytes: &[0x56, 0x8b, 0xf1, 0xe8, 0x18, 0x00, 0x00, 0x00] } => delete_sco_fa_cup, compare_delete_sco_fa_cup;
+    Prologue { address: 0x7efbc0, bytes: &[0x56, 0x8b, 0xf1, 0xe8, 0x18, 0x00, 0x00, 0x00] } => delete_sco_lge_cup, compare_delete_sco_lge_cup;
+    Prologue { address: 0x84d130, bytes: &[0x56, 0x8b, 0xf1, 0xe8, 0x18, 0x00, 0x00, 0x00] } => delete_spa_cup, compare_delete_spa_cup;
+    Prologue { address: 0x858870, bytes: &[0x56, 0x8b, 0xf1, 0xe8, 0x18, 0x00, 0x00, 0x00] } => delete_spa_super, compare_delete_spa_super;
+    Prologue { address: 0x8fc580, bytes: &[0x56, 0x8b, 0xf1, 0xe8, 0x18, 0x00, 0x00, 0x00] } => delete_tur_cup, compare_delete_tur_cup;
+    Prologue { address: 0x90a310, bytes: &[0x56, 0x8b, 0xf1, 0xe8, 0x18, 0x00, 0x00, 0x00] } => delete_usa_mls_all_stars, compare_delete_usa_mls_all_stars;
+    Prologue { address: 0x90b080, bytes: &[0x56, 0x8b, 0xf1, 0xe8, 0x18, 0x00, 0x00, 0x00] } => delete_usa_open_cup, compare_delete_usa_open_cup;
+    Prologue { address: 0x9245f0, bytes: &[0x56, 0x8b, 0xf1, 0xe8, 0x18, 0x00, 0x00, 0x00] } => delete_wel_cup, compare_delete_wel_cup;
+    Prologue { address: 0x410820, bytes: &[0x56, 0x8b, 0xf1, 0xe8, 0x18, 0x00, 0x00, 0x00] } => delete_asia_super_cup, compare_delete_asia_super_cup;
+    Prologue { address: 0x4c0e10, bytes: &[0x56, 0x8b, 0xf1, 0xe8, 0x18, 0x00, 0x00, 0x00] } => delete_con_champ, compare_delete_con_champ;
+    Prologue { address: 0x57a2d0, bytes: &[0x56, 0x8b, 0xf1, 0xe8, 0x18, 0x00, 0x00, 0x00] } => delete_eur_super_cup, compare_delete_eur_super_cup;
+    Prologue { address: 0x7e9400, bytes: &[0x56, 0x8b, 0xf1, 0xe8, 0x18, 0x00, 0x00, 0x00] } => delete_rus_cup, compare_delete_rus_cup;
+    Prologue { address: 0x88ce00, bytes: &[0x56, 0x8b, 0xf1, 0xe8, 0x18, 0x00, 0x00, 0x00] } => delete_swe_cup, compare_delete_swe_cup;
+    Prologue { address: 0x40ad50, bytes: &[0x56, 0x8b, 0xf1, 0xe8, 0x18, 0x00, 0x00, 0x00] } => delete_asia_club_champ, compare_delete_asia_club_champ;
+    Prologue { address: 0x40ce50, bytes: &[0x56, 0x8b, 0xf1, 0xe8, 0x18, 0x00, 0x00, 0x00] } => delete_asia_cup_winner, compare_delete_asia_cup_winner;
+    Prologue { address: 0x9260e0, bytes: &[0x56, 0x8b, 0xf1, 0xe8, 0x18, 0x00, 0x00, 0x00] } => delete_wel_lge_cup, compare_delete_wel_lge_cup;
+    Prologue { address: 0x927a30, bytes: &[0x56, 0x8b, 0xf1, 0xe8, 0x18, 0x00, 0x00, 0x00] } => delete_wel_prm_cup, compare_delete_wel_prm_cup;
+    Prologue { address: 0x4c1880, bytes: &[0x56, 0x8b, 0xf1, 0xe8, 0x18, 0x00, 0x00, 0x00] } => delete_con_merc_cup, compare_delete_con_merc_cup;
+    Prologue { address: 0x4c30e0, bytes: &[0x56, 0x8b, 0xf1, 0xe8, 0x18, 0x00, 0x00, 0x00] } => delete_conmebol_liber, compare_delete_conmebol_liber;
+    Prologue { address: 0x4c4850, bytes: &[0x56, 0x8b, 0xf1, 0xe8, 0x18, 0x00, 0x00, 0x00] } => delete_conmebol_merc, compare_delete_conmebol_merc;
+    Prologue { address: 0x583a00, bytes: &[0x6a, 0xff, 0x68, 0x98, 0x8a, 0x95, 0x00] } => drop_european_cup, compare_drop_european_cup;
+    Prologue { address: 0x632270, bytes: &[0x6a, 0xff, 0x68, 0x38, 0xb2, 0x95, 0x00] } => drop_inter_amer_cup, compare_drop_inter_amer_cup;
+    Prologue { address: 0x6331c0, bytes: &[0x6a, 0xff, 0x68, 0x08, 0xb3, 0x95, 0x00] } => drop_intertoto_cup, compare_drop_intertoto_cup;
+    Prologue { address: 0x9024f0, bytes: &[0x6a, 0xff, 0x68, 0xf8, 0x51, 0x96, 0x00] } => drop_uefa_cup, compare_drop_uefa_cup;
+    Prologue { address: 0x92b6a0, bytes: &[0x6a, 0xff, 0x68, 0x58, 0x5f, 0x96, 0x00] } => drop_world_club_cup, compare_drop_world_club_cup;
+    Prologue { address: 0x797170, bytes: &[0x6a, 0xff, 0x68, 0xc8, 0xea, 0x95, 0x00] } => drop_oceania_club_champ, compare_drop_oceania_club_champ;
+    Prologue { address: 0x9292d0, bytes: &[0x6a, 0xff, 0x68, 0x88, 0x5e, 0x96, 0x00] } => drop_world_club_champ, compare_drop_world_club_champ;
+    Prologue { address: 0x58cf20, bytes: &[0x53, 0x8b, 0xd9, 0x83, 0x3b, 0x00] } => drop_fifa_rankings, compare_drop_fifa_rankings;
+    Prologue { address: 0x58e330, bytes: &[0x8b, 0x01, 0x85, 0xc0, 0x74, 0x07] } => drop_file_llist, compare_drop_file_llist;
+    Prologue { address: 0x586fa0, bytes: &[0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => european_cup_write_progress_text, compare_european_cup_write_progress_text;
+    Prologue { address: 0x401220, bytes: &[0x6a, 0xff, 0x68, 0xb8, 0x34, 0x95, 0x00] } => drop_african_nations, compare_drop_african_nations;
+    Prologue { address: 0x40ea40, bytes: &[0x6a, 0xff, 0x68, 0xc8, 0x38, 0x95, 0x00] } => drop_asia_nations, compare_drop_asia_nations;
+    Prologue { address: 0x57aad0, bytes: &[0x6a, 0xff, 0x68, 0xa8, 0x87, 0x95, 0x00] } => drop_euro_champ, compare_drop_euro_champ;
+    Prologue { address: 0x765ea0, bytes: &[0x6a, 0xff, 0x68, 0xa6, 0xda, 0x95, 0x00] } => drop_mini_cup, compare_drop_mini_cup;
+    Prologue { address: 0x7668f0, bytes: &[0x6a, 0xff, 0x68, 0x56, 0xdb, 0x95, 0x00] } => drop_mini_league, compare_drop_mini_league;
+    Prologue { address: 0x5c22d0, bytes: &[0x6a, 0xff, 0x68, 0xae, 0x9d, 0x95, 0x00] } => drop_friendly, compare_drop_friendly;
+    Prologue { address: 0x5c89a0, bytes: &[0x8d, 0x81, 0xb1, 0x00, 0x00, 0x00] } => friendly_get_tournament, compare_friendly_get_tournament;
+    Prologue { address: 0x5c6920, bytes: &[0x56, 0x8b, 0xf1, 0x57, 0x8b, 0x86, 0xcc, 0x34, 0x00, 0x00] } => find_human_club_open_dates_request, compare_find_human_club_open_dates_request;
+    Prologue { address: 0x5c6990, bytes: &[0x0f, 0xbf, 0x05, 0x7a, 0x7c, 0xb7, 0x00] } => set_tournament_invite, compare_set_tournament_invite;
+    Prologue { address: 0x5c71f0, bytes: &[0x6a, 0xff, 0x68, 0x8c, 0xa1, 0x95, 0x00] } => add_friendly_dates_request, compare_add_friendly_dates_request;
+    Prologue { address: 0x5c85d0, bytes: &[0x64, 0xa1, 0x00, 0x00, 0x00, 0x00] } => cancel_friendly_dates_request, compare_cancel_friendly_dates_request;
+    Prologue { address: 0x57d0a0, bytes: &[0x6a, 0xff, 0x68, 0x88, 0x88, 0x95, 0x00] } => drop_euro_champ_qual, compare_drop_euro_champ_qual;
+    Prologue { address: 0x57d080, bytes: &[0x56, 0x8b, 0xf1, 0xe8, 0x18, 0x00, 0x00, 0x00] } => delete_euro_champ_qual, compare_delete_euro_champ_qual;
+    Prologue { address: 0x58b4a0, bytes: &[0x6a, 0xff, 0x68, 0x88, 0x8d, 0x95, 0x00] } => drop_fifa_confed, compare_drop_fifa_confed;
+    Prologue { address: 0x58b480, bytes: &[0x56, 0x8b, 0xf1, 0xe8, 0x18, 0x00, 0x00, 0x00] } => delete_fifa_confed, compare_delete_fifa_confed;
+    Prologue { address: 0x57e9d0, bytes: &[0x8b, 0x44, 0x24, 0x08, 0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => euro_champ_qual_write_progress_text, compare_euro_champ_qual_write_progress_text;
+    Prologue { address: 0x5e0840, bytes: &[0x6a, 0xff, 0x68, 0x48, 0xa8, 0x95, 0x00] } => drop_goldcup, compare_drop_goldcup;
+    Prologue { address: 0x5e0820, bytes: &[0x56, 0x8b, 0xf1, 0xe8, 0x18, 0x00, 0x00, 0x00] } => delete_goldcup, compare_delete_goldcup;
+    Prologue { address: 0x798aa0, bytes: &[0x6a, 0xff, 0x68, 0x98, 0xeb, 0x95, 0x00] } => drop_oceania_nations, compare_drop_oceania_nations;
+    Prologue { address: 0x798a80, bytes: &[0x56, 0x8b, 0xf1, 0xe8, 0x18, 0x00, 0x00, 0x00] } => delete_oceania_nations, compare_delete_oceania_nations;
+    Prologue { address: 0x79f710, bytes: &[0x6a, 0xff, 0x68, 0xd8, 0xef, 0x95, 0x00] } => drop_olympics, compare_drop_olympics;
+    Prologue { address: 0x79f6f0, bytes: &[0x56, 0x8b, 0xf1, 0xe8, 0x18, 0x00, 0x00, 0x00] } => delete_olympics, compare_delete_olympics;
+    Prologue { address: 0x682300, bytes: &[0x6a, 0xff, 0x68, 0x54, 0xc9, 0x95, 0x00] } => drop_league, compare_drop_league;
+    Prologue { address: 0x6822e0, bytes: &[0x56, 0x8b, 0xf1, 0xe8, 0x18, 0x00, 0x00, 0x00] } => delete_league, compare_delete_league;
+    Prologue { address: 0x682650, bytes: &[0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => league_create_schedule, compare_league_create_schedule;
+    Prologue { address: 0x6826f0, bytes: &[0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => league_set_up_rules, compare_league_set_up_rules;
+    Prologue { address: 0x682760, bytes: &[0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => league_start_new_season, compare_league_start_new_season;
+    Prologue { address: 0x682380, bytes: &[0x51, 0x53, 0x55, 0x8b, 0x6c, 0x24, 0x14] } => league_copy_for_display, compare_league_copy_for_display;
+    Prologue { address: 0x5e25d0, bytes: &[0x68, 0x40, 0x0b, 0x5b, 0x00] } => t2k_fonts_static_init, compare_t2k_fonts_static_init;
+    Prologue { address: 0x5e2600, bytes: &[0x68, 0x40, 0x0b, 0x5b, 0x00] } => t2k_fonts_static_destroy, compare_t2k_fonts_static_destroy;
+    Prologue { address: 0x5e2e50, bytes: &[0xa1, 0x0c, 0xbe, 0xae, 0x00] } => graphics_restore_lost_surfaces, compare_graphics_restore_lost_surfaces;
+    Prologue { address: 0x5e2ea0, bytes: &[0xa1, 0x9c, 0x31, 0xae, 0x00] } => graphics_is_full_screen, compare_graphics_is_full_screen;
+    Prologue { address: 0x5e3680, bytes: &[0x51, 0xa1, 0x0c, 0xbe, 0xae, 0x00] } => clip_rect_to_surface, compare_clip_rect_to_surface;
+    Prologue { address: 0x5e7f00, bytes: &[0x8b, 0x44, 0x24, 0x0c, 0x8b, 0x4c, 0x24, 0x1c] } => rect_overlap_area, compare_rect_overlap_area;
+    Prologue { address: 0x5e42b0, bytes: &[0x56, 0x8b, 0x74, 0x24, 0x08] } => gui_free_image, compare_gui_free_image;
+    Prologue { address: 0x5e8160, bytes: &[0xa1, 0x04, 0xd8, 0x9c, 0x00] } => get_cursor_mode, compare_get_cursor_mode;
+    Prologue { address: 0x5e8170, bytes: &[0xa1, 0x04, 0xd8, 0x9c, 0x00] } => set_cursor_mode, compare_set_cursor_mode;
+    Prologue { address: 0x5e81e0, bytes: &[0xa1, 0x04, 0xd8, 0x9c, 0x00] } => reapply_cursor_mode, compare_reapply_cursor_mode;
+    Prologue { address: 0x5e8280, bytes: &[0x8b, 0x44, 0x24, 0x04, 0xa3, 0x14, 0xbe, 0xae, 0x00] } => set_software_cursor_flag, compare_set_software_cursor_flag;
+    Prologue { address: 0x5e2cc0, bytes: &[0xa1, 0x18, 0xbe, 0xae, 0x00] } => graphics_shutdown_display, compare_graphics_shutdown_display;
+    Prologue { address: 0x5e2eb0, bytes: &[0xa1, 0x0c, 0xbe, 0xae, 0x00] } => graphics_flip_rect, compare_graphics_flip_rect;
+    Prologue { address: 0x5e4800, bytes: &[0xa1, 0x0c, 0xbe, 0xae, 0x00] } => graphics_rgb_to_pixel, compare_graphics_rgb_to_pixel;
+    Prologue { address: 0x5e49f0, bytes: &[0xa1, 0x0c, 0xbe, 0xae, 0x00] } => gui_colour_to_rgb, compare_gui_colour_to_rgb;
+    Prologue { address: 0x5e4890, bytes: &[0x51, 0xa1, 0x0c, 0xbe, 0xae, 0x00] } => gui_scale_colour, compare_gui_scale_colour;
+    Prologue { address: 0x5e5cd0, bytes: &[0x83, 0x3d, 0xc4, 0xc2, 0x9c, 0x00, 0xff] } => font_get_height, compare_font_get_height;
+    Prologue { address: 0x5e5d60, bytes: &[0x66, 0x8b, 0x4c, 0x24, 0x04] } => font_glyph_gap, compare_font_glyph_gap;
+    Prologue { address: 0x5e5aa0, bytes: &[0xa1, 0x78, 0x31, 0xae, 0x00] } => text_caret_glyph_callback, compare_text_caret_glyph_callback;
+    Prologue { address: 0x5e5060, bytes: &[0x83, 0xec, 0x08, 0x55, 0x8b, 0x6c, 0x24, 0x14] } => text_decode_hash_escapes, compare_text_decode_hash_escapes;
+    Prologue { address: 0x5e3ce0, bytes: &[0xa1, 0x0c, 0xbe, 0xae, 0x00] } => gui_draw_glyph, compare_gui_draw_glyph;
+    Prologue { address: 0x5e3dd0, bytes: &[0xa1, 0x0c, 0xbe, 0xae, 0x00] } => gui_save_screen_image, compare_gui_save_screen_image;
+    Prologue { address: 0x5e3fd0, bytes: &[0xa1, 0x0c, 0xbe, 0xae, 0x00] } => gui_restore_screen_image, compare_gui_restore_screen_image;
+    Prologue { address: 0x5e4560, bytes: &[0xa1, 0x0c, 0xbe, 0xae, 0x00] } => gui_init_palette_colours, compare_gui_init_palette_colours;
+    Prologue { address: 0x5e3b50, bytes: &[0xa1, 0x0c, 0xbe, 0xae, 0x00] } => graphics_draw_rect, compare_graphics_draw_rect;
+    Prologue { address: 0x5e7f60, bytes: &[0xa1, 0x0c, 0xbe, 0xae, 0x00] } => gui_greyscale_rect, compare_gui_greyscale_rect;
+    Prologue { address: 0x5e4a60, bytes: &[0xa1, 0x0c, 0xbe, 0xae, 0x00] } => gui_load_fonts, compare_gui_load_fonts;
+    Prologue { address: 0x4044b0, bytes: &[0x6a, 0xff, 0x68, 0x88, 0x35, 0x95, 0x00] } => drop_arg_prm, compare_drop_arg_prm;
+    Prologue { address: 0x404490, bytes: &[0x56, 0x8b, 0xf1, 0xe8, 0x18, 0x00, 0x00, 0x00] } => delete_arg_prm, compare_delete_arg_prm;
+    Prologue { address: 0x406e40, bytes: &[0x6a, 0xff, 0x68, 0x08, 0x36, 0x95, 0x00] } => drop_arg_second, compare_drop_arg_second;
+    Prologue { address: 0x406e20, bytes: &[0x56, 0x8b, 0xf1, 0xe8, 0x18, 0x00, 0x00, 0x00] } => delete_arg_second, compare_delete_arg_second;
+    Prologue { address: 0x4110e0, bytes: &[0x6a, 0xff, 0x68, 0xf8, 0x39, 0x95, 0x00] } => drop_aus_nsl, compare_drop_aus_nsl;
+    Prologue { address: 0x4110c0, bytes: &[0x56, 0x8b, 0xf1, 0xe8, 0x18, 0x00, 0x00, 0x00] } => delete_aus_nsl, compare_delete_aus_nsl;
+    Prologue { address: 0x41df80, bytes: &[0x6a, 0xff, 0x68, 0xc8, 0x3f, 0x95, 0x00] } => drop_bel_first, compare_drop_bel_first;
+    Prologue { address: 0x41df60, bytes: &[0x56, 0x8b, 0xf1, 0xe8, 0x18, 0x00, 0x00, 0x00] } => delete_bel_first, compare_delete_bel_first;
+    Prologue { address: 0x41f280, bytes: &[0x6a, 0xff, 0x68, 0x18, 0x40, 0x95, 0x00] } => drop_bel_second, compare_drop_bel_second;
+    Prologue { address: 0x41f260, bytes: &[0x56, 0x8b, 0xf1, 0xe8, 0x18, 0x00, 0x00, 0x00] } => delete_bel_second, compare_delete_bel_second;
+    Prologue { address: 0x421940, bytes: &[0x6a, 0xff, 0x68, 0x18, 0x41, 0x95, 0x00] } => drop_bel_third, compare_drop_bel_third;
+    Prologue { address: 0x429a90, bytes: &[0x6a, 0xff, 0x68, 0x48, 0x44, 0x95, 0x00] } => drop_bra_nat_first, compare_drop_bra_nat_first;
+    Prologue { address: 0x42c080, bytes: &[0x6a, 0xff, 0x68, 0xb8, 0x44, 0x95, 0x00] } => drop_bra_nat_second, compare_drop_bra_nat_second;
+    Prologue { address: 0x56dda0, bytes: &[0x6a, 0xff, 0x68, 0x68, 0x82, 0x95, 0x00] } => drop_eng_conf, compare_drop_eng_conf;
+    Prologue { address: 0x5718c0, bytes: &[0x6a, 0xff, 0x68, 0x78, 0x83, 0x95, 0x00] } => drop_eng_first, compare_drop_eng_first;
+    Prologue { address: 0x5756e0, bytes: &[0x6a, 0xff, 0x68, 0x38, 0x84, 0x95, 0x00] } => drop_eng_second, compare_drop_eng_second;
+    Prologue { address: 0x577020, bytes: &[0x6a, 0xff, 0x68, 0xa8, 0x84, 0x95, 0x00] } => drop_eng_third, compare_drop_eng_third;
+    Prologue { address: 0x593100, bytes: &[0x6a, 0xff, 0x68, 0x28, 0x8f, 0x95, 0x00] } => drop_fin_first, compare_drop_fin_first;
+    Prologue { address: 0x42d540, bytes: &[0x6a, 0xff, 0x68, 0x28, 0x45, 0x95, 0x00] } => drop_bra_nat_third, compare_drop_bra_nat_third;
+    Prologue { address: 0x514050, bytes: &[0x6a, 0xff, 0x68, 0x78, 0x73, 0x95, 0x00] } => drop_cro_a1, compare_drop_cro_a1;
+    Prologue { address: 0x515550, bytes: &[0x6a, 0xff, 0x68, 0x08, 0x74, 0x95, 0x00] } => drop_cro_a2a, compare_drop_cro_a2a;
+    Prologue { address: 0x516670, bytes: &[0x6a, 0xff, 0x68, 0x78, 0x74, 0x95, 0x00] } => drop_cro_a2b, compare_drop_cro_a2b;
+    Prologue { address: 0x551920, bytes: &[0x6a, 0xff, 0x68, 0xf8, 0x7a, 0x95, 0x00] } => drop_den_first, compare_drop_den_first;
+    Prologue { address: 0x552870, bytes: &[0x6a, 0xff, 0x68, 0x48, 0x7b, 0x95, 0x00] } => drop_den_prm, compare_drop_den_prm;
+    Prologue { address: 0x5735d0, bytes: &[0x6a, 0xff, 0x68, 0xe8, 0x83, 0x95, 0x00] } => drop_eng_prm, compare_drop_eng_prm;
+    Prologue { address: 0x42f510, bytes: &[0x6a, 0xff, 0x68, 0x08, 0x46, 0x95, 0x00] } => drop_bra_reg_bahia, compare_drop_bra_reg_bahia;
+    Prologue { address: 0x4306f0, bytes: &[0x6a, 0xff, 0x68, 0x78, 0x46, 0x95, 0x00] } => drop_bra_reg_central, compare_drop_bra_reg_central;
+    Prologue { address: 0x431a00, bytes: &[0x6a, 0xff, 0x68, 0xe8, 0x46, 0x95, 0x00] } => drop_bra_reg_gaucho, compare_drop_bra_reg_gaucho;
+    Prologue { address: 0x432d90, bytes: &[0x6a, 0xff, 0x68, 0x58, 0x47, 0x95, 0x00] } => drop_bra_reg_goias, compare_drop_bra_reg_goias;
+    Prologue { address: 0x433f90, bytes: &[0x6a, 0xff, 0x68, 0xc8, 0x47, 0x95, 0x00] } => drop_bra_reg_minas_gerais, compare_drop_bra_reg_minas_gerais;
+    Prologue { address: 0x435580, bytes: &[0x6a, 0xff, 0x68, 0x58, 0x48, 0x95, 0x00] } => drop_bra_reg_north, compare_drop_bra_reg_north;
+    Prologue { address: 0x436630, bytes: &[0x6a, 0xff, 0x68, 0xc8, 0x48, 0x95, 0x00] } => drop_bra_reg_northeast, compare_drop_bra_reg_northeast;
+    Prologue { address: 0x437640, bytes: &[0x6a, 0xff, 0x68, 0x38, 0x49, 0x95, 0x00] } => drop_bra_reg_parana, compare_drop_bra_reg_parana;
+    Prologue { address: 0x438b30, bytes: &[0x6a, 0xff, 0x68, 0xc8, 0x49, 0x95, 0x00] } => drop_bra_reg_pern, compare_drop_bra_reg_pern;
+    Prologue { address: 0x439c80, bytes: &[0x6a, 0xff, 0x68, 0x38, 0x4a, 0x95, 0x00] } => drop_bra_reg_rio, compare_drop_bra_reg_rio;
+    Prologue { address: 0x43b370, bytes: &[0x6a, 0xff, 0x68, 0xc8, 0x4a, 0x95, 0x00] } => drop_bra_reg_santa, compare_drop_bra_reg_santa;
+    Prologue { address: 0x43c4e0, bytes: &[0x6a, 0xff, 0x68, 0x38, 0x4b, 0x95, 0x00] } => drop_bra_reg_sp, compare_drop_bra_reg_sp;
+    Prologue { address: 0x5540b0, bytes: &[0x6a, 0xff, 0x68, 0x98, 0x7b, 0x95, 0x00] } => drop_den_second, compare_drop_den_second;
+    Prologue { address: 0x421920, bytes: &[0x56, 0x8b, 0xf1, 0xe8, 0x18, 0x00, 0x00, 0x00] } => delete_bel_third, compare_delete_bel_third;
+    Prologue { address: 0x429a70, bytes: &[0x56, 0x8b, 0xf1, 0xe8, 0x18, 0x00, 0x00, 0x00] } => delete_bra_nat_first, compare_delete_bra_nat_first;
+    Prologue { address: 0x42c060, bytes: &[0x56, 0x8b, 0xf1, 0xe8, 0x18, 0x00, 0x00, 0x00] } => delete_bra_nat_second, compare_delete_bra_nat_second;
+    Prologue { address: 0x56dd80, bytes: &[0x56, 0x8b, 0xf1, 0xe8, 0x18, 0x00, 0x00, 0x00] } => delete_eng_conf, compare_delete_eng_conf;
+    Prologue { address: 0x5718a0, bytes: &[0x56, 0x8b, 0xf1, 0xe8, 0x18, 0x00, 0x00, 0x00] } => delete_eng_first, compare_delete_eng_first;
+    Prologue { address: 0x5756c0, bytes: &[0x56, 0x8b, 0xf1, 0xe8, 0x18, 0x00, 0x00, 0x00] } => delete_eng_second, compare_delete_eng_second;
+    Prologue { address: 0x577000, bytes: &[0x56, 0x8b, 0xf1, 0xe8, 0x18, 0x00, 0x00, 0x00] } => delete_eng_third, compare_delete_eng_third;
+    Prologue { address: 0x5930e0, bytes: &[0x56, 0x8b, 0xf1, 0xe8, 0x18, 0x00, 0x00, 0x00] } => delete_fin_first, compare_delete_fin_first;
+    Prologue { address: 0x42d520, bytes: &[0x56, 0x8b, 0xf1, 0xe8, 0x18, 0x00, 0x00, 0x00] } => delete_bra_nat_third, compare_delete_bra_nat_third;
+    Prologue { address: 0x514030, bytes: &[0x56, 0x8b, 0xf1, 0xe8, 0x18, 0x00, 0x00, 0x00] } => delete_cro_a1, compare_delete_cro_a1;
+    Prologue { address: 0x515530, bytes: &[0x56, 0x8b, 0xf1, 0xe8, 0x18, 0x00, 0x00, 0x00] } => delete_cro_a2a, compare_delete_cro_a2a;
+    Prologue { address: 0x516650, bytes: &[0x56, 0x8b, 0xf1, 0xe8, 0x18, 0x00, 0x00, 0x00] } => delete_cro_a2b, compare_delete_cro_a2b;
+    Prologue { address: 0x551900, bytes: &[0x56, 0x8b, 0xf1, 0xe8, 0x18, 0x00, 0x00, 0x00] } => delete_den_first, compare_delete_den_first;
+    Prologue { address: 0x552850, bytes: &[0x56, 0x8b, 0xf1, 0xe8, 0x18, 0x00, 0x00, 0x00] } => delete_den_prm, compare_delete_den_prm;
+    Prologue { address: 0x5735b0, bytes: &[0x56, 0x8b, 0xf1, 0xe8, 0x18, 0x00, 0x00, 0x00] } => delete_eng_prm, compare_delete_eng_prm;
+    Prologue { address: 0x42f4f0, bytes: &[0x56, 0x8b, 0xf1, 0xe8, 0x18, 0x00, 0x00, 0x00] } => delete_bra_reg_bahia, compare_delete_bra_reg_bahia;
+    Prologue { address: 0x4306d0, bytes: &[0x56, 0x8b, 0xf1, 0xe8, 0x18, 0x00, 0x00, 0x00] } => delete_bra_reg_central, compare_delete_bra_reg_central;
+    Prologue { address: 0x4319e0, bytes: &[0x56, 0x8b, 0xf1, 0xe8, 0x18, 0x00, 0x00, 0x00] } => delete_bra_reg_gaucho, compare_delete_bra_reg_gaucho;
+    Prologue { address: 0x432d70, bytes: &[0x56, 0x8b, 0xf1, 0xe8, 0x18, 0x00, 0x00, 0x00] } => delete_bra_reg_goias, compare_delete_bra_reg_goias;
+    Prologue { address: 0x433f70, bytes: &[0x56, 0x8b, 0xf1, 0xe8, 0x18, 0x00, 0x00, 0x00] } => delete_bra_reg_minas_gerais, compare_delete_bra_reg_minas_gerais;
+    Prologue { address: 0x435560, bytes: &[0x56, 0x8b, 0xf1, 0xe8, 0x18, 0x00, 0x00, 0x00] } => delete_bra_reg_north, compare_delete_bra_reg_north;
+    Prologue { address: 0x436610, bytes: &[0x56, 0x8b, 0xf1, 0xe8, 0x18, 0x00, 0x00, 0x00] } => delete_bra_reg_northeast, compare_delete_bra_reg_northeast;
+    Prologue { address: 0x437620, bytes: &[0x56, 0x8b, 0xf1, 0xe8, 0x18, 0x00, 0x00, 0x00] } => delete_bra_reg_parana, compare_delete_bra_reg_parana;
+    Prologue { address: 0x438b10, bytes: &[0x56, 0x8b, 0xf1, 0xe8, 0x18, 0x00, 0x00, 0x00] } => delete_bra_reg_pern, compare_delete_bra_reg_pern;
+    Prologue { address: 0x439c60, bytes: &[0x56, 0x8b, 0xf1, 0xe8, 0x18, 0x00, 0x00, 0x00] } => delete_bra_reg_rio, compare_delete_bra_reg_rio;
+    Prologue { address: 0x43b350, bytes: &[0x56, 0x8b, 0xf1, 0xe8, 0x18, 0x00, 0x00, 0x00] } => delete_bra_reg_santa, compare_delete_bra_reg_santa;
+    Prologue { address: 0x43c4c0, bytes: &[0x56, 0x8b, 0xf1, 0xe8, 0x18, 0x00, 0x00, 0x00] } => delete_bra_reg_sp, compare_delete_bra_reg_sp;
+    Prologue { address: 0x554090, bytes: &[0x56, 0x8b, 0xf1, 0xe8, 0x18, 0x00, 0x00, 0x00] } => delete_den_second, compare_delete_den_second;
+    Prologue { address: 0x595420, bytes: &[0x6a, 0xff, 0x68, 0xe8, 0x8f, 0x95, 0x00] } => drop_fin_prm, compare_drop_fin_prm;
+    Prologue { address: 0x595400, bytes: &[0x56, 0x8b, 0xf1, 0xe8, 0x18, 0x00, 0x00, 0x00] } => delete_fin_prm, compare_delete_fin_prm;
+    Prologue { address: 0x59a5a0, bytes: &[0x8b, 0x01, 0x85, 0xc0, 0x74, 0x22] } => drop_finance_table, compare_drop_finance_table;
+    Prologue { address: 0x5b9440, bytes: &[0x56, 0x8b, 0xf1, 0xe8, 0x18, 0x00, 0x00, 0x00] } => delete_fra_cfa, compare_delete_fra_cfa;
+    Prologue { address: 0x5bb580, bytes: &[0xc7, 0x01, 0x94, 0xa9, 0x96, 0x00] } => drop_fra_cfa_stub_comp, compare_drop_fra_cfa_stub_comp;
+    Prologue { address: 0x5bb560, bytes: &[0x56, 0x8b, 0xf1, 0xe8, 0x18, 0x00, 0x00, 0x00] } => delete_fra_cfa_stub_comp, compare_delete_fra_cfa_stub_comp;
+    Prologue { address: 0x5bb5b0, bytes: &[0xc7, 0x01, 0x04, 0xa9, 0x96, 0x00] } => drop_fra_lower_stub_comp, compare_drop_fra_lower_stub_comp;
+    Prologue { address: 0x5bb590, bytes: &[0x56, 0x8b, 0xf1, 0xe8, 0x18, 0x00, 0x00, 0x00] } => delete_fra_lower_stub_comp, compare_delete_fra_lower_stub_comp;
+    Prologue { address: 0x5bb5e0, bytes: &[0x6a, 0xff, 0x68, 0x98, 0x99, 0x95, 0x00] } => drop_fra_first, compare_drop_fra_first;
+    Prologue { address: 0x5bb5c0, bytes: &[0x56, 0x8b, 0xf1, 0xe8, 0x18, 0x00, 0x00, 0x00] } => delete_fra_first, compare_delete_fra_first;
+    Prologue { address: 0x5bd850, bytes: &[0x56, 0x8b, 0xf1, 0xe8, 0x18, 0x00, 0x00, 0x00] } => delete_fra_lower, compare_delete_fra_lower;
+    Prologue { address: 0x5be560, bytes: &[0x6a, 0xff, 0x68, 0xa8, 0x9a, 0x95, 0x00] } => drop_fra_second, compare_drop_fra_second;
+    Prologue { address: 0x5be540, bytes: &[0x56, 0x8b, 0xf1, 0xe8, 0x18, 0x00, 0x00, 0x00] } => delete_fra_second, compare_delete_fra_second;
+    Prologue { address: 0x5bfd70, bytes: &[0x6a, 0xff, 0x68, 0x48, 0x9b, 0x95, 0x00] } => drop_fra_third, compare_drop_fra_third;
+    Prologue { address: 0x5bfd50, bytes: &[0x56, 0x8b, 0xf1, 0xe8, 0x18, 0x00, 0x00, 0x00] } => delete_fra_third, compare_delete_fra_third;
+    Prologue { address: 0x5d9be0, bytes: &[0x6a, 0xff, 0x68, 0xa8, 0xa5, 0x95, 0x00] } => drop_ger_first, compare_drop_ger_first;
+    Prologue { address: 0x5d9bc0, bytes: &[0x56, 0x8b, 0xf1, 0xe8, 0x18, 0x00, 0x00, 0x00] } => delete_ger_first, compare_delete_ger_first;
+    Prologue { address: 0x5dce30, bytes: &[0x6a, 0xff, 0x68, 0x48, 0xa6, 0x95, 0x00] } => drop_ger_regional, compare_drop_ger_regional;
+    Prologue { address: 0x5dce10, bytes: &[0x56, 0x8b, 0xf1, 0xe8, 0x18, 0x00, 0x00, 0x00] } => delete_ger_regional, compare_delete_ger_regional;
+    Prologue { address: 0x5de510, bytes: &[0x6a, 0xff, 0x68, 0xb8, 0xa6, 0x95, 0x00] } => drop_ger_second, compare_drop_ger_second;
+    Prologue { address: 0x5de4f0, bytes: &[0x56, 0x8b, 0xf1, 0xe8, 0x18, 0x00, 0x00, 0x00] } => delete_ger_second, compare_delete_ger_second;
+    Prologue { address: 0x5ea640, bytes: &[0x6a, 0xff, 0x68, 0xf8, 0xa9, 0x95, 0x00] } => drop_gre_prm, compare_drop_gre_prm;
+    Prologue { address: 0x5ea620, bytes: &[0x56, 0x8b, 0xf1, 0xe8, 0x18, 0x00, 0x00, 0x00] } => delete_gre_prm, compare_delete_gre_prm;
+    Prologue { address: 0x5eb4e0, bytes: &[0x6a, 0xff, 0x68, 0x48, 0xaa, 0x95, 0x00] } => drop_gre_second, compare_drop_gre_second;
+    Prologue { address: 0x5eb4c0, bytes: &[0x56, 0x8b, 0xf1, 0xe8, 0x18, 0x00, 0x00, 0x00] } => delete_gre_second, compare_delete_gre_second;
+    Prologue { address: 0x5f56d0, bytes: &[0x6a, 0xff, 0x68, 0x48, 0xad, 0x95, 0x00] } => drop_hol_first, compare_drop_hol_first;
+    Prologue { address: 0x5f56b0, bytes: &[0x56, 0x8b, 0xf1, 0xe8, 0x18, 0x00, 0x00, 0x00] } => delete_hol_first, compare_delete_hol_first;
+    Prologue { address: 0x5f7840, bytes: &[0x6a, 0xff, 0x68, 0x08, 0xae, 0x95, 0x00] } => drop_hol_prm, compare_drop_hol_prm;
+    Prologue { address: 0x5f7820, bytes: &[0x56, 0x8b, 0xf1, 0xe8, 0x18, 0x00, 0x00, 0x00] } => delete_hol_prm, compare_delete_hol_prm;
+    Prologue { address: 0x634e80, bytes: &[0x6a, 0xff, 0x68, 0xa8, 0xb3, 0x95, 0x00] } => drop_ire_first, compare_drop_ire_first;
+    Prologue { address: 0x634e60, bytes: &[0x56, 0x8b, 0xf1, 0xe8, 0x18, 0x00, 0x00, 0x00] } => delete_ire_first, compare_delete_ire_first;
+    Prologue { address: 0x639e00, bytes: &[0x6a, 0xff, 0x68, 0xc8, 0xb5, 0x95, 0x00] } => drop_ire_prm, compare_drop_ire_prm;
+    Prologue { address: 0x639de0, bytes: &[0x56, 0x8b, 0xf1, 0xe8, 0x18, 0x00, 0x00, 0x00] } => delete_ire_prm, compare_delete_ire_prm;
+    Prologue { address: 0x640920, bytes: &[0x6a, 0xff, 0x68, 0x78, 0xb9, 0x95, 0x00] } => drop_ita_ser_a, compare_drop_ita_ser_a;
+    Prologue { address: 0x640900, bytes: &[0x56, 0x8b, 0xf1, 0xe8, 0x18, 0x00, 0x00, 0x00] } => delete_ita_ser_a, compare_delete_ita_ser_a;
+    Prologue { address: 0x645a60, bytes: &[0x6a, 0xff, 0x68, 0x28, 0xba, 0x95, 0x00] } => drop_ita_ser_b, compare_drop_ita_ser_b;
+    Prologue { address: 0x645a40, bytes: &[0x56, 0x8b, 0xf1, 0xe8, 0x18, 0x00, 0x00, 0x00] } => delete_ita_ser_b, compare_delete_ita_ser_b;
+    Prologue { address: 0x64acc0, bytes: &[0x6a, 0xff, 0x68, 0xb8, 0xba, 0x95, 0x00] } => drop_ita_ser_c1a, compare_drop_ita_ser_c1a;
+    Prologue { address: 0x64aca0, bytes: &[0x56, 0x8b, 0xf1, 0xe8, 0x18, 0x00, 0x00, 0x00] } => delete_ita_ser_c1a, compare_delete_ita_ser_c1a;
+    Prologue { address: 0x64ee70, bytes: &[0x6a, 0xff, 0x68, 0x58, 0xbb, 0x95, 0x00] } => drop_ita_ser_c1b, compare_drop_ita_ser_c1b;
+    Prologue { address: 0x64ee50, bytes: &[0x56, 0x8b, 0xf1, 0xe8, 0x18, 0x00, 0x00, 0x00] } => delete_ita_ser_c1b, compare_delete_ita_ser_c1b;
+    Prologue { address: 0x6530e0, bytes: &[0x6a, 0xff, 0x68, 0xf8, 0xbb, 0x95, 0x00] } => drop_ita_ser_c2a, compare_drop_ita_ser_c2a;
+    Prologue { address: 0x6530c0, bytes: &[0x56, 0x8b, 0xf1, 0xe8, 0x18, 0x00, 0x00, 0x00] } => delete_ita_ser_c2a, compare_delete_ita_ser_c2a;
+    Prologue { address: 0x6575a0, bytes: &[0x6a, 0xff, 0x68, 0x98, 0xbc, 0x95, 0x00] } => drop_ita_ser_c2b, compare_drop_ita_ser_c2b;
+    Prologue { address: 0x657580, bytes: &[0x56, 0x8b, 0xf1, 0xe8, 0x18, 0x00, 0x00, 0x00] } => delete_ita_ser_c2b, compare_delete_ita_ser_c2b;
+    Prologue { address: 0x65b730, bytes: &[0x6a, 0xff, 0x68, 0x38, 0xbd, 0x95, 0x00] } => drop_ita_ser_c2c, compare_drop_ita_ser_c2c;
+    Prologue { address: 0x65b710, bytes: &[0x56, 0x8b, 0xf1, 0xe8, 0x18, 0x00, 0x00, 0x00] } => delete_ita_ser_c2c, compare_delete_ita_ser_c2c;
+    Prologue { address: 0x662d70, bytes: &[0x6a, 0xff, 0x68, 0x18, 0xc1, 0x95, 0x00] } => drop_jap_j1, compare_drop_jap_j1;
+    Prologue { address: 0x662d50, bytes: &[0x56, 0x8b, 0xf1, 0xe8, 0x18, 0x00, 0x00, 0x00] } => delete_jap_j1, compare_delete_jap_j1;
+    Prologue { address: 0x6646f0, bytes: &[0x6a, 0xff, 0x68, 0xa8, 0xc1, 0x95, 0x00] } => drop_jap_j2, compare_drop_jap_j2;
+    Prologue { address: 0x6646d0, bytes: &[0x56, 0x8b, 0xf1, 0xe8, 0x18, 0x00, 0x00, 0x00] } => delete_jap_j2, compare_delete_jap_j2;
+    Prologue { address: 0x66b0a0, bytes: &[0x6a, 0xff, 0x68, 0xf8, 0xc6, 0x95, 0x00] } => drop_kor_league, compare_drop_kor_league;
+    Prologue { address: 0x66b080, bytes: &[0x56, 0x8b, 0xf1, 0xe8, 0x18, 0x00, 0x00, 0x00] } => delete_kor_league, compare_delete_kor_league;
+    Prologue { address: 0x78b250, bytes: &[0x6a, 0xff, 0x68, 0xc8, 0xe3, 0x95, 0x00] } => drop_nir_first, compare_drop_nir_first;
+    Prologue { address: 0x78b230, bytes: &[0x56, 0x8b, 0xf1, 0xe8, 0x18, 0x00, 0x00, 0x00] } => delete_nir_first, compare_delete_nir_first;
+    Prologue { address: 0x78e2a0, bytes: &[0x6a, 0xff, 0x68, 0xc8, 0xe4, 0x95, 0x00] } => drop_nir_prm, compare_drop_nir_prm;
+    Prologue { address: 0x78e280, bytes: &[0x56, 0x8b, 0xf1, 0xe8, 0x18, 0x00, 0x00, 0x00] } => delete_nir_prm, compare_delete_nir_prm;
+    Prologue { address: 0x78ff80, bytes: &[0x6a, 0xff, 0x68, 0x88, 0xe5, 0x95, 0x00] } => drop_nor_first, compare_drop_nor_first;
+    Prologue { address: 0x78ff60, bytes: &[0x56, 0x8b, 0xf1, 0xe8, 0x18, 0x00, 0x00, 0x00] } => delete_nor_first, compare_delete_nor_first;
+    Prologue { address: 0x791730, bytes: &[0x6a, 0xff, 0x68, 0x38, 0xe6, 0x95, 0x00] } => drop_nor_prm, compare_drop_nor_prm;
+    Prologue { address: 0x791710, bytes: &[0x56, 0x8b, 0xf1, 0xe8, 0x18, 0x00, 0x00, 0x00] } => delete_nor_prm, compare_delete_nor_prm;
+    Prologue { address: 0x68b4d0, bytes: &[0x56, 0x8b, 0xf1, 0xe8, 0xc8, 0x01, 0x00, 0x00] } => delete_league_stage, compare_delete_league_stage;
+    Prologue { address: 0x7c8d50, bytes: &[0x6a, 0xff, 0x68, 0x58, 0xf7, 0x95, 0x00] } => drop_pol_first, compare_drop_pol_first;
+    Prologue { address: 0x7c8d30, bytes: &[0x56, 0x8b, 0xf1, 0xe8, 0x18, 0x00, 0x00, 0x00] } => delete_pol_first, compare_delete_pol_first;
+    Prologue { address: 0x7cb410, bytes: &[0x6a, 0xff, 0x68, 0x58, 0xf8, 0x95, 0x00] } => drop_pol_second, compare_drop_pol_second;
+    Prologue { address: 0x7cb3f0, bytes: &[0x56, 0x8b, 0xf1, 0xe8, 0x18, 0x00, 0x00, 0x00] } => delete_pol_second, compare_delete_pol_second;
+    Prologue { address: 0x7ce950, bytes: &[0x6a, 0xff, 0x68, 0x48, 0xfa, 0x95, 0x00] } => drop_por_prm, compare_drop_por_prm;
+    Prologue { address: 0x7ce930, bytes: &[0x56, 0x8b, 0xf1, 0xe8, 0x18, 0x00, 0x00, 0x00] } => delete_por_prm, compare_delete_por_prm;
+    Prologue { address: 0x7d0b80, bytes: &[0x6a, 0xff, 0x68, 0x98, 0xfa, 0x95, 0x00] } => drop_por_second, compare_drop_por_second;
+    Prologue { address: 0x7d0b60, bytes: &[0x56, 0x8b, 0xf1, 0xe8, 0x18, 0x00, 0x00, 0x00] } => delete_por_second, compare_delete_por_second;
+    Prologue { address: 0x7d1b80, bytes: &[0x6a, 0xff, 0x68, 0xe8, 0xfa, 0x95, 0x00] } => drop_por_second_b, compare_drop_por_second_b;
+    Prologue { address: 0x7d1b60, bytes: &[0x56, 0x8b, 0xf1, 0xe8, 0x18, 0x00, 0x00, 0x00] } => delete_por_second_b, compare_delete_por_second_b;
+    Prologue { address: 0x7ea160, bytes: &[0x6a, 0xff, 0x68, 0x68, 0x09, 0x96, 0x00] } => drop_rus_first, compare_drop_rus_first;
+    Prologue { address: 0x7ea140, bytes: &[0x56, 0x8b, 0xf1, 0xe8, 0x18, 0x00, 0x00, 0x00] } => delete_rus_first, compare_delete_rus_first;
+    Prologue { address: 0x7eacc0, bytes: &[0x6a, 0xff, 0x68, 0xb8, 0x09, 0x96, 0x00] } => drop_rus_prm, compare_drop_rus_prm;
+    Prologue { address: 0x7eaca0, bytes: &[0x56, 0x8b, 0xf1, 0xe8, 0x18, 0x00, 0x00, 0x00] } => delete_rus_prm, compare_delete_rus_prm;
+    Prologue { address: 0x7ee220, bytes: &[0x6a, 0xff, 0x68, 0x78, 0x0b, 0x96, 0x00] } => drop_sco_first, compare_drop_sco_first;
+    Prologue { address: 0x7ee200, bytes: &[0x56, 0x8b, 0xf1, 0xe8, 0x18, 0x00, 0x00, 0x00] } => delete_sco_first, compare_delete_sco_first;
+    Prologue { address: 0x7f0df0, bytes: &[0x6a, 0xff, 0x68, 0x38, 0x0c, 0x96, 0x00] } => drop_sco_prm, compare_drop_sco_prm;
+    Prologue { address: 0x7f0dd0, bytes: &[0x56, 0x8b, 0xf1, 0xe8, 0x18, 0x00, 0x00, 0x00] } => delete_sco_prm, compare_delete_sco_prm;
+    Prologue { address: 0x7f3480, bytes: &[0x6a, 0xff, 0x68, 0xb8, 0x0c, 0x96, 0x00] } => drop_sco_second, compare_drop_sco_second;
+    Prologue { address: 0x7f3460, bytes: &[0x56, 0x8b, 0xf1, 0xe8, 0x18, 0x00, 0x00, 0x00] } => delete_sco_second, compare_delete_sco_second;
+    Prologue { address: 0x7f4420, bytes: &[0x6a, 0xff, 0x68, 0x08, 0x0d, 0x96, 0x00] } => drop_sco_third, compare_drop_sco_third;
+    Prologue { address: 0x7f4400, bytes: &[0x56, 0x8b, 0xf1, 0xe8, 0x18, 0x00, 0x00, 0x00] } => delete_sco_third, compare_delete_sco_third;
+    Prologue { address: 0x84e3b0, bytes: &[0x6a, 0xff, 0x68, 0xc8, 0x26, 0x96, 0x00] } => drop_spa_first, compare_drop_spa_first;
+    Prologue { address: 0x84e390, bytes: &[0x56, 0x8b, 0xf1, 0xe8, 0x18, 0x00, 0x00, 0x00] } => delete_spa_first, compare_delete_spa_first;
+    Prologue { address: 0x8511b0, bytes: &[0x6a, 0xff, 0x68, 0x28, 0x27, 0x96, 0x00] } => drop_spa_lower, compare_drop_spa_lower;
+    Prologue { address: 0x851190, bytes: &[0x56, 0x8b, 0xf1, 0xe8, 0x18, 0x00, 0x00, 0x00] } => delete_spa_lower, compare_delete_spa_lower;
+    Prologue { address: 0x853bd0, bytes: &[0x6a, 0xff, 0x68, 0x78, 0x27, 0x96, 0x00] } => drop_spa_second, compare_drop_spa_second;
+    Prologue { address: 0x853bb0, bytes: &[0x56, 0x8b, 0xf1, 0xe8, 0x18, 0x00, 0x00, 0x00] } => delete_spa_second, compare_delete_spa_second;
+    Prologue { address: 0x8561a0, bytes: &[0x6a, 0xff, 0x68, 0xc8, 0x27, 0x96, 0x00] } => drop_spa_second_b, compare_drop_spa_second_b;
+    Prologue { address: 0x856180, bytes: &[0x56, 0x8b, 0xf1, 0xe8, 0x18, 0x00, 0x00, 0x00] } => delete_spa_second_b, compare_delete_spa_second_b;
+    Prologue { address: 0x88c990, bytes: &[0x6a, 0xff, 0x68, 0x18, 0x30, 0x96, 0x00] } => drop_sub_league, compare_drop_sub_league;
+    Prologue { address: 0x88c970, bytes: &[0x56, 0x8b, 0xf1, 0xe8, 0x18, 0x00, 0x00, 0x00] } => delete_sub_league, compare_delete_sub_league;
+    Prologue { address: 0x88e820, bytes: &[0x6a, 0xff, 0x68, 0x18, 0x31, 0x96, 0x00] } => drop_swe_first, compare_drop_swe_first;
+    Prologue { address: 0x88e800, bytes: &[0x56, 0x8b, 0xf1, 0xe8, 0x18, 0x00, 0x00, 0x00] } => delete_swe_first, compare_delete_swe_first;
+    Prologue { address: 0x88fe20, bytes: &[0x6a, 0xff, 0x68, 0x88, 0x31, 0x96, 0x00] } => drop_swe_prm, compare_drop_swe_prm;
+    Prologue { address: 0x88fe00, bytes: &[0x56, 0x8b, 0xf1, 0xe8, 0x18, 0x00, 0x00, 0x00] } => delete_swe_prm, compare_delete_swe_prm;
+    Prologue { address: 0x8919a0, bytes: &[0x6a, 0xff, 0x68, 0xd8, 0x31, 0x96, 0x00] } => drop_swe_second, compare_drop_swe_second;
+    Prologue { address: 0x891980, bytes: &[0x56, 0x8b, 0xf1, 0xe8, 0x18, 0x00, 0x00, 0x00] } => delete_swe_second, compare_delete_swe_second;
+    Prologue { address: 0x8fd190, bytes: &[0x6a, 0xff, 0x68, 0xe8, 0x4f, 0x96, 0x00] } => drop_tur_first, compare_drop_tur_first;
+    Prologue { address: 0x8fd170, bytes: &[0x56, 0x8b, 0xf1, 0xe8, 0x18, 0x00, 0x00, 0x00] } => delete_tur_first, compare_delete_tur_first;
+    Prologue { address: 0x8fe920, bytes: &[0x6a, 0xff, 0x68, 0x38, 0x50, 0x96, 0x00] } => drop_tur_second, compare_drop_tur_second;
+    Prologue { address: 0x8fe900, bytes: &[0x56, 0x8b, 0xf1, 0xe8, 0x18, 0x00, 0x00, 0x00] } => delete_tur_second, compare_delete_tur_second;
+    Prologue { address: 0x8ff720, bytes: &[0x6a, 0xff, 0x68, 0x88, 0x50, 0x96, 0x00] } => drop_tur_second_b, compare_drop_tur_second_b;
+    Prologue { address: 0x8ff700, bytes: &[0x56, 0x8b, 0xf1, 0xe8, 0x18, 0x00, 0x00, 0x00] } => delete_tur_second_b, compare_delete_tur_second_b;
+    Prologue { address: 0x907210, bytes: &[0x6a, 0xff, 0x68, 0x98, 0x53, 0x96, 0x00] } => drop_usa_mls, compare_drop_usa_mls;
+    Prologue { address: 0x9071f0, bytes: &[0x56, 0x8b, 0xf1, 0xe8, 0x18, 0x00, 0x00, 0x00] } => delete_usa_mls, compare_delete_usa_mls;
+    Prologue { address: 0x925060, bytes: &[0x6a, 0xff, 0x68, 0x08, 0x5d, 0x96, 0x00] } => drop_wel_first, compare_drop_wel_first;
+    Prologue { address: 0x925040, bytes: &[0x56, 0x8b, 0xf1, 0xe8, 0x18, 0x00, 0x00, 0x00] } => delete_wel_first, compare_delete_wel_first;
+    Prologue { address: 0x90f4f0, bytes: &[0x6a, 0xff, 0x68, 0x98, 0x56, 0x96, 0x00] } => drop_wc_african_cup, compare_drop_wc_african_cup;
+    Prologue { address: 0x90f4d0, bytes: &[0x56, 0x8b, 0xf1, 0xe8, 0x18, 0x00, 0x00, 0x00] } => delete_wc_african_cup, compare_delete_wc_african_cup;
+    Prologue { address: 0x911e10, bytes: &[0x6a, 0xff, 0x68, 0x28, 0x57, 0x96, 0x00] } => drop_wc_asia_league, compare_drop_wc_asia_league;
+    Prologue { address: 0x911df0, bytes: &[0x56, 0x8b, 0xf1, 0xe8, 0x18, 0x00, 0x00, 0x00] } => delete_wc_asia_league, compare_delete_wc_asia_league;
+    Prologue { address: 0x85b7f0, bytes: &[0x56, 0x8b, 0xf1, 0x8b, 0x06] } => drop_stadium, compare_drop_stadium;
+    Prologue { address: 0x903570, bytes: &[0x8b, 0x81, 0x3b, 0x04, 0x00, 0x00] } => drop_uefa_seeding, compare_drop_uefa_seeding;
+    Prologue { address: 0x903590, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x89, 0x08] } => uefa_seeding_get_nation_table, compare_uefa_seeding_get_nation_table;
+    Prologue { address: 0x9037b0, bytes: &[0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => uefa_seeding_add_intertoto_volunteer, compare_uefa_seeding_add_intertoto_volunteer;
+    Prologue { address: 0x914cc0, bytes: &[0x6a, 0xff, 0x68, 0x48, 0x58, 0x96, 0x00] } => drop_wc_concacaf_cup, compare_drop_wc_concacaf_cup;
+    Prologue { address: 0x9184c0, bytes: &[0x6a, 0xff, 0x68, 0x78, 0x59, 0x96, 0x00] } => drop_wc_europe_league, compare_drop_wc_europe_league;
+    Prologue { address: 0x91e200, bytes: &[0x6a, 0xff, 0x68, 0xd8, 0x5a, 0x96, 0x00] } => drop_wc_oceania_league, compare_drop_wc_oceania_league;
+    Prologue { address: 0x914ca0, bytes: &[0x56, 0x8b, 0xf1, 0xe8, 0x18, 0x00, 0x00, 0x00] } => delete_wc_concacaf_cup, compare_delete_wc_concacaf_cup;
+    Prologue { address: 0x9184a0, bytes: &[0x56, 0x8b, 0xf1, 0xe8, 0x18, 0x00, 0x00, 0x00] } => delete_wc_europe_league, compare_delete_wc_europe_league;
+    Prologue { address: 0x91e1e0, bytes: &[0x56, 0x8b, 0xf1, 0xe8, 0x18, 0x00, 0x00, 0x00] } => delete_wc_oceania_league, compare_delete_wc_oceania_league;
+    Prologue { address: 0x916af0, bytes: &[0x8b, 0x44, 0x24, 0x08, 0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => wc_concacaf_cup_write_progress_text, compare_wc_concacaf_cup_write_progress_text;
+    Prologue { address: 0x9192c0, bytes: &[0x8b, 0x44, 0x24, 0x08, 0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => wc_europe_league_write_progress_text, compare_wc_europe_league_write_progress_text;
+    Prologue { address: 0x91edc0, bytes: &[0x8b, 0x44, 0x24, 0x08, 0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => wc_oceania_league_write_progress_text, compare_wc_oceania_league_write_progress_text;
+    Prologue { address: 0x920500, bytes: &[0x6a, 0xff, 0x68, 0xc8, 0x5b, 0x96, 0x00] } => drop_wc_south_american_league, compare_drop_wc_south_american_league;
+    Prologue { address: 0x92c1d0, bytes: &[0x6a, 0xff, 0x68, 0xa8, 0x5f, 0x96, 0x00] } => drop_world_cup, compare_drop_world_cup;
+    Prologue { address: 0x9204e0, bytes: &[0x56, 0x8b, 0xf1, 0xe8, 0x18, 0x00, 0x00, 0x00] } => delete_wc_south_american_league, compare_delete_wc_south_american_league;
+    Prologue { address: 0x92c1b0, bytes: &[0x56, 0x8b, 0xf1, 0xe8, 0x18, 0x00, 0x00, 0x00] } => delete_world_cup, compare_delete_world_cup;
+    Prologue { address: 0x921390, bytes: &[0x8b, 0x44, 0x24, 0x08, 0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => wc_south_american_league_write_progress_text, compare_wc_south_american_league_write_progress_text;
+    Prologue { address: 0x661330, bytes: &[0x8b, 0x51, 0x04, 0x8b, 0x44, 0x24, 0x04] } => italy_awards_team_of_the_week, compare_italy_awards_team_of_the_week;
+    Prologue { address: 0x666bb0, bytes: &[0x8b, 0x51, 0x04, 0x8b, 0x44, 0x24, 0x04] } => japan_awards_team_of_the_week, compare_japan_awards_team_of_the_week;
+    Prologue { address: 0x7936b0, bytes: &[0x8b, 0x51, 0x04, 0x8b, 0x44, 0x24, 0x04] } => northern_ireland_awards_team_of_the_week, compare_northern_ireland_awards_team_of_the_week;
+    Prologue { address: 0x7944d0, bytes: &[0x8b, 0x51, 0x04, 0x8b, 0x44, 0x24, 0x04] } => norway_awards_team_of_the_week, compare_norway_awards_team_of_the_week;
+    Prologue { address: 0x79dcd0, bytes: &[0x8b, 0x51, 0x04, 0x8b, 0x44, 0x24, 0x04] } => old_finland_awards_team_of_the_week, compare_old_finland_awards_team_of_the_week;
+    Prologue { address: 0x79e560, bytes: &[0x8b, 0x51, 0x04, 0x8b, 0x44, 0x24, 0x04] } => old_france_awards_team_of_the_week, compare_old_france_awards_team_of_the_week;
+    Prologue { address: 0x79f510, bytes: &[0x8b, 0x51, 0x04, 0x8b, 0x44, 0x24, 0x04] } => old_ireland_awards_team_of_the_week, compare_old_ireland_awards_team_of_the_week;
+    Prologue { address: 0x7cd810, bytes: &[0x8b, 0x51, 0x04, 0x8b, 0x44, 0x24, 0x04] } => poland_awards_team_of_the_week, compare_poland_awards_team_of_the_week;
+    Prologue { address: 0x7d3d60, bytes: &[0x8b, 0x51, 0x04, 0x8b, 0x44, 0x24, 0x04] } => portugal_awards_team_of_the_week, compare_portugal_awards_team_of_the_week;
+    Prologue { address: 0x7ec6a0, bytes: &[0x8b, 0x51, 0x04, 0x8b, 0x44, 0x24, 0x04] } => russia_awards_team_of_the_week, compare_russia_awards_team_of_the_week;
+    Prologue { address: 0x7f6360, bytes: &[0x8b, 0x51, 0x04, 0x8b, 0x44, 0x24, 0x04] } => scotland_awards_team_of_the_week, compare_scotland_awards_team_of_the_week;
+    Prologue { address: 0x8593e0, bytes: &[0x8b, 0x51, 0x04, 0x8b, 0x44, 0x24, 0x04] } => spain_awards_team_of_the_week, compare_spain_awards_team_of_the_week;
+    Prologue { address: 0x5e3730, bytes: &[0xa1, 0x0c, 0xbe, 0xae, 0x00] } => graphics_draw_line, compare_graphics_draw_line;
+    Prologue { address: 0x5e42e0, bytes: &[0xa1, 0x0c, 0xbe, 0xae, 0x00] } => gui_darken_rect, compare_gui_darken_rect;
+    Prologue { address: 0x5e40d0, bytes: &[0xa1, 0x0c, 0xbe, 0xae, 0x00] } => gui_load_rgn_picture, compare_gui_load_rgn_picture;
+    Prologue { address: 0x5e4ba0, bytes: &[0x81, 0xec, 0x38, 0x02, 0x00, 0x00] } => gui_load_bitmap_font, compare_gui_load_bitmap_font;
+    Prologue { address: 0x5e5ad0, bytes: &[0xb8, 0x04, 0x20, 0x00, 0x00] } => font_text_width, compare_font_text_width;
+    Prologue { address: 0x5e30e0, bytes: &[0xb8, 0xc0, 0x00, 0x04, 0x00] } => graphics_fade_rect, compare_graphics_fade_rect;
+    Prologue { address: 0x5e5160, bytes: &[0x6a, 0xff, 0x64, 0xa1, 0x00, 0x00, 0x00, 0x00] } => gui_draw_text_line, compare_gui_draw_text_line;
+    Prologue { address: 0x5e6d80, bytes: &[0x6a, 0xff, 0x68, 0x1e, 0xa9, 0x95, 0x00] } => gui_draw_text_box, compare_gui_draw_text_box;
+    Prologue { address: 0x5e5df0, bytes: &[0xa1, 0x0c, 0xbe, 0xae, 0x00] } => gui_draw_panel, compare_gui_draw_panel;
+    Prologue { address: 0x5e76f0, bytes: &[0xa1, 0x0c, 0xbe, 0xae, 0x00] } => gui_draw_progress_box, compare_gui_draw_progress_box;
+    Prologue { address: 0x5e7840, bytes: &[0x81, 0xec, 0x94, 0x00, 0x00, 0x00] } => gui_draw_circle, compare_gui_draw_circle;
+    Prologue { address: 0x5e7aa0, bytes: &[0x83, 0xec, 0x18, 0x53, 0x55] } => circle_plot_points, compare_circle_plot_points;
+    Prologue { address: 0x5e2620, bytes: &[0xa1, 0x08, 0xd8, 0x9c, 0x00] } => graphics_init_display, compare_graphics_init_display;
+    Prologue { address: 0x8c5690, bytes: &[0x8b, 0x44, 0x24, 0x0c, 0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => get_rejection_reason_text, compare_get_rejection_reason_text;
+    Prologue { address: 0x5cc7d0, bytes: &[0x56, 0x57, 0x6a, 0x01, 0xe8, 0x67, 0x37, 0x26, 0x00] } => game_fatal_cleanup, compare_game_fatal_cleanup;
+    Prologue { address: 0x5cc830, bytes: &[0x68, 0xc0, 0x53, 0x5a, 0x00] } => hall_of_fame_destructor, compare_hall_of_fame_destructor;
+    Prologue { address: 0x7b0050, bytes: &[0x6a, 0xff, 0x68, 0x12, 0xf4, 0x95, 0x00] } => player_search_build_scout_targets, compare_player_search_build_scout_targets;
+    Prologue { address: 0x7b62a0, bytes: &[0x6a, 0xff, 0x68, 0xc2, 0xf5, 0x95, 0x00] } => player_search_report_on_player, compare_player_search_report_on_player;
+    Prologue { address: 0x7b7840, bytes: &[0x6a, 0xff, 0x68, 0xfb, 0xf5, 0x95, 0x00] } => player_search_write_search_started_news_text, compare_player_search_write_search_started_news_text;
+    Prologue { address: 0x4dc970, bytes: &[0x8b, 0x54, 0x24, 0x04, 0x56] } => compare_talks_records, compare_compare_talks_records;
+    Prologue { address: 0x4ca2a0, bytes: &[0x83, 0xec, 0x18, 0x56, 0x8b, 0xf1] } => find_talks_record, compare_find_talks_record;
+    Prologue { address: 0x4c9f60, bytes: &[0x81, 0xec, 0x20, 0x02, 0x00, 0x00] } => add_talks_record, compare_add_talks_record;
+    Prologue { address: 0x4d44e0, bytes: &[0x56, 0x8b, 0x74, 0x24, 0x08] } => get_offer_job, compare_get_offer_job;
+    Prologue { address: 0x4d4660, bytes: &[0x83, 0xec, 0x10, 0x53, 0x8b, 0x5c, 0x24, 0x18] } => will_negotiate_offer, compare_will_negotiate_offer;
+    Prologue { address: 0x4d4830, bytes: &[0x83, 0xec, 0x10, 0x53, 0x8b, 0x5c, 0x24, 0x18] } => prefill_offer_from_pending, compare_prefill_offer_from_pending;
+    Prologue { address: 0x7c14b0, bytes: &[0x8b, 0x44, 0x24, 0x08, 0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => player_stats_get_category_name, compare_player_stats_get_category_name;
+    Prologue { address: 0x7c1b20, bytes: &[0x8b, 0x44, 0x24, 0x08, 0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => player_stats_get_field_label, compare_player_stats_get_field_label;
+    Prologue { address: 0x7c1660, bytes: &[0x81, 0xec, 0x34, 0x02, 0x00, 0x00] } => format_recent_ratings, compare_format_recent_ratings;
+    Prologue { address: 0x7c25b0, bytes: &[0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => format_player_stat, compare_format_player_stat;
+    Prologue { address: 0x448fa0, bytes: &[0x8b, 0x4c, 0x24, 0x08, 0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => club_records_get_period_label, compare_club_records_get_period_label;
+    Prologue { address: 0x4490b0, bytes: &[0x8b, 0x44, 0x24, 0x08, 0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => club_records_get_record_type_label, compare_club_records_get_record_type_label;
+    Prologue { address: 0x4496d0, bytes: &[0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => club_records_get_record_text, compare_club_records_get_record_text;
+    Prologue { address: 0x450a90, bytes: &[0x8b, 0xc1, 0x8b, 0x4c, 0x24, 0x04] } => construct_cash, compare_construct_cash;
+    Prologue { address: 0x450aa0, bytes: &[0x8b, 0x44, 0x24, 0x0c, 0x50] } => cash_format_display_amount, compare_cash_format_display_amount;
+    Prologue { address: 0x6ad930, bytes: &[0x64, 0xa1, 0x00, 0x00, 0x00, 0x00] } => post_ultimatum_response_news, compare_post_ultimatum_response_news;
+    Prologue { address: 0x43f070, bytes: &[0x8b, 0x51, 0x04, 0x8b, 0x44, 0x24, 0x04] } => brazil_awards_update_team_of_the_week, compare_brazil_awards_update_team_of_the_week;
+    Prologue { address: 0x912f80, bytes: &[0x8b, 0x44, 0x24, 0x08, 0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => wc_asia_league_write_progress_text, compare_wc_asia_league_write_progress_text;
+    Prologue { address: 0x4148e0, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => award_manager_set_pending_vote, compare_award_manager_set_pending_vote;
+    Prologue { address: 0x4149a0, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => award_manager_get_pending_vote, compare_award_manager_get_pending_vote;
+    Prologue { address: 0x4142e0, bytes: &[0x8b, 0x44, 0x24, 0x08, 0x8b, 0x54, 0x24, 0x04] } => award_manager_get_year_award_records, compare_award_manager_get_year_award_records;
+    Prologue { address: 0x414320, bytes: &[0x8b, 0x44, 0x24, 0x08, 0x8b, 0x54, 0x24, 0x04] } => award_manager_get_team_award_records, compare_award_manager_get_team_award_records;
+    Prologue { address: 0x910260, bytes: &[0x8b, 0x44, 0x24, 0x08, 0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => wc_african_cup_write_progress_text, compare_wc_african_cup_write_progress_text;
+    Prologue { address: 0x7e6130, bytes: &[0x56, 0x8b, 0xf1, 0xe8, 0x18, 0x00, 0x00, 0x00] } => delete_reserve_comp, compare_delete_reserve_comp;
+    Prologue { address: 0x7e6320, bytes: &[0x56, 0x8b, 0xf1, 0xe8, 0x18, 0x00, 0x00, 0x00] } => delete_under21_int_comp, compare_delete_under21_int_comp;
+    Prologue { address: 0x7e6350, bytes: &[0x56, 0x8b, 0xf1, 0xe8, 0x18, 0x00, 0x00, 0x00] } => delete_b_int_comp, compare_delete_b_int_comp;
+    Prologue { address: 0x617780, bytes: &[0xe8, 0x4b, 0x7d, 0x05, 0x00] } => get_region_article_form, compare_get_region_article_form;
+    Prologue { address: 0x797150, bytes: &[0x56, 0x8b, 0xf1, 0xe8, 0x18, 0x00, 0x00, 0x00] } => delete_oceania_club_champ, compare_delete_oceania_club_champ;
+    Prologue { address: 0x84c830, bytes: &[0x81, 0xec, 0x9c, 0x00, 0x00, 0x00] } => print_text_lines, compare_print_text_lines;
+    Prologue { address: 0x66d9e0, bytes: &[0x56, 0x8b, 0xf1, 0xe8, 0x18, 0x00, 0x00, 0x00] } => delete_kor_super_cup, compare_delete_kor_super_cup;
+    Prologue { address: 0x765e10, bytes: &[0x56, 0x8b, 0xf1, 0xe8, 0x88, 0x00, 0x00, 0x00] } => delete_mini_cup, compare_delete_mini_cup;
+    Prologue { address: 0x7667e0, bytes: &[0x56, 0x8b, 0xf1, 0xe8, 0x08, 0x01, 0x00, 0x00] } => delete_mini_league, compare_delete_mini_league;
+    Prologue { address: 0x789fb0, bytes: &[0x56, 0x8b, 0xf1, 0xe8, 0x18, 0x00, 0x00, 0x00] } => delete_nir_charity, compare_delete_nir_charity;
+    Prologue { address: 0x78a780, bytes: &[0x56, 0x8b, 0xf1, 0xe8, 0x18, 0x00, 0x00, 0x00] } => delete_nir_cup, compare_delete_nir_cup;
+    Prologue { address: 0x78c9d0, bytes: &[0x56, 0x8b, 0xf1, 0xe8, 0x18, 0x00, 0x00, 0x00] } => delete_nir_lge_cup, compare_delete_nir_lge_cup;
+    Prologue { address: 0x78f1f0, bytes: &[0x56, 0x8b, 0xf1, 0xe8, 0x18, 0x00, 0x00, 0x00] } => delete_nor_cup, compare_delete_nor_cup;
+    Prologue { address: 0x9024d0, bytes: &[0x56, 0x8b, 0xf1, 0xe8, 0x18, 0x00, 0x00, 0x00] } => delete_uefa_cup, compare_delete_uefa_cup;
+    Prologue { address: 0x92b680, bytes: &[0x56, 0x8b, 0xf1, 0xe8, 0x18, 0x00, 0x00, 0x00] } => delete_world_club_cup, compare_delete_world_club_cup;
+    Prologue { address: 0x401200, bytes: &[0x56, 0x8b, 0xf1, 0xe8, 0x18, 0x00, 0x00, 0x00] } => delete_african_nations, compare_delete_african_nations;
+    Prologue { address: 0x40ea20, bytes: &[0x56, 0x8b, 0xf1, 0xe8, 0x18, 0x00, 0x00, 0x00] } => delete_asia_nations, compare_delete_asia_nations;
+    Prologue { address: 0x57aab0, bytes: &[0x56, 0x8b, 0xf1, 0xe8, 0x18, 0x00, 0x00, 0x00] } => delete_euro_champ, compare_delete_euro_champ;
+    Prologue { address: 0x5839e0, bytes: &[0x56, 0x8b, 0xf1, 0xe8, 0x18, 0x00, 0x00, 0x00] } => delete_european_cup, compare_delete_european_cup;
+    Prologue { address: 0x632250, bytes: &[0x56, 0x8b, 0xf1, 0xe8, 0x18, 0x00, 0x00, 0x00] } => delete_inter_amer_cup, compare_delete_inter_amer_cup;
+    Prologue { address: 0x6331a0, bytes: &[0x56, 0x8b, 0xf1, 0xe8, 0x18, 0x00, 0x00, 0x00] } => delete_intertoto_cup, compare_delete_intertoto_cup;
+    Prologue { address: 0x5c22a0, bytes: &[0x56, 0x8b, 0xf1, 0xe8, 0x28, 0x00, 0x00, 0x00] } => delete_friendly, compare_delete_friendly;
+    Prologue { address: 0x518670, bytes: &[0x56, 0x8b, 0xf1, 0xe8, 0x18, 0x00, 0x00, 0x00] } => delete_cup, compare_delete_cup;
+    Prologue { address: 0x41d220, bytes: &[0x56, 0x8b, 0xf1, 0xe8, 0x18, 0x00, 0x00, 0x00] } => delete_bel_fa_cup, compare_delete_bel_fa_cup;
+    Prologue { address: 0x4210c0, bytes: &[0x56, 0x8b, 0xf1, 0xe8, 0x18, 0x00, 0x00, 0x00] } => delete_bel_super, compare_delete_bel_super;
+    Prologue { address: 0x425b30, bytes: &[0x56, 0x8b, 0xf1, 0xe8, 0x18, 0x00, 0x00, 0x00] } => delete_bra_champ_cup, compare_delete_bra_champ_cup;
+    Prologue { address: 0x427610, bytes: &[0x56, 0x8b, 0xf1, 0xe8, 0x18, 0x00, 0x00, 0x00] } => delete_bra_cup, compare_delete_bra_cup;
+    Prologue { address: 0x517650, bytes: &[0x56, 0x8b, 0xf1, 0xe8, 0x18, 0x00, 0x00, 0x00] } => delete_cro_cup, compare_delete_cro_cup;
+    Prologue { address: 0x550b80, bytes: &[0x56, 0x8b, 0xf1, 0xe8, 0x18, 0x00, 0x00, 0x00] } => delete_den_cup, compare_delete_den_cup;
+    Prologue { address: 0x56aca0, bytes: &[0x56, 0x8b, 0xf1, 0xe8, 0x18, 0x00, 0x00, 0x00] } => delete_eng_auto_cup, compare_delete_eng_auto_cup;
+    Prologue { address: 0x56c480, bytes: &[0x56, 0x8b, 0xf1, 0xe8, 0x18, 0x00, 0x00, 0x00] } => delete_eng_cc_cup, compare_delete_eng_cc_cup;
+    Prologue { address: 0x56d550, bytes: &[0x56, 0x8b, 0xf1, 0xe8, 0x18, 0x00, 0x00, 0x00] } => delete_eng_charity, compare_delete_eng_charity;
+    Prologue { address: 0x56f230, bytes: &[0x56, 0x8b, 0xf1, 0xe8, 0x18, 0x00, 0x00, 0x00] } => delete_eng_fa_cup, compare_delete_eng_fa_cup;
+    Prologue { address: 0x570dd0, bytes: &[0x56, 0x8b, 0xf1, 0xe8, 0x18, 0x00, 0x00, 0x00] } => delete_eng_fa_trophy, compare_delete_eng_fa_trophy;
+    Prologue { address: 0x592420, bytes: &[0x56, 0x8b, 0xf1, 0xe8, 0x18, 0x00, 0x00, 0x00] } => delete_fin_cup, compare_delete_fin_cup;
+    Prologue { address: 0x5ba300, bytes: &[0x56, 0x8b, 0xf1, 0xe8, 0x18, 0x00, 0x00, 0x00] } => delete_fra_cup, compare_delete_fra_cup;
+    Prologue { address: 0x5bcb50, bytes: &[0x56, 0x8b, 0xf1, 0xe8, 0x18, 0x00, 0x00, 0x00] } => delete_fra_lge_cup, compare_delete_fra_lge_cup;
+    Prologue { address: 0x5bf4e0, bytes: &[0x56, 0x8b, 0xf1, 0xe8, 0x18, 0x00, 0x00, 0x00] } => delete_fra_super, compare_delete_fra_super;
+    Prologue { address: 0x5d8df0, bytes: &[0x56, 0x8b, 0xf1, 0xe8, 0x18, 0x00, 0x00, 0x00] } => delete_ger_cup, compare_delete_ger_cup;
+    Prologue { address: 0x5dc2b0, bytes: &[0x56, 0x8b, 0xf1, 0xe8, 0x18, 0x00, 0x00, 0x00] } => delete_ger_lge_cup, compare_delete_ger_lge_cup;
+    Prologue { address: 0x5e8af0, bytes: &[0x56, 0x8b, 0xf1, 0xe8, 0x18, 0x00, 0x00, 0x00] } => delete_gre_cup, compare_delete_gre_cup;
+    Prologue { address: 0x5ec200, bytes: &[0x56, 0x8b, 0xf1, 0xe8, 0x18, 0x00, 0x00, 0x00] } => delete_gre_super, compare_delete_gre_super;
+    Prologue { address: 0x5f35e0, bytes: &[0x56, 0x8b, 0xf1, 0xe8, 0x18, 0x00, 0x00, 0x00] } => delete_hol_cup, compare_delete_hol_cup;
+    Prologue { address: 0x5f89e0, bytes: &[0x56, 0x8b, 0xf1, 0xe8, 0x18, 0x00, 0x00, 0x00] } => delete_hol_super, compare_delete_hol_super;
+    Prologue { address: 0x634270, bytes: &[0x56, 0x8b, 0xf1, 0xe8, 0x18, 0x00, 0x00, 0x00] } => delete_ire_chal_cup, compare_delete_ire_chal_cup;
+    Prologue { address: 0x636670, bytes: &[0x56, 0x8b, 0xf1, 0xe8, 0x18, 0x00, 0x00, 0x00] } => delete_ire_leinster_cup, compare_delete_ire_leinster_cup;
+    Prologue { address: 0x637020, bytes: &[0x56, 0x8b, 0xf1, 0xe8, 0x18, 0x00, 0x00, 0x00] } => delete_ire_lge_cup, compare_delete_ire_lge_cup;
+    Prologue { address: 0x638970, bytes: &[0x56, 0x8b, 0xf1, 0xe8, 0x18, 0x00, 0x00, 0x00] } => delete_ire_munster_cup, compare_delete_ire_munster_cup;
+    Prologue { address: 0x639440, bytes: &[0x56, 0x8b, 0xf1, 0xe8, 0x18, 0x00, 0x00, 0x00] } => delete_ire_pres_cup, compare_delete_ire_pres_cup;
+    Prologue { address: 0x63ae80, bytes: &[0x56, 0x8b, 0xf1, 0xe8, 0x18, 0x00, 0x00, 0x00] } => delete_ire_super_cup, compare_delete_ire_super_cup;
+    Prologue { address: 0x63c7a0, bytes: &[0x56, 0x8b, 0xf1, 0xe8, 0x18, 0x00, 0x00, 0x00] } => delete_ita_c1_super, compare_delete_ita_c1_super;
+    Prologue { address: 0x63ce90, bytes: &[0x56, 0x8b, 0xf1, 0xe8, 0x18, 0x00, 0x00, 0x00] } => delete_ita_c_cup, compare_delete_ita_c_cup;
+    Prologue { address: 0x63eb50, bytes: &[0x56, 0x8b, 0xf1, 0xe8, 0x18, 0x00, 0x00, 0x00] } => delete_ita_cup, compare_delete_ita_cup;
+    Prologue { address: 0x65f830, bytes: &[0x56, 0x8b, 0xf1, 0xe8, 0x18, 0x00, 0x00, 0x00] } => delete_ita_super, compare_delete_ita_super;
+    Prologue { address: 0x661f00, bytes: &[0x56, 0x8b, 0xf1, 0xe8, 0x18, 0x00, 0x00, 0x00] } => delete_jap_emp_cup, compare_delete_jap_emp_cup;
+    Prologue { address: 0x665550, bytes: &[0x56, 0x8b, 0xf1, 0xe8, 0x18, 0x00, 0x00, 0x00] } => delete_jap_j_cup, compare_delete_jap_j_cup;
+    Prologue { address: 0x665f30, bytes: &[0x56, 0x8b, 0xf1, 0xe8, 0x18, 0x00, 0x00, 0x00] } => delete_jap_super, compare_delete_jap_super;
+    Prologue { address: 0x66a630, bytes: &[0x56, 0x8b, 0xf1, 0xe8, 0x18, 0x00, 0x00, 0x00] } => delete_kor_fa_cup, compare_delete_kor_fa_cup;
+    Prologue { address: 0x66c140, bytes: &[0x56, 0x8b, 0xf1, 0xe8, 0x18, 0x00, 0x00, 0x00] } => delete_kor_league_cup, compare_delete_kor_league_cup;
+    Prologue { address: 0x8e54f0, bytes: &[0x8b, 0x54, 0x24, 0x04, 0x56] } => transfer_manager_compare_past_transfers_by_fee, compare_transfer_manager_compare_past_transfers_by_fee;
+    Prologue { address: 0x8e5540, bytes: &[0x56, 0x8b, 0x74, 0x24, 0x0c] } => transfer_manager_compare_past_transfers_by_date, compare_transfer_manager_compare_past_transfers_by_date;
+    Prologue { address: 0x8e55f0, bytes: &[0x56, 0x8b, 0x74, 0x24, 0x0c] } => transfer_manager_compare_future_transfer_rows, compare_transfer_manager_compare_future_transfer_rows;
+    Prologue { address: 0x487c70, bytes: &[0x64, 0xa1, 0x00, 0x00, 0x00, 0x00] } => coach_post_report_news, compare_coach_post_report_news;
+    Prologue { address: 0x48af30, bytes: &[0x56, 0x8b, 0x74, 0x24, 0x08] } => coach_get_player_career_stage, compare_coach_get_player_career_stage;
+    Prologue { address: 0x48aff0, bytes: &[0x6a, 0xff, 0x68, 0xdb, 0x5f, 0x95, 0x00] } => coach_assess_player, compare_coach_assess_player;
+    Prologue { address: 0x48ba10, bytes: &[0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => coach_get_assessment_days, compare_coach_get_assessment_days;
+    Prologue { address: 0x450d50, bytes: &[0x81, 0xec, 0x08, 0x02, 0x00, 0x00] } => build_history_list, compare_build_history_list;
+    Prologue { address: 0x451200, bytes: &[0x53, 0x56, 0x57, 0x8b, 0x7c, 0x24, 0x10] } => season_history_entry_assign, compare_season_history_entry_assign;
+    Prologue { address: 0x7c2750, bytes: &[0x55, 0x8b, 0xec, 0x83, 0xe4, 0xf8] } => format_record_field, compare_format_record_field;
+    Prologue { address: 0x7c3060, bytes: &[0x55, 0x8b, 0xec, 0x83, 0xe4, 0xf8] } => format_totals_field, compare_format_totals_field;
+    Prologue { address: 0x6aca50, bytes: &[0x6a, 0xff, 0x68, 0xcb, 0xd0, 0x95, 0x00] } => decide_ultimatum_response, compare_decide_ultimatum_response;
+    Prologue { address: 0x6ad610, bytes: &[0x6a, 0xff, 0x68, 0xe8, 0xd0, 0x95, 0x00] } => handle_manager_ultimatum, compare_handle_manager_ultimatum;
+    Prologue { address: 0x6a8810, bytes: &[0x83, 0xec, 0x14, 0x53, 0x55] } => handle_board_request, compare_handle_board_request;
+    Prologue { address: 0x69ca00, bytes: &[0x6a, 0xff, 0x68, 0x07, 0xcd, 0x95, 0x00] } => apply_for_job, compare_apply_for_job;
+    Prologue { address: 0x6ab800, bytes: &[0x6a, 0xff, 0x68, 0x38, 0xd0, 0x95, 0x00] } => submit_ban_appeal, compare_submit_ban_appeal;
+    Prologue { address: 0x7a2650, bytes: &[0x83, 0xec, 0x08, 0x8b, 0x44, 0x24, 0x18] } => physio_assess_player_fitness, compare_physio_assess_player_fitness;
+    Prologue { address: 0x7a1a90, bytes: &[0x64, 0xa1, 0x00, 0x00, 0x00, 0x00] } => physio_file_report_news, compare_physio_file_report_news;
+    Prologue { address: 0x7a1cd0, bytes: &[0xb8, 0x60, 0x11, 0x00, 0x00] } => physio_write_report_news_text, compare_physio_write_report_news_text;
+    Prologue { address: 0x86e0b0, bytes: &[0x64, 0xa1, 0x00, 0x00, 0x00, 0x00] } => format_staff_history_entry, compare_format_staff_history_entry;
+    Prologue { address: 0x7b81f0, bytes: &[0x6a, 0xff, 0x68, 0x1b, 0xf6, 0x95, 0x00] } => write_search_update_news_text, compare_write_search_update_news_text;
+    Prologue { address: 0x7be670, bytes: &[0xb8, 0x30, 0x1b, 0x00, 0x00] } => write_opposition_report_text, compare_write_opposition_report_text;
+    Prologue { address: 0x9375d0, bytes: &[0x56, 0x8b, 0x74, 0x24, 0x08] } => tt_init_opcode_table, compare_tt_init_opcode_table;
+    Prologue { address: 0x937500, bytes: &[0x8b, 0x44, 0x24, 0x08, 0x53] } => tt_run_ins_range, compare_tt_run_ins_range;
+    Prologue { address: 0x937410, bytes: &[0x55, 0x56, 0x8b, 0x74, 0x24, 0x0c] } => tt_run_ins_range_with_callback, compare_tt_run_ins_range_with_callback;
+    Prologue { address: 0x937d70, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x68, 0x01, 0x11, 0x00, 0x00] } => tt_op_invalid_opcode, compare_tt_op_invalid_opcode;
+    Prologue { address: 0x937260, bytes: &[0x8b, 0x4c, 0x24, 0x08, 0x8b, 0x54, 0x24, 0x0c] } => tt_move_point_and_touch, compare_tt_move_point_and_touch;
+    Prologue { address: 0x937590, bytes: &[0x8b, 0x4c, 0x24, 0x08, 0x8b, 0x54, 0x24, 0x0c] } => tt_direct_move_y, compare_tt_direct_move_y;
+    Prologue { address: 0x937290, bytes: &[0x8b, 0x44, 0x24, 0x08, 0xc3] } => tt_project_x, compare_tt_project_x;
+    Prologue { address: 0x9375c0, bytes: &[0x8b, 0x44, 0x24, 0x0c, 0xc3] } => tt_project_y, compare_tt_project_y;
+    Prologue { address: 0x9380c0, bytes: &[0x8b, 0x4c, 0x24, 0x08, 0x56] } => tt_project, compare_tt_project;
+    Prologue { address: 0x938250, bytes: &[0x8b, 0x4c, 0x24, 0x08, 0x56] } => tt_dual_project, compare_tt_dual_project;
+    Prologue { address: 0x9372a0, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x8b, 0x48, 0x28] } => tt_read_cvt, compare_tt_read_cvt;
+    Prologue { address: 0x937350, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x8b, 0x48, 0x28] } => tt_single_width, compare_tt_single_width;
+    Prologue { address: 0x936e80, bytes: &[0x8b, 0x4c, 0x24, 0x08, 0x8b, 0x44, 0x24, 0x0c] } => tt_round_to_double_grid, compare_tt_round_to_double_grid;
+    Prologue { address: 0x936eb0, bytes: &[0x8b, 0x4c, 0x24, 0x08, 0x8b, 0x44, 0x24, 0x0c] } => tt_round_down_to_grid, compare_tt_round_down_to_grid;
+    Prologue { address: 0x936ee0, bytes: &[0x8b, 0x4c, 0x24, 0x08, 0x8b, 0x44, 0x24, 0x0c] } => tt_round_up_to_grid, compare_tt_round_up_to_grid;
+    Prologue { address: 0x936f10, bytes: &[0x8b, 0x4c, 0x24, 0x08, 0x8b, 0x44, 0x24, 0x0c] } => tt_round_to_grid, compare_tt_round_to_grid;
+    Prologue { address: 0x936f40, bytes: &[0x8b, 0x4c, 0x24, 0x08, 0x85, 0xc9] } => tt_round_to_half_grid, compare_tt_round_to_half_grid;
+    Prologue { address: 0x936f80, bytes: &[0x8b, 0x44, 0x24, 0x08, 0xc3] } => tt_round_off, compare_tt_round_off;
+    Prologue { address: 0x936f90, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x56] } => tt_super_round, compare_tt_super_round;
+    Prologue { address: 0x936ff0, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x56] } => tt_super_round_45, compare_tt_super_round_45;
+    Prologue { address: 0x9372c0, bytes: &[0x53, 0x55, 0x8b, 0x6c, 0x24, 0x0c] } => tt_read_cvt_stretched, compare_tt_read_cvt_stretched;
+    Prologue { address: 0x937360, bytes: &[0x53, 0x55, 0x8b, 0x6c, 0x24, 0x0c] } => tt_single_width_stretched, compare_tt_single_width_stretched;
+    Prologue { address: 0x937550, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x33, 0xc9] } => tt_op_svtca_y, compare_tt_op_svtca_y;
+    Prologue { address: 0x937d90, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x33, 0xd2] } => tt_op_svtca_x, compare_tt_op_svtca_x;
+    Prologue { address: 0x937dd0, bytes: &[0x8b, 0x44, 0x24, 0x04, 0xf6, 0x40, 0x04, 0x01] } => tt_op_spvtca, compare_tt_op_spvtca;
+    Prologue { address: 0x937e50, bytes: &[0x8b, 0x4c, 0x24, 0x04, 0x53] } => tt_direct_move, compare_tt_direct_move;
+    Prologue { address: 0x937f60, bytes: &[0x8b, 0x44, 0x24, 0x04, 0xf6, 0x40, 0x04, 0x01] } => tt_op_sfvtca, compare_tt_op_sfvtca;
+    Prologue { address: 0x937fd0, bytes: &[0x53, 0x55, 0x56, 0x8b, 0x74, 0x24, 0x10] } => tt_op_spvtl, compare_tt_op_spvtl;
+    Prologue { address: 0x9380f0, bytes: &[0x51, 0x53, 0x55, 0x56, 0x8b, 0x74, 0x24, 0x14] } => tt_op_sdpvtl, compare_tt_op_sdpvtl;
+    Prologue { address: 0x938280, bytes: &[0x53, 0x55, 0x56, 0x8b, 0x74, 0x24, 0x10] } => tt_op_sfvtl, compare_tt_op_sfvtl;
+    Prologue { address: 0x938360, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x56] } => tt_op_spvfs, compare_tt_op_spvfs;
+    Prologue { address: 0x9383f0, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x56] } => tt_op_sfvfs, compare_tt_op_sfvfs;
+    Prologue { address: 0x938470, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x56] } => tt_op_gpv, compare_tt_op_gpv;
+    Prologue { address: 0x9384a0, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x56] } => tt_op_gfv, compare_tt_op_gfv;
+    Prologue { address: 0x9384d0, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x8b, 0x48, 0x14] } => tt_op_sfvtpv, compare_tt_op_sfvtpv;
+    Prologue { address: 0x9384f0, bytes: &[0x83, 0xec, 0x20, 0x8b, 0x4c, 0x24, 0x24] } => tt_op_isect, compare_tt_op_isect;
+    Prologue { address: 0x938790, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x8b, 0x48, 0x20] } => tt_op_smd, compare_tt_op_smd;
+    Prologue { address: 0x9387b0, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x8b, 0x48, 0x20] } => tt_op_scvtci, compare_tt_op_scvtci;
+    Prologue { address: 0x9387d0, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x8b, 0x48, 0x20] } => tt_op_sswci, compare_tt_op_sswci;
+    Prologue { address: 0x9387f0, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x56] } => tt_op_ssw, compare_tt_op_ssw;
+    Prologue { address: 0x938820, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x8b, 0x48, 0x20] } => tt_op_srp_sloop_pop, compare_tt_op_srp_sloop_pop;
+    Prologue { address: 0x9340a0, bytes: &[0x8b, 0x44, 0x24, 0x04, 0xc7, 0x80, 0x26, 0x04, 0x00, 0x00, 0x00, 0x10, 0x00, 0x00] } => glyph_hint_reset_scale_search, compare_glyph_hint_reset_scale_search;
+    Prologue { address: 0x9340d0, bytes: &[0x66, 0x83, 0x7c, 0x24, 0x0c, 0x00] } => glyph_hint_refine_scale_step, compare_glyph_hint_refine_scale_step;
+    Prologue { address: 0x9341e0, bytes: &[0x66, 0x83, 0x7c, 0x24, 0x0c, 0x00] } => glyph_hint_raise_to_max_of_pair, compare_glyph_hint_raise_to_max_of_pair;
+    Prologue { address: 0x934220, bytes: &[0x66, 0x83, 0x7c, 0x24, 0x0c, 0x00] } => glyph_hint_lower_to_min_of_pair, compare_glyph_hint_lower_to_min_of_pair;
+    Prologue { address: 0x934260, bytes: &[0x66, 0x83, 0x7c, 0x24, 0x0c, 0x00] } => glyph_hint_clamp_point_and_shift_companion, compare_glyph_hint_clamp_point_and_shift_companion;
+    Prologue { address: 0x9342c0, bytes: &[0x8b, 0x4c, 0x24, 0x04, 0x53] } => glyph_hint_set_x_distance_rounded, compare_glyph_hint_set_x_distance_rounded;
+    Prologue { address: 0x934380, bytes: &[0x53, 0x55, 0x8b, 0x6c, 0x24, 0x2c] } => glyph_hint_set_y_distance_rounded, compare_glyph_hint_set_y_distance_rounded;
+    Prologue { address: 0x934440, bytes: &[0x66, 0x83, 0x7c, 0x24, 0x0c, 0x00] } => glyph_hint_round_x_to_pixel_if_flag, compare_glyph_hint_round_x_to_pixel_if_flag;
+    Prologue { address: 0x934460, bytes: &[0x66, 0x83, 0x7c, 0x24, 0x0c, 0x00] } => glyph_hint_round_y_to_pixel_if_flag, compare_glyph_hint_round_y_to_pixel_if_flag;
+    Prologue { address: 0x934480, bytes: &[0x66, 0x83, 0x7c, 0x24, 0x0c, 0x00] } => glyph_hint_snap_x_toward_target, compare_glyph_hint_snap_x_toward_target;
+    Prologue { address: 0x9344e0, bytes: &[0x66, 0x83, 0x7c, 0x24, 0x0c, 0x00] } => glyph_hint_snap_y_toward_target, compare_glyph_hint_snap_y_toward_target;
+    Prologue { address: 0x934540, bytes: &[0x53, 0x8b, 0x5c, 0x24, 0x18] } => glyph_hint_interpolate_x_between_points, compare_glyph_hint_interpolate_x_between_points;
+    Prologue { address: 0x934590, bytes: &[0x53, 0x8b, 0x5c, 0x24, 0x18] } => glyph_hint_interpolate_y_between_points, compare_glyph_hint_interpolate_y_between_points;
+    Prologue { address: 0x933b20, bytes: &[0x83, 0xec, 0x28, 0x8b, 0x4c, 0x24, 0x2c] } => glyph_hint_find_nearest_alignment_zone, compare_glyph_hint_find_nearest_alignment_zone;
+    Prologue { address: 0x933da0, bytes: &[0x8b, 0x44, 0x24, 0x0c, 0x53] } => glyph_hint_set_distance_by_stem_width, compare_glyph_hint_set_distance_by_stem_width;
+    Prologue { address: 0x933e50, bytes: &[0x8b, 0x54, 0x24, 0x04, 0x66, 0x83, 0x7c, 0x24, 0x0c, 0x00] } => glyph_hint_place_point_between_two_refs, compare_glyph_hint_place_point_between_two_refs;
+    Prologue { address: 0x933fa0, bytes: &[0x8b, 0x54, 0x24, 0x04, 0x8b, 0x44, 0x24, 0x08] } => glyph_hint_adjust_x_stem_edges, compare_glyph_hint_adjust_x_stem_edges;
+    Prologue { address: 0x9345e0, bytes: &[0x83, 0xec, 0x18, 0x8b, 0x44, 0x24, 0x1c] } => glyph_hint_interpolate_untouched_x, compare_glyph_hint_interpolate_untouched_x;
+    Prologue { address: 0x9347a0, bytes: &[0x83, 0xec, 0x18, 0x8b, 0x44, 0x24, 0x1c] } => glyph_hint_interpolate_untouched_y, compare_glyph_hint_interpolate_untouched_y;
+    Prologue { address: 0x934960, bytes: &[0x66, 0x83, 0x7c, 0x24, 0x18, 0x00] } => glyph_hint_set_distance_by_axis, compare_glyph_hint_set_distance_by_axis;
+    Prologue { address: 0x9349a0, bytes: &[0x83, 0xec, 0x0c, 0x53, 0x55] } => glyph_hint_find_nearest_stem_width_index, compare_glyph_hint_find_nearest_stem_width_index;
+    Prologue { address: 0x934ab0, bytes: &[0x8b, 0x4c, 0x24, 0x04, 0x56] } => glyph_hint_max_x_stem_width, compare_glyph_hint_max_x_stem_width;
+    Prologue { address: 0x934ae0, bytes: &[0x8b, 0x4c, 0x24, 0x04, 0x56] } => glyph_hint_max_y_stem_width, compare_glyph_hint_max_y_stem_width;
+    Prologue { address: 0x934b10, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x85, 0xc0] } => glyph_hint_collect_stem_widths_checked, compare_glyph_hint_collect_stem_widths_checked;
+    Prologue { address: 0x934b60, bytes: &[0x83, 0xec, 0x08, 0x66, 0x8b, 0x4c, 0x24, 0x14] } => glyph_hint_run_pass, compare_glyph_hint_run_pass;
+    Prologue { address: 0x934e00, bytes: &[0x83, 0xec, 0x38, 0x8b, 0x44, 0x24, 0x3c] } => glyph_hint_outline_compute_point_tangents, compare_glyph_hint_outline_compute_point_tangents;
+    Prologue { address: 0x935080, bytes: &[0x8b, 0x4c, 0x24, 0x04, 0x53] } => fixed_normalise_vector_2dot14, compare_fixed_normalise_vector_2dot14;
+    Prologue { address: 0x935140, bytes: &[0x83, 0xec, 0x4c, 0x53, 0x55] } => glyph_hint_outline_flag_extrema_points, compare_glyph_hint_outline_flag_extrema_points;
+    Prologue { address: 0x935cb0, bytes: &[0x83, 0xec, 0x40, 0x53, 0x55] } => glyph_hint_outline_pair_stem_edges, compare_glyph_hint_outline_pair_stem_edges;
+    Prologue { address: 0x935f90, bytes: &[0x53, 0x8b, 0x5c, 0x24, 0x0c] } => glyph_hint_stem_edge_faces_point, compare_glyph_hint_stem_edge_faces_point;
+    Prologue { address: 0x936060, bytes: &[0x83, 0xec, 0x0c, 0x8b, 0x54, 0x24, 0x10] } => glyph_hint_build_sorted_constraint_list, compare_glyph_hint_build_sorted_constraint_list;
+    Prologue { address: 0x9362b0, bytes: &[0x83, 0xec, 0x18, 0x53, 0x55] } => glyph_hint_collect_stem_widths, compare_glyph_hint_collect_stem_widths;
+    Prologue { address: 0x9364c0, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x85, 0xc0] } => glyph_hint_set_font_params, compare_glyph_hint_set_font_params;
+    Prologue { address: 0x936510, bytes: &[0x33, 0xc0, 0x53, 0x66, 0x39, 0x44, 0x24, 0x1c] } => glyph_hint_outline_and_get_advance, compare_glyph_hint_outline_and_get_advance;
+    Prologue { address: 0x9365d0, bytes: &[0x51, 0x55, 0x8b, 0x6c, 0x24, 0x0c] } => glyph_hint_create, compare_glyph_hint_create;
+    Prologue { address: 0x936840, bytes: &[0x56, 0x8b, 0x74, 0x24, 0x08] } => glyph_hint_destroy, compare_glyph_hint_destroy;
+    Prologue { address: 0x9368e0, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x85, 0xc0] } => glyph_hint_set_size, compare_glyph_hint_set_size;
+    Prologue { address: 0x936930, bytes: &[0x83, 0xec, 0x0c, 0x53, 0x55] } => glyph_hint_scale_font_zones, compare_glyph_hint_scale_font_zones;
+    Prologue { address: 0x938880, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x8b, 0x48, 0x20] } => tt_op_szp, compare_tt_op_szp;
+    Prologue { address: 0x9388d0, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x56] } => tt_op_sround, compare_tt_op_sround;
+    Prologue { address: 0x938900, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x56] } => tt_op_s45round, compare_tt_op_s45round;
+    Prologue { address: 0x938930, bytes: &[0x8b, 0x4c, 0x24, 0x04, 0x8b, 0x41, 0x28] } => tt_op_set_round_mode, compare_tt_op_set_round_mode;
+    Prologue { address: 0x938a10, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x8b, 0x54, 0x24, 0x0c] } => tt_set_super_round_params, compare_tt_set_super_round_params;
+    Prologue { address: 0x938b80, bytes: &[0x8b, 0x4c, 0x24, 0x04, 0x56] } => tt_op_push_advance_width, compare_tt_op_push_advance_width;
+    Prologue { address: 0x938bc0, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x8b, 0x48, 0x20] } => tt_op_dup, compare_tt_op_dup;
+    Prologue { address: 0x938be0, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x8b, 0x48, 0x28] } => tt_op_clear, compare_tt_op_clear;
+    Prologue { address: 0x938bf0, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x8b, 0x40, 0x20] } => tt_op_swap, compare_tt_op_swap;
+    Prologue { address: 0x938c10, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x56] } => tt_op_depth, compare_tt_op_depth;
+    Prologue { address: 0x938c40, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x8b, 0x40, 0x20] } => tt_op_cindex, compare_tt_op_cindex;
+    Prologue { address: 0x938c60, bytes: &[0x56, 0x8b, 0x74, 0x24, 0x08] } => tt_op_mindex, compare_tt_op_mindex;
+    Prologue { address: 0x938ca0, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x8b, 0x40, 0x20] } => tt_op_roll, compare_tt_op_roll;
+    Prologue { address: 0x938cc0, bytes: &[0x53, 0x55, 0x56, 0x8b, 0x74, 0x24, 0x10] } => tt_op_mdap, compare_tt_op_mdap;
+    Prologue { address: 0x938d40, bytes: &[0x51, 0x53, 0x55, 0x56, 0x8b, 0x74, 0x24, 0x14] } => tt_op_miap, compare_tt_op_miap;
+    Prologue { address: 0x938e20, bytes: &[0x83, 0xec, 0x44, 0x8b, 0x44, 0x24, 0x48] } => tt_op_iup, compare_tt_op_iup;
+    Prologue { address: 0x939110, bytes: &[0x83, 0xec, 0x0c, 0x8d, 0x44, 0x24, 0x08] } => tt_op_shp, compare_tt_op_shp;
+    Prologue { address: 0x9391a0, bytes: &[0x53, 0x55, 0x56, 0x8b, 0x74, 0x24, 0x10] } => tt_compute_rp_displacement, compare_tt_compute_rp_displacement;
+    Prologue { address: 0x9392a0, bytes: &[0x83, 0xec, 0x0c, 0x53, 0x55] } => tt_op_shc, compare_tt_op_shc;
+    Prologue { address: 0x939360, bytes: &[0x83, 0xec, 0x0c, 0x53, 0x55] } => tt_op_shz, compare_tt_op_shz;
+    Prologue { address: 0x9394a0, bytes: &[0x53, 0x55, 0x56, 0x8b, 0x74, 0x24, 0x10] } => tt_op_shpix, compare_tt_op_shpix;
+    Prologue { address: 0x939540, bytes: &[0x83, 0xec, 0x0c, 0x53, 0x55] } => tt_op_ip, compare_tt_op_ip;
+    Prologue { address: 0x939670, bytes: &[0x51, 0x53, 0x55, 0x56, 0x8b, 0x74, 0x24, 0x14] } => tt_op_msirp, compare_tt_op_msirp;
+    Prologue { address: 0x939750, bytes: &[0x53, 0x55, 0x56, 0x8b, 0x74, 0x24, 0x10] } => tt_op_alignrp, compare_tt_op_alignrp;
+    Prologue { address: 0x9397d0, bytes: &[0x53, 0x55, 0x56, 0x8b, 0x74, 0x24, 0x10] } => tt_op_alignpts, compare_tt_op_alignpts;
+    Prologue { address: 0x939840, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x8b, 0x48, 0x20] } => tt_op_sangw, compare_tt_op_sangw;
+    Prologue { address: 0x939860, bytes: &[0x56, 0x8b, 0x74, 0x24, 0x08] } => tt_op_flippt, compare_tt_op_flippt;
+    Prologue { address: 0x9398a0, bytes: &[0x56, 0x57, 0x8b, 0x7c, 0x24, 0x0c] } => tt_op_fliprgon, compare_tt_op_fliprgon;
+    Prologue { address: 0x9398e0, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x56] } => tt_op_fliprgoff, compare_tt_op_fliprgoff;
+    Prologue { address: 0x939920, bytes: &[0x8b, 0x4c, 0x24, 0x04, 0x56] } => tt_op_scanctrl, compare_tt_op_scanctrl;
+    Prologue { address: 0x939950, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x8b, 0x48, 0x20] } => tt_op_scantype, compare_tt_op_scantype;
+    Prologue { address: 0x9399a0, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x56] } => tt_op_instctrl, compare_tt_op_instctrl;
+    Prologue { address: 0x939a00, bytes: &[0x83, 0xec, 0x3c, 0x53, 0x55] } => tt_op_aa, compare_tt_op_aa;
+    Prologue { address: 0x939d10, bytes: &[0x56, 0x8b, 0x74, 0x24, 0x08] } => tt_op_pushb, compare_tt_op_pushb;
+    Prologue { address: 0x939d50, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x56] } => tt_op_npushb, compare_tt_op_npushb;
+    Prologue { address: 0x939d90, bytes: &[0x56, 0x8b, 0x74, 0x24, 0x08] } => tt_op_pushw, compare_tt_op_pushw;
+    Prologue { address: 0x939de0, bytes: &[0x56, 0x8b, 0x74, 0x24, 0x08] } => tt_op_npushw, compare_tt_op_npushw;
+    Prologue { address: 0x939e30, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x8b, 0x48, 0x20] } => tt_op_ws, compare_tt_op_ws;
+    Prologue { address: 0x939e60, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x56] } => tt_op_rs, compare_tt_op_rs;
+    Prologue { address: 0x939e90, bytes: &[0x53, 0x56, 0x8b, 0x74, 0x24, 0x0c] } => tt_op_wcvtp, compare_tt_op_wcvtp;
+    Prologue { address: 0x939ef0, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x56] } => tt_op_wcvtf, compare_tt_op_wcvtf;
+    Prologue { address: 0x939f20, bytes: &[0x56, 0x8b, 0x74, 0x24, 0x08] } => tt_op_rcvt, compare_tt_op_rcvt;
+    Prologue { address: 0x939f50, bytes: &[0x56, 0x8b, 0x74, 0x24, 0x08] } => tt_op_gc, compare_tt_op_gc;
+    Prologue { address: 0x939fc0, bytes: &[0x53, 0x55, 0x56, 0x8b, 0x74, 0x24, 0x10] } => tt_op_scfs, compare_tt_op_scfs;
+    Prologue { address: 0x93a020, bytes: &[0x53, 0x55, 0x56, 0x8b, 0x74, 0x24, 0x10] } => tt_op_md, compare_tt_op_md;
+    Prologue { address: 0x93a0d0, bytes: &[0x55, 0x8b, 0x6c, 0x24, 0x08] } => tt_op_mppem, compare_tt_op_mppem;
+    Prologue { address: 0x93a190, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x33, 0xd2] } => tt_op_mps, compare_tt_op_mps;
+    Prologue { address: 0x93a1b0, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x56] } => tt_op_getinfo, compare_tt_op_getinfo;
+    Prologue { address: 0x93a210, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x8b, 0x48, 0x28] } => tt_op_flipon, compare_tt_op_flipon;
+    Prologue { address: 0x93a220, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x8b, 0x48, 0x28] } => tt_op_flipoff, compare_tt_op_flipoff;
+    Prologue { address: 0x93a230, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x83, 0x40, 0x20, 0xfc] } => tt_op_debug, compare_tt_op_debug;
+    Prologue { address: 0x93a240, bytes: &[0x55, 0x8b, 0x6c, 0x24, 0x08] } => tt_op_binary_arith_compare, compare_tt_op_binary_arith_compare;
+    Prologue { address: 0x93a400, bytes: &[0x55, 0x8b, 0x6c, 0x24, 0x08] } => tt_op_unary_math, compare_tt_op_unary_math;
+    Prologue { address: 0x93a4d0, bytes: &[0x8b, 0x4c, 0x24, 0x04, 0x55] } => tt_op_if, compare_tt_op_if;
+    Prologue { address: 0x93a600, bytes: &[0x8b, 0x4c, 0x24, 0x04, 0x55] } => tt_op_else, compare_tt_op_else;
+    Prologue { address: 0x93a720, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x8b, 0x48, 0x20] } => tt_op_jmpr, compare_tt_op_jmpr;
+    Prologue { address: 0x93a740, bytes: &[0x8b, 0x4c, 0x24, 0x04, 0x8b, 0x41, 0x20] } => tt_op_jrot, compare_tt_op_jrot;
+    Prologue { address: 0x93a770, bytes: &[0x8b, 0x4c, 0x24, 0x04, 0x8b, 0x41, 0x20] } => tt_op_jrof, compare_tt_op_jrof;
+    Prologue { address: 0x93a7a0, bytes: &[0x56, 0x8b, 0x74, 0x24, 0x08] } => tt_op_round, compare_tt_op_round;
+    Prologue { address: 0x93a7d0, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x8b, 0x48, 0x20] } => tt_op_nround, compare_tt_op_nround;
+    Prologue { address: 0x93a7e0, bytes: &[0x83, 0xec, 0x0c, 0x53, 0x55] } => tt_op_mdrp, compare_tt_op_mdrp;
+    Prologue { address: 0x93a960, bytes: &[0x83, 0xec, 0x10, 0x53, 0x55] } => tt_op_mirp, compare_tt_op_mirp;
+    Prologue { address: 0x93abf0, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x56] } => tt_op_call, compare_tt_op_call;
+    Prologue { address: 0x93ac30, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x53] } => tt_op_fdef, compare_tt_op_fdef;
+    Prologue { address: 0x93ad80, bytes: &[0x53, 0x55, 0x56, 0x8b, 0x74, 0x24, 0x10] } => tt_op_loopcall, compare_tt_op_loopcall;
+    Prologue { address: 0x93adf0, bytes: &[0x56, 0x57, 0x8b, 0x7c, 0x24, 0x0c] } => tt_op_call_user_defined, compare_tt_op_call_user_defined;
+    Prologue { address: 0x93ae60, bytes: &[0x51, 0x8b, 0x44, 0x24, 0x08] } => tt_op_idef, compare_tt_op_idef;
+    Prologue { address: 0x93aff0, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x8b, 0x48, 0x20] } => tt_op_utp, compare_tt_op_utp;
+    Prologue { address: 0x93b030, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x8b, 0x48, 0x20] } => tt_op_sdb, compare_tt_op_sdb;
+    Prologue { address: 0x93b050, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x8b, 0x48, 0x20] } => tt_op_sds, compare_tt_op_sds;
+    Prologue { address: 0x93b070, bytes: &[0x8b, 0x4c, 0x24, 0x04, 0x8b, 0x41, 0x28] } => tt_op_deltap1, compare_tt_op_deltap1;
+    Prologue { address: 0x93b0a0, bytes: &[0x51, 0x53, 0x55, 0x56, 0x57] } => tt_delta_scan_apply, compare_tt_delta_scan_apply;
+    Prologue { address: 0x93b1f0, bytes: &[0x8b, 0x4c, 0x24, 0x04, 0x8b, 0x41, 0x28] } => tt_op_deltap2, compare_tt_op_deltap2;
+    Prologue { address: 0x93b220, bytes: &[0x8b, 0x4c, 0x24, 0x04, 0x8b, 0x41, 0x28] } => tt_op_deltap3, compare_tt_op_deltap3;
+    Prologue { address: 0x93b250, bytes: &[0x8b, 0x4c, 0x24, 0x04, 0x8b, 0x41, 0x28] } => tt_op_deltac1, compare_tt_op_deltac1;
+    Prologue { address: 0x93b280, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x8b, 0x48, 0x28] } => tt_delta_cvt_add, compare_tt_delta_cvt_add;
+    Prologue { address: 0x93b2a0, bytes: &[0x8b, 0x4c, 0x24, 0x04, 0x8b, 0x41, 0x28] } => tt_op_deltac2, compare_tt_op_deltac2;
+    Prologue { address: 0x93b2d0, bytes: &[0x8b, 0x4c, 0x24, 0x04, 0x8b, 0x41, 0x28] } => tt_op_deltac3, compare_tt_op_deltac3;
+    Prologue { address: 0x93b300, bytes: &[0x53, 0x55, 0x56, 0x57, 0x8b, 0x7c, 0x24, 0x18] } => glyph_hint_read_font_params, compare_glyph_hint_read_font_params;
+    Prologue { address: 0x93b370, bytes: &[0x81, 0xec, 0xd8, 0x00, 0x00, 0x00] } => glyph_hint_measure_font_params, compare_glyph_hint_measure_font_params;
+    Prologue { address: 0x9446a0, bytes: &[0x53, 0x8b, 0x5c, 0x24, 0x0c] } => sort_int16_array_ascending, compare_sort_int16_array_ascending;
+    Prologue { address: 0x9446e0, bytes: &[0x53, 0x56, 0x8b, 0x74, 0x24, 0x0c] } => fixed_mul, compare_fixed_mul;
+    Prologue { address: 0x944760, bytes: &[0x53, 0x56, 0x57, 0x8b, 0x7c, 0x24, 0x10] } => f26dot6_mul, compare_f26dot6_mul;
+    Prologue { address: 0x9447e0, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x8b, 0x4c, 0x24, 0x08] } => f2dot14_mul, compare_f2dot14_mul;
+    Prologue { address: 0x944840, bytes: &[0x53, 0x56, 0x57, 0x8b, 0x7c, 0x24, 0x10] } => fixed_div, compare_fixed_div;
+    Prologue { address: 0x9448b0, bytes: &[0x83, 0xec, 0x0c, 0x56, 0x8b, 0x74, 0x24, 0x14] } => fixed_hypot, compare_fixed_hypot;
+    Prologue { address: 0x944180, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x8b, 0x4c, 0x24, 0x08] } => lib_ctx_longjmp_error, compare_lib_ctx_longjmp_error;
+    Prologue { address: 0x9441a0, bytes: &[0x53, 0x56, 0x57, 0x8b, 0x7c, 0x24, 0x10] } => lib_ctx_create, compare_lib_ctx_create;
+    Prologue { address: 0x944250, bytes: &[0x56, 0x8b, 0x74, 0x24, 0x08] } => lib_ctx_acquire_scratch_buffer, compare_lib_ctx_acquire_scratch_buffer;
+    Prologue { address: 0x9442c0, bytes: &[0x53, 0x8b, 0x5c, 0x24, 0x08] } => lib_ctx_reset_scratch_buffers, compare_lib_ctx_reset_scratch_buffers;
+    Prologue { address: 0x944300, bytes: &[0x53, 0x56, 0x57, 0x8b, 0x7c, 0x24, 0x10] } => lib_ctx_destroy, compare_lib_ctx_destroy;
+    Prologue { address: 0x944350, bytes: &[0x55, 0x8b, 0x6c, 0x24, 0x08] } => lib_ctx_free_all_blocks, compare_lib_ctx_free_all_blocks;
+    Prologue { address: 0x9443a0, bytes: &[0x53, 0x56, 0x8b, 0x74, 0x24, 0x0c] } => lib_ctx_alloc, compare_lib_ctx_alloc;
+    Prologue { address: 0x944480, bytes: &[0x8b, 0x44, 0x24, 0x08, 0x53] } => lib_ctx_realloc, compare_lib_ctx_realloc;
+    Prologue { address: 0x9445d0, bytes: &[0x8b, 0x4c, 0x24, 0x04, 0x85, 0xc9] } => lib_ctx_free, compare_lib_ctx_free;
+    Prologue { address: 0x941580, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x8b, 0x50, 0x04] } => input_stream_read_int32, compare_input_stream_read_int32;
+    Prologue { address: 0x9415c0, bytes: &[0x8b, 0x4c, 0x24, 0x04, 0x8b, 0x51, 0x04] } => input_stream_read_int16, compare_input_stream_read_int16;
+    Prologue { address: 0x9415e0, bytes: &[0x53, 0x8b, 0x5c, 0x24, 0x10] } => input_stream_read_bytes, compare_input_stream_read_bytes;
+    Prologue { address: 0x941620, bytes: &[0x8b, 0x4c, 0x24, 0x04, 0x8b, 0x41, 0x08] } => input_stream_get_size, compare_input_stream_get_size;
+    Prologue { address: 0x941730, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x8b, 0x48, 0x0c] } => input_stream_rewind, compare_input_stream_rewind;
+    Prologue { address: 0x941740, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x8b, 0x54, 0x24, 0x08] } => input_stream_seek, compare_input_stream_seek;
+    Prologue { address: 0x9417f0, bytes: &[0x53, 0x55, 0x56, 0x57, 0x8b, 0x7c, 0x24, 0x14] } => input_stream_read_varint7, compare_input_stream_read_varint7;
+    Prologue { address: 0x942290, bytes: &[0x8b, 0x4c, 0x24, 0x04, 0x53] } => tt_find_table_by_tag, compare_tt_find_table_by_tag;
+    Prologue { address: 0x9422d0, bytes: &[0x53, 0x8b, 0x5c, 0x24, 0x08] } => tt_open_table_stream, compare_tt_open_table_stream;
+    Prologue { address: 0x942330, bytes: &[0x8b, 0x4c, 0x24, 0x04, 0x33, 0xc0] } => tt_font_get_glyph_count, compare_tt_font_get_glyph_count;
+    Prologue { address: 0x943b60, bytes: &[0x56, 0x57, 0x8b, 0x7c, 0x24, 0x0c] } => tt_read_table_directory_entry, compare_tt_read_table_directory_entry;
+    Prologue { address: 0x943bb0, bytes: &[0x56, 0x57, 0x8b, 0x7c, 0x24, 0x0c] } => tt_read_hhea_or_vhea, compare_tt_read_hhea_or_vhea;
+    Prologue { address: 0x943c80, bytes: &[0x53, 0x55, 0x56, 0x57, 0x8b, 0x7c, 0x24, 0x14] } => tt_read_hmtx_or_vmtx, compare_tt_read_hmtx_or_vmtx;
+    Prologue { address: 0x943960, bytes: &[0x56, 0x8b, 0x74, 0x24, 0x08] } => tt_kern_free_format0_table, compare_tt_kern_free_format0_table;
+    Prologue { address: 0x943990, bytes: &[0x83, 0xec, 0x0c, 0x53, 0x55] } => tt_read_kern_table, compare_tt_read_kern_table;
+    Prologue { address: 0x943d30, bytes: &[0x8b, 0x4c, 0x24, 0x04, 0xb8, 0x00, 0x08, 0x00, 0x00] } => tt_font_get_units_per_em, compare_tt_font_get_units_per_em;
+    Prologue { address: 0x943d50, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x8b, 0x40, 0x10] } => tt_font_get_max_glyph_points, compare_tt_font_get_max_glyph_points;
+    Prologue { address: 0x943d70, bytes: &[0x8b, 0x54, 0x24, 0x0c, 0x8b, 0x44, 0x24, 0x08] } => tt_font_get_line_metrics, compare_tt_font_get_line_metrics;
+    Prologue { address: 0x943ec0, bytes: &[0x53, 0x8b, 0x5c, 0x24, 0x08] } => tt_font_free_cmap, compare_tt_font_free_cmap;
+    Prologue { address: 0x941e80, bytes: &[0x8b, 0x4c, 0x24, 0x04, 0x8b, 0x81, 0xa8, 0x00, 0x00, 0x00] } => tt_scale_by_shift, compare_tt_scale_by_shift;
+    Prologue { address: 0x941ea0, bytes: &[0x8b, 0x54, 0x24, 0x08, 0x83, 0xfa, 0xff] } => tt_scale_by_division, compare_tt_scale_by_division;
+    Prologue { address: 0x941ef0, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x8b, 0x54, 0x24, 0x08] } => tt_scale_by_fixed_mul, compare_tt_scale_by_fixed_mul;
+    Prologue { address: 0x942200, bytes: &[0x53, 0x8b, 0x5c, 0x24, 0x0c] } => tt_compute_scale_factor, compare_tt_compute_scale_factor;
+    Prologue { address: 0x942140, bytes: &[0x56, 0x8b, 0x74, 0x24, 0x08] } => tt_exec_destroy, compare_tt_exec_destroy;
+    Prologue { address: 0x941830, bytes: &[0x83, 0xec, 0x10, 0x53, 0x55] } => tt_exec_create, compare_tt_exec_create;
+    Prologue { address: 0x941ba0, bytes: &[0x83, 0xec, 0x20, 0x53, 0x8b, 0x5c, 0x24, 0x28] } => tt_exec_set_ppem, compare_tt_exec_set_ppem;
+    Prologue { address: 0x941f10, bytes: &[0x53, 0x8b, 0x5c, 0x24, 0x08] } => tt_exec_hint_glyph, compare_tt_exec_hint_glyph;
+    Prologue { address: 0x942a40, bytes: &[0x55, 0x56, 0x8b, 0x74, 0x24, 0x0c] } => tt_font_cmap_lookup, compare_tt_font_cmap_lookup;
+    Prologue { address: 0x942c00, bytes: &[0x53, 0x55, 0x8b, 0x6c, 0x24, 0x0c] } => tt_cmap_load, compare_tt_cmap_load;
+    Prologue { address: 0x942f50, bytes: &[0x56, 0x8b, 0x74, 0x24, 0x08] } => tt_font_is_digit_glyph, compare_tt_font_is_digit_glyph;
+    Prologue { address: 0x942350, bytes: &[0x8b, 0x44, 0x24, 0x10, 0x8b, 0x4c, 0x24, 0x14] } => tt_font_load_glyph, compare_tt_font_load_glyph;
+    Prologue { address: 0x942560, bytes: &[0x83, 0xec, 0x0c, 0x53, 0x55] } => tt_glyph_decode_outline, compare_tt_glyph_decode_outline;
+    Prologue { address: 0x93ba30, bytes: &[0x83, 0xec, 0x50, 0x53, 0x55] } => glyph_hint_median_char_extreme_y, compare_glyph_hint_median_char_extreme_y;
+    Prologue { address: 0x9430e0, bytes: &[0x53, 0x55, 0x56, 0x8b, 0x74, 0x24, 0x10] } => tt_font_load_tables, compare_tt_font_load_tables;
+    Prologue { address: 0x93bbd0, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x55] } => glyph_outline_read_compressed_point_delta, compare_glyph_outline_read_compressed_point_delta;
+    Prologue { address: 0x93bd70, bytes: &[0x53, 0x8b, 0x5c, 0x24, 0x08] } => glyph_outline_new_empty, compare_glyph_outline_new_empty;
+    Prologue { address: 0x93be40, bytes: &[0x83, 0xec, 0x24, 0x53, 0x55] } => glyph_outline_read_from_stream, compare_glyph_outline_read_from_stream;
+    Prologue { address: 0x93c200, bytes: &[0x83, 0xec, 0x20, 0x53, 0x55] } => glyph_outline_append_component, compare_glyph_outline_append_component;
+    Prologue { address: 0x93c590, bytes: &[0x56, 0x8b, 0x74, 0x24, 0x0c] } => glyph_outline_alloc_point_arrays, compare_glyph_outline_alloc_point_arrays;
+    Prologue { address: 0x93c5e0, bytes: &[0x56, 0x8b, 0x74, 0x24, 0x08] } => glyph_outline_free, compare_glyph_outline_free;
+    Prologue { address: 0x93d780, bytes: &[0x53, 0x55, 0x8b, 0x5c, 0x24, 0x18] } => glyph_hint_heap_sift_down_by_coord, compare_glyph_hint_heap_sift_down_by_coord;
+    Prologue { address: 0x93d820, bytes: &[0x8b, 0x44, 0x24, 0x10, 0x56] } => font_embolden_advance_widths, compare_font_embolden_advance_widths;
+    Prologue { address: 0x93d870, bytes: &[0x83, 0xec, 0x48, 0x8b, 0x44, 0x24, 0x58] } => glyph_outline_embolden, compare_glyph_outline_embolden;
+    Prologue { address: 0x93e5b0, bytes: &[0x83, 0xec, 0x6c, 0x53, 0x8b, 0x5c, 0x24, 0x74] } => t2k_set_up_hinting_for_size, compare_t2k_set_up_hinting_for_size;
+    Prologue { address: 0x93e7d0, bytes: &[0x53, 0x56, 0x8b, 0x74, 0x24, 0x0c] } => t2k_purge_memory_internal, compare_t2k_purge_memory_internal;
+    Prologue { address: 0x93f9a0, bytes: &[0x8b, 0x44, 0x24, 0x10, 0x53] } => t2k_scale_coordinates, compare_t2k_scale_coordinates;
+    Prologue { address: 0x93fb70, bytes: &[0x83, 0xec, 0x1c, 0x53, 0x8b, 0x5c, 0x24, 0x24] } => t2k_apply_five_tap_bitmap_filter, compare_t2k_apply_five_tap_bitmap_filter;
+    Prologue { address: 0x93e970, bytes: &[0x81, 0xec, 0x84, 0x00, 0x00, 0x00] } => t2k_render_glyph_internal, compare_t2k_render_glyph_internal;
+    Prologue { address: 0x93fd10, bytes: &[0x51, 0x53, 0x55, 0x56, 0x57] } => t2k_scan_converter_new, compare_t2k_scan_converter_new;
+    Prologue { address: 0x940160, bytes: &[0x56, 0x8b, 0x74, 0x24, 0x08] } => t2k_scan_edge_pool_grow, compare_t2k_scan_edge_pool_grow;
+    Prologue { address: 0x940290, bytes: &[0x83, 0xec, 0x20, 0x8b, 0x44, 0x24, 0x28] } => t2k_scan_add_line, compare_t2k_scan_add_line;
+    Prologue { address: 0x940820, bytes: &[0x8b, 0x44, 0x24, 0x10, 0x81, 0xec, 0xc4, 0x01, 0x00, 0x00] } => t2k_scan_add_quadratic_curve, compare_t2k_scan_add_quadratic_curve;
+    Prologue { address: 0x9409b0, bytes: &[0x83, 0xec, 0x40, 0x53, 0x55] } => t2k_scan_convert_to_bitmap, compare_t2k_scan_convert_to_bitmap;
+    Prologue { address: 0x941480, bytes: &[0x56, 0x8b, 0x74, 0x24, 0x08] } => t2k_scan_converter_delete, compare_t2k_scan_converter_delete;
+    Prologue { address: 0x93c680, bytes: &[0x83, 0xec, 0x70, 0x53, 0x55] } => glyph_hint_fit_outline_both_axes, compare_glyph_hint_fit_outline_both_axes;
+    Prologue { address: 0x7b95c0, bytes: &[0x64, 0xa1, 0x00, 0x00, 0x00, 0x00, 0x6a, 0xff] } => write_player_report_news_text, compare_write_player_report_news_text;
+    Prologue { address: 0x487f60, bytes: &[0xb8, 0xb8, 0x1b, 0x00, 0x00] } => write_coach_report_news_text, compare_write_coach_report_news_text;
+    Prologue { address: 0x449810, bytes: &[0x64, 0xa1, 0x00, 0x00, 0x00, 0x00] } => club_records_format_record_text, compare_club_records_format_record_text;
+    Prologue { address: 0x806630, bytes: &[0x81, 0xec, 0x08, 0x02, 0x00, 0x00] } => search_filters_set_option_flag, compare_search_filters_set_option_flag;
+    Prologue { address: 0x807450, bytes: &[0x6a, 0xff, 0x68, 0x8e, 0x11, 0x96, 0x00] } => search_filters_player_matches_filter, compare_search_filters_player_matches_filter;
+    Prologue { address: 0x8ccb80, bytes: &[0x6a, 0xff, 0x68, 0xc6, 0x3e, 0x96, 0x00] } => get_club_future_transfer_list, compare_get_club_future_transfer_list;
+    Prologue { address: 0x8ce0e0, bytes: &[0x81, 0xec, 0x08, 0x02, 0x00, 0x00] } => set_player_squad_status, compare_set_player_squad_status;
+    Prologue { address: 0x843800, bytes: &[0x83, 0xec, 0x20, 0x53, 0x55] } => club_wants_player, compare_club_wants_player;
 }
-const N: usize = 4731;
+const N: usize = 5949;
 include!(concat!(env!("OUT_DIR"), "/indices.rs")); // IDX_<NAME>: the position of each routine (build.rs)
 
 /// Size of the engine object (the game allocates it with new(0xf63b)): side 1's block (+0xf5f2, 0x36
@@ -4985,6 +6203,9 @@ pub(crate) use self::award_old_ireland_awards::*;
 #[path = "motor/award/poland_awards.rs"]
 pub(crate) mod award_poland_awards;
 pub(crate) use self::award_poland_awards::*;
+#[path = "motor/award/portugal_awards.rs"]
+pub(crate) mod award_portugal_awards;
+pub(crate) use self::award_portugal_awards::*;
 #[path = "motor/award/russia_awards.rs"]
 pub(crate) mod award_russia_awards;
 pub(crate) use self::award_russia_awards::*;
@@ -5216,6 +6437,9 @@ pub(crate) use self::comp_cups_spa_cup::*;
 #[path = "motor/comp/cups/spa_super.rs"]
 pub(crate) mod comp_cups_spa_super;
 pub(crate) use self::comp_cups_spa_super::*;
+#[path = "motor/comp/cups/swe_cup.rs"]
+pub(crate) mod comp_cups_swe_cup;
+pub(crate) use self::comp_cups_swe_cup::*;
 #[path = "motor/comp/cups/tur_cup.rs"]
 pub(crate) mod comp_cups_tur_cup;
 pub(crate) use self::comp_cups_tur_cup::*;
@@ -5405,6 +6629,9 @@ pub(crate) use self::comp_leagues_den_prm::*;
 #[path = "motor/comp/leagues/den_second.rs"]
 pub(crate) mod comp_leagues_den_second;
 pub(crate) use self::comp_leagues_den_second::*;
+#[path = "motor/comp/leagues/eng_conf.rs"]
+pub(crate) mod comp_leagues_eng_conf;
+pub(crate) use self::comp_leagues_eng_conf::*;
 #[path = "motor/comp/leagues/eng_first.rs"]
 pub(crate) mod comp_leagues_eng_first;
 pub(crate) use self::comp_leagues_eng_first::*;
@@ -5441,6 +6668,9 @@ pub(crate) use self::comp_leagues_fra_third::*;
 #[path = "motor/comp/leagues/ger_first.rs"]
 pub(crate) mod comp_leagues_ger_first;
 pub(crate) use self::comp_leagues_ger_first::*;
+#[path = "motor/comp/leagues/ger_regional.rs"]
+pub(crate) mod comp_leagues_ger_regional;
+pub(crate) use self::comp_leagues_ger_regional::*;
 #[path = "motor/comp/leagues/ger_second.rs"]
 pub(crate) mod comp_leagues_ger_second;
 pub(crate) use self::comp_leagues_ger_second::*;
@@ -5477,6 +6707,12 @@ pub(crate) use self::comp_leagues_ita_ser_c1b::*;
 #[path = "motor/comp/leagues/ita_ser_c2a.rs"]
 pub(crate) mod comp_leagues_ita_ser_c2a;
 pub(crate) use self::comp_leagues_ita_ser_c2a::*;
+#[path = "motor/comp/leagues/ita_ser_c2b.rs"]
+pub(crate) mod comp_leagues_ita_ser_c2b;
+pub(crate) use self::comp_leagues_ita_ser_c2b::*;
+#[path = "motor/comp/leagues/ita_ser_c2c.rs"]
+pub(crate) mod comp_leagues_ita_ser_c2c;
+pub(crate) use self::comp_leagues_ita_ser_c2c::*;
 #[path = "motor/comp/leagues/jap_j1.rs"]
 pub(crate) mod comp_leagues_jap_j1;
 pub(crate) use self::comp_leagues_jap_j1::*;
@@ -5513,6 +6749,9 @@ pub(crate) use self::comp_leagues_por_prm::*;
 #[path = "motor/comp/leagues/por_second.rs"]
 pub(crate) mod comp_leagues_por_second;
 pub(crate) use self::comp_leagues_por_second::*;
+#[path = "motor/comp/leagues/por_second_b.rs"]
+pub(crate) mod comp_leagues_por_second_b;
+pub(crate) use self::comp_leagues_por_second_b::*;
 #[path = "motor/comp/leagues/rus_first.rs"]
 pub(crate) mod comp_leagues_rus_first;
 pub(crate) use self::comp_leagues_rus_first::*;
@@ -6185,6 +7424,9 @@ pub(crate) use self::formation::*;
 #[path = "motor/game.rs"]
 pub(crate) mod game;
 pub(crate) use self::game::*;
+#[path = "motor/game_config.rs"]
+pub(crate) mod game_config;
+pub(crate) use self::game_config::*;
 #[path = "motor/globals.rs"]
 pub(crate) mod globals;
 pub(crate) use self::globals::*;
@@ -6311,6 +7553,9 @@ pub(crate) use self::record_utils::*;
 #[path = "motor/records.rs"]
 pub(crate) mod records;
 pub(crate) use self::records::*;
+#[path = "motor/ruling_body/rb_argentina.rs"]
+pub(crate) mod ruling_body_rb_argentina;
+pub(crate) use self::ruling_body_rb_argentina::*;
 #[path = "motor/ruling_body/rb_asia.rs"]
 pub(crate) mod ruling_body_rb_asia;
 pub(crate) use self::ruling_body_rb_asia::*;
@@ -6329,6 +7574,9 @@ pub(crate) use self::ruling_body_rb_brazil_national::*;
 #[path = "motor/ruling_body/rb_brazil_regional.rs"]
 pub(crate) mod ruling_body_rb_brazil_regional;
 pub(crate) use self::ruling_body_rb_brazil_regional::*;
+#[path = "motor/ruling_body/rb_croatia.rs"]
+pub(crate) mod ruling_body_rb_croatia;
+pub(crate) use self::ruling_body_rb_croatia::*;
 #[path = "motor/ruling_body/rb_denmark.rs"]
 pub(crate) mod ruling_body_rb_denmark;
 pub(crate) use self::ruling_body_rb_denmark::*;
@@ -6338,6 +7586,12 @@ pub(crate) use self::ruling_body_rb_england::*;
 #[path = "motor/ruling_body/rb_europe.rs"]
 pub(crate) mod ruling_body_rb_europe;
 pub(crate) use self::ruling_body_rb_europe::*;
+#[path = "motor/ruling_body/rb_finland_cup.rs"]
+pub(crate) mod ruling_body_rb_finland_cup;
+pub(crate) use self::ruling_body_rb_finland_cup::*;
+#[path = "motor/ruling_body/rb_finland_league.rs"]
+pub(crate) mod ruling_body_rb_finland_league;
+pub(crate) use self::ruling_body_rb_finland_league::*;
 #[path = "motor/ruling_body/rb_france.rs"]
 pub(crate) mod ruling_body_rb_france;
 pub(crate) use self::ruling_body_rb_france::*;
@@ -6347,12 +7601,18 @@ pub(crate) use self::ruling_body_rb_germany_cup::*;
 #[path = "motor/ruling_body/rb_germany_league.rs"]
 pub(crate) mod ruling_body_rb_germany_league;
 pub(crate) use self::ruling_body_rb_germany_league::*;
+#[path = "motor/ruling_body/rb_greece.rs"]
+pub(crate) mod ruling_body_rb_greece;
+pub(crate) use self::ruling_body_rb_greece::*;
 #[path = "motor/ruling_body/rb_holland.rs"]
 pub(crate) mod ruling_body_rb_holland;
 pub(crate) use self::ruling_body_rb_holland::*;
 #[path = "motor/ruling_body/rb_international.rs"]
 pub(crate) mod ruling_body_rb_international;
 pub(crate) use self::ruling_body_rb_international::*;
+#[path = "motor/ruling_body/rb_ireland.rs"]
+pub(crate) mod ruling_body_rb_ireland;
+pub(crate) use self::ruling_body_rb_ireland::*;
 #[path = "motor/ruling_body/rb_italy_cup.rs"]
 pub(crate) mod ruling_body_rb_italy_cup;
 pub(crate) use self::ruling_body_rb_italy_cup::*;
@@ -6365,9 +7625,36 @@ pub(crate) use self::ruling_body_rb_japan_cup::*;
 #[path = "motor/ruling_body/rb_japan_league.rs"]
 pub(crate) mod ruling_body_rb_japan_league;
 pub(crate) use self::ruling_body_rb_japan_league::*;
+#[path = "motor/ruling_body/rb_korea.rs"]
+pub(crate) mod ruling_body_rb_korea;
+pub(crate) use self::ruling_body_rb_korea::*;
+#[path = "motor/ruling_body/rb_northern_ireland.rs"]
+pub(crate) mod ruling_body_rb_northern_ireland;
+pub(crate) use self::ruling_body_rb_northern_ireland::*;
+#[path = "motor/ruling_body/rb_norway_cup.rs"]
+pub(crate) mod ruling_body_rb_norway_cup;
+pub(crate) use self::ruling_body_rb_norway_cup::*;
+#[path = "motor/ruling_body/rb_norway_league.rs"]
+pub(crate) mod ruling_body_rb_norway_league;
+pub(crate) use self::ruling_body_rb_norway_league::*;
 #[path = "motor/ruling_body/rb_oceania.rs"]
 pub(crate) mod ruling_body_rb_oceania;
 pub(crate) use self::ruling_body_rb_oceania::*;
+#[path = "motor/ruling_body/rb_poland.rs"]
+pub(crate) mod ruling_body_rb_poland;
+pub(crate) use self::ruling_body_rb_poland::*;
+#[path = "motor/ruling_body/rb_portugal.rs"]
+pub(crate) mod ruling_body_rb_portugal;
+pub(crate) use self::ruling_body_rb_portugal::*;
+#[path = "motor/ruling_body/rb_russia.rs"]
+pub(crate) mod ruling_body_rb_russia;
+pub(crate) use self::ruling_body_rb_russia::*;
+#[path = "motor/ruling_body/rb_scotland_cup.rs"]
+pub(crate) mod ruling_body_rb_scotland_cup;
+pub(crate) use self::ruling_body_rb_scotland_cup::*;
+#[path = "motor/ruling_body/rb_scotland_league.rs"]
+pub(crate) mod ruling_body_rb_scotland_league;
+pub(crate) use self::ruling_body_rb_scotland_league::*;
 #[path = "motor/ruling_body/rb_south_america.rs"]
 pub(crate) mod ruling_body_rb_south_america;
 pub(crate) use self::ruling_body_rb_south_america::*;
@@ -6377,9 +7664,24 @@ pub(crate) use self::ruling_body_rb_spain_cup::*;
 #[path = "motor/ruling_body/rb_spain_league.rs"]
 pub(crate) mod ruling_body_rb_spain_league;
 pub(crate) use self::ruling_body_rb_spain_league::*;
+#[path = "motor/ruling_body/rb_sweden_cup.rs"]
+pub(crate) mod ruling_body_rb_sweden_cup;
+pub(crate) use self::ruling_body_rb_sweden_cup::*;
+#[path = "motor/ruling_body/rb_sweden_league.rs"]
+pub(crate) mod ruling_body_rb_sweden_league;
+pub(crate) use self::ruling_body_rb_sweden_league::*;
+#[path = "motor/ruling_body/rb_turkey_cup.rs"]
+pub(crate) mod ruling_body_rb_turkey_cup;
+pub(crate) use self::ruling_body_rb_turkey_cup::*;
+#[path = "motor/ruling_body/rb_turkey_league.rs"]
+pub(crate) mod ruling_body_rb_turkey_league;
+pub(crate) use self::ruling_body_rb_turkey_league::*;
 #[path = "motor/ruling_body/rb_usa.rs"]
 pub(crate) mod ruling_body_rb_usa;
 pub(crate) use self::ruling_body_rb_usa::*;
+#[path = "motor/ruling_body/rb_wales.rs"]
+pub(crate) mod ruling_body_rb_wales;
+pub(crate) use self::ruling_body_rb_wales::*;
 #[path = "motor/ruling_body/ruling_body.rs"]
 pub(crate) mod ruling_body_ruling_body;
 pub(crate) use self::ruling_body_ruling_body::*;
@@ -6389,6 +7691,15 @@ pub(crate) use self::scout_manager::*;
 #[path = "motor/scrman.rs"]
 pub(crate) mod scrman;
 pub(crate) use self::scrman::*;
+#[path = "motor/search_edit_session.rs"]
+pub(crate) mod search_edit_session_cpp;
+pub(crate) use self::search_edit_session_cpp::*;
+#[path = "motor/search_eng.rs"]
+pub(crate) mod search_eng;
+pub(crate) use self::search_eng::*;
+#[path = "motor/search_filters.rs"]
+pub(crate) mod search_filters;
+pub(crate) use self::search_filters::*;
 #[path = "motor/search_screens.rs"]
 pub(crate) mod search_screens;
 pub(crate) use self::search_screens::*;
@@ -6419,9 +7730,18 @@ pub(crate) use self::tactics::*;
 #[path = "motor/tactics_screens.rs"]
 pub(crate) mod tactics_screens;
 pub(crate) use self::tactics_screens::*;
+#[path = "motor/tcpip.rs"]
+pub(crate) mod tcpip;
+pub(crate) use self::tcpip::*;
+#[path = "motor/training_edit_session.rs"]
+pub(crate) mod training_edit_session;
+pub(crate) use self::training_edit_session::*;
 #[path = "motor/training_manager.rs"]
 pub(crate) mod training_manager;
 pub(crate) use self::training_manager::*;
+#[path = "motor/training_schedule.rs"]
+pub(crate) mod training_schedule_cpp;
+pub(crate) use self::training_schedule_cpp::*;
 #[path = "motor/training_screens.rs"]
 pub(crate) mod training_screens;
 pub(crate) use self::training_screens::*;
@@ -6531,6 +7851,10518 @@ pub(crate) use self::zipdir::*;
 // ---------- 161st batch: watch list, position code and staff criterion ----------
 
 compare_value!(compare_staff_criterion, staff_criterion, IDX_STAFF_CRITERION, () -> u32);
+
+// --- sx01d_6: Media::apply_sent_off_story_response (0x75a340) and Media::apply_wants_first_team_response (0x75b440), media.cpp ---
+
+// ---------- sx04b_9: the month award's and a nation's awards' destructors and the team of the week order (month_award.cpp, nation_awards.cpp) ----------
+
+compare_order!(compare_nation_awards_compare_byte_8_descending, nation_awards_compare_byte_8_descending, IDX_NATION_AWARDS_COMPARE_BYTE_8_DESCENDING);
+
+// ---------- sx04c_24: the team of the week of a competition (award/nation_awards.cpp) ----------
+
+/// How many times the hooked team of the week ran (counted by its comparer): the nations' `update_team_of_the_week`
+/// comparers check from it whether the original built a team.
+pub(crate) static TEAM_OF_THE_WEEK_BUILDS: AtomicU32 = AtomicU32::new(0);
+
+// ---------- batch 359: Date.cpp: the numeric and short date texts of the screens (sx09_7) ----------
+
+// --- sx09b_4: the ban texts of the person screens (discipline.cpp) ---
+
+// --- sx09b_7: the reason of a fine as text (Fine.cpp) ---
+
+// --- sx09c_10: the news texts of a dispute, of a fine's reaction and of the coach's report on a fine (dispute.cpp, Fine.cpp) ---
+
+/// `fine_reason_text` (0x5a73a0, Fine.cpp; thiscall(fine, reason, out, size, lower), ret 0x10; sx09b_7).
+const FN_FINE_REASON_TEXT: usize = 0x5a73a0;
+
+// ---------- sx10_3: the fog of war maps: what each human manager knows of each person (fog_of_war.cpp) ----------
+
+compare_value!(compare_fog_of_war_map_get_knowledge_level, fog_of_war_map_get_knowledge_level, IDX_FOG_OF_WAR_MAP_GET_KNOWLEDGE_LEVEL, (person: usize) -> u8);
+
+compare_value!(compare_fog_of_war_initial_knowledge_level, fog_of_war_initial_knowledge_level, IDX_FOG_OF_WAR_INITIAL_KNOWLEDGE_LEVEL, (manager: usize, person: usize) -> u8);
+
+compare_value!(compare_fog_of_war_minimum_knowledge_level, fog_of_war_minimum_knowledge_level, IDX_FOG_OF_WAR_MINIMUM_KNOWLEDGE_LEVEL, (manager: usize, person: usize) -> u8);
+
+// ---------- batch 359: the TrueType font list: the FONTS folder, the font modes and the font names (font code of fog_of_war.cpp) ----------
+
+/// The font folder and the font file table (the FONTS folder found under SI_DATA or CM3_DATA, scanned once).
+#[allow(dead_code)]
+mod font_files {
+    /// char[0x104]: the FONTS folder (empty when neither data folder has one).
+    pub(crate) const FOLDER: usize = 0xae2a64;
+    /// u32: 1 once the folder was scanned and at least one font file was listed.
+    pub(crate) const SCANNED: usize = 0xae2c68;
+    /// Pointer to the font file table (`ENTRY_SIZE` bytes each), allocated by the scan.
+    pub(crate) const TABLE: usize = 0xae2c6c;
+    /// u16: the number of entries in the table (the scan stops at `MAX_FILES`).
+    pub(crate) const COUNT: usize = 0xae2c70;
+    pub(crate) const MAX_FILES: u16 = 100;
+    /// An entry: the file name (`_strdup`), the full font name from the 'name' table (`_strdup`, 0 when none) and the
+    /// face index inside the file (always 0: collections are not walked).
+    pub(crate) const ENTRY_FILE_NAME: usize = 0x0;
+    pub(crate) const ENTRY_FULL_NAME: usize = 0x4;
+    pub(crate) const ENTRY_FACE_INDEX: usize = 0x8;
+    pub(crate) const ENTRY_SIZE: usize = 0xa;
+    /// "SI_DATA", "CM3_DATA" and "FONTS" in the exe.
+    pub(crate) const SI_DATA: usize = 0x9c3718;
+    pub(crate) const CM3_DATA: usize = 0x9b5348;
+    pub(crate) const FONTS: usize = 0x9cc2c8;
+    /// "*.tt?", ".ttf", ".ttc", ".t2k" and "rb" in the exe.
+    pub(crate) const PATTERN: usize = 0x9cc360;
+    pub(crate) const EXT_TTF: usize = 0x9cc2e0;
+    pub(crate) const EXT_TTC: usize = 0x9cc2d8;
+    pub(crate) const EXT_T2K: usize = 0x9cc2d0;
+    pub(crate) const READ_BINARY: usize = 0x98f928;
+    /// The langlib formats of the two built-in modes and their (empty) argument, and the buffer they are written to.
+    pub(crate) const FUTURISTIC: usize = 0x9cc318;
+    pub(crate) const TRADITIONAL: usize = 0x9cc33c;
+    pub(crate) const EMPTY_TEXT: usize = 0xad9c64;
+    pub(crate) const MODE_NAME_BUFFER: usize = 0xde1f64;
+    /// The font modes below the file indices: -2 Futuristic (the game's own T2K fonts), -1 Traditional (bitmap fonts).
+    pub(crate) const MODE_FUTURISTIC: i32 = -2;
+    pub(crate) const MODE_TRADITIONAL: i32 = -1;
+    /// The 'name' table tag and the full font name id.
+    pub(crate) const TAG_NAME: u32 = 0x6e616d65;
+    pub(crate) const NAME_ID_FULL_NAME: i16 = 4;
+}
+
+// ---------- batch 359: the FONT object: loading a TrueType/T2K file, the style and size, the glyph cache and the text width (font code of fog_of_war.cpp) ----------
+
+/// The FONT state block (0x23 bytes, `operator new` in `FONT::FONT`, pointed to by +0 of the FONT object). The four
+/// interface fonts are the global FONT array at 0xaebdf4 (small, medium, large and symbol).
+#[allow(dead_code)]
+mod font_state {
+    pub(crate) const SIZE: u32 = 0x23;
+    /// u32: 1 once a font file is loaded.
+    pub(crate) const LOADED: usize = 0x0;
+    /// The whole font file read into memory (`operator new`).
+    pub(crate) const FILE_BUFFER: usize = 0x4;
+    /// The T2K memory handler, input stream, sfnt font and scaler [inference: T2K library objects, from the calls].
+    pub(crate) const MEM_HANDLER: usize = 0x8;
+    pub(crate) const STREAM: usize = 0xc;
+    pub(crate) const SFNT: usize = 0x10;
+    pub(crate) const SCALER: usize = 0x14;
+    /// u16: the style flags the scaler was built for (bits 0x1/0x2 bold, 0x4/0x8 slant).
+    pub(crate) const STYLE: usize = 0x18;
+    /// u8: the pixel size of the scaler's transformation (0 after a rebuild).
+    pub(crate) const PIXEL_SIZE: usize = 0x1a;
+    /// The glyph cache: an array of glyph pointers (`realloc`), most recently used first, and its count (at most
+    /// `GLYPH_CACHE_MAX`).
+    pub(crate) const GLYPH_CACHE: usize = 0x1b;
+    pub(crate) const GLYPH_COUNT: usize = 0x1f;
+    pub(crate) const GLYPH_CACHE_MAX: i32 = 0x100;
+}
+
+/// A cached glyph (0x21 bytes, `operator new`).
+#[allow(dead_code)]
+mod font_glyph {
+    pub(crate) const SIZE: u32 = 0x21;
+    /// i32: the bitmap's left and top in 26.6 pixels from the pen and the baseline.
+    pub(crate) const LEFT: usize = 0x0;
+    pub(crate) const TOP: usize = 0x4;
+    /// i32: the bitmap's width, bytes per row and height (each + 4 for a blurred glyph).
+    pub(crate) const WIDTH: usize = 0x8;
+    pub(crate) const ROW_BYTES: usize = 0xc;
+    pub(crate) const HEIGHT: usize = 0x10;
+    /// The 8-bit coverage bitmap (0..126, `operator new`).
+    pub(crate) const BITMAP: usize = 0x14;
+    /// i32: the pen advance in 16.16 pixels.
+    pub(crate) const ADVANCE: usize = 0x18;
+    /// u16 flags, u8 pixel size and u16 character the glyph was rendered for (the cache key: flags & 0x1f, size, char).
+    pub(crate) const FLAGS: usize = 0x1c;
+    pub(crate) const PIXEL_SIZE: usize = 0x1e;
+    pub(crate) const CHAR: usize = 0x1f;
+}
+
+// ---------- batch 359: drawing a TrueType/T2K text on a 15 or 16-bit surface (FONT::draw_text, font code of fog_of_war.cpp) ----------
+
+/// The surface `FONT::draw_text` draws on (filled by the caller): the 16-bit pixels, the pitch in pixels and the size.
+#[allow(dead_code)]
+mod font_surface {
+    pub(crate) const PIXELS: usize = 0x0;
+    pub(crate) const PITCH: usize = 0x4;
+    /// i16 each.
+    pub(crate) const WIDTH: usize = 0x8;
+    pub(crate) const HEIGHT: usize = 0xa;
+}
+
+/// Comparer for `font_draw_text`: side by side on the whole surface (the copy's glyphs all come from the cache the
+/// original just filled, in the same final order). With a callback (it may record the boxes) or a surface without a
+/// usable size, only the original runs.
+// ponytail: copies the whole surface three times per text; fine for the comparison mode, a box from the metrics if it is too slow.
+
+// ---------- batch 359: the game settings object, part 1 (game_config.cpp) ----------
+
+/// The game settings object `Config` (0x31b bytes; the live one at `[G_CONFIG]`, copies made by the Game Settings box).
+#[allow(dead_code)]
+pub(crate) mod config_offsets {
+    /// The live Config a copy was made from (0 in the live one).
+    pub(crate) const SOURCE: usize = 0x0;
+    /// The option bits, in groups of which `config_set_option` keeps one bit each (display, sound, backgrounds, ...).
+    pub(crate) const OPTIONS: usize = 0x4;
+    pub(crate) const LANGUAGE: usize = 0x8;
+    /// The currency index 0..25 (byte).
+    pub(crate) const CURRENCY: usize = 0xc;
+    /// The auto save interval in days, 7..365 (word).
+    pub(crate) const AUTO_SAVE_DAYS: usize = 0xd;
+    /// The data folder path (0x104 bytes) [inference: the user folder of the game data].
+    pub(crate) const DATA_FOLDER: usize = 0xf;
+    /// 1 once game.cfg was read or written.
+    pub(crate) const SAVED: usize = 0x213;
+    /// The font index (-2: the default font).
+    pub(crate) const FONT_INDEX: usize = 0x217;
+    /// The font name (0x100 bytes).
+    pub(crate) const FONT_NAME: usize = 0x21b;
+    pub(crate) const SIZE: usize = 0x31b;
+}
+
+/// The allowed fonts table read from allowed_fonts.txt: 10 entries of 0x68 bytes (+0 language, −1 unused; +4 the font
+/// name, 100 bytes).
+#[allow(dead_code)]
+pub(crate) mod allowed_fonts {
+    pub(crate) const TABLE: usize = 0xae2d28;
+    pub(crate) const COUNT: usize = 10;
+    pub(crate) const ENTRY: usize = 0x68;
+    pub(crate) const NAME: usize = 0x4;
+}
+
+/// Exe routines and texts of game_config.cpp without an `exe::` wrapper (cm0102.exe 3.9.68).
+#[allow(dead_code)]
+pub(crate) mod config_fns {
+    pub(crate) const SET_DEFAULT_CURRENCY: usize = 0x5d8310; // Config::set_default_currency thiscall(this)
+    pub(crate) const FONT_GET_NAME: usize = 0x5b2040; // cdecl(index, out, size): the font file's name
+    pub(crate) const FONT_GET_COUNT: usize = 0x5b1fc0; // cdecl(): the number of font files
+    pub(crate) const FONT_SELECT: usize = 0x5e4a60; // cdecl(index): makes the font the display's
+    pub(crate) const LANGLIB_LOAD_LANGUAGE: usize = 0x66eb40; // cdecl(language, flag)
+    pub(crate) const SOUND_PLAYER_CONSTRUCT: usize = 0x84ca80; // SoundPlayer::SoundPlayer thiscall(this)
+    pub(crate) const SOUND_PLAYER_DESTRUCT: usize = 0x84caf0; // SoundPlayer::~SoundPlayer thiscall(this)
+    pub(crate) const SOUND_PLAYER_DEVICE: usize = 0x2c; // the SoundPlayer's DirectSound device (0: no sound)
+    pub(crate) const GAME_CONFIG_CPP: usize = 0x9cd3a0; // "E:\dev\CM3\cm3 00-01\cm3\code\game_config.cpp"
+    pub(crate) const TEXT_ERROR: usize = 0x9870e0; // "Error"
+    pub(crate) const TEXT_NO_SOUND: usize = 0x9cd2cc; // "Unable to initialise the sound - please ensure that DirectX ..."
+    pub(crate) const TEXT_CM3_SOUNDS: usize = 0x9c382c; // "CM3_SOUNDS"
+    pub(crate) const TEXT_INTRO2_WAV: usize = 0x9cd25c; // "intro2.wav"
+    /// The lowercased command line (`game_init_from_command_line`; 100 bytes up to the game phase byte 0xae2cfc).
+    pub(crate) const G_COMMAND_LINE: usize = 0xae2c98;
+}
+
+// ---------- batch 359: the game settings object, part 2 (game_config.cpp) ----------
+
+/// Exe routines and texts of the Config's life (cm0102.exe 3.9.68), besides `config_fns`.
+#[allow(dead_code)]
+pub(crate) mod config_life_fns {
+    pub(crate) const SET_DEFAULTS: usize = 0x5d7bc0; // Config::set_defaults thiscall(this)
+    pub(crate) const APPLY_AND_SAVE: usize = 0x5d8480; // Config::apply_and_save thiscall(this) -> 0 or 1
+    pub(crate) const LANGLIB_SETUP: usize = 0x66e790; // cdecl(path, flag) -> 0 on failure
+    pub(crate) const LANGLIB_SHUTDOWN: usize = 0x66e9c0; // cdecl()
+    pub(crate) const DATABASE_GET_LANGUAGE: usize = 0x535920; // cdecl(): the language of the database names
+    pub(crate) const DATABASE_LOAD_LANGUAGE_NAMES: usize = 0x5339a0; // cdecl(language, flag)
+    pub(crate) const CASH_GET_CURRENCY: usize = 0x4415e0; // cdecl() -> al
+    pub(crate) const CASH_SET_CURRENCY: usize = 0x43f7f0; // cdecl(currency byte)
+    pub(crate) const UTILS_GET_USER_FOLDER: usize = 0x90bea0; // cdecl(folder name, out)
+    pub(crate) const GRAPHICS_INIT_DISPLAY: usize = 0x5e2620; // cdecl(width, height, 2, font, full screen, title) -> 0 on failure
+    pub(crate) const GRAPHICS_IS_FULL_SCREEN: usize = 0x5e2ea0; // cdecl() [inference: compared with the option bits 8 and 0x10]
+    pub(crate) const GRAPHICS_SHUTDOWN: usize = 0x5e2cc0; // cdecl()
+    pub(crate) const SETUP_BACKGROUND_SYSTEM: usize = 0x41b3d0; // cdecl()
+    pub(crate) const BACKGROUND_FREE_CONFIG_TABLES: usize = 0x41bad0; // cdecl()
+    pub(crate) const BACKGROUND_SET_PICTURES_DISABLED: usize = 0x41bf80; // cdecl(flag)
+    pub(crate) const BACKGROUND_PICTURES_DISABLED: usize = 0x41bfa0; // cdecl() -> the flag
+    pub(crate) const OS_GET_CPU_SPEED_CLASS: usize = 0x7a1750; // cdecl() -> al: 0 fast .. 2 slow
+    pub(crate) const OS_GET_TOTAL_PHYSICAL_MEMORY_MB: usize = 0x7a16d0; // cdecl()
+    pub(crate) const PRINTER_IS_INSTALLED: usize = 0x84c7f0; // thiscall(G_PRINTER) -> al
+    pub(crate) const G_PRINTER: usize = 0xdd7ee8; // the printer object the default options ask
+    pub(crate) const CRT_SSCANF: usize = 0x946fd8; // C runtime: sscanf
+    pub(crate) const DEFAULT_OPTIONS: u32 = 0x212552a9;
+    pub(crate) const GAME_CFG_MAGIC: u32 = 0x1553117c;
+    pub(crate) const TEXT_CM3_DATA: usize = 0x9b5348; // "CM3_DATA"
+    pub(crate) const TEXT_LANGUAGE_LDB: usize = 0x9cd3d0; // "language.ldb"
+    pub(crate) const TEXT_ALLOWED_FONTS_TXT: usize = 0x9cd38c; // "allowed_fonts.txt"
+    pub(crate) const TEXT_MODE_R: usize = 0x9899fc; // "r"
+    pub(crate) const TEXT_FONT_LINE: usize = 0x9cd384; // "%d, %s"
+    pub(crate) const TEXT_DEFAULT_FOLDER: usize = 0xad9c64; // the user folder name passed to utils_get_user_folder
+    pub(crate) const TEXT_CM3_PREFS: usize = 0x9cd36c; // "CM3_PREFS"
+    pub(crate) const TEXT_GAME_CFG: usize = 0x9cd378; // "game.cfg"
+    pub(crate) const TEXT_MODE_RB: usize = 0x98f928; // "rb"
+    pub(crate) const TEXT_MODE_WB: usize = 0x9a7f28; // "wb"
+    pub(crate) const TEXT_WINDOWED: usize = 0x9cd360; // "-windowed"
+    pub(crate) const TEXT_NOSOUND: usize = 0x9cd354; // "-nosound"
+    pub(crate) const TEXT_DEFAULTFONT: usize = 0x9cd344; // "-defaultfont"
+    pub(crate) const TEXT_TITLE: usize = 0x9cd328; // "Championship Manager 01/02"
+}
+
+// ---------- batch 359: the program start, the human turn and the match day step (game.cpp) ----------
+
+/// Exe routines and globals of the program start and the human turn (cm0102.exe 3.9.68).
+#[allow(dead_code)]
+pub(crate) mod game_start_fns {
+    pub(crate) const CONFIG_CONSTRUCT: usize = 0x5d72c0; // Config::Config thiscall(this) -> this
+    pub(crate) const HALL_OF_FAME_CONSTRUCT: usize = 0x5ef0b0; // HallOfFame::HallOfFame thiscall(this) -> this
+    pub(crate) const HALL_OF_FAME_SIZE: u32 = 0x52080;
+    pub(crate) const TEXT_EMPTY: usize = 0xad9c64; // ""
+    pub(crate) const TEXT_NOMEMCHECK: usize = 0x9cd238; // "nomemcheck"
+    /// Set to 1 once the settings and the hall of fame exist; cleared by `game_fatal_cleanup` [inference: the
+    /// program-initialised flag].
+    pub(crate) const G_PROGRAM_INITIALISED: usize = 0xb67a30;
+    /// Nonzero for a session without human managers that still runs the job information screen [inference: the
+    /// network spectator].
+    pub(crate) const G_TURN_WITHOUT_HUMANS: usize = 0xb67a0c;
+    /// A word that must be 0 for a human's urgent news to open the news screen [inference].
+    pub(crate) const G_NEWS_SCREEN_BLOCKED: usize = 0xdd6bec;
+}
+
+// ---------- batch 359: the hall of fame screen: entries, import, export and the league names (hall_of_fame.cpp; sx12b_7) ----------
+
+const FN_HALL_OF_FAME_IMPORT_FILE: usize = 0x5efd50;
+const FN_HALL_OF_FAME_GET_TABLE_NAME: usize = 0x5f07c0;
+
+// ---------- batch 359: the game window's procedure and the restart (main.cpp) ----------
+
+/// Globals and exe routines of the game window (main.cpp), with the window messages it handles.
+#[allow(dead_code)]
+pub(crate) mod main_window {
+    /// u8: the character code of the last `WM_CHAR`.
+    pub(crate) const G_LAST_CHAR_CODE: usize = 0xb67a24;
+    /// u32: a left click arrived and the game has not handled it yet.
+    pub(crate) const G_LEFT_CLICK_PENDING: usize = 0xb67a0c;
+    /// u32: a right click arrived and the game has not handled it yet.
+    pub(crate) const G_RIGHT_CLICK_PENDING: usize = 0xb67a1c;
+    /// The single instance mutex (win_main).
+    pub(crate) const G_SINGLE_INSTANCE_MUTEX: usize = 0xb67a28;
+    /// The game window's handle.
+    pub(crate) const G_MAIN_WINDOW: usize = 0xb67a2c;
+    /// u32: 1 while the game runs.
+    pub(crate) const G_GAME_RUNNING: usize = 0xb67a30;
+    /// u32: 1 while the display is being created (the drawing routines skip their work).
+    pub(crate) const G_DISPLAY_NOT_READY: usize = 0xaebe0c;
+    /// The immediates of the full screen mode the activation restores (800 × 600 in cm0102.exe, 1920 × 1080 in the
+    /// cm0102-1080.exe built by resolucao.py): read from the running exe's code.
+    pub(crate) const RESTORE_WIDTH_IMMEDIATE: usize = 0x68d8d5;
+    pub(crate) const RESTORE_HEIGHT_IMMEDIATE: usize = 0x68d8e0;
+    /// `graphics_is_full_screen` (cdecl, returns the flag 0xae319c).
+    pub(crate) const FN_GRAPHICS_IS_FULL_SCREEN: usize = 0x5e2ea0;
+    /// `graphics_restore_lost_surfaces` (cdecl).
+    pub(crate) const FN_GRAPHICS_RESTORE_LOST_SURFACES: usize = 0x5e2e50;
+    /// `reapply_cursor_mode` (cdecl).
+    pub(crate) const FN_REAPPLY_CURSOR_MODE: usize = 0x5e81e0;
+    /// Import table slots (user32/kernel32), called through the table as the original does.
+    pub(crate) const IAT_BEGIN_PAINT: usize = 0x9671f8;
+    pub(crate) const IAT_END_PAINT: usize = 0x9671fc;
+    pub(crate) const IAT_CHANGE_DISPLAY_SETTINGS: usize = 0x96719c;
+    pub(crate) const IAT_CLOSE_WINDOW: usize = 0x967200;
+    pub(crate) const IAT_SHOW_WINDOW: usize = 0x967204;
+    pub(crate) const IAT_DEF_WINDOW_PROC: usize = 0x9671f4;
+    pub(crate) const IAT_CLOSE_HANDLE: usize = 0x9670ec;
+    pub(crate) const IAT_GET_COMMAND_LINE: usize = 0x9670cc;
+    pub(crate) const IAT_WIN_EXEC: usize = 0x9670d4;
+    pub(crate) const WM_ACTIVATE: u32 = 0x6;
+    pub(crate) const WM_PAINT: u32 = 0xf;
+    pub(crate) const WM_CLOSE: u32 = 0x10;
+    pub(crate) const WM_ACTIVATEAPP: u32 = 0x1c;
+    pub(crate) const WM_KEYDOWN: u32 = 0x100;
+    pub(crate) const WM_CHAR: u32 = 0x102;
+    pub(crate) const WM_MOUSEMOVE: u32 = 0x200;
+    pub(crate) const WM_LBUTTONDOWN: u32 = 0x201;
+    pub(crate) const WM_LBUTTONUP: u32 = 0x202;
+    pub(crate) const WM_RBUTTONDOWN: u32 = 0x204;
+    pub(crate) const WM_RBUTTONUP: u32 = 0x205;
+    pub(crate) const WM_MOUSEWHEEL: u32 = 0x20a;
+}
+
+// ---------- batch 359: the national squad news of a human manager (national_teams.cpp) ----------
+
+// --- sx16_2: the staff notes of the human managers (notes.cpp: add, remove, replace, find, format, edit text, labels) ---
+
+/// Exe routines of the staff notes without an `exe::` wrapper.
+pub(crate) mod notes_fns {
+    pub(crate) const ADD_NOTE: usize = 0x7953d0; // Notes::add_note, thiscall(this, manager, staff, text, reminder, reason), ret 0x14
+    pub(crate) const ADD_NOTE_DATED: usize = 0x795550; // Notes::add_note_dated, thiscall(this, manager, staff, text, reminder date, written date, reason), ret 0x18
+    pub(crate) const REMOVE_NOTE: usize = 0x795660; // Notes::remove_note, thiscall(this, manager, staff), ret 8
+    pub(crate) const NUMERIC_DATE_STRING: usize = 0x54a470; // Date::get_numeric_date_string, thiscall(date, out, size, time of day), ret 0xc
+}
+
+// --- sx16_3: the staff note reminders (notes.cpp: the reminder news, its text, the reasons valid for a person) ---
+
+// --- sx16_4: the Official Stats screen's sorting (officials_manager.cpp: the header click and the 12 row orders) ---
+
+// --- sx16_5: the officials' statistics rows read by the screens (officials_manager.cpp) ---
+
+// --- sx16_13: physio.cpp (part 1): the static object and the physio's judgements of a player ---
+
+// --- sx17_2: the player search's result list (player_search.cpp): ~PLAYER_SEARCH (0x7ae4f0), search_result_copy
+// (0x7af580), add_player (0x7af720), add_result (0x7af870), remove_own_squad (0x7b11b0), remove_player (0x7b1260),
+// clear_results (0x7b14a0), purge_invalid_results (0x7b1520) and the order by person (0x7bce50) ---
+
+// --- sx17_3: the player search's owner, club record, copy and saved files (player_search.cpp): set_manager_name
+// (0x7ae780), set_password (0x7ae7d0), set_assigned_club (0x7b3d50), operator= (0x7b7690), read_file_header
+// (0x7bcee0) and the four load dialog filters (0x7bd010, 0x7bd0d0, 0x7bd190, 0x7bd250) ---
+
+// --- sx17_4: the scout list's assignment and the watched player's match history (player_search.cpp):
+// start_scout_assignment (0x7ae9c0), clear_scout_assignment (0x7aee80), player_search_slot_sum_assists (0x7bd8c0),
+// player_search_slot_sum_goals_conceded (0x7bd910) and player_search_slot_average_rating (0x7bd960) ---
+
+// --- sx17_5: filling the player search's result list (player_search.cpp): get_result_list (0x7af160),
+// collect_known_people (0x7afa70) and add_own_squad (0x7b0e40); uses the result list routines of sx17_2 ---
+
+// --- sx17_6: the player search's own files (player_search.cpp): load_from_file (0x7b2bf0) and save_to_file (0x7b3660) ---
+
+// --- sx17_7: what a scout, coach or physio notices in a player (player_search.cpp): player_search_assess_player_traits
+// (0x7bd9d0), player_search_judge_notices_trait (0x7bdd70) and player_search_write_traits_report_text (0x7bdee0) ---
+
+// --- sx17_8: the orders and the position picks of the scout's lists (player_search.cpp): by current rating (0x7bce80),
+// by potential rating (0x7bceb0), the report entries' order (0x7be640) and the report's midfielders (0x7bfbd0),
+// strikers (0x7bfc50) and defenders (0x7bfcd0) ---
+
+// ---------- sx18_24: the ruling bodies' names (Argentina to Finland) (ruling_body/rb_*.cpp) ----------
+
+/// What a ruling body calls itself: a fixed text (a `.rdata` string through `langlib_sprintf`), the nationality
+/// adjective of a nation (by its key), the adjective of a continent (by its key) or a region's name in a fixed form.
+pub(crate) enum RulingBodyName {
+    Text(usize),
+    Nationality(usize),
+    Continent(usize),
+    Region(u32, u32),
+}
+
+// ---------- sx19b_11: the find screen's search engine: the people (search_eng.cpp) ----------
+
+// --- sx20_10: the training edit session of the training screens (training_edit_session.cpp, 0x8b0a00..0x8b0e70) ---
+
+const TRAINING_SESSION_SCHEDULES: usize = 0xfa;
+const TRAINING_SESSION_COACHES: usize = 0x7a3;
+const TRAINING_SESSION_CHANGED: usize = 0x802;
+const TRAINING_SESSION_CLUB: usize = 0x806;
+
+// --- sx20_11: a contract's trial offer, wage and end texts, bonuses and release clauses (staff_contracts.cpp,
+// 0x85e480..0x85fa20) ---
+
+// --- sx20_12: a contract's bonus and clause texts, its expiry text, the clauses a club allows, the wage steps, the
+// squad status and the clause abbreviation (staff_contracts.cpp, 0x85f830..0x868020) ---
+
+// --- sx20_13: the defaults, resets, setters and attribute minimums of the player search filters (search_filters.cpp,
+// 0x806450..0x808280; set_option_flag 0x806630 and player_matches_filter 0x807450 stay original) ---
+
+// --- sx20_14: the sound player and the printer check (simulated_stats.cpp: SoundPlayer 0x84ca80..0x84cf00,
+// printer_is_installed 0x84c7f0) ---
+
+// --- sx20_15: the squad status sentence (shortlist_manager.cpp, 0x84b330), the shoot-out taker slot (tactics.cpp,
+// 0x898150) and the staff and club history lists and the club history line (staff_records.cpp, 0x86de70, 0x86df90,
+// 0x86f300) ---
+
+// ---------- sx21b_7: the training manager on the training screens: schedules, coaches and position training (training_manager.cpp) ----------
+
+/// The INJURY object (`Injury::set_training_load` and `get_player_injury_status` work on it).
+const G_INJURY: usize = 0xb63d28;
+
+// ---------- sx21b_8: a training schedule on the training screens: players, flags, name and its file (training_schedule.cpp) ----------
+
+/// "...\training_schedule.cpp", for the error box.
+const TRAINING_SCHEDULE_FILE: usize = 0xa8cfa0;
+
+// ---------- batch 359: the screen manager's life: building and destroying it, closing every channel's screens, leaving the network session and removing a manager's record (network.h) ----------
+
+/// The host flag of the network session, from the manager (`G_SCREEN_MANAGER_NETWORK_HOST_FLAG` − `G_SCREEN_MANAGER`).
+const SCRMAN_HOST_FLAG: usize = 0x3830;
+const FN_DISPLAY_DESTROY: usize = 0x55efe0;
+
+/// Rule: the screen manager ends by closing every channel's screens, leaving and destroying the network session and
+/// destroying its two Displays and its command buffer.
+///
+/// `ScreenManager::close_all_screens` (0x7fc5e0); with a session (`screen_history::NETWORK`):
+/// `ScreenManager::disconnect_network` (0x7fc690), then the session (read again), when there is one, destroyed
+/// (`Network::~Network` and `operator delete`) and cleared. Then `Display::~Display` on the echo and the local
+/// Displays and `NetworkBuffer::~NetworkBuffer` on the command buffer. The original also keeps an exception frame for
+/// the members; the copy does not.
+/// Original: `ScreenManager::~ScreenManager` (0x7fc530, network.h, thiscall).
+pub(crate) unsafe extern "thiscall" fn screen_manager_destruct(sm: usize) {
+    use screen_history as h;
+    covered!("tel46_2 destroy the screen manager");
+    exe::screenmanager_close_all_screens(sm);
+    if read_usize(sm + h::NETWORK) != 0 {
+        exe::screenmanager_disconnect_network(sm);
+        let net = read_usize(sm + h::NETWORK);
+        if net != 0 {
+            exe::drop_network(net);
+            exe::crt_operator_delete(net);
+        }
+        write_usize(sm + h::NETWORK, 0); // tel46_2: no session left
+    }
+    let destroy_display: unsafe extern "thiscall" fn(usize) = core::mem::transmute(FN_DISPLAY_DESTROY);
+    destroy_display(sm + SCRMAN_ECHO_DISPLAY);
+    destroy_display(sm + h::LOCAL_DISPLAY);
+    exe::drop_networkbuffer(sm + h::NET_BUFFER);
+}
+
+/// Comparer for `screen_manager_destruct`: only the original (it frees and destroys); the plan: no session left.
+pub(crate) unsafe extern "thiscall" fn compare_screen_manager_destruct(sm: usize) {
+    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_SCREEN_MANAGER_DESTRUCT)(sm);
+    let net = read_usize(sm + screen_history::NETWORK);
+    SCOREBOARD.record(net == 0, || format!("ScreenManager::~ScreenManager: session {:#x} left", net));
+}
+
+// ---------- batch 359: the TCP/IP layer, part 1: IPv4 addresses, the TcpIp object, Winsock, closing sockets and the loopback test (tcpip.cpp) ----------
+
+/// The TcpIp object (tcpip.cpp, the base of the Network): offsets used by its methods. The connection table pointer
+/// is `TCPIP_CONNECTIONS` (+0: u32 sockets, −1 free).
+#[allow(dead_code)]
+mod tcpip_object {
+    /// i16: the length of the connection table.
+    pub(crate) const CONNECTION_COUNT: usize = 0x4;
+    /// i16: the local adapters found by `tcpip_scan_adapter_addresses`.
+    pub(crate) const ADAPTER_COUNT: usize = 0x6;
+    /// [20] × (sockaddr_in address, sockaddr_in broadcast): the local adapters.
+    pub(crate) const ADAPTERS: usize = 0x8;
+    pub(crate) const ADAPTER_SIZE: usize = 0x20;
+    /// The broadcast sockaddr_in inside an adapter entry (the mask's address turned into the broadcast address).
+    pub(crate) const ADAPTER_BROADCAST: usize = 0x10;
+    /// u32[20]: the UDP broadcast sockets, one per adapter (−1 closed).
+    pub(crate) const BROADCAST_SOCKETS: usize = 0x288;
+    /// u32[20]: the TCP listen sockets, one per adapter (−1 closed).
+    pub(crate) const LISTEN_SOCKETS: usize = 0x2d8;
+    /// The WSADATA that WSAStartup fills.
+    pub(crate) const WSA_DATA: usize = 0x328;
+    /// u32 (unaligned): Winsock started by this object.
+    pub(crate) const WINSOCK_STARTED: usize = 0x4b6;
+    /// The length of the broadcast and listen socket arrays.
+    pub(crate) const SOCKET_SLOTS: usize = 20;
+}
+
+// simplification: the table is allocated once. Original only; the plan: the length, Winsock not started, the 40
+// sockets and every table slot −1.
+
+// simplification: WSAStartup and the loopback sockets do not run twice. Original only; proven in Rust mode (a network game).
+
+// simplification: the sockets close once. Original only; the plan: every slot and socket −1, Winsock not started.
+
+// simplification: the socket closes once. Original only; the plan: the slot −1.
+
+// simplification: the sockets close once. Original only; the plan: the 20 broadcast sockets −1.
+
+// simplification: a name look-up goes to the network. Original only; proven in Rust mode (a network game).
+
+// simplification: the loopback sockets do not run twice. Original only; proven in Rust mode (a network game).
+
+// ---------- batch 359: the TCP/IP layer, part 2: listen, connect, accept, send and receive on connections, the broadcast sockets and datagrams, and the adapter scan (tcpip.cpp) ----------
+
+const FN_CRT_GETENV: usize = 0x947480;
+const READ_MODE: usize = 0x9899fc;
+
+// simplification: sockets do not open twice. Original only; proven in Rust mode (a network game).
+
+// simplification: a connection is made once. Original only; proven in Rust mode (a network game).
+
+// simplification: a connection is accepted once. Original only; proven in Rust mode (a network game).
+
+// simplification: data is sent once. Original only; proven in Rust mode (a network game).
+
+// simplification: data is read once. Original only; proven in Rust mode (a network game).
+
+// simplification: sockets do not open twice. Original only; proven in Rust mode (a network game).
+
+// simplification: a datagram is sent once. Original only; proven in Rust mode (a network game).
+
+// simplification: a datagram is read once. Original only; proven in Rust mode (a network game).
+
+// simplification: the scan runs a process and writes a file. Original only; proven in Rust mode (a network game).
+
+// ---------- cx01_15: the competition texts and lists of the screens (comp.cpp, comp_util.cpp, Cup.cpp) ----------
+
+compare_order!(compare_compare_club_honours, compare_club_honours, IDX_COMPARE_CLUB_HONOURS);
+
+compare_order!(compare_compare_fixtures_by_round_and_home_name, compare_fixtures_by_round_and_home_name, IDX_COMPARE_FIXTURES_BY_ROUND_AND_HOME_NAME);
+
+compare_order!(compare_comp_compare_fixture_list_entries, comp_compare_fixture_list_entries, IDX_COMP_COMPARE_FIXTURE_LIST_ENTRIES);
+
+// ---------- cx03_2: the destructors of eleven national, continental and staged cups ----------
+
+/// Where a staged cup's destructor frees its own club list (+0xb2): not at all, between the statistics and the stages,
+/// or last, after the statistics.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum ClubListFree {
+    None,
+    BeforeStages,
+    Last,
+}
+
+// ---------- cx05_1: the destructors of the national-team tournaments, the friendly mini cup and mini league and the friendlies competition ----------
+
+/// `Comp::~Comp` (thiscall, ret 0): the base destructor of the friendlies competition.
+const FN_COMP_DESTRUCTOR_COMP: usize = 0x48c650;
+
+// ---------- sbC_4: the graphics base: the display init (goldcup.cpp by the map; the graphics library) ----------
+
+// --- rx06_1: the clean-up before a fatal error exit (game.cpp): game_fatal_cleanup (0x5cc7d0) and
+// HallOfFame::~HallOfFame (0x5cc830) ---
+
+// --- rx06_2: the scout list's targets (player_search.cpp): PLAYER_SEARCH::build_scout_targets (0x7b0050); uses the
+// result list helpers of sx17_2 and sx17_5 ---
+
+/// The result fields the scout list fills: current and potential worth (dwords), their grades (0..5, bytes), the byte
+/// the original leaves unset and the owner's note rating.
+const RESULT_CURRENT_WORTH: usize = 0x21;
+const RESULT_POTENTIAL_WORTH: usize = 0x25;
+const RESULT_CURRENT_GRADE: usize = 0x29;
+const RESULT_POTENTIAL_GRADE: usize = 0x2a;
+const RESULT_NOTE_RATING: usize = 0x2c;
+
+// --- rx06_3: the scout's report on one player (player_search.cpp): PLAYER_SEARCH::report_on_player (0x7b62a0); uses
+// the scout list helpers of rx06_2 and the result list helpers of sx17_2 and sx17_5 ---
+
+/// What a report does to the world, for the game or the comparer's dry run: the news and the fog of war through the
+/// scout day's run, plus the stored fixtures whose category it sets and the transfer interests it adds to the media.
+pub(crate) struct ScoutReportRun {
+    pub(crate) day: ScoutDayRun,
+    /// The stored fixtures whose category was set to 2, with the byte before.
+    pub(crate) categories: Vec<(usize, u8)>,
+    /// The transfer interests the dry run would add: player, club, price and interest.
+    pub(crate) interests: Vec<(Staff, Club, i32, f64)>,
+}
+
+impl ScoutReportRun {
+    pub(crate) fn new(dry: bool) -> Self {
+        ScoutReportRun { day: ScoutDayRun { dry, news: Vec::new(), knowledge: Vec::new(), reassigned: false }, categories: Vec::new(), interests: Vec::new() }
+    }
+
+    /// The stored fixture of a reserve match gets category 2 (`fixture::CATEGORY`).
+    unsafe fn set_league_category(&mut self, stored: usize) {
+        self.categories.push((stored, read_u8(stored + fixture::CATEGORY)));
+        write_u8(stored + fixture::CATEGORY, 2);
+    }
+
+    /// The media hears of the club's interest (`exe::media_add_transfer_interest` on `G_MEDIA`); dry: kept.
+    unsafe fn add_transfer_interest(&mut self, player: Staff, club: Club, price: i32, interest: f64) {
+        if self.day.dry {
+            self.interests.push((player, club, price, interest));
+            return;
+        }
+        exe::media_add_transfer_interest(read_usize(G_MEDIA), player, club, price, interest);
+    }
+}
+
+// --- rx06_4: the text of the scout search news (player_search.cpp): player_search_write_search_started_news_text
+// (0x7b7840) ---
+
+// ---------- rx07_6: the contract talks records and the offer helpers of the contract screens (contract_manager.cpp) ----------
+
+compare_order!(compare_compare_talks_records, compare_talks_records, IDX_COMPARE_TALKS_RECORDS);
+
+compare_value!(compare_get_offer_job, get_offer_job, IDX_GET_OFFER_JOB, (person: usize) -> u8);
+
+compare_value!(compare_will_negotiate_offer, will_negotiate_offer, IDX_WILL_NEGOTIATE_OFFER, (offer: usize) -> u32);
+
+// ---------- rx15_1: nine competition scalar deleting destructors (Korea, mini cup and league, Northern Ireland, Norway, UEFA, Club World Cup) ----------
+
+/// The comparers of the scalar deleting destructors: they free memory (cannot run twice); only the original runs.
+
+// ---------- rx14_4: cup and competition scalar deleting destructors ----------
+
+compare_order!(compare_transfer_manager_compare_past_transfers_by_fee, transfer_manager_compare_past_transfers_by_fee, IDX_TRANSFER_MANAGER_COMPARE_PAST_TRANSFERS_BY_FEE);
+compare_order!(compare_transfer_manager_compare_past_transfers_by_date, transfer_manager_compare_past_transfers_by_date, IDX_TRANSFER_MANAGER_COMPARE_PAST_TRANSFERS_BY_DATE);
+compare_order!(compare_transfer_manager_compare_future_transfer_rows, transfer_manager_compare_future_transfer_rows, IDX_TRANSFER_MANAGER_COMPARE_FUTURE_TRANSFER_ROWS);
+
+// ---------- rx08b_2: the club records history list and the season record copy (club_records.cpp) ----------
+
+/// The history list entry: the season year (word) and a whole 0x38b-byte club record set after it; at most 500.
+const CLUB_RECORDS_HISTORY_ENTRY_SIZE: usize = 0x38d;
+
+// ---------- rx11b_4: one line of a person's history on the staff history screen (staff_records.cpp) ----------
+
+// --- rxt_1: the text of a scout search news item (player_search.cpp) ---
+
+// --- rxt_3: the scout's opposition report text (player_search.cpp) ---
+
+// ---------- rx01_1: the T2K TrueType interpreter: its states, the opcode table, the instruction loops and the zone callbacks (library_without_asserts, T2K fnt) ----------
+
+/// The T2K library's fixed-point helpers (rx03 ports them; called here through their exe addresses).
+const FN_LIB_FIXED_MUL: usize = 0x9446e0; // 16.16 × 16.16, rounded
+const FN_LIB_F2DOT14_MUL: usize = 0x9447e0; // value × 2.14 factor, rounded
+const FN_LIB_FIXED_DIV: usize = 0x944840; // 16.16 ÷ 16.16, rounded
+const FN_LIB_FIXED_HYPOT: usize = 0x9448b0; // the length of (x, y)
+/// The C runtime's longjmp (cdecl, never returns).
+const FN_CRT_LONGJMP: usize = 0x94791c;
+
+/// `fixed_mul` (0x9446e0, cdecl): a × b in 16.16, rounded.
+pub(crate) unsafe fn lib_fixed_mul(a: i32, b: i32) -> i32 {
+    let f: unsafe extern "C" fn(i32, i32) -> i32 = core::mem::transmute(FN_LIB_FIXED_MUL);
+    f(a, b)
+}
+
+/// `f2dot14_mul` (0x9447e0, cdecl): a × b where b is a 2.14 factor (only its low 16 bits are read), rounded.
+pub(crate) unsafe fn lib_f2dot14_mul(a: i32, b: i16) -> i32 {
+    let f: unsafe extern "C" fn(i32, i32) -> i32 = core::mem::transmute(FN_LIB_F2DOT14_MUL);
+    f(a, b as i32)
+}
+
+/// `fixed_div` (0x944840, cdecl): a ÷ b in 16.16, rounded.
+pub(crate) unsafe fn lib_fixed_div(a: i32, b: i32) -> i32 {
+    let f: unsafe extern "C" fn(i32, i32) -> i32 = core::mem::transmute(FN_LIB_FIXED_DIV);
+    f(a, b)
+}
+
+/// `fixed_hypot` (0x9448b0, cdecl): the length of the vector (x, y).
+pub(crate) unsafe fn lib_fixed_hypot(x: i32, y: i32) -> i32 {
+    let f: unsafe extern "C" fn(i32, i32) -> i32 = core::mem::transmute(FN_LIB_FIXED_HYPOT);
+    f(x, y)
+}
+
+/// The interpreter's error exit: longjmp to the state's jump buffer with `code` (never returns).
+pub(crate) unsafe fn tt_raise(gs: TtLocalState, code: i32) -> ! {
+    let f: unsafe extern "C" fn(usize, i32) -> ! = core::mem::transmute(FN_CRT_LONGJMP);
+    f(gs.0 + 0x5a, code)
+}
+
+/// An interpreter callback: an opcode handler or the instruction loop's trace hook (cdecl, the local state only).
+pub(crate) type TtOpcodeFn = unsafe extern "C" fn(TtLocalState);
+/// The point mover of the state (`move_point`): (state, zone, point, distance along the freedom vector).
+pub(crate) type TtMovePointFn = unsafe extern "C" fn(TtLocalState, TtZone, i32, i32);
+/// The projectors of the state (`project`, `dual_project`): (state, dx, dy) -> the distance along the vector.
+pub(crate) type TtProjectFn = unsafe extern "C" fn(TtLocalState, i32, i32) -> i32;
+/// The value readers of the state (`get_cvt`): (state, index) -> the value.
+pub(crate) type TtReadFn = unsafe extern "C" fn(TtLocalState, i32) -> i32;
+/// The single width reader of the state (`get_single_width`): (state) -> the value.
+pub(crate) type TtValueFn = unsafe extern "C" fn(TtLocalState) -> i32;
+/// The instruction loop of the state (`interpreter`): (state, first byte, end).
+pub(crate) type TtInterpreterFn = unsafe extern "C" fn(TtLocalState, usize, usize);
+
+/// The interpreter's local graphics state (T2K `fnt_LocalGraphicStateType`, packed, 0xa0 bytes on the stack of
+/// `tt_interpreter_run`, 0x937090). Vectors are 2.14 shorts (0x4000 = 1.0).
+#[repr(transparent)]
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub(crate) struct TtLocalState(pub(crate) usize);
+
+#[allow(dead_code)]
+impl TtLocalState {
+    /// +0 the next instruction byte.
+    pub(crate) unsafe fn ins_ptr(self) -> usize { read_usize(self.0) }
+    pub(crate) unsafe fn set_ins_ptr(self, v: usize) { write_usize(self.0, v) }
+    /// +4 the opcode being run.
+    pub(crate) unsafe fn opcode(self) -> u32 { read_u32(self.0 + 4) }
+    pub(crate) unsafe fn set_opcode(self, v: u32) { write_u32(self.0 + 4, v) }
+    /// +8, +0xc, +0x10 the zone pointers 0, 1 and 2 (twilight or glyph).
+    pub(crate) unsafe fn zone(self, k: usize) -> TtZone { TtZone(read_usize(self.0 + 8 + 4 * k)) }
+    /// +0x14 the projection vector.
+    pub(crate) unsafe fn proj(self) -> (i16, i16) { (read_i16(self.0 + 0x14), read_i16(self.0 + 0x16)) }
+    pub(crate) unsafe fn set_proj(self, x: i16, y: i16) { write_i16(self.0 + 0x14, x); write_i16(self.0 + 0x16, y) }
+    /// +0x18 the freedom vector.
+    pub(crate) unsafe fn free(self) -> (i16, i16) { (read_i16(self.0 + 0x18), read_i16(self.0 + 0x1a)) }
+    pub(crate) unsafe fn set_free(self, x: i16, y: i16) { write_i16(self.0 + 0x18, x); write_i16(self.0 + 0x1a, y) }
+    /// +0x1c the dual projection vector (of the original outline).
+    pub(crate) unsafe fn dual(self) -> (i16, i16) { (read_i16(self.0 + 0x1c), read_i16(self.0 + 0x1e)) }
+    pub(crate) unsafe fn set_dual(self, x: i16, y: i16) { write_i16(self.0 + 0x1c, x); write_i16(self.0 + 0x1e, y) }
+    /// +0x20 the stack pointer (the next free 32-bit slot).
+    pub(crate) unsafe fn stack_ptr(self) -> usize { read_usize(self.0 + 0x20) }
+    pub(crate) unsafe fn set_stack_ptr(self, v: usize) { write_usize(self.0 + 0x20, v) }
+    /// Pops the top of the stack.
+    pub(crate) unsafe fn pop(self) -> i32 {
+        let sp = self.stack_ptr() - 4;
+        self.set_stack_ptr(sp);
+        read_i32(sp)
+    }
+    /// Pushes a value.
+    pub(crate) unsafe fn push(self, v: i32) {
+        let sp = self.stack_ptr();
+        write_i32(sp, v);
+        self.set_stack_ptr(sp + 4);
+    }
+    /// +0x24 the zone array (zone 0 the twilight zone, zone 1 the glyph; `TtZone::SIZE` each).
+    pub(crate) unsafe fn zones(self) -> usize { read_usize(self.0 + 0x24) }
+    /// +0x28 the global graphics state.
+    pub(crate) unsafe fn global(self) -> TtGlobalState { TtGlobalState(read_usize(self.0 + 0x28)) }
+    /// +0x2c the trace hook (0 without one).
+    pub(crate) unsafe fn trace(self) -> usize { read_usize(self.0 + 0x2c) }
+    /// +0x30, +0x34, +0x38 the reference points 0, 1 and 2.
+    pub(crate) unsafe fn set_reference_point(self, k: usize, v: i32) { write_i32(self.0 + 0x30 + 4 * k, v) }
+    /// +0x3c the round state as a number, for the trace hook (0 half grid, 1 grid, 2 double grid, 3 down, 4 up,
+    /// 5 off, 6 super, 7 super 45, −1 other).
+    pub(crate) unsafe fn set_round_state_code(self, v: i16) { write_i16(self.0 + 0x3c, v) }
+    /// +0x3e the loop counter (SLOOP value − 1).
+    pub(crate) unsafe fn set_loop(self, v: i16) { write_i16(self.0 + 0x3e, v) }
+    /// +0x40 the dot product of the projection and the freedom vectors (2.14).
+    pub(crate) unsafe fn proj_dot_free(self) -> i16 { read_i16(self.0 + 0x40) }
+    pub(crate) unsafe fn set_proj_dot_free(self, v: i16) { write_i16(self.0 + 0x40, v) }
+    /// +0x42 the point mover, +0x46 the projector, +0x4a the dual projector, +0x4e the instruction loop,
+    /// +0x52 the control value reader, +0x56 the single width reader (function addresses).
+    pub(crate) unsafe fn set_move_point(self, f: usize) { write_usize(self.0 + 0x42, f) }
+    pub(crate) unsafe fn project_fn(self) -> usize { read_usize(self.0 + 0x46) }
+    pub(crate) unsafe fn set_project(self, f: usize) { write_usize(self.0 + 0x46, f) }
+    pub(crate) unsafe fn set_dual_project(self, f: usize) { write_usize(self.0 + 0x4a, f) }
+}
+
+/// A zone of points (T2K `fnt_ElementType`, 0x2c bytes): the twilight zone or the glyph's outline. Coordinates are
+/// 26.6 integers.
+#[repr(transparent)]
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub(crate) struct TtZone(pub(crate) usize);
+
+#[allow(dead_code)]
+impl TtZone {
+    pub(crate) const SIZE: usize = 0x2c;
+    /// +0 the current x coordinates, +4 the current y coordinates (i32 arrays).
+    pub(crate) unsafe fn x(self) -> usize { read_usize(self.0) }
+    pub(crate) unsafe fn y(self) -> usize { read_usize(self.0 + 4) }
+    /// +8 the original x coordinates, +0xc the original y coordinates (i32 arrays).
+    pub(crate) unsafe fn ox(self) -> usize { read_usize(self.0 + 8) }
+    pub(crate) unsafe fn oy(self) -> usize { read_usize(self.0 + 0xc) }
+    /// +0x28 the per-point flags (u8 array; bit 0 touched in x, bit 1 touched in y).
+    pub(crate) unsafe fn flags(self) -> usize { read_usize(self.0 + 0x28) }
+    /// Adds `d` to point `p`'s current coordinate in `coords` (x or y) and sets `touched` in its flags.
+    pub(crate) unsafe fn shift_and_touch(self, coords: usize, p: i32, d: i32, touched: u8) {
+        let at = coords.wrapping_add((p as usize).wrapping_mul(4));
+        write_i32(at, read_i32(at).wrapping_add(d));
+        let f = self.flags().wrapping_add(p as usize);
+        write_u8(f, read_u8(f) | touched);
+    }
+}
+
+/// The interpreter's global graphics state (T2K `fnt_GlobalGraphicStateType`, packed), shared by the font program,
+/// the control value program and the glyph programs of one font.
+#[repr(transparent)]
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub(crate) struct TtGlobalState(pub(crate) usize);
+
+#[allow(dead_code)]
+impl TtGlobalState {
+    /// +8 the control value table (i32, scaled).
+    pub(crate) unsafe fn cvt(self) -> usize { read_usize(self.0 + 8) }
+    /// +0x58 the control value cut-in, +0x5c the single width cut-in, +0x60 the single width (scaled), +0x6c the
+    /// minimum distance (26.6).
+    pub(crate) unsafe fn set_cvt_cut_in(self, v: i32) { write_i32(self.0 + 0x58, v) }
+    pub(crate) unsafe fn set_single_width_cut_in(self, v: i32) { write_i32(self.0 + 0x5c, v) }
+    pub(crate) unsafe fn single_width(self) -> i32 { read_i32(self.0 + 0x60) }
+    pub(crate) unsafe fn set_single_width(self, v: i32) { write_i32(self.0 + 0x60, v) }
+    pub(crate) unsafe fn set_min_distance(self, v: i32) { write_i32(self.0 + 0x6c, v) }
+    /// +0x70 the round function (one of the `tt_round_*` addresses).
+    pub(crate) unsafe fn round_fn(self) -> usize { read_usize(self.0 + 0x70) }
+    /// +0x74 the super round period mask, +0x78 the super round 45 period (16.16), +0x7e the phase, +0x80 the
+    /// threshold (26.6 shorts).
+    pub(crate) unsafe fn period_mask(self) -> i32 { read_i32(self.0 + 0x74) }
+    pub(crate) unsafe fn period_45(self) -> i32 { read_i32(self.0 + 0x78) }
+    pub(crate) unsafe fn phase(self) -> i16 { read_i16(self.0 + 0x7e) }
+    pub(crate) unsafe fn threshold(self) -> i16 { read_i16(self.0 + 0x80) }
+    /// +0x88 the single width in font units (SSW).
+    pub(crate) unsafe fn set_single_width_units(self, v: i16) { write_i16(self.0 + 0x88, v) }
+    /// +0x8c the opcode table (256 handler addresses, then the angle tables at +0x400 and +0x4a0).
+    pub(crate) unsafe fn opcode_table(self) -> usize { read_usize(self.0 + 0x8c) }
+    /// +0x98 the font-unit scaler: (global state, value) -> 26.6.
+    pub(crate) unsafe fn scale(self, v: i16) -> i32 {
+        let f: unsafe extern "C" fn(TtGlobalState, i32) -> i32 = core::mem::transmute(read_usize(self.0 + 0x98));
+        f(self, v as i32)
+    }
+    /// +0xb8 the x stretch and +0xbc the y stretch of non-square pixels (16.16).
+    pub(crate) unsafe fn x_stretch(self) -> i32 { read_i32(self.0 + 0xb8) }
+    pub(crate) unsafe fn y_stretch(self) -> i32 { read_i32(self.0 + 0xbc) }
+    /// +0xc0 the angle points and +0xc4 the angle distances (inside the opcode table block).
+    pub(crate) unsafe fn set_angle_tables(self, points: usize, distances: usize) {
+        write_usize(self.0 + 0xc0, points);
+        write_usize(self.0 + 0xc4, distances);
+    }
+}
+
+/// The handler of each opcode (`tt_init_opcode_table`): 0x00-0x0f the vectors, 0x10-0x1f the graphics state, 0x20-0x2d
+/// the stack and the functions, 0x2e-0x3f the point moves, 0x40-0x4f the pushes and the storage, 0x50-0x6f the
+/// arithmetic and the conditions, 0x70-0x8e the deltas and the rest, 0x8f-0xaf the user opcodes, 0xb0-0xbf the short
+/// pushes, 0xc0-0xdf MDRP and 0xe0-0xff MIRP.
+const TT_OPCODE_HANDLERS: [u32; 256] = [
+    0x937550, 0x937d90, 0x937dd0, 0x937dd0, 0x937f60, 0x937f60, 0x937fd0, 0x937fd0, // SVTCA y/x, SPVTCA, SFVTCA, SPVTL
+    0x938280, 0x938280, 0x938360, 0x9383f0, 0x938470, 0x9384a0, 0x9384d0, 0x9384f0, // SFVTL, SPVFS, SFVFS, GPV, GFV, SFVTPV, ISECT
+    0x938820, 0x938820, 0x938820, 0x938880, 0x938880, 0x938880, 0x938880, 0x938820, // SRP0-2, SZP0-2, SZPS, SLOOP
+    0x938930, 0x938930, 0x938790, 0x93a600, 0x93a720, 0x9387b0, 0x9387d0, 0x9387f0, // RTG, RTHG, SMD, ELSE, JMPR, SCVTCI, SSWCI, SSW
+    0x938bc0, 0x938820, 0x938be0, 0x938bf0, 0x938c10, 0x938c40, 0x938c60, 0x9397d0, // DUP, POP, CLEAR, SWAP, DEPTH, CINDEX, MINDEX, ALIGNPTS
+    0x938b80, 0x93aff0, 0x93ad80, 0x93abf0, 0x93ac30, 0x937d70, 0x938cc0, 0x938cc0, // 0x28, UTP, LOOPCALL, CALL, FDEF, ENDF, MDAP
+    0x938e20, 0x938e20, 0x939110, 0x939110, 0x9392a0, 0x9392a0, 0x939360, 0x939360, // IUP, SHP, SHC, SHZ
+    0x9394a0, 0x939540, 0x939670, 0x939670, 0x939750, 0x938930, 0x938d40, 0x938d40, // SHPIX, IP, MSIRP, ALIGNRP, RTDG, MIAP
+    0x939d50, 0x939de0, 0x939e30, 0x939e60, 0x939e90, 0x939f20, 0x939f50, 0x939f50, // NPUSHB, NPUSHW, WS, RS, WCVTP, RCVT, GC
+    0x939fc0, 0x93a020, 0x93a020, 0x93a0d0, 0x93a190, 0x93a210, 0x93a220, 0x93a230, // SCFS, MD, MPPEM, MPS, FLIPON, FLIPOFF, DEBUG
+    0x93a240, 0x93a240, 0x93a240, 0x93a240, 0x93a240, 0x93a240, 0x93a400, 0x93a400, // LT..NEQ, ODD, EVEN
+    0x93a4d0, 0x93a710, 0x93a240, 0x93a240, 0x93a400, 0x93b070, 0x93b030, 0x93b050, // IF, EIF, AND, OR, NOT, DELTAP1, SDB, SDS
+    0x93a240, 0x93a240, 0x93a240, 0x93a240, 0x93a400, 0x93a400, 0x93a400, 0x93a400, // ADD..MUL, ABS, NEG, FLOOR, CEILING
+    0x93a7a0, 0x93a7a0, 0x93a7a0, 0x93a7a0, 0x93a7d0, 0x93a7d0, 0x93a7d0, 0x93a7d0, // ROUND, NROUND
+    0x939ef0, 0x93b1f0, 0x93b220, 0x93b250, 0x93b2a0, 0x93b2d0, 0x9388d0, 0x938900, // WCVTF, DELTAP2-3, DELTAC1-3, SROUND, S45ROUND
+    0x93a740, 0x93a770, 0x938930, 0x937d70, 0x938930, 0x938930, 0x939840, 0x939a00, // JROT, JROF, ROFF, 0x7b, RUTG, RDTG, SANGW, AA
+    0x939860, 0x9398a0, 0x9398e0, 0x93adf0, 0x93adf0, 0x939920, 0x9380f0, 0x9380f0, // FLIPPT, FLIPRGON, FLIPRGOFF, 0x83, 0x84, SCANCTRL, SDPVTL
+    0x93a1b0, 0x93ae60, 0x938ca0, 0x93a240, 0x93a240, 0x939950, 0x9399a0, 0x93adf0, // GETINFO, IDEF, ROLL, MAX, MIN, SCANTYPE, INSTCTRL
+    0x93adf0, 0x93adf0, 0x93adf0, 0x93adf0, 0x93adf0, 0x93adf0, 0x93adf0, 0x93adf0, // user opcodes
+    0x93adf0, 0x93adf0, 0x93adf0, 0x93adf0, 0x93adf0, 0x93adf0, 0x93adf0, 0x93adf0,
+    0x93adf0, 0x93adf0, 0x93adf0, 0x93adf0, 0x93adf0, 0x93adf0, 0x93adf0, 0x93adf0,
+    0x93adf0, 0x93adf0, 0x93adf0, 0x93adf0, 0x93adf0, 0x93adf0, 0x93adf0, 0x93adf0,
+    0x939d10, 0x939d10, 0x939d10, 0x939d10, 0x939d10, 0x939d10, 0x939d10, 0x939d10, // PUSHB
+    0x939d90, 0x939d90, 0x939d90, 0x939d90, 0x939d90, 0x939d90, 0x939d90, 0x939d90, // PUSHW
+    0x93a7e0, 0x93a7e0, 0x93a7e0, 0x93a7e0, 0x93a7e0, 0x93a7e0, 0x93a7e0, 0x93a7e0, // MDRP
+    0x93a7e0, 0x93a7e0, 0x93a7e0, 0x93a7e0, 0x93a7e0, 0x93a7e0, 0x93a7e0, 0x93a7e0,
+    0x93a7e0, 0x93a7e0, 0x93a7e0, 0x93a7e0, 0x93a7e0, 0x93a7e0, 0x93a7e0, 0x93a7e0,
+    0x93a7e0, 0x93a7e0, 0x93a7e0, 0x93a7e0, 0x93a7e0, 0x93a7e0, 0x93a7e0, 0x93a7e0,
+    0x93a960, 0x93a960, 0x93a960, 0x93a960, 0x93a960, 0x93a960, 0x93a960, 0x93a960, // MIRP
+    0x93a960, 0x93a960, 0x93a960, 0x93a960, 0x93a960, 0x93a960, 0x93a960, 0x93a960,
+    0x93a960, 0x93a960, 0x93a960, 0x93a960, 0x93a960, 0x93a960, 0x93a960, 0x93a960,
+    0x93a960, 0x93a960, 0x93a960, 0x93a960, 0x93a960, 0x93a960, 0x93a960, 0x93a960,
+];
+
+/// The angle points of the table block (+0x400, 39 dwords: 0, then the unit vectors as 2.30 pairs) and the angle
+/// distances (+0x4a0, 20 shorts), for SANGW and AA.
+const TT_ANGLE_POINTS: [u32; 39] = [
+    0, 0x40000000, 0xd2bec333, 0x2d413ccd, 0xe360da3a, 0x393e4b8b, 0xebc2ec9e, 0x3cb73a27, 0xdc7fcac0, 0x35404fe1,
+    0xf07a4bdc, 0x3e16d092, 0xd999999a, 0x33333333, 0xf372d54f, 0x3ec1d573, 0xe83b229a, 0x3b6c2980, 0xdf128065,
+    0x36e12a02, 0xf57a7cac, 0x3f2113fb, 0xd804ff10, 0x31f9c12c, 0xf6f2f3d7, 0x3f5b551f, 0xee6af813, 0x3d899bbd,
+    0xe6ca06b6, 0x3ad345ad, 0xd7073803, 0x312a8996, 0xe03f4277, 0x37914baf, 0xf80fd09e, 0x3f817b11, 0xe987318b,
+    0x3becd137, 0x3414358e,
+];
+const TT_ANGLE_DISTANCES: [u16; 20] =
+    [64, 91, 143, 202, 231, 264, 320, 326, 345, 373, 389, 410, 453, 466, 487, 500, 516, 516, 547, 551];
+
+/// Fills the opcode table of a global state: the handler of each of the 256 opcodes (`TT_OPCODE_HANDLERS`), then the
+/// angle points at +0x400 and the angle distances at +0x4a0 of the same block, and points the state's angle table
+/// fields at them. The last dword of the angle block (+0x49c) stays as it was.
+/// Original: `tt_init_opcode_table` (0x9375d0, library_without_asserts, T2K fnt.c, cdecl).
+pub(crate) unsafe extern "C" fn tt_init_opcode_table(global: TtGlobalState) {
+    let table = global.opcode_table();
+    for (k, &h) in TT_OPCODE_HANDLERS.iter().enumerate() {
+        write_u32(table + 4 * k, h);
+    }
+    let (points, distances) = (table + 0x400, table + 0x4a0);
+    global.set_angle_tables(points, distances);
+    for (k, &v) in TT_ANGLE_POINTS.iter().enumerate() {
+        write_u32(points + 4 * k, v);
+    }
+    for (k, &v) in TT_ANGLE_DISTANCES.iter().enumerate() {
+        write_u16(distances + 2 * k, v);
+    }
+}
+
+/// Runs the instructions from `start` to `end`: each byte is the opcode, stored in the state, and its handler from
+/// the global state's table runs (the table read once, at the start; a handler may move the instruction pointer). The
+/// instruction pointer is restored at the end.
+/// Original: `tt_run_ins_range` (0x937500, library_without_asserts, T2K fnt.c, cdecl).
+pub(crate) unsafe extern "C" fn tt_run_ins_range(gs: TtLocalState, start: usize, end: usize) {
+    let table = gs.global().opcode_table();
+    let saved = gs.ins_ptr();
+    gs.set_ins_ptr(start);
+    while gs.ins_ptr() < end {
+        run_one_opcode(gs, table);
+    }
+    gs.set_ins_ptr(saved);
+}
+
+/// Fetches the opcode at the instruction pointer, stores it, steps past it and runs its handler.
+unsafe fn run_one_opcode(gs: TtLocalState, table: usize) {
+    let p = gs.ins_ptr();
+    let op = read_u8(p) as usize;
+    gs.set_opcode(op as u32);
+    gs.set_ins_ptr(p + 1);
+    let handler: TtOpcodeFn = core::mem::transmute(read_usize(table + 4 * op));
+    handler(gs);
+}
+
+/// The round state as the number the trace hook reads.
+unsafe fn round_state_code(round_fn: usize) -> i16 {
+    match round_fn {
+        0x936f10 => 1, // to grid
+        0x936f40 => 0, // to half grid
+        0x936e80 => 2, // to double grid
+        0x936eb0 => 3, // down to grid
+        0x936ee0 => 4, // up to grid
+        0x936f80 => 5, // off
+        0x936f90 => 6, // super
+        0x936ff0 => 7, // super 45
+        _ => -1,
+    }
+}
+
+/// Runs the instructions from `start` to `end` like `tt_run_ins_range`, with the trace hook: before each opcode the
+/// round state is stored as a number (`round_state_code`) and the hook runs; it may clear itself, which ends the run.
+/// Without a hook nothing runs. The instruction pointer is restored at the end.
+/// Original: `tt_run_ins_range_with_callback` (0x937410, library_without_asserts, T2K fnt.c, cdecl).
+pub(crate) unsafe extern "C" fn tt_run_ins_range_with_callback(gs: TtLocalState, start: usize, end: usize) {
+    let saved = gs.ins_ptr();
+    gs.set_ins_ptr(start);
+    let global = gs.global();
+    let table = global.opcode_table();
+    if gs.trace() == 0 {
+        return; // the instruction pointer stays at `start`
+    }
+    while gs.ins_ptr() < end {
+        gs.set_round_state_code(round_state_code(global.round_fn()));
+        let hook: TtOpcodeFn = core::mem::transmute(gs.trace());
+        hook(gs);
+        if gs.trace() == 0 {
+            break;
+        }
+        run_one_opcode(gs, table);
+    }
+    gs.set_ins_ptr(saved);
+}
+
+/// The handler of the undefined opcodes (and ENDF outside a definition): the interpreter's error exit with 0x1101.
+/// Original: `tt_op_invalid_opcode` (0x937d70, library_without_asserts, T2K fnt.c, cdecl).
+pub(crate) unsafe extern "C" fn tt_op_invalid_opcode(gs: TtLocalState) {
+    tt_raise(gs, 0x1101)
+}
+
+/// Moves point `p` of `zone` by `d` in x and marks it touched in x (the point mover of the x axis).
+/// Original: `tt_move_point_and_touch` (0x937260, library_without_asserts, T2K fnt.c, cdecl).
+pub(crate) unsafe extern "C" fn tt_move_point_and_touch(_gs: TtLocalState, zone: TtZone, p: i32, d: i32) {
+    zone.shift_and_touch(zone.x(), p, d, 1);
+}
+
+/// Moves point `p` of `zone` by `d` in y and marks it touched in y (the point mover of the y axis).
+/// Original: `tt_direct_move_y` (0x937590, library_without_asserts, T2K fnt.c, cdecl).
+pub(crate) unsafe extern "C" fn tt_direct_move_y(_gs: TtLocalState, zone: TtZone, p: i32, d: i32) {
+    zone.shift_and_touch(zone.y(), p, d, 2);
+}
+
+/// The projection on the x axis: dx.
+/// Original: `tt_project_x` (0x937290, library_without_asserts, T2K fnt.c, cdecl).
+pub(crate) unsafe extern "C" fn tt_project_x(_gs: TtLocalState, dx: i32, _dy: i32) -> i32 {
+    dx
+}
+
+/// The projection on the y axis: dy.
+/// Original: `tt_project_y` (0x9375c0, library_without_asserts, T2K fnt.c, cdecl).
+pub(crate) unsafe extern "C" fn tt_project_y(_gs: TtLocalState, _dx: i32, dy: i32) -> i32 {
+    dy
+}
+
+/// The projection of (dx, dy) on the projection vector: dx × x + dy × y (each by `f2dot14_mul`).
+/// Original: `tt_project` (0x9380c0, library_without_asserts, T2K fnt.c, cdecl).
+pub(crate) unsafe extern "C" fn tt_project(gs: TtLocalState, dx: i32, dy: i32) -> i32 {
+    let (x, y) = gs.proj();
+    lib_f2dot14_mul(dx, x).wrapping_add(lib_f2dot14_mul(dy, y))
+}
+
+/// The projection of (dx, dy) on the dual projection vector: dx × x + dy × y (each by `f2dot14_mul`).
+/// Original: `tt_dual_project` (0x938250, library_without_asserts, T2K fnt.c, cdecl).
+pub(crate) unsafe extern "C" fn tt_dual_project(gs: TtLocalState, dx: i32, dy: i32) -> i32 {
+    let (x, y) = gs.dual();
+    lib_f2dot14_mul(dx, x).wrapping_add(lib_f2dot14_mul(dy, y))
+}
+
+/// Control value `n`, unscaled (square pixels).
+/// Original: `tt_read_cvt` (0x9372a0, library_without_asserts, T2K fnt.c, cdecl).
+pub(crate) unsafe extern "C" fn tt_read_cvt(gs: TtLocalState, n: i32) -> i32 {
+    read_i32(gs.global().cvt().wrapping_add((n as usize).wrapping_mul(4)))
+}
+
+/// The scaled single width value of the global state (square pixels).
+/// Original: `tt_single_width` (0x937350, library_without_asserts, T2K fnt.c, cdecl; "tt_current_ppem" in the
+/// first survey: it reads the single width, +0x60, which SSW writes).
+pub(crate) unsafe extern "C" fn tt_single_width(gs: TtLocalState) -> i32 {
+    gs.global().single_width()
+}
+
+/// Comparers: the opcode table side by side (the original fills the game's table, the copy a table of its own, and
+/// both blocks compared); the pure readers and projectors value against value; the loops, the error exit and the point
+/// movers only the original (they run handlers or change the points; proved on the emulator).
+pub(crate) unsafe extern "C" fn compare_tt_init_opcode_table(global: TtGlobalState) {
+    original_fn::<unsafe extern "C" fn(TtGlobalState)>(IDX_TT_INIT_OPCODE_TABLE)(global);
+    let mut block = [0u8; 0x4c8];
+    let mut state = [0u8; 0xc8];
+    let own = TtGlobalState(state.as_mut_ptr() as usize);
+    write_usize(own.0 + 0x8c, block.as_mut_ptr() as usize);
+    tt_init_opcode_table(own);
+    let game = global.opcode_table();
+    let same = (0..0x49c).all(|k| read_u8(game + k) == block[k]) && (0x4a0..0x4c8).all(|k| read_u8(game + k) == block[k]);
+    SCOREBOARD.record(same, || "tt_init_opcode_table: table differs".to_string());
+}
+
+pub(crate) unsafe extern "C" fn compare_tt_run_ins_range(gs: TtLocalState, start: usize, end: usize) {
+    original_fn::<TtInterpreterFn>(IDX_TT_RUN_INS_RANGE)(gs, start, end)
+}
+
+pub(crate) unsafe extern "C" fn compare_tt_run_ins_range_with_callback(gs: TtLocalState, start: usize, end: usize) {
+    original_fn::<TtInterpreterFn>(IDX_TT_RUN_INS_RANGE_WITH_CALLBACK)(gs, start, end)
+}
+
+pub(crate) unsafe extern "C" fn compare_tt_op_invalid_opcode(gs: TtLocalState) {
+    original_fn::<TtOpcodeFn>(IDX_TT_OP_INVALID_OPCODE)(gs)
+}
+
+pub(crate) unsafe extern "C" fn compare_tt_move_point_and_touch(gs: TtLocalState, zone: TtZone, p: i32, d: i32) {
+    original_fn::<TtMovePointFn>(IDX_TT_MOVE_POINT_AND_TOUCH)(gs, zone, p, d)
+}
+
+pub(crate) unsafe extern "C" fn compare_tt_direct_move_y(gs: TtLocalState, zone: TtZone, p: i32, d: i32) {
+    original_fn::<TtMovePointFn>(IDX_TT_DIRECT_MOVE_Y)(gs, zone, p, d)
+}
+
+/// A projector side by side.
+unsafe fn compare_tt_projector(name: &str, original: TtProjectFn, copy: TtProjectFn, gs: TtLocalState, dx: i32, dy: i32) -> i32 {
+    let r = original(gs, dx, dy);
+    let c = copy(gs, dx, dy);
+    SCOREBOARD.record(r == c, || format!("{}({}, {}) original={} rust={}", name, dx, dy, r, c));
+    r
+}
+
+pub(crate) unsafe extern "C" fn compare_tt_project_x(gs: TtLocalState, dx: i32, dy: i32) -> i32 {
+    compare_tt_projector("tt_project_x", original_fn::<TtProjectFn>(IDX_TT_PROJECT_X), tt_project_x, gs, dx, dy)
+}
+
+pub(crate) unsafe extern "C" fn compare_tt_project_y(gs: TtLocalState, dx: i32, dy: i32) -> i32 {
+    compare_tt_projector("tt_project_y", original_fn::<TtProjectFn>(IDX_TT_PROJECT_Y), tt_project_y, gs, dx, dy)
+}
+
+pub(crate) unsafe extern "C" fn compare_tt_project(gs: TtLocalState, dx: i32, dy: i32) -> i32 {
+    compare_tt_projector("tt_project", original_fn::<TtProjectFn>(IDX_TT_PROJECT), tt_project, gs, dx, dy)
+}
+
+pub(crate) unsafe extern "C" fn compare_tt_dual_project(gs: TtLocalState, dx: i32, dy: i32) -> i32 {
+    compare_tt_projector("tt_dual_project", original_fn::<TtProjectFn>(IDX_TT_DUAL_PROJECT), tt_dual_project, gs, dx, dy)
+}
+
+pub(crate) unsafe extern "C" fn compare_tt_read_cvt(gs: TtLocalState, n: i32) -> i32 {
+    let r = original_fn::<TtReadFn>(IDX_TT_READ_CVT)(gs, n);
+    let c = tt_read_cvt(gs, n);
+    SCOREBOARD.record(r == c, || format!("tt_read_cvt({}) original={} rust={}", n, r, c));
+    r
+}
+
+pub(crate) unsafe extern "C" fn compare_tt_single_width(gs: TtLocalState) -> i32 {
+    let r = original_fn::<TtValueFn>(IDX_TT_SINGLE_WIDTH)(gs);
+    let c = tt_single_width(gs);
+    SCOREBOARD.record(r == c, || format!("tt_single_width original={} rust={}", r, c));
+    r
+}
+
+// ---------- rx01_2: the T2K TrueType interpreter: the round functions and the stretched readers (library_without_asserts, T2K fnt) ----------
+
+/// The round function signature: (state, 26.6 value, engine compensation) -> the rounded value.
+pub(crate) type TtRoundFn = unsafe extern "C" fn(TtLocalState, i32, i32) -> i32;
+
+/// The common shape of the round functions: a non-negative `x` gives `up(x + engine)`, a negative one
+/// `−up(engine − x)`; when the result's sign differs from a non-zero `x`, `flipped` is returned instead.
+fn round_symmetric(x: i32, engine: i32, up: impl Fn(i32) -> i32, flipped: i32) -> i32 {
+    let r = if x >= 0 { up(x.wrapping_add(engine)) } else { up(engine.wrapping_sub(x)).wrapping_neg() };
+    if (r ^ x) < 0 && x != 0 {
+        flipped
+    } else {
+        r
+    }
+}
+
+/// Rounds to the nearest half pixel (multiple of 32), symmetric about zero; 0 when the sign would flip.
+/// Original: `tt_round_to_double_grid` (0x936e80, library_without_asserts, T2K fnt.c, cdecl).
+pub(crate) unsafe extern "C" fn tt_round_to_double_grid(_gs: TtLocalState, x: i32, engine: i32) -> i32 {
+    round_symmetric(x, engine, |v| v.wrapping_add(0x10) & !0x1f, 0)
+}
+
+/// Rounds toward zero to a whole pixel (multiple of 64); 0 when the sign would flip.
+/// Original: `tt_round_down_to_grid` (0x936eb0, library_without_asserts, T2K fnt.c, cdecl).
+pub(crate) unsafe extern "C" fn tt_round_down_to_grid(_gs: TtLocalState, x: i32, engine: i32) -> i32 {
+    round_symmetric(x, engine, |v| v & !0x3f, 0)
+}
+
+/// Rounds away from zero to a whole pixel; 0 when the sign would flip.
+/// Original: `tt_round_up_to_grid` (0x936ee0, library_without_asserts, T2K fnt.c, cdecl).
+pub(crate) unsafe extern "C" fn tt_round_up_to_grid(_gs: TtLocalState, x: i32, engine: i32) -> i32 {
+    round_symmetric(x, engine, |v| v.wrapping_add(0x3f) & !0x3f, 0)
+}
+
+/// Rounds to the nearest whole pixel; 0 when the sign would flip.
+/// Original: `tt_round_to_grid` (0x936f10, library_without_asserts, T2K fnt.c, cdecl).
+pub(crate) unsafe extern "C" fn tt_round_to_grid(_gs: TtLocalState, x: i32, engine: i32) -> i32 {
+    round_symmetric(x, engine, |v| v.wrapping_add(0x20) & !0x3f, 0)
+}
+
+/// Rounds to the centre of the pixel (a multiple of 64 plus 32); when the sign would flip, ±32 with the sign of `x`.
+/// Original: `tt_round_to_half_grid` (0x936f40, library_without_asserts, T2K fnt.c, cdecl).
+pub(crate) unsafe extern "C" fn tt_round_to_half_grid(_gs: TtLocalState, x: i32, engine: i32) -> i32 {
+    round_symmetric(x, engine, |v| (v & !0x3f).wrapping_add(0x20), if x > 0 { 0x20 } else { -0x20 })
+}
+
+/// No rounding: `x` unchanged.
+/// Original: `tt_round_off` (0x936f80, library_without_asserts, T2K fnt.c, cdecl).
+pub(crate) unsafe extern "C" fn tt_round_off(_gs: TtLocalState, x: i32, _engine: i32) -> i32 {
+    x
+}
+
+/// SROUND rounding: `((threshold − phase + |x| + engine) & period mask) + phase`, with the sign of `x`; when the sign
+/// would flip, the phase with the sign of `x`.
+/// Original: `tt_super_round` (0x936f90, library_without_asserts, T2K fnt.c, cdecl).
+pub(crate) unsafe extern "C" fn tt_super_round(gs: TtLocalState, x: i32, engine: i32) -> i32 {
+    let g = gs.global();
+    let (phase, threshold, mask) = (g.phase() as i32, g.threshold() as i32, g.period_mask());
+    let up = |v: i32| (threshold.wrapping_sub(phase).wrapping_add(v) & mask).wrapping_add(phase);
+    round_symmetric(x, engine, up, if x > 0 { phase } else { phase.wrapping_neg() })
+}
+
+/// S45ROUND rounding: like `tt_super_round` with a period of `period_45 >> 14` (a √2 multiple): the value is divided by
+/// the period (`fixed_div`), cut to a whole pixel, multiplied back (`fixed_mul`) and the phase added; when the sign
+/// would flip, the phase with the sign of `x`.
+/// Original: `tt_super_round_45` (0x936ff0, library_without_asserts, T2K fnt.c, cdecl).
+pub(crate) unsafe extern "C" fn tt_super_round_45(gs: TtLocalState, x: i32, engine: i32) -> i32 {
+    let g = gs.global();
+    let (phase, threshold) = (g.phase() as i32, g.threshold() as i32);
+    let up = |v: i32| {
+        let period = g.period_45() >> 14;
+        let steps = lib_fixed_div(threshold.wrapping_sub(phase).wrapping_add(v), period) & !0x3f;
+        lib_fixed_mul(steps, g.period_45() >> 14).wrapping_add(phase)
+    };
+    round_symmetric(x, engine, up, if x > 0 { phase } else { phase.wrapping_neg() })
+}
+
+/// The stretch of the projection vector for non-square pixels: the x stretch along x, the y stretch along y, else
+/// `y_stretch × py² + x_stretch × px²` (2.14 squares, rounded).
+pub(crate) unsafe fn projection_stretch(gs: TtLocalState) -> i32 {
+    let g = gs.global();
+    let (px, py) = gs.proj();
+    if py == 0 {
+        return g.x_stretch();
+    }
+    if px == 0 {
+        return g.y_stretch();
+    }
+    let square = |v: i16| ((v as i32 * v as i32 + 0x2000) >> 14) as i16;
+    lib_f2dot14_mul(g.y_stretch(), square(py)).wrapping_add(lib_f2dot14_mul(g.x_stretch(), square(px)))
+}
+
+/// Control value `n` scaled by the projection's stretch (non-square pixels): `fixed_mul(cvt[n], stretch)`.
+/// Original: `tt_read_cvt_stretched` (0x9372c0, library_without_asserts, T2K fnt.c, cdecl).
+pub(crate) unsafe extern "C" fn tt_read_cvt_stretched(gs: TtLocalState, n: i32) -> i32 {
+    let stretch = projection_stretch(gs);
+    lib_fixed_mul(read_i32(gs.global().cvt().wrapping_add((n as usize).wrapping_mul(4))), stretch)
+}
+
+/// The single width scaled by the projection's stretch (non-square pixels).
+/// Original: `tt_single_width_stretched` (0x937360, library_without_asserts, T2K fnt.c, cdecl; "tt_current_ppem_stretched"
+/// in the first survey).
+pub(crate) unsafe extern "C" fn tt_single_width_stretched(gs: TtLocalState) -> i32 {
+    let stretch = projection_stretch(gs);
+    lib_fixed_mul(gs.global().single_width(), stretch)
+}
+
+/// Comparers: value against value (pure: they only read the state).
+unsafe fn compare_tt_rounder(name: &str, original: TtRoundFn, copy: TtRoundFn, gs: TtLocalState, x: i32, engine: i32) -> i32 {
+    let r = original(gs, x, engine);
+    let c = copy(gs, x, engine);
+    SCOREBOARD.record(r == c, || format!("{}({}, {}) original={} rust={}", name, x, engine, r, c));
+    r
+}
+
+pub(crate) unsafe extern "C" fn compare_tt_round_to_double_grid(gs: TtLocalState, x: i32, e: i32) -> i32 {
+    compare_tt_rounder("tt_round_to_double_grid", original_fn::<TtRoundFn>(IDX_TT_ROUND_TO_DOUBLE_GRID), tt_round_to_double_grid, gs, x, e)
+}
+
+pub(crate) unsafe extern "C" fn compare_tt_round_down_to_grid(gs: TtLocalState, x: i32, e: i32) -> i32 {
+    compare_tt_rounder("tt_round_down_to_grid", original_fn::<TtRoundFn>(IDX_TT_ROUND_DOWN_TO_GRID), tt_round_down_to_grid, gs, x, e)
+}
+
+pub(crate) unsafe extern "C" fn compare_tt_round_up_to_grid(gs: TtLocalState, x: i32, e: i32) -> i32 {
+    compare_tt_rounder("tt_round_up_to_grid", original_fn::<TtRoundFn>(IDX_TT_ROUND_UP_TO_GRID), tt_round_up_to_grid, gs, x, e)
+}
+
+pub(crate) unsafe extern "C" fn compare_tt_round_to_grid(gs: TtLocalState, x: i32, e: i32) -> i32 {
+    compare_tt_rounder("tt_round_to_grid", original_fn::<TtRoundFn>(IDX_TT_ROUND_TO_GRID), tt_round_to_grid, gs, x, e)
+}
+
+pub(crate) unsafe extern "C" fn compare_tt_round_to_half_grid(gs: TtLocalState, x: i32, e: i32) -> i32 {
+    compare_tt_rounder("tt_round_to_half_grid", original_fn::<TtRoundFn>(IDX_TT_ROUND_TO_HALF_GRID), tt_round_to_half_grid, gs, x, e)
+}
+
+pub(crate) unsafe extern "C" fn compare_tt_round_off(gs: TtLocalState, x: i32, e: i32) -> i32 {
+    compare_tt_rounder("tt_round_off", original_fn::<TtRoundFn>(IDX_TT_ROUND_OFF), tt_round_off, gs, x, e)
+}
+
+pub(crate) unsafe extern "C" fn compare_tt_super_round(gs: TtLocalState, x: i32, e: i32) -> i32 {
+    compare_tt_rounder("tt_super_round", original_fn::<TtRoundFn>(IDX_TT_SUPER_ROUND), tt_super_round, gs, x, e)
+}
+
+pub(crate) unsafe extern "C" fn compare_tt_super_round_45(gs: TtLocalState, x: i32, e: i32) -> i32 {
+    compare_tt_rounder("tt_super_round_45", original_fn::<TtRoundFn>(IDX_TT_SUPER_ROUND_45), tt_super_round_45, gs, x, e)
+}
+
+pub(crate) unsafe extern "C" fn compare_tt_read_cvt_stretched(gs: TtLocalState, n: i32) -> i32 {
+    let r = original_fn::<TtReadFn>(IDX_TT_READ_CVT_STRETCHED)(gs, n);
+    let c = tt_read_cvt_stretched(gs, n);
+    SCOREBOARD.record(r == c, || format!("tt_read_cvt_stretched({}) original={} rust={}", n, r, c));
+    r
+}
+
+pub(crate) unsafe extern "C" fn compare_tt_single_width_stretched(gs: TtLocalState) -> i32 {
+    let r = original_fn::<TtValueFn>(IDX_TT_SINGLE_WIDTH_STRETCHED)(gs);
+    let c = tt_single_width_stretched(gs);
+    SCOREBOARD.record(r == c, || format!("tt_single_width_stretched original={} rust={}", r, c));
+    r
+}
+
+// ---------- rx01_3: the T2K TrueType interpreter: the vector opcodes and the point mover along the freedom vector (library_without_asserts, T2K fnt) ----------
+
+/// The point movers and the projectors the vector opcodes install (their exe addresses: the state calls them through
+/// its function fields).
+pub(crate) const TT_MOVE_X: usize = 0x937260; // tt_move_point_and_touch
+pub(crate) const TT_MOVE_Y: usize = 0x937590; // tt_direct_move_y
+pub(crate) const TT_MOVE_FREE: usize = 0x937e50; // tt_direct_move
+pub(crate) const TT_PROJECT_X: usize = 0x937290; // tt_project_x
+pub(crate) const TT_PROJECT_Y: usize = 0x9375c0; // tt_project_y
+pub(crate) const TT_PROJECT: usize = 0x9380c0; // tt_project
+pub(crate) const TT_DUAL_PROJECT: usize = 0x938250; // tt_dual_project
+/// 1.0 in 2.14.
+pub(crate) const TT_ONE: i16 = 0x4000;
+
+/// Stores the dot product of the projection and freedom vectors; a magnitude under 1/16 (0x400) becomes ±1.0 with
+/// the sign kept, so the moves never divide by almost nothing.
+pub(crate) unsafe fn tt_set_proj_dot_free(gs: TtLocalState, v: i16) {
+    let v = if v > -0x400 && v < 0x400 { if v >= 0 { TT_ONE } else { -TT_ONE } } else { v };
+    gs.set_proj_dot_free(v);
+}
+
+/// The dot product of the projection and freedom vectors as the opcodes compute it: each product rounded to 2.14,
+/// the sum cut to 16 bits.
+pub(crate) unsafe fn tt_dot_proj_free(gs: TtLocalState) -> i16 {
+    let ((px, py), (fx, fy)) = (gs.proj(), gs.free());
+    let term = |a: i16, b: i16| (a as i32 * b as i32 + 0x2000) >> 14;
+    term(fy, py).wrapping_add(term(fx, px)) as i16
+}
+
+/// Both vectors on one axis with the matching mover and projectors (SVTCA).
+unsafe fn set_both_vectors_to_axis(gs: TtLocalState, x_axis: bool) {
+    let (x, y) = if x_axis { (TT_ONE, 0) } else { (0, TT_ONE) };
+    gs.set_proj(x, y);
+    gs.set_free(x, y);
+    gs.set_move_point(if x_axis { TT_MOVE_X } else { TT_MOVE_Y });
+    let project = if x_axis { TT_PROJECT_X } else { TT_PROJECT_Y };
+    gs.set_project(project);
+    gs.set_dual_project(project);
+    gs.set_proj_dot_free(TT_ONE);
+}
+
+/// Opcode 0x00, SVTCA[y]: the projection and freedom vectors along y, with the y mover and projectors.
+/// Original: `tt_op_svtca_y` (0x937550, library_without_asserts, T2K fnt.c, cdecl).
+pub(crate) unsafe extern "C" fn tt_op_svtca_y(gs: TtLocalState) {
+    set_both_vectors_to_axis(gs, false);
+}
+
+/// Opcode 0x01, SVTCA[x]: the projection and freedom vectors along x, with the x mover and projectors.
+/// Original: `tt_op_svtca_x` (0x937d90, library_without_asserts, T2K fnt.c, cdecl).
+pub(crate) unsafe extern "C" fn tt_op_svtca_x(gs: TtLocalState) {
+    set_both_vectors_to_axis(gs, true);
+}
+
+/// Opcodes 0x02 and 0x03, SPVTCA: the projection vector along y (0x02) or x (0x03) with the axis projector; the dot
+/// product becomes the freedom vector's matching part (`tt_set_proj_dot_free`), the dual projector the projector and
+/// the mover the general one.
+/// Original: `tt_op_spvtca` (0x937dd0, library_without_asserts, T2K fnt.c, cdecl).
+pub(crate) unsafe extern "C" fn tt_op_spvtca(gs: TtLocalState) {
+    let (fx, fy) = gs.free();
+    let (project, dot) = if gs.opcode() & 1 != 0 {
+        gs.set_proj(TT_ONE, 0);
+        (TT_PROJECT_X, fx)
+    } else {
+        gs.set_proj(0, TT_ONE);
+        (TT_PROJECT_Y, fy)
+    };
+    gs.set_project(project);
+    tt_set_proj_dot_free(gs, dot);
+    gs.set_move_point(TT_MOVE_FREE);
+    gs.set_dual_project(project);
+}
+
+/// Moves point `p` of `zone` by the distance `d` (measured along the projection vector) along the freedom vector:
+/// each axis with a non-zero freedom part moves by `d × part` (the part divided by the dot product first when that is
+/// not 1.0) and is marked touched.
+/// Original: `tt_direct_move` (0x937e50, library_without_asserts, T2K fnt.c, cdecl).
+pub(crate) unsafe extern "C" fn tt_direct_move(gs: TtLocalState, zone: TtZone, p: i32, d: i32) {
+    let dot = gs.proj_dot_free();
+    let (fx, fy) = gs.free();
+    let along = |part: i16| if dot == TT_ONE { lib_f2dot14_mul(d, part) } else { lib_fixed_mul(d, lib_fixed_div(part as i32, dot as i32)) };
+    if fx != 0 {
+        zone.shift_and_touch(zone.x(), p, along(fx), 1);
+    }
+    if fy != 0 {
+        zone.shift_and_touch(zone.y(), p, along(fy), 2);
+    }
+}
+
+/// Opcodes 0x04 and 0x05, SFVTCA: the freedom vector along y (0x04) or x (0x05); the dot product becomes the
+/// projection vector's matching part and the mover the general one.
+/// Original: `tt_op_sfvtca` (0x937f60, library_without_asserts, T2K fnt.c, cdecl).
+pub(crate) unsafe extern "C" fn tt_op_sfvtca(gs: TtLocalState) {
+    let (px, py) = gs.proj();
+    let dot = if gs.opcode() & 1 != 0 {
+        gs.set_free(TT_ONE, 0);
+        px
+    } else {
+        gs.set_free(0, TT_ONE);
+        py
+    };
+    tt_set_proj_dot_free(gs, dot);
+    gs.set_move_point(TT_MOVE_FREE);
+}
+
+/// The unit vector (2.14) from point `to` of `zone_to` to point `from` of `zone_from`, read from the coordinate
+/// arrays at +`coords` (+0 current, +8 original): the differences ×1024, divided by their length.
+unsafe fn unit_vector_between(zone_from: TtZone, from: i32, zone_to: TtZone, to: i32, coords: usize) -> (i16, i16) {
+    let at = |z: TtZone, axis: usize, p: i32| read_i32(read_usize(z.0 + coords + 4 * axis).wrapping_add((p as usize).wrapping_mul(4)));
+    let dx = at(zone_from, 0, from).wrapping_sub(at(zone_to, 0, to)) << 10;
+    let dy = at(zone_from, 1, from).wrapping_sub(at(zone_to, 1, to)) << 10;
+    let length = lib_fixed_hypot(dx, dy);
+    ((lib_fixed_div(dx, length) >> 2) as i16, (lib_fixed_div(dy, length) >> 2) as i16)
+}
+
+/// Opcodes 0x06 and 0x07, SPVTL: pops two points and sets the projection vector along the line from the top one
+/// (zone 2) to the deeper one (zone 1), turned 90° counter-clockwise for 0x07; then the dot product, the general mover
+/// and the general projector as the dual projector too.
+/// Original: `tt_op_spvtl` (0x937fd0, library_without_asserts, T2K fnt.c, cdecl).
+pub(crate) unsafe extern "C" fn tt_op_spvtl(gs: TtLocalState) {
+    let top = gs.pop();
+    let deeper = gs.pop();
+    let (x, y) = unit_vector_between(gs.zone(1), deeper, gs.zone(2), top, 0);
+    if gs.opcode() & 1 != 0 {
+        gs.set_proj(y.wrapping_neg(), x);
+    } else {
+        gs.set_proj(x, y);
+    }
+    tt_set_proj_dot_free(gs, tt_dot_proj_free(gs));
+    gs.set_move_point(TT_MOVE_FREE);
+    gs.set_project(TT_PROJECT);
+    gs.set_dual_project(TT_PROJECT);
+}
+
+/// Opcodes 0x86 and 0x87, SDPVTL: like SPVTL for the projection vector (current coordinates), and the dual projection
+/// vector the same way from the original coordinates; both turned 90° for 0x87; the dot product, the general mover,
+/// the projector and the dual projector.
+/// Original: `tt_op_sdpvtl` (0x9380f0, library_without_asserts, T2K fnt.c, cdecl).
+pub(crate) unsafe extern "C" fn tt_op_sdpvtl(gs: TtLocalState) {
+    let top = gs.pop();
+    let deeper = gs.pop();
+    let (x, y) = unit_vector_between(gs.zone(1), deeper, gs.zone(2), top, 0);
+    gs.set_proj(x, y);
+    let (dx, dy) = unit_vector_between(gs.zone(1), deeper, gs.zone(2), top, 8);
+    gs.set_dual(dx, dy);
+    if gs.opcode() & 1 != 0 {
+        gs.set_proj(y.wrapping_neg(), x);
+        gs.set_dual(dy.wrapping_neg(), dx);
+    }
+    tt_set_proj_dot_free(gs, tt_dot_proj_free(gs));
+    gs.set_move_point(TT_MOVE_FREE);
+    gs.set_project(TT_PROJECT);
+    gs.set_dual_project(TT_DUAL_PROJECT);
+}
+
+/// Opcodes 0x08 and 0x09, SFVTL: pops two points and sets the freedom vector along their line (as SPVTL), turned 90°
+/// for 0x09; the dot product and the general mover.
+/// Original: `tt_op_sfvtl` (0x938280, library_without_asserts, T2K fnt.c, cdecl).
+pub(crate) unsafe extern "C" fn tt_op_sfvtl(gs: TtLocalState) {
+    let top = gs.pop();
+    let deeper = gs.pop();
+    let (x, y) = unit_vector_between(gs.zone(1), deeper, gs.zone(2), top, 0);
+    if gs.opcode() & 1 != 0 {
+        gs.set_free(y.wrapping_neg(), x);
+    } else {
+        gs.set_free(x, y);
+    }
+    tt_set_proj_dot_free(gs, tt_dot_proj_free(gs));
+    gs.set_move_point(TT_MOVE_FREE);
+}
+
+/// Opcode 0x0A, SPVFS: pops y, then x (16 bits each) as the projection vector; the dot product, the general mover
+/// and the general projector as the dual projector too.
+/// Original: `tt_op_spvfs` (0x938360, library_without_asserts, T2K fnt.c, cdecl).
+pub(crate) unsafe extern "C" fn tt_op_spvfs(gs: TtLocalState) {
+    let y = gs.pop() as i16;
+    let x = gs.pop() as i16;
+    gs.set_proj(x, y);
+    tt_set_proj_dot_free(gs, tt_dot_proj_free(gs));
+    gs.set_move_point(TT_MOVE_FREE);
+    gs.set_project(TT_PROJECT);
+    gs.set_dual_project(TT_PROJECT);
+}
+
+/// Opcode 0x0B, SFVFS: pops y, then x (16 bits each) as the freedom vector; the dot product and the general mover.
+/// Original: `tt_op_sfvfs` (0x9383f0, library_without_asserts, T2K fnt.c, cdecl).
+pub(crate) unsafe extern "C" fn tt_op_sfvfs(gs: TtLocalState) {
+    let y = gs.pop() as i16;
+    let x = gs.pop() as i16;
+    gs.set_free(x, y);
+    tt_set_proj_dot_free(gs, tt_dot_proj_free(gs));
+    gs.set_move_point(TT_MOVE_FREE);
+}
+
+/// Opcode 0x0C, GPV: pushes the projection vector's x, then its y.
+/// Original: `tt_op_gpv` (0x938470, library_without_asserts, T2K fnt.c, cdecl).
+pub(crate) unsafe extern "C" fn tt_op_gpv(gs: TtLocalState) {
+    let (x, y) = gs.proj();
+    gs.push(x as i32);
+    gs.push(y as i32);
+}
+
+/// Opcode 0x0D, GFV: pushes the freedom vector's x, then its y.
+/// Original: `tt_op_gfv` (0x9384a0, library_without_asserts, T2K fnt.c, cdecl).
+pub(crate) unsafe extern "C" fn tt_op_gfv(gs: TtLocalState) {
+    let (x, y) = gs.free();
+    gs.push(x as i32);
+    gs.push(y as i32);
+}
+
+/// Comparers: only the original (they change the interpreter's state; proved on the emulator).
+pub(crate) unsafe extern "C" fn compare_tt_op_svtca_y(gs: TtLocalState) {
+    original_fn::<TtOpcodeFn>(IDX_TT_OP_SVTCA_Y)(gs)
+}
+
+pub(crate) unsafe extern "C" fn compare_tt_op_svtca_x(gs: TtLocalState) {
+    original_fn::<TtOpcodeFn>(IDX_TT_OP_SVTCA_X)(gs)
+}
+
+pub(crate) unsafe extern "C" fn compare_tt_op_spvtca(gs: TtLocalState) {
+    original_fn::<TtOpcodeFn>(IDX_TT_OP_SPVTCA)(gs)
+}
+
+pub(crate) unsafe extern "C" fn compare_tt_direct_move(gs: TtLocalState, zone: TtZone, p: i32, d: i32) {
+    original_fn::<TtMovePointFn>(IDX_TT_DIRECT_MOVE)(gs, zone, p, d)
+}
+
+pub(crate) unsafe extern "C" fn compare_tt_op_sfvtca(gs: TtLocalState) {
+    original_fn::<TtOpcodeFn>(IDX_TT_OP_SFVTCA)(gs)
+}
+
+pub(crate) unsafe extern "C" fn compare_tt_op_spvtl(gs: TtLocalState) {
+    original_fn::<TtOpcodeFn>(IDX_TT_OP_SPVTL)(gs)
+}
+
+pub(crate) unsafe extern "C" fn compare_tt_op_sdpvtl(gs: TtLocalState) {
+    original_fn::<TtOpcodeFn>(IDX_TT_OP_SDPVTL)(gs)
+}
+
+pub(crate) unsafe extern "C" fn compare_tt_op_sfvtl(gs: TtLocalState) {
+    original_fn::<TtOpcodeFn>(IDX_TT_OP_SFVTL)(gs)
+}
+
+pub(crate) unsafe extern "C" fn compare_tt_op_spvfs(gs: TtLocalState) {
+    original_fn::<TtOpcodeFn>(IDX_TT_OP_SPVFS)(gs)
+}
+
+pub(crate) unsafe extern "C" fn compare_tt_op_sfvfs(gs: TtLocalState) {
+    original_fn::<TtOpcodeFn>(IDX_TT_OP_SFVFS)(gs)
+}
+
+pub(crate) unsafe extern "C" fn compare_tt_op_gpv(gs: TtLocalState) {
+    original_fn::<TtOpcodeFn>(IDX_TT_OP_GPV)(gs)
+}
+
+pub(crate) unsafe extern "C" fn compare_tt_op_gfv(gs: TtLocalState) {
+    original_fn::<TtOpcodeFn>(IDX_TT_OP_GFV)(gs)
+}
+
+// ---------- rx01_4: the T2K TrueType interpreter: SFVTPV, ISECT and the graphics state setters (library_without_asserts, T2K fnt) ----------
+
+/// Opcode 0x0E, SFVTPV: the freedom vector becomes the projection vector; the dot product 1.0 and the general mover.
+/// Original: `tt_op_sfvtpv` (0x9384d0, library_without_asserts, T2K fnt.c, cdecl).
+pub(crate) unsafe extern "C" fn tt_op_sfvtpv(gs: TtLocalState) {
+    let (x, y) = gs.proj();
+    gs.set_proj_dot_free(TT_ONE);
+    gs.set_free(x, y);
+    gs.set_move_point(TT_MOVE_FREE);
+}
+
+/// Point `p` of `zone`'s current coordinates.
+unsafe fn tt_point(zone: TtZone, p: i32) -> (i32, i32) {
+    let at = |coords: usize| read_i32(coords.wrapping_add((p as usize).wrapping_mul(4)));
+    (at(zone.x()), at(zone.y()))
+}
+
+/// Opcode 0x0F, ISECT: pops a1, a0 (zone 0), b1, b0 (zone 1) and the point p (zone 2), marks p touched in both axes
+/// and puts it where line a0-a1 crosses line b0-b1:
+/// - a horizontal a with a vertical b, or a vertical a with a horizontal b: at (b0.x, a0.y) or (a0.x, b0.y);
+/// - otherwise b0 + t × (b1 − b0), t = num ÷ den from the slope of a (the steeper axis divided by the other, `fixed_div`);
+///   with |num| < |den| by `fixed_mul(·, num ÷ den)`, else by `fixed_div(·, den ÷ num)` (b0 itself when num is 0);
+/// - parallel lines (den 0): the average of a0 + (a1 − a0)/2 and b0 + (b1 − b0)/2 (arithmetic halvings).
+/// Original: `tt_op_isect` (0x9384f0, library_without_asserts, T2K fnt.c, cdecl).
+pub(crate) unsafe extern "C" fn tt_op_isect(gs: TtLocalState) {
+    let sp = gs.stack_ptr();
+    let at = |k: usize| read_i32(sp - 4 * k);
+    let (a1, a0, b1, b0, p) = (at(1), at(2), at(3), at(4), at(5));
+    let (za, zb, zp) = (gs.zone(0), gs.zone(1), gs.zone(2));
+    let ((ax0, ay0), (ax1, ay1)) = (tt_point(za, a0), tt_point(za, a1));
+    let ((bx0, by0), (bx1, by1)) = (tt_point(zb, b0), tt_point(zb, b1));
+    let (dxa, dya) = (ax1.wrapping_sub(ax0), ay1.wrapping_sub(ay0));
+    let (dxb, dyb) = (bx1.wrapping_sub(bx0), by1.wrapping_sub(by0));
+    gs.set_stack_ptr(sp - 20);
+    let flags = zp.flags().wrapping_add(p as usize);
+    write_u8(flags, read_u8(flags) | 3);
+    let put = |x: i32, y: i32| {
+        let idx = (p as usize).wrapping_mul(4);
+        write_i32(zp.x().wrapping_add(idx), x);
+        write_i32(zp.y().wrapping_add(idx), y);
+    };
+    // the numerator and the denominator of t along b
+    let (num, den) = if dya == 0 {
+        if dxb == 0 {
+            return put(bx0, ay0);
+        }
+        (by0.wrapping_sub(ay0), dyb.wrapping_neg())
+    } else if dxa == 0 {
+        if dyb == 0 {
+            return put(ax0, by0);
+        }
+        (bx0.wrapping_sub(ax0), dxb.wrapping_neg())
+    } else if dxa.wrapping_abs() > dya.wrapping_abs() {
+        let slope = lib_fixed_div(dya, dxa);
+        (by0.wrapping_sub(ay0).wrapping_sub(lib_fixed_mul(bx0.wrapping_sub(ax0), slope)), lib_fixed_mul(dxb, slope).wrapping_sub(dyb))
+    } else {
+        let slope = lib_fixed_div(dxa, dya);
+        (lib_fixed_mul(by0.wrapping_sub(ay0), slope).wrapping_add(ax0.wrapping_sub(bx0)), dxb.wrapping_sub(lib_fixed_mul(dyb, slope)))
+    };
+    if den == 0 {
+        covered!("rx01_4 isect parallel");
+        let mid = |a0: i32, da: i32, b0: i32, db: i32| (da >> 1).wrapping_add(b0.wrapping_add(db >> 1)).wrapping_add(a0) >> 1;
+        return put(mid(ax0, dxa, bx0, dxb), mid(ay0, dya, by0, dyb));
+    }
+    if num.wrapping_abs() < den.wrapping_abs() {
+        let t = lib_fixed_div(num, den);
+        put(bx0.wrapping_add(lib_fixed_mul(dxb, t)), by0.wrapping_add(lib_fixed_mul(dyb, t)));
+    } else if num == 0 {
+        put(bx0, by0);
+    } else {
+        let inverse = lib_fixed_div(den, num);
+        put(bx0.wrapping_add(lib_fixed_div(dxb, inverse)), by0.wrapping_add(lib_fixed_div(dyb, inverse)));
+    }
+}
+
+/// Opcode 0x1A, SMD: pops the minimum distance.
+/// Original: `tt_op_smd` (0x938790, library_without_asserts, T2K fnt.c, cdecl).
+pub(crate) unsafe extern "C" fn tt_op_smd(gs: TtLocalState) {
+    let v = gs.pop();
+    gs.global().set_min_distance(v);
+}
+
+/// Opcode 0x1D, SCVTCI: pops the control value cut-in.
+/// Original: `tt_op_scvtci` (0x9387b0, library_without_asserts, T2K fnt.c, cdecl).
+pub(crate) unsafe extern "C" fn tt_op_scvtci(gs: TtLocalState) {
+    let v = gs.pop();
+    gs.global().set_cvt_cut_in(v);
+}
+
+/// Opcode 0x1E, SSWCI: pops the single width cut-in.
+/// Original: `tt_op_sswci` (0x9387d0, library_without_asserts, T2K fnt.c, cdecl).
+pub(crate) unsafe extern "C" fn tt_op_sswci(gs: TtLocalState) {
+    let v = gs.pop();
+    gs.global().set_single_width_cut_in(v);
+}
+
+/// Opcode 0x1F, SSW: pops the single width in font units (16 bits), keeps it and stores it scaled by the global
+/// state's scaler.
+/// Original: `tt_op_ssw` (0x9387f0, library_without_asserts, T2K fnt.c, cdecl).
+pub(crate) unsafe extern "C" fn tt_op_ssw(gs: TtLocalState) {
+    let v = gs.pop() as i16;
+    let g = gs.global();
+    g.set_single_width_units(v);
+    g.set_single_width(g.scale(v));
+}
+
+/// Opcodes 0x10-0x12 (SRP0-2), 0x17 (SLOOP) and 0x21 (POP): pops a value into reference point 0, 1 or 2, or the loop
+/// counter (value − 1); POP and any other opcode routed here store nothing.
+/// Original: `tt_op_srp_sloop_pop` (0x938820, library_without_asserts, T2K fnt.c, cdecl).
+pub(crate) unsafe extern "C" fn tt_op_srp_sloop_pop(gs: TtLocalState) {
+    let v = gs.pop();
+    match gs.opcode().wrapping_sub(0x10) {
+        k @ 0..=2 => gs.set_reference_point(k as usize, v),
+        7 => gs.set_loop(v.wrapping_sub(1) as i16),
+        _ => {}
+    }
+}
+
+/// Comparers: only the original (they change the interpreter's state; proved on the emulator).
+pub(crate) unsafe extern "C" fn compare_tt_op_sfvtpv(gs: TtLocalState) {
+    original_fn::<TtOpcodeFn>(IDX_TT_OP_SFVTPV)(gs)
+}
+
+pub(crate) unsafe extern "C" fn compare_tt_op_isect(gs: TtLocalState) {
+    original_fn::<TtOpcodeFn>(IDX_TT_OP_ISECT)(gs)
+}
+
+pub(crate) unsafe extern "C" fn compare_tt_op_smd(gs: TtLocalState) {
+    original_fn::<TtOpcodeFn>(IDX_TT_OP_SMD)(gs)
+}
+
+pub(crate) unsafe extern "C" fn compare_tt_op_scvtci(gs: TtLocalState) {
+    original_fn::<TtOpcodeFn>(IDX_TT_OP_SCVTCI)(gs)
+}
+
+pub(crate) unsafe extern "C" fn compare_tt_op_sswci(gs: TtLocalState) {
+    original_fn::<TtOpcodeFn>(IDX_TT_OP_SSWCI)(gs)
+}
+
+pub(crate) unsafe extern "C" fn compare_tt_op_ssw(gs: TtLocalState) {
+    original_fn::<TtOpcodeFn>(IDX_TT_OP_SSW)(gs)
+}
+
+pub(crate) unsafe extern "C" fn compare_tt_op_srp_sloop_pop(gs: TtLocalState) {
+    original_fn::<TtOpcodeFn>(IDX_TT_OP_SRP_SLOOP_POP)(gs)
+}
+
+// ---------- rx01_5: the T2K automatic hinter: its context, the glyph it hints and the point operations (library_without_asserts, T2K autogrid) ----------
+
+/// The T2K automatic hinter's context (`ag_DataType`, packed, 0x450 bytes, made by `glyph_hint_create`): the glyph
+/// outline being hinted (copied pointers), the per-point work arrays, the font's alignment zones and stem widths in
+/// font units and scaled to 26.6, and the size. Its two magic words mark it valid.
+#[repr(transparent)]
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub(crate) struct GlyphHinter(pub(crate) usize);
+
+/// The magic words of a hinter context (+0 and +0x44c).
+pub(crate) const HINTER_MAGIC: u32 = 0xa5a0f5a5;
+pub(crate) const HINTER_MAGIC_END: u32 = 0x0fa55af0;
+/// The "no slot" mark of the hint value slots.
+pub(crate) const NO_HINT_SLOT: i16 = 9999;
+
+#[allow(dead_code)]
+impl GlyphHinter {
+    pub(crate) const SIZE: usize = 0x450;
+    /// Both magic words in place (and not null).
+    pub(crate) unsafe fn is_valid(self) -> bool {
+        self.0 != 0 && read_u32(self.0) == HINTER_MAGIC && read_u32(self.0 + 0x44c) == HINTER_MAGIC_END
+    }
+    /// +4 the contour count, +6 the contour start points, +0xa the contour end points (i16 arrays).
+    pub(crate) unsafe fn contour_count(self) -> i16 { read_i16(self.0 + 4) }
+    pub(crate) unsafe fn contour_start(self, c: i32) -> i32 { at_i16(read_usize(self.0 + 6), c) as i32 }
+    pub(crate) unsafe fn contour_end(self, c: i32) -> i32 { at_i16(read_usize(self.0 + 0xa), c) as i32 }
+    /// +0xe the on-curve flags (u8 array).
+    pub(crate) unsafe fn on_curve(self, p: i32) -> bool { read_u8(read_usize(self.0 + 0xe).wrapping_add(p as usize)) != 0 }
+    /// +0x12 the original x, +0x16 the original y (i16 arrays, font units).
+    pub(crate) unsafe fn oox(self) -> usize { read_usize(self.0 + 0x12) }
+    pub(crate) unsafe fn ooy(self) -> usize { read_usize(self.0 + 0x16) }
+    /// +0x1a set for a figure glyph (the figure zones 2 and 6 apply only then) [inference].
+    pub(crate) unsafe fn is_figure(self) -> i16 { read_i16(self.0 + 0x1a) }
+    /// +0x1c the next point and +0x20 the previous point on the contour (i16 arrays).
+    pub(crate) unsafe fn next(self, p: i32) -> i32 { at_i16(read_usize(self.0 + 0x1c), p) as i32 }
+    pub(crate) unsafe fn prev(self, p: i32) -> i32 { at_i16(read_usize(self.0 + 0x20), p) as i32 }
+    /// +0x24 the edge point list, +0x2c/+0x30 the per-point midpoints (i16), +0x34/+0x38 the stem partner found along
+    /// the forward and the backward direction (i16, −1 for none).
+    pub(crate) unsafe fn edge_list(self) -> usize { read_usize(self.0 + 0x24) }
+    pub(crate) unsafe fn mid_x(self, p: i32) -> i32 { at_i16(read_usize(self.0 + 0x2c), p) as i32 }
+    pub(crate) unsafe fn mid_y(self, p: i32) -> i32 { at_i16(read_usize(self.0 + 0x30), p) as i32 }
+    pub(crate) unsafe fn partner(self, forward: bool, p: i32) -> i32 { at_i16(read_usize(self.0 + if forward { 0x34 } else { 0x38 }), p) as i32 }
+    /// +0x28 the per-point hint flags (u16 array).
+    pub(crate) unsafe fn flags(self) -> usize { read_usize(self.0 + 0x28) }
+    /// +0x40/+0x44 the unit direction from each point toward the next, +0x48/+0x4c from the previous point toward it
+    /// (i32 arrays, 2.14; the same vector for an off-curve point).
+    pub(crate) unsafe fn forward_x(self, p: i32) -> i32 { at_i32(read_usize(self.0 + 0x40), p) }
+    pub(crate) unsafe fn forward_y(self, p: i32) -> i32 { at_i32(read_usize(self.0 + 0x44), p) }
+    pub(crate) unsafe fn backward_x(self, p: i32) -> i32 { at_i32(read_usize(self.0 + 0x48), p) }
+    pub(crate) unsafe fn backward_y(self, p: i32) -> i32 { at_i32(read_usize(self.0 + 0x4c), p) }
+    /// +0x5c the hint values in 26.6 (i32 × 0x60): the alignment zones by pairs, the x stem widths from slot 0x48, the
+    /// y stem widths from slot 0x54.
+    pub(crate) unsafe fn hint_value(self, slot: i16) -> i32 { read_i32(self.0.wrapping_add(0x5c).wrapping_add((slot as isize as usize).wrapping_mul(4))) }
+    /// +0x29c the units per em.
+    pub(crate) unsafe fn units_per_em(self) -> i16 { read_i16(self.0 + 0x29c) }
+    /// +0x29e the x and +0x2a2 the y pixels per em.
+    pub(crate) unsafe fn x_ppem(self) -> i32 { read_i32(self.0 + 0x29e) }
+    pub(crate) unsafe fn y_ppem(self) -> i32 { read_i32(self.0 + 0x2a2) }
+    /// +0x2a6 the render mode (1 and 2 seen) [inference].
+    pub(crate) unsafe fn mode(self) -> i32 { read_i32(self.0 + 0x2a6) }
+    /// +0x3c8 the original x and +0x3cc the original y scaled to 26.6 (i32 arrays).
+    pub(crate) unsafe fn x_scaled(self) -> usize { read_usize(self.0 + 0x3c8) }
+    pub(crate) unsafe fn y_scaled(self) -> usize { read_usize(self.0 + 0x3cc) }
+    /// +0x41e/+0x422/+0x426 the scale search's upper bound, lower bound and factor (0x1000 = 1.0), +0x42a its step
+    /// count, +0x42e the last miss, +0x432 set while it searches.
+    pub(crate) unsafe fn scale_factor(self) -> i32 { read_i32(self.0 + 0x426) }
+    pub(crate) unsafe fn scale_steps(self) -> i32 { read_i32(self.0 + 0x42a) }
+    /// +0x448 set when the advance is not rounded (the grey mode of `glyph_hint_outline_and_get_advance`) [inference].
+    pub(crate) unsafe fn unrounded(self) -> bool { read_i32(self.0 + 0x448) != 0 }
+}
+
+/// The glyph a hinter works on (`ag_ElementType`): +0 the contour count, +2 the point count (i16), +4 the contour
+/// starts, +8 the contour ends (i16 arrays), +0xc the original x and +0x10 the original y (i16), +0x14 the on-curve
+/// flags (u8), +0x18 the hinted x and +0x1c the hinted y (i32, 26.6), +0x20 the advance and +0x24 the hinted advance.
+#[repr(transparent)]
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub(crate) struct HintGlyph(pub(crate) usize);
+
+#[allow(dead_code)]
+impl HintGlyph {
+    pub(crate) unsafe fn point_count(self) -> i16 { read_i16(self.0 + 2) }
+    pub(crate) unsafe fn oox(self) -> usize { read_usize(self.0 + 0xc) }
+    pub(crate) unsafe fn ooy(self) -> usize { read_usize(self.0 + 0x10) }
+    pub(crate) unsafe fn x(self) -> usize { read_usize(self.0 + 0x18) }
+    pub(crate) unsafe fn y(self) -> usize { read_usize(self.0 + 0x1c) }
+    /// The hinted coordinates of one axis.
+    pub(crate) unsafe fn coords(self, x_axis: bool) -> usize { if x_axis { self.x() } else { self.y() } }
+}
+
+/// Element `k` of an i16 array.
+pub(crate) unsafe fn at_i16(arr: usize, k: i32) -> i16 {
+    read_i16(arr.wrapping_add((k as usize).wrapping_mul(2)))
+}
+
+/// Element `k` of an i32 array.
+pub(crate) unsafe fn at_i32(arr: usize, k: i32) -> i32 {
+    read_i32(arr.wrapping_add((k as usize).wrapping_mul(4)))
+}
+
+/// Sets element `k` of an i32 array.
+pub(crate) unsafe fn set_i32(arr: usize, k: i32, v: i32) {
+    write_i32(arr.wrapping_add((k as usize).wrapping_mul(4)), v)
+}
+
+/// Rounds a 26.6 value to the nearest whole pixel.
+pub(crate) fn round_to_pixel(v: i32) -> i32 {
+    v.wrapping_add(0x20) & !0x3f
+}
+
+/// The scale search back at its start: factor 0x1000, bounds 0x800 and 0x2000, no step.
+/// Original: `glyph_hint_reset_scale_search` (0x9340a0, library_without_asserts, T2K autogrid, cdecl).
+pub(crate) unsafe extern "C" fn glyph_hint_reset_scale_search(h: GlyphHinter) {
+    write_i32(h.0 + 0x426, 0x1000);
+    write_i32(h.0 + 0x422, 0x800);
+    write_i32(h.0 + 0x41e, 0x2000);
+    write_i32(h.0 + 0x42a, 0);
+}
+
+/// One step of the scale search for point `p` on one axis: its scaled original coordinate, moved toward hint value
+/// `slot` by at most 0x60 (none with `NO_HINT_SLOT`), is rounded to a pixel and compared with the hinted coordinate.
+/// A miss (kept at +0x42e) under 14 steps halves the factor's interval toward it (from the second step), counts the
+/// step and marks the search running; a hit, or the 14th step, stores the rounded value in the point and resets the
+/// search.
+/// Original: `glyph_hint_refine_scale_step` (0x9340d0, library_without_asserts, T2K autogrid, cdecl).
+pub(crate) unsafe extern "C" fn glyph_hint_refine_scale_step(h: GlyphHinter, g: HintGlyph, x_axis: i16, slot: i16, p: i16) {
+    let x_axis = x_axis != 0;
+    let coords = g.coords(x_axis);
+    let scaled = if x_axis { h.x_scaled() } else { h.y_scaled() };
+    let p = p as i32;
+    let mut target = at_i32(scaled, p);
+    if slot != NO_HINT_SLOT {
+        target = approach(target, h.hint_value(slot), 0x60);
+    }
+    let rounded = round_to_pixel(target);
+    let miss = at_i32(coords, p).wrapping_sub(rounded);
+    write_i32(h.0 + 0x42e, miss);
+    let steps = h.scale_steps();
+    if miss != 0 && steps < 0xe {
+        if steps != 0 {
+            let factor = h.scale_factor();
+            let other = if miss > 0 {
+                write_i32(h.0 + 0x41e, factor);
+                read_i32(h.0 + 0x422)
+            } else {
+                write_i32(h.0 + 0x422, factor);
+                read_i32(h.0 + 0x41e)
+            };
+            write_i32(h.0 + 0x426, other.wrapping_add(factor) / 2);
+        }
+        write_i32(h.0 + 0x432, 1);
+        write_i32(h.0 + 0x42a, steps + 1);
+        return;
+    }
+    set_i32(coords, p, rounded);
+    glyph_hint_reset_scale_search(h);
+    write_i32(h.0 + 0x432, 0);
+}
+
+/// Raises point `to`'s hinted coordinate on one axis to point `from`'s when that is larger.
+/// Original: `glyph_hint_raise_to_max_of_pair` (0x9341e0, library_without_asserts, T2K autogrid, cdecl).
+pub(crate) unsafe extern "C" fn glyph_hint_raise_to_max_of_pair(_h: GlyphHinter, g: HintGlyph, x_axis: i16, from: i16, to: i16) {
+    let coords = g.coords(x_axis != 0);
+    let v = at_i32(coords, from as i32);
+    if at_i32(coords, to as i32) < v {
+        set_i32(coords, to as i32, v);
+    }
+}
+
+/// Lowers point `to`'s hinted coordinate on one axis to point `from`'s when that is smaller.
+/// Original: `glyph_hint_lower_to_min_of_pair` (0x934220, library_without_asserts, T2K autogrid, cdecl).
+pub(crate) unsafe extern "C" fn glyph_hint_lower_to_min_of_pair(_h: GlyphHinter, g: HintGlyph, x_axis: i16, from: i16, to: i16) {
+    let coords = g.coords(x_axis != 0);
+    let v = at_i32(coords, from as i32);
+    if at_i32(coords, to as i32) > v {
+        set_i32(coords, to as i32, v);
+    }
+}
+
+/// When point `p` passed the reference point `limit` on one axis, moves it back by the excess (measured on the low
+/// 16 bits) and moves the companion point by the same amount.
+/// Original: `glyph_hint_clamp_point_and_shift_companion` (0x934260, library_without_asserts, T2K autogrid, cdecl).
+pub(crate) unsafe extern "C" fn glyph_hint_clamp_point_and_shift_companion(_h: GlyphHinter, g: HintGlyph, x_axis: i16, limit: i16, p: i16, companion: i16) {
+    let coords = g.coords(x_axis != 0);
+    let (v, l) = (at_i32(coords, p as i32), at_i32(coords, limit as i32));
+    if v > l {
+        let excess = (v as i16).wrapping_sub(l as i16) as i32;
+        set_i32(coords, p as i32, v.wrapping_sub(excess));
+        set_i32(coords, companion as i32, at_i32(coords, companion as i32).wrapping_sub(excess));
+    }
+}
+
+/// The scaled distance (26.6) from `from` to `to` in the original coordinates `oo` at `ppem` pixels per em, rounded:
+/// its magnitude and its sign (1 or −1).
+unsafe fn scaled_distance(h: GlyphHinter, oo: usize, ppem: i32, from: i32, to: i32) -> (i32, i32) {
+    let upem = h.units_per_em() as i32;
+    let d = (at_i16(oo, to) as i32).wrapping_sub(at_i16(oo, from) as i32).wrapping_mul(ppem).wrapping_mul(64).wrapping_add(upem >> 1) / upem;
+    if d < 0 {
+        (d.wrapping_neg(), -1)
+    } else {
+        (d, 1)
+    }
+}
+
+/// Places point `to`'s hinted x at point `from`'s plus their scaled original distance with its sign. Normally the
+/// distance moves toward the stem width of `slot` (when ≥ 0) by at most 42 and is rounded to a whole pixel, at least
+/// one pixel with `min_one_pixel`; in the unrounded mode a distance under half a pixel is doubled (with
+/// `min_one_pixel`, at most half a pixel) and nothing is rounded.
+/// Original: `glyph_hint_set_x_distance_rounded` (0x9342c0, library_without_asserts, T2K autogrid, cdecl; the 4th and
+/// 6th to 8th arguments are not read).
+pub(crate) unsafe extern "C" fn glyph_hint_set_x_distance_rounded(h: GlyphHinter, g: HintGlyph, slot: i16, _a4: i32, min_one_pixel: i16, _a6: i32, _a7: i32, _a8: i32, from: i32, to: i32) {
+    let (mut d, sign) = scaled_distance(h, h.oox(), h.x_ppem(), from, to);
+    if h.unrounded() {
+        if d < 0x20 && min_one_pixel != 0 {
+            d = (d * 2).min(0x20);
+        }
+    } else {
+        if slot >= 0 {
+            d = approach(d, h.hint_value(slot), 0x2a);
+        }
+        d = round_to_pixel(d);
+        if d == 0 && min_one_pixel != 0 {
+            d = 0x40;
+        }
+    }
+    set_i32(g.x(), to, sign.wrapping_mul(d).wrapping_add(at_i32(g.x(), from)));
+}
+
+/// Places point `to`'s hinted y at point `from`'s plus their scaled original distance with its sign: moved toward the
+/// stem width of `slot` (when ≥ 0) by at most 42, then normally rounded to a whole pixel (at least one with
+/// `min_one_pixel`); in the unrounded mode only a distance of 0x24 or more outside mode 2 is rounded, and anything else
+/// keeps the distance as measured (without the stem width).
+/// Original: `glyph_hint_set_y_distance_rounded` (0x934380, library_without_asserts, T2K autogrid, cdecl; the 4th and
+/// 6th to 8th arguments are not read).
+pub(crate) unsafe extern "C" fn glyph_hint_set_y_distance_rounded(h: GlyphHinter, g: HintGlyph, slot: i16, _a4: i32, min_one_pixel: i16, _a6: i32, _a7: i32, _a8: i32, from: i32, to: i32) {
+    let (measured, sign) = scaled_distance(h, h.ooy(), h.y_ppem(), from, to);
+    let snapped = if slot >= 0 { approach(measured, h.hint_value(slot), 0x2a) } else { measured };
+    let d = if h.unrounded() {
+        if snapped >= 0x24 && h.mode() != 2 { round_to_pixel(snapped) } else { measured }
+    } else {
+        let r = round_to_pixel(snapped);
+        if r == 0 && min_one_pixel != 0 { 0x40 } else { r }
+    };
+    set_i32(g.y(), to, sign.wrapping_mul(d).wrapping_add(at_i32(g.y(), from)));
+}
+
+/// Rounds point `p`'s hinted x to the nearest whole pixel when `apply` is set.
+/// Original: `glyph_hint_round_x_to_pixel_if_flag` (0x934440, library_without_asserts, T2K autogrid, cdecl).
+pub(crate) unsafe extern "C" fn glyph_hint_round_x_to_pixel_if_flag(_h: GlyphHinter, g: HintGlyph, apply: i16, p: i32) {
+    if apply != 0 {
+        set_i32(g.x(), p, round_to_pixel(at_i32(g.x(), p)));
+    }
+}
+
+/// Rounds point `p`'s hinted y to the nearest whole pixel when `apply` is set.
+/// Original: `glyph_hint_round_y_to_pixel_if_flag` (0x934460, library_without_asserts, T2K autogrid, cdecl).
+pub(crate) unsafe extern "C" fn glyph_hint_round_y_to_pixel_if_flag(_h: GlyphHinter, g: HintGlyph, apply: i16, p: i32) {
+    if apply != 0 {
+        set_i32(g.y(), p, round_to_pixel(at_i32(g.y(), p)));
+    }
+}
+
+/// Point `p`'s hinted coordinate in `coords`, moved toward hint value `slot` by at most 0x60 (none with
+/// `NO_HINT_SLOT`) and rounded to a whole pixel.
+unsafe fn snap_toward_slot(h: GlyphHinter, coords: usize, p: i32, slot: i16) {
+    let mut v = at_i32(coords, p);
+    if slot != NO_HINT_SLOT {
+        v = approach(v, h.hint_value(slot), 0x60);
+    }
+    set_i32(coords, p, round_to_pixel(v));
+}
+
+/// Snaps point `p`'s hinted x toward hint value `slot` (at most 0x60) and to a pixel, when `apply` is set.
+/// Original: `glyph_hint_snap_x_toward_target` (0x934480, library_without_asserts, T2K autogrid, cdecl).
+pub(crate) unsafe extern "C" fn glyph_hint_snap_x_toward_target(h: GlyphHinter, g: HintGlyph, apply: i16, p: i32, slot: i16) {
+    if apply != 0 {
+        snap_toward_slot(h, g.x(), p, slot);
+    }
+}
+
+/// Snaps point `p`'s hinted y toward hint value `slot` (at most 0x60) and to a pixel, when `apply` is set.
+/// Original: `glyph_hint_snap_y_toward_target` (0x9344e0, library_without_asserts, T2K autogrid, cdecl).
+pub(crate) unsafe extern "C" fn glyph_hint_snap_y_toward_target(h: GlyphHinter, g: HintGlyph, apply: i16, p: i32, slot: i16) {
+    if apply != 0 {
+        snap_toward_slot(h, g.y(), p, slot);
+    }
+}
+
+/// Point `mid`'s hinted coordinate by linear interpolation between `a` and `b`, the original coordinates `oo` giving
+/// the ratio (rounded to nearest, the division truncated).
+unsafe fn interpolate_between(oo: usize, coords: usize, a: i32, mid: i32, b: i32) {
+    let o = at_i16(oo, a) as i32;
+    let span = (at_i16(oo, b) as i32).wrapping_sub(o);
+    let base = at_i32(coords, a);
+    let part = (at_i16(oo, mid) as i32).wrapping_sub(o).wrapping_mul(at_i32(coords, b).wrapping_sub(base)).wrapping_add(span >> 1);
+    set_i32(coords, mid, (part / span).wrapping_add(base));
+}
+
+/// Sets point `mid`'s hinted x between `a` and `b` in the proportion of their original x.
+/// Original: `glyph_hint_interpolate_x_between_points` (0x934540, library_without_asserts, T2K autogrid, cdecl).
+pub(crate) unsafe extern "C" fn glyph_hint_interpolate_x_between_points(_h: GlyphHinter, g: HintGlyph, a: i32, mid: i32, b: i32) {
+    interpolate_between(g.oox(), g.x(), a, mid, b);
+}
+
+/// Sets point `mid`'s hinted y between `a` and `b` in the proportion of their original y.
+/// Original: `glyph_hint_interpolate_y_between_points` (0x934590, library_without_asserts, T2K autogrid, cdecl).
+pub(crate) unsafe extern "C" fn glyph_hint_interpolate_y_between_points(_h: GlyphHinter, g: HintGlyph, a: i32, mid: i32, b: i32) {
+    interpolate_between(g.ooy(), g.y(), a, mid, b);
+}
+
+/// Comparers: only the original (they change the hinter or the glyph; the hinter never runs in the game, which draws
+/// without grid fitting; proved on the emulator).
+pub(crate) unsafe extern "C" fn compare_glyph_hint_reset_scale_search(h: GlyphHinter) {
+    original_fn::<unsafe extern "C" fn(GlyphHinter)>(IDX_GLYPH_HINT_RESET_SCALE_SEARCH)(h)
+}
+
+pub(crate) unsafe extern "C" fn compare_glyph_hint_refine_scale_step(h: GlyphHinter, g: HintGlyph, x_axis: i16, slot: i16, p: i16) {
+    original_fn::<unsafe extern "C" fn(GlyphHinter, HintGlyph, i16, i16, i16)>(IDX_GLYPH_HINT_REFINE_SCALE_STEP)(h, g, x_axis, slot, p)
+}
+
+pub(crate) unsafe extern "C" fn compare_glyph_hint_raise_to_max_of_pair(h: GlyphHinter, g: HintGlyph, x_axis: i16, from: i16, to: i16) {
+    original_fn::<unsafe extern "C" fn(GlyphHinter, HintGlyph, i16, i16, i16)>(IDX_GLYPH_HINT_RAISE_TO_MAX_OF_PAIR)(h, g, x_axis, from, to)
+}
+
+pub(crate) unsafe extern "C" fn compare_glyph_hint_lower_to_min_of_pair(h: GlyphHinter, g: HintGlyph, x_axis: i16, from: i16, to: i16) {
+    original_fn::<unsafe extern "C" fn(GlyphHinter, HintGlyph, i16, i16, i16)>(IDX_GLYPH_HINT_LOWER_TO_MIN_OF_PAIR)(h, g, x_axis, from, to)
+}
+
+/// The signature of the two distance setters.
+pub(crate) type GlyphHintDistanceFn = unsafe extern "C" fn(GlyphHinter, HintGlyph, i16, i32, i16, i32, i32, i32, i32, i32);
+
+pub(crate) unsafe extern "C" fn compare_glyph_hint_set_x_distance_rounded(h: GlyphHinter, g: HintGlyph, slot: i16, a4: i32, m: i16, a6: i32, a7: i32, a8: i32, from: i32, to: i32) {
+    original_fn::<GlyphHintDistanceFn>(IDX_GLYPH_HINT_SET_X_DISTANCE_ROUNDED)(h, g, slot, a4, m, a6, a7, a8, from, to)
+}
+
+pub(crate) unsafe extern "C" fn compare_glyph_hint_set_y_distance_rounded(h: GlyphHinter, g: HintGlyph, slot: i16, a4: i32, m: i16, a6: i32, a7: i32, a8: i32, from: i32, to: i32) {
+    original_fn::<GlyphHintDistanceFn>(IDX_GLYPH_HINT_SET_Y_DISTANCE_ROUNDED)(h, g, slot, a4, m, a6, a7, a8, from, to)
+}
+
+pub(crate) unsafe extern "C" fn compare_glyph_hint_round_x_to_pixel_if_flag(h: GlyphHinter, g: HintGlyph, apply: i16, p: i32) {
+    original_fn::<unsafe extern "C" fn(GlyphHinter, HintGlyph, i16, i32)>(IDX_GLYPH_HINT_ROUND_X_TO_PIXEL_IF_FLAG)(h, g, apply, p)
+}
+
+pub(crate) unsafe extern "C" fn compare_glyph_hint_round_y_to_pixel_if_flag(h: GlyphHinter, g: HintGlyph, apply: i16, p: i32) {
+    original_fn::<unsafe extern "C" fn(GlyphHinter, HintGlyph, i16, i32)>(IDX_GLYPH_HINT_ROUND_Y_TO_PIXEL_IF_FLAG)(h, g, apply, p)
+}
+
+pub(crate) unsafe extern "C" fn compare_glyph_hint_snap_x_toward_target(h: GlyphHinter, g: HintGlyph, apply: i16, p: i32, slot: i16) {
+    original_fn::<unsafe extern "C" fn(GlyphHinter, HintGlyph, i16, i32, i16)>(IDX_GLYPH_HINT_SNAP_X_TOWARD_TARGET)(h, g, apply, p, slot)
+}
+
+pub(crate) unsafe extern "C" fn compare_glyph_hint_snap_y_toward_target(h: GlyphHinter, g: HintGlyph, apply: i16, p: i32, slot: i16) {
+    original_fn::<unsafe extern "C" fn(GlyphHinter, HintGlyph, i16, i32, i16)>(IDX_GLYPH_HINT_SNAP_Y_TOWARD_TARGET)(h, g, apply, p, slot)
+}
+
+pub(crate) unsafe extern "C" fn compare_glyph_hint_interpolate_x_between_points(h: GlyphHinter, g: HintGlyph, a: i32, mid: i32, b: i32) {
+    original_fn::<unsafe extern "C" fn(GlyphHinter, HintGlyph, i32, i32, i32)>(IDX_GLYPH_HINT_INTERPOLATE_X_BETWEEN_POINTS)(h, g, a, mid, b)
+}
+
+pub(crate) unsafe extern "C" fn compare_glyph_hint_interpolate_y_between_points(h: GlyphHinter, g: HintGlyph, a: i32, mid: i32, b: i32) {
+    original_fn::<unsafe extern "C" fn(GlyphHinter, HintGlyph, i32, i32, i32)>(IDX_GLYPH_HINT_INTERPOLATE_Y_BETWEEN_POINTS)(h, g, a, mid, b)
+}
+
+// ---------- rx01_6: the T2K automatic hinter: the alignment zones, the stem widths and the interpolation of untouched points (library_without_asserts, T2K autogrid) ----------
+
+/// Which alignment zone point `p` sits on: a zone edge code (2 × zone for the zone's first height, + 1 for its second
+/// height) or −1.
+///
+/// A point whose in and out tangents both point up (x parts ≤ 0x3f07 in 2.14) cannot take a top zone (a zone height
+/// above a quarter em), one whose tangents both point down cannot take a bottom zone, unless it is a local extreme
+/// (flag 8) above (or below) both its neighbours; with both, none. The second heights are tried only for a point on the
+/// curve whose on-curve neighbours, farther than 1/16 em, do not run flat (tangent x part beyond ±0x3fc2). Zones 2
+/// and 6 apply only to a figure glyph, the others only to the rest. The nearest height within 1/66 em wins (the first
+/// exact one ends the search).
+/// Original: `glyph_hint_find_nearest_alignment_zone` (0x933b20, library_without_asserts, T2K autogrid, cdecl; the
+/// result in ax).
+pub(crate) unsafe extern "C" fn glyph_hint_find_nearest_alignment_zone(h: GlyphHinter, p: i32) -> i16 {
+    let tin = h.forward_x(p);
+    let tout = h.backward_x(p);
+    let mut no_top = tin <= 0x3f07 && tout <= 0x3f07;
+    let mut no_bottom = tin >= -0x3f07 && tout >= -0x3f07;
+    let (next, prev) = (h.next(p), h.prev(p));
+    let y = at_i16(h.ooy(), p) as i32;
+    let extreme = read_u8(h.flags().wrapping_add((p as usize).wrapping_mul(2))) & 8 != 0;
+    let (y_prev, y_next) = (at_i16(h.ooy(), prev) as i32, at_i16(h.ooy(), next) as i32);
+    if no_top && extreme && y > y_prev && y > y_next {
+        no_top = false;
+    }
+    if no_bottom && extreme && y < y_prev && y < y_next {
+        no_bottom = false;
+    }
+    if no_top && no_bottom {
+        return -1;
+    }
+    let upem = h.units_per_em() as i32;
+    let mut best_distance = upem / 66;
+    let mut best: i32 = -1;
+    let second_heights = !h.on_curve(p) || allows_second_heights(h, p, next, prev, tin);
+    let quarter_em = (upem / 4) as i16 as i32;
+    let figure = h.is_figure() as i32;
+    for k in 0..10i32 {
+        let zone = h.0 + 0x34e + 6 * k as usize;
+        let first = read_i16(zone) as i32;
+        let excluded = if first > quarter_em { no_top } else { no_bottom };
+        if excluded {
+            continue;
+        }
+        let figure_zone = k == 2 || k == 6;
+        if (figure != 0) != figure_zone {
+            continue;
+        }
+        let d = first.wrapping_sub(y).wrapping_abs();
+        if d < best_distance {
+            best = 2 * k;
+            best_distance = d;
+            if d == 0 {
+                break;
+            }
+        }
+        if second_heights {
+            let d = y.wrapping_sub(read_i16(zone + 2) as i32).wrapping_abs();
+            if d < best_distance {
+                best = 2 * k + 1;
+                best_distance = d;
+                if d == 0 {
+                    break;
+                }
+            }
+        }
+    }
+    best as i16
+}
+
+/// Whether an on-curve point may take a zone's second height: not when an on-curve neighbour lies farther than 1/16
+/// em in x while the tangent on that side runs flat (its x part beyond ±0x3fc2: the in tangent toward the next point,
+/// the out tangent toward the previous one).
+unsafe fn allows_second_heights(h: GlyphHinter, p: i32, next: i32, prev: i32, tin: i32) -> bool {
+    let sixteenth = h.units_per_em() as i32 / 16;
+    let far = |q: i32| (at_i16(h.oox(), p).wrapping_sub(at_i16(h.oox(), q))).wrapping_abs() > sixteenth as i16;
+    let flat = |t: i32| t > 0x3fc2 || t < -0x3fc2;
+    if h.on_curve(next) && far(next) && flat(tin) {
+        return false;
+    }
+    !(h.on_curve(prev) && far(prev) && flat(h.backward_x(p)))
+}
+
+/// Sets the hinted distance between points `from` and `to` from their original coordinates `oo`: when a stem width
+/// slot matches the distance (`glyph_hint_find_nearest_stem_width_index` with `x_axis` and `y_allowed`) it is set by
+/// `glyph_hint_set_distance_by_axis` with that slot; otherwise by the axis's distance setter with no slot and at least
+/// one pixel, passing its other arguments through.
+/// Original: `glyph_hint_set_distance_by_stem_width` (0x933da0, library_without_asserts, T2K autogrid, cdecl; the
+/// original also picks a function by the distance's sign, but both choices are `glyph_hint_set_distance_by_axis`).
+pub(crate) unsafe extern "C" fn glyph_hint_set_distance_by_stem_width(h: GlyphHinter, g: HintGlyph, oo: usize, x_axis: i16, y_allowed: i16, a6: i32, a7: i32, a8: i32, a9: i32, from: i32, to: i32) {
+    let d = (at_i16(oo, to) as i32).wrapping_sub(at_i16(oo, from) as i32).wrapping_abs();
+    let slot = glyph_hint_find_nearest_stem_width_index(h, x_axis, y_allowed, 0, d);
+    if slot as i16 >= 0 {
+        return glyph_hint_set_distance_by_axis(h, g, slot, from, to, x_axis);
+    }
+    let set: GlyphHintDistanceFn = if x_axis != 0 { glyph_hint_set_x_distance_rounded } else { glyph_hint_set_y_distance_rounded };
+    set(h, g, -1, 1, a6 as i16, a7, a8, a9, from, to);
+}
+
+/// Places point `p` on one axis between the reference points `a` and `b`: each reference's hinted coordinate plus the
+/// scaled original distance to `p` (times the scale search factor, /4096 rounded, then /64 truncated) gives two
+/// candidates; outside a scale search the one from `a` moves one pixel toward the one from `b` (not past it); in mode 2
+/// the point goes to their average, otherwise a third of the way from `b` to `a`; then rounded to a whole pixel.
+/// Original: `glyph_hint_place_point_between_two_refs` (0x933e50, library_without_asserts, T2K autogrid, cdecl; the
+/// 4th argument is not read).
+pub(crate) unsafe extern "C" fn glyph_hint_place_point_between_two_refs(h: GlyphHinter, g: HintGlyph, x_axis: i16, _a4: i32, a: i16, b: i16, p: i16) {
+    let x_axis = x_axis != 0;
+    let (ppem, oo, coords) = if x_axis { (h.x_ppem(), h.oox(), g.x()) } else { (h.y_ppem(), h.ooy(), g.y()) };
+    let ppem64 = ppem << 6;
+    let upem = h.units_per_em() as i32;
+    let origin = at_i16(oo, p as i32) as i32;
+    let candidate = |r: i16| {
+        let d = origin.wrapping_sub(at_i16(oo, r as i32) as i32).wrapping_mul(ppem64).wrapping_add(upem >> 1) / upem;
+        let scaled = d.wrapping_mul(h.scale_factor()).wrapping_add(0x20) >> 6;
+        at_i32(coords, r as i32).wrapping_add(scaled / 64)
+    };
+    let from_b = candidate(b);
+    let mut from_a = candidate(a);
+    if h.scale_steps() == 0 {
+        from_a = approach(from_a, from_b, 0x40);
+    }
+    let placed = if h.mode() == 2 {
+        from_a.wrapping_add(from_b).wrapping_add(1) / 2
+    } else {
+        from_a.wrapping_add(from_b.wrapping_mul(2)).wrapping_add(1) / 3
+    };
+    set_i32(coords, p as i32, round_to_pixel(placed));
+}
+
+/// Adjusts an x stem between edges `left` (with its partner `left_end`) and `right` (with `right_start`): `right` is
+/// rounded to a pixel; when the stem spans at least three pixels and both edge widths (scaled originals) exceed −8,
+/// the hinted edge widths are compared with the original ones: much wider than the original (by 0x39 or more) moves
+/// `left` one pixel right; narrower moves `right` one pixel right; in between, `left` moves one pixel right with
+/// `right` when the right edge is narrow and the left one wide enough.
+/// Original: `glyph_hint_adjust_x_stem_edges` (0x933fa0, library_without_asserts, T2K autogrid, cdecl).
+pub(crate) unsafe extern "C" fn glyph_hint_adjust_x_stem_edges(h: GlyphHinter, g: HintGlyph, left: i32, left_end: i32, right_start: i32, right: i32) {
+    let (xs, x) = (h.x_scaled(), g.x());
+    let mut r = round_to_pixel(at_i32(x, right));
+    let l = at_i32(x, left);
+    let left_width = at_i32(xs, left_end).wrapping_sub(at_i32(xs, left));
+    let right_width = at_i32(xs, right).wrapping_sub(at_i32(xs, right_start));
+    if r.wrapping_sub(l) >= 0xc0 && left_width > -8 && right_width > -8 {
+        let widths = right_width.wrapping_add(left_width);
+        let hinted_left = at_i32(x, left_end).wrapping_sub(l);
+        let hinted_right = r.wrapping_sub(at_i32(x, right_start));
+        let hinted = hinted_right.wrapping_add(hinted_left);
+        let narrow_right = hinted_right < 0x20;
+        if hinted >= widths.wrapping_add(if narrow_right { 0x19 } else { 0 }).wrapping_sub(0x20) {
+            if hinted > left_width.wrapping_add(right_width).wrapping_add(0x39) {
+                set_i32(x, left, at_i32(x, left).wrapping_add(0x40));
+                set_i32(x, right, r);
+                return;
+            }
+            let limit = right_width.wrapping_sub(if narrow_right { 0 } else { 0x19 });
+            if hinted_right > limit || hinted_left <= left_width.wrapping_add(0x19) {
+                set_i32(x, right, r);
+                return;
+            }
+            set_i32(x, left, at_i32(x, left).wrapping_add(0x40));
+        }
+        r = r.wrapping_add(0x40);
+    }
+    set_i32(x, right, r);
+}
+
+/// Moves the untouched points of each contour of `g` on one axis between the touched ones (flag `touched`): between
+/// two consecutive touched points, each point between them keeps its proportional place by the scaled original
+/// coordinates `scaled` (a plain shift when the two had the same original; the ratio by `fixed_div`/`fixed_mul` when
+/// the hinted span exceeds ±0x2000).
+unsafe fn interpolate_untouched(h: GlyphHinter, g: HintGlyph, touched: u8, scaled: usize, coords: usize) {
+    let is_touched = |p: i32| read_u8(h.flags().wrapping_add((p as usize).wrapping_mul(2))) & touched != 0;
+    for c in 0..read_i16(g.0) as i32 {
+        let first = at_i16(read_usize(g.0 + 4), c) as i32;
+        let last = at_i16(read_usize(g.0 + 8), c) as i32;
+        if last <= first {
+            continue;
+        }
+        let Some(start) = (first..=last).find(|&p| is_touched(p)) else { continue };
+        let mut p0 = start;
+        loop {
+            let mut q = h.next(p0);
+            while !is_touched(q) {
+                q = h.next(q);
+            }
+            let (s0, c0) = (at_i32(scaled, p0), at_i32(coords, p0));
+            let span = s0.wrapping_sub(at_i32(scaled, q));
+            let between = |f: &mut dyn FnMut(i32)| {
+                let mut k = h.next(p0);
+                while k != q {
+                    f(k);
+                    k = h.next(k);
+                }
+            };
+            if span == 0 {
+                let shift = c0.wrapping_sub(s0);
+                between(&mut |k| set_i32(coords, k, at_i32(coords, k).wrapping_add(shift)));
+            } else {
+                let moved = c0.wrapping_sub(at_i32(coords, q));
+                if (-0x2000..=0x2000).contains(&moved) {
+                    between(&mut |k| set_i32(coords, k, (at_i32(scaled, k).wrapping_sub(s0).wrapping_mul(moved) / span).wrapping_add(c0)));
+                } else {
+                    let ratio = lib_fixed_div(moved, span);
+                    between(&mut |k| set_i32(coords, k, lib_fixed_mul(at_i32(scaled, k).wrapping_sub(s0), ratio).wrapping_add(c0)));
+                }
+            }
+            p0 = q;
+            if q == start {
+                break;
+            }
+        }
+    }
+}
+
+/// The interpolation of the untouched points in x (touched flag 0x10, the scaled original x).
+/// Original: `glyph_hint_interpolate_untouched_x` (0x9345e0, library_without_asserts, T2K autogrid, cdecl).
+pub(crate) unsafe extern "C" fn glyph_hint_interpolate_untouched_x(h: GlyphHinter, g: HintGlyph) {
+    interpolate_untouched(h, g, 0x10, h.x_scaled(), g.x());
+}
+
+/// The interpolation of the untouched points in y (touched flag 0x20, the scaled original y).
+/// Original: `glyph_hint_interpolate_untouched_y` (0x9347a0, library_without_asserts, T2K autogrid, cdecl).
+pub(crate) unsafe extern "C" fn glyph_hint_interpolate_untouched_y(h: GlyphHinter, g: HintGlyph) {
+    interpolate_untouched(h, g, 0x20, h.y_scaled(), g.y());
+}
+
+/// Sets the distance from `from` to `to` with stem width `slot` through the axis's distance setter (x when `x_axis`),
+/// at least one pixel.
+/// Original: `glyph_hint_set_distance_by_axis` (0x934960, library_without_asserts, T2K autogrid, cdecl).
+pub(crate) unsafe extern "C" fn glyph_hint_set_distance_by_axis(h: GlyphHinter, g: HintGlyph, slot: i32, from: i32, to: i32, x_axis: i16) {
+    let set: GlyphHintDistanceFn = if x_axis != 0 { glyph_hint_set_x_distance_rounded } else { glyph_hint_set_y_distance_rounded };
+    set(h, g, slot as i16, 0, 1, 1, 0x47, 0x72, from, to);
+}
+
+/// The stem width slot nearest `distance` among the 12 x widths (slots 0x48..) or, when `x_axis` is clear and
+/// `y_allowed` set, the 12 y widths (slots 0x54..): a width w counts when `distance` lies in [w − w/2, w + w/2] (16-bit
+/// halves); the smallest |w − distance| (16-bit) wins, the first on ties. −1 when none.
+/// Original: `glyph_hint_find_nearest_stem_width_index` (0x9349a0, library_without_asserts, T2K autogrid, cdecl; the
+/// 4th argument is not read).
+pub(crate) unsafe extern "C" fn glyph_hint_find_nearest_stem_width_index(h: GlyphHinter, x_axis: i16, y_allowed: i16, _a4: i32, distance: i32) -> i32 {
+    let (widths, first_slot) = if x_axis != 0 {
+        (h.0 + 0x38a, 0x48)
+    } else if y_allowed != 0 {
+        (h.0 + 0x3a2, 0x54)
+    } else {
+        return -1;
+    };
+    let mut best = -1;
+    let mut best_diff = 0x7fff;
+    for k in 0..12 {
+        let w = read_i16(widths + 2 * k as usize);
+        if w == 0 {
+            continue;
+        }
+        let half = w >> 1;
+        let diff = (w.wrapping_sub(distance as i16) as i32).wrapping_abs();
+        if diff < best_diff && distance >= w.wrapping_sub(half) as i32 && distance <= w.wrapping_add(half) as i32 {
+            best_diff = diff;
+            best = k;
+        }
+    }
+    if best < 0 {
+        -1
+    } else {
+        best + first_slot
+    }
+}
+
+/// The largest of the 12 x stem widths (0 when none is positive).
+/// Original: `glyph_hint_max_x_stem_width` (0x934ab0, library_without_asserts, T2K autogrid, cdecl; the result in ax).
+pub(crate) unsafe extern "C" fn glyph_hint_max_x_stem_width(h: GlyphHinter) -> i16 {
+    (0..12).map(|k| read_i16(h.0 + 0x38a + 2 * k)).fold(0, i16::max)
+}
+
+/// The largest of the 12 y stem widths (0 when none is positive).
+/// Original: `glyph_hint_max_y_stem_width` (0x934ae0, library_without_asserts, T2K autogrid, cdecl; the result in ax).
+pub(crate) unsafe extern "C" fn glyph_hint_max_y_stem_width(h: GlyphHinter) -> i16 {
+    (0..12).map(|k| read_i16(h.0 + 0x3a2 + 2 * k)).fold(0, i16::max)
+}
+
+/// Comparers: the pure ones (the zone, the stem width searches) value against value, the low 16 bits where the
+/// original returns in ax; the rest only the original (they change the glyph; proved on the emulator).
+pub(crate) unsafe extern "C" fn compare_glyph_hint_find_nearest_alignment_zone(h: GlyphHinter, p: i32) -> i16 {
+    let r = original_fn::<unsafe extern "C" fn(GlyphHinter, i32) -> i16>(IDX_GLYPH_HINT_FIND_NEAREST_ALIGNMENT_ZONE)(h, p);
+    let c = glyph_hint_find_nearest_alignment_zone(h, p);
+    SCOREBOARD.record(r == c, || format!("glyph_hint_find_nearest_alignment_zone({}) original={} rust={}", p, r, c));
+    r
+}
+
+pub(crate) unsafe extern "C" fn compare_glyph_hint_set_distance_by_stem_width(h: GlyphHinter, g: HintGlyph, oo: usize, x_axis: i16, y_allowed: i16, a6: i32, a7: i32, a8: i32, a9: i32, from: i32, to: i32) {
+    original_fn::<unsafe extern "C" fn(GlyphHinter, HintGlyph, usize, i16, i16, i32, i32, i32, i32, i32, i32)>(IDX_GLYPH_HINT_SET_DISTANCE_BY_STEM_WIDTH)(h, g, oo, x_axis, y_allowed, a6, a7, a8, a9, from, to)
+}
+
+pub(crate) unsafe extern "C" fn compare_glyph_hint_place_point_between_two_refs(h: GlyphHinter, g: HintGlyph, x_axis: i16, a4: i32, a: i16, b: i16, p: i16) {
+    original_fn::<unsafe extern "C" fn(GlyphHinter, HintGlyph, i16, i32, i16, i16, i16)>(IDX_GLYPH_HINT_PLACE_POINT_BETWEEN_TWO_REFS)(h, g, x_axis, a4, a, b, p)
+}
+
+pub(crate) unsafe extern "C" fn compare_glyph_hint_adjust_x_stem_edges(h: GlyphHinter, g: HintGlyph, left: i32, left_end: i32, right_start: i32, right: i32) {
+    original_fn::<unsafe extern "C" fn(GlyphHinter, HintGlyph, i32, i32, i32, i32)>(IDX_GLYPH_HINT_ADJUST_X_STEM_EDGES)(h, g, left, left_end, right_start, right)
+}
+
+pub(crate) unsafe extern "C" fn compare_glyph_hint_interpolate_untouched_x(h: GlyphHinter, g: HintGlyph) {
+    original_fn::<unsafe extern "C" fn(GlyphHinter, HintGlyph)>(IDX_GLYPH_HINT_INTERPOLATE_UNTOUCHED_X)(h, g)
+}
+
+pub(crate) unsafe extern "C" fn compare_glyph_hint_interpolate_untouched_y(h: GlyphHinter, g: HintGlyph) {
+    original_fn::<unsafe extern "C" fn(GlyphHinter, HintGlyph)>(IDX_GLYPH_HINT_INTERPOLATE_UNTOUCHED_Y)(h, g)
+}
+
+pub(crate) unsafe extern "C" fn compare_glyph_hint_set_distance_by_axis(h: GlyphHinter, g: HintGlyph, slot: i32, from: i32, to: i32, x_axis: i16) {
+    original_fn::<unsafe extern "C" fn(GlyphHinter, HintGlyph, i32, i32, i32, i16)>(IDX_GLYPH_HINT_SET_DISTANCE_BY_AXIS)(h, g, slot, from, to, x_axis)
+}
+
+pub(crate) unsafe extern "C" fn compare_glyph_hint_find_nearest_stem_width_index(h: GlyphHinter, x_axis: i16, y_allowed: i16, a4: i32, distance: i32) -> i32 {
+    let r = original_fn::<unsafe extern "C" fn(GlyphHinter, i16, i16, i32, i32) -> i32>(IDX_GLYPH_HINT_FIND_NEAREST_STEM_WIDTH_INDEX)(h, x_axis, y_allowed, a4, distance);
+    let c = glyph_hint_find_nearest_stem_width_index(h, x_axis, y_allowed, a4, distance);
+    SCOREBOARD.record(r == c, || format!("glyph_hint_find_nearest_stem_width_index({}, {}, {}) original={} rust={}", x_axis, y_allowed, distance, r, c));
+    r
+}
+
+pub(crate) unsafe extern "C" fn compare_glyph_hint_max_x_stem_width(h: GlyphHinter) -> i16 {
+    let r = original_fn::<unsafe extern "C" fn(GlyphHinter) -> i16>(IDX_GLYPH_HINT_MAX_X_STEM_WIDTH)(h);
+    let c = glyph_hint_max_x_stem_width(h);
+    SCOREBOARD.record(r == c, || format!("glyph_hint_max_x_stem_width original={} rust={}", r, c));
+    r
+}
+
+pub(crate) unsafe extern "C" fn compare_glyph_hint_max_y_stem_width(h: GlyphHinter) -> i16 {
+    let r = original_fn::<unsafe extern "C" fn(GlyphHinter) -> i16>(IDX_GLYPH_HINT_MAX_Y_STEM_WIDTH)(h);
+    let c = glyph_hint_max_y_stem_width(h);
+    SCOREBOARD.record(r == c, || format!("glyph_hint_max_y_stem_width original={} rust={}", r, c));
+    r
+}
+
+// ---------- rx01_7: the T2K automatic hinter: the analysis pass (contour links, directions, extrema, stem edges) (library_without_asserts, T2K autogrid) ----------
+
+/// `glyph_hint_fit_outline_both_axes` (0x93c680, rx03): the fitting of a glyph after the analysis (cdecl: glyph, hinter).
+const FN_GLYPH_HINT_FIT_OUTLINE_BOTH_AXES: usize = 0x93c680;
+
+/// Flag word `p` of the hinter's per-point flags.
+unsafe fn hint_flags(h: GlyphHinter, p: i32) -> u16 {
+    read_u16(h.flags().wrapping_add((p as usize).wrapping_mul(2)))
+}
+
+unsafe fn set_hint_flags(h: GlyphHinter, p: i32, v: u16) {
+    write_u16(h.flags().wrapping_add((p as usize).wrapping_mul(2)), v)
+}
+
+/// The analysis pass for the stem widths (mode 2 of `glyph_hint_run_pass`), when the hinter is valid; −1 otherwise.
+/// Original: `glyph_hint_collect_stem_widths_checked` (0x934b10, library_without_asserts, T2K autogrid, cdecl).
+pub(crate) unsafe extern "C" fn glyph_hint_collect_stem_widths_checked(h: GlyphHinter, g: HintGlyph, figure: i16, a4: i32, x_widths: usize, x_count: usize, y_widths: usize, y_count: usize) -> i32 {
+    if !h.is_valid() {
+        return -1;
+    }
+    glyph_hint_run_pass(h, g, figure, a4, 2, x_widths, x_count, y_widths, y_count)
+}
+
+/// Runs the hinter on a glyph. The glyph's contours and original points are copied into the hinter (+4 to +0x16) and
+/// `figure` kept at +0x1a.
+/// - Mode 3 (the vertical scaling only): with the zones out of order (+0x346) −100; otherwise each original y
+///   (points and the four phantom points) goes through the scale and offset of its band (above the cap height, between
+///   it and the x height, between the x height and the baseline, below the baseline, below the descender) into the
+///   hinted y; 0.
+/// - Other modes: the contour links (next and previous, a one-point contour links to itself), the directions
+///   (`glyph_hint_outline_compute_point_tangents`), the extrema (`glyph_hint_outline_flag_extrema_points`) and the stem
+///   edges (`glyph_hint_outline_pair_stem_edges`); each candidate point (flag 2) that falls on an alignment zone gets
+///   flag 0x40; the constraint list is built. Then mode 0 fits the outline (`glyph_hint_fit_outline_both_axes`, its
+///   result), mode 2 collects the stem widths (its result), mode 1 returns 0 and any other −1.
+/// Original: `glyph_hint_run_pass` (0x934b60, library_without_asserts, T2K autogrid, cdecl; the 4th argument is not
+/// read).
+pub(crate) unsafe extern "C" fn glyph_hint_run_pass(h: GlyphHinter, g: HintGlyph, figure: i16, _a4: i32, mode: i16, x_widths: usize, x_count: usize, y_widths: usize, y_count: usize) -> i32 {
+    write_i16(h.0 + 0x1a, figure);
+    write_i16(h.0 + 4, read_i16(g.0));
+    write_usize(h.0 + 6, read_usize(g.0 + 4));
+    write_usize(h.0 + 0xa, read_usize(g.0 + 8));
+    write_usize(h.0 + 0xe, read_usize(g.0 + 0x14));
+    write_usize(h.0 + 0x12, g.oox());
+    write_usize(h.0 + 0x16, g.ooy());
+    if mode == 3 {
+        if read_i32(h.0 + 0x346) != 0 {
+            return -100;
+        }
+        scale_vertically(h, g);
+        return 0;
+    }
+    write_i32(h.0 + 0x50, 0);
+    link_contours(h);
+    glyph_hint_outline_compute_point_tangents(h);
+    glyph_hint_outline_flag_extrema_points(h);
+    glyph_hint_outline_pair_stem_edges(h);
+    for c in 0..h.contour_count() as i32 {
+        let (first, last) = (h.contour_start(c), h.contour_end(c));
+        if first < last {
+            for p in first..=last {
+                let f = h.flags().wrapping_add((p as usize).wrapping_mul(2));
+                if read_u8(f) & 2 != 0 && glyph_hint_find_nearest_alignment_zone(h, p) >= 0 {
+                    write_u8(f, read_u8(f) | 0x40);
+                }
+            }
+        }
+    }
+    glyph_hint_build_sorted_constraint_list(h, read_usize(h.0 + 0x58), h.0 + 0x50);
+    match mode {
+        0 => {
+            let fit: unsafe extern "C" fn(HintGlyph, GlyphHinter) -> i32 = core::mem::transmute(FN_GLYPH_HINT_FIT_OUTLINE_BOTH_AXES);
+            fit(g, h)
+        }
+        2 => glyph_hint_collect_stem_widths(h, g, x_widths, x_count, y_widths, y_count),
+        1 => 0,
+        _ => -1,
+    }
+}
+
+/// Mode 3 of `glyph_hint_run_pass`: every original y (with the phantom points) through the scale (+0x31e) and offset
+/// (+0x30a) of its height band, by the zone heights at +0x2da..+0x2e0.
+unsafe fn scale_vertically(h: GlyphHinter, g: HintGlyph) {
+    let (h0, h1, h2, h3) = (read_i16(h.0 + 0x2da) as i32, read_i16(h.0 + 0x2dc) as i32, read_i16(h.0 + 0x2de) as i32, read_i16(h.0 + 0x2e0) as i32);
+    let (oo, out) = (g.ooy(), g.y());
+    for p in 0..g.point_count() as i32 + 4 {
+        let v = at_i16(oo, p) as i32;
+        let band: usize = if v < h1 {
+            if v < h2 {
+                if v > h3 { 3 } else { 4 }
+            } else {
+                2
+            }
+        } else if v < h0 {
+            1
+        } else {
+            0
+        };
+        let scaled = lib_fixed_mul(read_i32(h.0 + 0x31e + 4 * band), v);
+        set_i32(out, p, scaled.wrapping_add(read_i32(h.0 + 0x30a + 4 * band)));
+    }
+}
+
+/// The next and previous links of every contour (+0x1c, +0x20): a closed ring from its first to its last point; a
+/// contour of one point (or reversed) links its first point to itself.
+unsafe fn link_contours(h: GlyphHinter) {
+    let (next, prev) = (read_usize(h.0 + 0x1c), read_usize(h.0 + 0x20));
+    let set = |arr: usize, p: i32, v: i32| write_i16(arr.wrapping_add((p as usize).wrapping_mul(2)), v as i16);
+    for c in 0..h.contour_count() as i32 {
+        let (first, last) = (h.contour_start(c), h.contour_end(c));
+        if first < last {
+            let mut before = last;
+            for p in first..=last {
+                set(prev, p, before);
+                set(next, p, p + 1);
+                before = p;
+            }
+            set(next, last, first);
+        } else {
+            set(prev, first, first);
+            set(next, first, first);
+        }
+    }
+}
+
+/// Computes, for every point of every contour, the unit direction toward the next point (+0x40/+0x44) and from the
+/// previous one (+0x48/+0x4c), and the point's position for the stem search (+0x2c/+0x30). An on-curve point uses its
+/// neighbours directly (its own position; the backward direction copies the forward one when either axis has no
+/// length); an off-curve point uses the midpoints toward off-curve neighbours (16-bit, rounded up), and both of its
+/// directions are the chord between the two half-way points, its position their middle.
+/// Original: `glyph_hint_outline_compute_point_tangents` (0x934e00, library_without_asserts, T2K autogrid, cdecl).
+pub(crate) unsafe extern "C" fn glyph_hint_outline_compute_point_tangents(h: GlyphHinter) {
+    let (oox, ooy) = (h.oox(), h.ooy());
+    let half16 = |a: i16, b: i16| ((a.wrapping_add(b)).wrapping_add(1)) >> 1;
+    for c in 0..h.contour_count() as i32 {
+        let (first, last) = (h.contour_start(c), h.contour_end(c));
+        if first >= last {
+            continue;
+        }
+        let (mut px, mut py) = (at_i16(oox, last), at_i16(ooy, last));
+        let mut previous = last;
+        for p in first..=last {
+            let n = h.next(p);
+            let (x, y) = (at_i16(oox, p), at_i16(ooy, p));
+            let (mut nx, mut ny) = (at_i16(oox, n), at_i16(ooy, n));
+            let (mut fx, mut fy, mut bx, mut by, mx, my);
+            if h.on_curve(p) {
+                (fx, fy) = (nx as i32 - x as i32, ny as i32 - y as i32);
+                (bx, by) = (x as i32 - px as i32, y as i32 - py as i32);
+                mx = x;
+                my = y;
+            } else {
+                let (mut qx, mut qy) = (px, py);
+                if !h.on_curve(n) {
+                    nx = half16(nx, x);
+                    ny = half16(ny, y);
+                }
+                if !h.on_curve(previous) {
+                    qx = half16(qx, x);
+                    qy = half16(qy, y);
+                }
+                let a = ((nx as i32 + x as i32 + 1) >> 1) as i16 as i32;
+                let b = ((qx as i32 + x as i32 + 1) >> 1) as i16 as i32;
+                let cy = ((ny as i32 + y as i32 + 1) >> 1) as i16 as i32;
+                let dy = ((qy as i32 + y as i32 + 1) >> 1) as i16 as i32;
+                (fx, fy) = (a - b, cy - dy);
+                (bx, by) = (fx, fy);
+                mx = ((a + b + 1) >> 1) as i16;
+                my = ((cy + dy + 1) >> 1) as i16;
+            }
+            fixed_normalise_vector_2dot14(&mut fx, &mut fy);
+            set_i32(read_usize(h.0 + 0x40), p, fx);
+            set_i32(read_usize(h.0 + 0x44), p, fy);
+            let degenerate = (bx == 0 && fx == 0) || (by == 0 && fy == 0);
+            if !h.on_curve(p) || degenerate {
+                set_i32(read_usize(h.0 + 0x48), p, h.forward_x(p));
+                set_i32(read_usize(h.0 + 0x4c), p, h.forward_y(p));
+            } else {
+                fixed_normalise_vector_2dot14(&mut bx, &mut by);
+                set_i32(read_usize(h.0 + 0x48), p, bx);
+                set_i32(read_usize(h.0 + 0x4c), p, by);
+            }
+            write_i16(read_usize(h.0 + 0x2c).wrapping_add((p as usize).wrapping_mul(2)), mx);
+            write_i16(read_usize(h.0 + 0x30).wrapping_add((p as usize).wrapping_mul(2)), my);
+            previous = p;
+            px = x;
+            py = y;
+        }
+    }
+}
+
+/// Normalises the vector (*x, *y) in place to unit length in 2.14: an axis vector becomes ±0x4000 on its axis;
+/// otherwise both parts are first scaled by an estimate of the length (the larger magnitude plus half the smaller),
+/// then divided by the integer square root (Newton steps from 0x4000) of their squared length.
+/// Original: `fixed_normalise_vector_2dot14` (0x935080, library_without_asserts, T2K autogrid, cdecl).
+pub(crate) unsafe extern "C" fn fixed_normalise_vector_2dot14(x: &mut i32, y: &mut i32) {
+    let unit = |v: i32| if v < 0 { -0x4000 } else { 0x4000 };
+    if *x == 0 {
+        *y = unit(*y);
+        return;
+    }
+    if *y == 0 {
+        *x = unit(*x);
+        return;
+    }
+    let (mut ax, mut ay) = (x.wrapping_abs(), y.wrapping_abs());
+    if ax > ay {
+        ay >>= 1;
+    } else {
+        ax >>= 1;
+    }
+    let estimate = ax.wrapping_add(ay);
+    let nx = (*x << 14) / estimate;
+    let ny = (*y << 14) / estimate;
+    let squared = ny.wrapping_mul(ny).wrapping_add(nx.wrapping_mul(nx));
+    let mut root = 0x4000;
+    loop {
+        let next = (squared / root).wrapping_add(root).wrapping_add(1) >> 1;
+        if next == root {
+            break;
+        }
+        root = next;
+    }
+    *x = (nx << 14) / root;
+    *y = (ny << 14) / root;
+}
+
+/// The curvature at point `p` between `before` and `after` (original coordinates): the cross product of the two
+/// chords divided by a 16-bit length estimate of their sum, plus one.
+unsafe fn turn_at(h: GlyphHinter, before: i32, p: i32, after: i32) -> i32 {
+    let (oox, ooy) = (h.oox(), h.ooy());
+    let (x, y) = (at_i16(oox, p) as i32, at_i16(ooy, p) as i32);
+    let (dx_in, dy_in) = (x - at_i16(oox, before) as i32, y - at_i16(ooy, before) as i32);
+    let (dx_out, dy_out) = (at_i16(oox, after) as i32 - x, at_i16(ooy, after) as i32 - y);
+    let cross = dy_out.wrapping_mul(dx_in).wrapping_sub(dx_out.wrapping_mul(dy_in));
+    let sx = (dx_in.wrapping_add(dx_out) as i16).wrapping_abs();
+    let sy = (dy_in.wrapping_add(dy_out) as i16).wrapping_abs();
+    let (small, big) = if sx > sy { (sy, sx) } else { (sx, sy) };
+    let length = ((small as i32 >> 1) + big as i32) as i16 as i32;
+    cross / (length + 1)
+}
+
+/// Marks the local extrema of one axis along a contour (flag `flag`): the first point of each run of equal values
+/// that is above both neighbouring runs, or below both (the previous run found walking back at most 0x81 points).
+unsafe fn flag_axis_extrema(h: GlyphHinter, first: i32, coords: usize, flag: u8) {
+    let value = |p: i32| at_i16(coords, p);
+    let start = value(first);
+    let mut q = h.prev(first);
+    let mut budget = 0x80;
+    while value(q) == start && q != first {
+        if budget <= 0 {
+            break;
+        }
+        budget -= 1;
+        q = h.prev(q);
+    }
+    let mut before = value(q);
+    let (mut cur, mut cur_value) = (first, start);
+    loop {
+        let mut n = h.next(cur);
+        while value(n) == cur_value && n != cur {
+            n = h.next(n);
+        }
+        let after = value(n);
+        if (cur_value > after && cur_value > before) || (cur_value < after && cur_value < before) {
+            let f = h.flags().wrapping_add((cur as usize).wrapping_mul(2));
+            write_u8(f, read_u8(f) | flag);
+        }
+        if n <= cur {
+            break;
+        }
+        before = cur_value;
+        cur = n;
+        cur_value = after;
+    }
+}
+
+/// Moves an extremum flag (`flag`, 4 in x or 8 in y) from an off-curve point to an on-curve neighbour within
+/// `tolerance` on that axis (`coords`), the next one first.
+unsafe fn shift_extremum_to_on_curve(h: GlyphHinter, p: i32, coords: usize, flag: u16, tolerance: i32) {
+    let flags = hint_flags(h, p);
+    if flags & flag == 0 {
+        return;
+    }
+    let near = |q: i32| h.on_curve(q) && (at_i16(coords, p) as i32 - at_i16(coords, q) as i32).wrapping_abs() <= tolerance;
+    let (next, prev) = (h.next(p), h.prev(p));
+    if near(next) {
+        set_hint_flags(h, p, flags & !flag);
+        let f = h.flags().wrapping_add((next as usize).wrapping_mul(2));
+        write_u8(f, read_u8(f) | flag as u8);
+    }
+    if near(prev) {
+        set_hint_flags(h, p, hint_flags(h, p) & !flag);
+        let f = h.flags().wrapping_add((prev as usize).wrapping_mul(2));
+        write_u8(f, read_u8(f) | flag as u8);
+    }
+}
+
+/// Flags 0x200 (x) or 0x400 (y) on an extremum (flag 4 or 8) that sits on a nearly flat stretch of off-curve points:
+/// an on-curve point needs both neighbours off-curve and closer than `limit` on that axis; an off-curve point one
+/// such neighbour.
+unsafe fn flag_flat_extremum(h: GlyphHinter, p: i32, coords: usize, extremum: u16, mark: u16, limit: i32) {
+    let flags = hint_flags(h, p);
+    if flags & extremum == 0 {
+        return;
+    }
+    let close = |q: i32| !h.on_curve(q) && (at_i16(coords, q) as i32 - at_i16(coords, p) as i32).wrapping_abs() < limit;
+    let (next, prev) = (h.next(p), h.prev(p));
+    let flat = if h.on_curve(p) { close(next) && close(prev) } else { close(next) || close(prev) };
+    if flat {
+        set_hint_flags(h, p, flags | mark);
+    }
+}
+
+/// Walks a contour from `start` (where the first clear turn was found) all the way round and marks with 0x80 the point
+/// half-way between two clear turns of opposite sign (|turn| above `limit`), when none of the six points involved is
+/// on a flat stretch (0x100).
+unsafe fn flag_inflections(h: GlyphHinter, start: i32, before: i32, after: i32, turn: i32, limit: i32) {
+    let sign = |v: i32| if v < 0 { -1 } else { 1 };
+    let (mut last_prev, mut last_cur, mut last_next) = (before, start, after);
+    let (mut last_turn, mut last_sign) = (turn, sign(turn));
+    let mut p = start;
+    loop {
+        let (prev, next) = (h.prev(p), h.next(p));
+        let t = turn_at(h, prev, p, next);
+        if t != 0 && (t < -limit || t > limit) {
+            let s = sign(t);
+            if s != last_sign && (last_turn < -limit || last_turn > limit) {
+                let flat = |a: i32, b: i32, c: i32| (hint_flags(h, a) | hint_flags(h, b) | hint_flags(h, c)) & 0x100 != 0;
+                if !flat(last_next, last_cur, last_prev) && !flat(next, prev, p) {
+                    let mut steps = 0;
+                    let mut k = last_prev;
+                    while k != next {
+                        steps += 1;
+                        k = h.next(k);
+                    }
+                    let mut middle = last_prev;
+                    for _ in 0..(steps + 1) / 2 {
+                        middle = h.next(middle);
+                    }
+                    let f = hint_flags(h, middle);
+                    if f & 0x100 == 0 {
+                        set_hint_flags(h, middle, f | 0x80);
+                    }
+                }
+            }
+            last_prev = prev;
+            last_cur = p;
+            last_next = next;
+            last_turn = t;
+            last_sign = s;
+        }
+        if hint_flags(h, p) & 0x100 != 0 {
+            last_turn = 0;
+        }
+        p = h.next(p);
+        if p == start {
+            break;
+        }
+    }
+}
+
+/// The first point of a contour, walking from its first point with the walk's previous point, whose turn is clear
+/// (beyond `limit`, skipping flat points) or, failing that, not zero: (point, its walk predecessor, its next, turn).
+unsafe fn first_turn(h: GlyphHinter, first: i32, last: i32, limit: i32) -> Option<(i32, i32, i32, i32)> {
+    let mut before = h.prev(first);
+    let mut turn = 0;
+    for p in first..=last {
+        let next = h.next(p);
+        if hint_flags(h, p) & 0x100 == 0 {
+            turn = turn_at(h, before, p, next);
+            if turn < -limit || turn > limit {
+                if turn != 0 {
+                    return Some((p, before, next, turn));
+                }
+                break; // only with a negative limit: the original falls to the second search
+            }
+        }
+        before = p;
+    }
+    if turn != 0 {
+        return None; // the last turn was weak but not zero: the original keeps it and finds no start
+    }
+    let mut before = h.prev(first);
+    for p in first..=last {
+        let next = h.next(p);
+        let turn = turn_at(h, before, p, next);
+        if turn != 0 {
+            return Some((p, before, next, turn));
+        }
+        before = p;
+    }
+    None
+}
+
+/// Analyses the outline's shape into the per-point flags: x extrema (4) and y extrema (8), moved from off-curve points
+/// to near on-curve neighbours (within 1/1000 em); 0x100 where the forward and backward directions agree (a smooth
+/// point), 0x800/0x1000 where the forward direction runs along x/y and 0x2000/0x4000 the backward one; 0x200/0x400 on
+/// flat extrema (within 1/128 em); 0x80 half-way between turns of opposite sign (curvature beyond 1/256 em); then the
+/// x/y candidates (1 and 2) from the extrema and the flat points, the two phantom points after the last point marked
+/// 1, and both ends of each long on-curve segment (at least 1/10 em) marked by its direction (1 along x within ±0x2cb,
+/// 2 along y, 3 slanted).
+/// Original: `glyph_hint_outline_flag_extrema_points` (0x935140, library_without_asserts, T2K autogrid, cdecl).
+pub(crate) unsafe extern "C" fn glyph_hint_outline_flag_extrema_points(h: GlyphHinter) {
+    let upem = h.units_per_em() as i32;
+    let tolerance = upem / 100 / 10 + 1;
+    let last = h.contour_end(h.contour_count() as i32 - 1);
+    for p in (0..=last + 4).rev() {
+        set_hint_flags(h, p, 0);
+    }
+    for c in 0..h.contour_count() as i32 {
+        let (first, end) = (h.contour_start(c), h.contour_end(c));
+        if end > first {
+            flag_axis_extrema(h, first, h.oox(), 4);
+            flag_axis_extrema(h, first, h.ooy(), 8);
+        }
+    }
+    for p in (0..=last).rev() {
+        if !h.on_curve(p) {
+            shift_extremum_to_on_curve(h, p, h.oox(), 4, tolerance);
+            shift_extremum_to_on_curve(h, p, h.ooy(), 8, tolerance);
+        }
+    }
+    let beyond = |v: i32| v > 0x3fc2 || v < -0x3fc2;
+    for p in (0..=last).rev() {
+        let hi = h.flags().wrapping_add((p as usize).wrapping_mul(2)) + 1;
+        let mut bits = 0u8;
+        let dot = h.backward_y(p).wrapping_mul(h.forward_y(p)).wrapping_add(h.backward_x(p).wrapping_mul(h.forward_x(p))) & !0x3fff;
+        if dot <= 0xff08000 {
+            bits |= 1;
+        }
+        if beyond(h.forward_x(p)) {
+            bits |= 8;
+        } else if beyond(h.forward_y(p)) {
+            bits |= 0x10;
+        }
+        if beyond(h.backward_x(p)) {
+            bits |= 0x20;
+        } else if beyond(h.backward_y(p)) {
+            bits |= 0x40;
+        }
+        write_u8(hi, read_u8(hi) | bits);
+    }
+    let flat_limit = (upem >> 7) + 1;
+    for p in (0..=last).rev() {
+        if hint_flags(h, p) & 0x100 == 0 {
+            flag_flat_extremum(h, p, h.oox(), 4, 0x200, flat_limit);
+            flag_flat_extremum(h, p, h.ooy(), 8, 0x400, flat_limit);
+        }
+    }
+    let turn_limit = if upem / 256 == 0 { 1 } else { upem / 256 };
+    for c in 0..h.contour_count() as i32 {
+        let (first, end) = (h.contour_start(c), h.contour_end(c));
+        if end > first + 1 {
+            if let Some((p, before, after, turn)) = first_turn(h, first, end, turn_limit) {
+                flag_inflections(h, p, before, after, turn, turn_limit);
+            }
+        }
+    }
+    for p in (0..=last + 4).rev() {
+        let f = hint_flags(h, p);
+        let f = if f & 0x104 != 0 { f | 1 } else { f };
+        set_hint_flags(h, p, f);
+        if f & 0x108 != 0 {
+            set_hint_flags(h, p, f | 2);
+        }
+    }
+    set_hint_flags(h, last + 1, hint_flags(h, last + 1) | 1);
+    set_hint_flags(h, last + 2, hint_flags(h, last + 2) | 1);
+    let long = upem / 10;
+    let along = |v: i32| (-0x2cb..=0x2cb).contains(&v);
+    for p in (0..=last).rev() {
+        let n = h.next(p);
+        if !(h.on_curve(p) && h.on_curve(n)) {
+            continue;
+        }
+        let dy = (at_i16(h.ooy(), p).wrapping_sub(at_i16(h.ooy(), n))).wrapping_abs();
+        let dx = (at_i16(h.oox(), p).wrapping_sub(at_i16(h.oox(), n))).wrapping_abs();
+        let length = if dx > dy { (dy >> 1).wrapping_add(dx) } else { (dx >> 1).wrapping_add(dy) };
+        if (length as i32) < long {
+            continue;
+        }
+        let bits = if along(h.forward_x(p)) { 1 } else if along(h.forward_y(p)) { 2 } else { 3 };
+        for q in [p, n] {
+            let f = h.flags().wrapping_add((q as usize).wrapping_mul(2));
+            write_u8(f, read_u8(f) | bits);
+        }
+    }
+}
+
+/// Pairs the edge points (an x/y candidate, 1, 2 or 0x80, with a straight direction, 0x7800, not alone on its contour)
+/// that face each other across a stem: for each, among the others with a compatible direction class, the nearest
+/// (distance estimate plus the offset across its forward direction) that `glyph_hint_stem_edge_faces_point` accepts
+/// becomes its forward partner (+0x34), and likewise along its backward direction (+0x38; a smooth point copies the
+/// forward partner).
+/// Original: `glyph_hint_outline_pair_stem_edges` (0x935cb0, library_without_asserts, T2K autogrid, cdecl).
+pub(crate) unsafe extern "C" fn glyph_hint_outline_pair_stem_edges(h: GlyphHinter) {
+    let last = h.contour_end(h.contour_count() as i32 - 1);
+    let list = h.edge_list();
+    let set16 = |arr: usize, p: i32, v: i16| write_i16(arr.wrapping_add((p as usize).wrapping_mul(2)), v);
+    let mut count = 0i32;
+    for p in 0..=last {
+        set16(read_usize(h.0 + 0x34), p, -1);
+        set16(read_usize(h.0 + 0x38), p, -1);
+        let f = hint_flags(h, p);
+        if f & 0x83 != 0 && f & 0x7800 != 0 && h.next(p) != p {
+            count += 1;
+            set16(list, count - 1, p as i16);
+        }
+    }
+    let mut a: i16 = 0;
+    while (a as i32) < count {
+        let p = at_i16(list, a as i32) as i32;
+        let fp = hint_flags(h, p);
+        let (fx, fy, bx, by) = (h.forward_x(p), h.forward_y(p), h.backward_x(p), h.backward_y(p));
+        let smooth = bx == fx && by == fy;
+        let (mut best_forward, mut best_backward) = (0x7fff, 0x7fff);
+        let mut b: i16 = 0;
+        while (b as i32) < count {
+            let q = at_i16(list, b as i32) as i32;
+            b = b.wrapping_add(1);
+            if q == p {
+                continue;
+            }
+            let fq = hint_flags(h, q);
+            let (q_x_class, q_y_class) = (fq & 0x2800 != 0, fq & 0x5000 != 0);
+            if !((q_x_class && fp & 0x2800 != 0) || (q_y_class && fp & 0x5000 != 0)) {
+                continue;
+            }
+            let dx = h.mid_x(q) - h.mid_x(p);
+            let dy = h.mid_y(q) - h.mid_y(p);
+            let (ax, ay) = (dx.wrapping_abs(), dy.wrapping_abs());
+            let distance = if ax > ay { (ay >> 2) + (ax >> 1) } else { (ay >> 1) + (ax >> 2) };
+            if distance < best_forward && ((q_x_class && fp & 0x800 != 0) || (q_y_class && fp & 0x1000 != 0)) {
+                let score = ((dy.wrapping_mul(fx).wrapping_sub(dx.wrapping_mul(fy))) >> 14).wrapping_abs() + distance;
+                if score < best_forward && glyph_hint_stem_edge_faces_point(h, p, q, fx, fy) != 0 {
+                    set16(read_usize(h.0 + 0x34), p, q as i16);
+                    best_forward = score;
+                }
+            }
+            if !smooth && distance < best_backward && ((q_x_class && fp & 0x2000 != 0) || (q_y_class && fp & 0x4000 != 0)) {
+                let score = ((dy.wrapping_mul(bx).wrapping_sub(dx.wrapping_mul(by))) >> 14).wrapping_abs() + distance;
+                if score < best_backward && glyph_hint_stem_edge_faces_point(h, p, q, bx, by) != 0 {
+                    set16(read_usize(h.0 + 0x38), p, q as i16);
+                    best_backward = score;
+                }
+            }
+        }
+        if smooth {
+            set16(read_usize(h.0 + 0x38), p, h.partner(true, p) as i16);
+        }
+        a = a.wrapping_add(1);
+    }
+}
+
+/// Whether point `q` faces point `p` across a stem along the direction (vx, vy): q lies to the left of the direction
+/// from p, and one of q's directions turns the other way while pointing against (vx, vy) (dot product at most
+/// −0xf850000 after cutting the 14 low bits).
+/// Original: `glyph_hint_stem_edge_faces_point` (0x935f90, library_without_asserts, T2K autogrid, cdecl).
+pub(crate) unsafe extern "C" fn glyph_hint_stem_edge_faces_point(h: GlyphHinter, p: i32, q: i32, vx: i32, vy: i32) -> i32 {
+    let dx = at_i16(h.oox(), q) as i32 - at_i16(h.oox(), p) as i32;
+    let dy = at_i16(h.ooy(), q) as i32 - at_i16(h.ooy(), p) as i32;
+    if dx.wrapping_mul(vy).wrapping_sub(dy.wrapping_mul(vx)) <= 0 {
+        return 0;
+    }
+    let opposed = |ux: i32, uy: i32| {
+        uy.wrapping_mul(dx).wrapping_sub(ux.wrapping_mul(dy)) < 0 && (ux.wrapping_mul(vx).wrapping_add(uy.wrapping_mul(vy)) & !0x3fff) <= -0xf850000
+    };
+    if opposed(h.forward_x(q), h.forward_y(q)) || opposed(h.backward_x(q), h.backward_y(q)) {
+        1
+    } else {
+        0
+    }
+}
+
+pub(crate) unsafe extern "C" fn compare_glyph_hint_run_pass(h: GlyphHinter, g: HintGlyph, figure: i16, a4: i32, mode: i16, xw: usize, xc: usize, yw: usize, yc: usize) -> i32 {
+    original_fn::<unsafe extern "C" fn(GlyphHinter, HintGlyph, i16, i32, i16, usize, usize, usize, usize) -> i32>(IDX_GLYPH_HINT_RUN_PASS)(h, g, figure, a4, mode, xw, xc, yw, yc)
+}
+
+pub(crate) unsafe extern "C" fn compare_glyph_hint_outline_compute_point_tangents(h: GlyphHinter) {
+    original_fn::<unsafe extern "C" fn(GlyphHinter)>(IDX_GLYPH_HINT_OUTLINE_COMPUTE_POINT_TANGENTS)(h)
+}
+
+pub(crate) unsafe extern "C" fn compare_fixed_normalise_vector_2dot14(x: &mut i32, y: &mut i32) {
+    let (mut cx, mut cy) = (*x, *y);
+    original_fn::<unsafe extern "C" fn(&mut i32, &mut i32)>(IDX_FIXED_NORMALISE_VECTOR_2DOT14)(x, y);
+    fixed_normalise_vector_2dot14(&mut cx, &mut cy);
+    SCOREBOARD.record((cx, cy) == (*x, *y), || format!("fixed_normalise_vector_2dot14 original=({}, {}) rust=({}, {})", x, y, cx, cy));
+}
+
+pub(crate) unsafe extern "C" fn compare_glyph_hint_outline_flag_extrema_points(h: GlyphHinter) {
+    original_fn::<unsafe extern "C" fn(GlyphHinter)>(IDX_GLYPH_HINT_OUTLINE_FLAG_EXTREMA_POINTS)(h)
+}
+
+pub(crate) unsafe extern "C" fn compare_glyph_hint_outline_pair_stem_edges(h: GlyphHinter) {
+    original_fn::<unsafe extern "C" fn(GlyphHinter)>(IDX_GLYPH_HINT_OUTLINE_PAIR_STEM_EDGES)(h)
+}
+
+pub(crate) unsafe extern "C" fn compare_glyph_hint_stem_edge_faces_point(h: GlyphHinter, p: i32, q: i32, vx: i32, vy: i32) -> i32 {
+    let r = original_fn::<unsafe extern "C" fn(GlyphHinter, i32, i32, i32, i32) -> i32>(IDX_GLYPH_HINT_STEM_EDGE_FACES_POINT)(h, p, q, vx, vy);
+    let c = glyph_hint_stem_edge_faces_point(h, p, q, vx, vy);
+    SCOREBOARD.record(r == c, || format!("glyph_hint_stem_edge_faces_point({}, {}, {}, {}) original={} rust={}", p, q, vx, vy, r, c));
+    r
+}
+
+// ---------- rx01_8: the T2K automatic hinter: the constraint list, the stem widths, the size and the hinter's life (library_without_asserts, T2K autogrid) ----------
+
+/// The T2K memory manager (rx03 ports it; called here through its exe addresses).
+const FN_LIB_MEM_ALLOC: usize = 0x9443a0; // (memory context, size) -> block
+const FN_LIB_MEM_FREE: usize = 0x9445d0; // (memory context, block)
+
+/// `lib_mem_alloc` (0x9443a0, cdecl): a block of `size` bytes from the library's memory context.
+pub(crate) unsafe fn lib_mem_alloc(mem: usize, size: i32) -> usize {
+    let f: unsafe extern "C" fn(usize, i32) -> usize = core::mem::transmute(FN_LIB_MEM_ALLOC);
+    f(mem, size)
+}
+
+/// `lib_mem_free` (0x9445d0, cdecl): frees a block of the library's memory context.
+pub(crate) unsafe fn lib_mem_free(mem: usize, block: usize) {
+    let f: unsafe extern "C" fn(usize, usize) = core::mem::transmute(FN_LIB_MEM_FREE);
+    f(mem, block)
+}
+
+/// A hinter constraint (8 bytes, the list at +0x58): +0 the kind (1 a point on an alignment zone, 3 a stem), +1 the
+/// axis class (2 across x, 1 across y, 0xff neither), +2 the side (1 forward, 0 backward; not written for kind 1),
+/// +3 the priority (1 or 5; the list is sorted by it), +4 and +6 the two points (i16).
+const CONSTRAINT_SIZE: usize = 8;
+
+/// Builds the hinter's constraint list from the analysis: for each point with a stem partner (forward or backward), a
+/// kind 1 record when it sits on an alignment zone (flag 0x40), a kind 3 record for the forward partner when the pair
+/// is mutual, and one for the backward partner when mutual (a smooth point's backward partner only when its directions
+/// are not almost the same); the backward records stop at the list's capacity (+0x54). Each record's axis class comes
+/// from its side's direction at the second point (beyond ±0x3dd2 in x: 2; in y: 1; else 0xff); the list is bubble
+/// sorted by priority and its length stored (16 bits) in `count`.
+/// Original: `glyph_hint_build_sorted_constraint_list` (0x936060, library_without_asserts, T2K autogrid, cdecl).
+pub(crate) unsafe extern "C" fn glyph_hint_build_sorted_constraint_list(h: GlyphHinter, list: usize, count: usize) {
+    let capacity = read_i32(h.0 + 0x54);
+    let mut n = 0i32;
+    let record = |k: i32| list.wrapping_add((k as usize).wrapping_mul(CONSTRAINT_SIZE));
+    let push = |n: &mut i32, kind: u8, side: Option<u8>, priority: u8, a: i32, b: i32| {
+        let r = record(*n);
+        write_u8(r, kind);
+        if let Some(s) = side {
+            write_u8(r + 2, s);
+        }
+        write_u8(r + 3, priority);
+        write_i16(r + 4, a as i16);
+        write_i16(r + 6, b as i16);
+        *n += 1;
+    };
+    let mutual = |q: i32, p: i32| h.partner(true, q) == p || h.partner(false, q) == p;
+    for c in 0..h.contour_count() as i32 {
+        if n >= capacity {
+            break;
+        }
+        let (first, last) = (h.contour_start(c), h.contour_end(c));
+        if first >= last {
+            continue;
+        }
+        for p in first..=last {
+            let (forward, backward) = (h.partner(true, p), h.partner(false, p));
+            if forward < 0 && backward < 0 {
+                continue;
+            }
+            if read_u8(h.flags().wrapping_add((p as usize).wrapping_mul(2))) & 0x40 != 0 {
+                push(&mut n, 1, None, 1, p, p);
+            }
+            if forward >= 0 && mutual(forward, p) {
+                push(&mut n, 3, Some(1), 5, forward, p);
+            }
+            if backward >= 0 {
+                let same_direction = backward == forward
+                    && (h.backward_y(p).wrapping_mul(h.forward_y(p)).wrapping_add(h.backward_x(p).wrapping_mul(h.forward_x(p))) & !0x3fff) > 0xddb4000;
+                if !same_direction && mutual(backward, p) {
+                    push(&mut n, 3, Some(0), 5, backward, p);
+                    if n >= capacity {
+                        break;
+                    }
+                }
+            }
+        }
+    }
+    let beyond = |v: i32| v > 0x3dd2 || v < -0x3dd2;
+    for k in 0..n {
+        let r = record(k);
+        let p = read_i16(r + 6) as i32;
+        let (vx, vy) = if read_u8(r + 2) != 0 { (h.forward_x(p), h.forward_y(p)) } else { (h.backward_x(p), h.backward_y(p)) };
+        write_u8(r + 1, if beyond(vx) { 2 } else if beyond(vy) { 1 } else { 0xff });
+    }
+    loop {
+        let mut swapped = false;
+        for k in 0..n - 1 {
+            let (a, b) = (record(k), record(k + 1));
+            if read_u8(a + 3) > read_u8(b + 3) {
+                let (ra, rb) = (read_u64(a), read_u64(b));
+                write_u64(a, rb);
+                write_u64(b, ra);
+                swapped = true;
+            }
+        }
+        if !swapped {
+            break;
+        }
+    }
+    write_i32(count, n as i16 as i32);
+}
+
+/// Collects the widths of the glyph's stems (kind 3 constraints) up to a third of an em (16-bit): the axis class 1
+/// ones measured in original x, class 2 in original y, into two new arrays of the library's memory (one entry to
+/// spare each), given back with their counts. When an allocation fails both are freed, the outputs are empty and the
+/// result is −1; otherwise 0.
+/// Original: `glyph_hint_collect_stem_widths` (0x9362b0, library_without_asserts, T2K autogrid, cdecl).
+pub(crate) unsafe extern "C" fn glyph_hint_collect_stem_widths(h: GlyphHinter, g: HintGlyph, x_widths: usize, x_count: usize, y_widths: usize, y_count: usize) -> i32 {
+    let limit = (h.units_per_em() as i32 / 3 + 1) as i16;
+    let list = read_usize(h.0 + 0x58);
+    let records = read_i32(h.0 + 0x50);
+    // the width of record k on its axis, when it is a stem within the limit: (class, width)
+    let width = |k: i32| -> Option<(u8, i16)> {
+        let r = list.wrapping_add((k as usize).wrapping_mul(CONSTRAINT_SIZE));
+        let class = read_u8(r + 1);
+        if read_u8(r) != 3 || (class != 1 && class != 2) {
+            return None;
+        }
+        let oo = if class == 1 { g.oox() } else { g.ooy() };
+        let w = at_i16(oo, read_i16(r + 6) as i32).wrapping_sub(at_i16(oo, read_i16(r + 4) as i32)).wrapping_abs();
+        (w <= limit).then_some((class, w))
+    };
+    let (mut nx, mut ny) = (0i32, 0i32);
+    for k in 0..records {
+        match width(k) {
+            Some((1, _)) => nx += 1,
+            Some(_) => ny += 1,
+            None => {}
+        }
+    }
+    let mem = read_usize(h.0 + 0x444);
+    let mut xs = lib_mem_alloc(mem, nx * 2 + 2);
+    let mut ys = lib_mem_alloc(mem, ny * 2 + 2);
+    let (mut cx, mut cy, mut result) = (0i32, 0i32, 0);
+    if xs == 0 || ys == 0 {
+        result = -1;
+        lib_mem_free(mem, xs);
+        lib_mem_free(mem, ys);
+        xs = 0;
+        ys = 0;
+    } else {
+        for k in 0..read_i32(h.0 + 0x50) {
+            match width(k) {
+                Some((1, w)) => {
+                    write_i16(xs + 2 * cx as usize, w);
+                    cx += 1;
+                }
+                Some((_, w)) => {
+                    write_i16(ys + 2 * cy as usize, w);
+                    cy += 1;
+                }
+                None => {}
+            }
+        }
+    }
+    write_usize(x_widths, xs);
+    write_i32(x_count, cx);
+    write_usize(y_widths, ys);
+    write_i32(y_count, cy);
+    result
+}
+
+/// Stores the render mode and, when given, the font's hint parameters (27 dwords: the alignment zones and the stem
+/// widths in font units) in a valid hinter and marks them new (+0x443); 0, or −1 for an invalid hinter.
+/// Original: `glyph_hint_set_font_params` (0x9364c0, library_without_asserts, T2K autogrid, cdecl).
+pub(crate) unsafe extern "C" fn glyph_hint_set_font_params(h: GlyphHinter, params: usize, mode: i32) -> i32 {
+    if !h.is_valid() {
+        return -1;
+    }
+    write_i32(h.0 + 0x2a6, mode);
+    if params != 0 {
+        for k in 0..0x1b {
+            write_u32(h.0 + 0x34e + 4 * k, read_u32(params + 4 * k));
+        }
+    }
+    write_u8(h.0 + 0x443, 1);
+    0
+}
+
+/// Hints a glyph's outline and keeps its advance: sets the unrounded mode from `unrounded`; in mode 0 first copies
+/// the glyph's x and y (its points, `extra` more and the phantom points) into the hinter's scaled originals and keeps
+/// the advance (the second phantom x minus the first) at +0x20; runs `glyph_hint_run_pass` in `mode` with `figure`;
+/// then the hinted advance in whole pixels (rounded) at +0x24.
+/// Original: `glyph_hint_outline_and_get_advance` (0x936510, library_without_asserts, T2K autogrid, cdecl).
+pub(crate) unsafe extern "C" fn glyph_hint_outline_and_get_advance(h: GlyphHinter, g: HintGlyph, mode: i16, figure: i32, a5: i32, unrounded: i16, extra: i16) {
+    write_i32(h.0 + 0x448, (unrounded != 0) as i32);
+    let points = g.point_count() as i32;
+    let advance = |coords: usize| at_i32(coords, points + 1).wrapping_sub(at_i32(coords, points));
+    if mode == 0 {
+        let n = extra as i32 + points;
+        for k in 0..n {
+            set_i32(h.x_scaled(), k, at_i32(g.x(), k));
+        }
+        write_i32(g.0 + 0x20, advance(g.x()));
+        for k in 0..n {
+            set_i32(h.y_scaled(), k, at_i32(g.y(), k));
+        }
+    }
+    glyph_hint_run_pass(h, g, figure as i16, a5, mode, 0, 0, 0, 0);
+    write_i32(g.0 + 0x24, advance(g.x()).wrapping_add(0x20) >> 6);
+}
+
+/// The hinter's work arrays: (field, block of the allocation, offset in it as a multiple of the point capacity).
+const HINTER_ARRAYS: [(usize, usize, usize); 17] = [
+    (0x3d0, 0, 0),
+    (0x3c8, 1, 0), (0x3cc, 1, 4),
+    (0x1c, 2, 0), (0x20, 2, 2), (0x24, 2, 4),
+    (0x28, 3, 0),
+    (0x2c, 4, 0), (0x30, 4, 2),
+    (0x34, 5, 0), (0x38, 5, 2), (0x3c, 5, 4),
+    (0x40, 6, 0), (0x44, 6, 4), (0x48, 6, 8), (0x4c, 6, 12),
+    (0x58, 7, 0),
+];
+/// The size of each block as a multiple of the point capacity.
+const HINTER_BLOCKS: [i32; 8] = [1, 8, 6, 2, 4, 6, 16, 16];
+/// The fields that own a block (freed by `glyph_hint_destroy`, in this order).
+const HINTER_OWNED: [usize; 8] = [0x3d0, 0x3c8, 0x1c, 0x28, 0x2c, 0x34, 0x40, 0x58];
+
+/// Frees a valid hinter's blocks and the hinter itself.
+unsafe fn free_hinter(h: GlyphHinter) {
+    let mem = read_usize(h.0 + 0x444);
+    for field in HINTER_OWNED {
+        lib_mem_free(mem, read_usize(h.0 + field));
+    }
+    lib_mem_free(mem, h.0);
+}
+
+/// Creates a hinter for glyphs of up to `max_points` points (plus four phantom ones) and `units_per_em`: the context
+/// (0x450 bytes) with its magic words, the default stem parameters (+0x3ba..+0x3c6: 2, 16, 16, 32, 0, 256, 0), mode 1,
+/// the capacity, and its eight work blocks; 0 with the hinter in `out`. When the context cannot be had, −1 (and `out`
+/// untouched); when a block cannot be had, everything is freed, `out` cleared and −1.
+/// Original: `glyph_hint_create` (0x9365d0, library_without_asserts, T2K autogrid, cdecl).
+pub(crate) unsafe extern "C" fn glyph_hint_create(mem: usize, max_points: i32, units_per_em: i16, out: usize) -> i32 {
+    let ctx = lib_mem_alloc(mem, GlyphHinter::SIZE as i32);
+    if ctx == 0 {
+        return -1;
+    }
+    let h = GlyphHinter(ctx);
+    let n = max_points.wrapping_add(4);
+    for (off, v) in [(0x3c2, 0), (0x3c6, 0), (0x3bc, 0x10), (0x3be, 0x10), (0x3ba, 2), (0x3c0, 0x20), (0x3c4, 0x100)] {
+        write_u16(ctx + off, v);
+    }
+    write_usize(ctx + 0x444, mem);
+    write_u32(ctx, HINTER_MAGIC);
+    write_u32(ctx + 0x44c, HINTER_MAGIC_END);
+    write_i32(ctx + 0x2a6, 1);
+    write_u8(ctx + 0x442, 0);
+    write_u8(ctx + 0x443, 0);
+    write_i32(ctx + 0x34a, n);
+    write_i16(ctx + 0x29c, units_per_em);
+    let mut blocks = [0usize; 8];
+    for (k, size) in HINTER_BLOCKS.iter().enumerate() {
+        blocks[k] = lib_mem_alloc(mem, n.wrapping_mul(*size));
+        for &(field, block, at) in HINTER_ARRAYS.iter().filter(|a| a.1 == k) {
+            write_usize(ctx + field, blocks[block].wrapping_add((n as usize).wrapping_mul(at)));
+        }
+        if k == 6 {
+            write_i32(ctx + 0x54, n.wrapping_mul(2)); // the constraint capacity
+        }
+    }
+    let complete = [0x3d0, 0x3c8, 0x3cc, 0x1c, 0x28, 0x2c, 0x34, 0x40].iter().all(|&f| read_usize(ctx + f) != 0) && blocks[7] != 0;
+    if complete {
+        write_usize(out, ctx);
+        return 0;
+    }
+    if h.is_valid() {
+        free_hinter(h);
+    }
+    write_usize(out, 0);
+    -1
+}
+
+/// Frees a hinter and its blocks: 0 (also for none), −1 when it is not valid.
+/// Original: `glyph_hint_destroy` (0x936840, library_without_asserts, T2K autogrid, cdecl).
+pub(crate) unsafe extern "C" fn glyph_hint_destroy(h: GlyphHinter) -> i32 {
+    if h.0 == 0 {
+        return 0;
+    }
+    if !h.is_valid() {
+        return -1;
+    }
+    free_hinter(h);
+    0
+}
+
+/// Sets a valid hinter's x and y pixels per em and rescales its zones and stem widths (`glyph_hint_scale_font_zones`
+/// with the recomputation), its result; −1 for an invalid hinter.
+/// Original: `glyph_hint_set_size` (0x9368e0, library_without_asserts, T2K autogrid, cdecl).
+pub(crate) unsafe extern "C" fn glyph_hint_set_size(h: GlyphHinter, x_ppem: i32, y_ppem: i32, small: usize) -> i32 {
+    if !h.is_valid() {
+        return -1;
+    }
+    write_i32(h.0 + 0x29e, x_ppem);
+    write_i32(h.0 + 0x2a2, y_ppem);
+    glyph_hint_scale_font_zones(h, 1, small)
+}
+
+/// `units` font units scaled to 26.6 at `ppem64` (pixels per em × 64), rounded to nearest.
+fn scale_units(units: i32, ppem64: i32, upem: i32) -> i32 {
+    units.wrapping_mul(ppem64).wrapping_add(upem >> 1) / upem
+}
+
+/// Scales the font's hint parameters for the current size. The 0x60 hint values (26.6) and their font-unit copies are
+/// cleared; for each of the 10 alignment zones (from the last), its height (zone 2 takes zone 1's in mode 1 when they
+/// lie within half a pixel) and overshoot are copied, and with `recompute` scaled: the height rounded to a pixel
+/// (zone 3, the x height, 9 units higher in mode 1; zones 0-2 and 8 by the x height's rounding error), the overshoot
+/// rounded down from +16 with its sign, added to the height. Then the four main heights (cap, x height, baseline,
+/// descender) give the band scales and offsets that `glyph_hint_run_pass` mode 3 uses, and +0x346 marks heights out of
+/// order. The 12 x and 12 y stem widths are copied and scaled (at least 0x21), and those within half a pixel of the
+/// first one take its value. `small` gets whether the first x stem is under 1.5 pixels (never in the unrounded mode).
+/// Original: `glyph_hint_scale_font_zones` (0x936930, library_without_asserts, T2K autogrid, cdecl).
+pub(crate) unsafe extern "C" fn glyph_hint_scale_font_zones(h: GlyphHinter, recompute: i32, small: usize) -> i32 {
+    let c = h.0;
+    let xs = h.x_ppem() << 6;
+    let ys = h.y_ppem() << 6;
+    let upem = h.units_per_em() as i32;
+    write_u8(c + 0x442, 1);
+    let value = |k: usize| c + 0x5c + 4 * k;
+    let units = |k: usize| c + 0x1dc + 2 * k;
+    for k in 0..0x60 {
+        write_i32(value(k), 0);
+        write_i16(units(k), 0);
+    }
+    let zone = |k: usize, field: usize| read_i16(c + 0x34e + 6 * k + field) as i32;
+    let mode1 = h.mode() == 1;
+    let x_height = zone(3, 0);
+    write_i16(units(6), x_height as i16);
+    let scaled_x_height = scale_units(x_height, ys, upem);
+    let rounded_x_height = round_to_pixel(if mode1 { scaled_x_height + 9 } else { scaled_x_height });
+    write_i32(value(6), rounded_x_height);
+    let x_height_error = rounded_x_height.wrapping_sub(scaled_x_height);
+    for k in (0..10).rev() {
+        let mut height = zone(k, 0);
+        if k == 2 && mode1 && scale_units((zone(1, 0) - zone(2, 0)).wrapping_abs(), ys, upem) <= 0x20 {
+            height = zone(1, 0);
+        }
+        write_i16(units(2 * k), height as i16);
+        if recompute != 0 {
+            let mut v = scale_units(height, ys, upem);
+            if k == 3 {
+                if mode1 {
+                    v += 9;
+                }
+            } else if k < 3 || k == 8 {
+                v = v.wrapping_add(x_height_error);
+            }
+            write_i32(value(2 * k), round_to_pixel(v));
+        }
+        let overshoot = zone(k, 4);
+        write_i16(units(2 * k + 1), overshoot as i16);
+        if recompute != 0 {
+            let sign = if overshoot < 0 { -1 } else { 1 };
+            let o = scale_units(overshoot.wrapping_abs(), ys, upem).wrapping_add(0x10) & !0x3f;
+            write_i32(value(2 * k + 1), o.wrapping_mul(sign).wrapping_add(read_i32(value(2 * k))));
+        }
+    }
+    set_height_bands(h, ys, upem);
+    scale_stem_widths(h, 0x38a, 0x48, xs, upem, recompute);
+    scale_stem_widths(h, 0x3a2, 0x54, ys, upem, recompute);
+    let first_x_stem = read_i32(value(0x48));
+    write_u8(small, (first_x_stem < 0x60) as u8);
+    if h.unrounded() {
+        write_u8(small, 0);
+    }
+    0
+}
+
+/// The four main heights (units 2, 6, 10, 14: cap, x height, baseline, descender) and the band table of
+/// `glyph_hint_scale_font_zones`: for each, the height (+0x2da..), its exact scaling (+0x2aa..), its hinted value
+/// (+0x2ae..) and their difference (+0x2b2..); the band scales (hinted span over the unit span, +0x31e..) and offsets
+/// (+0x30a..), and +0x336.. the heights again; +0x346 set when they are out of order.
+unsafe fn set_height_bands(h: GlyphHinter, ys: i32, upem: i32) {
+    let c = h.0;
+    for (k, unit_slot) in [2usize, 6, 10, 14].into_iter().enumerate() {
+        let height = read_i16(c + 0x1dc + 2 * unit_slot);
+        write_i16(c + 0x2da + 2 * k, height);
+        let exact = (height as i32).wrapping_mul(ys) / upem;
+        let hinted = read_i32(c + 0x5c + 4 * unit_slot);
+        write_i32(c + 0x2aa + 12 * k, exact);
+        write_i32(c + 0x2ae + 12 * k, hinted);
+        write_i32(c + 0x2b2 + 12 * k, hinted.wrapping_sub(exact));
+    }
+    let height = |k: usize| read_i16(c + 0x2da + 2 * k) as i32;
+    let hinted = |k: usize| read_i32(c + 0x2ae + 12 * k);
+    write_i32(c + 0x2f6, upem);
+    write_i32(c + 0x2e2, ys);
+    write_i32(c + 0x30a, read_i32(c + 0x2b2));
+    write_i32(c + 0x31a, read_i32(c + 0x2d6));
+    write_i32(c + 0x2e6, hinted(0).wrapping_sub(hinted(1)));
+    write_i32(c + 0x2f2, ys);
+    write_i32(c + 0x306, upem);
+    write_i32(c + 0x2fa, height(0) - height(1));
+    write_i32(c + 0x2ea, hinted(1).wrapping_sub(hinted(2)));
+    write_i32(c + 0x2fe, height(1) - height(2));
+    write_i32(c + 0x2ee, hinted(2).wrapping_sub(hinted(3)));
+    write_i32(c + 0x302, height(2) - height(3));
+    for k in 0..5 {
+        let scale = lib_fixed_div(read_i32(c + 0x2e2 + 4 * k), read_i32(c + 0x2f6 + 4 * k));
+        write_i32(c + 0x31e + 4 * k, scale);
+    }
+    // the offsets of the three middle bands (between heights a and b): the average of the two hinted edges minus the
+    // band's scaling of the two unit edges
+    let middle = |band: usize, a: usize, b: usize, inner: usize| {
+        let scaled = lib_fixed_mul(read_i32(c + 0x31e + 4 * band), height(a) + height(b));
+        write_i32(c + 0x30a + 4 * band, (hinted(inner).wrapping_sub(scaled).wrapping_add(1).wrapping_add(hinted(if inner == a { b } else { a }))) >> 1);
+    };
+    middle(1, 1, 0, 1); // x height to cap height
+    middle(2, 2, 1, 2); // baseline to x height
+    middle(3, 2, 3, 2); // descender to baseline
+    for k in 0..4 {
+        write_i32(c + 0x336 + 4 * k, height(k));
+    }
+    let disordered = height(3) > height(2) || height(2) > height(1) || height(1) > height(0);
+    write_i32(c + 0x346, disordered as i32);
+}
+
+/// Copies the 12 stem widths at `widths` into the unit slots from `first_slot` and, with `recompute`, scales the non-zero
+/// ones (at least 0x21); then each later width within half a pixel of the first takes the first's value.
+unsafe fn scale_stem_widths(h: GlyphHinter, widths: usize, first_slot: usize, ppem64: i32, upem: i32, recompute: i32) {
+    let c = h.0;
+    for k in 0..12 {
+        let w = read_i16(c + widths + 2 * k);
+        let slot = first_slot + k;
+        write_i16(c + 0x1dc + 2 * slot, w);
+        if recompute != 0 && w != 0 {
+            write_i32(c + 0x5c + 4 * slot, scale_units(w as i32, ppem64, upem).max(0x21));
+        }
+    }
+    let first = read_i32(c + 0x5c + 4 * first_slot);
+    for k in 1..12 {
+        let at = c + 0x5c + 4 * (first_slot + k);
+        let v = read_i32(at);
+        if v != 0 {
+            write_i32(at, if first.wrapping_sub(v).wrapping_abs() <= 0x20 { first } else { v });
+        }
+    }
+}
+
+/// Comparers: only the original (they change the hinter or allocate; proved on the emulator).
+pub(crate) unsafe extern "C" fn compare_glyph_hint_build_sorted_constraint_list(h: GlyphHinter, list: usize, count: usize) {
+    original_fn::<unsafe extern "C" fn(GlyphHinter, usize, usize)>(IDX_GLYPH_HINT_BUILD_SORTED_CONSTRAINT_LIST)(h, list, count)
+}
+
+pub(crate) unsafe extern "C" fn compare_glyph_hint_collect_stem_widths(h: GlyphHinter, g: HintGlyph, xw: usize, xc: usize, yw: usize, yc: usize) -> i32 {
+    original_fn::<unsafe extern "C" fn(GlyphHinter, HintGlyph, usize, usize, usize, usize) -> i32>(IDX_GLYPH_HINT_COLLECT_STEM_WIDTHS)(h, g, xw, xc, yw, yc)
+}
+
+pub(crate) unsafe extern "C" fn compare_glyph_hint_set_font_params(h: GlyphHinter, params: usize, mode: i32) -> i32 {
+    original_fn::<unsafe extern "C" fn(GlyphHinter, usize, i32) -> i32>(IDX_GLYPH_HINT_SET_FONT_PARAMS)(h, params, mode)
+}
+
+pub(crate) unsafe extern "C" fn compare_glyph_hint_outline_and_get_advance(h: GlyphHinter, g: HintGlyph, mode: i16, figure: i32, a5: i32, unrounded: i16, extra: i16) {
+    original_fn::<unsafe extern "C" fn(GlyphHinter, HintGlyph, i16, i32, i32, i16, i16)>(IDX_GLYPH_HINT_OUTLINE_AND_GET_ADVANCE)(h, g, mode, figure, a5, unrounded, extra)
+}
+
+pub(crate) unsafe extern "C" fn compare_glyph_hint_destroy(h: GlyphHinter) -> i32 {
+    original_fn::<unsafe extern "C" fn(GlyphHinter) -> i32>(IDX_GLYPH_HINT_DESTROY)(h)
+}
+
+pub(crate) unsafe extern "C" fn compare_glyph_hint_set_size(h: GlyphHinter, x_ppem: i32, y_ppem: i32, small: usize) -> i32 {
+    original_fn::<unsafe extern "C" fn(GlyphHinter, i32, i32, usize) -> i32>(IDX_GLYPH_HINT_SET_SIZE)(h, x_ppem, y_ppem, small)
+}
+
+pub(crate) unsafe extern "C" fn compare_glyph_hint_scale_font_zones(h: GlyphHinter, recompute: i32, small: usize) -> i32 {
+    original_fn::<unsafe extern "C" fn(GlyphHinter, i32, usize) -> i32>(IDX_GLYPH_HINT_SCALE_FONT_ZONES)(h, recompute, small)
+}
+
+// ---------- rx02_1: the T2K TrueType interpreter: more state fields, SZP, the round state opcodes and the stack opcodes (library_without_asserts, T2K fnt) ----------
+
+/// The round functions the round state opcodes install (their exe addresses, rx01_2: the global state calls them
+/// through its round function field).
+pub(crate) const TT_ROUND_TO_GRID: usize = 0x936f10;
+pub(crate) const TT_ROUND_TO_HALF_GRID: usize = 0x936f40;
+pub(crate) const TT_ROUND_TO_DOUBLE_GRID: usize = 0x936e80;
+pub(crate) const TT_ROUND_DOWN_TO_GRID: usize = 0x936eb0;
+pub(crate) const TT_ROUND_UP_TO_GRID: usize = 0x936ee0;
+pub(crate) const TT_ROUND_OFF: usize = 0x936f80;
+pub(crate) const TT_SUPER_ROUND: usize = 0x936f90;
+pub(crate) const TT_SUPER_ROUND_45: usize = 0x936ff0;
+
+#[allow(dead_code)]
+impl TtLocalState {
+    /// +0x30, +0x34, +0x38 the reference points 0, 1 and 2.
+    pub(crate) unsafe fn reference_point(self, k: usize) -> i32 { read_i32(self.0 + 0x30 + 4 * k) }
+    /// Points zone pointer `k` (0, 1 or 2) at `zone`.
+    pub(crate) unsafe fn set_zone(self, k: usize, zone: usize) { write_usize(self.0 + 8 + 4 * k, zone) }
+    /// +0x3e the loop counter (SLOOP value − 1).
+    pub(crate) unsafe fn loop_counter(self) -> i16 { read_i16(self.0 + 0x3e) }
+    /// +0x42 the point mover: moves point `p` of `zone` by `d` along the freedom vector.
+    pub(crate) unsafe fn move_point_fn(self) -> usize { read_usize(self.0 + 0x42) }
+    pub(crate) unsafe fn move_point(self, zone: TtZone, p: i32, d: i32) {
+        let f: TtMovePointFn = core::mem::transmute(self.move_point_fn());
+        f(self, zone, p, d)
+    }
+    /// +0x46 the projector: (dx, dy) measured along the projection vector.
+    pub(crate) unsafe fn project(self, dx: i32, dy: i32) -> i32 {
+        let f: TtProjectFn = core::mem::transmute(self.project_fn());
+        f(self, dx, dy)
+    }
+    /// +0x4a the dual projector: (dx, dy) measured along the dual projection vector.
+    pub(crate) unsafe fn dual_project_fn(self) -> usize { read_usize(self.0 + 0x4a) }
+    pub(crate) unsafe fn dual_project(self, dx: i32, dy: i32) -> i32 {
+        let f: TtProjectFn = core::mem::transmute(self.dual_project_fn());
+        f(self, dx, dy)
+    }
+    /// +0x4e the instruction loop: runs the instructions from `start` to `end`.
+    pub(crate) unsafe fn interpreter_fn(self) -> TtInterpreterFn { core::mem::transmute(read_usize(self.0 + 0x4e)) }
+    pub(crate) unsafe fn run_instructions(self, start: usize, end: usize) { self.interpreter_fn()(self, start, end) }
+    /// +0x52 the control value reader: control value `n` in pixels.
+    pub(crate) unsafe fn read_cvt(self, n: i32) -> i32 {
+        let f: TtReadFn = core::mem::transmute(read_usize(self.0 + 0x52));
+        f(self, n)
+    }
+    /// +0x56 the single width reader.
+    pub(crate) unsafe fn read_single_width(self) -> i32 {
+        let f: TtValueFn = core::mem::transmute(read_usize(self.0 + 0x56));
+        f(self)
+    }
+}
+
+#[allow(dead_code)]
+impl TtZone {
+    /// +0x10 the original x and +0x14 the original y in font units (i16 arrays).
+    pub(crate) unsafe fn oox(self) -> usize { read_usize(self.0 + 0x10) }
+    pub(crate) unsafe fn ooy(self) -> usize { read_usize(self.0 + 0x14) }
+    /// +0x18 the per-point outline flags (u8 array; bit 0 on the curve).
+    pub(crate) unsafe fn on_curve(self) -> usize { read_usize(self.0 + 0x18) }
+    /// +0x1c the number of contours.
+    pub(crate) unsafe fn contour_count(self) -> i16 { read_i16(self.0 + 0x1c) }
+    /// +0x20 the first and +0x24 the last point of each contour (i16 arrays).
+    pub(crate) unsafe fn contour_starts(self) -> usize { read_usize(self.0 + 0x20) }
+    pub(crate) unsafe fn contour_ends(self) -> usize { read_usize(self.0 + 0x24) }
+}
+
+#[allow(dead_code)]
+impl TtGlobalState {
+    /// +0 the base of the interpreter stack, +4 the storage area (i32 arrays).
+    pub(crate) unsafe fn stack_base(self) -> usize { read_usize(self.0) }
+    pub(crate) unsafe fn storage(self) -> usize { read_usize(self.0 + 4) }
+    /// +0xc the pixels per em and +0xe the point size of the current size.
+    pub(crate) unsafe fn ppem(self) -> u16 { read_u16(self.0 + 0xc) }
+    pub(crate) unsafe fn point_size(self) -> u16 { read_u16(self.0 + 0xe) }
+    /// +0x58 the control value cut-in, +0x5c the single width cut-in, +0x6c the minimum distance.
+    pub(crate) unsafe fn cvt_cut_in(self) -> i32 { read_i32(self.0 + 0x58) }
+    pub(crate) unsafe fn single_width_cut_in(self) -> i32 { read_i32(self.0 + 0x5c) }
+    pub(crate) unsafe fn min_distance(self) -> i32 { read_i32(self.0 + 0x6c) }
+    /// +0x64 the scan control word (SCANCTRL low half, SCANTYPE high half), +0x68 the instruction control flags.
+    pub(crate) unsafe fn scan_control(self) -> u32 { read_u32(self.0 + 0x64) }
+    pub(crate) unsafe fn set_scan_control(self, v: u32) { write_u32(self.0 + 0x64, v) }
+    pub(crate) unsafe fn instruct_control(self) -> u32 { read_u32(self.0 + 0x68) }
+    pub(crate) unsafe fn set_instruct_control(self, v: u32) { write_u32(self.0 + 0x68, v) }
+    pub(crate) unsafe fn set_round_fn(self, f: usize) { write_usize(self.0 + 0x70, f) }
+    /// +0x74 the super round period mask, +0x78 the super round 45 period, +0x7c the period, +0x7e the phase, +0x80
+    /// the threshold.
+    pub(crate) unsafe fn set_period_mask(self, v: i32) { write_i32(self.0 + 0x74, v) }
+    pub(crate) unsafe fn set_period_45(self, v: i32) { write_i32(self.0 + 0x78, v) }
+    pub(crate) unsafe fn period(self) -> i16 { read_i16(self.0 + 0x7c) }
+    pub(crate) unsafe fn set_period(self, v: i16) { write_i16(self.0 + 0x7c, v) }
+    pub(crate) unsafe fn set_phase(self, v: i16) { write_i16(self.0 + 0x7e, v) }
+    pub(crate) unsafe fn set_threshold(self, v: i16) { write_i16(self.0 + 0x80, v) }
+    /// +0x82 the delta base, +0x84 the delta shift, +0x86 the angle weight (SDB, SDS, SANGW).
+    pub(crate) unsafe fn delta_base(self) -> i16 { read_i16(self.0 + 0x82) }
+    pub(crate) unsafe fn set_delta_base(self, v: i16) { write_i16(self.0 + 0x82, v) }
+    pub(crate) unsafe fn delta_shift(self) -> i16 { read_i16(self.0 + 0x84) }
+    pub(crate) unsafe fn set_delta_shift(self, v: i16) { write_i16(self.0 + 0x84, v) }
+    pub(crate) unsafe fn angle_weight(self) -> i16 { read_i16(self.0 + 0x86) }
+    pub(crate) unsafe fn set_angle_weight(self, v: i16) { write_i16(self.0 + 0x86, v) }
+    /// +0x8a the auto flip flag (FLIPON, FLIPOFF).
+    pub(crate) unsafe fn auto_flip(self) -> u8 { read_u8(self.0 + 0x8a) }
+    pub(crate) unsafe fn set_auto_flip(self, v: u8) { write_u8(self.0 + 0x8a, v) }
+    /// +0x90 the function definitions and +0x94 the instruction definitions (8 bytes each: +0 the start inside its
+    /// program, +4 the length (u16), +6 the program (u16 for a function, u8 for an instruction, then +7 its opcode)).
+    pub(crate) unsafe fn function_defs(self) -> usize { read_usize(self.0 + 0x90) }
+    pub(crate) unsafe fn instruction_defs(self) -> usize { read_usize(self.0 + 0x94) }
+    /// +0x9c the first byte of each program (0 the font program, 1 the control value program, ...).
+    pub(crate) unsafe fn program_base(self, k: usize) -> usize { read_usize(self.0 + 0x9c + 4 * k) }
+    /// +0xb6 square pixels (no stretch), +0xb7 the GETINFO flags (bit 0 rotated, bit 1 stretched).
+    pub(crate) unsafe fn square_pixels(self) -> bool { read_u8(self.0 + 0xb6) != 0 }
+    pub(crate) unsafe fn info_flags(self) -> u8 { read_u8(self.0 + 0xb7) }
+    /// +0xc0 the angle points and +0xc4 the angle distances (AA).
+    pub(crate) unsafe fn angle_points(self) -> usize { read_usize(self.0 + 0xc0) }
+    pub(crate) unsafe fn angle_distances(self) -> usize { read_usize(self.0 + 0xc4) }
+    /// +0xc8 INSTCTRL allowed (set while the control value program runs), +0xc9 the program running (the index of
+    /// `program_base`), +0xca the number of instruction definitions.
+    pub(crate) unsafe fn instruct_control_allowed(self) -> bool { read_u8(self.0 + 0xc8) != 0 }
+    pub(crate) unsafe fn current_program(self) -> u8 { read_u8(self.0 + 0xc9) }
+    pub(crate) unsafe fn instruction_def_count(self) -> i16 { read_i16(self.0 + 0xca) }
+    pub(crate) unsafe fn set_instruction_def_count(self, v: i16) { write_i16(self.0 + 0xca, v) }
+    /// The font-unit scaler (+0x98) on a full 32-bit value: (global state, value) -> 26.6.
+    pub(crate) unsafe fn scale_distance(self, v: i32) -> i32 {
+        let f: unsafe extern "C" fn(TtGlobalState, i32) -> i32 = core::mem::transmute(read_usize(self.0 + 0x98));
+        f(self, v)
+    }
+}
+
+/// `v` rounded by the state's current round function, without engine compensation.
+pub(crate) unsafe fn tt_round(gs: TtLocalState, v: i32) -> i32 {
+    let f: TtRoundFn = core::mem::transmute(gs.global().round_fn());
+    f(gs, v, 0)
+}
+
+/// Opcodes 0x13-0x16, SZP0, SZP1, SZP2 and SZPS: pops a zone number and points zone pointer 0, 1 or 2, or all three
+/// (SZPS), at that zone record (`TtZone::SIZE` bytes each from the zone array). Any other opcode routed here only pops.
+/// Original: `tt_op_szp` (0x938880, library_without_asserts, T2K fnt.c, cdecl).
+pub(crate) unsafe extern "C" fn tt_op_szp(gs: TtLocalState) {
+    let n = gs.pop();
+    let zone = gs.zones().wrapping_add((n as usize).wrapping_mul(TtZone::SIZE));
+    match gs.opcode().wrapping_sub(0x13) {
+        k @ 0..=2 => gs.set_zone(k as usize, zone),
+        3 => (0..3).for_each(|k| gs.set_zone(k, zone)),
+        _ => {}
+    }
+}
+
+/// Opcode 0x76, SROUND: pops the super round byte, decodes it for a grid period and installs `tt_super_round`.
+/// Original: `tt_op_sround` (0x9388d0, library_without_asserts, T2K fnt.c, cdecl).
+pub(crate) unsafe extern "C" fn tt_op_sround(gs: TtLocalState) {
+    let v = gs.pop();
+    tt_set_super_round_params(gs, v, 1);
+    gs.global().set_round_fn(TT_SUPER_ROUND);
+}
+
+/// Opcode 0x77, S45ROUND: pops the super round byte, decodes it for a 45° period and installs `tt_super_round_45`.
+/// Original: `tt_op_s45round` (0x938900, library_without_asserts, T2K fnt.c, cdecl).
+pub(crate) unsafe extern "C" fn tt_op_s45round(gs: TtLocalState) {
+    let v = gs.pop();
+    tt_set_super_round_params(gs, v, 0);
+    gs.global().set_round_fn(TT_SUPER_ROUND_45);
+}
+
+/// Opcodes RTG (0x18), RTHG (0x19), RTDG (0x3d), ROFF (0x7a), RUTG (0x7c) and RDTG (0x7d): install the matching round
+/// function; any other opcode routed here changes nothing.
+/// Original: `tt_op_set_round_mode` (0x938930, library_without_asserts, T2K fnt.c, cdecl).
+pub(crate) unsafe extern "C" fn tt_op_set_round_mode(gs: TtLocalState) {
+    let f = match gs.opcode() {
+        0x18 => TT_ROUND_TO_GRID,
+        0x19 => TT_ROUND_TO_HALF_GRID,
+        0x3d => TT_ROUND_TO_DOUBLE_GRID,
+        0x7a => TT_ROUND_OFF,
+        0x7c => TT_ROUND_UP_TO_GRID,
+        0x7d => TT_ROUND_DOWN_TO_GRID,
+        _ => return,
+    };
+    gs.global().set_round_fn(f);
+}
+
+/// Decodes a super round byte `v` into the global state's period, phase and threshold:
+/// - the period from bits 6-7: on the grid (`grid` non-zero) 32, 64 or 128 (half, one or two pixels; 999 for the
+///   reserved value), with the period mask `!(period − 1)`; at 45° the period in 16.16 (√2/2, √2 or 2√2 pixels, 999
+///   for the reserved value) kept at +0x78 and its whole 26.6 part as the period;
+/// - the phase from bits 4-5: 0, a quarter, a half or three quarters of the period (rounded);
+/// - the threshold from bits 0-3: the period − 1 for 0, else `((n − 4) × period + 4) / 8`.
+/// Original: `tt_set_super_round_params` (0x938a10, library_without_asserts, T2K fnt.c, cdecl).
+pub(crate) unsafe extern "C" fn tt_set_super_round_params(gs: TtLocalState, v: i32, grid: i32) {
+    let g = gs.global();
+    let selector = v & 0xc0;
+    if grid != 0 {
+        let period: i16 = match selector {
+            0 => 0x20,
+            0x40 => 0x40,
+            0x80 => 0x80,
+            _ => 0x3e7,
+        };
+        g.set_period(period);
+        g.set_period_mask(!(period as i32 - 1));
+    } else {
+        let period_45 = match selector {
+            0 => 0x16a09e66,
+            0x40 => 0x2d413ccd,
+            0x80 => 0x5a82799a,
+            _ => 0x3e7,
+        };
+        g.set_period_45(period_45);
+        g.set_period((period_45.wrapping_add(0x800000) >> 24) as i16);
+    }
+    let period = g.period() as i32;
+    let phase = match v & 0x30 {
+        0 => 0,
+        0x10 => (period + 2) >> 2,
+        0x20 => (period + 1) >> 1,
+        _ => (3 * period + 2) >> 2,
+    };
+    g.set_phase(phase as i16);
+    let n = v & 0xf;
+    let threshold = if n == 0 { g.period().wrapping_sub(1) } else { ((n - 4) * period + 4 >> 3) as i16 };
+    g.set_threshold(threshold);
+}
+
+/// Opcode 0x28 (T2K's own): pushes the glyph's unhinted advance width, the distance between its two phantom points
+/// (the two original x coordinates after the last contour's end point).
+/// Original: `tt_op_push_advance_width` (0x938b80, library_without_asserts, T2K fnt.c, cdecl).
+pub(crate) unsafe extern "C" fn tt_op_push_advance_width(gs: TtLocalState) {
+    let glyph = TtZone(gs.zones() + TtZone::SIZE);
+    let last = at_i16(glyph.contour_ends(), glyph.contour_count() as i32 - 1) as i32;
+    let ox = glyph.ox();
+    gs.push(at_i32(ox, last + 2).wrapping_sub(at_i32(ox, last + 1)));
+}
+
+/// Opcode 0x20, DUP: pushes a copy of the top value.
+/// Original: `tt_op_dup` (0x938bc0, library_without_asserts, T2K fnt.c, cdecl).
+pub(crate) unsafe extern "C" fn tt_op_dup(gs: TtLocalState) {
+    gs.push(read_i32(gs.stack_ptr() - 4));
+}
+
+/// Opcode 0x22, CLEAR: empties the stack (the pointer back at its base).
+/// Original: `tt_op_clear` (0x938be0, library_without_asserts, T2K fnt.c, cdecl).
+pub(crate) unsafe extern "C" fn tt_op_clear(gs: TtLocalState) {
+    gs.set_stack_ptr(gs.global().stack_base());
+}
+
+/// Opcode 0x23, SWAP: swaps the top two values.
+/// Original: `tt_op_swap` (0x938bf0, library_without_asserts, T2K fnt.c, cdecl).
+pub(crate) unsafe extern "C" fn tt_op_swap(gs: TtLocalState) {
+    let sp = gs.stack_ptr();
+    let (top, below) = (read_i32(sp - 4), read_i32(sp - 8));
+    write_i32(sp - 8, top);
+    write_i32(sp - 4, below);
+}
+
+/// Opcode 0x24, DEPTH: pushes the number of values on the stack.
+/// Original: `tt_op_depth` (0x938c10, library_without_asserts, T2K fnt.c, cdecl).
+pub(crate) unsafe extern "C" fn tt_op_depth(gs: TtLocalState) {
+    let depth = (gs.stack_ptr().wrapping_sub(gs.global().stack_base()) as i32) >> 2;
+    gs.push(depth);
+}
+
+/// Opcode 0x25, CINDEX: replaces the top value n with a copy of the value n places below it.
+/// Original: `tt_op_cindex` (0x938c40, library_without_asserts, T2K fnt.c, cdecl).
+pub(crate) unsafe extern "C" fn tt_op_cindex(gs: TtLocalState) {
+    let top = gs.stack_ptr() - 4;
+    let n = read_i32(top);
+    write_i32(top, read_i32(top.wrapping_sub((n as usize).wrapping_mul(4))));
+}
+
+/// Opcode 0x26, MINDEX: pops n and moves the value n places below it to the top, the values above it sliding down
+/// one place (n = 0 leaves the stack as it was).
+/// Original: `tt_op_mindex` (0x938c60, library_without_asserts, T2K fnt.c, cdecl).
+pub(crate) unsafe extern "C" fn tt_op_mindex(gs: TtLocalState) {
+    let mut top = gs.stack_ptr() - 4;
+    let n = read_i32(top);
+    let mut at = top.wrapping_sub((n as usize).wrapping_mul(4));
+    let v = read_i32(at);
+    if n != 0 {
+        for _ in 0..n as u32 {
+            write_i32(at, read_i32(at + 4));
+            at += 4;
+        }
+        top -= 4;
+    }
+    write_i32(top, v);
+    gs.set_stack_ptr(top + 4);
+}
+
+/// Comparers: only the original (they change the interpreter's state; proved on the emulator).
+pub(crate) unsafe extern "C" fn compare_tt_op_szp(gs: TtLocalState) {
+    original_fn::<TtOpcodeFn>(IDX_TT_OP_SZP)(gs)
+}
+
+pub(crate) unsafe extern "C" fn compare_tt_op_sround(gs: TtLocalState) {
+    original_fn::<TtOpcodeFn>(IDX_TT_OP_SROUND)(gs)
+}
+
+pub(crate) unsafe extern "C" fn compare_tt_op_s45round(gs: TtLocalState) {
+    original_fn::<TtOpcodeFn>(IDX_TT_OP_S45ROUND)(gs)
+}
+
+pub(crate) unsafe extern "C" fn compare_tt_op_set_round_mode(gs: TtLocalState) {
+    original_fn::<TtOpcodeFn>(IDX_TT_OP_SET_ROUND_MODE)(gs)
+}
+
+pub(crate) unsafe extern "C" fn compare_tt_set_super_round_params(gs: TtLocalState, v: i32, grid: i32) {
+    original_fn::<unsafe extern "C" fn(TtLocalState, i32, i32)>(IDX_TT_SET_SUPER_ROUND_PARAMS)(gs, v, grid)
+}
+
+pub(crate) unsafe extern "C" fn compare_tt_op_push_advance_width(gs: TtLocalState) {
+    original_fn::<TtOpcodeFn>(IDX_TT_OP_PUSH_ADVANCE_WIDTH)(gs)
+}
+
+pub(crate) unsafe extern "C" fn compare_tt_op_dup(gs: TtLocalState) {
+    original_fn::<TtOpcodeFn>(IDX_TT_OP_DUP)(gs)
+}
+
+pub(crate) unsafe extern "C" fn compare_tt_op_clear(gs: TtLocalState) {
+    original_fn::<TtOpcodeFn>(IDX_TT_OP_CLEAR)(gs)
+}
+
+pub(crate) unsafe extern "C" fn compare_tt_op_swap(gs: TtLocalState) {
+    original_fn::<TtOpcodeFn>(IDX_TT_OP_SWAP)(gs)
+}
+
+pub(crate) unsafe extern "C" fn compare_tt_op_depth(gs: TtLocalState) {
+    original_fn::<TtOpcodeFn>(IDX_TT_OP_DEPTH)(gs)
+}
+
+pub(crate) unsafe extern "C" fn compare_tt_op_cindex(gs: TtLocalState) {
+    original_fn::<TtOpcodeFn>(IDX_TT_OP_CINDEX)(gs)
+}
+
+pub(crate) unsafe extern "C" fn compare_tt_op_mindex(gs: TtLocalState) {
+    original_fn::<TtOpcodeFn>(IDX_TT_OP_MINDEX)(gs)
+}
+
+// ---------- rx02_2: the T2K TrueType interpreter: ROLL and the point moving opcodes MDAP, MIAP, IUP, SHP, SHC, SHZ, SHPIX, IP and MSIRP (library_without_asserts, T2K fnt) ----------
+
+/// Opcode 0x8A, ROLL: the third value from the top moves to the top, the two above it one place down.
+/// Original: `tt_op_roll` (0x938ca0, library_without_asserts, T2K fnt.c, cdecl).
+pub(crate) unsafe extern "C" fn tt_op_roll(gs: TtLocalState) {
+    let sp = gs.stack_ptr();
+    let (a, b, c) = (read_i32(sp - 4), read_i32(sp - 8), read_i32(sp - 12));
+    write_i32(sp - 8, a);
+    write_i32(sp - 12, b);
+    write_i32(sp - 4, c);
+}
+
+/// Point `p`'s current coordinates in `zone`.
+pub(crate) unsafe fn tt_current(zone: TtZone, p: i32) -> (i32, i32) {
+    (at_i32(zone.x(), p), at_i32(zone.y(), p))
+}
+
+/// Point `p`'s original (scaled) coordinates in `zone`.
+pub(crate) unsafe fn tt_original(zone: TtZone, p: i32) -> (i32, i32) {
+    (at_i32(zone.ox(), p), at_i32(zone.oy(), p))
+}
+
+/// Point `p`'s original coordinates in font units in `zone`.
+pub(crate) unsafe fn tt_original_units(zone: TtZone, p: i32) -> (i32, i32) {
+    (at_i16(zone.oox(), p) as i32, at_i16(zone.ooy(), p) as i32)
+}
+
+/// The current distance from point `q` of `zq` to point `p` of `zp` along the projection vector.
+pub(crate) unsafe fn tt_project_between(gs: TtLocalState, zp: TtZone, p: i32, zq: TtZone, q: i32) -> i32 {
+    let ((px, py), (qx, qy)) = (tt_current(zp, p), tt_current(zq, q));
+    gs.project(px.wrapping_sub(qx), py.wrapping_sub(qy))
+}
+
+/// The original (scaled) distance from point `q` of `zq` to point `p` of `zp` along the dual projection vector.
+pub(crate) unsafe fn tt_dual_project_between(gs: TtLocalState, zp: TtZone, p: i32, zq: TtZone, q: i32) -> i32 {
+    let ((px, py), (qx, qy)) = (tt_original(zp, p), tt_original(zq, q));
+    gs.dual_project(px.wrapping_sub(qx), py.wrapping_sub(qy))
+}
+
+/// Opcodes 0x2E and 0x2F, MDAP: pops a point of zone 0 and makes it reference points 0 and 1; with bit 0 (MDAP[r])
+/// it moves the point to its rounded position along the projection vector, else it only touches it (a move of 0).
+/// Original: `tt_op_mdap` (0x938cc0, library_without_asserts, T2K fnt.c, cdecl).
+pub(crate) unsafe extern "C" fn tt_op_mdap(gs: TtLocalState) {
+    let zone = gs.zone(0);
+    let p = gs.pop();
+    gs.set_reference_point(1, p);
+    gs.set_reference_point(0, p);
+    if gs.opcode() & 1 != 0 {
+        let (x, y) = tt_current(zone, p);
+        let d = gs.project(x, y);
+        let rounded = tt_round(gs, d);
+        gs.move_point(zone, p, rounded.wrapping_sub(d));
+    } else {
+        gs.move_point(zone, p, 0);
+    }
+}
+
+/// Opcodes 0x3E and 0x3F, MIAP: pops a control value index and a point of zone 0, which becomes reference points 0
+/// and 1. In the twilight zone the point is first put at the control value along the projection vector (original and
+/// current). Then it moves to the control value along the projection vector; with bit 0 (MIAP[r]) the control value
+/// is replaced by the current position when they differ by more than the control value cut-in, and rounded.
+/// Original: `tt_op_miap` (0x938d40, library_without_asserts, T2K fnt.c, cdecl).
+pub(crate) unsafe extern "C" fn tt_op_miap(gs: TtLocalState) {
+    let g = gs.global();
+    let zone = gs.zone(0);
+    let n = gs.pop();
+    let mut v = gs.read_cvt(n);
+    let p = gs.pop();
+    gs.set_reference_point(1, p);
+    gs.set_reference_point(0, p);
+    if zone.0 == gs.zones() {
+        set_i32(zone.ox(), p, lib_f2dot14_mul(v, gs.proj().0));
+        set_i32(zone.x(), p, at_i32(zone.ox(), p));
+        set_i32(zone.oy(), p, lib_f2dot14_mul(v, gs.proj().1));
+        set_i32(zone.y(), p, at_i32(zone.oy(), p));
+    }
+    let (x, y) = tt_current(zone, p);
+    let d = gs.project(x, y);
+    if gs.opcode() & 1 != 0 {
+        if v.wrapping_sub(d).wrapping_abs() > g.cvt_cut_in() {
+            v = d;
+        }
+        v = tt_round(gs, v);
+    }
+    gs.move_point(zone, p, v.wrapping_sub(d));
+}
+
+/// Opcodes 0x30 and 0x31, IUP: in each contour of zone 2, the points not touched along the axis (y for 0x30, x for
+/// 0x31) between two touched ones follow them. With `lo` and `hi` the touched pair ordered by their font-unit
+/// coordinate, each untouched point at or below `lo`'s original coordinate moves as `lo` moved, at or above `hi`'s as
+/// `hi` moved, and between them it is interpolated by its font-unit coordinate: with small spans (under 0x8000 units
+/// and 0x8000 26.6) by `(u − u_lo) × span / units`, rounded to the nearest, otherwise by a 16.16 ratio. Points
+/// between a pair at the same font-unit coordinate all move as `lo`. A contour without a touched point is left alone.
+/// In the small span case a point at or below `lo` that is also below `hi` moves as `lo`, else as `hi` (the original's
+/// order of the tests).
+/// Original: `tt_op_iup` (0x938e20, library_without_asserts, T2K fnt.c, cdecl).
+pub(crate) unsafe extern "C" fn tt_op_iup(gs: TtLocalState) {
+    let zone = gs.zone(2);
+    let flags = zone.flags();
+    let (cur, org, units, mask) = if gs.opcode() & 1 != 0 {
+        (zone.x(), zone.ox(), zone.oox(), 1u8)
+    } else {
+        (zone.y(), zone.oy(), zone.ooy(), 2u8)
+    };
+    let touched = |p: i32| read_u8(flags.wrapping_add(p as usize)) & mask != 0;
+    let mut c: i16 = 0;
+    while c < zone.contour_count() {
+        let start = at_i16(zone.contour_starts(), c as i32) as i32;
+        let end = at_i16(zone.contour_ends(), c as i32) as i32;
+        c += 1;
+        let next = |p: i32| if p == end { start } else { p + 1 };
+        let mut first = start;
+        while !touched(first) && first <= end {
+            first += 1;
+        }
+        if first > end {
+            continue;
+        }
+        let mut p = first;
+        loop {
+            let a = p;
+            p = next(p);
+            if p == first {
+                break;
+            }
+            if touched(p) {
+                continue;
+            }
+            let mut b = next(p);
+            while !touched(b) {
+                b = next(b);
+            }
+            iup_interpolate_run(cur, org, units, p, b, a, next);
+            p = b;
+            if p == first {
+                break;
+            }
+        }
+    }
+}
+
+/// IUP over the untouched points from `from` up to the touched point `b` (excluded), between the touched points `a`
+/// and `b` (see `tt_op_iup`).
+unsafe fn iup_interpolate_run(cur: usize, org: usize, units: usize, from: i32, b: i32, a: i32, next: impl Fn(i32) -> i32) {
+    let (lo, hi) = if at_i16(units, a) < at_i16(units, b) { (a, b) } else { (b, a) };
+    let (cur_lo, org_lo, u_lo) = (at_i32(cur, lo), at_i32(org, lo), at_i16(units, lo) as i32);
+    let delta_lo = cur_lo.wrapping_sub(org_lo);
+    let span_units = (at_i16(units, hi) as i32).wrapping_sub(u_lo);
+    let mut p = from;
+    if span_units == 0 {
+        while p != b {
+            set_i32(cur, p, at_i32(cur, p).wrapping_add(delta_lo));
+            p = next(p);
+        }
+        return;
+    }
+    let (cur_hi, org_hi) = (at_i32(cur, hi), at_i32(org, hi));
+    let delta_hi = cur_hi.wrapping_sub(org_hi);
+    let span = cur_hi.wrapping_sub(cur_lo);
+    if span_units < 0x8000 && span < 0x8000 {
+        let half = span_units >> 1;
+        while p != b {
+            let o = at_i32(org, p);
+            let v = if o <= org_lo {
+                o.wrapping_add(if o < org_hi { delta_lo } else { delta_hi })
+            } else if o >= org_hi {
+                o.wrapping_add(delta_hi)
+            } else {
+                let u = (at_i16(units, p) as i32).wrapping_sub(u_lo);
+                u.wrapping_mul(span).wrapping_add(half).wrapping_div(span_units).wrapping_add(cur_lo)
+            };
+            set_i32(cur, p, v);
+            p = next(p);
+        }
+    } else {
+        let mut ratio = None;
+        while p != b {
+            let o = at_i32(org, p);
+            let v = if o <= org_lo {
+                o.wrapping_add(delta_lo)
+            } else if o >= org_hi {
+                o.wrapping_add(delta_hi)
+            } else {
+                covered!("rx02_2 iup ratio");
+                let r = *ratio.get_or_insert_with(|| lib_fixed_div(span, span_units));
+                lib_fixed_mul((at_i16(units, p) as i32).wrapping_sub(u_lo), r).wrapping_add(cur_lo)
+            };
+            set_i32(cur, p, v);
+            p = next(p);
+        }
+    }
+}
+
+/// How far reference point 1 (zone 0, opcode bit 0 set) or reference point 2 (zone 1) moved from its original
+/// position, measured along the projection vector and split along the freedom vector: the x part is written to `dx`
+/// only when the freedom vector's x is non-zero, the y part to `dy` likewise (each the distance × the part ÷ the
+/// projection·freedom product, or × the part when that is 1.0); the point goes to `rp`. Returns the zone.
+/// Original: `tt_compute_rp_displacement` (0x9391a0, library_without_asserts, T2K fnt.c, cdecl).
+pub(crate) unsafe extern "C" fn tt_compute_rp_displacement(gs: TtLocalState, dx: usize, dy: usize, rp: usize) -> TtZone {
+    let (p, zone) = if gs.opcode() & 1 != 0 { (gs.reference_point(1), gs.zone(0)) } else { (gs.reference_point(2), gs.zone(1)) };
+    let ((x, y), (ox, oy)) = (tt_current(zone, p), tt_original(zone, p));
+    let d = gs.project(x.wrapping_sub(ox), y.wrapping_sub(oy));
+    let along = |part: i16| {
+        let dot = gs.proj_dot_free();
+        if dot == TT_ONE { lib_f2dot14_mul(d, part) } else { lib_fixed_mul(d, lib_fixed_div(part as i32, dot as i32)) }
+    };
+    let (fx, fy) = gs.free();
+    if fx != 0 {
+        write_i32(dx, along(fx));
+    }
+    if fy != 0 {
+        write_i32(dy, along(fy));
+    }
+    write_i32(rp, p);
+    zone
+}
+
+/// Opcodes 0x32 and 0x33, SHP: pops loop-count points of zone 2 and shifts each by the reference point's displacement
+/// (`tt_compute_rp_displacement`), marking it touched on each axis the freedom vector moves; the loop resets to 1.
+/// Original: `tt_op_shp` (0x939110, library_without_asserts, T2K fnt.c, cdecl).
+pub(crate) unsafe extern "C" fn tt_op_shp(gs: TtLocalState) {
+    let (mut dx, mut dy, mut rp) = (0i32, 0i32, 0i32);
+    tt_compute_rp_displacement(gs, &mut dx as *mut i32 as usize, &mut dy as *mut i32 as usize, &mut rp as *mut i32 as usize);
+    let zone = gs.zone(2);
+    let count = gs.loop_counter();
+    if count >= 0 {
+        for _ in 0..=count {
+            let p = gs.pop();
+            let (fx, fy) = gs.free();
+            if fx != 0 {
+                zone.shift_and_touch(zone.x(), p, dx, 1);
+            }
+            if fy != 0 {
+                zone.shift_and_touch(zone.y(), p, dy, 2);
+            }
+        }
+    }
+    gs.set_loop(0);
+}
+
+/// Opcodes 0x34 and 0x35, SHC: pops a contour of zone 2 and shifts its points by the reference point's displacement,
+/// skipping the reference point itself; an axis whose shift is 0 is neither moved nor touched. A contour number past
+/// the last one, or a contour with its end before its start, changes nothing.
+/// Original: `tt_op_shc` (0x9392a0, library_without_asserts, T2K fnt.c, cdecl).
+pub(crate) unsafe extern "C" fn tt_op_shc(gs: TtLocalState) {
+    let (mut dx, mut dy, mut rp) = (0i32, 0i32, 0i32);
+    let rp_zone = tt_compute_rp_displacement(gs, &mut dx as *mut i32 as usize, &mut dy as *mut i32 as usize, &mut rp as *mut i32 as usize);
+    let (fx, fy) = gs.free();
+    let sx = if fx != 0 { dx } else { 0 };
+    let sy = if fy != 0 { dy } else { 0 };
+    let c = gs.pop();
+    let zone = gs.zone(2);
+    if c >= zone.contour_count() as i32 {
+        return;
+    }
+    let start = at_i16(zone.contour_starts(), c);
+    let last = at_i16(zone.contour_ends(), c).wrapping_sub(start);
+    if last < 0 {
+        return;
+    }
+    let mut p = start as i32;
+    for _ in 0..=last {
+        if p != rp || rp_zone != zone {
+            if sx != 0 {
+                zone.shift_and_touch(zone.x(), p, sx, 1);
+            }
+            if sy != 0 {
+                zone.shift_and_touch(zone.y(), p, sy, 2);
+            }
+        }
+        p += 1;
+    }
+}
+
+/// Opcodes 0x36 and 0x37, SHZ: pops a zone and shifts all its points (from the first contour's start to the last
+/// contour's end) by the reference point's displacement, skipping the reference point when it lies in that zone.
+/// Defect of the original: the points are not marked touched along x; along y, the points after the reference point
+/// get the y bit (and the x bit when x moved too), those before it only the x bit when x moved.
+/// Original: `tt_op_shz` (0x939360, library_without_asserts, T2K fnt.c, cdecl).
+pub(crate) unsafe extern "C" fn tt_op_shz(gs: TtLocalState) {
+    let (mut dx, mut dy, mut rp) = (0i32, 0i32, 0i32);
+    let rp_zone = tt_compute_rp_displacement(gs, &mut dx as *mut i32 as usize, &mut dy as *mut i32 as usize, &mut rp as *mut i32 as usize);
+    let n = gs.pop();
+    let zone = TtZone(gs.zones().wrapping_add((n as usize).wrapping_mul(TtZone::SIZE)));
+    let last = at_i16(zone.contour_ends(), zone.contour_count() as i32 - 1) as i32;
+    let first = read_i16(zone.contour_starts()) as i32;
+    let skip = if rp_zone == zone { rp } else { -1 };
+    let mut moved_x = 0u8;
+    if gs.free().0 != 0 {
+        shz_shift_runs(zone.x(), None, first, skip, last, dx, (0, 0));
+        moved_x = 1;
+    }
+    if gs.free().1 != 0 {
+        shz_shift_runs(zone.y(), Some(zone.flags()), first, skip, last, dy, (moved_x, moved_x | 2));
+    }
+}
+
+/// SHZ's two runs over one axis: from `first` up to the skipped point (excluded), then from the point after it up to
+/// `last` (from `first` itself when nothing is skipped, `skip` = −1); the counts are cut to 16 bits, and a negative
+/// count skips its run. With `flags`, each point of the first run gets `marks.0` and of the second `marks.1`.
+unsafe fn shz_shift_runs(coords: usize, flags: Option<usize>, first: i32, skip: i32, last: i32, d: i32, marks: (u8, u8)) {
+    let shift = |k: i32, mark: u8| {
+        set_i32(coords, k, at_i32(coords, k).wrapping_add(d));
+        if let Some(f) = flags {
+            let a = f.wrapping_add(k as usize);
+            write_u8(a, read_u8(a) | mark);
+        }
+    };
+    let mut k = first;
+    let before = skip.wrapping_sub(first).wrapping_sub(1) as i16;
+    if before >= 0 {
+        for _ in 0..=before {
+            shift(k, marks.0);
+            k = k.wrapping_add(1);
+        }
+    }
+    let after = if skip == -1 {
+        last.wrapping_sub(first) as i16
+    } else {
+        k = k.wrapping_add(1);
+        last.wrapping_sub(skip).wrapping_sub(1) as i16
+    };
+    if after >= 0 {
+        for _ in 0..=after {
+            shift(k, marks.1);
+            k = k.wrapping_add(1);
+        }
+    }
+}
+
+/// Opcode 0x38, SHPIX: pops a distance and loop-count points of zone 2, and shifts each point by the distance along
+/// the freedom vector, marking it touched on each axis the vector moves; the loop resets to 1.
+/// Original: `tt_op_shpix` (0x9394a0, library_without_asserts, T2K fnt.c, cdecl).
+pub(crate) unsafe extern "C" fn tt_op_shpix(gs: TtLocalState) {
+    let d = gs.pop();
+    let (fx, fy) = gs.free();
+    let sx = if fx != 0 { lib_f2dot14_mul(d, fx) } else { 0 };
+    let sy = if fy != 0 { lib_f2dot14_mul(d, fy) } else { 0 };
+    let zone = gs.zone(2);
+    let count = gs.loop_counter();
+    if count >= 0 {
+        for _ in 0..=count {
+            let p = gs.pop();
+            if gs.free().0 != 0 {
+                zone.shift_and_touch(zone.x(), p, sx, 1);
+            }
+            if gs.free().1 != 0 {
+                zone.shift_and_touch(zone.y(), p, sy, 2);
+            }
+        }
+    }
+    gs.set_loop(0);
+}
+
+/// Opcode 0x39, IP: pops loop-count points of zone 2 and keeps each, along the projection vector, in the same
+/// proportion between reference points 1 (zone 0) and 2 (zone 1) as in the original outline: its original distance
+/// from reference point 1 (dual projection) × (the current span ÷ the original span, or 1.0 when the original span is
+/// 0), moved to by the point mover; the loop resets to 1.
+/// Original: `tt_op_ip` (0x939540, library_without_asserts, T2K fnt.c, cdecl).
+pub(crate) unsafe extern "C" fn tt_op_ip(gs: TtLocalState) {
+    let (z0, z1, z2) = (gs.zone(0), gs.zone(1), gs.zone(2));
+    let (rp1, rp2) = (gs.reference_point(1), gs.reference_point(2));
+    let span = tt_project_between(gs, z1, rp2, z0, rp1);
+    let original_span = tt_dual_project_between(gs, z1, rp2, z0, rp1);
+    let ratio = if original_span != 0 { lib_fixed_div(span, original_span) } else { 0x10000 };
+    let count = gs.loop_counter();
+    if count >= 0 {
+        for _ in 0..=count {
+            let p = gs.pop();
+            let target = lib_fixed_mul(tt_dual_project_between(gs, z2, p, z0, rp1), ratio);
+            let now = tt_project_between(gs, z2, p, z0, rp1);
+            gs.move_point(z2, p, target.wrapping_sub(now));
+        }
+    }
+    gs.set_loop(0);
+}
+
+/// Opcodes 0x3A and 0x3B, MSIRP: pops a distance and a point of zone 1 and moves the point to that distance from
+/// reference point 0 (zone 0) along the projection vector; in the twilight zone the point is first put there in the
+/// original outline too (and the current position copied from it). Reference point 1 becomes reference point 0, 2
+/// the point, and with bit 0 (MSIRP[a]) reference point 0 the point too.
+/// Original: `tt_op_msirp` (0x939670, library_without_asserts, T2K fnt.c, cdecl).
+pub(crate) unsafe extern "C" fn tt_op_msirp(gs: TtLocalState) {
+    let d = gs.pop();
+    let p = gs.pop();
+    let (z0, z1) = (gs.zone(0), gs.zone(1));
+    let rp0 = gs.reference_point(0);
+    if z1.0 == gs.zones() {
+        set_i32(z1.ox(), p, lib_f2dot14_mul(d, gs.proj().0).wrapping_add(at_i32(z0.ox(), rp0)));
+        set_i32(z1.oy(), p, lib_f2dot14_mul(d, gs.proj().1).wrapping_add(at_i32(z0.oy(), rp0)));
+        set_i32(z1.x(), p, at_i32(z1.ox(), p));
+        set_i32(z1.y(), p, at_i32(z1.oy(), p));
+    }
+    let now = tt_project_between(gs, z1, p, z0, rp0);
+    gs.move_point(z1, p, d.wrapping_sub(now));
+    gs.set_reference_point(1, rp0);
+    gs.set_reference_point(2, p);
+    if gs.opcode() & 1 != 0 {
+        gs.set_reference_point(0, p);
+    }
+}
+
+/// Comparers: only the original (they change the interpreter's state; proved on the emulator).
+pub(crate) unsafe extern "C" fn compare_tt_op_roll(gs: TtLocalState) {
+    original_fn::<TtOpcodeFn>(IDX_TT_OP_ROLL)(gs)
+}
+
+pub(crate) unsafe extern "C" fn compare_tt_op_mdap(gs: TtLocalState) {
+    original_fn::<TtOpcodeFn>(IDX_TT_OP_MDAP)(gs)
+}
+
+pub(crate) unsafe extern "C" fn compare_tt_op_miap(gs: TtLocalState) {
+    original_fn::<TtOpcodeFn>(IDX_TT_OP_MIAP)(gs)
+}
+
+pub(crate) unsafe extern "C" fn compare_tt_op_iup(gs: TtLocalState) {
+    original_fn::<TtOpcodeFn>(IDX_TT_OP_IUP)(gs)
+}
+
+pub(crate) unsafe extern "C" fn compare_tt_op_shp(gs: TtLocalState) {
+    original_fn::<TtOpcodeFn>(IDX_TT_OP_SHP)(gs)
+}
+
+pub(crate) unsafe extern "C" fn compare_tt_compute_rp_displacement(gs: TtLocalState, dx: usize, dy: usize, rp: usize) -> TtZone {
+    original_fn::<unsafe extern "C" fn(TtLocalState, usize, usize, usize) -> TtZone>(IDX_TT_COMPUTE_RP_DISPLACEMENT)(gs, dx, dy, rp)
+}
+
+pub(crate) unsafe extern "C" fn compare_tt_op_shc(gs: TtLocalState) {
+    original_fn::<TtOpcodeFn>(IDX_TT_OP_SHC)(gs)
+}
+
+pub(crate) unsafe extern "C" fn compare_tt_op_shz(gs: TtLocalState) {
+    original_fn::<TtOpcodeFn>(IDX_TT_OP_SHZ)(gs)
+}
+
+pub(crate) unsafe extern "C" fn compare_tt_op_shpix(gs: TtLocalState) {
+    original_fn::<TtOpcodeFn>(IDX_TT_OP_SHPIX)(gs)
+}
+
+pub(crate) unsafe extern "C" fn compare_tt_op_ip(gs: TtLocalState) {
+    original_fn::<TtOpcodeFn>(IDX_TT_OP_IP)(gs)
+}
+
+pub(crate) unsafe extern "C" fn compare_tt_op_msirp(gs: TtLocalState) {
+    original_fn::<TtOpcodeFn>(IDX_TT_OP_MSIRP)(gs)
+}
+
+// ---------- rx02_3: the T2K TrueType interpreter: ALIGNRP, ALIGNPTS, the outline flag opcodes, the scan and instruction control, AA and the byte pushes (library_without_asserts, T2K fnt) ----------
+
+/// Opcode 0x3C, ALIGNRP: pops loop-count points of zone 1 and moves each onto reference point 0 (zone 0) along the
+/// projection vector (reference point 0's position read once, before the moves); the loop resets to 1.
+/// Original: `tt_op_alignrp` (0x939750, library_without_asserts, T2K fnt.c, cdecl).
+pub(crate) unsafe extern "C" fn tt_op_alignrp(gs: TtLocalState) {
+    let z1 = gs.zone(1);
+    let (x0, y0) = tt_current(gs.zone(0), gs.reference_point(0));
+    if gs.loop_counter() >= 0 {
+        loop {
+            let p = gs.pop();
+            let (x, y) = tt_current(z1, p);
+            let d = gs.project(x.wrapping_sub(x0), y.wrapping_sub(y0));
+            gs.move_point(z1, p, d.wrapping_neg());
+            gs.set_loop(gs.loop_counter().wrapping_sub(1));
+            if gs.loop_counter() < 0 {
+                break;
+            }
+        }
+    }
+    gs.set_loop(0);
+}
+
+/// Opcode 0x27, ALIGNPTS: pops two points and moves both by half their distance along the projection vector so they
+/// meet. Defect of the original: the distance is measured with the first popped point in zone 0 and the second in
+/// zone 1, but the second is then moved in zone 0 and the first in zone 1 (the same points only when both zone
+/// pointers are equal).
+/// Original: `tt_op_alignpts` (0x9397d0, library_without_asserts, T2K fnt.c, cdecl).
+pub(crate) unsafe extern "C" fn tt_op_alignpts(gs: TtLocalState) {
+    let p1 = gs.pop();
+    let p2 = gs.pop();
+    let d = tt_project_between(gs, gs.zone(0), p1, gs.zone(1), p2);
+    let half = d >> 1;
+    gs.move_point(gs.zone(0), p2, half);
+    gs.move_point(gs.zone(1), p1, half.wrapping_sub(d));
+}
+
+/// Opcode 0x7E, SANGW: pops the angle weight (16 bits).
+/// Original: `tt_op_sangw` (0x939840, library_without_asserts, T2K fnt.c, cdecl).
+pub(crate) unsafe extern "C" fn tt_op_sangw(gs: TtLocalState) {
+    let v = gs.pop();
+    gs.global().set_angle_weight(v as i16);
+}
+
+/// Opcode 0x80, FLIPPT: pops loop-count points of zone 0 and flips each one's on-curve bit; the loop resets to 1.
+/// Original: `tt_op_flippt` (0x939860, library_without_asserts, T2K fnt.c, cdecl).
+pub(crate) unsafe extern "C" fn tt_op_flippt(gs: TtLocalState) {
+    let on_curve = gs.zone(0).on_curve();
+    let count = gs.loop_counter();
+    if count >= 0 {
+        for _ in 0..=count {
+            let a = on_curve.wrapping_add(gs.pop() as usize);
+            write_u8(a, read_u8(a) ^ 1);
+        }
+    }
+    gs.set_loop(0);
+}
+
+/// FLIPRGON and FLIPRGOFF: pops the last and the first point of a range of zone 0 and applies `flip` to the outline
+/// flags of each point in it (none when the range, cut to 16 bits, is negative).
+unsafe fn tt_flip_range(gs: TtLocalState, flip: impl Fn(u8) -> u8) {
+    let on_curve = gs.zone(0).on_curve();
+    let last = gs.pop();
+    let first = gs.pop();
+    let count = last.wrapping_sub(first) as i16;
+    if count >= 0 {
+        for k in 0..=count as i32 {
+            let a = on_curve.wrapping_add(first.wrapping_add(k) as usize);
+            write_u8(a, flip(read_u8(a)));
+        }
+    }
+}
+
+/// Opcode 0x81, FLIPRGON: pops a range of points of zone 0 and puts them on the curve.
+/// Original: `tt_op_fliprgon` (0x9398a0, library_without_asserts, T2K fnt.c, cdecl).
+pub(crate) unsafe extern "C" fn tt_op_fliprgon(gs: TtLocalState) {
+    tt_flip_range(gs, |f| f | 1);
+}
+
+/// Opcode 0x82, FLIPRGOFF: pops a range of points of zone 0 and takes them off the curve.
+/// Original: `tt_op_fliprgoff` (0x9398e0, library_without_asserts, T2K fnt.c, cdecl).
+pub(crate) unsafe extern "C" fn tt_op_fliprgoff(gs: TtLocalState) {
+    tt_flip_range(gs, |f| f & 0xfe);
+}
+
+/// Opcode 0x85, SCANCTRL: pops a value into the low half of the scan control word (OR'ed in whole: a value above
+/// 0xffff also sets bits of the high half, as in the original).
+/// Original: `tt_op_scanctrl` (0x939920, library_without_asserts, T2K fnt.c, cdecl).
+pub(crate) unsafe extern "C" fn tt_op_scanctrl(gs: TtLocalState) {
+    let v = gs.pop();
+    let g = gs.global();
+    g.set_scan_control(g.scan_control() & 0xffff0000 | v as u32);
+}
+
+/// Opcode 0x8D, SCANTYPE: pops the scan type 0, 1 or 2 into the high half of the scan control word; other values
+/// change nothing.
+/// Original: `tt_op_scantype` (0x939950, library_without_asserts, T2K fnt.c, cdecl).
+pub(crate) unsafe extern "C" fn tt_op_scantype(gs: TtLocalState) {
+    let v = gs.pop();
+    let g = gs.global();
+    let low = g.scan_control() & 0xffff;
+    match v {
+        0 => g.set_scan_control(low),
+        1 => g.set_scan_control(low | 0x10000),
+        2 => g.set_scan_control(low | 0x20000),
+        _ => {}
+    }
+}
+
+/// Opcode 0x8E, INSTCTRL: pops a selector and a value; only while the control value program runs, selector 1 or 2
+/// sets instruction control bit 0 or 1 from the same bit of the value.
+/// Original: `tt_op_instctrl` (0x9399a0, library_without_asserts, T2K fnt.c, cdecl).
+pub(crate) unsafe extern "C" fn tt_op_instctrl(gs: TtLocalState) {
+    let selector = gs.pop();
+    let v = gs.pop() as u32;
+    let g = gs.global();
+    if g.instruct_control_allowed() && (selector == 1 || selector == 2) {
+        let flags = g.instruct_control();
+        g.set_instruct_control(flags ^ (flags ^ v) & selector as u32);
+    }
+}
+
+/// Opcode 0x7F, AA (T2K's version): pops a point and moves it, along the freedom vector, by its distance to reference
+/// point 0 measured along the best of the 20 angle table vectors:
+/// - the offset from reference point 0 (zone 0) to the point (zone 1) is folded into the first octant (its signs and
+///   the swap of its axes kept) and its unit normal taken;
+/// - each table vector, in order of its cost (the angle distance table, increasing), is scored by its cost + the
+///   angle weight × |the offset along it| / 64, the scan stopping at the first cost not below the best score; a
+///   vector further than 0xc9107b7 from the normal (never, at 2.14) is skipped;
+/// - the winner, unfolded, becomes the projection vector for the move (with its projection·freedom product), the
+///   distance being from the point (zone 0) to reference point 0 (zone 1) along it; without a winner the point is
+///   only touched (a move of 0);
+/// - the projection vector and the product are restored at the end.
+/// Defects of the original: the offset is taken with the point in zone 1 and reference point 0 in zone 0, the
+/// distance with the point in zone 0 and reference point 0 in zone 1, and the move is on zone 1 (the same only when
+/// both zone pointers are equal); and the angle points are read as 16-bit values at a 4-byte stride, so with the
+/// game's table (`tt_init_opcode_table`) the first vector is (0, 0), costs 64 and always wins: AA only touches the
+/// point.
+/// Original: `tt_op_aa` (0x939a00, library_without_asserts, T2K fnt.c, cdecl).
+pub(crate) unsafe extern "C" fn tt_op_aa(gs: TtLocalState) {
+    let g = gs.global();
+    let p = gs.pop();
+    let (saved_proj, saved_dot) = (gs.proj(), gs.proj_dot_free());
+    let rp0 = gs.reference_point(0);
+    let ((px, py), (rx, ry)) = (tt_current(gs.zone(1), p), tt_current(gs.zone(0), rp0));
+    let (mut dx, mut dy) = (px.wrapping_sub(rx), py.wrapping_sub(ry));
+    let negative_y = dy < 0;
+    if negative_y {
+        dy = dy.wrapping_neg();
+    }
+    let negative_x = dx < 0;
+    if negative_x {
+        dx = dx.wrapping_neg();
+    }
+    let swapped = dy > dx;
+    let (big, small) = if swapped { (dy, dx) } else { (dx, dy) };
+    let (a, b) = (small.wrapping_neg() << 10, big << 10);
+    let length = lib_fixed_hypot(a, b);
+    let normal_y = (lib_fixed_div(a, length) >> 2) as i16 as i32;
+    let normal_x = (lib_fixed_div(b, length) >> 2) as i16 as i32;
+    let (points, costs) = (g.angle_points(), g.angle_distances());
+    let mut best = 0x280;
+    let mut winner: i32 = -1;
+    for k in 0..20 {
+        let cost = at_i16(costs, k) as i32;
+        if cost >= best {
+            break;
+        }
+        let (vx, vy) = (read_i16(points + 8 * k as usize), read_i16(points + 8 * k as usize + 4));
+        gs.set_proj(vx, vy);
+        let ex = (vx as i32).wrapping_sub(normal_y).wrapping_abs();
+        let ey = (vy as i32).wrapping_sub(normal_x).wrapping_abs();
+        let off = if ex > ey { (ey >> 1).wrapping_add(ex) } else { (ex >> 1).wrapping_add(ey) };
+        if off > 0xc9107b7 {
+            continue;
+        }
+        let along = lib_f2dot14_mul(small, vy).wrapping_add(lib_f2dot14_mul(big, vx)).wrapping_abs();
+        let score = ((g.angle_weight() as i32).wrapping_mul(along) >> 6).wrapping_add(cost);
+        if score < best {
+            best = score;
+            winner = k;
+        }
+    }
+    let mut d = 0;
+    if winner >= 0 {
+        let entry = g.angle_points() + 8 * winner as usize;
+        let (mut vx, mut vy) = (read_i16(entry), read_i16(entry + 4));
+        if swapped {
+            core::mem::swap(&mut vx, &mut vy);
+        }
+        if negative_x {
+            vx = vx.wrapping_neg();
+        }
+        if negative_y {
+            vy = vy.wrapping_neg();
+        }
+        gs.set_proj(vx, vy);
+        tt_set_proj_dot_free(gs, tt_dot_proj_free(gs));
+        let ((qx, qy), (sx, sy)) = (tt_current(gs.zone(1), rp0), tt_current(gs.zone(0), p));
+        let (vx, vy) = gs.proj();
+        d = lib_f2dot14_mul(qx.wrapping_sub(sx), vx).wrapping_add(lib_f2dot14_mul(qy.wrapping_sub(sy), vy));
+    }
+    tt_direct_move(gs, gs.zone(1), p, d);
+    gs.set_proj(saved_proj.0, saved_proj.1);
+    gs.set_proj_dot_free(saved_dot);
+}
+
+/// Opcodes 0xB0-0xB7, PUSHB[n]: pushes the n + 1 bytes after the opcode.
+/// Original: `tt_op_pushb` (0x939d10, library_without_asserts, T2K fnt.c, cdecl).
+pub(crate) unsafe extern "C" fn tt_op_pushb(gs: TtLocalState) {
+    let count = (gs.opcode() as u16).wrapping_sub(0xb0) as i16;
+    tt_push_bytes(gs, count);
+}
+
+/// Opcode 0x40, NPUSHB: reads a count byte and pushes that many following bytes.
+/// Original: `tt_op_npushb` (0x939d50, library_without_asserts, T2K fnt.c, cdecl).
+pub(crate) unsafe extern "C" fn tt_op_npushb(gs: TtLocalState) {
+    let ip = gs.ins_ptr();
+    let n = read_u8(ip);
+    gs.set_ins_ptr(ip + 1);
+    tt_push_bytes(gs, (n as u16).wrapping_sub(1) as i16);
+}
+
+/// Pushes `last + 1` bytes from the instruction stream (unsigned), none when `last` is negative.
+unsafe fn tt_push_bytes(gs: TtLocalState, last: i16) {
+    let mut ip = gs.ins_ptr();
+    if last >= 0 {
+        for _ in 0..=last {
+            gs.push(read_u8(ip) as i32);
+            ip += 1;
+        }
+    }
+    gs.set_ins_ptr(ip);
+}
+
+/// Comparers: only the original (they change the interpreter's state; proved on the emulator).
+pub(crate) unsafe extern "C" fn compare_tt_op_alignrp(gs: TtLocalState) {
+    original_fn::<TtOpcodeFn>(IDX_TT_OP_ALIGNRP)(gs)
+}
+
+pub(crate) unsafe extern "C" fn compare_tt_op_alignpts(gs: TtLocalState) {
+    original_fn::<TtOpcodeFn>(IDX_TT_OP_ALIGNPTS)(gs)
+}
+
+pub(crate) unsafe extern "C" fn compare_tt_op_sangw(gs: TtLocalState) {
+    original_fn::<TtOpcodeFn>(IDX_TT_OP_SANGW)(gs)
+}
+
+pub(crate) unsafe extern "C" fn compare_tt_op_flippt(gs: TtLocalState) {
+    original_fn::<TtOpcodeFn>(IDX_TT_OP_FLIPPT)(gs)
+}
+
+pub(crate) unsafe extern "C" fn compare_tt_op_fliprgon(gs: TtLocalState) {
+    original_fn::<TtOpcodeFn>(IDX_TT_OP_FLIPRGON)(gs)
+}
+
+pub(crate) unsafe extern "C" fn compare_tt_op_fliprgoff(gs: TtLocalState) {
+    original_fn::<TtOpcodeFn>(IDX_TT_OP_FLIPRGOFF)(gs)
+}
+
+pub(crate) unsafe extern "C" fn compare_tt_op_scanctrl(gs: TtLocalState) {
+    original_fn::<TtOpcodeFn>(IDX_TT_OP_SCANCTRL)(gs)
+}
+
+pub(crate) unsafe extern "C" fn compare_tt_op_scantype(gs: TtLocalState) {
+    original_fn::<TtOpcodeFn>(IDX_TT_OP_SCANTYPE)(gs)
+}
+
+pub(crate) unsafe extern "C" fn compare_tt_op_instctrl(gs: TtLocalState) {
+    original_fn::<TtOpcodeFn>(IDX_TT_OP_INSTCTRL)(gs)
+}
+
+pub(crate) unsafe extern "C" fn compare_tt_op_aa(gs: TtLocalState) {
+    original_fn::<TtOpcodeFn>(IDX_TT_OP_AA)(gs)
+}
+
+pub(crate) unsafe extern "C" fn compare_tt_op_pushb(gs: TtLocalState) {
+    original_fn::<TtOpcodeFn>(IDX_TT_OP_PUSHB)(gs)
+}
+
+pub(crate) unsafe extern "C" fn compare_tt_op_npushb(gs: TtLocalState) {
+    original_fn::<TtOpcodeFn>(IDX_TT_OP_NPUSHB)(gs)
+}
+
+// ---------- rx02_4: the T2K TrueType interpreter: the word pushes, the storage, the control value table and the measuring opcodes (library_without_asserts, T2K fnt) ----------
+
+/// Opcodes 0xB8-0xBF, PUSHW[n]: pushes the n + 1 big-endian words after the opcode, sign-extended. The font program
+/// of the game's symbol.ttf uses PUSHW[0].
+/// Original: `tt_op_pushw` (0x939d90, library_without_asserts, T2K fnt.c, cdecl).
+pub(crate) unsafe extern "C" fn tt_op_pushw(gs: TtLocalState) {
+    let count = (gs.opcode() as u16).wrapping_sub(0xb8) as i16;
+    tt_push_words(gs, count);
+}
+
+/// Opcode 0x41, NPUSHW: reads a count byte and pushes that many following big-endian words, sign-extended.
+/// Original: `tt_op_npushw` (0x939de0, library_without_asserts, T2K fnt.c, cdecl).
+pub(crate) unsafe extern "C" fn tt_op_npushw(gs: TtLocalState) {
+    let ip = gs.ins_ptr();
+    let n = read_u8(ip);
+    gs.set_ins_ptr(ip + 1);
+    tt_push_words(gs, (n as u16).wrapping_sub(1) as i16);
+}
+
+/// Pushes `last + 1` big-endian signed words from the instruction stream, none when `last` is negative.
+unsafe fn tt_push_words(gs: TtLocalState, last: i16) {
+    let mut ip = gs.ins_ptr();
+    if last >= 0 {
+        for _ in 0..=last {
+            gs.push(i16::from_be_bytes([read_u8(ip), read_u8(ip + 1)]) as i32);
+            ip += 2;
+        }
+    }
+    gs.set_ins_ptr(ip);
+}
+
+/// Opcode 0x42, WS: pops a value and a storage index and writes the value there.
+/// Original: `tt_op_ws` (0x939e30, library_without_asserts, T2K fnt.c, cdecl).
+pub(crate) unsafe extern "C" fn tt_op_ws(gs: TtLocalState) {
+    let v = gs.pop();
+    let k = gs.pop();
+    set_i32(gs.global().storage(), k, v);
+}
+
+/// Opcode 0x43, RS: replaces the storage index on top of the stack with the value stored there.
+/// Original: `tt_op_rs` (0x939e60, library_without_asserts, T2K fnt.c, cdecl).
+pub(crate) unsafe extern "C" fn tt_op_rs(gs: TtLocalState) {
+    let k = gs.pop();
+    gs.push(at_i32(gs.global().storage(), k));
+}
+
+/// Opcode 0x44, WCVTP: pops a value (in pixels) and a control value index and writes the value; when it is not 0 and
+/// the control value reader then gives a different non-zero value r (the stretched reading), the entry becomes
+/// `v × (v ÷ r)` (16.16) so that it reads back as v.
+/// Original: `tt_op_wcvtp` (0x939e90, library_without_asserts, T2K fnt.c, cdecl).
+pub(crate) unsafe extern "C" fn tt_op_wcvtp(gs: TtLocalState) {
+    let v = gs.pop();
+    let k = gs.pop();
+    set_i32(gs.global().cvt(), k, v);
+    if v != 0 {
+        let r = gs.read_cvt(k);
+        if r != 0 && r != v {
+            set_i32(gs.global().cvt(), k, lib_fixed_mul(v, lib_fixed_div(v, r)));
+        }
+    }
+}
+
+/// Opcode 0x70, WCVTF: pops a value in font units and a control value index and writes the value scaled to pixels
+/// (the global state's scaler on the whole 32-bit value).
+/// Original: `tt_op_wcvtf` (0x939ef0, library_without_asserts, T2K fnt.c, cdecl).
+pub(crate) unsafe extern "C" fn tt_op_wcvtf(gs: TtLocalState) {
+    let v = gs.pop();
+    let k = gs.pop();
+    let g = gs.global();
+    let scaled = g.scale_distance(v);
+    set_i32(g.cvt(), k, scaled);
+}
+
+/// Opcode 0x45, RCVT: replaces the control value index on top of the stack with the value the control value reader
+/// gives.
+/// Original: `tt_op_rcvt` (0x939f20, library_without_asserts, T2K fnt.c, cdecl).
+pub(crate) unsafe extern "C" fn tt_op_rcvt(gs: TtLocalState) {
+    let k = gs.pop();
+    let v = gs.read_cvt(k);
+    gs.push(v);
+}
+
+/// Opcodes 0x46 and 0x47, GC: replaces a point of zone 2 on top of the stack with its coordinate along the projection
+/// vector: current (0x46, projector) or original (0x47, dual projector).
+/// Original: `tt_op_gc` (0x939f50, library_without_asserts, T2K fnt.c, cdecl).
+pub(crate) unsafe extern "C" fn tt_op_gc(gs: TtLocalState) {
+    let p = gs.pop();
+    let zone = gs.zone(2);
+    let v = if gs.opcode() & 1 != 0 {
+        let (x, y) = tt_original(zone, p);
+        gs.dual_project(x, y)
+    } else {
+        let (x, y) = tt_current(zone, p);
+        gs.project(x, y)
+    };
+    gs.push(v);
+}
+
+/// Opcode 0x48, SCFS: pops a coordinate and a point of zone 2 and moves the point along the freedom vector until its
+/// coordinate along the projection vector is that value; in the twilight zone the original position follows.
+/// Original: `tt_op_scfs` (0x939fc0, library_without_asserts, T2K fnt.c, cdecl).
+pub(crate) unsafe extern "C" fn tt_op_scfs(gs: TtLocalState) {
+    let c = gs.pop();
+    let p = gs.pop();
+    let zone = gs.zone(2);
+    let (x, y) = tt_current(zone, p);
+    let d = gs.project(x, y);
+    gs.move_point(zone, p, c.wrapping_sub(d));
+    if zone.0 == gs.zones() {
+        set_i32(zone.ox(), p, at_i32(zone.x(), p));
+        set_i32(zone.oy(), p, at_i32(zone.y(), p));
+    }
+}
+
+/// Opcodes 0x49 and 0x4A, MD: pops two points (the top one in zone 1, the other in zone 0) and pushes the distance
+/// from the first to the second along the projection vector: 0x49 the current positions, 0x4A the original positions
+/// in font units along the dual projection vector, scaled to pixels.
+/// Original: `tt_op_md` (0x93a020, library_without_asserts, T2K fnt.c, cdecl).
+pub(crate) unsafe extern "C" fn tt_op_md(gs: TtLocalState) {
+    let g = gs.global();
+    let a = gs.pop();
+    let b = gs.pop();
+    let (z0, z1) = (gs.zone(0), gs.zone(1));
+    let d = if gs.opcode().wrapping_sub(1) & 1 != 0 {
+        let ((bx, by), (ax, ay)) = (tt_original_units(z0, b), tt_original_units(z1, a));
+        g.scale_distance(gs.dual_project(bx.wrapping_sub(ax), by.wrapping_sub(ay)))
+    } else {
+        tt_project_between(gs, z0, b, z1, a)
+    };
+    gs.push(d);
+}
+
+/// Opcode 0x4B, MPPEM: pushes the pixels per em; with non-square pixels it is stretched along the projection vector
+/// (`fixed_mul` by the stretch), cut to 16 bits.
+/// Original: `tt_op_mppem` (0x93a0d0, library_without_asserts, T2K fnt.c, cdecl).
+pub(crate) unsafe extern "C" fn tt_op_mppem(gs: TtLocalState) {
+    let g = gs.global();
+    let ppem = g.ppem() as i32;
+    let v = if g.square_pixels() { ppem } else { lib_fixed_mul(ppem, projection_stretch(gs)) };
+    gs.push(v & 0xffff);
+}
+
+/// Opcode 0x4C, MPS: pushes the point size.
+/// Original: `tt_op_mps` (0x93a190, library_without_asserts, T2K fnt.c, cdecl).
+pub(crate) unsafe extern "C" fn tt_op_mps(gs: TtLocalState) {
+    gs.push(gs.global().point_size() as i32);
+}
+
+/// Comparers: only the original (they change the interpreter's state; proved on the emulator). PUSHW runs in the game
+/// (the font program of symbol.ttf).
+pub(crate) unsafe extern "C" fn compare_tt_op_pushw(gs: TtLocalState) {
+    original_fn::<TtOpcodeFn>(IDX_TT_OP_PUSHW)(gs)
+}
+
+pub(crate) unsafe extern "C" fn compare_tt_op_npushw(gs: TtLocalState) {
+    original_fn::<TtOpcodeFn>(IDX_TT_OP_NPUSHW)(gs)
+}
+
+pub(crate) unsafe extern "C" fn compare_tt_op_ws(gs: TtLocalState) {
+    original_fn::<TtOpcodeFn>(IDX_TT_OP_WS)(gs)
+}
+
+pub(crate) unsafe extern "C" fn compare_tt_op_rs(gs: TtLocalState) {
+    original_fn::<TtOpcodeFn>(IDX_TT_OP_RS)(gs)
+}
+
+pub(crate) unsafe extern "C" fn compare_tt_op_wcvtp(gs: TtLocalState) {
+    original_fn::<TtOpcodeFn>(IDX_TT_OP_WCVTP)(gs)
+}
+
+pub(crate) unsafe extern "C" fn compare_tt_op_wcvtf(gs: TtLocalState) {
+    original_fn::<TtOpcodeFn>(IDX_TT_OP_WCVTF)(gs)
+}
+
+pub(crate) unsafe extern "C" fn compare_tt_op_rcvt(gs: TtLocalState) {
+    original_fn::<TtOpcodeFn>(IDX_TT_OP_RCVT)(gs)
+}
+
+pub(crate) unsafe extern "C" fn compare_tt_op_gc(gs: TtLocalState) {
+    original_fn::<TtOpcodeFn>(IDX_TT_OP_GC)(gs)
+}
+
+pub(crate) unsafe extern "C" fn compare_tt_op_scfs(gs: TtLocalState) {
+    original_fn::<TtOpcodeFn>(IDX_TT_OP_SCFS)(gs)
+}
+
+pub(crate) unsafe extern "C" fn compare_tt_op_md(gs: TtLocalState) {
+    original_fn::<TtOpcodeFn>(IDX_TT_OP_MD)(gs)
+}
+
+pub(crate) unsafe extern "C" fn compare_tt_op_mppem(gs: TtLocalState) {
+    original_fn::<TtOpcodeFn>(IDX_TT_OP_MPPEM)(gs)
+}
+
+pub(crate) unsafe extern "C" fn compare_tt_op_mps(gs: TtLocalState) {
+    original_fn::<TtOpcodeFn>(IDX_TT_OP_MPS)(gs)
+}
+
+// ---------- rx02_5: the T2K TrueType interpreter: GETINFO, the flags, the arithmetic, IF and ELSE, the jumps and ROUND (library_without_asserts, T2K fnt) ----------
+
+/// The T2K library's 26.6 multiply (rx03 ports it; called here through its exe address).
+const FN_LIB_F26DOT6_MUL: usize = 0x944760; // a × b ÷ 64, rounded
+
+/// `f26dot6_mul` (0x944760, cdecl): a × b in 26.6.
+pub(crate) unsafe fn lib_f26dot6_mul(a: i32, b: i32) -> i32 {
+    let f: unsafe extern "C" fn(i32, i32) -> i32 = core::mem::transmute(FN_LIB_F26DOT6_MUL);
+    f(a, b)
+}
+
+/// Opcode 0x88, GETINFO: pops a selector and pushes the information word: 1 (the version) for bit 0, 0x100 for bit 1
+/// when the glyph is rotated, 0x200 for bit 2 when it is stretched (the global state's flags).
+/// Original: `tt_op_getinfo` (0x93a1b0, library_without_asserts, T2K fnt.c, cdecl).
+pub(crate) unsafe extern "C" fn tt_op_getinfo(gs: TtLocalState) {
+    let selector = gs.pop();
+    let flags = gs.global().info_flags();
+    let mut info = 0;
+    if selector & 1 != 0 {
+        info = 1;
+    }
+    if selector & 2 != 0 && flags & 1 != 0 {
+        info |= 0x100;
+    }
+    if selector & 4 != 0 && flags & 2 != 0 {
+        info |= 0x200;
+    }
+    gs.push(info);
+}
+
+/// Opcode 0x4D, FLIPON: sets the auto flip flag.
+/// Original: `tt_op_flipon` (0x93a210, library_without_asserts, T2K fnt.c, cdecl).
+pub(crate) unsafe extern "C" fn tt_op_flipon(gs: TtLocalState) {
+    gs.global().set_auto_flip(1);
+}
+
+/// Opcode 0x4E, FLIPOFF: clears the auto flip flag.
+/// Original: `tt_op_flipoff` (0x93a220, library_without_asserts, T2K fnt.c, cdecl).
+pub(crate) unsafe extern "C" fn tt_op_flipoff(gs: TtLocalState) {
+    gs.global().set_auto_flip(0);
+}
+
+/// Opcode 0x4F, DEBUG: pops a value and ignores it.
+/// Original: `tt_op_debug` (0x93a230, library_without_asserts, T2K fnt.c, cdecl).
+pub(crate) unsafe extern "C" fn tt_op_debug(gs: TtLocalState) {
+    gs.set_stack_ptr(gs.stack_ptr().wrapping_sub(4));
+}
+
+/// The two-operand opcodes: pops b, then a, and pushes LT, LTEQ, GT, GTEQ, EQ, NEQ (0x50-0x55, 1 or 0), AND, OR (0x5A,
+/// 0x5B), ADD, SUB (0x60, 0x61), DIV (0x62, `(a × 64) / b`, truncated), MUL (0x63, `f26dot6_mul`), MAX, MIN (0x8B,
+/// 0x8C) of a and b; any other opcode routed here only pops both. Defect of the original: DIV by 0 is not checked
+/// (the processor's divide error ends the game; the copy ends it too).
+/// Original: `tt_op_binary_arith_compare` (0x93a240, library_without_asserts, T2K fnt.c, cdecl).
+pub(crate) unsafe extern "C" fn tt_op_binary_arith_compare(gs: TtLocalState) {
+    let b = gs.pop();
+    let a = gs.pop();
+    let v = match gs.opcode() {
+        0x50 => (a < b) as i32,
+        0x51 => (a <= b) as i32,
+        0x52 => (a > b) as i32,
+        0x53 => (a >= b) as i32,
+        0x54 => (a == b) as i32,
+        0x55 => (a != b) as i32,
+        0x5a => (a != 0 && b != 0) as i32,
+        0x5b => (a != 0 || b != 0) as i32,
+        0x60 => a.wrapping_add(b),
+        0x61 => a.wrapping_sub(b),
+        0x62 => (a << 6).wrapping_div(b),
+        0x63 => lib_f26dot6_mul(a, b),
+        0x8b => a.max(b),
+        0x8c => a.min(b),
+        _ => return,
+    };
+    gs.push(v);
+}
+
+/// The one-operand opcodes on the top value: ODD and EVEN (0x56, 0x57: 1 when the value rounded to the grid is an odd
+/// or even number of pixels), NOT (0x5C), ABS (0x64), NEG (0x65), FLOOR (0x66) and CEILING (0x67) to a whole pixel;
+/// any other opcode routed here only pops it.
+/// Original: `tt_op_unary_math` (0x93a400, library_without_asserts, T2K fnt.c, cdecl).
+pub(crate) unsafe extern "C" fn tt_op_unary_math(gs: TtLocalState) {
+    let v = gs.pop();
+    let r = match gs.opcode() {
+        op @ (0x56 | 0x57) => {
+            let pixels = tt_round_to_grid(gs, v, 0) >> 6;
+            !(if op == 0x56 { pixels + 1 } else { pixels }) & 1
+        }
+        0x5c => (v == 0) as i32,
+        0x64 => if v > 0 { v } else { v.wrapping_neg() },
+        0x65 => v.wrapping_neg(),
+        0x66 => v & !0x3f,
+        0x67 => v.wrapping_add(0x3f) & !0x3f,
+        _ => return,
+    };
+    gs.push(r);
+}
+
+/// Reads the opcode at the instruction pointer, stores it in the state and steps past it.
+pub(crate) unsafe fn tt_fetch_opcode(gs: TtLocalState) -> u32 {
+    let ip = gs.ins_ptr();
+    let op = read_u8(ip) as u32;
+    gs.set_opcode(op);
+    gs.set_ins_ptr(ip + 1);
+    op
+}
+
+/// Steps the instruction pointer over the inline data of the push opcode `op` just fetched (NPUSHB, NPUSHW, PUSHB,
+/// PUSHW); other opcodes have none.
+pub(crate) unsafe fn tt_skip_push_data(gs: TtLocalState, op: u32) {
+    let ip = gs.ins_ptr();
+    let data = match op {
+        0x40 => read_u8(ip) as usize + 1,
+        0x41 => 2 * read_u8(ip) as usize + 1,
+        0xb0..=0xb7 => op as usize - 0xaf,
+        0xb8..=0xbf => 2 * (op as usize - 0xb7),
+        _ => 0,
+    };
+    gs.set_ins_ptr(ip + data);
+}
+
+/// Opcode 0x58, IF: pops a condition; when it is 0, skips the instructions (and push data) up to the ELSE of the
+/// same level, which stays skipped too, or to its EIF, counting the nested IF and EIF.
+/// Original: `tt_op_if` (0x93a4d0, library_without_asserts, T2K fnt.c, cdecl).
+pub(crate) unsafe extern "C" fn tt_op_if(gs: TtLocalState) {
+    if gs.pop() != 0 {
+        return;
+    }
+    let mut level = 1;
+    while level != 0 {
+        match tt_fetch_opcode(gs) {
+            0x1b => {
+                if level == 1 {
+                    return;
+                }
+            }
+            0x58 => level += 1,
+            0x59 => level -= 1,
+            op => tt_skip_push_data(gs, op),
+        }
+    }
+}
+
+/// Opcode 0x1B, ELSE (reached after the IF part ran): skips the instructions (and push data) up to the EIF of the same
+/// level, counting the nested IF and EIF.
+/// Original: `tt_op_else` (0x93a600, library_without_asserts, T2K fnt.c, cdecl).
+pub(crate) unsafe extern "C" fn tt_op_else(gs: TtLocalState) {
+    let mut level = 1;
+    while level != 0 {
+        match tt_fetch_opcode(gs) {
+            0x58 => level += 1,
+            0x59 => level -= 1,
+            op => tt_skip_push_data(gs, op),
+        }
+    }
+}
+
+/// Moves the instruction pointer by `offset` from the jump opcode itself (the pointer is already past it).
+unsafe fn tt_jump(gs: TtLocalState, offset: i32) {
+    gs.set_ins_ptr(gs.ins_ptr().wrapping_add(offset.wrapping_sub(1) as usize));
+}
+
+/// Opcode 0x1C, JMPR: pops an offset and jumps by it.
+/// Original: `tt_op_jmpr` (0x93a720, library_without_asserts, T2K fnt.c, cdecl).
+pub(crate) unsafe extern "C" fn tt_op_jmpr(gs: TtLocalState) {
+    let offset = gs.pop();
+    tt_jump(gs, offset);
+}
+
+/// Opcode 0x78, JROT: pops a condition and an offset, and jumps by the offset when the condition is not 0.
+/// Original: `tt_op_jrot` (0x93a740, library_without_asserts, T2K fnt.c, cdecl).
+pub(crate) unsafe extern "C" fn tt_op_jrot(gs: TtLocalState) {
+    let condition = gs.pop();
+    let offset = gs.pop();
+    if condition != 0 {
+        tt_jump(gs, offset);
+    }
+}
+
+/// Opcode 0x79, JROF: pops a condition and an offset, and jumps by the offset when the condition is 0.
+/// Original: `tt_op_jrof` (0x93a770, library_without_asserts, T2K fnt.c, cdecl).
+pub(crate) unsafe extern "C" fn tt_op_jrof(gs: TtLocalState) {
+    let condition = gs.pop();
+    let offset = gs.pop();
+    if condition == 0 {
+        tt_jump(gs, offset);
+    }
+}
+
+/// Opcodes 0x68-0x6B, ROUND: replaces the top value with it rounded by the current round function (no engine
+/// compensation).
+/// Original: `tt_op_round` (0x93a7a0, library_without_asserts, T2K fnt.c, cdecl).
+pub(crate) unsafe extern "C" fn tt_op_round(gs: TtLocalState) {
+    let v = gs.pop();
+    let r = tt_round(gs, v);
+    gs.push(r);
+}
+
+/// Comparers: only the original (they change the interpreter's state; proved on the emulator).
+pub(crate) unsafe extern "C" fn compare_tt_op_getinfo(gs: TtLocalState) {
+    original_fn::<TtOpcodeFn>(IDX_TT_OP_GETINFO)(gs)
+}
+
+pub(crate) unsafe extern "C" fn compare_tt_op_flipon(gs: TtLocalState) {
+    original_fn::<TtOpcodeFn>(IDX_TT_OP_FLIPON)(gs)
+}
+
+pub(crate) unsafe extern "C" fn compare_tt_op_flipoff(gs: TtLocalState) {
+    original_fn::<TtOpcodeFn>(IDX_TT_OP_FLIPOFF)(gs)
+}
+
+pub(crate) unsafe extern "C" fn compare_tt_op_debug(gs: TtLocalState) {
+    original_fn::<TtOpcodeFn>(IDX_TT_OP_DEBUG)(gs)
+}
+
+pub(crate) unsafe extern "C" fn compare_tt_op_binary_arith_compare(gs: TtLocalState) {
+    original_fn::<TtOpcodeFn>(IDX_TT_OP_BINARY_ARITH_COMPARE)(gs)
+}
+
+pub(crate) unsafe extern "C" fn compare_tt_op_unary_math(gs: TtLocalState) {
+    original_fn::<TtOpcodeFn>(IDX_TT_OP_UNARY_MATH)(gs)
+}
+
+pub(crate) unsafe extern "C" fn compare_tt_op_if(gs: TtLocalState) {
+    original_fn::<TtOpcodeFn>(IDX_TT_OP_IF)(gs)
+}
+
+pub(crate) unsafe extern "C" fn compare_tt_op_else(gs: TtLocalState) {
+    original_fn::<TtOpcodeFn>(IDX_TT_OP_ELSE)(gs)
+}
+
+pub(crate) unsafe extern "C" fn compare_tt_op_jmpr(gs: TtLocalState) {
+    original_fn::<TtOpcodeFn>(IDX_TT_OP_JMPR)(gs)
+}
+
+pub(crate) unsafe extern "C" fn compare_tt_op_jrot(gs: TtLocalState) {
+    original_fn::<TtOpcodeFn>(IDX_TT_OP_JROT)(gs)
+}
+
+pub(crate) unsafe extern "C" fn compare_tt_op_jrof(gs: TtLocalState) {
+    original_fn::<TtOpcodeFn>(IDX_TT_OP_JROF)(gs)
+}
+
+pub(crate) unsafe extern "C" fn compare_tt_op_round(gs: TtLocalState) {
+    original_fn::<TtOpcodeFn>(IDX_TT_OP_ROUND)(gs)
+}
+
+// ---------- rx02_6: the T2K TrueType interpreter: NROUND, MDRP, MIRP, the function and instruction definitions, UTP, SDB, SDS and DELTAP1 (library_without_asserts, T2K fnt) ----------
+
+/// Opcodes 0x6C-0x6F, NROUND: leaves the top value as it is (no engine compensation in T2K; the original only stores
+/// the stack pointer back unchanged).
+/// Original: `tt_op_nround` (0x93a7d0, library_without_asserts, T2K fnt.c, cdecl).
+pub(crate) unsafe extern "C" fn tt_op_nround(_gs: TtLocalState) {}
+
+/// The single width test of MDRP and MIRP: with a single width cut-in, a distance whose size is within the cut-in of
+/// the single width becomes the single width, with the distance's sign.
+unsafe fn tt_apply_single_width(gs: TtLocalState, d: i32) -> i32 {
+    if gs.global().single_width_cut_in() == 0 {
+        return d;
+    }
+    let width = gs.read_single_width();
+    let cut_in = gs.global().single_width_cut_in();
+    let snap = |size: i32| if size.wrapping_sub(width).wrapping_abs() < cut_in { width } else { size };
+    if d >= 0 { snap(d) } else { snap(d.wrapping_neg()).wrapping_neg() }
+}
+
+/// The minimum distance of MDRP and MIRP: `d` kept at least `min` away from 0 on the side of `sign_of`.
+fn tt_keep_min_distance(min: i32, sign_of: i32, d: i32) -> i32 {
+    if sign_of >= 0 {
+        d.max(min)
+    } else {
+        d.min(min.wrapping_neg())
+    }
+}
+
+/// Opcodes 0xC0-0xDF, MDRP[abcde]: pops a point of zone 1 and moves it, along the freedom vector, so that its
+/// distance from reference point 0 (zone 0) along the projection vector is their original distance: from the
+/// original positions (dual projection) when either zone is the twilight zone, else from the font units scaled to
+/// pixels. The distance goes through the single width test; bit 2 rounds it, bit 3 keeps the minimum distance (on
+/// the side of the distance before rounding). Reference point 1 becomes reference point 0, 2 the point, and with bit
+/// 4 reference point 0 the point too.
+/// Original: `tt_op_mdrp` (0x93a7e0, library_without_asserts, T2K fnt.c, cdecl).
+pub(crate) unsafe extern "C" fn tt_op_mdrp(gs: TtLocalState) {
+    let g = gs.global();
+    let rp0 = gs.reference_point(0);
+    let z1 = gs.zone(1);
+    let p = gs.pop();
+    let z0 = gs.zone(0);
+    let zones = gs.zones();
+    let mut d = if z0.0 == zones || z1.0 == zones {
+        tt_dual_project_between(gs, z1, p, z0, rp0)
+    } else {
+        let ((px, py), (qx, qy)) = (tt_original_units(z1, p), tt_original_units(z0, rp0));
+        g.scale_distance(gs.dual_project(px.wrapping_sub(qx), py.wrapping_sub(qy)))
+    };
+    d = tt_apply_single_width(gs, d);
+    let measured = d;
+    if gs.opcode() & 4 != 0 {
+        d = tt_round(gs, d);
+    }
+    if gs.opcode() & 8 != 0 {
+        d = tt_keep_min_distance(g.min_distance(), measured, d);
+    }
+    let now = tt_project_between(gs, z1, p, z0, rp0);
+    gs.move_point(z1, p, d.wrapping_sub(now));
+    gs.set_reference_point(1, rp0);
+    gs.set_reference_point(2, p);
+    if gs.opcode() & 0x10 != 0 {
+        gs.set_reference_point(0, p);
+    }
+}
+
+/// The distance from point `q` of `zq` to point `p` of `zp` along `f` (one of the state's projectors), read straight
+/// from the coordinates when `f` is the x or the y projector (`coords` +0 current, +8 original), as MIRP does.
+unsafe fn tt_mirp_distance(gs: TtLocalState, f: usize, coords: usize, zp: TtZone, p: i32, zq: TtZone, q: i32) -> i32 {
+    let at = |z: TtZone, axis: usize, k: i32| at_i32(read_usize(z.0 + coords + 4 * axis), k);
+    match f {
+        TT_PROJECT_X => at(zp, 0, p).wrapping_sub(at(zq, 0, q)),
+        TT_PROJECT_Y => at(zp, 1, p).wrapping_sub(at(zq, 1, q)),
+        _ => {
+            let project: TtProjectFn = core::mem::transmute(f);
+            project(gs, at(zp, 0, p).wrapping_sub(at(zq, 0, q)), at(zp, 1, p).wrapping_sub(at(zq, 1, q)))
+        }
+    }
+}
+
+/// Opcodes 0xE0-0xFF, MIRP[abcde]: pops a control value index and a point of zone 1; reference point 1 becomes
+/// reference point 0, 2 the point, and with bit 4 reference point 0 the point too. The control value (through the
+/// single width test) is the distance; in the twilight zone the point is first put at it from reference point 0
+/// (zone 0) along the projection vector (original and current). With auto flip the control value takes the sign of
+/// the original distance; bit 2 replaces it by the original distance when they differ by more than the control value
+/// cut-in, and rounds it; bit 3 keeps the minimum distance (on the side of the original distance). The point moves,
+/// along the freedom vector, to that distance from reference point 0.
+/// Original: `tt_op_mirp` (0x93a960, library_without_asserts, T2K fnt.c, cdecl).
+pub(crate) unsafe extern "C" fn tt_op_mirp(gs: TtLocalState) {
+    let z0 = gs.zone(0);
+    let g = gs.global();
+    let op = gs.opcode();
+    let z1 = gs.zone(1);
+    let n = gs.pop();
+    let mut v = gs.read_cvt(n);
+    v = tt_apply_single_width(gs, v);
+    let p = gs.pop();
+    let rp0 = gs.reference_point(0);
+    gs.set_reference_point(1, rp0);
+    gs.set_reference_point(2, p);
+    if op & 0x10 != 0 {
+        gs.set_reference_point(0, p);
+    }
+    if z1.0 == gs.zones() {
+        set_i32(z1.ox(), p, lib_f2dot14_mul(v, gs.proj().0).wrapping_add(at_i32(z0.ox(), rp0)));
+        set_i32(z1.x(), p, at_i32(z1.ox(), p));
+        set_i32(z1.oy(), p, lib_f2dot14_mul(v, gs.proj().1).wrapping_add(at_i32(z0.oy(), rp0)));
+        set_i32(z1.y(), p, at_i32(z1.oy(), p));
+    }
+    let original = tt_mirp_distance(gs, gs.dual_project_fn(), 8, z1, p, z0, rp0);
+    let now = tt_mirp_distance(gs, gs.project_fn(), 0, z1, p, z0, rp0);
+    if g.auto_flip() != 0 && (original ^ v) < 0 {
+        v = v.wrapping_neg();
+    }
+    if op & 4 != 0 {
+        if v.wrapping_sub(original).wrapping_abs() > g.cvt_cut_in() {
+            v = original;
+        }
+        v = tt_round(gs, v);
+    }
+    if op & 8 != 0 {
+        v = tt_keep_min_distance(g.min_distance(), original, v);
+    }
+    gs.move_point(z1, p, v.wrapping_sub(now));
+}
+
+/// The instructions of a definition (8 bytes: +0 the start inside its program, +4 the length): from the program's
+/// first byte + the start, for the length.
+unsafe fn tt_definition_range(g: TtGlobalState, def: usize, program: usize) -> (usize, usize) {
+    let start = g.program_base(program).wrapping_add(read_i32(def) as usize);
+    (start, start.wrapping_add(read_u16(def + 4) as usize))
+}
+
+/// Function definition `n` (+0 start, +4 length, +6 program as u16).
+unsafe fn tt_function_def(g: TtGlobalState, n: i32) -> usize {
+    g.function_defs().wrapping_add((n as usize).wrapping_mul(8))
+}
+
+/// Opcode 0x2B, CALL: pops a function number and runs its instructions.
+/// Original: `tt_op_call` (0x93abf0, library_without_asserts, T2K fnt.c, cdecl).
+pub(crate) unsafe extern "C" fn tt_op_call(gs: TtLocalState) {
+    let g = gs.global();
+    let def = tt_function_def(g, gs.pop());
+    let (start, end) = tt_definition_range(g, def, read_u16(def + 6) as usize);
+    gs.run_instructions(start, end);
+}
+
+/// Steps over a definition's body up to its ENDF (skipping push data) and returns the body's length from `start`
+/// (16 bits).
+unsafe fn tt_skip_to_endf(gs: TtLocalState, start: usize) -> u16 {
+    let mut op = tt_fetch_opcode(gs);
+    while op != 0x2d {
+        tt_skip_push_data(gs, op);
+        op = tt_fetch_opcode(gs);
+    }
+    (gs.ins_ptr() as u16).wrapping_sub(start as u16).wrapping_sub(1)
+}
+
+/// Opcode 0x2C, FDEF: pops a function number and records the definition: the running program, the body's start
+/// inside it and its length (up to ENDF, which the instruction pointer passes). The font program of the game's
+/// symbol.ttf uses FDEF.
+/// Original: `tt_op_fdef` (0x93ac30, library_without_asserts, T2K fnt.c, cdecl).
+pub(crate) unsafe extern "C" fn tt_op_fdef(gs: TtLocalState) {
+    let g = gs.global();
+    let def = tt_function_def(g, gs.pop());
+    let program = g.current_program();
+    write_u16(def + 6, program as u16);
+    let start = gs.ins_ptr();
+    write_i32(def, start.wrapping_sub(g.program_base(program as usize)) as i32);
+    let length = tt_skip_to_endf(gs, start);
+    write_u16(def + 4, length);
+}
+
+/// Opcode 0x2A, LOOPCALL: pops a function number and a count, and runs the function that many times (the count cut
+/// to 16 bits; none when it is not positive).
+/// Original: `tt_op_loopcall` (0x93ad80, library_without_asserts, T2K fnt.c, cdecl).
+pub(crate) unsafe extern "C" fn tt_op_loopcall(gs: TtLocalState) {
+    let g = gs.global();
+    let def = tt_function_def(g, gs.pop());
+    let (start, end) = tt_definition_range(g, def, read_u16(def + 6) as usize);
+    let last = (gs.pop() as u16).wrapping_sub(1) as i16;
+    let run = gs.interpreter_fn();
+    if last >= 0 {
+        for _ in 0..=last {
+            run(gs, start, end);
+        }
+    }
+}
+
+/// The instruction definition of opcode `op` (+7), searched in order, or 0.
+unsafe fn tt_find_instruction_def(g: TtGlobalState, op: u8) -> usize {
+    let mut def = g.instruction_defs();
+    let mut left = g.instruction_def_count().wrapping_sub(1);
+    while left >= 0 {
+        if read_u8(def + 7) == op {
+            return def;
+        }
+        def += 8;
+        left = left.wrapping_sub(1);
+    }
+    0
+}
+
+/// Opcodes 0x83, 0x84 and 0x8F-0xAF (no TrueType meaning): runs the instruction definition of the opcode (IDEF), or
+/// leaves the program with error 0x1101 when there is none.
+/// Original: `tt_op_call_user_defined` (0x93adf0, library_without_asserts, T2K fnt.c, cdecl).
+pub(crate) unsafe extern "C" fn tt_op_call_user_defined(gs: TtLocalState) {
+    let g = gs.global();
+    let def = tt_find_instruction_def(g, gs.opcode() as u8);
+    if def == 0 {
+        tt_raise(gs, 0x1101);
+    }
+    let (start, end) = tt_definition_range(g, def, read_u8(def + 6) as usize);
+    gs.run_instructions(start, end);
+}
+
+/// Opcode 0x89, IDEF: pops an opcode and records its instruction definition (reusing the opcode's entry, else a new
+/// one at the end): the running program, the opcode, the body's start inside the program and its length (up to ENDF,
+/// which the instruction pointer passes).
+/// Original: `tt_op_idef` (0x93ae60, library_without_asserts, T2K fnt.c, cdecl).
+pub(crate) unsafe extern "C" fn tt_op_idef(gs: TtLocalState) {
+    let op = gs.pop() as u8;
+    let g = gs.global();
+    let mut def = tt_find_instruction_def(g, op);
+    let start = gs.ins_ptr();
+    let program = g.current_program();
+    if def == 0 {
+        let count = g.instruction_def_count();
+        def = g.instruction_defs().wrapping_add((count as isize as usize).wrapping_mul(8));
+        g.set_instruction_def_count(count.wrapping_add(1));
+    }
+    write_u8(def + 6, program);
+    write_u8(def + 7, op);
+    write_i32(def, start.wrapping_sub(g.program_base(program as usize)) as i32);
+    let length = tt_skip_to_endf(gs, start);
+    write_u16(def + 4, length);
+}
+
+/// Opcode 0x29, UTP: pops a point of zone 0 and clears its touched bit on each axis the freedom vector moves.
+/// Original: `tt_op_utp` (0x93aff0, library_without_asserts, T2K fnt.c, cdecl).
+pub(crate) unsafe extern "C" fn tt_op_utp(gs: TtLocalState) {
+    let p = gs.pop();
+    let a = gs.zone(0).flags().wrapping_add(p as usize);
+    let (fx, fy) = gs.free();
+    if fx != 0 {
+        write_u8(a, read_u8(a) & 0xfe);
+    }
+    if fy != 0 {
+        write_u8(a, read_u8(a) & 0xfd);
+    }
+}
+
+/// Opcode 0x5E, SDB: pops the delta base (16 bits).
+/// Original: `tt_op_sdb` (0x93b030, library_without_asserts, T2K fnt.c, cdecl).
+pub(crate) unsafe extern "C" fn tt_op_sdb(gs: TtLocalState) {
+    let v = gs.pop();
+    gs.global().set_delta_base(v as i16);
+}
+
+/// Opcode 0x5F, SDS: pops the delta shift (16 bits).
+/// Original: `tt_op_sds` (0x93b050, library_without_asserts, T2K fnt.c, cdecl).
+pub(crate) unsafe extern "C" fn tt_op_sds(gs: TtLocalState) {
+    let v = gs.pop();
+    gs.global().set_delta_shift(v as i16);
+}
+
+/// Opcode 0x5D, DELTAP1: the point exceptions for the sizes from the delta base (`tt_delta_scan_apply` with the
+/// state's point mover).
+/// Original: `tt_op_deltap1` (0x93b070, library_without_asserts, T2K fnt.c, cdecl).
+pub(crate) unsafe extern "C" fn tt_op_deltap1(gs: TtLocalState) {
+    let g = gs.global();
+    tt_delta_scan_apply(gs, gs.move_point_fn(), g.delta_base() as i32, g.delta_shift() as i32);
+}
+
+/// Comparers: only the original (they change the interpreter's state; proved on the emulator). FDEF runs in the game
+/// (the font program of symbol.ttf).
+pub(crate) unsafe extern "C" fn compare_tt_op_nround(gs: TtLocalState) {
+    original_fn::<TtOpcodeFn>(IDX_TT_OP_NROUND)(gs)
+}
+
+pub(crate) unsafe extern "C" fn compare_tt_op_mdrp(gs: TtLocalState) {
+    original_fn::<TtOpcodeFn>(IDX_TT_OP_MDRP)(gs)
+}
+
+pub(crate) unsafe extern "C" fn compare_tt_op_mirp(gs: TtLocalState) {
+    original_fn::<TtOpcodeFn>(IDX_TT_OP_MIRP)(gs)
+}
+
+pub(crate) unsafe extern "C" fn compare_tt_op_call(gs: TtLocalState) {
+    original_fn::<TtOpcodeFn>(IDX_TT_OP_CALL)(gs)
+}
+
+pub(crate) unsafe extern "C" fn compare_tt_op_fdef(gs: TtLocalState) {
+    original_fn::<TtOpcodeFn>(IDX_TT_OP_FDEF)(gs)
+}
+
+pub(crate) unsafe extern "C" fn compare_tt_op_loopcall(gs: TtLocalState) {
+    original_fn::<TtOpcodeFn>(IDX_TT_OP_LOOPCALL)(gs)
+}
+
+pub(crate) unsafe extern "C" fn compare_tt_op_call_user_defined(gs: TtLocalState) {
+    original_fn::<TtOpcodeFn>(IDX_TT_OP_CALL_USER_DEFINED)(gs)
+}
+
+pub(crate) unsafe extern "C" fn compare_tt_op_idef(gs: TtLocalState) {
+    original_fn::<TtOpcodeFn>(IDX_TT_OP_IDEF)(gs)
+}
+
+pub(crate) unsafe extern "C" fn compare_tt_op_utp(gs: TtLocalState) {
+    original_fn::<TtOpcodeFn>(IDX_TT_OP_UTP)(gs)
+}
+
+pub(crate) unsafe extern "C" fn compare_tt_op_sdb(gs: TtLocalState) {
+    original_fn::<TtOpcodeFn>(IDX_TT_OP_SDB)(gs)
+}
+
+pub(crate) unsafe extern "C" fn compare_tt_op_sds(gs: TtLocalState) {
+    original_fn::<TtOpcodeFn>(IDX_TT_OP_SDS)(gs)
+}
+
+pub(crate) unsafe extern "C" fn compare_tt_op_deltap1(gs: TtLocalState) {
+    original_fn::<TtOpcodeFn>(IDX_TT_OP_DELTAP1)(gs)
+}
+
+// ---------- rx02_7: the T2K TrueType interpreter: the DELTA opcodes; the T2K automatic hinter: the font's hint parameters, read or measured (library_without_asserts, T2K fnt and autogrid) ----------
+
+/// The T2K library's routines this item calls (rx03 ports them; called here through their exe addresses).
+const FN_LIB_READ_INT16: usize = 0x9415c0; // input_stream_read_int16: (stream) -> big-endian i16
+const FN_LIB_MEDIAN_CHAR_EXTREME_Y: usize = 0x93ba30; // glyph_hint_median_char_extreme_y: (font, letters, top) -> i16
+const FN_LIB_CMAP_LOOKUP: usize = 0x942a40; // tt_font_cmap_lookup: (font, character) -> glyph index
+const FN_LIB_LOAD_GLYPH: usize = 0x942350; // tt_font_load_glyph: (font, index, 0, &a, &b) -> glyph
+const FN_LIB_GLYPH_COUNT: usize = 0x942330; // tt_font_get_glyph_count: (font) -> count
+const FN_LIB_GLYPH_FREE: usize = 0x93c5e0; // glyph_outline_free: (glyph)
+const FN_LIB_FREE_CMAP: usize = 0x943ec0; // tt_font_free_cmap: (font)
+const FN_LIB_SORT_I16: usize = 0x9446a0; // sort_int16_array_ascending: (array, count)
+/// `glyph_hint_collect_stem_widths_checked` (rx01_7), called through its exe address like the original (the detour
+/// takes it to the copy).
+const FN_GLYPH_HINT_COLLECT_STEM_WIDTHS_CHECKED: usize = 0x934b10;
+/// `tt_delta_cvt_add`, the DELTAC callback (its exe address: the scan calls it through the pointer).
+pub(crate) const TT_DELTA_CVT_ADD: usize = 0x93b280;
+
+/// `input_stream_read_int16` (0x9415c0, cdecl): the next big-endian 16-bit value of a memory stream.
+pub(crate) unsafe fn lib_read_int16(stream: usize) -> i16 {
+    let f: unsafe extern "C" fn(usize) -> i16 = core::mem::transmute(FN_LIB_READ_INT16);
+    f(stream)
+}
+
+/// `sort_int16_array_ascending` (0x9446a0, cdecl): sorts `count` i16 values in place.
+pub(crate) unsafe fn lib_sort_i16(array: usize, count: i32) {
+    let f: unsafe extern "C" fn(usize, i32) = core::mem::transmute(FN_LIB_SORT_I16);
+    f(array, count)
+}
+
+/// The DELTAP and DELTAC scan: pops a count n and n (argument, target) pairs (the deepest pair first in the stack).
+/// The pixels per em (stretched along the projection vector with non-square pixels) minus `base` (16 bits) picks the
+/// size; only sizes 0-15 above the base apply. Each pair whose argument's high bits (`argument & !0xf`) are that size
+/// × 16 calls `callback(state, zone 0, target, step)`, the step being the argument's low 4 bits as −8..−1, 1..8
+/// pixels (×64, shifted right by `shift`). The pairs are found by a halving search for the size, then scanned in
+/// order until an argument for a larger size.
+/// Original: `tt_delta_scan_apply` (0x93b0a0, library_without_asserts, T2K fnt.c, cdecl).
+pub(crate) unsafe extern "C" fn tt_delta_scan_apply(gs: TtLocalState, callback: usize, base: i32, shift: i32) {
+    let g = gs.global();
+    let words = gs.pop().wrapping_mul(2);
+    gs.set_stack_ptr(gs.stack_ptr().wrapping_sub((words as usize).wrapping_mul(4)));
+    let mut ppem = g.ppem() as i32;
+    if !g.square_pixels() {
+        ppem = lib_fixed_mul(ppem, projection_stretch(gs));
+    }
+    let size = ppem.wrapping_sub(base as i16 as i32);
+    if !(0..16).contains(&size) {
+        return;
+    }
+    let key = size << 4;
+    let pairs = gs.stack_ptr();
+    let mut k = 0;
+    let mut step = (words >> 1) & !1;
+    while step > 2 {
+        if at_i32(pairs, step + k) & !0xf < key {
+            k += step;
+        }
+        step = (step >> 1) & !1;
+    }
+    while k < words {
+        let argument = at_i32(gs.stack_ptr(), k);
+        let class = argument & !0xf;
+        if class == key {
+            let low = argument & 0xf;
+            let pixels = low - if low < 8 { 8 } else { 7 };
+            let target = at_i32(gs.stack_ptr(), k + 1);
+            let f: TtMovePointFn = core::mem::transmute(callback);
+            f(gs, gs.zone(0), target, (pixels << 6).wrapping_shr(shift as u32));
+        } else if class > key {
+            return;
+        }
+        k += 2;
+    }
+}
+
+/// Opcode 0x71, DELTAP2: the point exceptions for the sizes from the delta base + 16.
+/// Original: `tt_op_deltap2` (0x93b1f0, library_without_asserts, T2K fnt.c, cdecl).
+pub(crate) unsafe extern "C" fn tt_op_deltap2(gs: TtLocalState) {
+    let g = gs.global();
+    tt_delta_scan_apply(gs, gs.move_point_fn(), g.delta_base().wrapping_add(16) as i32, g.delta_shift() as i32);
+}
+
+/// Opcode 0x72, DELTAP3: the point exceptions for the sizes from the delta base + 32.
+/// Original: `tt_op_deltap3` (0x93b220, library_without_asserts, T2K fnt.c, cdecl).
+pub(crate) unsafe extern "C" fn tt_op_deltap3(gs: TtLocalState) {
+    let g = gs.global();
+    tt_delta_scan_apply(gs, gs.move_point_fn(), g.delta_base().wrapping_add(32) as i32, g.delta_shift() as i32);
+}
+
+/// Opcode 0x73, DELTAC1: the control value exceptions for the sizes from the delta base (`tt_delta_cvt_add`).
+/// Original: `tt_op_deltac1` (0x93b250, library_without_asserts, T2K fnt.c, cdecl).
+pub(crate) unsafe extern "C" fn tt_op_deltac1(gs: TtLocalState) {
+    let g = gs.global();
+    tt_delta_scan_apply(gs, TT_DELTA_CVT_ADD, g.delta_base() as i32, g.delta_shift() as i32);
+}
+
+/// The DELTAC callback: adds `step` to control value `n` (the zone is not used).
+/// Original: `tt_delta_cvt_add` (0x93b280, library_without_asserts, T2K fnt.c, cdecl).
+pub(crate) unsafe extern "C" fn tt_delta_cvt_add(gs: TtLocalState, _zone: TtZone, n: i32, step: i32) {
+    let cvt = gs.global().cvt();
+    set_i32(cvt, n, at_i32(cvt, n).wrapping_add(step));
+}
+
+/// Opcode 0x74, DELTAC2: the control value exceptions for the sizes from the delta base + 16.
+/// Original: `tt_op_deltac2` (0x93b2a0, library_without_asserts, T2K fnt.c, cdecl).
+pub(crate) unsafe extern "C" fn tt_op_deltac2(gs: TtLocalState) {
+    let g = gs.global();
+    tt_delta_scan_apply(gs, TT_DELTA_CVT_ADD, g.delta_base().wrapping_add(16) as i32, g.delta_shift() as i32);
+}
+
+/// Opcode 0x75, DELTAC3: the control value exceptions for the sizes from the delta base + 32.
+/// Original: `tt_op_deltac3` (0x93b2d0, library_without_asserts, T2K fnt.c, cdecl).
+pub(crate) unsafe extern "C" fn tt_op_deltac3(gs: TtLocalState) {
+    let g = gs.global();
+    tt_delta_scan_apply(gs, TT_DELTA_CVT_ADD, g.delta_base().wrapping_add(32) as i32, g.delta_shift() as i32);
+}
+
+/// Reads the font's stored hint parameters (the T2KG table) from `stream` into `params` (the 27 dwords the hinter
+/// keeps at +0x34e): the 10 alignment zones as (flat height, flat + overshoot, overshoot), the stored pair being the
+/// flat height and the overshoot, then the 12 x and the 12 y stem widths, read in pairs (x, y).
+/// Original: `glyph_hint_read_font_params` (0x93b300, library_without_asserts, T2K autogrid, cdecl).
+pub(crate) unsafe extern "C" fn glyph_hint_read_font_params(params: usize, stream: usize) {
+    lib_read_int16(stream); // the table's version, not kept
+    for k in 0..10 {
+        let zone = params + 6 * k;
+        let flat = lib_read_int16(stream);
+        write_i16(zone, flat);
+        let overshoot = lib_read_int16(stream);
+        write_i16(zone + 4, overshoot);
+        write_i16(zone + 2, flat.wrapping_add(overshoot));
+    }
+    for k in 0..12 {
+        write_i16(params + 0x3c + 2 * k, lib_read_int16(stream));
+        write_i16(params + 0x54 + 2 * k, lib_read_int16(stream));
+    }
+}
+
+/// The letters measured for each alignment zone value: (the value's byte offset in the parameters, the letters, 1 for
+/// their top extreme or 0 for their bottom). The zones are 0 the ascenders, 1 the capitals' top, 2 the figures' top,
+/// 3 the x height, 4 the capitals' base, 5 the lower case base, 6 the figures' base, 7 the descenders, 8 the
+/// brackets' top and 9 their bottom; in each, the flat letters, then the round ones.
+const GLYPH_HINT_ZONE_LETTERS: [(usize, &[u8], i32); 20] = [
+    (0x00, b"bdhkl\0", 1),
+    (0x02, b"f\0", 1),
+    (0x06, b"EFHIL\0", 1),
+    (0x08, b"CGOQ\0", 1),
+    (0x0c, b"7\0", 1),
+    (0x0e, b"089\0", 1),
+    (0x12, b"z\0", 1),
+    (0x14, b"eco\0", 1),
+    (0x18, b"AFHILTZ\0", 0),
+    (0x1a, b"CJOSU\0", 0),
+    (0x1e, b"r\0", 0),
+    (0x20, b"ceos\0", 0),
+    (0x24, b"1247\0", 0),
+    (0x26, b"035689\0", 0),
+    (0x2a, b"pq\0", 0),
+    (0x2c, b"g\0", 0),
+    (0x30, b"[]\0", 1),
+    (0x32, b"{}()\0", 1),
+    (0x36, b"[]\0", 0),
+    (0x38, b"{}()\0", 0),
+];
+
+/// The size of a 16-bit value (−32768 stays itself, as with the original's 16-bit negation).
+fn abs_i16(v: i16) -> i16 {
+    if v < 0 { v.wrapping_neg() } else { v }
+}
+
+/// The median x and y stem widths of glyph `index` of the font, from the hinter's analysis in mode 2 (the widths
+/// sorted, the middle one of each); None when the glyph has no contour. The glyph and the width lists are freed.
+unsafe fn glyph_hint_glyph_stem_medians(font: usize, hinter: GlyphHinter, index: i32) -> Option<(i16, i16)> {
+    let (mut a, mut b) = (0i16, 0i16);
+    let load: unsafe extern "C" fn(usize, i32, i32, usize, usize) -> usize = core::mem::transmute(FN_LIB_LOAD_GLYPH);
+    let glyph = load(font, index, 0, &mut a as *mut i16 as usize, &mut b as *mut i16 as usize);
+    let contours = read_i16(glyph + 0x34); // the glyph's contour count, then +0x36 its point count, +0x38.. its arrays
+    let mut medians = None;
+    if contours > 0 {
+        // the glyph as the hinter reads it (`HintGlyph`): the counts and the arrays, no hinted coordinates
+        let mut outline = [0u32; 10];
+        let view = outline.as_mut_ptr() as usize;
+        write_i16(view, contours);
+        write_i16(view + 2, read_i16(glyph + 0x36));
+        for k in 0..5 {
+            write_u32(view + 4 + 4 * k, read_u32(glyph + 0x38 + 4 * k));
+        }
+        let (mut x_widths, mut x_count, mut y_widths, mut y_count) = (0usize, 0i32, 0usize, 0i32);
+        let collect: unsafe extern "C" fn(GlyphHinter, HintGlyph, i16, i32, usize, usize, usize, usize) -> i32 =
+            core::mem::transmute(FN_GLYPH_HINT_COLLECT_STEM_WIDTHS_CHECKED);
+        collect(
+            hinter,
+            HintGlyph(view),
+            0,
+            2,
+            &mut x_widths as *mut usize as usize,
+            &mut x_count as *mut i32 as usize,
+            &mut y_widths as *mut usize as usize,
+            &mut y_count as *mut i32 as usize,
+        );
+        lib_sort_i16(x_widths, x_count);
+        lib_sort_i16(y_widths, y_count);
+        medians = Some((at_i16(x_widths, x_count >> 1), at_i16(y_widths, y_count >> 1)));
+        let memory = read_usize(font + 0x5c); // the font's memory context
+        lib_mem_free(memory, x_widths);
+        lib_mem_free(read_usize(font + 0x5c), y_widths);
+    }
+    let free: unsafe extern "C" fn(usize) = core::mem::transmute(FN_LIB_GLYPH_FREE);
+    free(glyph);
+    medians
+}
+
+/// Measures the font's hint parameters when it has no T2KG table, into `params` (the layout of
+/// `glyph_hint_read_font_params`):
+/// - each alignment zone's flat and round heights are the medians of the extremes of its letters
+///   (`GLYPH_HINT_ZONE_LETTERS`), the overshoot their difference, kept non-negative for the top zones (0-3, 8) and
+///   non-positive for the bottom ones (4-7, 9);
+/// - the overshoot pairs (capitals 1/4, x height 3/5, figures 2/6, brackets 8/9) are made symmetric, first with the
+///   median m of the seven overshoot sizes (1, 3, 2, 4, 5, 6, 7), else with the pair's average, when both are within
+///   2 units of it; the ascender's overshoot becomes m and the descender's −m on the same test;
+/// - the round heights are rebuilt (flat + overshoot) and the 24 stem widths cleared;
+/// - the stem widths: when `sample_glyphs` is 0, from the letter "o" alone; otherwise (or when "o" has no contour)
+///   from up to 32 glyphs, one per 1/32 of the font from its first 1/64 (the first of five glyphs in a row with
+///   contours), the medians of their median widths; x and y become their smaller one when they differ by at most 1
+///   unit.
+/// The font's character map is freed at the end.
+/// Defects of the original: with fewer than 32 glyphs and no contour in the first five, the sampling never ends (the
+/// step is 0); with no sample the widths are read from uninitialised stack (the copy reads zeros).
+/// Original: `glyph_hint_measure_font_params` (0x93b370, library_without_asserts, T2K autogrid, cdecl).
+pub(crate) unsafe extern "C" fn glyph_hint_measure_font_params(font: usize, hinter: GlyphHinter, params: usize, sample_glyphs: i32) {
+    let median_extreme: unsafe extern "C" fn(usize, usize, i32) -> i16 = core::mem::transmute(FN_LIB_MEDIAN_CHAR_EXTREME_Y);
+    for &(at, letters, top) in GLYPH_HINT_ZONE_LETTERS.iter() {
+        write_i16(params + at, median_extreme(font, letters.as_ptr() as usize, top));
+    }
+    measure_zone_overshoots(params);
+    for k in 0..12 {
+        write_i16(params + 0x3c + 2 * k, 0);
+        write_i16(params + 0x54 + 2 * k, 0);
+    }
+    measure_stem_widths(font, hinter, params, sample_glyphs);
+    let free_cmap: unsafe extern "C" fn(usize) = core::mem::transmute(FN_LIB_FREE_CMAP);
+    free_cmap(font);
+}
+
+/// The alignment zones' overshoots of `glyph_hint_measure_font_params`, and the round heights rebuilt from them.
+unsafe fn measure_zone_overshoots(params: usize) {
+    let overshoot = |k: usize| params + 6 * k + 4;
+    for k in 0..10 {
+        write_i16(overshoot(k), read_i16(params + 6 * k + 2).wrapping_sub(read_i16(params + 6 * k)));
+    }
+    for k in [0, 1, 2, 3, 8] {
+        if read_i16(overshoot(k)) < 0 {
+            write_i16(overshoot(k), 0);
+        }
+    }
+    for k in [4, 5, 6, 7, 9] {
+        if read_i16(overshoot(k)) > 0 {
+            write_i16(overshoot(k), 0);
+        }
+    }
+    let mut sizes = [1, 3, 2, 4, 5, 6, 7].map(|k| {
+        let v = read_i16(overshoot(k));
+        if k < 4 { v } else { v.wrapping_neg() }
+    });
+    lib_sort_i16(sizes.as_mut_ptr() as usize, 7);
+    let median = sizes[3];
+    for (top, bottom) in [(1, 4), (3, 5), (2, 6), (8, 9)] {
+        let (up, down) = (read_i16(overshoot(top)), read_i16(overshoot(bottom)));
+        let average = ((up as i32 - down as i32 + 1) >> 1) as i16;
+        for v in [median, average] {
+            if abs_i16(v.wrapping_sub(up)) < 3 && abs_i16(down.wrapping_add(v)) < 3 {
+                write_i16(overshoot(top), v);
+                write_i16(overshoot(bottom), v.wrapping_neg());
+                break;
+            }
+        }
+    }
+    if abs_i16(median.wrapping_sub(read_i16(overshoot(0)))) < 3 {
+        write_i16(overshoot(0), median);
+    }
+    if abs_i16(median.wrapping_add(read_i16(overshoot(7)))) < 3 {
+        write_i16(overshoot(7), median.wrapping_neg());
+    }
+    for k in 0..10 {
+        write_i16(params + 6 * k + 2, read_i16(params + 6 * k).wrapping_add(read_i16(overshoot(k))));
+    }
+}
+
+/// The stem widths of `glyph_hint_measure_font_params` (first x and y width, at +0x3c and +0x54).
+unsafe fn measure_stem_widths(font: usize, hinter: GlyphHinter, params: usize, sample_glyphs: i32) {
+    if sample_glyphs == 0 {
+        let lookup: unsafe extern "C" fn(usize, i32) -> u32 = core::mem::transmute(FN_LIB_CMAP_LOOKUP);
+        let index = lookup(font, b'o' as i32) & 0xffff;
+        if let Some((x, y)) = glyph_hint_glyph_stem_medians(font, hinter, index as i32) {
+            write_i16(params + 0x3c, x);
+            write_i16(params + 0x54, y);
+            return;
+        }
+    }
+    let count_fn: unsafe extern "C" fn(usize) -> i32 = core::mem::transmute(FN_LIB_GLYPH_COUNT);
+    let count = count_fn(font);
+    let (mut xs, mut ys) = ([0i16; 32], [0i16; 32]);
+    let mut n = 0usize;
+    let mut first = count / 64;
+    while first < count && n < 32 {
+        let mut k = 0;
+        loop {
+            if let Some((x, y)) = glyph_hint_glyph_stem_medians(font, hinter, k + first) {
+                xs[n] = x;
+                ys[n] = y;
+                n += 1;
+                break;
+            }
+            if k >= 4 {
+                break;
+            }
+            k += 1;
+        }
+        first += count / 32;
+    }
+    lib_sort_i16(xs.as_mut_ptr() as usize, n as i32);
+    lib_sort_i16(ys.as_mut_ptr() as usize, n as i32);
+    let (x, y) = (xs[n >> 1], ys[n >> 1]);
+    write_i16(params + 0x3c, x);
+    write_i16(params + 0x54, y);
+    if (x.max(y) as i32) - (x.min(y) as i32) <= 1 {
+        write_i16(params + 0x3c, x.min(y));
+        write_i16(params + 0x54, x.min(y));
+    }
+}
+
+/// Comparers: only the original (they change the interpreter's state or read a font; proved on the emulator).
+pub(crate) unsafe extern "C" fn compare_tt_delta_scan_apply(gs: TtLocalState, callback: usize, base: i32, shift: i32) {
+    original_fn::<unsafe extern "C" fn(TtLocalState, usize, i32, i32)>(IDX_TT_DELTA_SCAN_APPLY)(gs, callback, base, shift)
+}
+
+pub(crate) unsafe extern "C" fn compare_tt_op_deltap2(gs: TtLocalState) {
+    original_fn::<TtOpcodeFn>(IDX_TT_OP_DELTAP2)(gs)
+}
+
+pub(crate) unsafe extern "C" fn compare_tt_op_deltap3(gs: TtLocalState) {
+    original_fn::<TtOpcodeFn>(IDX_TT_OP_DELTAP3)(gs)
+}
+
+pub(crate) unsafe extern "C" fn compare_tt_op_deltac1(gs: TtLocalState) {
+    original_fn::<TtOpcodeFn>(IDX_TT_OP_DELTAC1)(gs)
+}
+
+pub(crate) unsafe extern "C" fn compare_tt_delta_cvt_add(gs: TtLocalState, zone: TtZone, n: i32, step: i32) {
+    original_fn::<TtMovePointFn>(IDX_TT_DELTA_CVT_ADD)(gs, zone, n, step)
+}
+
+pub(crate) unsafe extern "C" fn compare_tt_op_deltac2(gs: TtLocalState) {
+    original_fn::<TtOpcodeFn>(IDX_TT_OP_DELTAC2)(gs)
+}
+
+pub(crate) unsafe extern "C" fn compare_tt_op_deltac3(gs: TtLocalState) {
+    original_fn::<TtOpcodeFn>(IDX_TT_OP_DELTAC3)(gs)
+}
+
+pub(crate) unsafe extern "C" fn compare_glyph_hint_read_font_params(params: usize, stream: usize) {
+    original_fn::<unsafe extern "C" fn(usize, usize)>(IDX_GLYPH_HINT_READ_FONT_PARAMS)(params, stream)
+}
+
+pub(crate) unsafe extern "C" fn compare_glyph_hint_measure_font_params(font: usize, hinter: GlyphHinter, params: usize, sample_glyphs: i32) {
+    original_fn::<unsafe extern "C" fn(usize, GlyphHinter, usize, i32)>(IDX_GLYPH_HINT_MEASURE_FONT_PARAMS)(font, hinter, params, sample_glyphs)
+}
+
+// ---------- rx03_1: the T2K fixed-point helpers and the small sort (library_without_asserts, T2K util.c) ----------
+
+/// A two-operand T2K helper: (a, b) -> result (cdecl).
+pub(crate) type FixedOpFn = unsafe extern "C" fn(i32, i32) -> i32;
+
+/// The product sign of the T2K helpers (−1 when exactly one operand is negative) and both magnitudes (the original's
+/// `neg`, so `i32::MIN` stays 0x80000000).
+fn sign_and_magnitudes(a: i32, b: i32) -> (i32, u32, u32) {
+    let sign = if (a < 0) != (b < 0) { -1 } else { 1 };
+    (sign, a.unsigned_abs(), b.unsigned_abs())
+}
+
+/// The quotient of two magnitudes as 16.16: the whole part shifted left 16, plus the remainder (and the divisor, by an
+/// arithmetic shift, as the original) halved until it fits 16 bits, then divided. A zero divisor faults, as the
+/// original's `div`.
+fn unsigned_fixed_div(a: u32, b: u32) -> u32 {
+    let whole = (a / b) << 16;
+    let (mut rest, mut divisor) = (a % b, b);
+    while rest > 0xffff {
+        rest >>= 1;
+        divisor = ((divisor as i32) >> 1) as u32;
+    }
+    ((rest << 16) / divisor).wrapping_add(whole)
+}
+
+/// Sorts `n` signed 16-bit values into ascending order with a bubble sort (whole passes until nothing moves; equal
+/// neighbours stay). Nothing happens for `n` < 2.
+/// Original: `sort_int16_array_ascending` (0x9446a0, library_without_asserts, T2K util.c, cdecl).
+pub(crate) unsafe extern "C" fn sort_int16_array_ascending(values: usize, n: i32) {
+    let last = n.wrapping_sub(1);
+    loop {
+        let mut moved = false;
+        if last <= 0 {
+            return;
+        }
+        for k in 0..last as usize {
+            let (a, b) = (read_i16(values + 2 * k), read_i16(values + 2 * k + 2));
+            if b < a {
+                write_i16(values + 2 * k, b);
+                moved = true;
+                write_i16(values + 2 * k + 2, a);
+            }
+        }
+        if !moved {
+            return;
+        }
+    }
+}
+
+/// Multiplies two 16.16 numbers: the magnitudes' 16-bit halves crossed, `(lo·lo >> 16) + lo·hi + hi·lo + (hi·hi << 16)`
+/// (truncated, no rounding; wraps on overflow), with the product sign.
+/// Original: `fixed_mul` (0x9446e0, library_without_asserts, T2K util.c, cdecl).
+pub(crate) unsafe extern "C" fn fixed_mul(a: i32, b: i32) -> i32 {
+    let (sign, a, b) = sign_and_magnitudes(a, b);
+    let (ah, al, bh, bl) = (a >> 16, a & 0xffff, b >> 16, b & 0xffff);
+    let r = (al * bl >> 16).wrapping_add(bl * ah).wrapping_add(al * bh).wrapping_add((ah * bh) << 16);
+    (r as i32).wrapping_mul(sign)
+}
+
+/// Multiplies two numbers and divides the product by 64 (26.6 fixed point), without a 64-bit intermediate:
+/// `((|a|·b_hi + a_hi·b_lo) << 10) + (a_lo·b_lo >> 6)` (truncated; wraps), with the product sign.
+/// Original: `f26dot6_mul` (0x944760, library_without_asserts, T2K util.c, cdecl).
+pub(crate) unsafe extern "C" fn f26dot6_mul(a: i32, b: i32) -> i32 {
+    let (sign, a, b) = sign_and_magnitudes(a, b);
+    let (ah, al, bh, bl) = (a >> 16, a & 0xffff, b >> 16, b & 0xffff);
+    let high = a.wrapping_mul(bh).wrapping_add(bl * ah);
+    ((high << 10).wrapping_add(bl * al >> 6) as i32).wrapping_mul(sign)
+}
+
+/// Multiplies a 32-bit value by a 2.14 factor (only the low 16 bits of `b` are read) and shifts right by 14:
+/// `(a_lo·|b| >> 14) + a_hi·|b|·4` (truncated; wraps), with the product sign.
+/// Original: `f2dot14_mul` (0x9447e0, library_without_asserts, T2K util.c, cdecl).
+pub(crate) unsafe extern "C" fn f2dot14_mul(a: i32, b: i32) -> i32 {
+    let factor = b as i16;
+    let sign = if (a < 0) != (factor < 0) { -1 } else { 1 };
+    let (a, factor) = (a.unsigned_abs(), factor.unsigned_abs() as u32);
+    let r = ((a & 0xffff) * factor >> 14).wrapping_add(((a >> 16) * factor).wrapping_mul(4));
+    (r as i32).wrapping_mul(sign)
+}
+
+/// Divides two 16.16 numbers (truncated), with the quotient sign; a zero divisor faults, as the original's `div`.
+/// Original: `fixed_div` (0x944840, library_without_asserts, T2K util.c, cdecl).
+pub(crate) unsafe extern "C" fn fixed_div(a: i32, b: i32) -> i32 {
+    let (sign, a, b) = sign_and_magnitudes(a, b);
+    (unsigned_fixed_div(a, b) as i32).wrapping_mul(sign)
+}
+
+/// The length of the vector (x, y) in 16.16: with one component zero, the other's magnitude; else the first guess
+/// `max + min/2` and three Newton steps `g = (g + x·(x/g) + y·(y/g) + 1) >> 1` with `fixed_mul` and `fixed_div`.
+/// Original: `fixed_hypot` (0x9448b0, library_without_asserts, T2K util.c, cdecl).
+pub(crate) unsafe extern "C" fn fixed_hypot(x: i32, y: i32) -> i32 {
+    let (x, y) = (x.wrapping_abs(), y.wrapping_abs());
+    if x == 0 {
+        return y;
+    }
+    if y == 0 {
+        return x;
+    }
+    let mut g = if x > y { x.wrapping_add(y >> 1) } else { y.wrapping_add(x >> 1) };
+    for _ in 0..3 {
+        let sum = fixed_mul(x, fixed_div(x, g)).wrapping_add(fixed_mul(y, fixed_div(y, g)));
+        g = g.wrapping_add(sum).wrapping_add(1) >> 1;
+    }
+    g
+}
+
+/// Comparers: value against value (pure); the sort side by side on the array.
+pub(crate) unsafe extern "C" fn compare_sort_int16_array_ascending(values: usize, n: i32) {
+    let o = original_fn::<unsafe extern "C" fn(usize, i32)>(IDX_SORT_INT16_ARRAY_ASCENDING);
+    let bytes = if values != 0 && (2..=0x1000).contains(&n) { 2 * n as usize } else { 0 };
+    let (_, _, same, _, _) = crate::comparison::side_by_side(&[(values, bytes)], || o(values, n), || sort_int16_array_ascending(values, n));
+    SCOREBOARD.record(same, || format!("sort_int16_array_ascending(n = {}) differs", n));
+}
+
+unsafe fn compare_fixed_op(name: &str, original: FixedOpFn, copy: FixedOpFn, a: i32, b: i32) -> i32 {
+    let r = original(a, b);
+    let c = copy(a, b);
+    SCOREBOARD.record(r == c, || format!("{}({:#x}, {:#x}) original={:#x} rust={:#x}", name, a, b, r, c));
+    r
+}
+
+pub(crate) unsafe extern "C" fn compare_fixed_mul(a: i32, b: i32) -> i32 {
+    compare_fixed_op("fixed_mul", original_fn::<FixedOpFn>(IDX_FIXED_MUL), fixed_mul, a, b)
+}
+
+pub(crate) unsafe extern "C" fn compare_f26dot6_mul(a: i32, b: i32) -> i32 {
+    compare_fixed_op("f26dot6_mul", original_fn::<FixedOpFn>(IDX_F26DOT6_MUL), f26dot6_mul, a, b)
+}
+
+pub(crate) unsafe extern "C" fn compare_f2dot14_mul(a: i32, b: i32) -> i32 {
+    compare_fixed_op("f2dot14_mul", original_fn::<FixedOpFn>(IDX_F2DOT14_MUL), f2dot14_mul, a, b)
+}
+
+pub(crate) unsafe extern "C" fn compare_fixed_div(a: i32, b: i32) -> i32 {
+    compare_fixed_op("fixed_div", original_fn::<FixedOpFn>(IDX_FIXED_DIV), fixed_div, a, b)
+}
+
+pub(crate) unsafe extern "C" fn compare_fixed_hypot(x: i32, y: i32) -> i32 {
+    compare_fixed_op("fixed_hypot", original_fn::<FixedOpFn>(IDX_FIXED_HYPOT), fixed_hypot, x, y)
+}
+
+// ---------- rx03_2: the T2K memory context: the error exit, the scratch buffers and the guarded blocks (library_without_asserts, T2K tsimem.c) ----------
+
+/// The T2K memory context (`tsiMemObject`, 0xa4 bytes): +0 a magic word, +4 the tracked block count, +8 the table's
+/// capacity, +0xc the table of tracked blocks, +0x10 the jump buffer of the error exit, +0x50 the six scratch buffers,
+/// +0x68 their sizes, +0x80 their "free to reuse" flags, +0x98 where the next free table slot is searched from,
+/// +0x9c and +0xa0 two more magic words (+0x9c becomes `CTX_IN_ERROR` on an error).
+pub(crate) mod t2k_ctx {
+    pub(crate) const SIZE: u32 = 0xa4;
+    pub(crate) const MAGIC_0: u32 = 0xab1500ff;
+    pub(crate) const COUNT: usize = 0x4;
+    pub(crate) const CAPACITY: usize = 0x8;
+    pub(crate) const TABLE: usize = 0xc;
+    pub(crate) const JUMP_BUFFER: usize = 0x10;
+    pub(crate) const SCRATCH: usize = 0x50;
+    pub(crate) const SCRATCH_SIZE: usize = 0x68;
+    pub(crate) const SCRATCH_FREE: usize = 0x80;
+    pub(crate) const NEXT_SLOT: usize = 0x98;
+    pub(crate) const STATE: usize = 0x9c;
+    pub(crate) const MAGIC_2: usize = 0xa0;
+    pub(crate) const STATE_OK: u32 = 0xaa005501;
+    pub(crate) const STATE_IN_ERROR: u32 = 0x5500aaff;
+    pub(crate) const MAGIC_2_VALUE: u32 = 0xa5a55a5a;
+    pub(crate) const TABLE_CAPACITY: u32 = 0x1f5;
+    pub(crate) const SCRATCH_SLOTS: usize = 6;
+}
+
+/// A guarded block: a 16-byte header (+0 `BLOCK_MAGIC`, +4 the size asked for, +8 its slot in the context's table,
+/// +0xc not written), the caller's bytes, then the two guard bytes 0x5a 0xf0.
+const BLOCK_MAGIC: u32 = 0xaa53c5aa;
+const BLOCK_HEADER: usize = 0x10;
+/// The T2K error codes of the memory context.
+const T2K_ERR_OUT_OF_MEMORY: i32 = 0x2718;
+const T2K_ERR_BAD_BLOCK: i32 = 0x2719;
+const T2K_ERR_NULL_CONTEXT: i32 = 0x271b;
+const T2K_ERR_TOO_MANY_BLOCKS: i32 = 0x271c;
+const T2K_ERR_BAD_COUNT: i32 = 0x271d;
+const T2K_ERR_REALLOC_FAILED: i32 = 0x271e;
+const T2K_ERR_BAD_SLOT: i32 = 0x271f;
+const T2K_ERR_TABLE_FULL: i32 = 0x2721;
+
+/// Marks the context as in error (`STATE` = `STATE_IN_ERROR`) and longjmps to its jump buffer with `code`; never
+/// returns. The longjmp may cross Rust frames (`panic = "abort"` leaves nothing to unwind).
+/// Original: `lib_ctx_longjmp_error` (0x944180, library_without_asserts, T2K tsimem.c, cdecl).
+pub(crate) unsafe extern "C" fn lib_ctx_longjmp_error(ctx: usize, code: i32) -> ! {
+    write_u32(ctx.wrapping_add(t2k_ctx::STATE), t2k_ctx::STATE_IN_ERROR);
+    let longjmp: unsafe extern "C" fn(usize, i32) -> ! = core::mem::transmute(FN_CRT_LONGJMP);
+    longjmp(ctx.wrapping_add(t2k_ctx::JUMP_BUFFER), code)
+}
+
+/// Creates a memory context: `*status` = 0, the 0xa4-byte context (malloc) with its magic words, an empty table of
+/// 0x1f5 tracked blocks (malloc) and six empty scratch slots (null, size 0, free to reuse). Without memory for the
+/// context or the table, `*status` = 0x2718 and the context is null.
+/// Defect of the original: the six scratch slots are cleared even when the context is null, a write at address 0x50
+/// (an access violation instead of the status return).
+/// Original: `lib_ctx_create` (0x9441a0, library_without_asserts, T2K tsimem.c, cdecl).
+pub(crate) unsafe extern "C" fn lib_ctx_create(status: usize) -> usize {
+    write_i32(status, 0);
+    let mut ctx = exe::crt_malloc(t2k_ctx::SIZE);
+    if ctx != 0 {
+        write_u32(ctx, t2k_ctx::MAGIC_0);
+        write_u32(ctx + t2k_ctx::STATE, t2k_ctx::STATE_OK);
+        write_u32(ctx + t2k_ctx::MAGIC_2, t2k_ctx::MAGIC_2_VALUE);
+        write_i32(ctx + t2k_ctx::COUNT, 0);
+        write_u32(ctx + t2k_ctx::CAPACITY, t2k_ctx::TABLE_CAPACITY);
+        write_u32(ctx + t2k_ctx::NEXT_SLOT, 0);
+        let table = exe::crt_malloc(t2k_ctx::TABLE_CAPACITY * 4);
+        write_usize(ctx + t2k_ctx::TABLE, table);
+        if table != 0 {
+            let mut k = 0;
+            while k < read_i32(ctx + t2k_ctx::CAPACITY) {
+                write_u32(read_usize(ctx + t2k_ctx::TABLE) + 4 * k as usize, 0);
+                k += 1;
+            }
+        } else {
+            exe::crt_free(ctx);
+            ctx = 0;
+            write_i32(status, T2K_ERR_OUT_OF_MEMORY);
+        }
+    } else {
+        write_i32(status, T2K_ERR_OUT_OF_MEMORY);
+    }
+    clear_scratch_slots(ctx);
+    ctx
+}
+
+/// The six scratch slots emptied: pointer null, size 0, free to reuse.
+unsafe fn clear_scratch_slots(ctx: usize) {
+    for k in 0..t2k_ctx::SCRATCH_SLOTS {
+        write_u32(ctx.wrapping_add(t2k_ctx::SCRATCH + 4 * k), 0);
+        write_u32(ctx.wrapping_add(t2k_ctx::SCRATCH_SIZE + 4 * k), 0);
+        write_u32(ctx.wrapping_add(t2k_ctx::SCRATCH_FREE + 4 * k), 1);
+    }
+}
+
+/// A scratch buffer of at least `size` bytes: when slot `slot` is free to reuse it is taken (marked busy) and returned,
+/// first replaced by a new block of `size` bytes when smaller (unsigned); a busy slot gives a plain new block instead.
+/// Original: `lib_ctx_acquire_scratch_buffer` (0x944250, library_without_asserts, T2K tsimem.c, cdecl).
+pub(crate) unsafe extern "C" fn lib_ctx_acquire_scratch_buffer(ctx: usize, size: u32, slot: i32) -> usize {
+    let k = slot as usize * 4;
+    if read_u32(ctx + t2k_ctx::SCRATCH_FREE + k) == 0 {
+        return lib_ctx_alloc(ctx, size);
+    }
+    write_u32(ctx + t2k_ctx::SCRATCH_FREE + k, 0);
+    if size > read_u32(ctx + t2k_ctx::SCRATCH_SIZE + k) {
+        lib_ctx_free(ctx, read_usize(ctx + t2k_ctx::SCRATCH + k));
+        write_usize(ctx + t2k_ctx::SCRATCH + k, lib_ctx_alloc(ctx, size));
+        write_u32(ctx + t2k_ctx::SCRATCH_SIZE + k, size);
+    }
+    read_usize(ctx + t2k_ctx::SCRATCH + k)
+}
+
+/// Frees the six scratch buffers and empties their slots (null, size 0, free to reuse).
+/// Original: `lib_ctx_reset_scratch_buffers` (0x9442c0, library_without_asserts, T2K tsimem.c, cdecl).
+pub(crate) unsafe extern "C" fn lib_ctx_reset_scratch_buffers(ctx: usize) {
+    for k in 0..t2k_ctx::SCRATCH_SLOTS {
+        lib_ctx_free(ctx, read_usize(ctx + t2k_ctx::SCRATCH + 4 * k));
+        write_u32(ctx + t2k_ctx::SCRATCH + 4 * k, 0);
+        write_u32(ctx + t2k_ctx::SCRATCH_SIZE + 4 * k, 0);
+        write_u32(ctx + t2k_ctx::SCRATCH_FREE + 4 * k, 1);
+    }
+}
+
+/// Frees the six scratch buffers, then the block table and the context (free); the other tracked blocks are not freed.
+/// Original: `lib_ctx_destroy` (0x944300, library_without_asserts, T2K tsimem.c, cdecl).
+pub(crate) unsafe extern "C" fn lib_ctx_destroy(ctx: usize) {
+    lib_ctx_reset_scratch_buffers(ctx);
+    exe::crt_free(read_usize(ctx + t2k_ctx::TABLE));
+    exe::crt_free(ctx);
+}
+
+/// The emergency release after an error: every block still in the table (free), then the table and the context.
+/// Nothing for a null context.
+/// Original: `lib_ctx_free_all_blocks` (0x944350, library_without_asserts, T2K tsimem.c, cdecl).
+pub(crate) unsafe extern "C" fn lib_ctx_free_all_blocks(ctx: usize) {
+    if ctx == 0 {
+        return;
+    }
+    let (n, table) = (read_i32(ctx + t2k_ctx::CAPACITY), read_usize(ctx + t2k_ctx::TABLE));
+    for k in 0..n.max(0) as usize {
+        let block = read_usize(table + 4 * k);
+        if block != 0 {
+            exe::crt_free(block);
+        }
+    }
+    exe::crt_free(table);
+    exe::crt_free(ctx);
+}
+
+/// Writes the header and the guard bytes of a block of `size` bytes.
+unsafe fn write_block_guards(block: usize, size: u32) {
+    write_u32(block + 4, size);
+    write_u8(block + size as usize + BLOCK_HEADER, 0x5a);
+    write_u8(block + size as usize + BLOCK_HEADER + 1, 0xf0);
+}
+
+/// The guard checks of a block (its magic word and the two bytes after its size): a broken guard raises 0x2719.
+unsafe fn check_block_guards(ctx: usize, block: usize) {
+    if read_u32(block) != BLOCK_MAGIC {
+        lib_ctx_longjmp_error(ctx, T2K_ERR_BAD_BLOCK);
+    }
+    let end = block + read_u32(block + 4) as usize + BLOCK_HEADER;
+    if read_u8(end) != 0x5a {
+        lib_ctx_longjmp_error(ctx, T2K_ERR_BAD_BLOCK);
+    }
+    if read_u8(end + 1) != 0xf0 {
+        lib_ctx_longjmp_error(ctx, T2K_ERR_BAD_BLOCK);
+    }
+}
+
+/// A guarded block of `size` bytes (malloc of `size` + 0x12) recorded in the first free table slot from the search
+/// point on (wrapping); returns the caller's bytes (block + 0x10). Errors (longjmp): a null context 0x271b, no memory
+/// 0x2718, the count at the capacity 0x271c, no free slot found 0x2721.
+/// Defect of the original: with a null context the error marks address 0x9c (an access violation instead of the
+/// longjmp).
+/// Original: `lib_mem_alloc` (0x9443a0, library_without_asserts, T2K tsimem.c, cdecl).
+pub(crate) unsafe extern "C" fn lib_ctx_alloc(ctx: usize, size: u32) -> usize {
+    if ctx == 0 {
+        lib_ctx_longjmp_error(0, T2K_ERR_NULL_CONTEXT);
+    }
+    let block = exe::crt_malloc(size.wrapping_add(0x12));
+    if block == 0 {
+        lib_ctx_longjmp_error(ctx, T2K_ERR_OUT_OF_MEMORY);
+    }
+    write_u32(block, BLOCK_MAGIC);
+    write_block_guards(block, size);
+    let capacity = read_i32(ctx + t2k_ctx::CAPACITY);
+    if read_i32(ctx + t2k_ctx::COUNT) >= capacity {
+        lib_ctx_longjmp_error(ctx, T2K_ERR_TOO_MANY_BLOCKS);
+    }
+    let (table, mut slot) = (read_usize(ctx + t2k_ctx::TABLE), read_u32(ctx + t2k_ctx::NEXT_SLOT));
+    let mut tried = 0;
+    while tried < capacity {
+        if read_u32(table + 4 * slot as usize) == 0 {
+            write_usize(table + 4 * slot as usize, block);
+            write_u32(block + 8, slot);
+            write_i32(ctx + t2k_ctx::COUNT, read_i32(ctx + t2k_ctx::COUNT).wrapping_add(1));
+            break;
+        }
+        slot = slot.wrapping_add(1) % capacity as u32;
+        tried += 1;
+    }
+    write_u32(ctx + t2k_ctx::NEXT_SLOT, slot);
+    if tried >= capacity {
+        lib_ctx_longjmp_error(ctx, T2K_ERR_TABLE_FULL);
+    }
+    block + BLOCK_HEADER
+}
+
+/// Resizes a guarded block (realloc of `size` + 0x12), keeping its table slot, and rewrites its size and guards; a null
+/// block returns null. Errors (longjmp): a broken guard 0x2719, a count outside 1..capacity 0x271d, no memory 0x271e
+/// (the slot is left null), the slot outside the table 0x271f.
+/// Original: `lib_mem_realloc` (0x944480, library_without_asserts, T2K tsimem.c, cdecl).
+pub(crate) unsafe extern "C" fn lib_ctx_realloc(ctx: usize, p: usize, size: u32) -> usize {
+    if p == 0 {
+        return 0;
+    }
+    let block = p - BLOCK_HEADER;
+    check_block_guards(ctx, block);
+    let (count, table) = (read_i32(ctx + t2k_ctx::COUNT), read_usize(ctx + t2k_ctx::TABLE));
+    if count <= 0 || count > read_i32(ctx + t2k_ctx::CAPACITY) {
+        lib_ctx_longjmp_error(ctx, T2K_ERR_BAD_COUNT);
+    }
+    let slot = read_i32(block + 8);
+    let moved = exe::crt_realloc(block, size.wrapping_add(0x12));
+    write_usize(table.wrapping_add((slot as usize).wrapping_mul(4)), moved);
+    if moved == 0 {
+        lib_ctx_longjmp_error(ctx, T2K_ERR_REALLOC_FAILED);
+    }
+    if read_u32(moved) != BLOCK_MAGIC {
+        lib_ctx_longjmp_error(ctx, T2K_ERR_BAD_BLOCK);
+    }
+    write_block_guards(moved, size);
+    if slot >= read_i32(ctx + t2k_ctx::CAPACITY) {
+        lib_ctx_longjmp_error(ctx, T2K_ERR_BAD_SLOT);
+    }
+    moved + BLOCK_HEADER
+}
+
+/// Frees a guarded block after checking its guards and that its table slot holds it; the slot is cleared and the count
+/// lowered. A null block does nothing. Errors (longjmp): a null context 0x271b (with the original's write at 0x9c, as
+/// `lib_ctx_alloc`), a broken guard 0x2719, a slot holding another block 0x271f.
+/// Original: `lib_mem_free` (0x9445d0, library_without_asserts, T2K tsimem.c, cdecl).
+pub(crate) unsafe extern "C" fn lib_ctx_free(ctx: usize, p: usize) {
+    if ctx == 0 {
+        lib_ctx_longjmp_error(0, T2K_ERR_NULL_CONTEXT);
+    }
+    if p == 0 {
+        return;
+    }
+    let block = p - BLOCK_HEADER;
+    check_block_guards(ctx, block);
+    let at = read_usize(ctx + t2k_ctx::TABLE).wrapping_add(read_usize(block + 8).wrapping_mul(4));
+    if read_usize(at) != block {
+        lib_ctx_longjmp_error(ctx, T2K_ERR_BAD_SLOT);
+    }
+    write_u32(at, 0);
+    write_i32(ctx + t2k_ctx::COUNT, read_i32(ctx + t2k_ctx::COUNT).wrapping_sub(1));
+    exe::crt_free(block);
+}
+
+/// Comparers: only the original (they allocate, free or longjmp; proved on the emulator), then the plan where it is
+/// cheap: the new block's header, guards and table slot, the context's empty slots.
+unsafe fn block_is_tracked(ctx: usize, p: usize, size: u32) -> bool {
+    let block = p - BLOCK_HEADER;
+    read_u32(block) == BLOCK_MAGIC && read_u32(block + 4) == size && read_u8(block + size as usize + BLOCK_HEADER) == 0x5a
+        && read_u8(block + size as usize + BLOCK_HEADER + 1) == 0xf0
+        && read_usize(read_usize(ctx + t2k_ctx::TABLE) + 4 * read_usize(block + 8)) == block
+}
+
+pub(crate) unsafe extern "C" fn compare_lib_ctx_longjmp_error(ctx: usize, code: i32) -> ! {
+    original_fn::<unsafe extern "C" fn(usize, i32) -> !>(IDX_LIB_CTX_LONGJMP_ERROR)(ctx, code)
+}
+
+pub(crate) unsafe extern "C" fn compare_lib_ctx_create(status: usize) -> usize {
+    let ctx = original_fn::<unsafe extern "C" fn(usize) -> usize>(IDX_LIB_CTX_CREATE)(status);
+    if ctx != 0 {
+        let empty = (0..t2k_ctx::SCRATCH_SLOTS).all(|k| read_u32(ctx + t2k_ctx::SCRATCH + 4 * k) == 0
+            && read_u32(ctx + t2k_ctx::SCRATCH_SIZE + 4 * k) == 0 && read_u32(ctx + t2k_ctx::SCRATCH_FREE + 4 * k) == 1);
+        let ok = empty && read_i32(status) == 0 && read_u32(ctx) == t2k_ctx::MAGIC_0 && read_u32(ctx + t2k_ctx::STATE) == t2k_ctx::STATE_OK
+            && read_i32(ctx + t2k_ctx::COUNT) == 0 && read_u32(ctx + t2k_ctx::CAPACITY) == t2k_ctx::TABLE_CAPACITY;
+        SCOREBOARD.record(ok, || format!("lib_ctx_create: the new context {:#x} differs from the plan", ctx));
+    }
+    ctx
+}
+
+pub(crate) unsafe extern "C" fn compare_lib_ctx_acquire_scratch_buffer(ctx: usize, size: u32, slot: i32) -> usize {
+    let reusable = read_u32(ctx + t2k_ctx::SCRATCH_FREE + 4 * slot as usize) != 0;
+    let r = original_fn::<unsafe extern "C" fn(usize, u32, i32) -> usize>(IDX_LIB_CTX_ACQUIRE_SCRATCH_BUFFER)(ctx, size, slot);
+    let k = 4 * slot as usize;
+    let ok = if reusable {
+        r == read_usize(ctx + t2k_ctx::SCRATCH + k) && read_u32(ctx + t2k_ctx::SCRATCH_FREE + k) == 0 && read_u32(ctx + t2k_ctx::SCRATCH_SIZE + k) >= size
+    } else {
+        block_is_tracked(ctx, r, size)
+    };
+    SCOREBOARD.record(ok, || format!("lib_ctx_acquire_scratch_buffer(size {}, slot {}) differs from the plan", size, slot));
+    r
+}
+
+pub(crate) unsafe extern "C" fn compare_lib_ctx_reset_scratch_buffers(ctx: usize) {
+    original_fn::<unsafe extern "C" fn(usize)>(IDX_LIB_CTX_RESET_SCRATCH_BUFFERS)(ctx)
+}
+
+pub(crate) unsafe extern "C" fn compare_lib_ctx_destroy(ctx: usize) {
+    original_fn::<unsafe extern "C" fn(usize)>(IDX_LIB_CTX_DESTROY)(ctx)
+}
+
+pub(crate) unsafe extern "C" fn compare_lib_ctx_free_all_blocks(ctx: usize) {
+    original_fn::<unsafe extern "C" fn(usize)>(IDX_LIB_CTX_FREE_ALL_BLOCKS)(ctx)
+}
+
+pub(crate) unsafe extern "C" fn compare_lib_ctx_alloc(ctx: usize, size: u32) -> usize {
+    let r = original_fn::<unsafe extern "C" fn(usize, u32) -> usize>(IDX_LIB_CTX_ALLOC)(ctx, size);
+    SCOREBOARD.record(block_is_tracked(ctx, r, size), || format!("lib_mem_alloc({}): the block differs from the plan", size));
+    r
+}
+
+pub(crate) unsafe extern "C" fn compare_lib_ctx_realloc(ctx: usize, p: usize, size: u32) -> usize {
+    let r = original_fn::<unsafe extern "C" fn(usize, usize, u32) -> usize>(IDX_LIB_CTX_REALLOC)(ctx, p, size);
+    if p != 0 {
+        SCOREBOARD.record(block_is_tracked(ctx, r, size), || format!("lib_mem_realloc({}): the block differs from the plan", size));
+    }
+    r
+}
+
+pub(crate) unsafe extern "C" fn compare_lib_ctx_free(ctx: usize, p: usize) {
+    original_fn::<unsafe extern "C" fn(usize, usize)>(IDX_LIB_CTX_FREE)(ctx, p)
+}
+
+// ---------- rx03_3: the T2K input stream: big-endian reads and the read position (library_without_asserts, T2K t2kstrm.c) ----------
+
+/// The T2K input stream (`InputStream`, 29 bytes, packed): +0 the data, +4 the read position, +8 the end offset,
+/// +0xc the start offset, +0x10 the kind (1 owns its data, 2 a slice of a scratch buffer, 3 the caller's buffer),
+/// +0x11 the memory context, +0x15 and +0x19 zero.
+pub(crate) mod t2k_stream {
+    pub(crate) const DATA: usize = 0x0;
+    pub(crate) const POS: usize = 0x4;
+    pub(crate) const END: usize = 0x8;
+    pub(crate) const START: usize = 0xc;
+}
+
+/// The address of the next byte of the stream, and the position moved on by `n`.
+pub(crate) unsafe fn stream_take(s: usize, n: u32) -> usize {
+    let pos = read_u32(s + t2k_stream::POS);
+    write_u32(s + t2k_stream::POS, pos.wrapping_add(n));
+    read_usize(s + t2k_stream::DATA).wrapping_add(pos as usize)
+}
+
+/// Reads a big-endian 32-bit value and moves the position on by 4.
+/// Original: `input_stream_read_int32` (0x941580, library_without_asserts, T2K t2kstrm.c, cdecl).
+pub(crate) unsafe extern "C" fn input_stream_read_int32(s: usize) -> u32 {
+    u32::from_be(read_u32(stream_take(s, 4)))
+}
+
+/// Reads a big-endian 16-bit value and moves the position on by 2 (the original leaves the data pointer's high half in
+/// the upper bits of eax; callers read ax).
+/// Original: `input_stream_read_int16` (0x9415c0, library_without_asserts, T2K t2kstrm.c, cdecl).
+pub(crate) unsafe extern "C" fn input_stream_read_int16(s: usize) -> i16 {
+    i16::from_be(read_i16(stream_take(s, 2)))
+}
+
+/// Copies `n` bytes to `out` and moves the position on by `n`; nothing for `n` <= 0.
+/// Original: `input_stream_read_bytes` (0x9415e0, library_without_asserts, T2K t2kstrm.c, cdecl).
+pub(crate) unsafe extern "C" fn input_stream_read_bytes(s: usize, out: usize, n: i32) {
+    if n > 0 {
+        let from = stream_take(s, n as u32);
+        core::ptr::copy(from as *const u8, out as *mut u8, n as usize);
+    }
+}
+
+/// The stream's size: the end offset minus the start offset.
+/// Original: `input_stream_get_size` (0x941620, library_without_asserts, T2K t2kstrm.c, cdecl).
+pub(crate) unsafe extern "C" fn input_stream_get_size(s: usize) -> i32 {
+    read_i32(s + t2k_stream::END).wrapping_sub(read_i32(s + t2k_stream::START))
+}
+
+/// Moves the read position back to the start offset.
+/// Original: `input_stream_rewind` (0x941730, library_without_asserts, T2K t2kstrm.c, cdecl).
+pub(crate) unsafe extern "C" fn input_stream_rewind(s: usize) {
+    write_u32(s + t2k_stream::POS, read_u32(s + t2k_stream::START));
+}
+
+/// Sets the read position to the start offset plus `offset`.
+/// Original: `input_stream_seek` (0x941740, library_without_asserts, T2K t2kstrm.c, cdecl).
+pub(crate) unsafe extern "C" fn input_stream_seek(s: usize, offset: u32) {
+    write_u32(s + t2k_stream::POS, read_u32(s + t2k_stream::START).wrapping_add(offset));
+}
+
+/// Reads an unsigned value of seven bits a byte, low group first, while the byte's top bit is set (the shift wraps
+/// at 32, as x86 `shl`).
+/// Original: `input_stream_read_varint7` (0x9417f0, library_without_asserts, T2K t2kstrm.c, cdecl).
+pub(crate) unsafe extern "C" fn input_stream_read_varint7(s: usize) -> u32 {
+    let (mut value, mut shift) = (0u32, 0u32);
+    loop {
+        let byte = read_u8(stream_take(s, 1));
+        value |= ((byte & 0x7f) as u32).wrapping_shl(shift);
+        shift = shift.wrapping_add(7);
+        if byte & 0x80 == 0 {
+            return value;
+        }
+    }
+}
+
+/// Comparers: side by side on the read position (and the bytes read out); the value against the value.
+unsafe fn compare_stream_read<R: PartialEq + core::fmt::Debug>(name: &str, s: usize, extra: (usize, usize), original: impl FnOnce() -> R, copy: impl FnOnce() -> R) -> R {
+    let (r, c, same, _, _) = crate::comparison::side_by_side_light(&[(s + t2k_stream::POS, 4), extra], original, copy);
+    SCOREBOARD.record(same && r == c, || format!("{}: original={:?} rust={:?} position equal={}", name, r, c, same));
+    r
+}
+
+pub(crate) unsafe extern "C" fn compare_input_stream_read_int32(s: usize) -> u32 {
+    let o = original_fn::<unsafe extern "C" fn(usize) -> u32>(IDX_INPUT_STREAM_READ_INT32);
+    compare_stream_read("input_stream_read_int32", s, (s, 0), || o(s), || input_stream_read_int32(s))
+}
+
+pub(crate) unsafe extern "C" fn compare_input_stream_read_int16(s: usize) -> i16 {
+    let o = original_fn::<unsafe extern "C" fn(usize) -> i16>(IDX_INPUT_STREAM_READ_INT16);
+    compare_stream_read("input_stream_read_int16", s, (s, 0), || o(s), || input_stream_read_int16(s))
+}
+
+pub(crate) unsafe extern "C" fn compare_input_stream_read_bytes(s: usize, out: usize, n: i32) {
+    let o = original_fn::<unsafe extern "C" fn(usize, usize, i32)>(IDX_INPUT_STREAM_READ_BYTES);
+    let bytes = if n > 0 && n <= 0x100000 { n as usize } else { 0 };
+    compare_stream_read("input_stream_read_bytes", s, (out, bytes), || o(s, out, n), || input_stream_read_bytes(s, out, n))
+}
+
+pub(crate) unsafe extern "C" fn compare_input_stream_get_size(s: usize) -> i32 {
+    let (r, c) = (original_fn::<unsafe extern "C" fn(usize) -> i32>(IDX_INPUT_STREAM_GET_SIZE)(s), input_stream_get_size(s));
+    SCOREBOARD.record(r == c, || format!("input_stream_get_size original={} rust={}", r, c));
+    r
+}
+
+pub(crate) unsafe extern "C" fn compare_input_stream_rewind(s: usize) {
+    let o = original_fn::<unsafe extern "C" fn(usize)>(IDX_INPUT_STREAM_REWIND);
+    compare_stream_read("input_stream_rewind", s, (s, 0), || o(s), || input_stream_rewind(s))
+}
+
+pub(crate) unsafe extern "C" fn compare_input_stream_seek(s: usize, offset: u32) {
+    let o = original_fn::<unsafe extern "C" fn(usize, u32)>(IDX_INPUT_STREAM_SEEK);
+    compare_stream_read("input_stream_seek", s, (s, 0), || o(s, offset), || input_stream_seek(s, offset))
+}
+
+pub(crate) unsafe extern "C" fn compare_input_stream_read_varint7(s: usize) -> u32 {
+    let o = original_fn::<unsafe extern "C" fn(usize) -> u32>(IDX_INPUT_STREAM_READ_VARINT7);
+    compare_stream_read("input_stream_read_varint7", s, (s, 0), || o(s), || input_stream_read_varint7(s))
+}
+
+// ---------- rx03_4: the T2K TrueType font: the table directory, the metrics headers, the kerning and the small getters (library_without_asserts, T2K truetype.c) ----------
+
+/// The T2K TrueType font (`sfntClass`, 0x68 bytes; the game's `FONT` keeps it through the scaler, +0x139): +0 the table
+/// directory, +4 the hinting context (`tt_exec_create`), +8 the TrueType collection header, +0xc head, +0x10 maxp,
+/// +0x14 loca, +0x18 hhea, +0x1c vhea, +0x20 hmtx, +0x24 vmtx, +0x28 the character map (loaded on first use), +0x2c
+/// kern, +0x30 and +0x32 the cmap platform and encoding asked for (i16), +0x34 and +0x36 the underline position and
+/// thickness (post, i16), +0x3c and +0x40 the style functions (outline and metrics), +0x44 their four parameters,
+/// +0x54 the font file stream, +0x5c the memory context, +0x64 the glyph count.
+pub(crate) mod tt_font {
+    pub(crate) const DIRECTORY: usize = 0x0;
+    pub(crate) const EXEC: usize = 0x4;
+    pub(crate) const COLLECTION: usize = 0x8;
+    pub(crate) const HEAD: usize = 0xc;
+    pub(crate) const MAXP: usize = 0x10;
+    pub(crate) const LOCA: usize = 0x14;
+    pub(crate) const HHEA: usize = 0x18;
+    pub(crate) const VHEA: usize = 0x1c;
+    pub(crate) const HMTX: usize = 0x20;
+    pub(crate) const VMTX: usize = 0x24;
+    pub(crate) const CMAP: usize = 0x28;
+    pub(crate) const KERN: usize = 0x2c;
+    pub(crate) const CMAP_PLATFORM: usize = 0x30;
+    pub(crate) const CMAP_ENCODING: usize = 0x32;
+    pub(crate) const UNDERLINE_POSITION: usize = 0x34;
+    pub(crate) const UNDERLINE_THICKNESS: usize = 0x36;
+    pub(crate) const STYLE_METRICS_FN: usize = 0x40;
+    pub(crate) const STYLE_PARAMS: usize = 0x44;
+    pub(crate) const STREAM: usize = 0x54;
+    pub(crate) const MEM: usize = 0x5c;
+}
+
+/// The TrueType table tags, read as big-endian integers.
+pub(crate) const TAG_CMAP: u32 = 0x636d6170;
+pub(crate) const TAG_HEAD: u32 = 0x68656164;
+pub(crate) const TAG_HHEA: u32 = 0x68686561;
+pub(crate) const TAG_VHEA: u32 = 0x76686561;
+pub(crate) const TAG_MAXP: u32 = 0x6d617870;
+pub(crate) const TAG_LOCA: u32 = 0x6c6f6361;
+pub(crate) const TAG_HMTX: u32 = 0x686d7478;
+pub(crate) const TAG_VMTX: u32 = 0x766d7478;
+pub(crate) const TAG_KERN: u32 = 0x6b65726e;
+pub(crate) const TAG_FVAR: u32 = 0x66766172;
+pub(crate) const TAG_POST: u32 = 0x706f7374;
+pub(crate) const TAG_GLYF: u32 = 0x676c7966;
+pub(crate) const TAG_TTCF: u32 = 0x74746366;
+/// The units per em of a font without a head table.
+const DEFAULT_UNITS_PER_EM: u32 = 0x800;
+
+/// The input stream constructor of the exe (it stays there: it calls setjmp when given a status pointer).
+const FN_INPUT_STREAM_NEW: usize = 0x941630;
+
+/// `input_stream_new` (0x941630, cdecl): a stream over `length` bytes at `offset` of the data of `source` (+0); with
+/// `scratch`, the record comes from scratch slot 2; no status pointer here, so no setjmp.
+pub(crate) unsafe fn t2k_stream_open(mem: usize, source: usize, offset: u32, length: u32) -> usize {
+    let f: unsafe extern "C" fn(usize, usize, u32, u32, i32, usize) -> usize = core::mem::transmute(FN_INPUT_STREAM_NEW);
+    f(mem, source, offset, length, 0, 0)
+}
+
+/// Finds a table by its tag in the font's directory (+8 the count, i16; +0x10 the entries: +4 the tag, +0xc the
+/// offset, +0x10 the length); null when absent.
+/// Original: `tt_find_table_by_tag` (0x942290, library_without_asserts, T2K truetype.c, cdecl).
+pub(crate) unsafe extern "C" fn tt_find_table_by_tag(font: usize, tag: u32) -> usize {
+    let dir = read_usize(font + tt_font::DIRECTORY);
+    let (n, entries) = (read_i16(dir + 8) as i32, read_usize(dir + 0x10));
+    for k in 0..n.max(0) as usize {
+        let entry = read_usize(entries + 4 * k);
+        if read_u32(entry + 4) == tag {
+            return entry;
+        }
+    }
+    0
+}
+
+/// Opens an input stream over a table of the font file (`input_stream_new` with the table's offset and length);
+/// null when the font has no such table.
+/// Original: `tt_open_table_stream` (0x9422d0, library_without_asserts, T2K truetype.c, cdecl).
+pub(crate) unsafe extern "C" fn tt_open_table_stream(font: usize, tag: u32) -> usize {
+    let entry = tt_find_table_by_tag(font, tag);
+    if entry == 0 {
+        return 0;
+    }
+    t2k_stream_open(read_usize(font + tt_font::MEM), read_usize(font + tt_font::STREAM), read_u32(entry + 0xc), read_u32(entry + 0x10))
+}
+
+/// The glyph count: maxp's count (+8, u16), cut to the loca entry count minus one (+8 of loca) when that count is not
+/// larger.
+/// Original: `tt_font_get_glyph_count` (0x942330, library_without_asserts, T2K truetype.c, cdecl).
+pub(crate) unsafe extern "C" fn tt_font_get_glyph_count(font: usize) -> i32 {
+    let count = read_u16(read_usize(font + tt_font::MAXP) + 8) as i32;
+    let loca = read_usize(font + tt_font::LOCA);
+    if loca != 0 {
+        let entries = read_i32(loca + 8);
+        if entries <= count {
+            return entries.wrapping_sub(1);
+        }
+    }
+    count
+}
+
+/// Reads one 16-byte table directory entry (a 0x14-byte block): +0 the memory context, then the tag, the checksum,
+/// the offset and the length, all big-endian 32-bit.
+/// Original: `tt_read_table_directory_entry` (0x943b60, library_without_asserts, T2K truetype.c, cdecl).
+pub(crate) unsafe extern "C" fn tt_read_table_directory_entry(mem: usize, s: usize) -> usize {
+    let e = lib_ctx_alloc(mem, 0x14);
+    write_usize(e, mem);
+    for k in 1..5 {
+        write_u32(e + 4 * k, input_stream_read_int32(s));
+    }
+    e
+}
+
+/// Reads a horizontal or vertical metrics header (a 0x28-byte block): +0 the memory context, +4 the version (32-bit),
+/// then sixteen 16-bit fields from +8 (ascender, descender, line gap, maximum advance, ..., +0x26 the metrics count).
+/// Original: `tt_read_hhea_or_vhea` (0x943bb0, library_without_asserts, T2K truetype.c, cdecl).
+pub(crate) unsafe extern "C" fn tt_read_hhea_or_vhea(mem: usize, s: usize) -> usize {
+    let h = lib_ctx_alloc(mem, 0x28);
+    write_usize(h, mem);
+    write_u32(h + 4, input_stream_read_int32(s));
+    for k in 0..16 {
+        write_i16(h + 8 + 2 * k, input_stream_read_int16(s));
+    }
+    h
+}
+
+/// Reads a metrics table (a 0x14-byte block): +0 the memory context, +4 the glyph count, +8 the metrics count, +0xc
+/// the side bearings and +0x10 the advances (2 × glyph count bytes each); `metrics` pairs (advance, bearing), then the
+/// remaining glyphs take the last advance and read only their bearing.
+/// Defect of the original: with no metrics pair the "last advance" is read from before the advances block (its guard
+/// header).
+/// Original: `tt_read_hmtx_or_vmtx` (0x943c80, library_without_asserts, T2K truetype.c, cdecl).
+pub(crate) unsafe extern "C" fn tt_read_hmtx_or_vmtx(mem: usize, s: usize, glyphs: i32, metrics: i32) -> usize {
+    let m = lib_ctx_alloc(mem, 0x14);
+    write_usize(m, mem);
+    write_i32(m + 4, glyphs);
+    write_i32(m + 8, metrics);
+    write_usize(m + 0xc, lib_ctx_alloc(mem, glyphs.wrapping_mul(2) as u32));
+    write_usize(m + 0x10, lib_ctx_alloc(mem, glyphs.wrapping_mul(2) as u32));
+    let (bearings, advances) = (read_usize(m + 0xc), read_usize(m + 0x10));
+    let mut k = 0;
+    while k < metrics {
+        write_i16(advances + 2 * k as usize, input_stream_read_int16(s));
+        write_i16(bearings + 2 * k as usize, input_stream_read_int16(s));
+        k += 1;
+    }
+    let last = read_i16(advances.wrapping_add(2 * k as usize).wrapping_sub(2));
+    while k < glyphs {
+        write_i16(advances + 2 * k as usize, last);
+        write_i16(bearings + 2 * k as usize, input_stream_read_int16(s));
+        k += 1;
+    }
+    m
+}
+
+/// Frees a kern format 0 subtable (its pair array, +0xc, then the block); nothing for null.
+/// Original: `tt_kern_free_format0_table` (0x943960, library_without_asserts, T2K truetype.c, cdecl).
+pub(crate) unsafe extern "C" fn tt_kern_free_format0_table(t: usize) {
+    if t != 0 {
+        lib_ctx_free(read_usize(t), read_usize(t + 0xc));
+        lib_ctx_free(read_usize(t), t);
+    }
+}
+
+/// Reads a kern table (a 0xe-byte block: +0 the memory context, +4 the version, +6 the subtable count, +0xa the
+/// subtable pointers). The Microsoft header is a 16-bit version and count; version 1 with count 0 is Apple's 32-bit
+/// version, and the count is then read as 32 bits. Each subtable (0x10 bytes: +0 the context, +4 the format, +6 the
+/// length, +0xa the coverage, +0xc the format 0 data): Apple's has a 32-bit length, the coverage and a skipped tuple
+/// index, the format being the coverage's low byte; Microsoft's has the version (as the format), a 16-bit length and
+/// the coverage. A format 0 subtable with a positive length reads its pair count, search range, entry selector and
+/// range shift (0x10-byte block) and its pairs (6 bytes each: the 32-bit glyph pair and the 16-bit value).
+/// Original: `tt_read_kern_table` (0x943990, library_without_asserts, T2K truetype.c, cdecl).
+pub(crate) unsafe extern "C" fn tt_read_kern_table(mem: usize, s: usize) -> usize {
+    let k = lib_ctx_alloc(mem, 0xe);
+    write_usize(k, mem);
+    write_i16(k + 4, input_stream_read_int16(s));
+    write_i32(k + 6, input_stream_read_int16(s) as i32);
+    let mut apple = false;
+    if read_i16(k + 4) == 1 && read_i32(k + 6) == 0 {
+        write_u32(k + 6, input_stream_read_int32(s));
+        apple = true;
+    }
+    write_usize(k + 0xa, lib_ctx_alloc(mem, read_i32(k + 6).wrapping_mul(4) as u32));
+    let mut i = 0;
+    while i < read_i32(k + 6) {
+        let sub = lib_ctx_alloc(mem, 0x10);
+        write_usize(sub, mem);
+        if apple {
+            write_u32(sub + 6, input_stream_read_int32(s));
+            write_i16(sub + 0xa, input_stream_read_int16(s));
+            input_stream_read_int16(s);
+            write_u16(sub + 4, read_u8(sub + 0xa) as u16);
+        } else {
+            write_i16(sub + 4, input_stream_read_int16(s));
+            write_u32(sub + 6, input_stream_read_int16(s) as u16 as u32);
+            write_i16(sub + 0xa, input_stream_read_int16(s));
+        }
+        write_u32(sub + 0xc, 0);
+        if read_i16(sub + 4) == 0 && read_i32(sub + 6) > 0 {
+            write_usize(sub + 0xc, read_kern_format0(mem, s));
+        }
+        write_usize(read_usize(k + 0xa) + 4 * i as usize, sub);
+        i += 1;
+    }
+    k
+}
+
+/// A kern format 0 subtable body: the counts (16-bit each) and the pairs.
+unsafe fn read_kern_format0(mem: usize, s: usize) -> usize {
+    let t = lib_ctx_alloc(mem, 0x10);
+    write_usize(t, mem);
+    for k in 0..4 {
+        write_i16(t + 4 + 2 * k, input_stream_read_int16(s));
+    }
+    write_usize(t + 0xc, lib_ctx_alloc(mem, read_u16(t + 4) as u32 * 6));
+    let mut j = 0u32;
+    while j < read_u16(t + 4) as u32 {
+        let pair = read_usize(t + 0xc) + 6 * j as usize;
+        write_u32(pair, input_stream_read_int32(s));
+        write_i16(read_usize(t + 0xc) + 6 * j as usize + 4, input_stream_read_int16(s));
+        j += 1;
+    }
+    t
+}
+
+/// The units per em (head +0x16, u16), or 0x800 without a head table.
+/// Original: `tt_font_get_units_per_em` (0x943d30, library_without_asserts, T2K truetype.c, cdecl).
+pub(crate) unsafe extern "C" fn tt_font_get_units_per_em(font: usize) -> u32 {
+    let head = read_usize(font + tt_font::HEAD);
+    if head != 0 {
+        read_u16(head + 0x16) as u32
+    } else {
+        DEFAULT_UNITS_PER_EM
+    }
+}
+
+/// The larger of maxp's simple glyph point limit (+0xa) and composite point limit (+0xe), signed.
+/// Original: `tt_font_get_max_glyph_points` (0x943d50, library_without_asserts, T2K truetype.c, cdecl).
+pub(crate) unsafe extern "C" fn tt_font_get_max_glyph_points(font: usize) -> i32 {
+    let maxp = read_usize(font + tt_font::MAXP);
+    read_i16(maxp + 0xa).max(read_i16(maxp + 0xe)) as i32
+}
+
+/// Fills the horizontal and vertical line metrics records (+0 present, +4..+0xa ascender, descender, line gap and
+/// maximum advance, +0xc and +0x10 the caret slope (rise, run) doubled while both stay inside ±0x10000, at most 16
+/// times, +0x14 and +0x16 the underline position and thickness, only in the horizontal one) from hhea and vhea.
+/// Original: `tt_font_get_line_metrics` (0x943d70, library_without_asserts, T2K truetype.c, cdecl).
+pub(crate) unsafe extern "C" fn tt_font_get_line_metrics(font: usize, h: usize, v: usize) {
+    write_u32(v, 0);
+    write_u32(h, 0);
+    write_u16(h + 0x14, 0);
+    write_u16(h + 0x16, 0);
+    write_u16(v + 0x14, 0);
+    write_u16(v + 0x16, 0);
+    write_i16(h + 0x14, read_i16(font + tt_font::UNDERLINE_POSITION));
+    write_i16(h + 0x16, read_i16(font + tt_font::UNDERLINE_THICKNESS));
+    fill_line_metrics(read_usize(font + tt_font::HHEA), h);
+    fill_line_metrics(read_usize(font + tt_font::VHEA), v);
+}
+
+/// One line metrics record from a metrics header (nothing when the header is absent).
+unsafe fn fill_line_metrics(header: usize, out: usize) {
+    if header == 0 {
+        return;
+    }
+    write_u32(out, 1);
+    for k in 0..4 {
+        write_i16(out + 4 + 2 * k, read_i16(header + 8 + 2 * k));
+    }
+    write_i32(out + 0xc, read_i16(header + 0x18) as i32);
+    write_i32(out + 0x10, read_i16(header + 0x16) as i32);
+    let inside = |v: i32| v < 0x10000 && v > -0x10000;
+    let mut k = 0;
+    while inside(read_i32(out + 0xc)) && inside(read_i32(out + 0x10)) {
+        write_i32(out + 0xc, read_i32(out + 0xc).wrapping_mul(2));
+        write_i32(out + 0x10, read_i32(out + 0x10).wrapping_mul(2));
+        k += 1;
+        if k >= 16 {
+            break;
+        }
+    }
+}
+
+/// Frees the character map (+0x28: its subtable records, their array, the cmap data and the block) and clears the
+/// field.
+/// Original: `tt_font_free_cmap` (0x943ec0, library_without_asserts, T2K truetype.c, cdecl).
+pub(crate) unsafe extern "C" fn tt_font_free_cmap(font: usize) {
+    let c = read_usize(font + tt_font::CMAP);
+    if c != 0 {
+        let mut k = 0;
+        while k < read_i16(c + 6) as i32 {
+            lib_ctx_free(read_usize(c), read_usize(read_usize(c + 8) + 4 * k as usize));
+            k += 1;
+        }
+        lib_ctx_free(read_usize(c), read_usize(c + 8));
+        lib_ctx_free(read_usize(c), read_usize(c + 0xc));
+        lib_ctx_free(read_usize(c), c);
+    }
+    write_u32(font + tt_font::CMAP, 0);
+}
+
+/// Comparers: value against value for the pure getters; side by side on the two records for the line metrics; only
+/// the original for the readers and the frees (they allocate or free; proved on the emulator).
+pub(crate) unsafe extern "C" fn compare_tt_find_table_by_tag(font: usize, tag: u32) -> usize {
+    let (r, c) = (original_fn::<unsafe extern "C" fn(usize, u32) -> usize>(IDX_TT_FIND_TABLE_BY_TAG)(font, tag), tt_find_table_by_tag(font, tag));
+    SCOREBOARD.record(r == c, || format!("tt_find_table_by_tag({:#x}) original={:#x} rust={:#x}", tag, r, c));
+    r
+}
+
+pub(crate) unsafe extern "C" fn compare_tt_open_table_stream(font: usize, tag: u32) -> usize {
+    original_fn::<unsafe extern "C" fn(usize, u32) -> usize>(IDX_TT_OPEN_TABLE_STREAM)(font, tag)
+}
+
+pub(crate) unsafe extern "C" fn compare_tt_font_get_glyph_count(font: usize) -> i32 {
+    let (r, c) = (original_fn::<unsafe extern "C" fn(usize) -> i32>(IDX_TT_FONT_GET_GLYPH_COUNT)(font), tt_font_get_glyph_count(font));
+    SCOREBOARD.record(r == c, || format!("tt_font_get_glyph_count original={} rust={}", r, c));
+    r
+}
+
+pub(crate) unsafe extern "C" fn compare_tt_read_table_directory_entry(mem: usize, s: usize) -> usize {
+    original_fn::<unsafe extern "C" fn(usize, usize) -> usize>(IDX_TT_READ_TABLE_DIRECTORY_ENTRY)(mem, s)
+}
+
+pub(crate) unsafe extern "C" fn compare_tt_read_hhea_or_vhea(mem: usize, s: usize) -> usize {
+    original_fn::<unsafe extern "C" fn(usize, usize) -> usize>(IDX_TT_READ_HHEA_OR_VHEA)(mem, s)
+}
+
+pub(crate) unsafe extern "C" fn compare_tt_read_hmtx_or_vmtx(mem: usize, s: usize, glyphs: i32, metrics: i32) -> usize {
+    original_fn::<unsafe extern "C" fn(usize, usize, i32, i32) -> usize>(IDX_TT_READ_HMTX_OR_VMTX)(mem, s, glyphs, metrics)
+}
+
+pub(crate) unsafe extern "C" fn compare_tt_kern_free_format0_table(t: usize) {
+    original_fn::<unsafe extern "C" fn(usize)>(IDX_TT_KERN_FREE_FORMAT0_TABLE)(t)
+}
+
+pub(crate) unsafe extern "C" fn compare_tt_read_kern_table(mem: usize, s: usize) -> usize {
+    original_fn::<unsafe extern "C" fn(usize, usize) -> usize>(IDX_TT_READ_KERN_TABLE)(mem, s)
+}
+
+pub(crate) unsafe extern "C" fn compare_tt_font_get_units_per_em(font: usize) -> u32 {
+    let (r, c) = (original_fn::<unsafe extern "C" fn(usize) -> u32>(IDX_TT_FONT_GET_UNITS_PER_EM)(font), tt_font_get_units_per_em(font));
+    SCOREBOARD.record(r & 0xffff == c, || format!("tt_font_get_units_per_em original={} rust={}", r, c));
+    r
+}
+
+pub(crate) unsafe extern "C" fn compare_tt_font_get_max_glyph_points(font: usize) -> i32 {
+    let (r, c) = (original_fn::<unsafe extern "C" fn(usize) -> i32>(IDX_TT_FONT_GET_MAX_GLYPH_POINTS)(font), tt_font_get_max_glyph_points(font));
+    SCOREBOARD.record(r == c, || format!("tt_font_get_max_glyph_points original={} rust={}", r, c));
+    r
+}
+
+pub(crate) unsafe extern "C" fn compare_tt_font_get_line_metrics(font: usize, h: usize, v: usize) {
+    let o = original_fn::<unsafe extern "C" fn(usize, usize, usize)>(IDX_TT_FONT_GET_LINE_METRICS);
+    let (_, _, same, _, _) = crate::comparison::side_by_side_light(&[(h, 0x18), (v, 0x18)], || o(font, h, v), || tt_font_get_line_metrics(font, h, v));
+    SCOREBOARD.record(same, || "tt_font_get_line_metrics differs".to_string());
+}
+
+pub(crate) unsafe extern "C" fn compare_tt_font_free_cmap(font: usize) {
+    original_fn::<unsafe extern "C" fn(usize)>(IDX_TT_FONT_FREE_CMAP)(font)
+}
+
+// ---------- rx03_5: the T2K TrueType hinting context: the scale factors, the font and control programs and the glyph program (library_without_asserts, T2K truetype.c) ----------
+
+/// The T2K TrueType hinting context (0x14c bytes, `tt_exec_create`): +0 the memory context, +4 and +8 the pixel sizes
+/// (x, y), +0xc the control values in font units (i16) and +0x10 their count, +0x14 the glyph work buffer, +0x18 the
+/// interpreter's global state (`TtGlobalState`: +0x20 its scaled control values, +0xa4 the opcode table, +0xa8 and
+/// +0xac the function and instruction definitions, +0xb0 the scale function, +0xb4 and +0xb8 the control and font
+/// programs, +0xbc..+0xcc the scale record), +0xe4 the units per em, +0xe6 the twilight point count, +0xe8 and +0xec the
+/// program lengths, +0xf0 the twilight zone (+0xf4..+0x11c its arrays) and +0x120 the glyph zone.
+pub(crate) mod tt_exec {
+    pub(crate) const X_PPEM: usize = 0x4;
+    pub(crate) const Y_PPEM: usize = 0x8;
+    pub(crate) const CVT_UNITS: usize = 0xc;
+    pub(crate) const CVT_COUNT: usize = 0x10;
+    pub(crate) const WORK: usize = 0x14;
+    pub(crate) const GLOBAL: usize = 0x18;
+    pub(crate) const PREP: usize = 0xb4;
+    pub(crate) const FPGM: usize = 0xb8;
+    pub(crate) const UNITS_PER_EM: usize = 0xe4;
+    pub(crate) const TWILIGHT_POINTS: usize = 0xe6;
+    pub(crate) const PREP_LENGTH: usize = 0xe8;
+    pub(crate) const FPGM_LENGTH: usize = 0xec;
+    pub(crate) const TWILIGHT_ARRAYS: usize = 0xf4;
+}
+
+/// The scale record that `tt_compute_scale_factor` fills (0x12 bytes): +0 the multiplier (i16), +2 the shift (i16),
+/// +4 the divisor, +8 the rounding, +0xc the 16.16 ratio, +0x10 the mode (0 shift, 1 division, 2 ratio, i16).
+#[derive(Clone, Copy, Default)]
+#[repr(C, packed)]
+pub(crate) struct TtScaleRecord {
+    multiplier: i16,
+    shift: i16,
+    divisor: i32,
+    rounding: i32,
+    ratio: i32,
+    mode: i16,
+}
+
+/// The interpreter of the exe (it stays there: it calls setjmp): (zones, first byte, end, global state, trace hook).
+const FN_TT_INTERPRETER_RUN: usize = 0x937090;
+/// The input stream release of the exe (it stays there: setjmp with a status pointer; none here).
+const FN_INPUT_STREAM_FREE: usize = 0x941760;
+/// The scale functions and the round function, stored in the global state by their exe addresses (the interpreter
+/// calls them through the state; the detours lead to the Rust copies).
+const EXE_TT_SCALE_BY_SHIFT: u32 = 0x941e80;
+const EXE_TT_SCALE_BY_DIVISION: u32 = 0x941ea0;
+const EXE_TT_SCALE_BY_FIXED_MUL: u32 = 0x941ef0;
+const EXE_TT_ROUND_TO_GRID: u32 = 0x936f10;
+/// The tags of the control value, control and font programs.
+pub(crate) const TAG_CVT: u32 = 0x63767420;
+const TAG_PREP: u32 = 0x70726570;
+const TAG_FPGM: u32 = 0x6670676d;
+
+/// `tt_interpreter_run` (0x937090, cdecl): runs `[start, end)` over the zones with the global state.
+unsafe fn t2k_run_program(zones: usize, start: usize, end: usize, global: usize) {
+    let f: unsafe extern "C" fn(usize, usize, usize, usize, usize) = core::mem::transmute(FN_TT_INTERPRETER_RUN);
+    f(zones, start, end, global, 0)
+}
+
+/// `input_stream_free` (0x941760, cdecl) without a status pointer.
+pub(crate) unsafe fn t2k_stream_close(s: usize) {
+    let f: unsafe extern "C" fn(usize, usize) = core::mem::transmute(FN_INPUT_STREAM_FREE);
+    f(s, 0)
+}
+
+/// Scales a font unit value by shifting: `(value × multiplier + rounding) >> shift` (the record at +0xa8 of the global
+/// state; the shift's low byte, masked by the CPU).
+/// Original: `tt_scale_by_shift` (0x941e80, library_without_asserts, T2K truetype.c, cdecl).
+pub(crate) unsafe extern "C" fn tt_scale_by_shift(g: usize, value: i32) -> i32 {
+    read_i32(g + 0xa8).wrapping_mul(value).wrapping_add(read_i32(g + 0xb0)) >> (read_u8(g + 0xb4) & 0x1f)
+}
+
+/// Scales a font unit value by division, symmetric about zero: `(value × multiplier + rounding) / divisor`, a negative
+/// value giving `−((rounding − value × multiplier) / divisor)` (truncated divisions).
+/// Original: `tt_scale_by_division` (0x941ea0, library_without_asserts, T2K truetype.c, cdecl).
+pub(crate) unsafe extern "C" fn tt_scale_by_division(g: usize, value: i32) -> i32 {
+    let (m, r, d) = (read_i32(g + 0xa8), read_i32(g + 0xb0), read_i32(g + 0xac));
+    if value > -1 {
+        m.wrapping_mul(value).wrapping_add(r) / d
+    } else {
+        (r.wrapping_sub(m.wrapping_mul(value)) / d).wrapping_neg()
+    }
+}
+
+/// Scales a font unit value by the 16.16 ratio (+0xa4 of the global state, `fixed_mul`).
+/// Original: `tt_scale_by_fixed_mul` (0x941ef0, library_without_asserts, T2K truetype.c, cdecl).
+pub(crate) unsafe extern "C" fn tt_scale_by_fixed_mul(g: usize, value: i32) -> i32 {
+    fixed_mul(value, read_i32(g + 0xa4))
+}
+
+/// Builds the scale record from the pixel size and the units per em: with `n = size << 6` and `d = units`, both are
+/// halved while both are even; the ratio is `fixed_div(n, d)` and the mode 2. When `n` fits a signed 16-bit value,
+/// the multiplier is `n`, the rounding `d / 2`, the divisor `d`, the shift the number of trailing zero bits of `d`,
+/// and the mode 0 (shift) when `d` is a power of two, else 1 (division); otherwise only the ratio and the mode are
+/// written.
+/// Defect of the original: with both values zero the halving never ends.
+/// Original: `tt_compute_scale_factor` (0x942200, library_without_asserts, T2K truetype.c, cdecl).
+pub(crate) unsafe extern "C" fn tt_compute_scale_factor(size: i32, units: i32, out: usize) {
+    let (mut n, mut d) = (size.wrapping_shl(6), units);
+    while (n | d) & 1 == 0 {
+        d >>= 1;
+        n >>= 1;
+    }
+    write_i16(out + 0x10, 2);
+    write_i32(out + 0xc, fixed_div(n, d));
+    if n > -0x8000 && n < 0x8000 {
+        write_i16(out, n as i16);
+        let mut shift = 0u32;
+        if d & 1 == 0 {
+            loop {
+                shift += 1;
+                if (d >> (shift & 0x1f)) & 1 != 0 {
+                    break;
+                }
+            }
+        }
+        write_i16(out + 2, shift as i16);
+        write_i32(out + 4, d);
+        write_i32(out + 8, d >> 1);
+        write_i16(out + 0x10, ((d >> (shift & 0x1f)) != 1) as i16);
+    }
+}
+
+/// Frees a hinting context and its buffers (the opcode table, the control values, the definitions, the programs,
+/// the work buffer, the twilight arrays); nothing for null.
+/// Original: `tt_exec_destroy` (0x942140, library_without_asserts, T2K truetype.c, cdecl).
+pub(crate) unsafe extern "C" fn tt_exec_destroy(e: usize) {
+    if e == 0 {
+        return;
+    }
+    for field in [0xa4, 0x18, 0x1c, 0x20, 0xa8, 0xac, 0xb4, 0xb8, 0x14, 0xc, 0xf4] {
+        lib_ctx_free(read_usize(e), read_usize(e + field));
+    }
+    lib_ctx_free(read_usize(e), e);
+}
+
+/// Creates the hinting context of a TrueType font: the opcode table (`tt_init_opcode_table`), the interpreter stack
+/// (maxp stack size × 4), the storage (zeroed), the work buffer (9 × the larger point limit + 0x24), the control
+/// values (cvt, read in font units, scaled later), the function and instruction definitions, the control (prep) and
+/// font (fpgm) programs read from the font stream, the default graphics state (round to grid, minimum distance 1
+/// pixel, cut-ins 17/16 and 9/16 pixel...), the twilight zone (maxp twilight points); then the font program runs.
+/// Pixel sizes start at −1 and 0x7fffa55a, so the first `tt_exec_set_ppem` always runs.
+/// Original: `tt_exec_create` (0x941830, library_without_asserts, T2K truetype.c, cdecl).
+pub(crate) unsafe extern "C" fn tt_exec_create(mem: usize, s: usize, font: usize) -> usize {
+    let e = lib_ctx_alloc(mem, 0x14c);
+    let g = e + tt_exec::GLOBAL;
+    let maxp = read_usize(font + tt_font::MAXP);
+    write_usize(e, mem);
+    write_u16(e + tt_exec::UNITS_PER_EM, tt_font_get_units_per_em(font) as u16);
+    write_i32(e + tt_exec::X_PPEM, -1);
+    write_i32(e + tt_exec::Y_PPEM, 0x7fffa55a);
+    write_usize(g + 0x8c, lib_ctx_alloc(mem, 0x4c8));
+    tt_init_opcode_table(TtGlobalState(g));
+    write_usize(g, lib_ctx_alloc(mem, (read_i16(maxp + 0x1c) as i32).wrapping_shl(2) as u32));
+    write_usize(g + 4, lib_ctx_alloc(mem, (read_i16(maxp + 0x16) as i32).wrapping_shl(2) as u32));
+    for k in 0..(read_i16(maxp + 0x16) as i32).max(0) as usize {
+        write_u32(read_usize(g + 4) + 4 * k, 0);
+    }
+    let points = (read_i16(maxp + 0xa) as i32).max(read_i16(maxp + 0xe) as i32);
+    write_usize(e + tt_exec::WORK, lib_ctx_alloc(read_usize(e), points.wrapping_mul(9).wrapping_add(0x24) as u32));
+    write_u32(g + 8, 0);
+    write_u32(e + tt_exec::CVT_UNITS, 0);
+    write_u32(e + tt_exec::CVT_COUNT, 0);
+    let cvt = tt_find_table_by_tag(font, TAG_CVT);
+    if cvt != 0 {
+        read_control_values(e, s, cvt);
+    }
+    write_usize(g + 0x90, lib_ctx_alloc(mem, (read_i16(maxp + 0x18) as i32).wrapping_shl(3) as u32));
+    write_usize(g + 0x94, lib_ctx_alloc(mem, (read_i16(maxp + 0x1a) as i32).wrapping_shl(3) as u32));
+    for (k, tag) in [TAG_PREP, TAG_FPGM].into_iter().enumerate() {
+        write_u32(e + tt_exec::PREP + 4 * k, 0);
+        let table = tt_find_table_by_tag(font, tag);
+        if table != 0 {
+            input_stream_seek(s, read_u32(table + 0xc));
+            let length = read_u32(table + 0x10);
+            write_u32(e + tt_exec::PREP_LENGTH + 4 * k, length);
+            let program = lib_ctx_alloc(mem, length);
+            write_usize(e + tt_exec::PREP + 4 * k, program);
+            input_stream_read_bytes(s, program, read_i32(e + tt_exec::PREP_LENGTH + 4 * k));
+        }
+    }
+    write_default_graphics_state(g + 0x24);
+    init_twilight_zone(e, mem, read_i16(maxp + 0x14));
+    let fpgm = read_usize(e + tt_exec::FPGM);
+    if fpgm != 0 {
+        copy_graphics_state(g + 0x24, g + 0x58);
+        write_u8(g + 0xc9, 1);
+        write_u8(g + 0xc8, 1);
+        t2k_run_program(e + tt_exec::TWILIGHT_ARRAYS, fpgm, fpgm + read_usize(e + tt_exec::FPGM_LENGTH), g);
+    }
+    e
+}
+
+/// The control values of the cvt table: a stream over it, the scaled array (4 bytes each) and the font unit array
+/// (2 bytes each, read big-endian), `length / 2` values.
+unsafe fn read_control_values(e: usize, s: usize, cvt: usize) {
+    let mem = read_usize(e);
+    let table = t2k_stream_open(mem, s, read_u32(cvt + 0xc), read_u32(cvt + 0x10));
+    let n = read_u32(cvt + 0x10) >> 1;
+    write_usize(e + tt_exec::GLOBAL + 8, lib_ctx_alloc(mem, n.wrapping_mul(4)));
+    let units = lib_ctx_alloc(mem, n.wrapping_mul(2));
+    write_usize(e + tt_exec::CVT_UNITS, units);
+    write_u32(e + tt_exec::CVT_COUNT, n);
+    for k in 0..n as usize {
+        write_i16(units + 2 * k, input_stream_read_int16(table));
+    }
+    t2k_stream_close(table);
+}
+
+/// Copies a graphics state (13 dwords, the default one at +0x24 of the global state and the running one at +0x58).
+unsafe fn copy_graphics_state(from: usize, to: usize) {
+    core::ptr::copy(from as *const u8, to as *mut u8, 0x34);
+}
+
+/// The default graphics state (13 dwords at +0x24 of the global state, copied to +0x58 before each program).
+unsafe fn write_default_graphics_state(gs: usize) {
+    write_u32(gs + 0x18, EXE_TT_ROUND_TO_GRID);
+    write_u32(gs + 0x14, 0x40);
+    write_u32(gs, 0x44);
+    write_u32(gs + 4, 0);
+    write_u16(gs + 0x30, 0);
+    write_u8(gs + 0x32, 1);
+    write_u16(gs + 0x2a, 9);
+    write_u16(gs + 0x2c, 3);
+    write_u16(gs + 0x2e, 0x80);
+    write_u32(gs + 0xc, 0);
+    write_u32(gs + 0x10, 0);
+}
+
+/// The twilight zone: `n` points in one block of 0x16 bytes each (four 32-bit arrays, two 16-bit, two 8-bit), one
+/// contour from 0 to 0 (+0xf0 and +0xf2), with its start and end array pointers at +0x114 and +0x118.
+unsafe fn init_twilight_zone(e: usize, mem: usize, n: i16) {
+    let n = n as i32;
+    write_u16(e + tt_exec::TWILIGHT_POINTS, n as u16);
+    let mut at = lib_ctx_alloc(mem, n.wrapping_mul(0x16) as u32);
+    let (wide, narrow) = ((n as usize).wrapping_mul(4), (n as usize).wrapping_mul(2));
+    write_u16(e + 0xf0, 0);
+    write_u16(e + 0xf2, 0);
+    for (field, step) in [(0xf4, wide), (0xf8, wide), (0xfc, wide), (0x100, wide), (0x104, narrow), (0x108, narrow), (0x10c, n as usize)] {
+        write_usize(e + field, at);
+        at = at.wrapping_add(step);
+    }
+    write_u16(e + 0x110, 1);
+    write_usize(e + 0x11c, at);
+    write_u16(e + 0x112, 0);
+    write_usize(e + 0x114, e + 0xf0);
+    write_usize(e + 0x118, e + 0xf2);
+}
+
+/// Sets the pixel sizes of a hinting context (nothing for null or unchanged sizes): the stretch ratios of the smaller
+/// axis (`fixed_div`; square pixels flagged), the pixel size per em, the scale record from the larger size and the
+/// units per em, the control values scaled by its mode (shift, division or `fixed_mul`) with the matching scale
+/// function stored by its exe address, the twilight zone cleared; then the control program (prep) runs on a copy of
+/// the default graphics state, which is put back after.
+/// Defect of the original: with a size whose `size << 6` does not fit 16 bits, the multiplier, shift, divisor and
+/// rounding copied into the state are stack bytes that `tt_compute_scale_factor` did not write (zero here).
+/// Original: `tt_exec_set_ppem` (0x941ba0, library_without_asserts, T2K truetype.c, cdecl).
+pub(crate) unsafe extern "C" fn tt_exec_set_ppem(e: usize, x_ppem: i32, y_ppem: i32) {
+    if e == 0 || (read_i32(e + tt_exec::X_PPEM) == x_ppem && read_i32(e + tt_exec::Y_PPEM) == y_ppem) {
+        return;
+    }
+    let g = e + tt_exec::GLOBAL;
+    write_i32(e + tt_exec::X_PPEM, x_ppem);
+    write_i32(e + tt_exec::Y_PPEM, y_ppem);
+    write_i32(g + 0xb8, 0x10000);
+    write_i32(g + 0xbc, 0x10000);
+    if x_ppem == y_ppem {
+        write_u8(g + 0xb6, 1);
+        write_i16(g + 0xc, x_ppem as i16);
+    } else {
+        write_u8(g + 0xb6, 0);
+        if x_ppem > y_ppem {
+            write_i16(g + 0xc, x_ppem as i16);
+            write_i32(g + 0xbc, fixed_div(y_ppem, x_ppem));
+        } else {
+            write_i16(g + 0xc, y_ppem as i16);
+            write_i32(g + 0xb8, fixed_div(x_ppem, y_ppem));
+        }
+    }
+    let ppem = read_u16(g + 0xc);
+    write_u32(g + 0x14, 0);
+    write_u16(g + 0xe, ppem);
+    write_u32(g + 0x18, 0);
+    write_u32(g + 0x1c, 0);
+    write_u32(g + 0x10, (ppem as u32) << 16);
+    write_u32(g + 0x20, 0);
+    let mut rec = TtScaleRecord::default();
+    tt_compute_scale_factor(ppem as i32, read_u16(e + tt_exec::UNITS_PER_EM) as i32, &mut rec as *mut TtScaleRecord as usize);
+    scale_control_values(e, &rec);
+    write_i32(g + 0xa8, rec.multiplier as i32);
+    write_i16(g + 0xb4, rec.shift);
+    write_i32(g + 0xac, rec.divisor);
+    write_i32(g + 0xb0, rec.rounding);
+    write_i32(g + 0xa4, rec.ratio);
+    clear_twilight_zone(e);
+    let prep = read_usize(g + 0x9c);
+    if prep != 0 {
+        write_u8(g + 0xc9, 0);
+        copy_graphics_state(g + 0x24, g + 0x58);
+        write_u8(g + 0xc8, 1);
+        write_u16(g + 0xca, 0);
+        t2k_run_program(e + tt_exec::TWILIGHT_ARRAYS, prep, prep + read_usize(e + tt_exec::PREP_LENGTH), g);
+        copy_graphics_state(g + 0x58, g + 0x24);
+    }
+}
+
+/// The control values scaled by the record's mode, and the matching scale function stored (by its exe address).
+unsafe fn scale_control_values(e: usize, rec: &TtScaleRecord) {
+    let g = e + tt_exec::GLOBAL;
+    let (n, units, scaled) = (read_i32(e + tt_exec::CVT_COUNT), read_usize(e + tt_exec::CVT_UNITS), read_usize(g + 8));
+    let (m, shift, d, r, ratio) = (rec.multiplier as i32, rec.shift as i32, rec.divisor, rec.rounding, rec.ratio);
+    let value = |k: i32| read_i16(units + 2 * k as usize) as i32;
+    match rec.mode {
+        0 => {
+            write_u32(g + 0x98, EXE_TT_SCALE_BY_SHIFT);
+            for k in 0..n.max(0) {
+                write_i32(scaled + 4 * k as usize, value(k).wrapping_mul(m).wrapping_add(r) >> (shift & 0x1f));
+            }
+        }
+        1 => {
+            write_u32(g + 0x98, EXE_TT_SCALE_BY_DIVISION);
+            for k in 0..n.max(0) {
+                let v = value(k);
+                let s = if v > -1 { m.wrapping_mul(v).wrapping_add(r) / d } else { (r.wrapping_sub(m.wrapping_mul(v)) / d).wrapping_neg() };
+                write_i32(scaled + 4 * k as usize, s);
+            }
+        }
+        2 => {
+            write_u32(g + 0x98, EXE_TT_SCALE_BY_FIXED_MUL);
+            for k in 0..n.max(0) {
+                write_i32(scaled + 4 * k as usize, fixed_mul(value(k), ratio));
+            }
+        }
+        _ => {}
+    }
+}
+
+/// The twilight zone's points cleared (the four coordinate arrays, the two 16-bit and the two 8-bit ones).
+unsafe fn clear_twilight_zone(e: usize) {
+    let n = read_i16(e + tt_exec::TWILIGHT_POINTS) as i32;
+    for k in 0..n.max(0) as usize {
+        for field in [0xf4, 0xf8, 0xfc, 0x100] {
+            write_u32(read_usize(e + field) + 4 * k, 0);
+        }
+        write_u16(read_usize(e + 0x104) + 2 * k, 0);
+        write_u16(read_usize(e + 0x108) + 2 * k, 0);
+        write_u8(read_usize(e + 0x10c) + k, 0);
+        write_u8(read_usize(e + 0x11c) + k, 0);
+    }
+}
+
+/// Runs a glyph's instructions (nothing without a context, instructions or a positive length): the glyph zone points
+/// at the glyph's arrays (the current coordinates copied into the work buffer, the touch flags cleared), the original
+/// coordinates stretched by the pixel ratios when not square (`fixed_mul`, 16-bit), the first two phantom points
+/// rounded to the pixel (x, keeping their distance rounded) and the next two (y); then the glyph program runs on a copy
+/// of the graphics state.
+/// Original: `tt_exec_hint_glyph` (0x941f10, library_without_asserts, T2K truetype.c, cdecl).
+pub(crate) unsafe extern "C" fn tt_exec_hint_glyph(e: usize, glyph: usize) {
+    if e == 0 || read_u32(glyph + 0x60) == 0 || read_i32(glyph + 0x64) <= 0 {
+        return;
+    }
+    let n = read_i16(glyph + 0x36) as i32 + 4;
+    let work = read_usize(e + tt_exec::WORK);
+    let (old_x, old_y, flags) = (work, work + 4 * n as usize, work + 8 * n as usize);
+    write_u32(e + 0x120, read_u32(glyph + 0x4c));
+    write_u32(e + 0x124, read_u32(glyph + 0x50));
+    write_usize(e + 0x128, old_x);
+    write_usize(e + 0x12c, old_y);
+    write_u32(e + 0x130, read_u32(glyph + 0x40));
+    write_u32(e + 0x134, read_u32(glyph + 0x44));
+    write_u32(e + 0x138, read_u32(glyph + 0x48));
+    write_u16(e + 0x13c, read_u16(glyph + 0x34));
+    write_u16(e + 0x13e, 0);
+    write_u32(e + 0x140, read_u32(glyph + 0x38));
+    write_u32(e + 0x144, read_u32(glyph + 0x3c));
+    write_usize(e + 0x148, flags);
+    for k in 0..n.max(0) as usize {
+        write_u32(old_x + 4 * k, read_u32(read_usize(glyph + 0x4c) + 4 * k));
+        write_u8(flags + k, 0);
+    }
+    for k in 0..n.max(0) as usize {
+        write_u32(old_y + 4 * k, read_u32(read_usize(glyph + 0x50) + 4 * k));
+    }
+    stretch_originals(read_usize(e + 0x134), read_i32(e + tt_exec::GLOBAL + 0xbc), n);
+    stretch_originals(read_usize(e + 0x130), read_i32(e + tt_exec::GLOBAL + 0xb8), n);
+    let last = read_i16(glyph + 0x36) as usize;
+    round_phantom_pair(read_usize(glyph + 0x4c) + 4 * last);
+    round_phantom_pair(read_usize(glyph + 0x50) + 4 * last + 8);
+    let g = e + tt_exec::GLOBAL;
+    copy_graphics_state(g + 0x24, g + 0x58);
+    write_u8(g + 0xc9, 0);
+    write_u8(g + 0xc8, 0);
+    let code = read_usize(glyph + 0x60);
+    t2k_run_program(e + tt_exec::TWILIGHT_ARRAYS, code, code + read_usize(glyph + 0x64), g);
+}
+
+/// The original coordinates (16-bit) stretched by a ratio other than 1.0 (`fixed_mul`).
+unsafe fn stretch_originals(values: usize, ratio: i32, n: i32) {
+    if ratio == 0x10000 {
+        return;
+    }
+    for k in 0..n.max(0) as usize {
+        write_i16(values + 2 * k, fixed_mul(read_i16(values + 2 * k) as i32, ratio) as i16);
+    }
+}
+
+/// Two phantom coordinates: the first rounded to the pixel, the second at the first plus their distance rounded.
+unsafe fn round_phantom_pair(at: usize) {
+    let (a, b) = (read_i32(at), read_i32(at + 4));
+    write_i32(at, a.wrapping_add(0x20) & !0x3f);
+    write_i32(at + 4, read_i32(at).wrapping_add(b.wrapping_sub(a).wrapping_add(0x20) & !0x3f));
+}
+
+/// Comparers: value against value for the scale functions; side by side on the record for the scale factor; only the
+/// original for the rest (they allocate, free or run programs; proved on the emulator).
+unsafe fn compare_tt_scaler(name: &str, original: unsafe extern "C" fn(usize, i32) -> i32, copy: unsafe extern "C" fn(usize, i32) -> i32, g: usize, v: i32) -> i32 {
+    let (r, c) = (original(g, v), copy(g, v));
+    SCOREBOARD.record(r == c, || format!("{}({}) original={} rust={}", name, v, r, c));
+    r
+}
+
+pub(crate) unsafe extern "C" fn compare_tt_scale_by_shift(g: usize, v: i32) -> i32 {
+    compare_tt_scaler("tt_scale_by_shift", original_fn::<unsafe extern "C" fn(usize, i32) -> i32>(IDX_TT_SCALE_BY_SHIFT), tt_scale_by_shift, g, v)
+}
+
+pub(crate) unsafe extern "C" fn compare_tt_scale_by_division(g: usize, v: i32) -> i32 {
+    compare_tt_scaler("tt_scale_by_division", original_fn::<unsafe extern "C" fn(usize, i32) -> i32>(IDX_TT_SCALE_BY_DIVISION), tt_scale_by_division, g, v)
+}
+
+pub(crate) unsafe extern "C" fn compare_tt_scale_by_fixed_mul(g: usize, v: i32) -> i32 {
+    compare_tt_scaler("tt_scale_by_fixed_mul", original_fn::<unsafe extern "C" fn(usize, i32) -> i32>(IDX_TT_SCALE_BY_FIXED_MUL), tt_scale_by_fixed_mul, g, v)
+}
+
+pub(crate) unsafe extern "C" fn compare_tt_compute_scale_factor(size: i32, units: i32, out: usize) {
+    let o = original_fn::<unsafe extern "C" fn(i32, i32, usize)>(IDX_TT_COMPUTE_SCALE_FACTOR);
+    let (_, _, same, _, _) = crate::comparison::side_by_side_light(&[(out, 0x12)], || o(size, units, out), || tt_compute_scale_factor(size, units, out));
+    SCOREBOARD.record(same, || format!("tt_compute_scale_factor({}, {}) differs", size, units));
+}
+
+pub(crate) unsafe extern "C" fn compare_tt_exec_destroy(e: usize) {
+    original_fn::<unsafe extern "C" fn(usize)>(IDX_TT_EXEC_DESTROY)(e)
+}
+
+pub(crate) unsafe extern "C" fn compare_tt_exec_create(mem: usize, s: usize, font: usize) -> usize {
+    original_fn::<unsafe extern "C" fn(usize, usize, usize) -> usize>(IDX_TT_EXEC_CREATE)(mem, s, font)
+}
+
+pub(crate) unsafe extern "C" fn compare_tt_exec_set_ppem(e: usize, x_ppem: i32, y_ppem: i32) {
+    original_fn::<unsafe extern "C" fn(usize, i32, i32)>(IDX_TT_EXEC_SET_PPEM)(e, x_ppem, y_ppem)
+}
+
+pub(crate) unsafe extern "C" fn compare_tt_exec_hint_glyph(e: usize, glyph: usize) {
+    original_fn::<unsafe extern "C" fn(usize, usize)>(IDX_TT_EXEC_HINT_GLYPH)(e, glyph)
+}
+
+// ---------- rx03_6: the T2K TrueType font: the character map, the glyph loading and the font tables (library_without_asserts, T2K truetype.c) ----------
+
+// The character map (0x2c bytes): +0 the memory context, +4 the version, +6 the subtable count, +8 the subtable
+// records (8 bytes: platform, encoding, offset), +0xc the cmap data and +0x10 its size, +0x14 the chosen subtable,
+// +0x16 its format (0, 4 or 6), +0x18 the glyph indexes of the digits 0..9 (0xffff for none).
+
+/// The error of a character map in another format.
+const T2K_ERR_BAD_CMAP_FORMAT: i32 = 0x2725;
+/// The head table's glyph data format of the T2K compressed glyphs (.t2k fonts).
+const GLYPH_FORMAT_T2K: i16 = 2000;
+
+/// A big-endian 16-bit value at `at`.
+unsafe fn be16(at: usize) -> u16 {
+    u16::from_be(read_u16(at))
+}
+
+/// The glyph index of a character in a cmap subtable of format 0 (bytes, codes below 0x100), 6 (a dense range) or 4
+/// (segments: the first end code not below the character, then a delta or an index through the range offset);
+/// 0 when not mapped. `table` points at the subtable's length field (+2 of its start).
+unsafe fn cmap_glyph_index(format: i16, table: usize, c: u16) -> u16 {
+    match format {
+        0 => {
+            if c < 0x100 {
+                read_u8(table + 4 + c as usize) as u16
+            } else {
+                0
+            }
+        }
+        6 => {
+            let k = c.wrapping_sub(be16(table + 4));
+            if k < be16(table + 6) {
+                be16(table + 8 + 2 * k as usize)
+            } else {
+                0
+            }
+        }
+        4 => {
+            let seg2 = be16(table + 4) as usize;
+            let mut end = table + 0xc;
+            while be16(end) < c {
+                end += 2;
+            }
+            let start = end + 2 + seg2;
+            if be16(start) > c {
+                return 0;
+            }
+            let delta = start + seg2;
+            let range = delta + seg2;
+            let offset = be16(range);
+            if offset == 0 {
+                return c.wrapping_add(be16(delta));
+            }
+            let k = c.wrapping_sub(be16(start)) as usize;
+            be16(range + 2 * k + offset as usize).wrapping_add(be16(delta))
+        }
+        _ => 0,
+    }
+}
+
+/// The chosen subtable of a character map, at its length field.
+unsafe fn cmap_subtable(c: usize) -> usize {
+    let record = read_usize(read_usize(c + 8) + 4 * read_i16(c + 0x14) as usize);
+    read_usize(record + 4).wrapping_add(read_usize(c + 0xc)).wrapping_add(2)
+}
+
+/// Loads the character map on first use (`tt_cmap_load` over the cmap table, with the platform and encoding asked
+/// for at +0x30 and +0x32).
+unsafe fn tt_font_cmap(font: usize) -> usize {
+    if read_u32(font + tt_font::CMAP) == 0 {
+        let entry = tt_find_table_by_tag(font, TAG_CMAP);
+        let s = t2k_stream_open(read_usize(font + tt_font::MEM), read_usize(font + tt_font::STREAM), read_u32(entry + 0xc), read_u32(entry + 0x10));
+        let c = tt_cmap_load(read_usize(font + tt_font::MEM), read_i16(font + tt_font::CMAP_PLATFORM) as i32,
+            read_u16(font + tt_font::CMAP_ENCODING) as i32, s);
+        write_usize(font + tt_font::CMAP, c);
+        t2k_stream_close(s);
+    }
+    read_usize(font + tt_font::CMAP)
+}
+
+/// Maps a character code to a glyph index (the low 16 bits of `c`) through the character map, loaded on first use
+/// (callers read the low 16 bits of the result).
+/// Original: `tt_font_cmap_lookup` (0x942a40, library_without_asserts, T2K truetype.c, cdecl).
+pub(crate) unsafe extern "C" fn tt_font_cmap_lookup(font: usize, c: u32) -> u16 {
+    let cmap = tt_font_cmap(font);
+    cmap_glyph_index(read_i16(cmap + 0x16), cmap_subtable(cmap), c as u16)
+}
+
+/// Parses a cmap table: the version, the subtable records (platform, encoding, 32-bit offset kept to 16 bits), the
+/// whole table copied in a block; then the subtable chosen in four passes: the platform and encoding asked for (−1
+/// matching any) among formats 0, 4 and 6, else the first of format 0, else of format 6, else of format 4 (the first
+/// subtable when none matches); another format raises 0x2725. Then the glyph indexes of the digits '0'..'9' are cached
+/// (0xffff when unmapped).
+/// Original: `tt_cmap_load` (0x942c00, library_without_asserts, T2K truetype.c, cdecl).
+pub(crate) unsafe extern "C" fn tt_cmap_load(mem: usize, platform: i32, encoding: i32, s: usize) -> usize {
+    let (platform, encoding) = (platform as i16, encoding as i16);
+    let c = lib_ctx_alloc(mem, 0x2c);
+    write_usize(c, mem);
+    write_i16(c + 4, input_stream_read_int16(s));
+    let n = input_stream_read_int16(s);
+    write_i16(c + 6, n);
+    write_usize(c + 8, lib_ctx_alloc(mem, (n as i32).wrapping_shl(2) as u32));
+    let mut k = 0;
+    while k < read_i16(c + 6) as i32 {
+        let record = lib_ctx_alloc(mem, 8);
+        write_usize(read_usize(c + 8) + 4 * k as usize, record);
+        write_i16(record, input_stream_read_int16(s));
+        write_i16(record + 2, input_stream_read_int16(s));
+        write_u32(record + 4, input_stream_read_int32(s) & 0xffff);
+        k += 1;
+    }
+    input_stream_rewind(s);
+    let size = input_stream_get_size(s);
+    write_i32(c + 0x10, size);
+    let data = lib_ctx_alloc(mem, size as u32);
+    write_usize(c + 0xc, data);
+    input_stream_read_bytes(s, data, read_i32(c + 0x10));
+    write_i16(c + 0x14, 0);
+    choose_cmap_subtable(c, platform, encoding);
+    let format = be16(cmap_subtable(c) - 2);
+    write_i16(c + 0x16, format as i16);
+    if format != 0 && format != 6 && format != 4 {
+        lib_ctx_longjmp_error(mem, T2K_ERR_BAD_CMAP_FORMAT);
+    }
+    for digit in 0..10u16 {
+        let g = cmap_glyph_index(read_i16(c + 0x16), cmap_subtable(c), b'0' as u16 + digit);
+        write_u16(c + 0x18 + 2 * digit as usize, if g == 0 { 0xffff } else { g });
+    }
+    c
+}
+
+/// The four passes over the subtables (see `tt_cmap_load`); the chosen index goes to +0x14.
+unsafe fn choose_cmap_subtable(c: usize, platform: i16, encoding: i16) {
+    for pass in 0..4 {
+        for k in 0..(read_i16(c + 6) as i32).max(0) {
+            let record = read_usize(read_usize(c + 8) + 4 * k as usize);
+            let format = be16(read_usize(record + 4).wrapping_add(read_usize(c + 0xc))) as i16;
+            let found = match pass {
+                0 => (format == 0 || format == 4 || format == 6) && platform_matches(record, platform, encoding),
+                1 => format == 0,
+                2 => format == 6,
+                _ => format == 4,
+            };
+            if found {
+                write_i16(c + 0x14, k as i16);
+                return;
+            }
+        }
+    }
+}
+
+/// The record's platform and encoding against the ones asked for: both equal, or the unequal one asked as −1.
+unsafe fn platform_matches(record: usize, platform: i16, encoding: i16) -> bool {
+    let (p, e) = (read_i16(record), read_i16(record + 2));
+    if p == platform {
+        e == encoding || encoding == -1
+    } else {
+        e == encoding && platform == -1
+    }
+}
+
+/// Whether a glyph index is one of the ten digit glyphs (the character map loaded first if needed).
+/// Original: `tt_font_is_digit_glyph` (0x942f50, library_without_asserts, T2K truetype.c, cdecl).
+pub(crate) unsafe extern "C" fn tt_font_is_digit_glyph(font: usize, glyph: i32) -> i32 {
+    let cmap = tt_font_cmap(font);
+    (0..10).any(|k| read_i16(cmap + 0x18 + 2 * k) == glyph as i16) as i32
+}
+
+/// Loads glyph `index`: with a glyf table, loca, horizontal or vertical metrics and the index below the glyph count,
+/// the advance and side bearing (hmtx, else 0x800 and 0), the vertical advance and top bearing (vmtx, else the hhea
+/// line height and a tenth of it, else 0), then the outline from the glyf bytes (T2K compressed when head's glyph data
+/// format is 2000, else TrueType) and the font's style function on it, or an empty glyph when the glyph has no bytes;
+/// otherwise an empty glyph with no metrics. The advances go to `*aw` and `*ah`; the glyph keeps its index (+0x71).
+/// Original: `tt_font_load_glyph` (0x942350, library_without_asserts, T2K truetype.c, cdecl).
+pub(crate) unsafe extern "C" fn tt_font_load_glyph(font: usize, index: i32, read_hints: i32, aw: usize, ah: usize) -> usize {
+    write_u16(aw, 0);
+    write_u16(ah, 0);
+    let mem = read_usize(font + tt_font::MEM);
+    let glyf = tt_find_table_by_tag(font, TAG_GLYF);
+    let (loca, hmtx, vmtx) = (read_usize(font + tt_font::LOCA), read_usize(font + tt_font::HMTX), read_usize(font + tt_font::VMTX));
+    if glyf == 0 || loca == 0 || (hmtx == 0 && vmtx == 0) || index < 0 || index >= read_i32(font + 0x64) {
+        let g = glyph_outline_new_empty(mem, 0, 0, 0, 0);
+        write_i16(g + t2k_glyph::INDEX, index as i16);
+        return g;
+    }
+    let offsets = read_usize(loca + 4);
+    let (from, to) = (read_u32(offsets + 4 * index as usize), read_u32(offsets + 4 * index as usize + 4));
+    let (advance, bearing) = if hmtx != 0 {
+        (read_u16(read_usize(hmtx + 0x10) + 2 * index as usize), read_u16(read_usize(hmtx + 0xc) + 2 * index as usize))
+    } else {
+        (0x800, 0)
+    };
+    let (mut height, mut top) = (0u16, 0u32);
+    if vmtx != 0 {
+        height = read_u16(read_usize(vmtx + 0x10) + 2 * index as usize);
+        top = read_u16(read_usize(vmtx + 0xc) + 2 * index as usize) as u32;
+    } else {
+        let hhea = read_usize(font + tt_font::HHEA);
+        if hhea != 0 {
+            height = read_u16(hhea + 0xc).wrapping_sub(read_u16(hhea + 0xa)).wrapping_add(read_u16(hhea + 8));
+            top = (height / 10) as u32;
+        }
+    }
+    let g = if to > from {
+        let s = t2k_stream_open_scratch(mem, read_usize(font + tt_font::STREAM), read_u32(glyf + 0xc).wrapping_add(from), to - from);
+        let g = if read_i16(read_usize(font + tt_font::HEAD) + 0x38) == GLYPH_FORMAT_T2K {
+            glyph_outline_read_from_stream(mem, s, read_hints, bearing as i32, advance as i32, top as i32, height as i32, read_usize(font + 0x60))
+        } else {
+            tt_glyph_decode_outline(mem, s, read_hints, bearing as i32, advance as i32, top as i32, height as i32)
+        };
+        t2k_stream_close(s);
+        let style = read_usize(font + 0x3c);
+        if style != 0 {
+            let f: unsafe extern "C" fn(usize, usize, u32, usize) = core::mem::transmute(style);
+            f(g, mem, tt_font_get_units_per_em(font), font + tt_font::STYLE_PARAMS);
+        }
+        g
+    } else {
+        glyph_outline_new_empty(mem, bearing as i32, advance as i32, top as i32, height as i32)
+    };
+    write_u16(aw, advance);
+    write_u16(ah, height);
+    write_i16(g + t2k_glyph::INDEX, index as i16);
+    g
+}
+
+/// `input_stream_new` (0x941630, cdecl) with the record from scratch slot 2 (the glyph's bytes).
+unsafe fn t2k_stream_open_scratch(mem: usize, source: usize, offset: u32, length: u32) -> usize {
+    let f: unsafe extern "C" fn(usize, usize, u32, u32, i32, usize) -> usize = core::mem::transmute(FN_INPUT_STREAM_NEW);
+    f(mem, source, offset, length, 2, 0)
+}
+
+/// Decodes one TrueType glyf record into a glyph (scratch slot 0): the contour count and the bounding box; a simple
+/// glyph reads its contour ends (inline room up to 8 contours), its instructions (kept in scratch slot 3 when
+/// `read_hints`, else skipped), its flags (with repeats, cut at the point count) and its x and y deltas (short or
+/// word, by the flags), the flags then kept to their on curve bit; a composite glyph keeps its component records
+/// (16-bit words: flags, glyph, the arguments by size, the scale, xy or 2×2 by flags) in a growing block, then its
+/// instructions when flag 0x100 is set. The four phantom points follow the outline: x min − side bearing, plus the
+/// advance; the middle of those two and y max + top bearing, minus the vertical advance. A glyph with no contours
+/// returns with only the point count set (no arrays).
+/// Original: `tt_glyph_decode_outline` (0x942560, library_without_asserts, T2K truetype.c, cdecl).
+pub(crate) unsafe extern "C" fn tt_glyph_decode_outline(mem: usize, s: usize, read_hints: i32, lsb: i32, aw: i32, tsb: i32, ah: i32) -> usize {
+    let g = lib_ctx_acquire_scratch_buffer(mem, t2k_glyph::SIZE, 0);
+    write_usize(g, mem);
+    for field in [t2k_glyph::ENDS, t2k_glyph::STARTS, t2k_glyph::COMPONENTS, t2k_glyph::Y, t2k_glyph::X] {
+        write_u32(g + field, 0);
+    }
+    let contours = input_stream_read_int16(s);
+    write_i16(g + t2k_glyph::CONTOURS, contours);
+    for field in [t2k_glyph::X_MIN, t2k_glyph::Y_MIN, t2k_glyph::X_MAX, t2k_glyph::Y_MAX] {
+        write_i16(g + field, input_stream_read_int16(s));
+    }
+    for field in [t2k_glyph::COMPONENT_COUNT, t2k_glyph::HINT_LENGTH, t2k_glyph::HINTS, 0xa, 0xe] {
+        write_u32(g + field, 0);
+    }
+    write_i16(g + t2k_glyph::CURVE_ORDER, 2);
+    write_i16(g + t2k_glyph::ARRAY_CONTOURS, 0);
+    write_u32(g + t2k_glyph::ARRAY_POINTS, 0);
+    let points;
+    if contours < 0 {
+        let (data, n, last_flags) = read_components(g, s);
+        write_u32(g + t2k_glyph::HINT_LENGTH, 0);
+        if last_flags & 0x100 != 0 {
+            read_instructions(g, s, read_hints);
+        }
+        glyph_outline_alloc_point_arrays(g, 0);
+        write_usize(g + t2k_glyph::COMPONENTS, data);
+        write_i32(g + t2k_glyph::COMPONENT_COUNT, n);
+        points = 0;
+    } else if contours == 0 {
+        write_i16(g + t2k_glyph::POINTS, 0);
+        return g;
+    } else {
+        points = read_simple_outline(g, s, contours as i32, read_hints);
+    }
+    write_phantom_points(g, read_usize(g + t2k_glyph::OOX), read_usize(g + t2k_glyph::OOY), points, lsb, aw, tsb, ah);
+    write_i16(g + t2k_glyph::POINTS, points as i16);
+    g
+}
+
+/// The glyph's instructions: their length (16-bit), kept in scratch slot 3 when `read_hints` and positive, else the
+/// stream skips them (the length then 0).
+unsafe fn read_instructions(g: usize, s: usize, read_hints: i32) {
+    let length = input_stream_read_int16(s) as i32;
+    write_i32(g + t2k_glyph::HINT_LENGTH, length);
+    if read_hints as u8 == 0 {
+        write_u32(s + t2k_stream::POS, read_u32(s + t2k_stream::POS).wrapping_add(length as u32));
+        write_i32(g + t2k_glyph::HINT_LENGTH, 0);
+    } else if length > 0 {
+        let code = lib_ctx_acquire_scratch_buffer(read_usize(g), length as u32, 3);
+        write_usize(g + t2k_glyph::HINTS, code);
+        input_stream_read_bytes(s, code, read_i32(g + t2k_glyph::HINT_LENGTH));
+    }
+}
+
+/// A simple glyph's outline (see `tt_glyph_decode_outline`); returns the point count.
+unsafe fn read_simple_outline(g: usize, s: usize, contours: i32, read_hints: i32) -> i32 {
+    if contours < 9 {
+        write_usize(g + t2k_glyph::STARTS, g + t2k_glyph::INLINE_STARTS);
+        write_usize(g + t2k_glyph::ENDS, g + t2k_glyph::INLINE_ENDS);
+    } else {
+        let block = lib_ctx_alloc(read_usize(g), contours.wrapping_mul(4) as u32);
+        write_usize(g + t2k_glyph::STARTS, block);
+        write_usize(g + t2k_glyph::ENDS, block + 2 * contours as usize);
+    }
+    let mut next = 0i16;
+    for k in 0..contours as usize {
+        write_i16(read_usize(g + t2k_glyph::STARTS) + 2 * k, next);
+        let end = input_stream_read_int16(s);
+        write_i16(read_usize(g + t2k_glyph::ENDS) + 2 * k, end);
+        next = end.wrapping_add(1);
+    }
+    let points = next as i32;
+    read_instructions(g, s, read_hints);
+    glyph_outline_alloc_point_arrays(g, points);
+    write_i16(g + t2k_glyph::ARRAY_CONTOURS, contours as i16);
+    write_i32(g + t2k_glyph::ARRAY_POINTS, points);
+    let flags = read_usize(g + t2k_glyph::ON_CURVE);
+    let take = || {
+        let at = read_usize(s + t2k_stream::DATA).wrapping_add(read_u32(s + t2k_stream::POS) as usize);
+        write_u32(s + t2k_stream::POS, read_u32(s + t2k_stream::POS).wrapping_add(1));
+        read_u8(at)
+    };
+    let mut k = 0;
+    while k < points {
+        let f = take();
+        write_u8(flags + k as usize, f);
+        k += 1;
+        if f & 8 != 0 {
+            let mut repeat = take() as i32;
+            while repeat > 0 {
+                repeat -= 1;
+                if k >= points {
+                    break;
+                }
+                write_u8(flags + k as usize, f);
+                k += 1;
+            }
+        }
+    }
+    let word = || {
+        let hi = take() as u16;
+        let lo = take() as u16;
+        (hi << 8 | lo) as i16
+    };
+    let mut x = 0i16;
+    for k in 0..points as usize {
+        let f = read_u8(flags + k);
+        if f & 2 != 0 {
+            let d = take() as i16;
+            x = if f & 0x10 != 0 { x.wrapping_add(d) } else { x.wrapping_sub(d) };
+        } else if f & 0x10 == 0 {
+            x = x.wrapping_add(word());
+        }
+        write_i16(read_usize(g + t2k_glyph::OOX) + 2 * k, x);
+    }
+    let mut y = 0i16;
+    for k in 0..points as usize {
+        let f = read_u8(flags + k);
+        write_u8(flags + k, f & 1);
+        if f & 4 != 0 {
+            let d = take() as i16;
+            y = if f & 0x20 != 0 { y.wrapping_add(d) } else { y.wrapping_sub(d) };
+        } else if f & 0x20 == 0 {
+            y = y.wrapping_add(word());
+        }
+        write_i16(read_usize(g + t2k_glyph::OOY) + 2 * k, y);
+    }
+    points
+}
+
+/// The median over a string (at most 32 characters, to its zero byte) of each glyph's lowest y (`highest` = 0) or
+/// highest y (else) over its contours of more than one point (a composite glyph is replaced by its first component);
+/// glyphs with contours and points count (an empty pass leaves 0x7fff or −0x8000); 0 when none.
+/// Original: `glyph_hint_median_char_extreme_y` (0x93ba30, library_without_asserts, T2K glyph.c, cdecl).
+pub(crate) unsafe extern "C" fn glyph_hint_median_char_extreme_y(font: usize, text: usize, highest: i32) -> i16 {
+    let mut values = [0i16; 32];
+    let mut n = 0usize;
+    let (mut aw, mut ah) = (0u16, 0u16);
+    for k in 0..32 {
+        let c = read_u8(text + k);
+        if c == 0 {
+            break;
+        }
+        let index = tt_font_cmap_lookup(font, c as u32);
+        let mut g = tt_font_load_glyph(font, index as i32, 0, &mut ah as *mut u16 as usize, &mut aw as *mut u16 as usize);
+        if read_i16(g + t2k_glyph::CONTOURS) < 0 {
+            let first = read_u16(read_usize(g + t2k_glyph::COMPONENTS) + 2);
+            glyph_outline_free(g);
+            g = tt_font_load_glyph(font, first as i32, 0, &mut ah as *mut u16 as usize, &mut aw as *mut u16 as usize);
+        }
+        let contours = read_i16(g + t2k_glyph::CONTOURS);
+        if contours != 0 && read_i16(g + t2k_glyph::POINTS) > 0 {
+            values[n] = contour_extreme_y(g, contours, highest as i16 != 0);
+            n += 1;
+        }
+        glyph_outline_free(g);
+    }
+    if n == 0 {
+        return 0;
+    }
+    sort_int16_array_ascending(values.as_mut_ptr() as usize, n as i32);
+    values[n >> 1]
+}
+
+/// The lowest (or highest) font unit y over the contours whose start is below their end.
+unsafe fn contour_extreme_y(g: usize, contours: i16, highest: bool) -> i16 {
+    let mut best = if highest { -0x8000i16 } else { 0x7fff };
+    for c in 0..(contours as i32).max(0) as usize {
+        let start = read_i16(read_usize(g + t2k_glyph::STARTS) + 2 * c) as i32;
+        let end = read_i16(read_usize(g + t2k_glyph::ENDS) + 2 * c) as i32;
+        if start < end {
+            for k in start..=end {
+                let y = read_i16(read_usize(g + t2k_glyph::OOY) + 2 * k as usize);
+                if (highest && best < y) || (!highest && y < best) {
+                    best = y;
+                }
+            }
+        }
+    }
+    best
+}
+
+//// Reads the font's tables from the font file stream (TrueType collection entry `ttc_index` when the file starts with
+/// 'ttcf'), first freeing the tables of an earlier read: the directory (its entries), head, hhea, vhea, maxp, loca
+/// (16-bit offsets doubled or 32-bit, by head's index format), hmtx and vmtx (with their headers; the horizontal
+/// metrics then go through the style's metrics function), kern (not with an 'fvar' table), the hinting context
+/// (`tt_exec_create`) and post's underline position and thickness (0 without post).
+/// Original: `tt_font_load_tables` (0x9430e0, library_without_asserts, T2K truetype.c, cdecl).
+pub(crate) unsafe extern "C" fn tt_font_load_tables(font: usize, s: usize, ttc_index: i32) {
+    free_font_tables(font);
+    let mem = read_usize(font + tt_font::MEM);
+    let mut ttc = 0;
+    if input_stream_read_int32(s) == TAG_TTCF {
+        ttc = lib_ctx_alloc(mem, 0x10);
+        write_usize(ttc, mem);
+        write_u32(ttc + 4, input_stream_read_int32(s));
+        let n = input_stream_read_int32(s);
+        write_u32(ttc + 8, n);
+        write_usize(ttc + 0xc, lib_ctx_alloc(mem, n.wrapping_mul(4)));
+        let mut k = 0u32;
+        while k < read_u32(ttc + 8) {
+            write_u32(read_usize(ttc + 0xc) + 4 * k as usize, input_stream_read_int32(s));
+            k += 1;
+        }
+    }
+    input_stream_rewind(s);
+    write_usize(font + tt_font::COLLECTION, ttc);
+    if ttc != 0 {
+        input_stream_seek(s, read_u32(read_usize(ttc + 0xc) + 4 * ttc_index as usize));
+    }
+    read_table_directory(font, s);
+    let head = tt_find_table_by_tag(font, TAG_HEAD);
+    if head != 0 {
+        let t = t2k_stream_open(read_usize(font + tt_font::MEM), s, read_u32(head + 0xc), read_u32(head + 0x10));
+        let h = lib_ctx_alloc(read_usize(font + tt_font::MEM), 0x3a);
+        write_usize(h, read_usize(font + tt_font::MEM));
+        read_fields(t, h + 4, &[4, 4, 4, 4, 2, 2, 4, 4, 4, 4, 2, 2, 2, 2, 2, 2, 2, 2, 2]);
+        write_usize(font + tt_font::HEAD, h);
+        t2k_stream_close(t);
+    }
+    for (tag, field) in [(TAG_HHEA, tt_font::HHEA), (TAG_VHEA, tt_font::VHEA)] {
+        let e = tt_find_table_by_tag(font, tag);
+        if e != 0 {
+            let t = t2k_stream_open(read_usize(font + tt_font::MEM), s, read_u32(e + 0xc), read_u32(e + 0x10));
+            write_usize(font + field, tt_read_hhea_or_vhea(read_usize(font + tt_font::MEM), t));
+            t2k_stream_close(t);
+        }
+    }
+    let e = tt_find_table_by_tag(font, TAG_MAXP);
+    let t = t2k_stream_open(read_usize(font + tt_font::MEM), s, read_u32(e + 0xc), read_u32(e + 0x10));
+    let m = lib_ctx_alloc(read_usize(font + tt_font::MEM), 0x24);
+    write_usize(m, read_usize(font + tt_font::MEM));
+    read_fields(t, m + 4, &[4, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2]);
+    write_usize(font + tt_font::MAXP, m);
+    t2k_stream_close(t);
+    read_loca(font, s);
+    read_metrics(font, s, TAG_HMTX, tt_font::HHEA, tt_font::HMTX);
+    read_metrics(font, s, TAG_VMTX, tt_font::VHEA, tt_font::VMTX);
+    let mut kern = tt_find_table_by_tag(font, TAG_KERN);
+    if kern != 0 && tt_find_table_by_tag(font, TAG_FVAR) != 0 {
+        kern = 0;
+    }
+    write_u32(font + tt_font::KERN, 0);
+    if kern != 0 {
+        let t = t2k_stream_open(read_usize(font + tt_font::MEM), s, read_u32(kern + 0xc), read_u32(kern + 0x10));
+        write_usize(font + tt_font::KERN, tt_read_kern_table(read_usize(font + tt_font::MEM), t));
+        t2k_stream_close(t);
+    }
+    write_usize(font + tt_font::EXEC, tt_exec_create(read_usize(font + tt_font::MEM), s, font));
+    let post = tt_find_table_by_tag(font, TAG_POST);
+    if post == 0 {
+        write_u16(font + tt_font::UNDERLINE_POSITION, 0);
+        write_u16(font + tt_font::UNDERLINE_THICKNESS, 0);
+        return;
+    }
+    input_stream_seek(s, read_u32(post + 0xc).wrapping_add(8));
+    write_i16(font + tt_font::UNDERLINE_POSITION, input_stream_read_int16(s));
+    write_i16(font + tt_font::UNDERLINE_THICKNESS, input_stream_read_int16(s));
+}
+
+/// Big-endian fields of 4 or 2 bytes read one after another into `at`.
+unsafe fn read_fields(s: usize, mut at: usize, sizes: &[usize]) {
+    for &size in sizes {
+        if size == 4 {
+            write_u32(at, input_stream_read_int32(s));
+        } else {
+            write_i16(at, input_stream_read_int16(s));
+        }
+        at += size;
+    }
+}
+
+/// The table directory (a 0x14-byte block: the version, the table count and the search fields, the entries).
+unsafe fn read_table_directory(font: usize, s: usize) {
+    let mem = read_usize(font + tt_font::MEM);
+    let d = lib_ctx_alloc(mem, 0x14);
+    write_usize(d, mem);
+    read_fields(s, d + 4, &[4, 2, 2, 2, 2]);
+    write_usize(d + 0x10, lib_ctx_alloc(mem, (read_i16(d + 8) as i32).wrapping_shl(2) as u32));
+    let mut k = 0;
+    while k < read_i16(d + 8) as i32 {
+        write_usize(read_usize(d + 0x10) + 4 * k as usize, tt_read_table_directory_entry(mem, s));
+        k += 1;
+    }
+    write_usize(font + tt_font::DIRECTORY, d);
+}
+
+/// The loca table (a 0xe-byte block: +4 the offsets, +8 their count = the table length >> (format + 1), +0xc the
+/// format): 32-bit offsets for format 1, 16-bit ones doubled for format 0.
+unsafe fn read_loca(font: usize, s: usize) {
+    let e = tt_find_table_by_tag(font, TAG_LOCA);
+    if e == 0 {
+        return;
+    }
+    let t = t2k_stream_open(read_usize(font + tt_font::MEM), s, read_u32(e + 0xc), read_u32(e + 0x10));
+    let mem = read_usize(font + tt_font::MEM);
+    let format = read_i16(read_usize(font + tt_font::HEAD) + 0x36);
+    let l = lib_ctx_alloc(mem, 0xe);
+    let n = read_i32(e + 0x10) >> ((format as u32).wrapping_add(1) & 0x1f);
+    write_usize(l, mem);
+    write_i16(l + 0xc, format);
+    write_i32(l + 8, n);
+    write_usize(l + 4, lib_ctx_alloc(mem, n.wrapping_mul(4) as u32));
+    for k in 0..n.max(0) as usize {
+        match format {
+            1 => write_u32(read_usize(l + 4) + 4 * k, input_stream_read_int32(t)),
+            0 => write_u32(read_usize(l + 4) + 4 * k, (input_stream_read_int16(t) as u16 as u32) << 1),
+            _ => break,
+        }
+    }
+    write_usize(font + tt_font::LOCA, l);
+    t2k_stream_close(t);
+}
+
+/// A metrics table (hmtx or vmtx) when it and its header exist: the glyph count (`tt_font_get_glyph_count`) and the
+/// header's metrics count; the horizontal one then goes through the style's metrics function (+0x40), with the units
+/// per em and the style parameters.
+unsafe fn read_metrics(font: usize, s: usize, tag: u32, header: usize, field: usize) {
+    let e = tt_find_table_by_tag(font, tag);
+    if e == 0 || read_u32(font + header) == 0 {
+        return;
+    }
+    let t = t2k_stream_open(read_usize(font + tt_font::MEM), s, read_u32(e + 0xc), read_u32(e + 0x10));
+    let glyphs = tt_font_get_glyph_count(font);
+    let metrics = read_u16(read_usize(font + header) + 0x26) as i32;
+    write_usize(font + field, tt_read_hmtx_or_vmtx(read_usize(font + tt_font::MEM), t, glyphs, metrics));
+    t2k_stream_close(t);
+    let style = read_usize(font + tt_font::STYLE_METRICS_FN);
+    if field == tt_font::HMTX && style != 0 {
+        let f: unsafe extern "C" fn(usize, usize, u32, usize) = core::mem::transmute(style);
+        f(read_usize(font + tt_font::HMTX), read_usize(font + tt_font::MEM), tt_font_get_units_per_em(font), font + tt_font::STYLE_PARAMS);
+    }
+}
+
+/// The tables of an earlier read freed (see `tt_font_load_tables`).
+unsafe fn free_font_tables(font: usize) {
+    let free = |block: usize, field: usize| lib_ctx_free(read_usize(block), read_usize(block + field));
+    let ttc = read_usize(font + tt_font::COLLECTION);
+    if ttc != 0 {
+        free(ttc, 0xc);
+        lib_ctx_free(read_usize(ttc), ttc);
+    }
+    let d = read_usize(font + tt_font::DIRECTORY);
+    if d != 0 {
+        let mut k = 0;
+        while k < read_i16(d + 8) as i32 {
+            let e = read_usize(read_usize(d + 0x10) + 4 * k as usize);
+            lib_ctx_free(read_usize(e), e);
+            k += 1;
+        }
+        free(d, 0x10);
+        lib_ctx_free(read_usize(d), d);
+    }
+    for field in [tt_font::HEAD, tt_font::HHEA, tt_font::VHEA] {
+        let t = read_usize(font + field);
+        if t != 0 {
+            lib_ctx_free(read_usize(t), t);
+        }
+        write_u32(font + field, 0);
+    }
+    for field in [tt_font::HMTX, tt_font::VMTX] {
+        let m = read_usize(font + field);
+        if m != 0 {
+            free(m, 0xc);
+            free(m, 0x10);
+            lib_ctx_free(read_usize(m), m);
+        }
+        write_u32(font + field, 0);
+    }
+    let maxp = read_usize(font + tt_font::MAXP);
+    if maxp != 0 {
+        lib_ctx_free(read_usize(maxp), maxp);
+    }
+    let loca = read_usize(font + tt_font::LOCA);
+    if loca != 0 {
+        free(loca, 4);
+        lib_ctx_free(read_usize(loca), loca);
+    }
+    write_u32(font + tt_font::LOCA, 0);
+    let kern = read_usize(font + tt_font::KERN);
+    if kern != 0 {
+        let mut k = 0;
+        while k < read_i32(kern + 6) {
+            let sub = read_usize(read_usize(kern + 0xa) + 4 * k as usize);
+            if read_i16(sub + 4) == 0 {
+                tt_kern_free_format0_table(read_usize(sub + 0xc));
+            }
+            lib_ctx_free(read_usize(sub), sub);
+            k += 1;
+        }
+        free(kern, 0xa);
+        lib_ctx_free(read_usize(kern), kern);
+    }
+}
+
+// Comparers: value against value for the lookups (the low 16 bits; the character map is loaded first by the
+/// original); only the original for the loaders (they allocate; proved on the emulator).
+pub(crate) unsafe extern "C" fn compare_tt_font_cmap_lookup(font: usize, c: u32) -> u16 {
+    let r = original_fn::<unsafe extern "C" fn(usize, u32) -> u16>(IDX_TT_FONT_CMAP_LOOKUP)(font, c);
+    let copy = tt_font_cmap_lookup(font, c);
+    SCOREBOARD.record(r == copy, || format!("tt_font_cmap_lookup({:#x}) original={} rust={}", c, r, copy));
+    r
+}
+
+pub(crate) unsafe extern "C" fn compare_tt_cmap_load(mem: usize, platform: i32, encoding: i32, s: usize) -> usize {
+    original_fn::<unsafe extern "C" fn(usize, i32, i32, usize) -> usize>(IDX_TT_CMAP_LOAD)(mem, platform, encoding, s)
+}
+
+pub(crate) unsafe extern "C" fn compare_tt_font_is_digit_glyph(font: usize, glyph: i32) -> i32 {
+    let r = original_fn::<unsafe extern "C" fn(usize, i32) -> i32>(IDX_TT_FONT_IS_DIGIT_GLYPH)(font, glyph);
+    let copy = tt_font_is_digit_glyph(font, glyph);
+    SCOREBOARD.record(r == copy, || format!("tt_font_is_digit_glyph({}) original={} rust={}", glyph, r, copy));
+    r
+}
+
+pub(crate) unsafe extern "C" fn compare_tt_font_load_glyph(font: usize, index: i32, read_hints: i32, aw: usize, ah: usize) -> usize {
+    original_fn::<unsafe extern "C" fn(usize, i32, i32, usize, usize) -> usize>(IDX_TT_FONT_LOAD_GLYPH)(font, index, read_hints, aw, ah)
+}
+
+pub(crate) unsafe extern "C" fn compare_tt_glyph_decode_outline(mem: usize, s: usize, read_hints: i32, lsb: i32, aw: i32, tsb: i32, ah: i32) -> usize {
+    original_fn::<unsafe extern "C" fn(usize, usize, i32, i32, i32, i32, i32) -> usize>(IDX_TT_GLYPH_DECODE_OUTLINE)(mem, s, read_hints, lsb, aw, tsb, ah)
+}
+
+pub(crate) unsafe extern "C" fn compare_glyph_hint_median_char_extreme_y(font: usize, text: usize, highest: i32) -> i16 {
+    original_fn::<unsafe extern "C" fn(usize, usize, i32) -> i16>(IDX_GLYPH_HINT_MEDIAN_CHAR_EXTREME_Y)(font, text, highest)
+}
+
+pub(crate) unsafe extern "C" fn compare_tt_font_load_tables(font: usize, s: usize, ttc_index: i32) {
+    original_fn::<unsafe extern "C" fn(usize, usize, i32)>(IDX_TT_FONT_LOAD_TABLES)(font, s, ttc_index)
+}
+
+// ---------- rx03_7: the T2K glyph: the compressed outlines, the empty glyph, the composite glyphs, the point arrays and the bold style (library_without_asserts, T2K glyph.c) ----------
+
+/// The T2K glyph (`GlyphClass`, 0x73 bytes, usually from scratch slot 0): +0 the memory context, +4 the contour count
+/// and +6 the point count of the arrays, +0x12 and +0x22 room for 8 contour starts and ends, +0x32 the curve order (2),
+/// +0x34 the contour count (negative: a composite glyph), +0x36 the point count, +0x38 and +0x3c the contour starts and
+/// ends, +0x40 and +0x44 the font unit coordinates (i16), +0x48 the on curve flags, +0x4c and +0x50 the scaled 26.6
+/// coordinates, +0x54 the component records (composite), +0x58 their count, +0x5c their capacity, +0x60 the
+/// instructions and +0x64 their length, +0x68..+0x6e the bounding box (x min, y min, x max, y max), +0x71 the glyph
+/// index. Each point array has four phantom points after the outline (left and right side bearing, top and bottom).
+pub(crate) mod t2k_glyph {
+    pub(crate) const ARRAY_CONTOURS: usize = 0x4;
+    pub(crate) const ARRAY_POINTS: usize = 0x6;
+    pub(crate) const INLINE_STARTS: usize = 0x12;
+    pub(crate) const INLINE_ENDS: usize = 0x22;
+    pub(crate) const CURVE_ORDER: usize = 0x32;
+    pub(crate) const CONTOURS: usize = 0x34;
+    pub(crate) const POINTS: usize = 0x36;
+    pub(crate) const STARTS: usize = 0x38;
+    pub(crate) const ENDS: usize = 0x3c;
+    pub(crate) const OOX: usize = 0x40;
+    pub(crate) const OOY: usize = 0x44;
+    pub(crate) const ON_CURVE: usize = 0x48;
+    pub(crate) const X: usize = 0x4c;
+    pub(crate) const Y: usize = 0x50;
+    pub(crate) const COMPONENTS: usize = 0x54;
+    pub(crate) const COMPONENT_COUNT: usize = 0x58;
+    pub(crate) const COMPONENT_CAPACITY: usize = 0x5c;
+    pub(crate) const HINTS: usize = 0x60;
+    pub(crate) const HINT_LENGTH: usize = 0x64;
+    pub(crate) const X_MIN: usize = 0x68;
+    pub(crate) const Y_MIN: usize = 0x6a;
+    pub(crate) const X_MAX: usize = 0x6c;
+    pub(crate) const Y_MAX: usize = 0x6e;
+    pub(crate) const INDEX: usize = 0x71;
+    pub(crate) const SIZE: u32 = 0x73;
+}
+
+/// A composite glyph's component records: 0x400 words first (a 0x800-byte block), grown by half when within 10 words
+/// of the end; each record is its flags, the glyph, the two arguments (one word each with flag 1, else one word for
+/// both), the scale (flag 8: one word; 0x40: two; 0x80: four); records follow while flag 0x20 is set.
+/// Returns the block, its word count and the last record's flags.
+pub(crate) unsafe fn read_components(g: usize, s: usize) -> (usize, i32, u16) {
+    write_i32(g + t2k_glyph::COMPONENT_CAPACITY, 0x400);
+    let mut data = lib_ctx_alloc(read_usize(g), 0x800);
+    let mut n = 0i32;
+    let put = |data: usize, n: &mut i32, v: i16| {
+        write_i16(data + 2 * *n as usize, v);
+        *n += 1;
+    };
+    loop {
+        let capacity = read_i32(g + t2k_glyph::COMPONENT_CAPACITY);
+        if n >= capacity - 10 {
+            let grown = capacity / 2 + capacity;
+            write_i32(g + t2k_glyph::COMPONENT_CAPACITY, grown);
+            data = lib_ctx_realloc(read_usize(g), data, grown.wrapping_mul(2) as u32);
+        }
+        let flags = input_stream_read_int16(s) as u16;
+        put(data, &mut n, flags as i16);
+        put(data, &mut n, input_stream_read_int16(s));
+        if flags & 1 != 0 {
+            put(data, &mut n, input_stream_read_int16(s));
+        }
+        put(data, &mut n, input_stream_read_int16(s));
+        let scale_words = if flags & 8 != 0 {
+            1
+        } else if flags & 0x40 != 0 {
+            2
+        } else if flags & 0x80 != 0 {
+            4
+        } else {
+            0
+        };
+        for _ in 0..scale_words {
+            put(data, &mut n, input_stream_read_int16(s));
+        }
+        if flags & 0x20 == 0 {
+            return (data, n, flags);
+        }
+    }
+}
+
+/// The four phantom points after `n` points of the arrays `xs` and `ys` (font units): (x min − lsb, 0), (that + aw,
+/// 0), (their middle, y max + tsb), (the same x, that y − ah), with the glyph's x min and y max.
+pub(crate) unsafe fn write_phantom_points(g: usize, xs: usize, ys: usize, n: i32, lsb: i32, aw: i32, tsb: i32, ah: i32) {
+    let (xs, ys) = (xs.wrapping_add(2 * n as usize), ys.wrapping_add(2 * n as usize));
+    write_i16(ys, 0);
+    write_i16(xs, read_i16(g + t2k_glyph::X_MIN).wrapping_sub(lsb as i16));
+    write_i16(ys + 2, 0);
+    let right = read_i16(xs).wrapping_add(aw as i16);
+    write_i16(xs + 2, right);
+    let left = read_i16(xs);
+    write_i16(ys + 4, read_i16(g + t2k_glyph::Y_MAX).wrapping_add(tsb as i16));
+    let middle = ((left as i32 + right as i32) >> 1) as i16;
+    write_i16(xs + 4, middle);
+    write_i16(ys + 6, read_i16(ys + 4).wrapping_sub(ah as i16));
+    write_i16(xs + 6, middle);
+}
+
+/// Decodes one T2K compressed point step: a big-endian word whose top two bits are the quadrant and the low 14 bits a
+/// code (with zero and quadrant 0 or 1: an explicit 16-bit dx and dy follow, the on curve flag being quadrant 0);
+/// codes below 0x898 give (code, 0), below 0x313c the pair (c / 102 + 1, c % 102 + 1) of `code − 0x898`, below 0x393c
+/// with one more byte the pair (v / 724 + 1, v % 724 + 1), else with two more bytes (v / 10650, v % 10650). The
+/// quadrant sets the signs and the order: (a, b), (−b, a), (−a, −b), (b, −a); dx is the first halved (arithmetic) and
+/// its low bit clear means on curve.
+/// Original: `glyph_outline_read_compressed_point_delta` (0x93bbd0, library_without_asserts, T2K glyph.c, cdecl).
+pub(crate) unsafe extern "C" fn glyph_outline_read_compressed_point_delta(s: usize, dx: usize, dy: usize) -> u32 {
+    let byte = || read_u8(stream_take(s, 1)) as u32;
+    let word = byte() << 8 | byte();
+    let (code, quadrant) = (word & 0x3fff, word >> 14);
+    let (a, b) = if code < 0x898 {
+        if code == 0 && quadrant <= 1 {
+            let x = (byte() << 8 | byte()) as i16;
+            let y = (byte() << 8 | byte()) as i16;
+            write_i16(dx, x);
+            write_i16(dy, y);
+            return (quadrant == 0) as u32;
+        }
+        (code, 0)
+    } else if code < 0x313c {
+        let v = code - 0x898;
+        (v / 0x66 + 1, v % 0x66 + 1)
+    } else if code < 0x393c {
+        let v = (code - 0x313c) << 8 | byte();
+        (v / 0x2d4 + 1, v % 0x2d4 + 1)
+    } else {
+        let high = (code - 0x393c) << 8 | byte();
+        let v = high << 8 | byte();
+        (v / 0x299a, v % 0x299a)
+    };
+    let (first, second) = match quadrant {
+        0 => (a, b),
+        1 => (b.wrapping_neg(), a),
+        2 => (a.wrapping_neg(), b.wrapping_neg()),
+        _ => (b, a.wrapping_neg()),
+    };
+    write_i16(dx, ((first as i32) >> 1) as i16);
+    write_i16(dy, second as i16);
+    1 - (first & 1)
+}
+
+/// The fields every new glyph starts with (the arrays null, the curve order 2, no components or instructions).
+unsafe fn glyph_clear_header(g: usize, mem: usize) {
+    write_usize(g, mem);
+    for field in [t2k_glyph::ENDS, t2k_glyph::STARTS, t2k_glyph::COMPONENTS, t2k_glyph::Y, t2k_glyph::X] {
+        write_u32(g + field, 0);
+    }
+    write_u32(g + 0xa, 0);
+    write_u32(g + 0xe, 0);
+    write_i16(g + t2k_glyph::CURVE_ORDER, 2);
+    write_i16(g + t2k_glyph::ARRAY_CONTOURS, 0);
+    write_u32(g + t2k_glyph::ARRAY_POINTS, 0);
+}
+
+/// The point arrays of a glyph without outline points: the four phantom points only (a 0x34-byte block from scratch
+/// slot 1).
+unsafe fn glyph_phantom_only_arrays(g: usize) {
+    let block = lib_ctx_acquire_scratch_buffer(read_usize(g), 0x34, 1);
+    write_usize(g + t2k_glyph::X, block);
+    write_usize(g + t2k_glyph::Y, block + 0x10);
+    write_usize(g + t2k_glyph::OOX, block + 0x20);
+    write_u32(g + t2k_glyph::ARRAY_POINTS, 0);
+    write_usize(g + t2k_glyph::OOY, block + 0x28);
+    write_usize(g + t2k_glyph::ON_CURVE, block + 0x30);
+}
+
+/// An empty glyph (scratch slot 0): no contours, the four phantom points from the advance and bearings: (0, 0),
+/// (aw, 0), (0, tsb), (0, tsb − ah).
+/// Original: `glyph_outline_new_empty` (0x93bd70, library_without_asserts, T2K glyph.c, cdecl).
+pub(crate) unsafe extern "C" fn glyph_outline_new_empty(mem: usize, _lsb: i32, aw: i32, tsb: i32, ah: i32) -> usize {
+    let g = lib_ctx_acquire_scratch_buffer(mem, t2k_glyph::SIZE, 0);
+    glyph_clear_header(g, mem);
+    write_u32(g + t2k_glyph::COMPONENT_CAPACITY, 0);
+    write_i16(g + t2k_glyph::CONTOURS, 0);
+    for field in [t2k_glyph::X_MIN, t2k_glyph::Y_MIN, t2k_glyph::X_MAX, t2k_glyph::Y_MAX] {
+        write_i16(g + field, 0);
+    }
+    for field in [t2k_glyph::COMPONENT_COUNT, t2k_glyph::HINT_LENGTH, t2k_glyph::HINTS] {
+        write_u32(g + field, 0);
+    }
+    glyph_phantom_only_arrays(g);
+    let (xs, ys) = (read_usize(g + t2k_glyph::OOX), read_usize(g + t2k_glyph::OOY));
+    write_i16(ys, 0);
+    write_i16(xs, 0);
+    write_i16(ys + 2, 0);
+    write_i16(xs + 2, read_i16(xs).wrapping_add(aw as i16));
+    write_i16(ys + 4, read_i16(g + t2k_glyph::Y_MAX).wrapping_add(tsb as i16));
+    write_i16(xs + 4, 0);
+    write_i16(ys + 6, read_i16(ys + 4).wrapping_sub(ah as i16));
+    write_i16(xs + 6, 0);
+    write_i16(g + t2k_glyph::POINTS, 0);
+    g
+}
+
+/// Reads a T2K compressed glyph (the .t2k fonts; scratch slot 0): the contour count; a composite glyph keeps its
+/// component records as `tt_glyph_decode_outline` does (no instructions) and only phantom points; a simple glyph reads
+/// its contour ends as 7-bit varints (each a step from the next start) and its points as compressed steps
+/// (`glyph_outline_read_compressed_point_delta`), keeping the x minimum and the y maximum (from 0x7fff and −0x7fff) as
+/// the box's x min and y max; then the four phantom points as in `tt_glyph_decode_outline`.
+/// Defect of the original: a glyph with no contours (and some bytes) writes its phantom points through null arrays.
+/// Original: `glyph_outline_read_from_stream` (0x93be40, library_without_asserts, T2K glyph.c, cdecl).
+pub(crate) unsafe extern "C" fn glyph_outline_read_from_stream(mem: usize, s: usize, _read_hints: i32, lsb: i32, aw: i32, tsb: i32, ah: i32, _extra: usize) -> usize {
+    let g = lib_ctx_acquire_scratch_buffer(mem, t2k_glyph::SIZE, 0);
+    glyph_clear_header(g, mem);
+    let contours = input_stream_read_int16(s);
+    write_i16(g + t2k_glyph::CONTOURS, contours);
+    for field in [t2k_glyph::X_MIN, t2k_glyph::Y_MIN, t2k_glyph::X_MAX, t2k_glyph::Y_MAX] {
+        write_i16(g + field, 0);
+    }
+    for field in [t2k_glyph::COMPONENT_COUNT, t2k_glyph::HINT_LENGTH, t2k_glyph::HINTS] {
+        write_u32(g + field, 0);
+    }
+    let mut points = 0i32;
+    if contours < 0 {
+        let (data, n, _) = read_components(g, s);
+        write_u32(g + t2k_glyph::HINT_LENGTH, 0);
+        glyph_phantom_only_arrays(g);
+        write_usize(g + t2k_glyph::COMPONENTS, data);
+        write_i32(g + t2k_glyph::COMPONENT_COUNT, n);
+    } else if contours > 0 {
+        points = read_compressed_outline(g, s, contours);
+    }
+    let (xs, ys) = if contours == 0 { (0, 0) } else { (read_usize(g + t2k_glyph::OOX), read_usize(g + t2k_glyph::OOY)) };
+    write_phantom_points(g, xs, ys, points, lsb, aw, tsb, ah);
+    write_i16(g + t2k_glyph::POINTS, points as i16);
+    g
+}
+
+/// A compressed simple outline (see `glyph_outline_read_from_stream`); returns the point count.
+unsafe fn read_compressed_outline(g: usize, s: usize, contours: i16) -> i32 {
+    if contours < 9 {
+        write_usize(g + t2k_glyph::STARTS, g + t2k_glyph::INLINE_STARTS);
+        write_usize(g + t2k_glyph::ENDS, g + t2k_glyph::INLINE_ENDS);
+    } else {
+        let block = lib_ctx_alloc(read_usize(g), (contours as i32).wrapping_shl(2) as u32);
+        write_usize(g + t2k_glyph::STARTS, block);
+        write_usize(g + t2k_glyph::ENDS, block + 2 * read_i16(g + t2k_glyph::CONTOURS) as usize);
+    }
+    let mut next = 0i16;
+    let mut k = 0;
+    while k < read_i16(g + t2k_glyph::CONTOURS) as i32 {
+        write_i16(read_usize(g + t2k_glyph::STARTS) + 2 * k as usize, next);
+        let step = input_stream_read_varint7(s) as i16;
+        let end_at = read_usize(g + t2k_glyph::ENDS) + 2 * k as usize;
+        write_i16(end_at, step.wrapping_add(next));
+        next = read_i16(end_at).wrapping_add(1);
+        k += 1;
+    }
+    let n = next as i32;
+    write_u32(g + t2k_glyph::HINT_LENGTH, 0);
+    glyph_outline_alloc_point_arrays(g, n);
+    write_i16(g + t2k_glyph::ARRAY_CONTOURS, read_i16(g + t2k_glyph::CONTOURS));
+    let (oox, ooy, on) = (read_usize(g + t2k_glyph::OOX), read_usize(g + t2k_glyph::OOY), read_usize(g + t2k_glyph::ON_CURVE));
+    let (mut x, mut y) = (0i32, 0i32);
+    let (mut x_min, mut y_max) = (0x7fffi16, -0x7fffi16);
+    let (mut dx, mut dy) = (0i16, 0i16);
+    for k in 0..n.max(0) as usize {
+        let on_curve = glyph_outline_read_compressed_point_delta(s, &mut dx as *mut i16 as usize, &mut dy as *mut i16 as usize);
+        write_u8(on + k, on_curve as u8);
+        x = x.wrapping_add(dx as i32);
+        y = y.wrapping_add(dy as i32);
+        if (x as i16) < x_min {
+            x_min = x as i16;
+        }
+        if y_max < y as i16 {
+            y_max = y as i16;
+        }
+        write_i16(oox + 2 * k, x as i16);
+        write_i16(ooy + 2 * k, y as i16);
+    }
+    write_i16(g + t2k_glyph::X_MIN, x_min);
+    write_i16(g + t2k_glyph::Y_MAX, y_max);
+    n
+}
+
+/// Appends a component glyph to a composite glyph being built (`*base`). The first component becomes the base, moved by
+/// (arg1, arg2) when they are an offset (flag 2; rounded to the pixel with flag 4). Later ones go into new arrays
+/// (a block for `n` points, not from the scratch slots, and one for the contours): the base's points, its first two
+/// phantom points unless flag 0x200, the component's points moved by the offset (flag 2, rounded with flag 4) or by
+/// the distance between base point arg1 and component point arg2, the contours (the component's shifted by the base's
+/// point count); the base's old arrays are freed (or their scratch slot given back) and it takes the component's
+/// curve order.
+/// Original: `glyph_outline_append_component` (0x93c200, library_without_asserts, T2K glyph.c, cdecl).
+pub(crate) unsafe extern "C" fn glyph_outline_append_component(base_at: usize, comp: usize, flags: u32, arg1: u32, arg2: u32) {
+    let base = read_usize(base_at);
+    if base == 0 {
+        if flags & 2 != 0 {
+            let (mut dx, mut dy) = (arg1, arg2);
+            if flags & 4 != 0 {
+                dx = dx.wrapping_add(0x20) & !0x3f;
+                dy = dy.wrapping_add(0x20) & !0x3f;
+            }
+            if dx != 0 || dy != 0 {
+                for k in 0..(read_i16(comp + t2k_glyph::POINTS) as i32).max(0) as usize {
+                    let (xa, ya) = (read_usize(comp + t2k_glyph::X) + 4 * k, read_usize(comp + t2k_glyph::Y) + 4 * k);
+                    write_u32(xa, read_u32(xa).wrapping_add(dx));
+                    write_u32(ya, read_u32(ya).wrapping_add(dy));
+                }
+            }
+        }
+        write_usize(base_at, comp);
+        return;
+    }
+    let mem = read_usize(base);
+    let (bp, cp) = (read_i16(base + t2k_glyph::POINTS) as i32, read_i16(comp + t2k_glyph::POINTS) as i32);
+    let n = cp + bp;
+    let contours = read_i16(comp + t2k_glyph::CONTOURS) as i32 + read_i16(base + t2k_glyph::CONTOURS) as i32;
+    let (nn, nc) = (n as usize, contours as usize);
+    let xs = lib_ctx_alloc(mem, n.wrapping_mul(0xd).wrapping_add(0x34) as u32);
+    let ys = xs + 0x10 + 4 * nn;
+    let oox = ys + 0x10 + 4 * nn;
+    let ooy = oox + 8 + 2 * nn;
+    let on = ooy + 8 + 2 * nn;
+    let starts = lib_ctx_alloc(mem, contours.wrapping_mul(4) as u32);
+    let ends = starts + 2 * nc;
+    write_i32(base + t2k_glyph::ARRAY_POINTS, n as i16 as i32);
+    write_i16(base + t2k_glyph::ARRAY_CONTOURS, contours as i16);
+    let (bx, by) = (read_usize(base + t2k_glyph::X), read_usize(base + t2k_glyph::Y));
+    for k in 0..bp.max(0) as usize {
+        write_u32(xs + 4 * k, read_u32(bx + 4 * k));
+        write_u32(ys + 4 * k, read_u32(by + 4 * k));
+        write_u8(on + k, read_u8(read_usize(base + t2k_glyph::ON_CURVE) + k));
+    }
+    if flags & 0x200 == 0 {
+        write_u32(xs + 4 * nn, read_u32(bx + 4 * bp as usize));
+        write_u32(ys + 4 * nn, read_u32(by + 4 * bp as usize));
+        write_u32(xs + 4 * nn + 4, read_u32(bx + 4 * bp as usize + 4));
+        write_u32(ys + 4 * nn + 4, read_u32(by + 4 * bp as usize + 4));
+    }
+    let (dx, dy) = if flags & 2 == 0 {
+        (read_u32(bx + 4 * arg1 as usize).wrapping_sub(read_u32(read_usize(comp + t2k_glyph::X) + 4 * arg2 as usize)),
+         read_u32(by + 4 * arg1 as usize).wrapping_sub(read_u32(read_usize(comp + t2k_glyph::Y) + 4 * arg2 as usize)))
+    } else if flags & 4 != 0 {
+        (arg1.wrapping_add(0x20) & !0x3f, arg2.wrapping_add(0x20) & !0x3f)
+    } else {
+        (arg1, arg2)
+    };
+    for (j, k) in (bp..n).enumerate() {
+        write_u32(xs + 4 * k as usize, read_u32(read_usize(comp + t2k_glyph::X) + 4 * j).wrapping_add(dx));
+        write_u32(ys + 4 * k as usize, read_u32(read_usize(comp + t2k_glyph::Y) + 4 * j).wrapping_add(dy));
+        write_u8(on + k as usize, read_u8(read_usize(comp + t2k_glyph::ON_CURVE) + j));
+    }
+    let base_contours = read_i16(base + t2k_glyph::CONTOURS) as i32;
+    for k in 0..base_contours.max(0) as usize {
+        write_i16(starts + 2 * k, read_i16(read_usize(base + t2k_glyph::STARTS) + 2 * k));
+        write_i16(ends + 2 * k, read_i16(read_usize(base + t2k_glyph::ENDS) + 2 * k));
+    }
+    for (j, k) in (base_contours..contours).enumerate() {
+        let shift = read_i16(base + t2k_glyph::POINTS);
+        write_i16(starts + 2 * k as usize, read_i16(read_usize(comp + t2k_glyph::STARTS) + 2 * j).wrapping_add(shift));
+        write_i16(ends + 2 * k as usize, read_i16(read_usize(comp + t2k_glyph::ENDS) + 2 * j).wrapping_add(shift));
+    }
+    write_i16(base + t2k_glyph::POINTS, n as i16);
+    write_i16(base + t2k_glyph::CONTOURS, contours as i16);
+    release_point_arrays(base);
+    if read_usize(base + t2k_glyph::STARTS) != base + t2k_glyph::INLINE_STARTS {
+        lib_ctx_free(read_usize(base), read_usize(base + t2k_glyph::STARTS));
+    }
+    write_usize(base + t2k_glyph::X, xs);
+    write_usize(base + t2k_glyph::Y, ys);
+    write_usize(base + t2k_glyph::OOX, oox);
+    write_usize(base + t2k_glyph::OOY, ooy);
+    write_usize(base + t2k_glyph::ON_CURVE, on);
+    write_usize(base + t2k_glyph::STARTS, starts);
+    write_usize(base + t2k_glyph::ENDS, ends);
+    write_u16(base + t2k_glyph::CURVE_ORDER, read_u16(comp + t2k_glyph::CURVE_ORDER));
+}
+
+/// The glyph's point block: scratch slot 1 given back when it is that slot's buffer, else freed.
+unsafe fn release_point_arrays(g: usize) {
+    let mem = read_usize(g);
+    if read_usize(g + t2k_glyph::X) == read_usize(mem + t2k_ctx::SCRATCH + 4) {
+        write_u32(mem + t2k_ctx::SCRATCH_FREE + 4, 1);
+    } else {
+        lib_ctx_free(mem, read_usize(g + t2k_glyph::X));
+    }
+}
+
+/// Points the glyph's arrays into one block for `n` points (scratch slot 1, `n` × 0xd + 0x34 bytes): x and y (26.6,
+/// with four phantom points), the font unit x and y (16-bit) and the on curve flags; the array point count is `n`.
+/// Original: `glyph_outline_alloc_point_arrays` (0x93c590, library_without_asserts, T2K glyph.c, cdecl).
+pub(crate) unsafe extern "C" fn glyph_outline_alloc_point_arrays(g: usize, n: i32) {
+    let block = lib_ctx_acquire_scratch_buffer(read_usize(g), n.wrapping_mul(0xd).wrapping_add(0x34) as u32, 1);
+    let nn = n as usize;
+    write_usize(g + t2k_glyph::X, block);
+    let ys = block + 0x10 + 4 * nn;
+    write_usize(g + t2k_glyph::Y, ys);
+    let oox = ys + 0x10 + 4 * nn;
+    write_i32(g + t2k_glyph::ARRAY_POINTS, n);
+    write_usize(g + t2k_glyph::OOX, oox);
+    let ooy = oox + 8 + 2 * nn;
+    write_usize(g + t2k_glyph::OOY, ooy);
+    write_usize(g + t2k_glyph::ON_CURVE, ooy + 8 + 2 * nn);
+}
+
+/// Frees a glyph: its point block and its instructions (each given back to its scratch slot, 1 and 3, when it is that
+/// slot's buffer), its contour arrays when not inline, its component records, then the glyph (slot 0 given back when
+/// it is that slot's buffer). Nothing for null.
+/// Original: `glyph_outline_free` (0x93c5e0, library_without_asserts, T2K glyph.c, cdecl).
+pub(crate) unsafe extern "C" fn glyph_outline_free(g: usize) {
+    if g == 0 {
+        return;
+    }
+    release_point_arrays(g);
+    if read_usize(g + t2k_glyph::STARTS) != g + t2k_glyph::INLINE_STARTS {
+        lib_ctx_free(read_usize(g), read_usize(g + t2k_glyph::STARTS));
+    }
+    let mem = read_usize(g);
+    if read_usize(g + t2k_glyph::HINTS) == read_usize(mem + t2k_ctx::SCRATCH + 0xc) {
+        write_u32(mem + t2k_ctx::SCRATCH_FREE + 0xc, 1);
+    } else {
+        lib_ctx_free(mem, read_usize(g + t2k_glyph::HINTS));
+    }
+    lib_ctx_free(read_usize(g), read_usize(g + t2k_glyph::COMPONENTS));
+    let mem = read_usize(g);
+    if g == read_usize(mem + t2k_ctx::SCRATCH) {
+        write_u32(mem + t2k_ctx::SCRATCH_FREE, 1);
+    } else {
+        lib_ctx_free(mem, g);
+    }
+}
+
+/// Restores the max-heap order of an array of record pointers below node `node` (to `last`), keyed by `keys[record's
+/// first i16]`: the node sinks to a leaf along the larger children, then climbs back while larger than its parent.
+/// Original: `glyph_hint_heap_sift_down_by_coord` (0x93d780, library_without_asserts, T2K glyph.c, cdecl).
+pub(crate) unsafe extern "C" fn glyph_hint_heap_sift_down_by_coord(records: usize, node: i32, last: i32, keys: usize) {
+    let key = |k: i32| read_i16(keys.wrapping_add(2 * read_i16(read_usize(records + 4 * k as usize)) as usize));
+    let swap = |a: i32, b: i32| {
+        let t = read_u32(records + 4 * a as usize);
+        write_u32(records + 4 * a as usize, read_u32(records + 4 * b as usize));
+        write_u32(records + 4 * b as usize, t);
+    };
+    let mut k = node;
+    loop {
+        let mut child = k * 2 + 1;
+        if last < child {
+            break;
+        }
+        if k * 2 + 2 <= last && key(child) < key(k * 2 + 2) {
+            child = k * 2 + 2;
+        }
+        swap(k, child);
+        k = child;
+    }
+    loop {
+        let parent = (k - 1) >> 1;
+        if node > parent || parent == k {
+            return;
+        }
+        if key(k) < key(parent) {
+            return;
+        }
+        swap(k, parent);
+        k = parent;
+    }
+}
+
+/// The bold style's stroke offset: `fixed_mul(strength, units/12) − units/12` (the units per em divided by 12, signed).
+unsafe fn embolden_offset(units: i16, strength: usize) -> i32 {
+    let twelfth = (units / 12) as i32;
+    fixed_mul(read_i32(strength), twelfth).wrapping_sub(twelfth)
+}
+
+/// Widens every advance width of a metrics table (+0x10, +4 the count) by twice the bold offset.
+/// Original: `font_embolden_advance_widths` (0x93d820, library_without_asserts, T2K glyph.c, cdecl).
+pub(crate) unsafe extern "C" fn font_embolden_advance_widths(m: usize, _mem: usize, units: i32, strength: usize) {
+    let d = embolden_offset(units as i16, strength) as i16;
+    for k in 0..read_i32(m + 4).max(0) as usize {
+        let at = read_usize(m + 0x10) + 2 * k;
+        write_i16(at, read_i16(at).wrapping_add(d.wrapping_mul(2)));
+    }
+}
+
+/// Makes a glyph's strokes heavier by the bold offset `d` (nothing without contours or with `d` = 0): each point is
+/// moved off its two edges by `d` (by the sign of each edge's y step) and put at the meeting of the two moved edges
+/// (their middle when parallel), kept within `|2d|` of where it was (the distance measured as max + min/2); then a
+/// point whose move reversed its order against its predecessor takes the predecessor's coordinate (x and y apart);
+/// then runs of points with equal original x are averaged (the run from the contour's end wraps to its start).
+/// Original: `glyph_outline_embolden` (0x93d870, library_without_asserts, T2K glyph.c, cdecl).
+pub(crate) unsafe extern "C" fn glyph_outline_embolden(g: usize, mem: usize, units: i32, strength: usize) {
+    let full = embolden_offset(units as i16, strength);
+    let d = full as i16;
+    let mut limit = full.wrapping_mul(2);
+    if (limit as i16) < 0 {
+        limit = limit.wrapping_neg();
+    }
+    let contours = read_i16(g + t2k_glyph::CONTOURS) as i32;
+    if contours <= 0 || d == 0 {
+        return;
+    }
+    let n = read_i16(read_usize(g + t2k_glyph::ENDS) + 2 * (contours - 1) as usize) as i32 + 1;
+    let old_x = lib_ctx_alloc(mem, n.wrapping_mul(4) as u32);
+    let old_y = old_x + 2 * n as usize;
+    for k in 0..n.max(0) as usize {
+        write_i16(old_x + 2 * k, read_i16(read_usize(g + t2k_glyph::OOX) + 2 * k));
+        write_i16(old_y + 2 * k, read_i16(read_usize(g + t2k_glyph::OOY) + 2 * k));
+    }
+    for c in 0..read_i16(g + t2k_glyph::CONTOURS) as usize {
+        embolden_contour(g, c, d, limit);
+    }
+    for c in 0..read_i16(g + t2k_glyph::CONTOURS) as usize {
+        undo_reversed_moves(g, c, old_x, old_y);
+    }
+    for c in 0..read_i16(g + t2k_glyph::CONTOURS) as usize {
+        average_equal_runs(g, c, old_x);
+    }
+    lib_ctx_free(mem, old_x);
+}
+
+/// The first pass of `glyph_outline_embolden` over one contour.
+unsafe fn embolden_contour(g: usize, c: usize, d: i16, limit: i32) {
+    let (xs, ys) = (read_usize(g + t2k_glyph::OOX), read_usize(g + t2k_glyph::OOY));
+    let start = read_i16(read_usize(g + t2k_glyph::STARTS) + 2 * c) as i32;
+    let end = read_i16(read_usize(g + t2k_glyph::ENDS) + 2 * c) as i32;
+    let at = |a: usize, k: i32| read_i16(a + 2 * k as usize);
+    let (first_x, first_y) = (at(xs, start), at(ys, start));
+    let (mut prev_x, mut prev_y) = (at(xs, end), at(ys, end));
+    let (mut cur_x, mut cur_y) = (first_x, first_y);
+    for k in start..=end {
+        let (next_x, next_y) = if k + 1 <= end { (at(xs, k + 1), at(ys, k + 1)) } else { (first_x, first_y) };
+        let rising = prev_y.wrapping_sub(cur_y) < 0;
+        let in_x = if prev_y == cur_y || rising {
+            if rising {
+                prev_x = prev_x.wrapping_sub(d);
+                cur_x.wrapping_sub(d)
+            } else {
+                cur_x
+            }
+        } else {
+            prev_x = prev_x.wrapping_add(d);
+            cur_x.wrapping_add(d)
+        };
+        let rising = cur_y.wrapping_sub(next_y) < 0;
+        let (out_x, out_next_x) = if cur_y == next_y || rising {
+            if rising {
+                (cur_x.wrapping_sub(d), next_x.wrapping_sub(d))
+            } else {
+                (cur_x, next_x)
+            }
+        } else {
+            (cur_x.wrapping_add(d), next_x.wrapping_add(d))
+        };
+        if in_x == out_x {
+            write_i16(xs + 2 * k as usize, in_x);
+        } else {
+            meet_moved_edges(g, k, [prev_x, prev_y, in_x, cur_x, cur_y, out_x, out_next_x, next_y], limit);
+        }
+        prev_x = cur_x;
+        cur_x = next_x;
+        prev_y = cur_y;
+        cur_y = next_y;
+    }
+}
+
+/// Puts point `k` at the meeting of the moved incoming edge (prev_x', prev_y)→(in_x, cur_y) and the moved outgoing
+/// edge (out_x, cur_y)→(out_next_x, next_y), then keeps it within `limit` of (cur_x, cur_y).
+unsafe fn meet_moved_edges(g: usize, k: i32, v: [i16; 8], limit: i32) {
+    let [prev_x, prev_y, in_x, cur_x, cur_y, out_x, out_next_x, next_y] = v.map(|a| a as i32);
+    let (xa, ya) = (read_usize(g + t2k_glyph::OOX) + 2 * k as usize, read_usize(g + t2k_glyph::OOY) + 2 * k as usize);
+    let in_dx = in_x.wrapping_sub(prev_x);
+    let in_dy = cur_y.wrapping_sub(prev_y);
+    let det = out_next_x.wrapping_sub(out_x).wrapping_mul(in_dy).wrapping_sub(next_y.wrapping_sub(cur_y).wrapping_mul(in_dx));
+    if det == 0 {
+        write_i16(xa, (in_x.wrapping_add(out_x) / 2) as i16);
+        write_i16(ya, (cur_y.wrapping_mul(2) / 2) as i16);
+    } else {
+        let t = fixed_div(in_dy.wrapping_mul(in_dx).wrapping_sub(out_x.wrapping_sub(prev_x).wrapping_mul(in_dy)), det);
+        write_i16(xa, (fixed_mul(out_next_x.wrapping_sub(out_x), t) as i16).wrapping_add(out_x as i16));
+        write_i16(ya, (fixed_mul(next_y.wrapping_sub(cur_y), t) as i16).wrapping_add(cur_y as i16));
+    }
+    let dx = (read_i16(xa) as i32).wrapping_sub(cur_x);
+    let dy = (read_i16(ya) as i32).wrapping_sub(cur_y);
+    let (ax, ay) = (if dx < 1 { dx.wrapping_neg() } else { dx }, if dy < 1 { dy.wrapping_neg() } else { dy });
+    let length = if ay < ax { (ay >> 1).wrapping_add(ax) } else { (ax >> 1).wrapping_add(ay) };
+    if limit < length {
+        write_i16(xa, (limit.wrapping_mul(dx) / length) as i16 + cur_x as i16);
+        write_i16(ya, (limit.wrapping_mul(dy) / length) as i16 + cur_y as i16);
+    }
+}
+
+/// The second pass: a point whose move reversed its order against the previous point (original difference times new
+/// difference negative) takes the previous point's coordinate, x and y apart; the contour's start follows its end.
+unsafe fn undo_reversed_moves(g: usize, c: usize, old_x: usize, old_y: usize) {
+    let start = read_i16(read_usize(g + t2k_glyph::STARTS) + 2 * c) as i32;
+    let end = read_i16(read_usize(g + t2k_glyph::ENDS) + 2 * c) as i32;
+    let mut prev = end as usize;
+    for k in start..=end {
+        let k = k as usize;
+        for (now, old) in [(read_usize(g + t2k_glyph::OOX), old_x), (read_usize(g + t2k_glyph::OOY), old_y)] {
+            let was = (read_i16(old + 2 * k) as i32).wrapping_sub(read_i16(old + 2 * prev) as i32);
+            let is = (read_i16(now + 2 * k) as i32).wrapping_sub(read_i16(now + 2 * prev) as i32);
+            if was.wrapping_mul(is) < 0 {
+                write_i16(now + 2 * k, read_i16(now + 2 * prev));
+            }
+        }
+        prev = k;
+    }
+}
+
+/// The third pass over one contour, as the original walks it: from the contour's end as the run's first point, points
+/// with the same original x as the run's first are summed; at the first different one a run of more than one point is
+/// averaged (written from the run's first point and backwards from the point before the different one), and the walk
+/// restarts after the lowest point written.
+unsafe fn average_equal_runs(g: usize, c: usize, old_x: usize) {
+    let start = read_i16(read_usize(g + t2k_glyph::STARTS) + 2 * c) as i32;
+    let end = read_i16(read_usize(g + t2k_glyph::ENDS) + 2 * c) as i32;
+    let xs = read_usize(g + t2k_glyph::OOX);
+    let mut first = end;
+    let mut sum = read_i16(xs + 2 * end as usize) as i32;
+    let mut count = 1i32;
+    let mut k = start;
+    while k <= end {
+        if read_i16(old_x + 2 * k as usize) == read_i16(old_x + 2 * first as usize) {
+            sum = sum.wrapping_add(read_i16(xs + 2 * k as usize) as i32);
+            count += 1;
+        } else {
+            if count > 1 {
+                let average = (sum / count) as i16;
+                k -= 1;
+                write_i16(xs + 2 * first as usize, average);
+                write_i16(xs + 2 * k as usize, average);
+                for _ in 0..count - 2 {
+                    k -= 1;
+                    write_i16(xs + 2 * k as usize, average);
+                }
+            }
+            first = k;
+            count = 1;
+            sum = read_i16(xs + 2 * k as usize) as i32;
+        }
+        k += 1;
+    }
+}
+
+/// Comparers: side by side for the pure ones (the point step on the stream position and its two outputs; the heap
+/// order on the record array; the widened advances); only the original for the rest (they allocate or free; proved on
+/// the emulator).
+pub(crate) unsafe extern "C" fn compare_glyph_outline_read_compressed_point_delta(s: usize, dx: usize, dy: usize) -> u32 {
+    let o = original_fn::<unsafe extern "C" fn(usize, usize, usize) -> u32>(IDX_GLYPH_OUTLINE_READ_COMPRESSED_POINT_DELTA);
+    let (r, c, same, _, _) = crate::comparison::side_by_side_light(&[(s + t2k_stream::POS, 4), (dx, 2), (dy, 2)],
+        || o(s, dx, dy), || glyph_outline_read_compressed_point_delta(s, dx, dy));
+    SCOREBOARD.record(same && r == c, || format!("glyph_outline_read_compressed_point_delta: original={} rust={} memory equal={}", r, c, same));
+    r
+}
+
+pub(crate) unsafe extern "C" fn compare_glyph_outline_new_empty(mem: usize, lsb: i32, aw: i32, tsb: i32, ah: i32) -> usize {
+    original_fn::<unsafe extern "C" fn(usize, i32, i32, i32, i32) -> usize>(IDX_GLYPH_OUTLINE_NEW_EMPTY)(mem, lsb, aw, tsb, ah)
+}
+
+pub(crate) unsafe extern "C" fn compare_glyph_outline_read_from_stream(mem: usize, s: usize, hints: i32, lsb: i32, aw: i32, tsb: i32, ah: i32, extra: usize) -> usize {
+    original_fn::<unsafe extern "C" fn(usize, usize, i32, i32, i32, i32, i32, usize) -> usize>(IDX_GLYPH_OUTLINE_READ_FROM_STREAM)(mem, s, hints, lsb, aw, tsb, ah, extra)
+}
+
+pub(crate) unsafe extern "C" fn compare_glyph_outline_append_component(base_at: usize, comp: usize, flags: u32, arg1: u32, arg2: u32) {
+    original_fn::<unsafe extern "C" fn(usize, usize, u32, u32, u32)>(IDX_GLYPH_OUTLINE_APPEND_COMPONENT)(base_at, comp, flags, arg1, arg2)
+}
+
+pub(crate) unsafe extern "C" fn compare_glyph_outline_alloc_point_arrays(g: usize, n: i32) {
+    original_fn::<unsafe extern "C" fn(usize, i32)>(IDX_GLYPH_OUTLINE_ALLOC_POINT_ARRAYS)(g, n)
+}
+
+pub(crate) unsafe extern "C" fn compare_glyph_outline_free(g: usize) {
+    original_fn::<unsafe extern "C" fn(usize)>(IDX_GLYPH_OUTLINE_FREE)(g)
+}
+
+pub(crate) unsafe extern "C" fn compare_glyph_hint_heap_sift_down_by_coord(records: usize, node: i32, last: i32, keys: usize) {
+    let o = original_fn::<unsafe extern "C" fn(usize, i32, i32, usize)>(IDX_GLYPH_HINT_HEAP_SIFT_DOWN_BY_COORD);
+    let bytes = if (0..0x4000).contains(&last) { 4 * (last as usize + 1) } else { 0 };
+    let (_, _, same, _, _) = crate::comparison::side_by_side(&[(records, bytes)], || o(records, node, last, keys),
+        || glyph_hint_heap_sift_down_by_coord(records, node, last, keys));
+    SCOREBOARD.record(same, || format!("glyph_hint_heap_sift_down_by_coord({}, {}) differs", node, last));
+}
+
+pub(crate) unsafe extern "C" fn compare_font_embolden_advance_widths(m: usize, mem: usize, units: i32, strength: usize) {
+    let o = original_fn::<unsafe extern "C" fn(usize, usize, i32, usize)>(IDX_FONT_EMBOLDEN_ADVANCE_WIDTHS);
+    let n = read_i32(m + 4);
+    let bytes = if (0..0x10000).contains(&n) { 2 * n as usize } else { 0 };
+    let (_, _, same, _, _) = crate::comparison::side_by_side(&[(read_usize(m + 0x10), bytes)], || o(m, mem, units, strength),
+        || font_embolden_advance_widths(m, mem, units, strength));
+    SCOREBOARD.record(same, || "font_embolden_advance_widths differs".to_string());
+}
+
+pub(crate) unsafe extern "C" fn compare_glyph_outline_embolden(g: usize, mem: usize, units: i32, strength: usize) {
+    original_fn::<unsafe extern "C" fn(usize, usize, i32, usize)>(IDX_GLYPH_OUTLINE_EMBOLDEN)(g, mem, units, strength)
+}
+
+// ---------- rx03_9: the T2K scaler: the hinting set up, the memory purge, the coordinate scaling and the five-tap filter (library_without_asserts, T2K t2k.c) ----------
+
+/// The T2K scaler (`T2K`, 0x5ed bytes, `t2k_scaler_new`; the game's `FONT` keeps it at +0x14): +4 the memory context,
+/// +0xa4 and +0xa8 the advance (16.16), +0xc4 and +0xc8 the left bearing and the current glyph, +0xce the bitmap width,
+/// +0xd2 its height, +0xd6 its row bytes, +0xda the bitmap, +0xde the second bitmap, +0xe6 and +0xea the pixel sizes,
+/// +0x126 and +0x12a the sizes the hinting was set up for, +0x12e the small size flag, +0x12f the hinting mode, +0x137
+/// the units per em, +0x139 the TrueType font, +0x13d the automatic hinter.
+pub(crate) mod t2k_scaler {
+    // the font code's view (the FONT object, batch 359): the two vertical metrics added to the text's y, the advance,
+    // the glyph top, the TrueType settings and the sfnt memory context
+    pub(crate) const METRIC_A: usize = 0x30;
+    pub(crate) const METRIC_B: usize = 0x38;
+    pub(crate) const ADVANCE: usize = 0x94;
+    pub(crate) const TOP: usize = 0xa4;
+    pub(crate) const SETTINGS: usize = 0x139;
+    pub(crate) const SFNT_MEM: usize = 0x5c;
+    pub(crate) const MEM: usize = 0x4;
+    pub(crate) const ADVANCE_X: usize = 0xa8;
+    pub(crate) const LEFT: usize = 0xc4;
+    pub(crate) const GLYPH: usize = 0xc8;
+    pub(crate) const WIDTH: usize = 0xce;
+    pub(crate) const HEIGHT: usize = 0xd2;
+    pub(crate) const ROW_BYTES: usize = 0xd6;
+    pub(crate) const BITMAP: usize = 0xda;
+    pub(crate) const BITMAP_2: usize = 0xde;
+    pub(crate) const X_PPEM: usize = 0xe6;
+    pub(crate) const Y_PPEM: usize = 0xea;
+    pub(crate) const HINTED_X_PPEM: usize = 0x126;
+    pub(crate) const HINTED_Y_PPEM: usize = 0x12a;
+    pub(crate) const SMALL: usize = 0x12e;
+    pub(crate) const HINT_MODE: usize = 0x12f;
+    pub(crate) const UNITS_PER_EM: usize = 0x137;
+    pub(crate) const FONT: usize = 0x139;
+    pub(crate) const HINTER: usize = 0x13d;
+}
+
+/// The automatic hinter's routines of the exe (rx01 and rx02; the detours lead to the Rust copies).
+const FN_GLYPH_HINT_SET_FONT_PARAMS: usize = 0x9364c0;
+const FN_GLYPH_HINT_CREATE: usize = 0x9365d0;
+const FN_GLYPH_HINT_DESTROY: usize = 0x936840;
+const FN_GLYPH_HINT_SET_SIZE: usize = 0x9368e0;
+const FN_GLYPH_HINT_READ_FONT_PARAMS: usize = 0x93b300;
+const FN_GLYPH_HINT_MEASURE_FONT_PARAMS: usize = 0x93b370;
+/// The tag of the T2K hinter parameters table.
+const TAG_T2KG: u32 = 0x54324b47;
+
+/// The hinter of the scaler: created on first use (the larger point limit, the units per em), with its mode (2 for a
+/// font of 1000 glyphs or more, else 1) and the font parameters (read from the font's T2KG table when the font has no
+/// style function, else measured; kept in a 0x6c-byte block of the font, +0x38, once); then, when the pixel sizes
+/// changed, the hinter's size and the TrueType context's size (its control program runs). Hinter errors longjmp.
+/// Original: `t2k_set_up_hinting_for_size` (0x93e5b0, library_without_asserts, T2K t2k.c, cdecl).
+pub(crate) unsafe extern "C" fn t2k_set_up_hinting_for_size(t: usize) {
+    let mem = read_usize(t + t2k_scaler::MEM);
+    let font = read_usize(t + t2k_scaler::FONT);
+    if read_u32(t + t2k_scaler::HINTER) == 0 {
+        let create: unsafe extern "C" fn(usize, i32, i16, usize) -> i32 = core::mem::transmute(FN_GLYPH_HINT_CREATE);
+        let err = create(mem, tt_font_get_max_glyph_points(font), read_i16(t + t2k_scaler::UNITS_PER_EM), t + t2k_scaler::HINTER);
+        if err != 0 {
+            lib_ctx_longjmp_error(mem, err);
+        }
+        let mode = (tt_font_get_glyph_count(font) > 999) as u32 + 1;
+        write_u32(t + t2k_scaler::HINT_MODE, mode);
+        if read_u32(font + 0x38) == 0 {
+            load_hinter_font_params(t, font);
+        }
+        let set: unsafe extern "C" fn(usize, usize, u32) -> i32 = core::mem::transmute(FN_GLYPH_HINT_SET_FONT_PARAMS);
+        let err = set(read_usize(t + t2k_scaler::HINTER), read_usize(read_usize(t + t2k_scaler::FONT) + 0x38), read_u32(t + t2k_scaler::HINT_MODE));
+        if err != 0 {
+            lib_ctx_longjmp_error(read_usize(t + t2k_scaler::MEM), err);
+        }
+    }
+    let (x, y) = (read_i32(t + t2k_scaler::X_PPEM), read_i32(t + t2k_scaler::Y_PPEM));
+    if read_i32(t + t2k_scaler::HINTED_X_PPEM) != x || read_i32(t + t2k_scaler::HINTED_Y_PPEM) != y {
+        let size: unsafe extern "C" fn(usize, i32, i32, usize) -> i32 = core::mem::transmute(FN_GLYPH_HINT_SET_SIZE);
+        let err = size(read_usize(t + t2k_scaler::HINTER), x, y, t + t2k_scaler::SMALL);
+        if err != 0 {
+            lib_ctx_longjmp_error(read_usize(t + t2k_scaler::MEM), err);
+        }
+        let exec = read_usize(read_usize(t + t2k_scaler::FONT) + tt_font::EXEC);
+        if exec != 0 {
+            write_u8(t + t2k_scaler::SMALL, 0);
+            tt_exec_set_ppem(exec, read_i32(t + t2k_scaler::X_PPEM), read_i32(t + t2k_scaler::Y_PPEM));
+        }
+        write_i32(t + t2k_scaler::HINTED_X_PPEM, read_i32(t + t2k_scaler::X_PPEM));
+        write_i32(t + t2k_scaler::HINTED_Y_PPEM, read_i32(t + t2k_scaler::Y_PPEM));
+    }
+}
+
+/// The hinter's font parameters (27 dwords) read from the T2KG table or measured, then kept in a block of the font.
+unsafe fn load_hinter_font_params(t: usize, font: usize) {
+    let mut params = [0u32; 27];
+    let table = if read_u32(font + 0x3c) == 0 { tt_open_table_stream(font, TAG_T2KG) } else { 0 };
+    if table != 0 {
+        let read: unsafe extern "C" fn(usize, usize) = core::mem::transmute(FN_GLYPH_HINT_READ_FONT_PARAMS);
+        read(params.as_mut_ptr() as usize, table);
+        t2k_stream_close(table);
+    } else {
+        let measure: unsafe extern "C" fn(usize, usize, usize, i32) = core::mem::transmute(FN_GLYPH_HINT_MEASURE_FONT_PARAMS);
+        measure(read_usize(t + t2k_scaler::FONT), read_usize(t + t2k_scaler::HINTER), params.as_mut_ptr() as usize,
+            (read_u32(t + t2k_scaler::HINT_MODE) == 2) as i32);
+    }
+    let block = lib_ctx_alloc(read_usize(t + t2k_scaler::MEM), 0x6c);
+    write_usize(read_usize(t + t2k_scaler::FONT) + 0x38, block);
+    for (k, v) in params.iter().enumerate() {
+        write_u32(read_usize(read_usize(t + t2k_scaler::FONT) + 0x38) + 4 * k, *v);
+    }
+}
+
+/// Frees the scaler's glyph memory by level: the current glyph always; from level 1 the bitmap (scratch slot 5 given
+/// back when it is that slot's buffer) and the second bitmap; from level 100 also slot 5's buffer when larger than
+/// 0x100 bytes; from level 2 the hinter (its sizes forgotten; its error longjmps).
+/// Original: `t2k_purge_memory_internal` (0x93e7d0, library_without_asserts, T2K t2k.c, cdecl).
+pub(crate) unsafe extern "C" fn t2k_purge_memory_internal(t: usize, level: i32) {
+    glyph_outline_free(read_usize(t + t2k_scaler::GLYPH));
+    write_u32(t + t2k_scaler::GLYPH, 0);
+    if level <= 0 {
+        return;
+    }
+    let mem = read_usize(t + t2k_scaler::MEM);
+    let slot5 = mem + t2k_ctx::SCRATCH + 0x14;
+    if read_usize(t + t2k_scaler::BITMAP) == read_usize(slot5) {
+        write_u32(mem + t2k_ctx::SCRATCH_FREE + 0x14, 1);
+    } else {
+        lib_ctx_free(mem, read_usize(t + t2k_scaler::BITMAP));
+    }
+    write_u32(t + t2k_scaler::BITMAP, 0);
+    let mem = read_usize(t + t2k_scaler::MEM);
+    if level > 99 && read_u32(mem + t2k_ctx::SCRATCH_SIZE + 0x14) > 0x100 {
+        lib_ctx_free(mem, read_usize(mem + t2k_ctx::SCRATCH + 0x14));
+        write_u32(read_usize(t + t2k_scaler::MEM) + t2k_ctx::SCRATCH + 0x14, 0);
+        write_u32(read_usize(t + t2k_scaler::MEM) + t2k_ctx::SCRATCH_SIZE + 0x14, 0);
+        write_u32(read_usize(t + t2k_scaler::MEM) + t2k_ctx::SCRATCH_FREE + 0x14, 1);
+    }
+    if read_u32(t + t2k_scaler::BITMAP_2) != 0 {
+        lib_ctx_free(read_usize(t + t2k_scaler::MEM), read_usize(t + t2k_scaler::BITMAP_2));
+        write_u32(t + t2k_scaler::BITMAP_2, 0);
+    }
+    if level > 1 {
+        let destroy: unsafe extern "C" fn(usize) -> i32 = core::mem::transmute(FN_GLYPH_HINT_DESTROY);
+        let err = destroy(read_usize(t + t2k_scaler::HINTER));
+        write_u32(t + t2k_scaler::HINTER, 0);
+        write_i32(t + t2k_scaler::HINTED_Y_PPEM, -1);
+        write_i32(t + t2k_scaler::HINTED_X_PPEM, -1);
+        if err != 0 {
+            lib_ctx_longjmp_error(read_usize(t + t2k_scaler::MEM), err);
+        }
+    }
+}
+
+/// Scales `n` font unit coordinates (16-bit) to 26.6 pixels (32-bit) with a scale record (`TtScaleRecord`): mode 0
+/// `(v × multiplier + rounding) >> shift`; mode 1 `(v × multiplier + rounding) / divisor`, a negative product giving
+/// `−((rounding − product) / divisor)`; mode 2 `fixed_mul(ratio, v)`.
+/// Original: `t2k_scale_coordinates` (0x93f9a0, library_without_asserts, T2K t2k.c, cdecl).
+pub(crate) unsafe extern "C" fn t2k_scale_coordinates(from: usize, to: usize, n: i32, rec: usize) {
+    let (mode, rounding, multiplier) = (read_i16(rec + 0x10), read_i32(rec + 8), read_i16(rec) as i32);
+    let count = n.max(0) as usize;
+    match mode {
+        0 => {
+            let shift = (read_i16(rec + 2) as u32) & 0x1f;
+            for k in 0..count {
+                write_i32(to + 4 * k, (read_i16(from + 2 * k) as i32).wrapping_mul(multiplier).wrapping_add(rounding) >> shift);
+            }
+        }
+        1 => {
+            let divisor = read_i32(rec + 4);
+            for k in 0..count {
+                let v = (read_i16(from + 2 * k) as i32).wrapping_mul(multiplier);
+                let s = if v < 0 { (rounding.wrapping_sub(v) / divisor).wrapping_neg() } else { v.wrapping_add(rounding) / divisor };
+                write_i32(to + 4 * k, s);
+            }
+        }
+        2 => {
+            let ratio = read_i32(rec + 0xc);
+            for k in 0..count {
+                write_i32(to + 4 * k, fixed_mul(ratio, read_i16(from + 2 * k) as i32));
+            }
+        }
+        _ => {}
+    }
+}
+
+/// The extra pixel filter (command bit 0x100): the bitmap is widened by four columns (the left bearing and the
+/// advance moved back by two pixels, 0x80 in 26.6) into a new zeroed block, and each grey value v spreads over five
+/// bytes with a = v>>3 − v>>6 and b = (v+1)>>1 − (v+15)>>5 − (v+4)>>3 − v>>6 as (a, b − a, b, b − a, a), in 8-bit
+/// arithmetic; the old bitmap is freed (or scratch slot 5 given back).
+/// Original: `t2k_apply_five_tap_bitmap_filter` (0x93fb70, library_without_asserts, T2K t2k.c, cdecl).
+pub(crate) unsafe extern "C" fn t2k_apply_five_tap_bitmap_filter(t: usize) {
+    let (width, old_row, height) = (read_i32(t + t2k_scaler::WIDTH), read_i32(t + t2k_scaler::ROW_BYTES), read_i32(t + t2k_scaler::HEIGHT));
+    let row = width.wrapping_add(4);
+    write_i32(t + t2k_scaler::ROW_BYTES, row);
+    write_i32(t + t2k_scaler::WIDTH, row);
+    let size = row.wrapping_mul(height);
+    write_i32(t + t2k_scaler::LEFT, read_i32(t + t2k_scaler::LEFT).wrapping_sub(0x80));
+    write_i32(t + t2k_scaler::ADVANCE_X, read_i32(t + t2k_scaler::ADVANCE_X).wrapping_sub(0x80));
+    let out = lib_ctx_alloc(read_usize(t + t2k_scaler::MEM), size as u32);
+    if size > 0 {
+        core::ptr::write_bytes(out as *mut u8, 0, size as usize);
+    }
+    let mut src = read_usize(t + t2k_scaler::BITMAP);
+    let mut dst = out;
+    for _ in 0..height.max(0) {
+        for k in 0..width.max(0) as usize {
+            let v = read_u8(src + k) as i32;
+            if v != 0 {
+                let c = (v >> 6) as u8;
+                let a = ((v >> 3) as u8).wrapping_sub(c);
+                let b = ((((v + 1) >> 1) as u8).wrapping_sub(((v + 0xf) >> 5) as u8).wrapping_sub(((v + 4) >> 3) as u8)).wrapping_sub(c);
+                for (j, add) in [a, b.wrapping_sub(a), b, b.wrapping_sub(a), a].into_iter().enumerate() {
+                    write_u8(dst + k + j, read_u8(dst + k + j).wrapping_add(add));
+                }
+            }
+        }
+        src = src.wrapping_add(old_row as usize);
+        dst = dst.wrapping_add(row as usize);
+    }
+    let mem = read_usize(t + t2k_scaler::MEM);
+    if read_usize(t + t2k_scaler::BITMAP) != read_usize(mem + t2k_ctx::SCRATCH + 0x14) {
+        lib_ctx_free(mem, read_usize(t + t2k_scaler::BITMAP));
+    } else {
+        write_u32(mem + t2k_ctx::SCRATCH_FREE + 0x14, 1);
+    }
+    write_usize(t + t2k_scaler::BITMAP, out);
+}
+
+/// Comparers: side by side on the output for the scaling (pure); only the original for the rest (they allocate,
+/// free or set up the hinter; proved on the emulator).
+pub(crate) unsafe extern "C" fn compare_t2k_set_up_hinting_for_size(t: usize) {
+    original_fn::<unsafe extern "C" fn(usize)>(IDX_T2K_SET_UP_HINTING_FOR_SIZE)(t)
+}
+
+pub(crate) unsafe extern "C" fn compare_t2k_purge_memory_internal(t: usize, level: i32) {
+    original_fn::<unsafe extern "C" fn(usize, i32)>(IDX_T2K_PURGE_MEMORY_INTERNAL)(t, level)
+}
+
+pub(crate) unsafe extern "C" fn compare_t2k_scale_coordinates(from: usize, to: usize, n: i32, rec: usize) {
+    let o = original_fn::<unsafe extern "C" fn(usize, usize, i32, usize)>(IDX_T2K_SCALE_COORDINATES);
+    let bytes = if (0..0x10000).contains(&n) { 4 * n as usize } else { 0 };
+    let (_, _, same, _, _) = crate::comparison::side_by_side(&[(to, bytes)], || o(from, to, n, rec), || t2k_scale_coordinates(from, to, n, rec));
+    SCOREBOARD.record(same, || format!("t2k_scale_coordinates(n = {}, mode {}) differs", n, read_i16(rec + 0x10)));
+}
+
+pub(crate) unsafe extern "C" fn compare_t2k_apply_five_tap_bitmap_filter(t: usize) {
+    original_fn::<unsafe extern "C" fn(usize)>(IDX_T2K_APPLY_FIVE_TAP_BITMAP_FILTER)(t)
+}
+
+// ---------- rx03_10: the T2K glyph renderer: outline, composite glyphs, scaling, hinting and the bitmap (library_without_asserts, T2K t2k.c) ----------
+
+/// The automatic hinter's outline fitting of the exe (rx01; the detour leads to the Rust copy):
+/// (hinter, glyph view, mode, digit, curve order, unrounded, 4) -> error (−100: x only).
+const FN_GLYPH_HINT_OUTLINE_AND_GET_ADVANCE: usize = 0x936510;
+/// The renderer's errors.
+const T2K_ERR_BAD_GREY_LEVEL: i32 = 0x2713;
+const T2K_ERR_NO_GLYPH: i32 = 0x2715;
+const T2K_ERR_TOO_MANY_POINTS: i32 = 0x2716;
+/// The hinter's "fitted x only" result (y is then scaled plainly).
+const HINT_X_ONLY: i32 = -100;
+
+/// The glyph view the automatic hinter works on (`HintGlyph`, rx01_5): the counts and the glyph's arrays (the rest,
+/// written by the hinter, starts zeroed here; the original's is stack memory).
+#[repr(C)]
+struct HintGlyphView {
+    contours: i16,
+    points: i16,
+    starts: u32,
+    ends: u32,
+    oox: u32,
+    ooy: u32,
+    on_curve: u32,
+    x: u32,
+    y: u32,
+    tail: [u32; 4],
+}
+
+/// Renders one glyph into the scaler (the work under `T2K_RenderGlyph`'s guard): the command bits decide the hinting
+/// (0x80 TrueType instructions, kept only for a TrueType font at or above its smallest readable size; 0x281 the
+/// automatic hinter; 0x200 its x only mode), 8 a glyph index instead of a character, 0x10 integer pixel offsets, 2 the
+/// bitmap, 0x20 bounds only, 4 keep the glyph. The glyph is loaded (`tt_font_load_glyph`); a composite glyph renders
+/// each component (recursively, with its scale or 2×2 matrix and its offset or point anchors, scaled to pixels when
+/// they are an offset) and joins them (`glyph_outline_append_component`); the outline is scaled (`t2k_scale_coordinates`)
+/// and hinted, its phantom points rounded and moved to the origin, the advances computed (transformed by the scaler's
+/// matrix when it is not the identity), and with command bit 2 the scan converter builds the bitmap (dropout control
+/// remembered per glyph in the scaler's bit sets).
+/// Defect of the original: the column dropout is decided by the row dropout bit set (+0x10) too; the column bit set
+/// (+0x14) is written but never read. The depth argument is counted up by each component of a composite glyph, so a
+/// composite glyph at the top level skips the depth 0 step (its points are not moved to the origin nor its phantom
+/// points rounded to whole pixels).
+/// Original: `t2k_render_glyph_internal` (0x93e970, library_without_asserts, T2K t2k.c, cdecl).
+pub(crate) unsafe extern "C" fn t2k_render_glyph_internal(t: usize, code: i32, depth: i32, dx: i32, dy: i32, grey: i32, cmd: u32) {
+    let mut cmd = cmd;
+    let mut depth = depth;
+    let mut tt_hint = cmd & 0x80;
+    let mut digit = 0i32;
+    let auto_hint;
+    if tt_hint != 0 {
+        let head = read_usize(read_usize(t + t2k_scaler::FONT) + tt_font::HEAD);
+        if head == 0 || read_i16(head + 0x38) == 2000 || read_i16(head + 0x38) == 2001 {
+            cmd |= 1;
+            tt_hint = 0;
+            auto_hint = cmd & 0x281 != 0;
+        } else {
+            cmd &= 0xfffe;
+            let smallest = read_i16(head + 0x32) as i32;
+            if read_i32(t + t2k_scaler::X_PPEM) < smallest || read_i32(t + t2k_scaler::Y_PPEM) < smallest {
+                cmd &= 0xff7f;
+                tt_hint = 0;
+                auto_hint = cmd & 0x281 != 0;
+            } else {
+                auto_hint = false;
+            }
+        }
+    } else {
+        auto_hint = cmd & 0x281 != 0;
+    }
+    let mode: i16 = if cmd & 0x200 != 0 { 3 } else { 0 };
+    if grey as u8 > 5 {
+        lib_ctx_longjmp_error(read_usize(t + t2k_scaler::MEM), T2K_ERR_BAD_GREY_LEVEL);
+    }
+    let units = read_u16(t + t2k_scaler::UNITS_PER_EM);
+    t2k_purge_memory_internal(t, 1);
+    let font = read_usize(t + t2k_scaler::FONT);
+    let (mut aw, mut ah) = (0u16, 0u16);
+    let (awp, ahp) = (&mut aw as *mut u16 as usize, &mut ah as *mut u16 as usize);
+    let mut g;
+    if cmd & 8 != 0 {
+        g = tt_font_load_glyph(font, code, tt_hint as i32, awp, ahp);
+        digit = tt_font_is_digit_glyph(font, code);
+        if depth == 0 {
+            write_u16(t + 0xcc, code as u16);
+        }
+    } else {
+        let index = tt_font_cmap_lookup(font, code as u32);
+        g = tt_font_load_glyph(read_usize(t + t2k_scaler::FONT), index as i32, tt_hint as i32, awp, ahp);
+        if depth == 0 {
+            write_u16(t + 0xcc, read_u16(g + t2k_glyph::INDEX));
+        }
+        if (0x30..=0x39).contains(&code) {
+            digit = 1;
+        }
+    }
+    if g == 0 {
+        lib_ctx_longjmp_error(read_usize(t + t2k_scaler::MEM), T2K_ERR_NO_GLYPH);
+    }
+    write_usize(t + t2k_scaler::GLYPH, g);
+    let n;
+    if read_i16(g + t2k_glyph::CONTOURS) < 0 {
+        let (joined, all_flags, after) = render_components(t, g, depth, dx, dy, cmd, mode);
+        g = joined;
+        depth = after;
+        n = read_i16(g + t2k_glyph::POINTS) as i32;
+        let (oox, xs) = (read_usize(g + t2k_glyph::OOX), read_usize(g + t2k_glyph::X));
+        if all_flags & 0x200 == 0 {
+            write_i16(oox + 2 * n as usize, 0);
+            let first = read_i16(oox + 2 * read_i16(read_usize(t + t2k_scaler::GLYPH) + t2k_glyph::POINTS) as usize);
+            write_i16(oox + 2 * n as usize + 2, first.wrapping_add(aw as i16));
+            let scaled = (read_i16(oox + 2 * n as usize + 2) as i32).wrapping_mul(read_i32(t + t2k_scaler::X_PPEM)).wrapping_mul(0x40)
+                .wrapping_add((units >> 1) as i32) / units as i32;
+            write_i32(xs + 4 * n as usize + 4, scaled);
+            if cmd & 0x81 != 0 {
+                write_i32(xs + 4 * n as usize + 4, read_i32(xs + 4 * n as usize + 4).wrapping_add(0x20) & !0x3f);
+            }
+            write_i32(xs + 4 * n as usize, 0);
+        }
+        if cmd & 0x80 != 0 || mode == 3 || (read_i32(t + t2k_scaler::HINT_MODE) == 2 && auto_hint) {
+            let sx = fixed_div(units as i32, read_i32(t + t2k_scaler::X_PPEM).wrapping_shl(6));
+            let sy = fixed_div(units as i32, read_i32(t + t2k_scaler::Y_PPEM).wrapping_shl(6));
+            let ys = read_usize(g + t2k_glyph::Y);
+            if n != -4 && n + 4 >= 0 {
+                for k in 0..(n + 4) as usize {
+                    let y = read_i32(ys + 4 * k);
+                    write_i16(read_usize(g + t2k_glyph::OOX) + 2 * k, fixed_mul(read_i32(xs + 4 * k), sx) as i16);
+                    write_i16(read_usize(g + t2k_glyph::OOY) + 2 * k, fixed_mul(y, sy) as i16);
+                }
+            }
+            if tt_hint != 0 {
+                tt_exec_hint_glyph(read_usize(read_usize(t + t2k_scaler::FONT) + tt_font::EXEC), g);
+            }
+            if auto_hint {
+                t2k_set_up_hinting_for_size(t);
+                let err = run_auto_hinter(t, g, n, mode, digit, grey);
+                if err != 0 {
+                    lib_ctx_longjmp_error(read_usize(t + t2k_scaler::MEM), err);
+                }
+            }
+        }
+    } else {
+        n = read_i16(g + t2k_glyph::POINTS) as i32;
+        scale_simple_glyph(t, g, n, tt_hint, auto_hint, cmd, dx, dy, mode, digit, grey);
+    }
+    finish_glyph(t, g, n, depth, cmd, aw, ah, tt_hint, grey);
+}
+
+/// The components of a composite glyph rendered and joined (see `t2k_render_glyph_internal`): returns the joined
+/// glyph, the union of the component flags and the depth after the components (the original counts them in its
+/// depth argument, which the end of the rendering then reads).
+unsafe fn render_components(t: usize, g: usize, depth: i32, dx: i32, dy: i32, cmd: u32, mode: i16) -> (usize, u32, i32) {
+    let mut depth = depth;
+    let hints = read_usize(g + t2k_glyph::HINTS);
+    let records = read_usize(g + t2k_glyph::COMPONENTS);
+    let hint_length = read_u32(g + t2k_glyph::HINT_LENGTH);
+    write_u32(g + t2k_glyph::COMPONENTS, 0);
+    write_u32(g + t2k_glyph::HINTS, 0);
+    write_u32(g + t2k_glyph::HINT_LENGTH, 0);
+    let matrix = [read_i32(t + 8), read_i32(t + 0xc), read_i32(t + 0x10), read_i32(t + 0x14)];
+    let (x_ppem, y_ppem) = (read_i32(t + t2k_scaler::X_PPEM), read_i32(t + t2k_scaler::Y_PPEM));
+    let mut sub_cmd = ((cmd as u8 & 0x9d) | 0xc) as u32;
+    if read_i32(t + t2k_scaler::HINT_MODE) == 2 || mode == 3 {
+        sub_cmd &= 0xfdfe;
+    }
+    let mut joined = 0usize;
+    let mut all_flags = 0u32;
+    let mut p = records;
+    loop {
+        let flags = read_u16(p) as u32;
+        all_flags |= flags;
+        let glyph = read_u16(p + 2) as i32;
+        p += 4;
+        let w = read_i16(p) as i32;
+        let (mut arg1, mut arg2);
+        if flags & 1 != 0 {
+            arg1 = w;
+            arg2 = read_i16(p + 2) as i32;
+            p += 4;
+        } else {
+            p += 2;
+            if flags & 2 != 0 {
+                arg2 = w as i8 as i32;
+                arg1 = w >> 8;
+            } else {
+                arg2 = w & 0xff;
+                arg1 = (w >> 8) & 0xff;
+            }
+        }
+        if flags & 2 != 0 {
+            let units = read_u16(t + t2k_scaler::UNITS_PER_EM) as i32;
+            arg1 = (units >> 1).wrapping_add(arg1.wrapping_mul(read_i32(t + t2k_scaler::X_PPEM)).wrapping_shl(6)) / units;
+            arg2 = (units >> 1).wrapping_add(arg2.wrapping_mul(read_i32(t + t2k_scaler::Y_PPEM)).wrapping_shl(6)) / units;
+        }
+        let word = |at: usize| (read_i16(at) as i32).wrapping_shl(2);
+        let scale = if flags & 8 != 0 {
+            let a = word(p);
+            p += 2;
+            Some([a, 0, 0, a])
+        } else if flags & 0x40 != 0 {
+            let (a, d) = (word(p), word(p + 2));
+            p += 4;
+            Some([a, 0, 0, d])
+        } else if flags & 0x80 != 0 {
+            let m = [word(p), word(p + 2), word(p + 4), word(p + 6)];
+            p += 8;
+            Some(m)
+        } else {
+            None
+        };
+        if let Some(m) = scale {
+            set_scaler_matrix(t, m);
+        }
+        t2k_render_glyph_internal(t, glyph, depth, dx, dy, 0, sub_cmd);
+        depth += 1;
+        if scale.is_some() {
+            set_scaler_matrix(t, matrix);
+            write_i32(t + t2k_scaler::X_PPEM, x_ppem);
+            write_i32(t + t2k_scaler::Y_PPEM, y_ppem);
+        }
+        glyph_outline_append_component(&mut joined as *mut usize as usize, read_usize(t + t2k_scaler::GLYPH), flags, arg1 as u32, arg2 as u32);
+        if joined != read_usize(t + t2k_scaler::GLYPH) {
+            glyph_outline_free(read_usize(t + t2k_scaler::GLYPH));
+        }
+        write_u32(t + t2k_scaler::GLYPH, 0);
+        if flags & 0x20 == 0 {
+            break;
+        }
+    }
+    let g = joined;
+    write_usize(t + t2k_scaler::GLYPH, g);
+    let mem = read_usize(t + t2k_scaler::MEM);
+    if read_usize(g + t2k_glyph::HINTS) == read_usize(mem + t2k_ctx::SCRATCH + 0xc) {
+        write_u32(mem + t2k_ctx::SCRATCH_FREE + 0xc, 1);
+    } else {
+        lib_ctx_free(mem, read_usize(g + t2k_glyph::HINTS));
+    }
+    write_usize(g + t2k_glyph::HINTS, hints);
+    write_u32(g + t2k_glyph::HINT_LENGTH, hint_length);
+    lib_ctx_free(read_usize(t + t2k_scaler::MEM), records);
+    (g, all_flags, depth)
+}
+
+/// The scaler's 2×2 matrix (16.16; +8..+0x14) and its identity flag (+0x1c).
+unsafe fn set_scaler_matrix(t: usize, m: [i32; 4]) {
+    for (k, v) in m.iter().enumerate() {
+        write_i32(t + 8 + 4 * k, *v);
+    }
+    write_u32(t + 0x1c, (m[0] == 0x10000 && m[1] == 0 && m[2] == 0 && m[3] == m[0]) as u32);
+}
+
+/// The automatic hinter on the glyph (`glyph_hint_outline_and_get_advance`, through a view of its arrays); more than
+/// 32000 points raise 0x2716.
+unsafe fn run_auto_hinter(t: usize, g: usize, n: i32, mode: i16, digit: i32, grey: i32) -> i32 {
+    if n > 32000 {
+        lib_ctx_longjmp_error(read_usize(t + t2k_scaler::MEM), T2K_ERR_TOO_MANY_POINTS);
+    }
+    let mut view = HintGlyphView {
+        contours: read_i16(g + t2k_glyph::CONTOURS),
+        points: n as i16,
+        starts: read_u32(g + t2k_glyph::STARTS),
+        ends: read_u32(g + t2k_glyph::ENDS),
+        oox: read_u32(g + t2k_glyph::OOX),
+        ooy: read_u32(g + t2k_glyph::OOY),
+        on_curve: read_u32(g + t2k_glyph::ON_CURVE),
+        x: read_u32(g + t2k_glyph::X),
+        y: read_u32(g + t2k_glyph::Y),
+        tail: [0; 4],
+    };
+    let f: unsafe extern "C" fn(usize, usize, i32, i32, i32, i32, i32) -> i32 = core::mem::transmute(FN_GLYPH_HINT_OUTLINE_AND_GET_ADVANCE);
+    f(read_usize(t + t2k_scaler::HINTER), &mut view as *mut HintGlyphView as usize, mode as i32, digit,
+        read_i16(g + t2k_glyph::CURVE_ORDER) as i32, (grey as u8 != 0) as i32, 4)
+}
+
+/// A simple glyph's scaling and hinting (see `t2k_render_glyph_internal`).
+#[allow(clippy::too_many_arguments)]
+unsafe fn scale_simple_glyph(t: usize, g: usize, n: i32, tt_hint: u32, auto_hint: bool, cmd: u32, dx: i32, dy: i32, mode: i16, digit: i32, grey: i32) {
+    let (xs, ys) = (read_usize(g + t2k_glyph::X), read_usize(g + t2k_glyph::Y));
+    let scale_x = || t2k_scale_coordinates(read_usize(g + t2k_glyph::OOX), xs, n + 4, t + 0xfe);
+    let scale_y = || t2k_scale_coordinates(read_usize(g + t2k_glyph::OOY), ys, n + 4, t + 0x110);
+    if (tt_hint == 0 && !auto_hint) || cmd & 0x10 != 0 || n < 1 {
+        scale_x();
+        scale_y();
+        if cmd & 0x10 != 0 {
+            if dx as i8 != 0 {
+                for k in 0..n.max(0) as usize {
+                    write_i32(xs + 4 * k, read_i32(xs + 4 * k).wrapping_add(dx as i8 as i32));
+                }
+            }
+            if dy as i8 != 0 {
+                for k in 0..n.max(0) as usize {
+                    write_i32(ys + 4 * k, read_i32(ys + 4 * k).wrapping_sub(dy as i8 as i32));
+                }
+            }
+        }
+        return;
+    }
+    if tt_hint != 0 {
+        scale_x();
+        scale_y();
+        tt_exec_hint_glyph(read_usize(read_usize(t + t2k_scaler::FONT) + tt_font::EXEC), g);
+    }
+    if auto_hint {
+        t2k_set_up_hinting_for_size(t);
+        if n > 32000 {
+            lib_ctx_longjmp_error(read_usize(t + t2k_scaler::MEM), T2K_ERR_TOO_MANY_POINTS);
+        }
+        scale_x();
+        if mode != 3 {
+            scale_y();
+        }
+        let err = run_auto_hinter(t, g, n, mode, digit, grey);
+        if err == HINT_X_ONLY {
+            scale_y();
+        } else if err != 0 {
+            lib_ctx_longjmp_error(read_usize(t + t2k_scaler::MEM), err);
+        }
+    }
+}
+
+/// The common end of the rendering (see `t2k_render_glyph_internal`): origin, advances, matrix, bitmap.
+#[allow(clippy::too_many_arguments)]
+unsafe fn finish_glyph(t: usize, g: usize, n: i32, depth: i32, cmd: u32, aw: u16, ah: u16, tt_hint: u32, grey: i32) {
+    let (xs, ys) = (read_usize(g + t2k_glyph::X), read_usize(g + t2k_glyph::Y));
+    let x = |k: i32| xs.wrapping_add((k as usize).wrapping_mul(4));
+    let y = |k: i32| ys.wrapping_add((k as usize).wrapping_mul(4));
+    write_i32(t + 0x9c, (aw as i32) << 16);
+    write_u32(t + 0xa0, 0);
+    write_u32(t + 0xb8, 0);
+    write_i32(t + 0xbc, (ah as i32) << 16);
+    if depth == 0 {
+        for base in [xs, ys] {
+            let at = |k: i32| base.wrapping_add((k as usize).wrapping_mul(4));
+            let origin = read_i32(at(n));
+            if origin != 0 && n + 4 > 0 {
+                for k in 0..n + 4 {
+                    write_i32(at(k), read_i32(at(k)).wrapping_sub(origin));
+                }
+            }
+        }
+        if cmd & 0x10 == 0 {
+            let (right, left) = (read_i32(x(n + 1)), read_i32(x(n)));
+            let lo = left.wrapping_add(0x20) & !0x3f;
+            let hi = (right.wrapping_sub(left).wrapping_add(0x20) & !0x3f).wrapping_add(lo);
+            write_i32(x(n), lo);
+            write_i32(x(n + 1), hi);
+            if cmd & 0x140 != 0 && n > 0 {
+                let shift = hi.wrapping_sub(right).wrapping_sub(left).wrapping_add(lo) >> 1;
+                if shift != 0 {
+                    for k in 0..n {
+                        write_i32(x(k), read_i32(x(k)).wrapping_add(shift));
+                    }
+                }
+            }
+        }
+    }
+    write_i32(t + 0x9c, fixed_mul(read_i32(t + 0x9c), read_i32(t + 0xf6)));
+    write_i32(t + 0xbc, fixed_mul(read_i32(t + 0xbc), read_i32(t + 0xfa)));
+    for k in n..n + 4 {
+        write_i32(x(k), read_i32(x(k)).wrapping_shl(10));
+        write_i32(y(k), read_i32(y(k)).wrapping_shl(10));
+    }
+    if read_u32(t + 0x1c) == 0 {
+        transform_points(t, xs, ys, n);
+    }
+    write_i32(t + 0x94, read_i32(x(n + 1)).wrapping_sub(read_i32(x(n))));
+    write_i32(t + 0x98, read_i32(y(n + 1)).wrapping_sub(read_i32(y(n))));
+    write_i32(t + 0xb0, read_i32(x(n + 2)).wrapping_sub(read_i32(x(n + 3))));
+    write_i32(t + 0xb4, read_i32(y(n + 2)).wrapping_sub(read_i32(y(n + 3))));
+    for k in n..n + 4 {
+        write_i32(x(k), read_i32(x(k)) >> 10);
+        write_i32(y(k), read_i32(y(k)) >> 10);
+    }
+    for field in [0xde, 0xda, 0xd6, 0xce, 0xd2, 0xa4, 0xa8, 0xc0, 0xc4] {
+        write_u32(t + field, 0);
+    }
+    write_u8(g + 0x70, 1);
+    if read_u32(t + 0x1c) != 0 {
+        let mut limit = 0xffu32;
+        if tt_hint != 0 {
+            let v = read_u32(read_usize(read_usize(t + t2k_scaler::FONT) + tt_font::EXEC) + 0x7c) & 0xff;
+            if v != 0xff {
+                limit = v;
+            }
+        }
+        if (limit as i32) < read_i32(t + t2k_scaler::X_PPEM) {
+            write_u8(g + 0x70, 0);
+        }
+    }
+    if cmd & 2 != 0 && read_i16(g + t2k_glyph::POINTS) > 0 {
+        render_bitmap(t, g, n, cmd, grey);
+    }
+    if cmd & 4 == 0 {
+        t2k_purge_memory_internal(t, 0);
+    }
+}
+
+/// The scaler's matrix applied to every point and to the advances (a diagonal matrix scales x and y apart).
+unsafe fn transform_points(t: usize, xs: usize, ys: usize, n: i32) {
+    let (a, b, c, d) = (read_i32(t + 8), read_i32(t + 0xc), read_i32(t + 0x10), read_i32(t + 0x14));
+    for k in 0..(n + 4).max(0) as usize {
+        let (xv, yv) = (read_i32(xs + 4 * k), read_i32(ys + 4 * k));
+        if b == 0 && c == 0 {
+            write_i32(xs + 4 * k, fixed_mul(a, xv));
+            write_i32(ys + 4 * k, fixed_mul(d, yv));
+        } else {
+            write_i32(xs + 4 * k, fixed_mul(b, yv).wrapping_add(fixed_mul(a, xv)));
+            write_i32(ys + 4 * k, fixed_mul(d, yv).wrapping_add(fixed_mul(c, xv)));
+        }
+    }
+    let advance = read_i32(t + 0x9c);
+    write_i32(t + 0x9c, fixed_mul(a, advance));
+    write_i32(t + 0xa0, fixed_mul(c, advance));
+    let vertical = read_i32(t + 0xbc);
+    write_i32(t + 0xb8, fixed_mul(b, vertical));
+    write_i32(t + 0xbc, fixed_mul(d, vertical));
+}
+
+/// The bitmap (command bit 2): the scan converter with the dropout flags (none at the glyph's size when the scaler's
+/// bit set says this glyph needed none before), its bitmap and metrics taken by the scaler, the origin corrections.
+unsafe fn render_bitmap(t: usize, g: usize, n: i32, cmd: u32, grey: i32) {
+    let (xs, ys) = (read_usize(g + t2k_glyph::X), read_usize(g + t2k_glyph::Y));
+    let mut sc = 0usize;
+    let small = read_u8(t + t2k_scaler::SMALL) != 0 && cmd & 1 != 0 && read_i32(t + t2k_scaler::HINTED_X_PPEM) <= 0x18;
+    if read_i32(g + 0xa) < 1 {
+        let index = read_u16(t + 0xcc);
+        let bitset = |field: usize| read_usize(read_usize(t + 0x18) + field) + (index >> 3) as usize;
+        let mask = 1u8 << (index & 7);
+        let mut column_dropout = read_u8(g + 0x70);
+        let mut dropout = column_dropout;
+        if grey as u8 == 0 && read_u32(t + 0x1c) != 0 && column_dropout != 0 {
+            if index >= 0x800 || read_u8(bitset(0x10)) & mask != 0 {
+                dropout = 0;
+            }
+            if index >= 0x800 || read_u8(bitset(0x10)) & mask != 0 {
+                column_dropout = 0;
+            }
+        }
+        sc = t2k_scan_converter_new(read_usize(t + t2k_scaler::MEM), read_i16(g + t2k_glyph::CONTOURS) as i32, read_usize(g + t2k_glyph::STARTS),
+            read_usize(g + t2k_glyph::ENDS), xs, ys, read_usize(g + t2k_glyph::ON_CURVE), grey, read_i16(g + t2k_glyph::CURVE_ORDER) as i32,
+            dropout as i32, column_dropout as i32, read_i32(t + 0x122));
+        t2k_scan_convert_to_bitmap(sc, small as usize, (cmd & 0x20) as i32);
+        write_i32(t + 0xce, read_i32(sc + 4).wrapping_sub(read_i32(sc)));
+        write_i32(t + 0xd2, read_i32(sc + 0xc).wrapping_sub(read_i32(sc + 8)));
+        write_i32(t + 0xa4, read_i32(sc + 0x10));
+        write_i32(t + 0xa8, read_i32(sc + 0x14));
+        write_i32(t + 0xc0, read_i32(sc + 0x10));
+        write_i32(t + 0xc4, read_i32(sc + 0x14));
+        write_i32(t + 0xd6, read_i32(sc + 0x18));
+        if grey as u8 == 0 && read_u32(t + 0x1c) != 0 {
+            if read_u32(sc + t2k_scan::ROW_DROPOUT_USED) == 0 && index < 0x800 {
+                write_u8(bitset(0x10), read_u8(bitset(0x10)) | mask);
+            }
+            if read_u32(sc + t2k_scan::COLUMN_DROPOUT_USED) == 0 && index < 0x800 {
+                write_u8(bitset(0x14), read_u8(bitset(0x14)) | mask);
+            }
+        }
+    }
+    let at = |a: usize, k: i32| read_i32(a + 4 * k as usize);
+    write_i32(t + 0xc4, read_i32(t + 0xc4).wrapping_sub(at(xs, n + 2)));
+    write_i32(t + 0xc0, read_i32(t + 0xc0).wrapping_sub(at(ys, n + 2)));
+    if read_i32(g + 0xa) < 1 {
+        write_u32(t + t2k_scaler::BITMAP, read_u32(sc + 0x1c));
+        write_u32(sc + 0x1c, 0);
+        write_u32(t + t2k_scaler::BITMAP_2, 0);
+    }
+    if at(xs, n) != 0 {
+        write_i32(t + 0xa8, read_i32(t + 0xa8).wrapping_sub(at(xs, n)));
+    }
+    if at(ys, n) != 0 {
+        write_i32(t + 0xa4, read_i32(t + 0xa4).wrapping_sub(at(ys, n)));
+    }
+    write_i32(t + 0xa8, read_i32(t + 0xa8) & !0x3f);
+    write_i32(t + 0xa4, read_i32(t + 0xa4) & !0x3f);
+    t2k_scan_converter_delete(sc);
+}
+
+/// Comparer: only the original (it loads, allocates, recurses and fills the bitmap; proved on the emulator by the
+/// whole text path).
+pub(crate) unsafe extern "C" fn compare_t2k_render_glyph_internal(t: usize, code: i32, depth: i32, dx: i32, dy: i32, grey: i32, cmd: u32) {
+    original_fn::<unsafe extern "C" fn(usize, i32, i32, i32, i32, i32, u32)>(IDX_T2K_RENDER_GLYPH_INTERNAL)(t, code, depth, dx, dy, grey, cmd)
+}
+
+// ---------- rx03_11: the T2K scan converter: the crossing lists, lines, quadratic curves and the bitmap fill (library_without_asserts, T2K scanconv.c) ----------
+
+/// The T2K scan converter (0x2226 bytes, scratch slot 4): +0..+0x1c the bitmap (x min and max pixels, y min and max
+/// pixels, y max + 1 pixel in 26.6, x min in 26.6, row bytes, the bitmap), +0x20 the bounds computed, +0x24..+0x30 the
+/// bounds (x min, x max, y min, y max, 26.6), +0x34..+0x40 the outline's bounds, +0x44 large outline (fixed point
+/// steps), +0x48 room for 32 row lists, +0xc8 the row lists indexed by row, +0xcc their block, +0xd0 and +0xd4 the
+/// first and last row, +0xd8 room for 32 column lists, +0x158..+0x164 the same for the columns, +0x168 the next free
+/// crossing node and +0x16c the end of its chunk, +0x170 the first chunk (1024 nodes of 8 bytes: the crossing, 26.6
+/// doubled with the direction in bit 0, and the next node), +0x2170 room for 32 chunk pointers, +0x21f0 the chunk
+/// pointers, +0x21f4 their capacity, +0x21f8 the last chunk, +0x21fc the curve flatness, +0x2200 grey, +0x2201 dropout
+/// control, +0x2202 column dropout control, +0x2203 column lists, +0x2204 and +0x2208 dropout used (rows, columns),
+/// +0x220c and +0x2210 the contour starts and ends, +0x2214 the contour count, +0x2216 and +0x221a the x and y
+/// coordinates, +0x221e the on curve flags, +0x2222 the memory context.
+pub(crate) mod t2k_scan {
+    pub(crate) const BOUNDS_DONE: usize = 0x20;
+    pub(crate) const X_MIN: usize = 0x34;
+    pub(crate) const X_MAX: usize = 0x38;
+    pub(crate) const Y_MIN: usize = 0x3c;
+    pub(crate) const Y_MAX: usize = 0x40;
+    pub(crate) const LARGE: usize = 0x44;
+    pub(crate) const ROW_ROOM: usize = 0x48;
+    pub(crate) const ROWS: usize = 0xc8;
+    pub(crate) const ROW_BLOCK: usize = 0xcc;
+    pub(crate) const ROW_FIRST: usize = 0xd0;
+    pub(crate) const ROW_LAST: usize = 0xd4;
+    pub(crate) const COLUMN_ROOM: usize = 0xd8;
+    pub(crate) const COLUMNS: usize = 0x158;
+    pub(crate) const COLUMN_BLOCK: usize = 0x15c;
+    pub(crate) const COLUMN_FIRST: usize = 0x160;
+    pub(crate) const COLUMN_LAST: usize = 0x164;
+    pub(crate) const NEXT_NODE: usize = 0x168;
+    pub(crate) const CHUNK_END: usize = 0x16c;
+    pub(crate) const FIRST_CHUNK: usize = 0x170;
+    pub(crate) const CHUNK_ROOM: usize = 0x2170;
+    pub(crate) const CHUNKS: usize = 0x21f0;
+    pub(crate) const CHUNK_CAPACITY: usize = 0x21f4;
+    pub(crate) const LAST_CHUNK: usize = 0x21f8;
+    pub(crate) const FLATNESS: usize = 0x21fc;
+    pub(crate) const GREY: usize = 0x2200;
+    pub(crate) const DROPOUT: usize = 0x2201;
+    pub(crate) const COLUMN_DROPOUT: usize = 0x2202;
+    pub(crate) const COLUMN_LISTS: usize = 0x2203;
+    pub(crate) const ROW_DROPOUT_USED: usize = 0x2204;
+    pub(crate) const COLUMN_DROPOUT_USED: usize = 0x2208;
+    pub(crate) const STARTS: usize = 0x220c;
+    pub(crate) const ENDS: usize = 0x2210;
+    pub(crate) const CONTOURS: usize = 0x2214;
+    pub(crate) const XS: usize = 0x2216;
+    pub(crate) const YS: usize = 0x221a;
+    pub(crate) const ON_CURVE: usize = 0x221e;
+    pub(crate) const MEM: usize = 0x2222;
+    pub(crate) const SIZE: u32 = 0x2226;
+}
+
+/// The span limit of exact integer steps (outlines wider than this use `fixed_mul`/`fixed_div` steps).
+const LARGE_SPAN: i32 = 0xb503;
+
+/// Creates a scan converter for an outline (26.6 points): the flags, the outline bounds, the column lists (only with
+/// column lists, i.e. grey or column dropout) and the row lists, each a row of list heads (inline up to 32, else a
+/// block), the first node chunk; then every contour is fed in (not for curve order 3): lines between on curve points,
+/// quadratic curves through off curve points (with implied middle points between two off curve points; a contour
+/// starting off curve starts at the last point, or at the middle of the last and first when both are off).
+/// Original: `t2k_scan_converter_new` (0x93fd10, library_without_asserts, T2K scanconv.c, cdecl).
+pub(crate) unsafe extern "C" fn t2k_scan_converter_new(mem: usize, contours: i32, starts: usize, ends: usize, xs: usize, ys: usize, on: usize,
+    grey: i32, order: i32, dropout: i32, column_dropout: i32, flatness: i32) -> usize {
+    let (grey, column_dropout) = (grey as u8, column_dropout as u8);
+    let sc = lib_ctx_acquire_scratch_buffer(mem, t2k_scan::SIZE, 4);
+    write_usize(sc + t2k_scan::MEM, mem);
+    write_u8(sc + t2k_scan::GREY, grey);
+    write_i32(sc + t2k_scan::FLATNESS, 4);
+    if flatness > 4 {
+        write_i32(sc + t2k_scan::FLATNESS, flatness);
+    }
+    if read_i32(sc + t2k_scan::FLATNESS) > 0x10 {
+        write_i32(sc + t2k_scan::FLATNESS, 0x10);
+    }
+    write_u8(sc + t2k_scan::DROPOUT, dropout as u8);
+    write_u8(sc + t2k_scan::COLUMN_DROPOUT, column_dropout);
+    write_u8(sc + t2k_scan::COLUMN_LISTS, (column_dropout != 0 || grey != 0) as u8);
+    write_usize(sc + t2k_scan::STARTS, starts);
+    write_i16(sc + t2k_scan::CONTOURS, contours as i16);
+    write_usize(sc + t2k_scan::YS, ys);
+    write_u32(sc + t2k_scan::ROW_DROPOUT_USED, 0);
+    write_u32(sc + t2k_scan::COLUMN_DROPOUT_USED, 0);
+    write_usize(sc + t2k_scan::ENDS, ends);
+    write_usize(sc + t2k_scan::XS, xs);
+    write_usize(sc + t2k_scan::ON_CURVE, on);
+    write_u32(sc + t2k_scan::BOUNDS_DONE, 0);
+    let last = read_i16(ends + 2 * (contours as i16 as i32 - 1) as usize) as i32;
+    for (values, lo, hi) in [(xs, t2k_scan::X_MIN, t2k_scan::X_MAX), (ys, t2k_scan::Y_MIN, t2k_scan::Y_MAX)] {
+        let (mut min, mut max) = (read_i32(values), read_i32(values));
+        for k in 1..=last.max(0) as usize {
+            let v = read_i32(values + 4 * k);
+            if v > max {
+                max = v;
+            } else if v < min {
+                min = v;
+            }
+        }
+        write_i32(sc + lo, min);
+        write_i32(sc + hi, max);
+    }
+    write_u32(sc + t2k_scan::LARGE, 0);
+    if read_i32(sc + t2k_scan::X_MAX).wrapping_sub(read_i32(sc + t2k_scan::X_MIN)) > LARGE_SPAN
+        || read_i32(sc + t2k_scan::Y_MAX).wrapping_sub(read_i32(sc + t2k_scan::Y_MIN)) > LARGE_SPAN {
+        write_u32(sc + t2k_scan::LARGE, 1);
+    }
+    init_crossing_lists(sc, mem);
+    write_u32(sc + t2k_scan::CHUNK_CAPACITY, 0);
+    t2k_scan_edge_pool_grow(sc);
+    write_u32(sc + 0x1c, 0);
+    if order as u8 != 3 {
+        for c in 0..read_i16(sc + t2k_scan::CONTOURS) as i32 {
+            feed_contour(sc, c as usize);
+        }
+    }
+    sc
+}
+
+/// The column lists (x pixels, only with column lists) and the row lists (y pixels): one head per pixel from
+/// (min − 1 pixel) >> 6 to (max + 1 pixel) >> 6, zeroed, inline up to 32 heads.
+unsafe fn init_crossing_lists(sc: usize, mem: usize) {
+    let (mut hi, mut lo) = (read_i32(sc + t2k_scan::X_MAX), read_i32(sc + t2k_scan::X_MIN));
+    for axis in 0..2 {
+        hi = hi.wrapping_add(0x40) >> 6;
+        lo = lo.wrapping_sub(0x40) >> 6;
+        let n = hi.wrapping_sub(lo).wrapping_add(1);
+        let heads = if axis == 0 && read_u8(sc + t2k_scan::COLUMN_LISTS) == 0 {
+            0
+        } else {
+            let heads = if n < 0x21 { sc + if axis == 0 { t2k_scan::COLUMN_ROOM } else { t2k_scan::ROW_ROOM } } else { lib_ctx_alloc(mem, n.wrapping_mul(4) as u32) };
+            for k in 0..n.max(0) as usize {
+                write_u32(heads + 4 * k, 0);
+            }
+            heads
+        };
+        let base = heads.wrapping_sub((lo as usize).wrapping_mul(4));
+        if axis == 0 {
+            write_usize(sc + t2k_scan::COLUMN_BLOCK, heads);
+            write_i32(sc + t2k_scan::COLUMN_FIRST, lo);
+            write_i32(sc + t2k_scan::COLUMN_LAST, hi);
+            write_usize(sc + t2k_scan::COLUMNS, base);
+            lo = read_i32(sc + t2k_scan::Y_MIN);
+            hi = read_i32(sc + t2k_scan::Y_MAX);
+        } else {
+            write_usize(sc + t2k_scan::ROW_BLOCK, heads);
+            write_i32(sc + t2k_scan::ROW_FIRST, lo);
+            write_usize(sc + t2k_scan::ROWS, base);
+            write_i32(sc + t2k_scan::ROW_LAST, hi);
+        }
+    }
+}
+
+/// One contour into the crossing lists, walking its points as the original does (see `t2k_scan_converter_new`).
+unsafe fn feed_contour(sc: usize, c: usize) {
+    let (xs, ys, on) = (read_usize(sc + t2k_scan::XS), read_usize(sc + t2k_scan::YS), read_usize(sc + t2k_scan::ON_CURVE));
+    let start = read_i16(read_usize(sc + t2k_scan::STARTS) + 2 * c) as i32;
+    let end = read_i16(read_usize(sc + t2k_scan::ENDS) + 2 * c) as i32;
+    let x = |k: i32| read_i32(xs + 4 * k as usize);
+    let y = |k: i32| read_i32(ys + 4 * k as usize);
+    let on_curve = |k: i32| read_u8(on + k as usize) != 0;
+    let next = |k: i32| if k + 1 > end { start } else { k + 1 };
+    let (mut ax, mut ay, mut cx, mut cy, mut pending, mut cur);
+    if !on_curve(start) {
+        cx = x(start);
+        cy = y(start);
+        ax = x(end);
+        ay = y(end);
+        if !on_curve(end) {
+            ax = ax.wrapping_add(1).wrapping_add(cx) >> 1;
+            ay = cy.wrapping_add(1).wrapping_add(ay) >> 1;
+        }
+        pending = start;
+        cur = end;
+    } else {
+        ax = x(start);
+        ay = y(start);
+        cx = 0;
+        cy = 0;
+        pending = -1;
+        cur = start;
+    }
+    let mut scanning = pending < 0;
+    loop {
+        if scanning {
+            loop {
+                let k = next(cur);
+                cx = x(k);
+                cy = y(k);
+                if !on_curve(k) {
+                    pending = k;
+                    break;
+                }
+                t2k_scan_add_line(sc, ax, ay, cx, cy);
+                ax = cx;
+                ay = cy;
+                cur = k;
+                if k == start {
+                    return;
+                }
+            }
+            if pending == start {
+                return;
+            }
+            scanning = false;
+        }
+        let control = pending;
+        let k = next(control);
+        let (nx, ny) = (x(k), y(k));
+        if on_curve(k) {
+            t2k_scan_add_quadratic_curve(sc, ax, ay, cx, cy, nx, ny);
+            ax = nx;
+            ay = ny;
+            cur = k;
+            if k == start {
+                return;
+            }
+            scanning = true;
+            continue;
+        }
+        let (mx, my) = (nx.wrapping_add(1).wrapping_add(cx) >> 1, ny.wrapping_add(1).wrapping_add(cy) >> 1);
+        t2k_scan_add_quadratic_curve(sc, ax, ay, cx, cy, mx, my);
+        ax = mx;
+        ay = my;
+        cy = ny;
+        cx = nx;
+        cur = control;
+        pending = k;
+        if k == start {
+            return;
+        }
+    }
+}
+
+/// The crossing node pool: the first call points it at the converter's own chunk (1024 nodes) and its own pointer
+/// room (32); later calls add a chunk of ((y span − x min + x max) >> 6) + 0x100 nodes, growing the chunk pointer
+/// array (doubled; moved out of the converter the first time) when full, and return the new chunk.
+/// Original: `t2k_scan_edge_pool_grow` (0x940160, library_without_asserts, T2K scanconv.c, cdecl).
+pub(crate) unsafe extern "C" fn t2k_scan_edge_pool_grow(sc: usize) -> usize {
+    if read_u32(sc + t2k_scan::CHUNK_CAPACITY) == 0 {
+        write_u32(sc + t2k_scan::CHUNK_CAPACITY, 0x20);
+        write_usize(sc + t2k_scan::CHUNKS, sc + t2k_scan::CHUNK_ROOM);
+        write_u32(sc + t2k_scan::LAST_CHUNK, 0);
+        write_usize(sc + t2k_scan::CHUNK_ROOM, sc + t2k_scan::FIRST_CHUNK);
+        write_usize(sc + t2k_scan::NEXT_NODE, sc + t2k_scan::FIRST_CHUNK);
+        write_usize(sc + t2k_scan::CHUNK_END, sc + t2k_scan::CHUNK_ROOM);
+        return sc + t2k_scan::CHUNK_ROOM;
+    }
+    let mem = read_usize(sc + t2k_scan::MEM);
+    let n = (read_i32(sc + t2k_scan::Y_MAX).wrapping_sub(read_i32(sc + t2k_scan::Y_MIN)).wrapping_sub(read_i32(sc + t2k_scan::X_MIN))
+        .wrapping_add(read_i32(sc + t2k_scan::X_MAX)) >> 6).wrapping_add(0x100);
+    let last = read_i32(sc + t2k_scan::LAST_CHUNK).wrapping_add(1);
+    write_i32(sc + t2k_scan::LAST_CHUNK, last);
+    if read_i32(sc + t2k_scan::CHUNK_CAPACITY) <= last {
+        write_i32(sc + t2k_scan::CHUNK_CAPACITY, last.wrapping_mul(2));
+        if read_usize(sc + t2k_scan::CHUNKS) == sc + t2k_scan::CHUNK_ROOM {
+            let moved = lib_ctx_alloc(mem, last.wrapping_mul(8) as u32);
+            write_usize(sc + t2k_scan::CHUNKS, moved);
+            for k in 0..0x20 {
+                write_u32(read_usize(sc + t2k_scan::CHUNKS) + 4 * k, read_u32(sc + t2k_scan::CHUNK_ROOM + 4 * k));
+            }
+        } else {
+            let moved = lib_ctx_realloc(read_usize(sc + t2k_scan::MEM), read_usize(sc + t2k_scan::CHUNKS), last.wrapping_mul(8) as u32);
+            write_usize(sc + t2k_scan::CHUNKS, moved);
+        }
+    }
+    let chunk = lib_ctx_alloc(read_usize(sc + t2k_scan::MEM), n.wrapping_mul(8) as u32);
+    write_usize(read_usize(sc + t2k_scan::CHUNKS) + 4 * read_i32(sc + t2k_scan::LAST_CHUNK) as usize, chunk);
+    write_usize(sc + t2k_scan::NEXT_NODE, chunk);
+    write_usize(sc + t2k_scan::CHUNK_END, chunk + 8 * n as usize);
+    chunk
+}
+
+/// A new crossing node in the list at `head_at`, kept sorted by value (after the equal ones).
+unsafe fn insert_crossing(sc: usize, head_at: usize, value: u32) {
+    let head = read_usize(head_at);
+    let mut node = read_usize(sc + t2k_scan::NEXT_NODE);
+    if node >= read_usize(sc + t2k_scan::CHUNK_END) {
+        node = t2k_scan_edge_pool_grow(sc);
+    }
+    write_usize(sc + t2k_scan::NEXT_NODE, read_usize(sc + t2k_scan::NEXT_NODE) + 8);
+    write_u32(node, value);
+    if head == 0 || (value as i32) < read_i32(head) {
+        write_usize(node + 4, head);
+        write_usize(head_at, node);
+        return;
+    }
+    let mut p = head;
+    let mut q = read_usize(p + 4);
+    while q != 0 && read_i32(q) <= value as i32 {
+        p = q;
+        q = read_usize(q + 4);
+    }
+    write_usize(node + 4, q);
+    write_usize(p + 4, node);
+}
+
+/// The crossings of one axis: for each pixel centre from `lo` (rounded up to a centre) to `hi`, the other coordinate
+/// interpolated from (`at_lo`, `at_hi`) (exact integer steps, or `fixed_mul`/`fixed_div` for a large outline with a
+/// long span), doubled with the direction bit, into the list of that pixel (`heads` indexed by pixel).
+unsafe fn add_axis_crossings(sc: usize, heads: usize, lo: i32, hi: i32, at_lo: i32, at_hi: i32, up: u32, exact_first: bool) {
+    let mut centre = (lo.wrapping_add(0x1f) & !0x3f).wrapping_add(0x20);
+    if centre > hi {
+        return;
+    }
+    let span = hi.wrapping_sub(lo);
+    let mut head_at = heads.wrapping_add(((centre >> 6) as usize).wrapping_mul(4));
+    if span == 0 {
+        insert_crossing(sc, head_at, (at_lo.wrapping_mul(2) as u32) | up);
+        return;
+    }
+    let delta = at_hi.wrapping_sub(at_lo);
+    let large = read_u32(sc + t2k_scan::LARGE) != 0 && (span > LARGE_SPAN || delta > LARGE_SPAN || delta < -LARGE_SPAN);
+    let _ = exact_first;
+    if !large {
+        let mut acc = centre.wrapping_sub(lo).wrapping_mul(delta);
+        loop {
+            insert_crossing(sc, head_at, ((acc / span).wrapping_add(at_lo).wrapping_mul(2) as u32) | up);
+            acc = acc.wrapping_add(delta.wrapping_mul(0x40));
+            centre = centre.wrapping_add(0x40);
+            head_at = head_at.wrapping_add(4);
+            if centre > hi {
+                return;
+            }
+        }
+    }
+    loop {
+        let step = fixed_mul(delta, fixed_div(centre.wrapping_sub(lo), span));
+        insert_crossing(sc, head_at, (step.wrapping_add(at_lo).wrapping_mul(2) as u32) | up);
+        centre = centre.wrapping_add(0x40);
+        head_at = head_at.wrapping_add(4);
+        if centre > hi {
+            return;
+        }
+    }
+}
+
+/// Adds a line segment (26.6, each coordinate with its low bit set): its column crossings (with column lists) and its
+/// row crossings, the direction bit set when the segment goes towards larger x (columns) or y (rows).
+/// Original: `t2k_scan_add_line` (0x940290, library_without_asserts, T2K scanconv.c, cdecl).
+pub(crate) unsafe extern "C" fn t2k_scan_add_line(sc: usize, x0: i32, y0: i32, x1: i32, y1: i32) {
+    let (x0, y0, x1, y1) = (x0 | 1, y0 | 1, x1 | 1, y1 | 1);
+    if read_u8(sc + t2k_scan::COLUMN_LISTS) != 0 {
+        let up = x0 < x1;
+        let (lo, hi, at_hi, at_lo) = if up { (x0, x1, y1, y0) } else { (x1, x0, y0, y1) };
+        add_axis_crossings(sc, read_usize(sc + t2k_scan::COLUMNS), lo, hi, at_lo, at_hi, up as u32, true);
+    }
+    let up = y0 < y1;
+    let (lo, hi, at_hi, at_lo) = if up { (y0, y1, x1, x0) } else { (y1, y0, x0, x1) };
+    add_axis_crossings(sc, read_usize(sc + t2k_scan::ROWS), lo, hi, at_lo, at_hi, up as u32, false);
+}
+
+/// Adds a quadratic curve by halving: the number of halvings grows (each quartering the deviation
+/// `|p0 − 2·p1 + p2| / 4`, the larger of x and y) until the deviation is within the flatness; the halves are kept on
+/// a stack of at most 16 and each flat piece is added as a line.
+/// Original: `t2k_scan_add_quadratic_curve` (0x940820, library_without_asserts, T2K scanconv.c, cdecl).
+pub(crate) unsafe extern "C" fn t2k_scan_add_quadratic_curve(sc: usize, x0: i32, y0: i32, x1: i32, y1: i32, x2: i32, y2: i32) {
+    let (mut x0, mut y0, mut x1, mut y1, mut x2, mut y2) = (x0, y0, x1, y1, x2, y2);
+    let mut stack = [[0i32; 7]; 16];
+    let mut top = 0usize;
+    let dev = |a: i32, b: i32, c: i32| {
+        let d = a.wrapping_add(b.wrapping_mul(-2)).wrapping_add(c) >> 2;
+        if d < 0 { d.wrapping_neg() } else { d }
+    };
+    let mut d = dev(x0, x1, x2).max(dev(y0, y1, y2));
+    let mut levels = 0;
+    while read_i32(sc + t2k_scan::FLATNESS) < d {
+        levels += 1;
+        d >>= 2;
+    }
+    loop {
+        while levels > 0 {
+            let mx = x0.wrapping_add(2).wrapping_add(x1.wrapping_mul(2)).wrapping_add(x2) >> 2;
+            let my = y0.wrapping_add(2).wrapping_add(y1.wrapping_mul(2)).wrapping_add(y2) >> 2;
+            levels -= 1;
+            stack[top] = [mx, my, x2.wrapping_add(1).wrapping_add(x1) >> 1, y1.wrapping_add(1).wrapping_add(y2) >> 1, x2, y2, levels];
+            top += 1;
+            x1 = x0.wrapping_add(1).wrapping_add(x1) >> 1;
+            y1 = y0.wrapping_add(1).wrapping_add(y1) >> 1;
+            y2 = my;
+            x2 = mx;
+        }
+        t2k_scan_add_line(sc, x0, y0, x2, y2);
+        if top == 0 {
+            return;
+        }
+        top -= 1;
+        [x0, y0, x1, y1, x2, y2, levels] = stack[top];
+    }
+}
+
+/// Fills the bitmap from the crossing lists. The bounds are found once (+0x20): the first and last rows with
+/// crossings, the extreme crossings of each row (from the outline's centre), and, with column lists, the same over the
+/// columns. The bitmap (scratch slot 5, zeroed; not with `no_bitmap`) is one bit per pixel or one byte (grey, 0..0x7e)
+/// per pixel. One-bit: each row's spans by the winding rule, then optional dropout control on rows and columns
+/// (a span shorter than a pixel with both ends unlit lights one pixel). Grey: each row's spans with fractional end
+/// coverage, then each column's ends blended in.
+/// Original: `t2k_scan_convert_to_bitmap` (0x9409b0, library_without_asserts, T2K scanconv.c, cdecl).
+pub(crate) unsafe extern "C" fn t2k_scan_convert_to_bitmap(sc: usize, _unused: usize, no_bitmap: i32) {
+    let grey = read_u8(sc + t2k_scan::GREY) != 0;
+    if read_u32(sc + t2k_scan::BOUNDS_DONE) == 0 {
+        find_bitmap_bounds(sc);
+    }
+    let (x_lo, x_hi, y_lo, y_hi) = (read_i32(sc + 0x24), read_i32(sc + 0x28), read_i32(sc + 0x2c), read_i32(sc + 0x30));
+    write_i32(sc + 0x14, x_lo);
+    let x_max_px = x_hi.wrapping_add(0x40) >> 6;
+    let x_min_px = x_lo >> 6;
+    write_i32(sc + 4, x_max_px);
+    write_i32(sc + 0x10, y_hi.wrapping_add(0x40));
+    let mut row_bytes = x_max_px.wrapping_sub(x_min_px);
+    let y_max_px = y_hi.wrapping_add(0x40) >> 6;
+    let y_min_px = y_lo >> 6;
+    write_i32(sc + 0xc, y_max_px);
+    let height = y_max_px.wrapping_sub(y_min_px);
+    write_i32(sc, x_min_px);
+    write_i32(sc + 8, y_min_px);
+    if !grey {
+        row_bytes = row_bytes.wrapping_add(7) / 8;
+    }
+    write_i32(sc + 0x18, row_bytes);
+    write_u32(sc + 0x1c, 0);
+    if no_bitmap as u8 != 0 {
+        return;
+    }
+    let size = row_bytes.wrapping_mul(height);
+    let bitmap = lib_ctx_acquire_scratch_buffer(read_usize(sc + t2k_scan::MEM), size as u32, 5);
+    write_usize(sc + 0x1c, bitmap);
+    if size > 0 {
+        core::ptr::write_bytes(bitmap as *mut u8, 0, size as usize);
+    }
+    let first = read_i32(sc + t2k_scan::ROW_FIRST);
+    if first <= read_i32(sc + t2k_scan::ROW_LAST) && y_max_px <= read_i32(sc + t2k_scan::ROW_LAST) {
+        write_i32(sc + t2k_scan::ROW_LAST, y_max_px - 1);
+    }
+    let geometry = BitmapGeometry { bitmap, row_bytes, height, x_min_px, y_min_px };
+    if !grey {
+        fill_one_bit_rows(sc, &geometry);
+        if read_u8(sc + t2k_scan::DROPOUT) != 0 {
+            row_dropout(sc, &geometry, x_lo, x_hi);
+        }
+        if read_u8(sc + t2k_scan::COLUMN_DROPOUT) != 0 {
+            column_dropout(sc, &geometry, y_lo, y_hi);
+        }
+    } else {
+        fill_grey_rows(sc, &geometry);
+        blend_grey_columns(sc, &geometry);
+    }
+}
+
+/// Where the bitmap lies: the buffer, its row bytes and height, its first pixel column and row.
+struct BitmapGeometry {
+    bitmap: usize,
+    row_bytes: i32,
+    height: i32,
+    x_min_px: i32,
+    y_min_px: i32,
+}
+
+/// The last node of a crossing list.
+unsafe fn last_node(mut p: usize) -> usize {
+    while read_usize(p + 4) != 0 {
+        p = read_usize(p + 4);
+    }
+    p
+}
+
+/// The bounds of the crossings (see `t2k_scan_convert_to_bitmap`), as the original computes them, including its use
+/// of the last row list it looked at when the column range is empty.
+unsafe fn find_bitmap_bounds(sc: usize) {
+    let rows = read_usize(sc + t2k_scan::ROWS);
+    let row = |k: i32| read_usize(rows.wrapping_add((k as usize).wrapping_mul(4)));
+    let mut x_lo = read_i32(sc + t2k_scan::X_MAX).wrapping_add(read_i32(sc + t2k_scan::X_MIN)) >> 1;
+    let mut y_hi = read_i32(sc + t2k_scan::Y_MAX).wrapping_add(read_i32(sc + t2k_scan::Y_MIN)) >> 1;
+    let mut x_hi = x_lo;
+    let mut y_lo = y_hi;
+    let (mut lo, mut hi) = (read_i32(sc + t2k_scan::ROW_FIRST), read_i32(sc + t2k_scan::ROW_LAST));
+    let mut seen = 0usize;
+    if lo <= hi {
+        while row(lo) == 0 {
+            lo += 1;
+            if lo > hi {
+                break;
+            }
+        }
+        if lo <= hi {
+            let yc = lo.wrapping_shl(6).wrapping_add(0x20);
+            if yc < y_hi {
+                y_lo = yc;
+            }
+            while row(hi) == 0 {
+                hi -= 1;
+            }
+            let yc = hi.wrapping_shl(6).wrapping_add(0x20);
+            if yc > y_hi {
+                y_hi = yc;
+            }
+        }
+        if lo <= hi {
+            for k in lo..=hi {
+                let head = row(k);
+                seen = head;
+                if head != 0 {
+                    x_lo = x_lo.min(read_i32(head) >> 1);
+                    let last = last_node(head);
+                    seen = last;
+                    x_hi = x_hi.max(read_i32(last) >> 1);
+                }
+            }
+        }
+    }
+    write_i32(sc + t2k_scan::ROW_FIRST, lo);
+    write_i32(sc + t2k_scan::ROW_LAST, hi);
+    if read_u8(sc + t2k_scan::COLUMN_LISTS) != 0 {
+        let columns = read_usize(sc + t2k_scan::COLUMNS);
+        let column = |k: i32| read_usize(columns.wrapping_add((k as usize).wrapping_mul(4)));
+        let (mut lo, mut hi) = (read_i32(sc + t2k_scan::COLUMN_FIRST), read_i32(sc + t2k_scan::COLUMN_LAST));
+        let mut found_lo = false;
+        if lo <= hi {
+            loop {
+                if column(lo) != 0 {
+                    found_lo = true;
+                    break;
+                }
+                lo += 1;
+                if lo > hi {
+                    break;
+                }
+            }
+        } else {
+            found_lo = seen != 0;
+        }
+        if lo <= hi || found_lo {
+            if found_lo {
+                let xc = lo.wrapping_shl(6).wrapping_add(0x20);
+                if xc < x_lo {
+                    x_lo = xc;
+                }
+            }
+            let mut found_hi = false;
+            if lo <= hi {
+                loop {
+                    if column(hi) != 0 {
+                        found_hi = true;
+                        break;
+                    }
+                    hi -= 1;
+                    if lo > hi {
+                        break;
+                    }
+                }
+            } else {
+                found_hi = seen != 0;
+            }
+            if found_hi {
+                let xc = hi.wrapping_shl(6).wrapping_add(0x20);
+                if xc > x_hi {
+                    x_hi = xc;
+                }
+            }
+        }
+        write_i32(sc + t2k_scan::COLUMN_FIRST, lo);
+        write_i32(sc + t2k_scan::COLUMN_LAST, hi);
+        if lo <= hi {
+            for k in lo..=hi {
+                let head = column(k);
+                if head != 0 {
+                    y_lo = y_lo.min(read_i32(head) >> 1);
+                    y_hi = y_hi.max(read_i32(last_node(head)) >> 1);
+                }
+            }
+        }
+    }
+    write_i32(sc + 0x24, x_lo);
+    write_i32(sc + 0x28, x_hi);
+    write_i32(sc + 0x2c, y_lo);
+    write_i32(sc + 0x30, y_hi);
+    write_u32(sc + t2k_scan::BOUNDS_DONE, 1);
+}
+
+/// The next span of a crossing list by the winding rule: from node `p`, the node `q` where the winding returns to
+/// zero (each crossing adds +1 going up, −1 going down); `None` when the list ends.
+unsafe fn winding_span(p: usize) -> Option<usize> {
+    let mut q = read_usize(p + 4);
+    let mut w = ((read_u32(q) & 1) + (read_u32(p) & 1)) as i32 * 2 - 2;
+    while w != 0 {
+        q = read_usize(q + 4);
+        w = w - 1 + (read_u32(q) & 1) as i32 * 2;
+    }
+    Some(q)
+}
+
+/// The original's span fill: `count` (rounded down to even) bytes of `value` from `at`, by dwords then one word.
+unsafe fn fill_even(at: usize, count: i32, value: u8) {
+    let n = count as u32;
+    let bytes = (n >> 2) * 4 + if (n >> 1) & 1 != 0 { 2 } else { 0 };
+    core::ptr::write_bytes(at as *mut u8, value, bytes as usize);
+}
+
+/// The one-bit rows: each span by the winding rule, pixels from round(start) to round(end) − 1.
+unsafe fn fill_one_bit_rows(sc: usize, g: &BitmapGeometry) {
+    let rows = read_usize(sc + t2k_scan::ROWS);
+    let first = read_i32(sc + t2k_scan::ROW_FIRST);
+    let mut r = read_i32(sc + t2k_scan::ROW_LAST);
+    let mut dst = g.bitmap.wrapping_add((g.height.wrapping_sub(r) - 1 + g.y_min_px).wrapping_mul(g.row_bytes) as usize);
+    while first <= r && r >= read_i32(sc + t2k_scan::ROW_FIRST) {
+        let mut p = read_usize(rows.wrapping_add((r as usize).wrapping_mul(4)));
+        while p != 0 && read_usize(p + 4) != 0 {
+            let q = winding_span(p).unwrap();
+            let a = read_i32(p).wrapping_add(0x40) >> 7;
+            let b = read_i32(q).wrapping_add(0x40) >> 7;
+            if a < b {
+                let a = a - g.x_min_px;
+                let b = b - 1 - g.x_min_px;
+                let (ia, ib) = (a >> 3, b >> 3);
+                let left = (0xffu32 >> (a & 7)) as u8;
+                let right = (0xff80u32 >> (b & 7)) as u8;
+                let at = |k: i32| dst.wrapping_add(k as usize);
+                if ia == ib {
+                    write_u8(at(ia), read_u8(at(ia)) | (left & right));
+                } else {
+                    write_u8(at(ia), read_u8(at(ia)) | left);
+                    let mut k = ia + 1;
+                    if at(k) & 1 != 0 {
+                        write_u8(at(k), 0xff);
+                        k = ia + 2;
+                    }
+                    if k < ib {
+                        fill_even(at(k), ib - k + 1, 0xff);
+                    }
+                    write_u8(at(ib), right);
+                }
+            }
+            p = read_usize(q + 4);
+        }
+        r -= 1;
+        dst = dst.wrapping_add(g.row_bytes as usize);
+    }
+}
+
+/// The one-bit dropout control on rows: a pair of crossings less than a pixel apart whose two end pixels are unlit
+/// lights the pixel at their middle (nudged left or right by the side of the bitmap's centre).
+unsafe fn row_dropout(sc: usize, g: &BitmapGeometry, x_lo: i32, x_hi: i32) {
+    let rows = read_usize(sc + t2k_scan::ROWS);
+    let mut used = 0u32;
+    let mut r = read_i32(sc + t2k_scan::ROW_FIRST);
+    while r <= read_i32(sc + t2k_scan::ROW_LAST) {
+        let line = (g.height.wrapping_sub(r) - 1 + g.y_min_px).wrapping_mul(g.row_bytes);
+        let bit = |px: i32| (g.bitmap.wrapping_add((px >> 3) as usize).wrapping_add(line as usize), (0x80u32 >> (px & 7)) as u8);
+        let mut p = read_usize(rows.wrapping_add((r as usize).wrapping_mul(4)));
+        while p != 0 && read_usize(p + 4) != 0 {
+            let q = read_usize(p + 4);
+            let (a, b) = (read_i32(p) >> 1, read_i32(q) >> 1);
+            if b.wrapping_sub(a) < 0x40 {
+                let (pa, ma) = bit((read_i32(p) >> 7) - g.x_min_px);
+                let (pb, mb) = bit((read_i32(q) >> 7) - g.x_min_px);
+                if read_u8(pa) & ma == 0 && read_u8(pb) & mb == 0 {
+                    let nudged = if a <= x_hi.wrapping_add(x_lo) >> 1 { a + 1 } else { a - 2 };
+                    used = 1;
+                    let (pm, mm) = bit((nudged.wrapping_add(b) >> 7) - g.x_min_px);
+                    write_u8(pm, read_u8(pm) | mm);
+                }
+            }
+            p = read_usize(q + 4);
+        }
+        r += 1;
+    }
+    write_u32(sc + t2k_scan::ROW_DROPOUT_USED, read_u32(sc + t2k_scan::ROW_DROPOUT_USED) | used);
+}
+
+/// The one-bit dropout control on columns, as on rows with the y crossings.
+unsafe fn column_dropout(sc: usize, g: &BitmapGeometry, y_lo: i32, y_hi: i32) {
+    let columns = read_usize(sc + t2k_scan::COLUMNS);
+    let mut used = 0u32;
+    let mut c = read_i32(sc + t2k_scan::COLUMN_FIRST);
+    while c <= read_i32(sc + t2k_scan::COLUMN_LAST) {
+        let byte = (c - g.x_min_px) >> 3;
+        let mask = (0x80u32 >> ((c - g.x_min_px) & 7)) as u8;
+        let at = |row: i32| g.bitmap.wrapping_add((g.height.wrapping_sub(row) - 1 + g.y_min_px).wrapping_mul(g.row_bytes).wrapping_add(byte) as usize);
+        let mut p = read_usize(columns.wrapping_add((c as usize).wrapping_mul(4)));
+        while p != 0 && read_usize(p + 4) != 0 {
+            let q = read_usize(p + 4);
+            let (b, a) = (read_i32(q) >> 1, read_i32(p) >> 1);
+            if b.wrapping_sub(a) < 0x40 && read_u8(at(read_i32(p) >> 7)) & mask == 0 && read_u8(at(read_i32(q) >> 7)) & mask == 0 {
+                let nudged = if y_hi.wrapping_add(y_lo) >> 1 < a { b - 2 } else { b + 1 };
+                used = 1;
+                let pm = at(nudged.wrapping_add(a) >> 7);
+                write_u8(pm, read_u8(pm) | mask);
+            }
+            p = read_usize(q + 4);
+        }
+        c += 1;
+    }
+    write_u32(sc + t2k_scan::COLUMN_DROPOUT_USED, read_u32(sc + t2k_scan::COLUMN_DROPOUT_USED) | used);
+}
+
+/// The grey rows: each span by the winding rule; the end pixels get their fractional coverage (2 × the 26.6
+/// fraction), the pixels between 0x7e.
+unsafe fn fill_grey_rows(sc: usize, g: &BitmapGeometry) {
+    let rows = read_usize(sc + t2k_scan::ROWS);
+    let mut r = read_i32(sc + t2k_scan::ROW_FIRST);
+    let mut dst = g.bitmap.wrapping_add(((g.height - 1).wrapping_sub(r).wrapping_add(g.y_min_px)).wrapping_mul(g.row_bytes).wrapping_sub(g.x_min_px) as usize);
+    while r <= read_i32(sc + t2k_scan::ROW_LAST) {
+        let mut p = read_usize(rows.wrapping_add((r as usize).wrapping_mul(4)));
+        while p != 0 && read_usize(p + 4) != 0 {
+            let q = winding_span(p).unwrap();
+            let (v0, v1) = (read_i32(p), read_i32(q));
+            let (a, b) = (v0 >> 7, v1 >> 7);
+            let (c0, c1) = (((v0 >> 1) as u8) & 0x3f, ((v1 >> 1) as u8) & 0x3f);
+            let at = |k: i32| dst.wrapping_add(k as usize);
+            if a == b {
+                write_u8(at(a), read_u8(at(a)).wrapping_add(c0.wrapping_mul(0x7f).wrapping_add(c1).wrapping_mul(2)));
+            } else {
+                write_u8(at(a), read_u8(at(a)).wrapping_add(c0.wrapping_mul(0xfe)).wrapping_add(0x7e));
+                let mut k = a + 1;
+                if k < b {
+                    if at(k) & 1 != 0 {
+                        write_u8(at(k), 0x7e);
+                        k = a + 2;
+                    }
+                    if k < b {
+                        fill_even(at(k), b - k + 1, 0x7e);
+                    }
+                }
+                write_u8(at(b), c1 << 1);
+            }
+            p = read_usize(q + 4);
+        }
+        r += 1;
+        dst = dst.wrapping_sub(g.row_bytes as usize);
+    }
+}
+
+/// Blends a coverage into a grey pixel: (old·w_old + new·w_new) / (w_old + w_new), each weight 0xf82 − (0x3f − v)².
+unsafe fn blend_grey(at: usize, new: u32) {
+    let old = read_u8(at) as i32;
+    let new = new as i32;
+    let w_new = 0xf82 - (0x3f - new) * (0x3f - new);
+    let w_old = 0xf82 - (0x3f - old) * (0x3f - old);
+    write_u8(at, ((old * w_old + new * w_new) / (w_new + w_old)) as u8);
+}
+
+/// The grey columns: each column's spans by the winding rule, their end coverages blended into the row fill.
+unsafe fn blend_grey_columns(sc: usize, g: &BitmapGeometry) {
+    let columns = read_usize(sc + t2k_scan::COLUMNS);
+    let last_row = g.height - 1;
+    let mut c = read_i32(sc + t2k_scan::COLUMN_FIRST);
+    while c <= read_i32(sc + t2k_scan::COLUMN_LAST) {
+        let mut pending = 0usize;
+        let mut acc = 0u8;
+        let mut pending_value = 0u32;
+        let mut p = read_usize(columns.wrapping_add((c as usize).wrapping_mul(4)));
+        if p != 0 {
+            let offset = |v: i32| (last_row.wrapping_sub(v >> 7).wrapping_add(g.y_min_px)).wrapping_mul(g.row_bytes).wrapping_add(c - g.x_min_px);
+            while read_usize(p + 4) != 0 {
+                let q = winding_span(p).unwrap();
+                let (v0, v1) = (read_i32(p), read_i32(q));
+                let mut off = offset(v0);
+                if pending != 0 && pending != g.bitmap.wrapping_add(off as usize) {
+                    blend_grey(pending, pending_value);
+                    acc = 0;
+                }
+                let (c0, c1) = (((v0 >> 1) as u8) & 0x3f, ((v1 >> 1) as u8) & 0x3f);
+                if v0 >> 7 == v1 >> 7 {
+                    acc = acc.wrapping_add(c0.wrapping_mul(0x7f).wrapping_add(c1).wrapping_mul(2));
+                } else {
+                    let start = acc.wrapping_add(c0.wrapping_mul(0xfe)).wrapping_add(0x7e) as u32;
+                    acc = c1 << 1;
+                    blend_grey(g.bitmap.wrapping_add(off as usize), start);
+                    off = offset(v1);
+                }
+                pending_value = acc as u32;
+                pending = g.bitmap.wrapping_add(off as usize);
+                p = read_usize(q + 4);
+                if p == 0 {
+                    break;
+                }
+            }
+            if pending != 0 {
+                blend_grey(pending, pending_value);
+            }
+        }
+        c += 1;
+    }
+}
+
+/// Frees a scan converter: its bitmap (scratch slot 5 given back when it is that slot's buffer), the node chunks
+/// after the first, the chunk pointer array when moved out, the column and row list blocks when not inline, then the
+/// converter (slot 4 given back when it is that slot's buffer). Nothing for null.
+/// Original: `t2k_scan_converter_delete` (0x941480, library_without_asserts, T2K scanconv.c, cdecl).
+pub(crate) unsafe extern "C" fn t2k_scan_converter_delete(sc: usize) {
+    if sc == 0 {
+        return;
+    }
+    let bitmap = read_usize(sc + 0x1c);
+    if bitmap != 0 {
+        let mem = read_usize(sc + t2k_scan::MEM);
+        if bitmap == read_usize(mem + t2k_ctx::SCRATCH + 0x14) {
+            write_u32(mem + t2k_ctx::SCRATCH_FREE + 0x14, 1);
+        } else {
+            lib_ctx_free(mem, bitmap);
+        }
+    }
+    let mut k = 1;
+    while k <= read_i32(sc + t2k_scan::LAST_CHUNK) {
+        lib_ctx_free(read_usize(sc + t2k_scan::MEM), read_usize(read_usize(sc + t2k_scan::CHUNKS) + 4 * k as usize));
+        k += 1;
+    }
+    if read_usize(sc + t2k_scan::CHUNKS) != sc + t2k_scan::CHUNK_ROOM {
+        lib_ctx_free(read_usize(sc + t2k_scan::MEM), read_usize(sc + t2k_scan::CHUNKS));
+    }
+    write_u32(sc + t2k_scan::CHUNK_CAPACITY, 0);
+    if read_usize(sc + t2k_scan::COLUMN_BLOCK) != sc + t2k_scan::COLUMN_ROOM {
+        lib_ctx_free(read_usize(sc + t2k_scan::MEM), read_usize(sc + t2k_scan::COLUMN_BLOCK));
+    }
+    if read_usize(sc + t2k_scan::ROW_BLOCK) != sc + t2k_scan::ROW_ROOM {
+        lib_ctx_free(read_usize(sc + t2k_scan::MEM), read_usize(sc + t2k_scan::ROW_BLOCK));
+    }
+    let mem = read_usize(sc + t2k_scan::MEM);
+    if sc == read_usize(mem + t2k_ctx::SCRATCH + 0x10) {
+        write_u32(mem + t2k_ctx::SCRATCH_FREE + 0x10, 1);
+    } else {
+        lib_ctx_free(mem, sc);
+    }
+}
+
+/// Comparers: only the original (they allocate, free or fill the scratch bitmap; proved on the emulator by the whole
+/// text path); the edge pool grows only when the original needs it.
+pub(crate) unsafe extern "C" fn compare_t2k_scan_converter_new(mem: usize, contours: i32, starts: usize, ends: usize, xs: usize, ys: usize, on: usize,
+    grey: i32, order: i32, dropout: i32, column_dropout: i32, flatness: i32) -> usize {
+    original_fn::<unsafe extern "C" fn(usize, i32, usize, usize, usize, usize, usize, i32, i32, i32, i32, i32) -> usize>(IDX_T2K_SCAN_CONVERTER_NEW)(
+        mem, contours, starts, ends, xs, ys, on, grey, order, dropout, column_dropout, flatness)
+}
+
+pub(crate) unsafe extern "C" fn compare_t2k_scan_edge_pool_grow(sc: usize) -> usize {
+    original_fn::<unsafe extern "C" fn(usize) -> usize>(IDX_T2K_SCAN_EDGE_POOL_GROW)(sc)
+}
+
+pub(crate) unsafe extern "C" fn compare_t2k_scan_add_line(sc: usize, x0: i32, y0: i32, x1: i32, y1: i32) {
+    original_fn::<unsafe extern "C" fn(usize, i32, i32, i32, i32)>(IDX_T2K_SCAN_ADD_LINE)(sc, x0, y0, x1, y1)
+}
+
+pub(crate) unsafe extern "C" fn compare_t2k_scan_add_quadratic_curve(sc: usize, x0: i32, y0: i32, x1: i32, y1: i32, x2: i32, y2: i32) {
+    original_fn::<unsafe extern "C" fn(usize, i32, i32, i32, i32, i32, i32)>(IDX_T2K_SCAN_ADD_QUADRATIC_CURVE)(sc, x0, y0, x1, y1, x2, y2)
+}
+
+pub(crate) unsafe extern "C" fn compare_t2k_scan_convert_to_bitmap(sc: usize, unused: usize, no_bitmap: i32) {
+    original_fn::<unsafe extern "C" fn(usize, usize, i32)>(IDX_T2K_SCAN_CONVERT_TO_BITMAP)(sc, unused, no_bitmap)
+}
+
+pub(crate) unsafe extern "C" fn compare_t2k_scan_converter_delete(sc: usize) {
+    original_fn::<unsafe extern "C" fn(usize)>(IDX_T2K_SCAN_CONVERTER_DELETE)(sc)
+}
+
+// ---------- rx03_12: the T2K automatic hinter: fitting the outline on both axes (library_without_asserts, T2K autogrid) ----------
+
+/// One edge of the outline fitting (14 bytes, in the block `glyph_hint_fit_outline_both_axes` allocates): +0 the point,
+/// +2 its stem partner (−1 none), +4 its alignment-zone slot (−1 none, `NO_HINT_SLOT` for a plain glyph), +6 its group
+/// (neighbouring edges closer than the group gap share one), +8 the group of its partner (−1 none; read back as an
+/// edge index), +0xa the edge that points back to it (−1 none), +0xc its flags (`EDGE_*`).
+#[derive(Clone, Copy)]
+struct FitEdge(usize);
+
+const FIT_EDGE_SIZE: i32 = 14;
+/// Edge flags: merged into a neighbour of the same group, placed on the grid, an alignment-zone candidate.
+const EDGE_MERGED: u16 = 1;
+const EDGE_PLACED: u16 = 2;
+const EDGE_ZONE: u16 = 4;
+/// The constraint kind of a stem (the hinter's constraint list at +0x58).
+const CONSTRAINT_STEM: u8 = 3;
+
+impl FitEdge {
+    unsafe fn point(self) -> i32 { read_i16(self.0) as i32 }
+    unsafe fn partner(self) -> i32 { read_i16(self.0 + 2) as i32 }
+    unsafe fn slot(self) -> i16 { read_i16(self.0 + 4) }
+    unsafe fn set_slot(self, v: i16) { write_i16(self.0 + 4, v) }
+    unsafe fn group(self) -> i16 { read_i16(self.0 + 6) }
+    unsafe fn set_group(self, v: i16) { write_i16(self.0 + 6, v) }
+    unsafe fn partner_group(self) -> i16 { read_i16(self.0 + 8) }
+    unsafe fn set_partner_group(self, v: i16) { write_i16(self.0 + 8, v) }
+    unsafe fn link(self) -> i16 { read_i16(self.0 + 0xa) }
+    unsafe fn set_link(self, v: i16) { write_i16(self.0 + 0xa, v) }
+    unsafe fn flags(self) -> u16 { read_u16(self.0 + 0xc) }
+    unsafe fn has(self, f: u16) -> bool { self.flags() & f != 0 }
+    unsafe fn add(self, f: u16) { write_u16(self.0 + 0xc, self.flags() | f) }
+}
+
+/// The sorted edge list: an array of pointers to `FitEdge`s (indexes as the original reads them, unchecked).
+#[derive(Clone, Copy)]
+struct FitEdges(usize);
+
+impl FitEdges {
+    unsafe fn at(self, k: i32) -> FitEdge { FitEdge(read_usize(self.0.wrapping_add((k as usize).wrapping_mul(4)))) }
+    unsafe fn set(self, k: i32, e: FitEdge) { write_usize(self.0.wrapping_add((k as usize).wrapping_mul(4)), e.0) }
+}
+
+/// What one pass of the fitting works on: the x pass (first) or the y pass.
+struct FitAxis {
+    x: bool,
+    /// The original coordinates along the axis and across it (the hinter's +0x12/+0x16).
+    along: usize,
+    across: usize,
+    /// The per-point hint flag that marks a point placed on this axis, the one left on a merged edge, the one of an
+    /// extremum candidate and the one of an edge point.
+    placed: u16,
+    merged: u16,
+    candidate: u16,
+    edge: u16,
+    /// The axis class of the stem constraints of this pass.
+    class: u8,
+}
+
+/// Fits a glyph to the pixel grid after the hinter's analysis, first along x and then along y. Each pass:
+/// - builds the edges: one per stem constraint of the axis (kind 3; the partner kept only when the stem is wider along
+///   the axis than an eighth of its length across it), one per zone point (flag 0x40, y pass only, a zone candidate),
+///   one per edge point (flag 0x5000 in x, 0x2800 in y), the lowest and the highest extremum candidate (flag 4 in x, 8
+///   in y; zone candidates when the glyph is plain) and, in the x pass of a mode 1 non-figure glyph, the two phantom
+///   points after the last point;
+/// - sorts them by coordinate (heap sort), groups neighbours closer than units per em / 1000 + 1, gives the zone
+///   candidates their nearest alignment zone (or `NO_HINT_SLOT` for a plain glyph) and merges edges of one group into
+///   one (the merged one leaves the axis' merged flag on its point);
+/// - places the first edge (snapped to its zone, or rounded), then each edge in order: from its placed partner by the
+///   stem widths, or between the edges before it; the zone edges refine the scale search, which restarts the pass from
+///   the last zone edge while it runs; the unplaced partner is placed from it and the edges between are interpolated;
+/// - in the x pass of a mode 1 non-figure glyph, adjusts the stem between the extrema and the phantom points;
+/// - interpolates the untouched candidate points that lie between two consecutive edges.
+///
+/// Then the untouched points of both axes are interpolated. In the first pass, a glyph that is not a figure or is not
+/// in mode 1 first gets its first phantom point rounded and the advance set from it. In mode 2 a fixed polynomial of the
+/// contour count, the point count and the candidate count decides whether the glyph is plain (no zones).
+/// The original also calls the empty hook 0x5a8f60 at each pass and the two maximum stem width functions without using
+/// their results; the copy leaves them out.
+/// Defects of the original: the partner group (+8) is read back as an edge index (`edges[group]`), not a group; an
+/// edge's +0xa link stays as the allocator left it unless the compaction or the linking writes it.
+/// Original: `glyph_hint_fit_outline_both_axes` (0x93c680, library_without_asserts, T2K autogrid, cdecl: glyph,
+/// hinter).
+pub(crate) unsafe extern "C" fn glyph_hint_fit_outline_both_axes(g: HintGlyph, h: GlyphHinter) -> i32 {
+    let tenth = read_i16(h.0 + 0x29c) as i32 / 100;
+    let group_gap = tenth / 10 + 1;
+    let near_gap = tenth * 3 + 1;
+    let groups = read_usize(h.0 + 0x3c);
+    let last = h.contour_end(h.contour_count() as i32 - 1);
+    let capacity = last * 2 + 0x12;
+    // the scale search's state of the fitting (+0x3f8..+0x3fc, +0x43e, +0x440)
+    write_i16(h.0 + 0x3fc, 0);
+    write_i16(h.0 + 0x3fa, 0);
+    write_i16(h.0 + 0x3f8, 0);
+    write_i16(h.0 + 0x43e, 1);
+    write_i16(h.0 + 0x440, 0);
+    let mem = read_usize(h.0 + 0x444);
+    let records = lib_mem_alloc(mem, capacity.wrapping_mul(FIT_EDGE_SIZE));
+    let edges = FitEdges(lib_mem_alloc(mem, capacity.wrapping_mul(4)));
+    let mut plain = false;
+    for pass in 0..2 {
+        covered!("rx03_12 fit pass");
+        let axis = start_fit_axis(h, g, pass == 0, last);
+        let (n, low, high) = collect_fit_edges(h, g, &axis, records, edges, last, &mut plain);
+        sort_fit_edges(edges, n, axis.along);
+        group_fit_edges(h, &axis, edges, n, groups, last, group_gap, plain);
+        merge_fit_edges(&axis, edges, n);
+        let m = compact_fit_edges(h, &axis, edges, n);
+        if m <= 0 {
+            continue;
+        }
+        place_fit_edges(h, g, &axis, edges, m, near_gap);
+        if axis.x && h.is_figure() == 0 && h.mode() == 1 {
+            glyph_hint_adjust_x_stem_edges(h, g, last + 1, low, high, last + 2);
+        }
+        interpolate_between_fit_edges(h, g, &axis, edges, m, last);
+    }
+    glyph_hint_interpolate_untouched_x(h, g);
+    glyph_hint_interpolate_untouched_y(h, g);
+    lib_mem_free(mem, records);
+    lib_mem_free(mem, edges.0);
+    0
+}
+
+/// The start of a pass: the axis' arrays and flags; in the x pass of a figure or non mode 1 glyph, the first phantom
+/// point rounded and the advance set from it.
+unsafe fn start_fit_axis(h: GlyphHinter, g: HintGlyph, x: bool, last: i32) -> FitAxis {
+    if x {
+        if h.is_figure() != 0 || h.mode() != 1 {
+            let phantom = (last + 1) as i16 as i32;
+            glyph_hint_round_x_to_pixel_if_flag(h, g, 1, phantom);
+            glyph_hint_set_x_distance_rounded(h, g, -1, 0, 0, 1, 0x47, 0x72, phantom, (last + 2) as i16 as i32);
+        }
+        FitAxis { x, along: h.oox(), across: h.ooy(), placed: 0x10, merged: 1, candidate: 4, edge: 0x5000, class: 1 }
+    } else {
+        FitAxis { x, along: h.ooy(), across: h.oox(), placed: 0x20, merged: 2, candidate: 8, edge: 0x2800, class: 2 }
+    }
+}
+
+/// A new edge at `records[*n]`, listed at `edges[*n]`: its point, partner and flags (the rest is filled later).
+unsafe fn push_fit_edge(records: usize, edges: FitEdges, n: &mut i32, point: i32, partner: i32, flags: u16) -> FitEdge {
+    let e = FitEdge(records.wrapping_add((*n as usize).wrapping_mul(FIT_EDGE_SIZE as usize)));
+    edges.set(*n, e);
+    write_i16(e.0, point as i16);
+    write_i16(e.0 + 2, partner as i16);
+    write_u16(e.0 + 0xc, flags);
+    *n += 1;
+    e
+}
+
+/// The edges of a pass (see `glyph_hint_fit_outline_both_axes`); returns their count and the points of the lowest and
+/// the highest extremum candidate. In the x pass of a mode 2 glyph it also decides `plain`.
+unsafe fn collect_fit_edges(h: GlyphHinter, g: HintGlyph, axis: &FitAxis, records: usize, edges: FitEdges, last: i32, plain: &mut bool) -> (i32, i32, i32) {
+    let (along, across) = (axis.along, axis.across);
+    let mut n = 0;
+    let constraints = read_usize(h.0 + 0x58);
+    for k in 0..read_i32(h.0 + 0x50) {
+        let c = constraints.wrapping_add((k as usize).wrapping_mul(8));
+        if read_u8(c) != CONSTRAINT_STEM || read_u8(c + 1) != axis.class {
+            continue;
+        }
+        let (a, b) = (read_i16(c + 4) as i32, read_i16(c + 6) as i32);
+        let width = (at_i16(along, a) as i32 - at_i16(along, b) as i32).abs();
+        let length = (at_i16(across, a) as i32 - at_i16(across, b) as i32).abs();
+        push_fit_edge(records, edges, &mut n, a, if width <= length >> 3 { -1 } else { b }, 0);
+    }
+    let flags = h.flags();
+    let (mut low, mut low_at, mut high, mut high_at) = (at_i16(along, 0) as i32, 0, at_i16(along, 0) as i32, 0);
+    let mut candidates: u32 = 0;
+    for p in 0..=last {
+        let f = at_i16(flags, p) as u16;
+        if !axis.x && f & 0x40 != 0 {
+            push_fit_edge(records, edges, &mut n, p, -1, EDGE_ZONE);
+        }
+        if f & axis.candidate != 0 {
+            candidates = candidates.wrapping_add(1);
+            let v = at_i16(along, p) as i32;
+            if v > high {
+                high = v;
+                high_at = p;
+            } else if v < low {
+                low = v;
+                low_at = p;
+            }
+            if f & axis.edge != 0 {
+                push_fit_edge(records, edges, &mut n, p, -1, 0);
+            }
+        }
+    }
+    if axis.x && h.mode() == 2 {
+        *plain = plain_glyph_score(read_i16(g.0) as i32, last, candidates & 0x3f) > 0;
+    }
+    let zone = if *plain { EDGE_ZONE } else { 0 };
+    push_fit_edge(records, edges, &mut n, low_at, -1, zone);
+    push_fit_edge(records, edges, &mut n, high_at, -1, zone);
+    if axis.x && h.is_figure() == 0 && h.mode() == 1 {
+        push_fit_edge(records, edges, &mut n, last + 1, -1, 0);
+        push_fit_edge(records, edges, &mut n, last + 2, -1, 0);
+    }
+    (n, low_at, high_at)
+}
+
+/// The mode 2 test of a plain glyph: a fixed cubic polynomial (10-bit fixed point) of the contour count (at most 16),
+/// the last point (at most 0x12f) and the candidate count (6 bits), above 0 for a plain glyph; small glyphs (under 4
+/// contours, 15 candidates and 0x57 points, fewer candidates than five per contour) with a score below 0x14d are not.
+fn plain_glyph_score(contours: i32, last: i32, candidates: u32) -> i32 {
+    let contours = contours.min(0x10);
+    let points = last.min(0x12f);
+    let a = contours.wrapping_mul(0x162).wrapping_sub(0x4e9);
+    let b = points.wrapping_mul(0x12).wrapping_sub(0x55c);
+    let c = (candidates as i32).wrapping_mul(0x51).wrapping_sub(0x4f6);
+    let m = |x: i32, y: i32| x.wrapping_mul(y) >> 10;
+    let (ab, aa, cc, bb) = (m(b, a), m(a, a), m(c, c), m(b, b));
+    let mut s = m(m(c, b), 0x172);
+    s = s.wrapping_sub(m(m(ab, c), 0x4e));
+    s = s.wrapping_add(m(m(cc, c), 0x57));
+    s = s.wrapping_add(m(m(c, a), 100));
+    s = s.wrapping_add(m(m(aa, a), 0x39));
+    s = s.wrapping_sub(m(cc, 0x2ad));
+    s = s.wrapping_sub(m(aa, 0x133));
+    s = s.wrapping_sub(m(bb, 0x8c));
+    s = s.wrapping_add(bb.wrapping_mul(b) >> 0x12);
+    s = s.wrapping_add(m(c, 0x3ac));
+    s = s.wrapping_add(m(a, 0x16c));
+    s = s.wrapping_sub(b >> 3);
+    let score = (ab >> 4).wrapping_add(s).wrapping_add(0x237);
+    if score > 0 && score < 0x14d && contours <= 3 && candidates <= 0xe && points <= 0x56 && contours * 5 > candidates as i32 {
+        0
+    } else {
+        score
+    }
+}
+
+/// Heap sort of the edge list by the coordinate of each edge's point along the axis (ascending).
+unsafe fn sort_fit_edges(edges: FitEdges, n: i32, along: usize) {
+    let mut k = (n - 2) / 2;
+    while k >= 0 {
+        glyph_hint_heap_sift_down_by_coord(edges.0, k, n - 1, along);
+        k -= 1;
+    }
+    let mut end = n - 1;
+    while end > 0 {
+        let top = edges.at(end);
+        edges.set(end, edges.at(0));
+        edges.set(0, top);
+        end -= 1;
+        glyph_hint_heap_sift_down_by_coord(edges.0, 0, end, along);
+    }
+}
+
+/// The groups: the per-point group array (the hinter's +0x3c, −1 for the points and the two phantom points first)
+/// and each edge's group (a new one when the gap to the edge before is larger than `group_gap`); then each edge's
+/// partner group and the zone slot of the zone candidates (`NO_HINT_SLOT` for a plain glyph).
+unsafe fn group_fit_edges(h: GlyphHinter, axis: &FitAxis, edges: FitEdges, n: i32, groups: usize, last: i32, group_gap: i32, plain: bool) {
+    for p in 0..last + 3 {
+        write_i16(groups.wrapping_add((p as usize).wrapping_mul(2)), -1);
+    }
+    let set_group = |e: FitEdge, v: i16| {
+        e.set_group(v);
+        write_i16(groups.wrapping_add((e.point() as usize).wrapping_mul(2)), v);
+    };
+    let mut group: i16 = 0;
+    set_group(edges.at(0), 0);
+    for k in 1..n {
+        let (prev, e) = (edges.at(k - 1), edges.at(k));
+        if (at_i16(axis.along, e.point()) as i32 - at_i16(axis.along, prev.point()) as i32).abs() > group_gap {
+            group += 1;
+        }
+        set_group(e, group);
+    }
+    for k in 0..n {
+        let e = edges.at(k);
+        let partner = e.partner();
+        e.set_partner_group(if partner < 0 { -1 } else { at_i16(groups, partner) });
+        if !e.has(EDGE_ZONE) {
+            e.set_slot(-1);
+        } else if plain {
+            e.set_slot(NO_HINT_SLOT);
+        } else {
+            e.set_slot(glyph_hint_find_nearest_alignment_zone(h, e.point()));
+        }
+    }
+}
+
+/// Merges neighbouring edges of one group: the kept edge takes the other's flags, its zone slot and partner group
+/// when it has none, and the other is marked merged. Which one is kept depends on whether the two points share the
+/// coordinate along the axis, on which is higher across it (the new edge's point against the old one's partner) and
+/// on the first and last edge of the list.
+unsafe fn merge_fit_edges(axis: &FitAxis, edges: FitEdges, n: i32) {
+    let absorb = |keep: FitEdge, gone: FitEdge| {
+        keep.add(gone.flags());
+        if keep.slot() < 0 {
+            keep.set_slot(gone.slot());
+        }
+        if gone.partner_group() >= 0 && keep.partner_group() < 0 {
+            keep.set_partner_group(gone.partner_group());
+        }
+        gone.add(EDGE_MERGED);
+    };
+    let mut j = 0;
+    for i in 1..n {
+        let (old, new) = (edges.at(j), edges.at(i));
+        if old.group() != new.group() {
+            j = i;
+            continue;
+        }
+        let higher = at_i16(axis.across, new.point()) > at_i16(axis.across, old.partner());
+        let keep_old = if at_i16(axis.along, new.point()) == at_i16(axis.along, old.partner()) {
+            higher
+        } else if higher {
+            i != n - 1
+        } else {
+            j == 0 || j == n - 1
+        };
+        if keep_old {
+            covered!("rx03_12 merge into old");
+            absorb(old, new);
+        } else {
+            absorb(new, old);
+            j = i;
+        }
+    }
+}
+
+/// Drops the merged edges (their points get the axis' merged flag) and links each edge's partner edge back to it;
+/// returns the count left.
+unsafe fn compact_fit_edges(h: GlyphHinter, axis: &FitAxis, edges: FitEdges, n: i32) -> i32 {
+    let flags = h.flags();
+    let mut m = 0;
+    for k in 0..n {
+        let e = edges.at(k);
+        if e.has(EDGE_MERGED) {
+            let f = flags.wrapping_add((e.point() as usize).wrapping_mul(2));
+            write_u16(f, read_u16(f) | axis.merged);
+        } else {
+            e.set_link(-1);
+            edges.set(m, e);
+            m += 1;
+        }
+    }
+    for k in 0..m {
+        let pg = edges.at(k).partner_group();
+        if pg >= 0 {
+            let target = edges.at(pg as i32);
+            if target.partner_group() as i32 != k {
+                target.set_link(k as i16);
+            }
+        }
+    }
+    m
+}
+
+/// Marks point `p` placed on the axis.
+unsafe fn mark_fit_point(h: GlyphHinter, axis: &FitAxis, p: i32) {
+    let f = h.flags().wrapping_add((p as usize).wrapping_mul(2));
+    write_u16(f, read_u16(f) | axis.placed);
+}
+
+/// Rounds point `p` to a pixel along the axis.
+unsafe fn round_fit_point(h: GlyphHinter, g: HintGlyph, axis: &FitAxis, p: i32) {
+    if axis.x {
+        glyph_hint_round_x_to_pixel_if_flag(h, g, 1, p);
+    } else {
+        glyph_hint_round_y_to_pixel_if_flag(h, g, 1, p);
+    }
+}
+
+/// Interpolates point `mid` between points `a` and `b` along the axis.
+unsafe fn interpolate_fit_point(h: GlyphHinter, g: HintGlyph, axis: &FitAxis, a: i32, mid: i32, b: i32) {
+    if axis.x {
+        glyph_hint_interpolate_x_between_points(h, g, a, mid, b);
+    } else {
+        glyph_hint_interpolate_y_between_points(h, g, a, mid, b);
+    }
+}
+
+/// Places the edges in order (see `glyph_hint_fit_outline_both_axes`). `zone_at` is the last edge placed on a zone
+/// (the restart point of the scale search), `reach` the furthest edge placed from a partner.
+unsafe fn place_fit_edges(h: GlyphHinter, g: HintGlyph, axis: &FitAxis, edges: FitEdges, m: i32, near_gap: i32) {
+    let (x, other) = (axis.x as i16, (!axis.x) as i16);
+    let first = edges.at(0);
+    if first.slot() >= 0 {
+        if axis.x {
+            glyph_hint_snap_x_toward_target(h, g, 1, first.point(), first.slot());
+        } else {
+            glyph_hint_snap_y_toward_target(h, g, 1, first.point(), first.slot());
+        }
+    } else {
+        round_fit_point(h, g, axis, first.point());
+    }
+    mark_fit_point(h, axis, first.point());
+    first.add(EDGE_PLACED);
+    glyph_hint_reset_scale_search(h);
+    let (mut zone_at, mut reach) = (0, 0);
+    let mut i = 0;
+    while i < m {
+        let e = edges.at(i);
+        let p = e.point();
+        // the placed edge to measure from (the larger of the partner group and the link) and the unplaced partner
+        let (mut anchor, mut partner) = (-1, -1);
+        let pg = e.partner_group() as i32;
+        if pg >= 0 {
+            if edges.at(pg).has(EDGE_PLACED) { anchor = pg } else { partner = pg }
+        }
+        let link = e.link() as i32;
+        if link >= 0 {
+            if edges.at(link).has(EDGE_PLACED) {
+                if anchor < 0 || anchor <= link {
+                    anchor = link;
+                }
+            } else if partner < 0 || partner >= link {
+                partner = link;
+            }
+        }
+        if !e.has(EDGE_PLACED) {
+            if anchor >= 0 {
+                glyph_hint_set_distance_by_stem_width(h, g, axis.along, x, other, 0x40, 1, 0x42, 0x6c, edges.at(anchor).point(), p);
+            } else {
+                let reference = fit_reference_point(axis, edges, i, p, near_gap);
+                glyph_hint_place_point_between_two_refs(h, g, x, other as i32, edges.at(zone_at).point() as i16, reference as i16, p as i16);
+            }
+            glyph_hint_raise_to_max_of_pair(h, g, x, edges.at(i - 1).point() as i16, p as i16);
+            if reach > i {
+                glyph_hint_lower_to_min_of_pair(h, g, x, edges.at(reach).point() as i16, p as i16);
+            }
+            mark_fit_point(h, axis, p);
+            edges.at(i).add(EDGE_PLACED);
+        }
+        let slot = edges.at(i).slot();
+        if slot >= 0 && i != zone_at {
+            glyph_hint_refine_scale_step(h, g, x, slot, p as i16);
+            if read_i32(h.0 + 0x432) != 0 {
+                // the scale search goes on: back to the last zone edge, the edges after it unplaced
+                covered!("rx03_12 scale search restart");
+                reach = zone_at;
+                i = m - 1;
+                if i > zone_at {
+                    for k in (zone_at + 1..=i).rev() {
+                        let r = edges.at(k).0 + 0xc;
+                        write_u16(r, read_u16(r) & !EDGE_PLACED);
+                    }
+                    i = zone_at;
+                }
+                continue;
+            }
+            if read_i32(h.0 + 0x42e) != 0 {
+                let (a, b) = (edges.at(zone_at).point(), p);
+                for k in zone_at + 1..i {
+                    let q = edges.at(k).point();
+                    interpolate_fit_point(h, g, axis, a, q, b);
+                    if read_i32(h.0 + 0x448) == 0 {
+                        round_fit_point(h, g, axis, q);
+                    }
+                }
+            }
+            zone_at = i;
+        }
+        if partner >= 0 && !edges.at(partner).has(EDGE_PLACED) {
+            place_fit_partner(h, g, axis, edges, i, p, partner, zone_at, &mut reach);
+        }
+        i += 1;
+    }
+}
+
+/// The reference point of an edge with no placed anchor: the edge before it, or the one before that when the two
+/// last edges are far apart along the axis (beyond `near_gap`), the gap across is more than twice the gap along, and
+/// the edge two before is within an eighth of the gap across.
+unsafe fn fit_reference_point(axis: &FitAxis, edges: FitEdges, i: i32, p: i32, near_gap: i32) -> i32 {
+    let prev = edges.at(i - 1).point();
+    if i <= 1 {
+        return prev;
+    }
+    let prev2 = edges.at(i - 2).point();
+    let along = (at_i16(axis.along, p) as i32 - at_i16(axis.along, prev) as i32).abs();
+    let across = (at_i16(axis.across, p) as i32 - at_i16(axis.across, prev) as i32).abs();
+    let across2 = (at_i16(axis.across, p) as i32 - at_i16(axis.across, prev2) as i32).abs();
+    if along > near_gap && across > along * 2 && across2 < across / 8 {
+        prev2
+    } else {
+        prev
+    }
+}
+
+/// Places the unplaced partner edge of edge `i` from it by the stem widths; when the partner is further than any
+/// placed so far, the zone slots of the edges between it and the last zone edge (from the last one with a slot) are
+/// dropped, otherwise the partner is clamped against the furthest one; then the unplaced edges between `i` and the
+/// partner with no partner group nor link are interpolated and rounded.
+unsafe fn place_fit_partner(h: GlyphHinter, g: HintGlyph, axis: &FitAxis, edges: FitEdges, i: i32, p: i32, partner: i32, zone_at: i32, reach: &mut i32) {
+    let (x, other) = (axis.x as i16, (!axis.x) as i16);
+    let q = edges.at(partner).point();
+    glyph_hint_set_distance_by_stem_width(h, g, axis.along, x, other, 0x40, 1, 0x42, 0x6c, p, q);
+    edges.at(partner).add(EDGE_PLACED);
+    mark_fit_point(h, axis, q);
+    if partner > *reach {
+        *reach = partner;
+        let mut k = partner;
+        while k > zone_at && edges.at(k).slot() < 0 {
+            k -= 1;
+        }
+        for j in (zone_at + 1..k).rev() {
+            edges.at(j).set_slot(-1);
+        }
+    } else {
+        glyph_hint_clamp_point_and_shift_companion(h, g, x, edges.at(*reach).point() as i16, q as i16, p as i16);
+    }
+    let a = edges.at(i).point();
+    let b = edges.at(partner).point();
+    for k in i + 1..partner {
+        let e = edges.at(k);
+        let r = e.point();
+        if !e.has(EDGE_PLACED) && e.partner_group() < 0 && e.link() < 0 {
+            interpolate_fit_point(h, g, axis, a, r, b);
+            round_fit_point(h, g, axis, r);
+            e.add(EDGE_PLACED);
+            mark_fit_point(h, axis, r);
+        }
+    }
+}
+
+/// The candidate points (merged flag of the axis) not yet placed that lie between two consecutive edges along the axis
+/// are interpolated between them, unless a contour neighbour already placed sits at the same coordinate.
+unsafe fn interpolate_between_fit_edges(h: GlyphHinter, g: HintGlyph, axis: &FitAxis, edges: FitEdges, m: i32, last: i32) {
+    let flags = h.flags();
+    let along = |p: i32| at_i16(axis.along, p);
+    let placed_at = |p: i32, v: i16| at_i16(flags, p) as u16 & axis.placed != 0 && v == along(p);
+    let mut prev = edges.at(0).point();
+    for k in 1..m {
+        let cur = edges.at(k).point();
+        for p in 0..=last {
+            let f = at_i16(flags, p) as u16;
+            let v = along(p);
+            if f & axis.merged == 0 || f & axis.placed != 0 || v < along(prev) || v > along(cur) {
+                continue;
+            }
+            if placed_at(h.prev(p), v) || placed_at(h.next(p), v) {
+                continue;
+            }
+            interpolate_fit_point(h, g, axis, prev, p, cur);
+            let fp = flags.wrapping_add((p as usize).wrapping_mul(2));
+            write_u16(fp, read_u16(fp) | axis.placed);
+        }
+        prev = cur;
+    }
+}
+
+/// Comparer: only the original (the fitting changes the glyph and the hinter; it does not run in the game, which never
+/// grid-fits; proved on the emulator).
+pub(crate) unsafe extern "C" fn compare_glyph_hint_fit_outline_both_axes(g: HintGlyph, h: GlyphHinter) -> i32 {
+    original_fn::<unsafe extern "C" fn(HintGlyph, GlyphHinter) -> i32>(IDX_GLYPH_HINT_FIT_OUTLINE_BOTH_AXES)(g, h)
+}
+
+// --- r7_03_1: the scout's report news text on one player (player_search.cpp) ---
+
+/// `player_search_write_traits_report_text` (0x7bdee0): the strengths and weaknesses paragraph of a report.
+pub(crate) const FN_PLAYER_SEARCH_WRITE_TRAITS_REPORT_TEXT: usize = 0x7bdee0;
+
+// --- r7_04_1: the coach report news text (coach.cpp) ---
+
+// --- r7_05_1: one club record as the club records screen shows it (club_records.cpp) ---
+
+// --- r7_07_2: the player search's option mask and the test of one candidate (search_filters.cpp, 0x806630 and
+// 0x807450; the rest of SearchFilters is the sx20_13's) ---
+
+// --- r7_08_2: a club's future transfer list for the club and finance screens (transfer_manager.cpp) ---
+
+/// The parts of a future transfer row that `budget_list_rows` does not name (0x1b bytes; date +0, the other club +0xc,
+/// the kind +0x18, the player's awareness +0x1a) [inference: from get_club_future_transfer_list's writes].
+#[allow(dead_code)]
+pub(crate) mod future_list_row {
+    pub(crate) const DATE: usize = 0x0; // 8 bytes: the date the move happens (the future transfer's or the offer's due date)
+    pub(crate) const OTHER_CLUB_ID: usize = 0xc; // 4 bytes: the other club's id (-1 when the seller has none)
+    pub(crate) const KIND: usize = 0x18; // 1 byte: 0 cash, 1 with exchange players (or an exchange player's row), 4 pre-contract
+    pub(crate) const PLAYER_AWARE: usize = 0x1a; // 1 byte: offer::PLAYER_AWARE (not written in an exchange player's row)
+}
+
+// --- r7_08_3: a player's squad status set from the transfer screens (transfer_manager.cpp) ---
+
+// --- r7_08_4: whether a computer club wants a player it is offered in an exchange (shortlist_manager.cpp) ---
 
 // ---------- cx06_15: the Euro 2000 qualifying groups and results of a 1999 game (euro_champ_qual.cpp) ----------
 

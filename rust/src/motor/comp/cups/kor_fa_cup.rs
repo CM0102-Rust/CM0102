@@ -224,3 +224,24 @@ pub(crate) const KOREAN_FA_CUP_ROUNDS: [FraSuperCupRound; 5] = [
 
 /// The source file of the Korean FA Cup's error boxes.
 pub(crate) const KOR_FA_CUP_FILE: usize = 0x9eb0e8;
+
+/// Destroys the Korean FA Cup (`drop_national_cup`).
+/// Original: `KorFaCup::~KorFaCup` (0x66a650, kor_fa_cup.cpp, thiscall, ret 0).
+pub(crate) unsafe extern "thiscall" fn drop_kor_fa_cup(this: usize) {
+    drop_national_cup(this, 0x96cd30);
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_drop_kor_fa_cup(this: usize) {
+    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_KOR_FA_CUP)(this)
+}
+
+/// The scalar deleting destructor of the Korean FA Cup: `KorFaCup::~KorFaCup` (0x66a650),
+/// called through its detour, and, with bit 0 of `flags`, the object (`delete_through`). Returns the object.
+/// Original: `KorFaCup::scalar_deleting_destructor` (0x66a630, kor_fa_cup.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn delete_kor_fa_cup(this: usize, flags: u32) -> usize {
+    delete_through(this, flags, 0x66a650)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_delete_kor_fa_cup(this: usize, flags: u32) -> usize {
+    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_KOR_FA_CUP)(this, flags)
+}

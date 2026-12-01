@@ -479,3 +479,23 @@ pub(crate) unsafe extern "thiscall" fn compare_eng_prm_exchange_conference_clubs
         .collect();
     SCOREBOARD.record(wrong.is_empty(), || format!("eng_prm_exchange_conference_clubs_unplayed({:#x}) relegated clubs not in the Conference: {:x?}", this, wrong));
 }
+
+/// Destroys the English Premier League (`drop_plain_league`).
+/// Original: `EngPrm::~EngPrm` (0x5735d0, eng_prm.cpp, thiscall, ret 0).
+pub(crate) unsafe extern "thiscall" fn drop_eng_prm(this: usize) {
+    drop_plain_league(this, 0x969d1c);
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_drop_eng_prm(this: usize) {
+    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_ENG_PRM)(this)
+}
+
+/// The scalar deleting destructor of the English Premier League: `EngPrm::~EngPrm` and, with bit 0 of `flags`, the object (`delete_through`).
+/// Original: `EngPrm::scalar_deleting_destructor` (0x5735b0, eng_prm.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn delete_eng_prm(this: usize, flags: u32) -> usize {
+    delete_through(this, flags, 0x5735d0)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_delete_eng_prm(this: usize, flags: u32) -> usize {
+    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_ENG_PRM)(this, flags)
+}

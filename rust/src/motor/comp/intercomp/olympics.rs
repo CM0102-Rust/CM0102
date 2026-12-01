@@ -160,3 +160,26 @@ pub(crate) const OLYMPICS_OPS_6: [GoldcupScheduleOp; 80] = [
     Cqp12B(0x158, 0x0), Cqp12B(0x159, 0x1), Cqp12B(0x15a, 0x0), Cqp12X(0x194, 0x0), Cqp12X(0x198, 0x0),
     Cqp12X(0x19c, 0x0),
 ];
+
+/// Destroys the Olympic football (`drop_nations_tournament` of cx05_1 with its vtable).
+/// Original: `Olympics::~Olympics` (0x79f710, olympics.cpp, thiscall, ret 0).
+pub(crate) unsafe extern "thiscall" fn drop_olympics(this: usize) {
+    covered!("cx07_1 olympics destroyed");
+    drop_nations_tournament(League(this), OLYMPICS_VTABLE);
+}
+
+/// The scalar deleting destructor of the Olympic football (`delete_through`).
+/// Original: `Olympics::scalar_deleting_destructor` (0x79f6f0, olympics.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn delete_olympics(this: usize, flags: u32) -> usize {
+    delete_through(this, flags, 0x79f710)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_drop_olympics(this: usize) {
+    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_OLYMPICS)(this)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_delete_olympics(this: usize, flags: u32) -> usize {
+    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_OLYMPICS)(this, flags)
+}
+
+pub(crate) const OLYMPICS_VTABLE: usize = 0x96e1d0;

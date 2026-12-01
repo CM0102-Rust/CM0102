@@ -429,3 +429,23 @@ pub(crate) unsafe extern "thiscall" fn compare_wel_prm_cup_load_extra_data(this:
     let o = original_fn::<unsafe extern "thiscall" fn(usize, usize) -> u32>(IDX_WEL_PRM_CUP_LOAD_EXTRA_DATA);
     compare_welsh_cup_entrants("wel_prm_cup_load_extra_data", this, file, || o(this, file), || wel_prm_cup_load_extra_data(this, file))
 }
+
+/// Destroys the Welsh Premier Cup (`drop_group_cup` with its entrant list).
+/// Original: `WelPrmCup::~WelPrmCup` (0x927a50, wel_prm_cup.cpp, thiscall, ret 0).
+pub(crate) unsafe extern "thiscall" fn drop_wel_prm_cup(this: usize) {
+    drop_group_cup(this, 0x9710e8, true);
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_drop_wel_prm_cup(this: usize) {
+    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_WEL_PRM_CUP)(this)
+}
+
+/// The scalar deleting destructor of the Welsh Premier Cup: `WelPrmCup::~WelPrmCup` and, with bit 0 of `flags`, the object (`delete_through`).
+/// Original: `WelPrmCup::scalar_deleting_destructor` (0x927a30, wel_prm_cup.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn delete_wel_prm_cup(this: usize, flags: u32) -> usize {
+    delete_through(this, flags, 0x927a50)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_delete_wel_prm_cup(this: usize, flags: u32) -> usize {
+    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_WEL_PRM_CUP)(this, flags)
+}

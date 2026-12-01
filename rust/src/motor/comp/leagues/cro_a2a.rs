@@ -176,3 +176,23 @@ pub(crate) unsafe fn croatian_tie_needs_playoff(upper: LeagueTableRow, lower: Le
 
 /// The cro_a2a.cpp source path, for the error boxes.
 pub(crate) const CRO_A2A_SOURCE: usize = 0x9b53f8;
+
+/// Destroys the Croatian Second Division group A (`drop_plain_league`).
+/// Original: `CroA2a::~CroA2a` (0x515550, cro_a2a.cpp, thiscall, ret 0).
+pub(crate) unsafe extern "thiscall" fn drop_cro_a2a(this: usize) {
+    drop_plain_league(this, 0x969178);
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_drop_cro_a2a(this: usize) {
+    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_CRO_A2A)(this)
+}
+
+/// The scalar deleting destructor of the Croatian Second Division group A: `CroA2a::~CroA2a` and, with bit 0 of `flags`, the object (`delete_through`).
+/// Original: `CroA2a::scalar_deleting_destructor` (0x515530, cro_a2a.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn delete_cro_a2a(this: usize, flags: u32) -> usize {
+    delete_through(this, flags, 0x515550)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_delete_cro_a2a(this: usize, flags: u32) -> usize {
+    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_CRO_A2A)(this, flags)
+}

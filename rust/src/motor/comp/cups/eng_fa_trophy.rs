@@ -50,3 +50,24 @@ pub(crate) unsafe fn compare_set_up_prize_rounds(name: &str, this: Cup, original
     SCOREBOARD.record(same && a == b && table, || format!("{}({:#x}) returned {} x {} memory {} table {}", name, this.addr(), a, b, same, table));
     a
 }
+
+/// Destroys the FA Trophy (`drop_national_cup`).
+/// Original: `EngFaTrophy::~EngFaTrophy` (0x570df0, eng_fa_trophy.cpp, thiscall, ret 0).
+pub(crate) unsafe extern "thiscall" fn drop_eng_fa_trophy(this: usize) {
+    drop_national_cup(this, 0x969bc8);
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_drop_eng_fa_trophy(this: usize) {
+    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_ENG_FA_TROPHY)(this)
+}
+
+/// The scalar deleting destructor of the FA Trophy: `EngFaTrophy::~EngFaTrophy` (0x570df0),
+/// called through its detour, and, with bit 0 of `flags`, the object (`delete_through`). Returns the object.
+/// Original: `EngFaTrophy::scalar_deleting_destructor` (0x570dd0, eng_fa_trophy.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn delete_eng_fa_trophy(this: usize, flags: u32) -> usize {
+    delete_through(this, flags, 0x570df0)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_delete_eng_fa_trophy(this: usize, flags: u32) -> usize {
+    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_ENG_FA_TROPHY)(this, flags)
+}

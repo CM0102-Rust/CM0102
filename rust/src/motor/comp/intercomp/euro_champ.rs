@@ -385,3 +385,27 @@ pub(crate) unsafe extern "thiscall" fn compare_euro_champ_load_extra_data(this: 
 /// The European Championship's seeded list (16 entries of 5 bytes) and its seeding date (`EURO_CHAMP_SEEDING_DAY`,
 /// `EURO_CHAMP_SEEDING_YEAR_OFFSET`).
 pub(crate) const EURO_CHAMP_SEEDED_LIST: usize = 0xee;
+
+/// Destroys the European Championship (`drop_nations_tournament` with its vtable).
+/// Original: `EuroChamp::~EuroChamp` (0x57aad0, euro_champ.cpp, thiscall, ret 0).
+pub(crate) unsafe extern "thiscall" fn drop_euro_champ(this: usize) {
+    covered!("cx05_1 european championship destroyed");
+    drop_nations_tournament(League(this), EURO_CHAMP_VTABLE);
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_drop_euro_champ(this: usize) {
+    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_EURO_CHAMP)(this)
+}
+
+/// The scalar deleting destructor of the European Championship: `EuroChamp::~EuroChamp` (0x57aad0),
+/// called through its detour, and, with bit 0 of `flags`, the object (`delete_through`). Returns the object.
+/// Original: `EuroChamp::scalar_deleting_destructor` (0x57aab0, euro_champ.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn delete_euro_champ(this: usize, flags: u32) -> usize {
+    delete_through(this, flags, 0x57aad0)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_delete_euro_champ(this: usize, flags: u32) -> usize {
+    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_EURO_CHAMP)(this, flags)
+}
+
+pub(crate) const EURO_CHAMP_VTABLE: usize = 0x96a020;

@@ -60,3 +60,14 @@ pub(crate) unsafe fn germany_cup_card_verdict(this: usize, row: usize, fixture: 
     germany_card_verdict(this, MatchRecordRow(row), fixture, e, [0xff, cup, 0xff, 0xff],
         |straight| [if straight { league } else { 0xff }, cup, 0xff, 0xff]) // sx18_15: a straight red card counts in the league too
 }
+
+/// Writes "German cup" into the buffer as the body's name (`ruling_body_name`; under 20 bytes, the error box at line 0xba).
+/// Original: `RbGermanyCup::get_name` (0x7de580, rb_germany_cup.cpp, thiscall, ret 0xc).
+pub(crate) unsafe extern "thiscall" fn rb_germany_cup_get_name(_this: usize, out: usize, len: i32, form: u32) -> u32 {
+    ruling_body_name(out, len, form, RulingBodyName::Text(0xa79898), 0xa798a4, 0xba)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_rb_germany_cup_get_name(this: usize, out: usize, len: i32, form: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, i32, u32) -> u32>(IDX_RB_GERMANY_CUP_GET_NAME);
+    compare_ruling_body_name(out, len, || o(this, out, len, form), |b| rb_germany_cup_get_name(this, b, len, form), "rb_germany_cup_get_name")
+}

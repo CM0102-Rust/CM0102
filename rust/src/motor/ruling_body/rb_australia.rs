@@ -56,3 +56,56 @@ pub(crate) unsafe fn australia_card_verdict(row: MatchRecordRow, entry: usize) -
 /// league rule 0x22, no cup rule, the Oceanian rule 0x23.
 pub(crate) const AUSTRALIA_RULING_BODY: RulingBodyClass = RulingBodyClass { vtable: 0x96ea34, record_slot: 0, rule_set: 0x22, scale: 0xa,
     nation: Some(KEY_NATION_AUSTRALIA), continent: Some(KEY_CONTINENT_OCEANIA), league_rule: 0x22, cup_rule: 0xff, continental_rule: 0x23 };
+
+/// Writes the Australian nationality adjective into the buffer as the body's name (`ruling_body_name`; under 20 bytes, the error box at line 0xad).
+/// Original: `RbAustralia::get_name` (0x7db7e0, rb_australia.cpp, thiscall, ret 0xc).
+pub(crate) unsafe extern "thiscall" fn rb_australia_get_name(_this: usize, out: usize, len: i32, form: u32) -> u32 {
+    ruling_body_name(out, len, form, RulingBodyName::Nationality(KEY_NATION_AUSTRALIA), 0xa79550, 0xad)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_rb_australia_get_name(this: usize, out: usize, len: i32, form: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, i32, u32) -> u32>(IDX_RB_AUSTRALIA_GET_NAME);
+    compare_ruling_body_name(out, len, || o(this, out, len, form), |b| rb_australia_get_name(this, b, len, form), "rb_australia_get_name")
+}
+
+/// Whether one more booking bans the player under the body's rules (at 4 bookings or an even count from 6): the outputs, when given, get one match and
+/// no days (`one_booking_outputs`).
+/// Original: `RbAustralia::is_one_booking_from_ban` (0x7db8a0, rb_australia.cpp, thiscall, ret 0x10).
+pub(crate) unsafe extern "thiscall" fn rb_australia_is_one_booking_from_ban(_this: usize, e: usize, matches: usize, days: usize, _competition: u32) -> u32 {
+    one_booking_outputs(matches, days);
+    let y = read_u8(e + ruling_body_entry::YELLOW_CARDS);
+    (y == 4 || (y >= 6 && (y - 6) % 2 == 0)) as u32
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_rb_australia_is_one_booking_from_ban(this: usize, e: usize, matches: usize, days: usize, competition: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, usize, usize, u32) -> u32>(IDX_RB_AUSTRALIA_IS_ONE_BOOKING_FROM_BAN);
+    compare_one_booking(matches, days, || o(this, e, matches, days, competition), |m, d| rb_australia_is_one_booking_from_ban(this, e, m, d, competition), "rb_australia_is_one_booking_from_ban")
+}
+
+/// The two outputs of the "one booking from a ban" question, when given: the ban's matches (1) and no days (0xff).
+pub(crate) unsafe fn one_booking_outputs(matches: usize, days: usize) {
+    if matches != 0 {
+        write_u8(matches, 1);
+    }
+    if days != 0 {
+        write_u8(days, 0xff);
+    }
+}
+
+/// Comparer of the "one booking from a ban" questions: the copy answers into local outputs first, then the original
+/// into the caller's; the answers and the outputs that were given must match.
+pub(crate) unsafe fn compare_one_booking(matches: usize, days: usize, original: impl FnOnce() -> u32, copy: impl FnOnce(usize, usize) -> u32, name: &str) -> u32 {
+    let (mut m, mut d) = (0u8, 0u8);
+    if matches != 0 {
+        m = read_u8(matches);
+    }
+    if days != 0 {
+        d = read_u8(days);
+    }
+    let n = copy(if matches != 0 { &mut m as *mut u8 as usize } else { 0 }, if days != 0 { &mut d as *mut u8 as usize } else { 0 });
+    let r = original();
+    let ok = r == n && (matches == 0 || read_u8(matches) == m) && (days == 0 || read_u8(days) == d);
+    SCOREBOARD.record(ok, || format!("{}: original {} copy {}, matches {:?} {}, days {:?} {}", name, r, n,
+        (matches != 0).then(|| read_u8(matches)), m, (days != 0).then(|| read_u8(days)), d));
+    r
+}

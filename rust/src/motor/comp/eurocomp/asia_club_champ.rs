@@ -1054,3 +1054,23 @@ pub(crate) unsafe extern "thiscall" fn compare_asia_club_champ_build_fate_news_t
         |t| asia_club_champ_build_fate_news_text(this, club_id, outcome, stage, a4, a5, a6, a7, a8, news, t),
         || format!("asia_club_champ_build_fate_news_text(club {}, outcome {}, stage {})", club_id, outcome as u8, f));
 }
+
+/// Destroys the Asian Club Championship (`drop_cup_with_stages`, the club list freed last).
+/// Original: `AsiaClubChamp::~AsiaClubChamp` (0x40ad70, asia_club_champ.cpp, thiscall, ret 0).
+pub(crate) unsafe extern "thiscall" fn drop_asia_club_champ(this: usize) {
+    drop_cup_with_stages(this, 0x9674d4, ClubListFree::Last);
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_drop_asia_club_champ(this: usize) {
+    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_ASIA_CLUB_CHAMP)(this)
+}
+
+/// The scalar deleting destructor of the Asian Club Championship: `AsiaClubChamp::~AsiaClubChamp` and, with bit 0 of `flags`, the object (`delete_through`).
+/// Original: `AsiaClubChamp::scalar_deleting_destructor` (0x40ad50, asia_club_champ.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn delete_asia_club_champ(this: usize, flags: u32) -> usize {
+    delete_through(this, flags, 0x40ad70)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_delete_asia_club_champ(this: usize, flags: u32) -> usize {
+    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_ASIA_CLUB_CHAMP)(this, flags)
+}

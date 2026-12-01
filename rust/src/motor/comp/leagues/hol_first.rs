@@ -467,3 +467,23 @@ pub(crate) unsafe extern "thiscall" fn hol_first_save_extra_data(this: usize, fi
 pub(crate) unsafe extern "thiscall" fn compare_hol_first_save_extra_data(this: usize, file: usize) -> u32 {
     original_fn::<unsafe extern "thiscall" fn(usize, usize) -> u32>(IDX_HOL_FIRST_SAVE_EXTRA_DATA)(this, file)
 }
+
+/// Destroys the Dutch First Division (`drop_stats_league` with the vtable 0x96b86c).
+/// Original: `HolFirst::~HolFirst` (0x5f56d0, hol_first.cpp, thiscall, ret 0).
+pub(crate) unsafe extern "thiscall" fn drop_hol_first(this: usize) {
+    drop_stats_league(this, 0x96b86c);
+}
+
+/// The scalar deleting destructor of the Dutch First Division (`delete_through`).
+/// Original: `HolFirst::scalar_deleting_destructor` (0x5f56b0, hol_first.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn delete_hol_first(this: usize, flags: u32) -> usize {
+    delete_through(this, flags, 0x5f56d0)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_drop_hol_first(this: usize) {
+    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_HOL_FIRST)(this)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_delete_hol_first(this: usize, flags: u32) -> usize {
+    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_HOL_FIRST)(this, flags)
+}

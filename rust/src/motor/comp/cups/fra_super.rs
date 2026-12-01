@@ -217,3 +217,24 @@ pub(crate) unsafe fn construct_fra_super_body(this: Cup, year: u32, record: usiz
 
 /// The fixed fields `construct_fra_super` writes on a new cup, for the comparer: (offset, width, value).
 pub(crate) const FRENCH_SUPER_CUP_CONSTRUCTOR_FIELDS: [(usize, u8, u32); 7] = [(cup::STAGE_COUNT, 4, 0x0), (cup::CURRENT_STAGE, 4, 0xffffffff), (cup::CLUB_SIDES, 1, 0x1), (cup::STAGE_INDEX, 1, 0xff), (cup::DISCIPLINE_INDEX, 1, 0xc), (cup::CURRENT_ROUND, 1, 0x0), (cup::RUN_BY_STAGES, 1, 0x0)];
+
+/// Destroys the French Super Cup (`drop_national_cup`).
+/// Original: `FraSuper::~FraSuper` (0x5bf500, fra_super.cpp, thiscall, ret 0).
+pub(crate) unsafe extern "thiscall" fn drop_fra_super(this: usize) {
+    drop_national_cup(this, 0x96ace0);
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_drop_fra_super(this: usize) {
+    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_FRA_SUPER)(this)
+}
+
+/// The scalar deleting destructor of the French Super Cup: `FraSuper::~FraSuper` (0x5bf500),
+/// called through its detour, and, with bit 0 of `flags`, the object (`delete_through`). Returns the object.
+/// Original: `FraSuper::scalar_deleting_destructor` (0x5bf4e0, fra_super.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn delete_fra_super(this: usize, flags: u32) -> usize {
+    delete_through(this, flags, 0x5bf500)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_delete_fra_super(this: usize, flags: u32) -> usize {
+    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_FRA_SUPER)(this, flags)
+}

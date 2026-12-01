@@ -218,3 +218,24 @@ pub(crate) const DEN_FIRST_EVEN_YEAR_ROUNDS: [FraThirdLeagueRound; 30] = [
     (31, 4, 1, 6, 1, &[(-1, -1, -1)]), // 28: 31 May (+1 year)
     (7, 5, 1, 6, 1, &[(-1, -1, -1)]), // 29: 7 Jun (+1 year)
 ];
+
+/// Destroys the Danish First Division (`drop_plain_league`).
+/// Original: `DenFirst::~DenFirst` (0x551920, den_first.cpp, thiscall, ret 0).
+pub(crate) unsafe extern "thiscall" fn drop_den_first(this: usize) {
+    drop_plain_league(this, 0x969630);
+}
+
+/// Comparers of the destructors: they free memory (they cannot run twice); only the original runs.
+pub(crate) unsafe extern "thiscall" fn compare_drop_den_first(this: usize) {
+    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_DEN_FIRST)(this)
+}
+
+/// The scalar deleting destructor of the Danish First Division: `DenFirst::~DenFirst` and, with bit 0 of `flags`, the object (`delete_through`).
+/// Original: `DenFirst::scalar_deleting_destructor` (0x551900, den_first.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn delete_den_first(this: usize, flags: u32) -> usize {
+    delete_through(this, flags, 0x551920)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_delete_den_first(this: usize, flags: u32) -> usize {
+    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_DEN_FIRST)(this, flags)
+}

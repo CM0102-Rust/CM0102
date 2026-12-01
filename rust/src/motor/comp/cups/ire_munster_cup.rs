@@ -144,3 +144,24 @@ pub(crate) const MUNSTER_LEAGUE_OF_IRELAND_CLUBS: [&[u8]; 4] = [b"Cork City", b"
 /// IreMunsterCup::collect_entrants (0x638e30) and the lines 0x43, 0x51 and 0x58 of ire_munster_cup.cpp.
 pub(crate) const MUNSTER_SENIOR_CUP_CONSTRUCTOR: IrishCupConstructor = IrishCupConstructor { vtable: 0x96bed4, bench: Some((5, 3)), discipline: discipline_rule::IRELAND,
     entrants: 0x638e30, fails_when_negative: false, prize: Some(0x186a0), rank: true, file: 0x9e9f84, rows: [0x43, 0x51, 0x58] };
+
+/// Destroys the Munster Cup (`drop_national_cup`).
+/// Original: `IreMunsterCup::~IreMunsterCup` (0x638990, ire_munster_cup.cpp, thiscall, ret 0).
+pub(crate) unsafe extern "thiscall" fn drop_ire_munster_cup(this: usize) {
+    drop_national_cup(this, 0x96bed4);
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_drop_ire_munster_cup(this: usize) {
+    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_IRE_MUNSTER_CUP)(this)
+}
+
+/// The scalar deleting destructor of the Munster Cup: `IreMunsterCup::~IreMunsterCup` (0x638990),
+/// called through its detour, and, with bit 0 of `flags`, the object (`delete_through`). Returns the object.
+/// Original: `IreMunsterCup::scalar_deleting_destructor` (0x638970, ire_munster_cup.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn delete_ire_munster_cup(this: usize, flags: u32) -> usize {
+    delete_through(this, flags, 0x638990)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_delete_ire_munster_cup(this: usize, flags: u32) -> usize {
+    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_IRE_MUNSTER_CUP)(this, flags)
+}

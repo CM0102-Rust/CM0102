@@ -323,3 +323,23 @@ pub(crate) enum PlayOffRecord {
     Qualified,
     Relegation,
 }
+
+/// Destroys the Polish Second Division (`drop_plain_league` with the vtable 0x96e4b4).
+/// Original: `PolSecond::~PolSecond` (0x7cb410, pol_second.cpp, thiscall, ret 0).
+pub(crate) unsafe extern "thiscall" fn drop_pol_second(this: usize) {
+    drop_plain_league((League(this)).addr(), 0x96e4b4);
+}
+
+/// The scalar deleting destructor of the Polish Second Division (`delete_through`).
+/// Original: `PolSecond::scalar_deleting_destructor` (0x7cb3f0, pol_second.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn delete_pol_second(this: usize, flags: u32) -> usize {
+    delete_through(this, flags, 0x7cb410)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_drop_pol_second(this: usize) {
+    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_POL_SECOND)(this)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_delete_pol_second(this: usize, flags: u32) -> usize {
+    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_POL_SECOND)(this, flags)
+}

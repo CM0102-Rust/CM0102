@@ -141,3 +141,24 @@ pub(crate) const RUSSIAN_FIRST_DIVISION: LeagueDivision = LeagueDivision {
     rows: [0x4a, 0x51, 0x58, 0x5f, 0x66],
     low: false,
 };
+
+/// Destroys the Russian First Division (`drop_stage_league_unchecked` with the vtable 0x96f1c4).
+/// Original: `RusFirst::~RusFirst` (0x7ea160, rus_first.cpp, thiscall, ret 0).
+pub(crate) unsafe extern "thiscall" fn drop_rus_first(this: usize) {
+    drop_stage_league_unchecked(League(this), 0x96f1c4);
+}
+
+/// The scalar deleting destructor of the Russian First Division (`delete_through`).
+/// Original: `RusFirst::scalar_deleting_destructor` (0x7ea140, rus_first.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn delete_rus_first(this: usize, flags: u32) -> usize {
+    delete_through(this, flags, 0x7ea160)
+}
+
+/// Comparers of the destructors: they free memory (they cannot run twice); only the original runs.
+pub(crate) unsafe extern "thiscall" fn compare_drop_rus_first(this: usize) {
+    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_RUS_FIRST)(this)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_delete_rus_first(this: usize, flags: u32) -> usize {
+    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_RUS_FIRST)(this, flags)
+}

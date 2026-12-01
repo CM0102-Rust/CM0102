@@ -1266,7 +1266,7 @@ pub(crate) unsafe extern "C" fn search_screens_handle_filters_input(item: i16) -
     if id == 0xa {
         covered!("tel21_4 filters input option");
         let to_bit: unsafe extern "C" fn(u32) -> u64 = core::mem::transmute(SEARCH_FN_FILTER_INDEX_TO_BIT);
-        if search_filters_set_option_flag(filters, to_bit(search_widget_data(item))) != 0 {
+        if search_filters_set_option_mask(filters, to_bit(search_widget_data(item))) != 0 {
             return SEARCH_INPUT_REDRAW;
         }
     }
@@ -1280,7 +1280,7 @@ pub(crate) unsafe extern "C" fn search_screens_handle_filters_input(item: i16) -
     };
     if let Some((mask, setter)) = option {
         covered!("tel21_4 filters input nation or region");
-        search_filters_set_option_flag(filters, mask);
+        search_filters_set_option_mask(filters, mask);
         search_filters_call1(setter, filters, search_widget_data(item));
         return SEARCH_INPUT_REDRAW;
     }
@@ -2598,7 +2598,7 @@ pub(crate) unsafe fn search_filters_set_minimum(filters: usize, attribute: u32, 
 }
 
 /// `SearchFilters::set_option_flag(lo, hi)`: 1 when the mask changed.
-pub(crate) unsafe fn search_filters_set_option_flag(filters: usize, mask: u64) -> u32 {
+pub(crate) unsafe fn search_filters_set_option_mask(filters: usize, mask: u64) -> u32 {
     let g: unsafe extern "thiscall" fn(usize, u32, u32) -> u32 = core::mem::transmute(SEARCH_FN_FILTERS_SET_OPTION_FLAG);
     g(filters, mask as u32, (mask >> 32) as u32)
 }

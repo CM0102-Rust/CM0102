@@ -477,3 +477,52 @@ pub(crate) const BAHIA_STAGE_0_OPS: [AsiaClubChampScheduleOp; 36] = [
     Cqp11W(0x77, 0x804), Cqp11W(0x86, 0), Cqp11B(0x88, 0), Cqp11B(0x89, 2), Cqp11B(0x8a, 7), Cqp11X(0xc4, 0),
     Cqp11X(0xc8, 0x249f0), Cqp11X(0xcc, 0x186a0),
 ];
+
+/// Destroys the Bahia state championship (`drop_regional_league`).
+/// Original: `BraRegBahia::~BraRegBahia` (0x42f510, bra_reg_bahia.cpp, thiscall, ret 0).
+pub(crate) unsafe extern "thiscall" fn drop_bra_reg_bahia(this: usize) {
+    drop_regional_league(this, 0x967fb4);
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_drop_bra_reg_bahia(this: usize) {
+    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_BRA_REG_BAHIA)(this)
+}
+
+/// The scalar deleting destructor of the Bahia state championship: `BraRegBahia::~BraRegBahia` and, with bit 0 of `flags`, the object (`delete_through`).
+/// Original: `BraRegBahia::scalar_deleting_destructor` (0x42f4f0, bra_reg_bahia.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn delete_bra_reg_bahia(this: usize, flags: u32) -> usize {
+    delete_through(this, flags, 0x42f510)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_delete_bra_reg_bahia(this: usize, flags: u32) -> usize {
+    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_BRA_REG_BAHIA)(this, flags)
+}
+
+/// The body of the destructors of the Brazilian state championships and the Danish Second Division (thiscall, ret 0;
+/// SEH frame only for the base): like `drop_group_cup` without an entrant list, but the stage vector (`STAGES`) is
+/// freed without a null check and left in place (not zeroed): the class vtable back, the table freed
+/// (`exe::league_free_table` with 0), the round dates freed and zeroed, each stage from 0 to `CURRENT_STAGE` (read
+/// again each time) deleted through its scalar deleting destructor (vtable slot 0 with 1), the vector freed, the
+/// statistics destroyed (left in place), then League::~League (`exe::drop_league`).
+pub(crate) unsafe fn drop_regional_league(this: usize, vtable: usize) {
+    let league = League(this);
+    covered!("cx09_2 regional league destroyed");
+    write_usize(this, vtable);
+    exe::league_free_table(this, 0);
+    if league.round_dates() != 0 {
+        exe::crt_free(league.round_dates());
+        league.set_round_dates(0);
+    }
+    let mut k = 0i32;
+    while k <= league.current_stage() as i32 {
+        let stage = read_usize(league.stages() + 4 * k as usize);
+        if stage != 0 {
+            let destroy: unsafe extern "thiscall" fn(usize, u32) -> usize = core::mem::transmute(read_usize(read_usize(stage)));
+            destroy(stage, 1);
+        }
+        k += 1;
+    }
+    exe::crt_free(league.stages()); // no null check and not cleared, as in the original
+    delete_comp_stats(league.comp_stats());
+    exe::drop_league(this);
+}

@@ -181,3 +181,23 @@ pub(crate) const DEN_SECOND_EVEN_YEAR_ROUNDS: [FraThirdLeagueRound; 30] = [
     (7, 5, 1, 6, 1, &[(-1, -1, -1)]), // 28: 7 Jun (+1 year)
     (14, 5, 1, 6, 1, &[(-1, -1, -1)]), // 29: 14 Jun (+1 year)
 ];
+
+/// Destroys the Danish Second Division (`drop_regional_league`).
+/// Original: `DenSecond::~DenSecond` (0x5540b0, den_second.cpp, thiscall, ret 0).
+pub(crate) unsafe extern "thiscall" fn drop_den_second(this: usize) {
+    drop_regional_league(this, 0x969798);
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_drop_den_second(this: usize) {
+    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_DEN_SECOND)(this)
+}
+
+/// The scalar deleting destructor of the Danish Second Division: `DenSecond::~DenSecond` and, with bit 0 of `flags`, the object (`delete_through`).
+/// Original: `DenSecond::scalar_deleting_destructor` (0x554090, den_second.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn delete_den_second(this: usize, flags: u32) -> usize {
+    delete_through(this, flags, 0x5540b0)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_delete_den_second(this: usize, flags: u32) -> usize {
+    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_DEN_SECOND)(this, flags)
+}

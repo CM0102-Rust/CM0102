@@ -373,3 +373,45 @@ pub(crate) const SUPERETTAN_ROUNDS: [EngFirstScheduleRound; 30] = [
 /// The Superettan promotion play-off round (stage 0): draw on 9 November, one tie (two clubs, two legs, 7 days apart)
 /// from 15 November (Sunday), code 0xa0, category 5, the two-leg tie rules 3, no prizes.
 pub(crate) const SUPERETTAN_PLAY_OFF: EngCcCupCupRound = cql10r((9, 0xa, 0, 0), (0xf, 0xa, 0, 6, 1, 0), 0xa0, (0, 0, 3), 5, (2, 1, 2, 0), (0, 2, 7), (0, 0, 0)); // mwe13: the Superettan play-off dates
+
+/// Destroys the Swedish Superettan: the vtable 0x9700e4 back, the table freed (`exe::league_free_table` with 0),
+/// the round dates freed and cleared, every stage up to the current one destroyed (virtual slot 0 with 1), the stage
+/// vector freed (unlike `drop_stats_league`, without the null check and left in place: free(NULL) does nothing), the
+/// statistics destroyed (left as they are), then League::~League (`exe::drop_league`).
+/// Original: `SweFirst::~SweFirst` (0x88e820, swe_first.cpp, thiscall, ret 0).
+pub(crate) unsafe extern "thiscall" fn drop_swe_first(this: usize) {
+    covered!("cx14_1 superettan destroyed");
+    let l = League(this);
+    write_usize(this, 0x9700e4);
+    exe::league_free_table(l, 0);
+    if l.round_dates() != 0 {
+        exe::crt_free(l.round_dates());
+        l.set_round_dates(0);
+    }
+    let mut k = 0i32;
+    while k <= l.current_stage() as i32 {
+        let stage = read_usize(l.stages() + 4 * k as usize);
+        if stage != 0 {
+            let destroy: unsafe extern "thiscall" fn(usize, u32) -> usize = core::mem::transmute(read_usize(read_usize(stage)));
+            destroy(stage, 1);
+        }
+        k += 1;
+    }
+    exe::crt_free(l.stages());
+    delete_comp_stats(l.comp_stats());
+    exe::drop_league(l);
+}
+
+/// The scalar deleting destructor of the Swedish Superettan (`delete_through`).
+/// Original: `SweFirst::scalar_deleting_destructor` (0x88e800, swe_first.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn delete_swe_first(this: usize, flags: u32) -> usize {
+    delete_through(this, flags, 0x88e820)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_drop_swe_first(this: usize) {
+    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_SWE_FIRST)(this)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_delete_swe_first(this: usize, flags: u32) -> usize {
+    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_SWE_FIRST)(this, flags)
+}

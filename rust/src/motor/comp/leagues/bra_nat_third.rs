@@ -832,3 +832,32 @@ pub(crate) const BRA_THIRD_SECOND_ROUND_SHORT_TEXT: usize = 0x98ac24;
 
 /// "{club} win {competition}" (the third division's champion).
 pub(crate) const BRA_THIRD_WIN_TEXT: usize = 0x98abe4;
+
+/// Destroys the Brazilian Serie C: the pool of the clubs for the next stage (+0xee) freed (left in place), then the body of the
+/// group cups (`drop_group_cup` without an entrant list; the original writes the vtable before the pool, which
+/// changes nothing seen outside).
+/// Original: `BraNatThird::~BraNatThird` (0x42d540, bra_nat_third.cpp, thiscall, ret 0).
+pub(crate) unsafe extern "thiscall" fn drop_bra_nat_third(this: usize) {
+    covered!("cx09_1 serie c destroyed");
+    // the pool of the clubs for the next stage (+0xee), freed first and left in place
+    let pool = read_usize(this + 0xee);
+    if pool != 0 {
+        exe::crt_free(pool);
+    }
+    drop_group_cup(this, 0x967f00, false);
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_drop_bra_nat_third(this: usize) {
+    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_BRA_NAT_THIRD)(this)
+}
+
+/// The scalar deleting destructor of the Brazilian Serie C: `BraNatThird::~BraNatThird` and, with bit 0 of `flags`, the object (`delete_through`).
+/// Original: `BraNatThird::scalar_deleting_destructor` (0x42d520, bra_nat_third.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn delete_bra_nat_third(this: usize, flags: u32) -> usize {
+    delete_through(this, flags, 0x42d540)
+}
+
+/// Comparers of the destructors: they free memory (they cannot run twice); only the original runs.
+pub(crate) unsafe extern "thiscall" fn compare_delete_bra_nat_third(this: usize, flags: u32) -> usize {
+    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_BRA_NAT_THIRD)(this, flags)
+}

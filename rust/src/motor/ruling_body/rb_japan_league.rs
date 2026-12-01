@@ -33,3 +33,14 @@ pub(crate) unsafe fn japan_league_card_verdict(row: usize, e: usize) -> CardVerd
 /// rule 0x13, cup rule 0x14, no continental rule.
 pub(crate) const JAPAN_LEAGUE_RULING_BODY: RulingBodyClass = RulingBodyClass { vtable: 0x96ecd4, record_slot: 0, rule_set: 0x13, scale: 0xa,
     nation: Some(KEY_NATION_JAPAN), continent: Some(KEY_CONTINENT_ASIA), league_rule: 0x13, cup_rule: 0x14, continental_rule: 0xff };
+
+/// Writes "Japanese league" into the buffer as the body's name (`ruling_body_name`; under 20 bytes, the error box at line 0xb7).
+/// Original: `RbJapanLeague::get_name` (0x7e0690, rb_japan_league.cpp, thiscall, ret 0xc).
+pub(crate) unsafe extern "thiscall" fn rb_japan_league_get_name(_this: usize, out: usize, len: i32, form: u32) -> u32 {
+    ruling_body_name(out, len, form, RulingBodyName::Text(0xa79b18), 0xa79b28, 0xb7)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_rb_japan_league_get_name(this: usize, out: usize, len: i32, form: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, i32, u32) -> u32>(IDX_RB_JAPAN_LEAGUE_GET_NAME);
+    compare_ruling_body_name(out, len, || o(this, out, len, form), |b| rb_japan_league_get_name(this, b, len, form), "rb_japan_league_get_name")
+}

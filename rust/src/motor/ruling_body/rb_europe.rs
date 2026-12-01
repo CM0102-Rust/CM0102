@@ -60,3 +60,14 @@ pub(crate) unsafe fn plain_card_verdict(row: MatchRecordRow, entry: usize, add_a
 /// nation, Europe, no league or cup rule, itself as the continental rule.
 pub(crate) const EUROPE_RULING_BODY: RulingBodyClass = RulingBodyClass { vtable: 0x96eb34, record_slot: 2, rule_set: 1, scale: 0xa,
     nation: None, continent: Some(KEY_CONTINENT_EUROPE), league_rule: 0xff, cup_rule: 0xff, continental_rule: 1 };
+
+/// Writes the European continent adjective into the buffer as the body's name (`ruling_body_name`; under 20 bytes, the error box at line 0x9f).
+/// Original: `RbEurope::get_name` (0x7dd5a0, rb_europe.cpp, thiscall, ret 0xc).
+pub(crate) unsafe extern "thiscall" fn rb_europe_get_name(_this: usize, out: usize, len: i32, form: u32) -> u32 {
+    ruling_body_name(out, len, form, RulingBodyName::Continent(KEY_CONTINENT_EUROPE), 0xa7978c, 0x9f)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_rb_europe_get_name(this: usize, out: usize, len: i32, form: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, i32, u32) -> u32>(IDX_RB_EUROPE_GET_NAME);
+    compare_ruling_body_name(out, len, || o(this, out, len, form), |b| rb_europe_get_name(this, b, len, form), "rb_europe_get_name")
+}

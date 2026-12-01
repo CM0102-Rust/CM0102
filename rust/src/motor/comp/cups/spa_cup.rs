@@ -416,3 +416,23 @@ pub(crate) unsafe fn spa_cup_put_block(this: Cup, from: i32, list: &[usize], n: 
 
 /// The fixed fields `construct_spa_cup` writes on a new cup, for the comparer: (offset, width, value).
 pub(crate) const COPA_DEL_REY_CONSTRUCTOR_FIELDS: [(usize, u8, u32); 12] = [(cup::PRIZE_FUND, 4, 0xf4240), (cup::STAGE_COUNT, 4, 0x0), (cup::CURRENT_STAGE, 4, 0xffffffff), (cup::TEAM_COUNT, 2, 0x53), (cup::CLUB_SIDES, 1, 0x1), (cup::STAGE_INDEX, 1, 0xff), (cup::SEASON_SET_UP, 4, 0x0), (cup::SUBSTITUTES_NAMED, 1, 0x7), (cup::SUBSTITUTIONS_ALLOWED, 1, 0x3), (cup::DISCIPLINE_INDEX, 1, 0x1b), (cup::CURRENT_ROUND, 1, 0x0), (cup::RUN_BY_STAGES, 1, 0x0)];
+
+/// Destroys the Spanish Cup (`drop_national_cup`).
+/// Original: `SpaCup::~SpaCup` (0x84d150, spa_cup.cpp, thiscall, ret 0).
+pub(crate) unsafe extern "thiscall" fn drop_spa_cup(this: usize) {
+    drop_national_cup(this, 0x96f9c8);
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_drop_spa_cup(this: usize) {
+    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_SPA_CUP)(this)
+}
+
+/// The scalar deleting destructor of the Spanish Cup: `SpaCup::~SpaCup` and, with bit 0 of `flags`, the object (`delete_through`).
+/// Original: `SpaCup::scalar_deleting_destructor` (0x84d130, spa_cup.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn delete_spa_cup(this: usize, flags: u32) -> usize {
+    delete_through(this, flags, 0x84d150)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_delete_spa_cup(this: usize, flags: u32) -> usize {
+    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_SPA_CUP)(this, flags)
+}

@@ -69,3 +69,27 @@ pub(crate) unsafe fn japan_cup_card_verdict(row: usize, e: usize) -> CardVerdict
 /// rule 0x13, cup rule 0x14, no continental rule.
 pub(crate) const JAPAN_CUP_RULING_BODY: RulingBodyClass = RulingBodyClass { vtable: 0x96ecb4, record_slot: 1, rule_set: 0x14, scale: 0xa,
     nation: Some(KEY_NATION_JAPAN), continent: Some(KEY_CONTINENT_ASIA), league_rule: 0x13, cup_rule: 0x14, continental_rule: 0xff };
+
+/// Writes "Japanese cup" into the buffer as the body's name (`ruling_body_name`; under 20 bytes, the error box at line 0xb5).
+/// Original: `RbJapanCup::get_name` (0x7e03b0, rb_japan_cup.cpp, thiscall, ret 0xc).
+pub(crate) unsafe extern "thiscall" fn rb_japan_cup_get_name(_this: usize, out: usize, len: i32, form: u32) -> u32 {
+    ruling_body_name(out, len, form, RulingBodyName::Text(0xa79acc), 0xa79adc, 0xb5)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_rb_japan_cup_get_name(this: usize, out: usize, len: i32, form: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, i32, u32) -> u32>(IDX_RB_JAPAN_CUP_GET_NAME);
+    compare_ruling_body_name(out, len, || o(this, out, len, form), |b| rb_japan_cup_get_name(this, b, len, form), "rb_japan_cup_get_name")
+}
+
+/// Whether one more booking bans the player under the body's rules (at an odd count of bookings): the outputs, when given, get one match and
+/// no days (`one_booking_outputs`).
+/// Original: `RbJapanCup::is_one_booking_from_ban` (0x7e0450, rb_japan_cup.cpp, thiscall, ret 0x10).
+pub(crate) unsafe extern "thiscall" fn rb_japan_cup_is_one_booking_from_ban(_this: usize, e: usize, matches: usize, days: usize, _competition: u32) -> u32 {
+    one_booking_outputs(matches, days);
+    ((read_u8(e + ruling_body_entry::YELLOW_CARDS) as u32 + 1) % 2 == 0) as u32
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_rb_japan_cup_is_one_booking_from_ban(this: usize, e: usize, matches: usize, days: usize, competition: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, usize, usize, u32) -> u32>(IDX_RB_JAPAN_CUP_IS_ONE_BOOKING_FROM_BAN);
+    compare_one_booking(matches, days, || o(this, e, matches, days, competition), |m, d| rb_japan_cup_is_one_booking_from_ban(this, e, m, d, competition), "rb_japan_cup_is_one_booking_from_ban")
+}

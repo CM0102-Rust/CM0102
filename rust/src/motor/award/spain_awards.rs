@@ -73,3 +73,17 @@ pub(crate) const FN_SPAIN_AWARDS_INIT: usize = 0x858f30;
 
 /// The Spanish awards' class: the vtable 0x96fdd8, Spain (`KEY_NATION_SPAIN`), nation id 0x12, type 1, no month ratings.
 pub(crate) const SPAIN_AWARDS: NationAwardsClass = NationAwardsClass { vtable: 0x96fdd8, nation_key: Some(KEY_NATION_SPAIN), nation_id: 0x12, kind: 1, month_ratings: None };
+
+/// Builds the team of the week of a team award of Spain: only for the First and Second Division teams of the week (awards 2 and 5) (`SPAIN_TEAMS_OF_THE_WEEK`).
+/// Original: `SpainAwards::update_team_of_the_week` (0x8593e0, spain_awards.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn spain_awards_team_of_the_week(this: usize, award: usize) {
+    nation_awards_team_of_the_week_of(this, award, &SPAIN_TEAMS_OF_THE_WEEK);
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_spain_awards_team_of_the_week(this: usize, award: usize) {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize)>(IDX_SPAIN_AWARDS_TEAM_OF_THE_WEEK);
+    compare_team_of_the_week_of(this, award, &SPAIN_TEAMS_OF_THE_WEEK, || o(this, award), "spain_awards_team_of_the_week");
+}
+
+/// The team awards of Spain: the First and Second Division teams of the week (awards 2 and 5).
+pub(crate) const SPAIN_TEAMS_OF_THE_WEEK: [usize; 2] = [2, 5];

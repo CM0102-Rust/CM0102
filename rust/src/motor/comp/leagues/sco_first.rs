@@ -560,3 +560,23 @@ pub(crate) const SCOTTISH_FIRST_AFTER: [EngFirstScheduleRound; 16] = [
     (29, 3, 1, 5, 1, &[(-1, -1, -1)]), // 34: 29/abr
     (6, 4, 1, 5, 1, &[(-1, -1, -1)]), // 35: 6/mai
 ];
+
+/// Destroys the Scottish First Division (`drop_stats_league` with the vtable 0x96f4b4).
+/// Original: `ScoFirst::~ScoFirst` (0x7ee220, sco_first.cpp, thiscall, ret 0).
+pub(crate) unsafe extern "thiscall" fn drop_sco_first(this: usize) {
+    drop_stats_league(this, 0x96f4b4);
+}
+
+/// The scalar deleting destructor of the Scottish First Division (`delete_through`).
+/// Original: `ScoFirst::scalar_deleting_destructor` (0x7ee200, sco_first.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn delete_sco_first(this: usize, flags: u32) -> usize {
+    delete_through(this, flags, 0x7ee220)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_drop_sco_first(this: usize) {
+    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_SCO_FIRST)(this)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_delete_sco_first(this: usize, flags: u32) -> usize {
+    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_SCO_FIRST)(this, flags)
+}

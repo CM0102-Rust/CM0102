@@ -1699,3 +1699,57 @@ pub(crate) const TACTIC_BLOCK_SIZE: u32 = 0x18e3;
 pub(crate) const TACTICS_ROW_SIZE: u32 = 0x91;
 
 pub(crate) const TACTIC_STATS_SIZE: u32 = 0x28;
+
+/// Stores the selection slot (-1 to 19) of the player who takes shoot-out kick `kick` (0 to 10) in the club's
+/// tactics row (`Tactics::get_club_tactics_index` with `human_slot`) and returns 1; no club, a kick or slot out of
+/// range show the error box (lines 0x6d4, 0x6dc, 0x6e4) and return 0; a club without a row returns 0.
+/// Original: `Tactics::set_shootout_taker_slot` (0x898150, tactics.cpp, thiscall, ret 0x10).
+pub(crate) unsafe extern "thiscall" fn tactics_set_shootout_taker_slot(this: usize, club: usize, kick: i8, slot: i8, human_slot: u32) -> u32 {
+    if club == 0 {
+        show_error_at(0xa8b908, 0x6d4); // tactics.cpp
+        return 0;
+    }
+    if !(0..=10).contains(&kick) {
+        show_error_at(0xa8b908, 0x6dc); // tactics.cpp
+        return 0;
+    }
+    if !(-1..=19).contains(&slot) {
+        show_error_at(0xa8b908, 0x6e4); // tactics.cpp
+        return 0;
+    }
+    let row = exe::tactics_get_club_tactics_index(this, club, human_slot);
+    if row == -1 {
+        return 0;
+    }
+    let at = read_usize(this + tactics_fields::ROWS).wrapping_add((row as usize).wrapping_mul(TACTICS_ROW_BYTES));
+    write_i8(at + TACTICS_ROW_SHOOTOUT_TAKERS + kick as usize, slot); // sx20_15: the taker's slot
+    1
+}
+
+/// Comparer for `tactics_set_shootout_taker_slot`: side by side over the club's tactics row.
+pub(crate) unsafe extern "thiscall" fn compare_tactics_set_shootout_taker_slot(this: usize, club: usize, kick: i8, slot: i8, human_slot: u32) -> u32 {
+    let original = original_fn::<unsafe extern "thiscall" fn(usize, usize, i8, i8, u32) -> u32>(IDX_TACTICS_SET_SHOOTOUT_TAKER_SLOT);
+    if club == 0 || !(0..=10).contains(&kick) || !(-1..=19).contains(&slot) {
+        return original(this, club, kick, slot, human_slot); // the error box: once
+    }
+    let row = exe::tactics_get_club_tactics_index(this, club, human_slot);
+    if row == -1 {
+        return original(this, club, kick, slot, human_slot);
+    }
+    let at = read_usize(this + tactics_fields::ROWS).wrapping_add((row as usize).wrapping_mul(TACTICS_ROW_BYTES));
+    let (r, c, same, mo, mr) = crate::comparison::side_by_side(&[(at, TACTICS_ROW_BYTES)],
+        || original(this, club, kick, slot, human_slot), || tactics_set_shootout_taker_slot(this, club, kick, slot, human_slot));
+    SCOREBOARD.record(same && r == c, || format!("tactics_set_shootout_taker_slot(kick {}, slot {}) original={} rust={} {:?}", kick, slot, r, c, first_differences(&mo, &mr)));
+    r
+}
+
+/// The slot (0..15) of a human manager record (its id byte − `G_STAFF_COUNT` byte + 16, signed), when in range.
+pub(crate) unsafe fn human_slot(manager: usize) -> Option<usize> {
+    let i = read_u8(manager).wrapping_sub(read_u8(G_STAFF_COUNT)).wrapping_add(0x10) as i8;
+    if (0..=0xf).contains(&i) { Some(i as usize) } else { None }
+}
+
+/// A club's tactics row (`tactics_fields::ROWS`, 0x91 bytes) and the first of its eleven shoot-out taker slots.
+pub(crate) const TACTICS_ROW_BYTES: usize = 0x91;
+
+pub(crate) const TACTICS_ROW_SHOOTOUT_TAKERS: usize = 0x86;

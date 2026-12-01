@@ -259,3 +259,54 @@ pub(crate) const BEL_FA_CUP_ROUNDS: [FraCupCupRound; 8] = [
     cql11r((0x19, 0, 1, 3), (0x1c, 2, 1, 2, 2, 0), 0x82, (0, 0, 3), 6, (4, 2, 0, 0), (0, 2, 0xe), (0, 0xffffffff, 0)),
     cql11r((0xc, 3, 1, 3), (0x1b, 4, 1, 6, 2, 4), 0x96, (0, 2, 3), 6, (2, 1, 0, 0), (1, 1, 6), (0, 0xffffffff, 0)),
 ];
+
+/// Destroys the Belgian Cup (`drop_national_cup`).
+/// Original: `BelFaCup::~BelFaCup` (0x41d240, bel_fa_cup.cpp, thiscall, ret 0).
+pub(crate) unsafe extern "thiscall" fn drop_bel_fa_cup(this: usize) {
+    drop_national_cup(this, BEL_FA_CUP_VTABLE);
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_drop_bel_fa_cup(this: usize) {
+    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_BEL_FA_CUP)(this)
+}
+
+/// The scalar deleting destructor of the Belgian Cup: `BelFaCup::~BelFaCup` (0x41d240),
+/// called through its detour, and, with bit 0 of `flags`, the object (`delete_through`). Returns the object.
+/// Original: `BelFaCup::scalar_deleting_destructor` (0x41d220, bel_fa_cup.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn delete_bel_fa_cup(this: usize, flags: u32) -> usize {
+    delete_through(this, flags, 0x41d240)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_delete_bel_fa_cup(this: usize, flags: u32) -> usize {
+    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_BEL_FA_CUP)(this, flags)
+}
+
+/// The body of the national cups' destructors (thiscall, ret 0; SEH frame only for the base): the cup's vtable back,
+/// the team table (+0xa7) and the round table (+0xa3) freed, each round's tie array (`TIE_TABLES`, `ROUND_COUNT` of
+/// them) and the array freed, the statistics destroyed, all left as they are, then the Cup base (`exe::drop_cup`).
+pub(crate) unsafe fn drop_national_cup(this: usize, vtable: usize) {
+    let cup = Cup(this);
+    write_usize(this, vtable);
+    for table in [cup.team_table(), cup.round_table()] {
+        if table != 0 {
+            exe::crt_free(table);
+        }
+    }
+    let ties = cup.tie_tables();
+    if ties != 0 {
+        let mut r = 0i32;
+        while r < cup.round_count() as i32 {
+            let round = read_usize(ties + 4 * r as usize);
+            if round != 0 {
+                exe::crt_free(round);
+            }
+            r += 1;
+        }
+        exe::crt_free(cup.tie_tables());
+    }
+    delete_comp_stats(League(this).comp_stats());
+    exe::drop_cup(this);
+}
+
+/// The cup vtables written back by their destructors.
+pub(crate) const BEL_FA_CUP_VTABLE: usize = 0x9678a0;

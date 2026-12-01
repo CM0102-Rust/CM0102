@@ -822,3 +822,70 @@ pub(crate) unsafe fn compare_club_progress(name: &str, this: usize, club: usize,
     let (_, _, same, mo, mr) = crate::comparison::side_by_side(&[(entry + comp_stats_club::CURRENT_POSITION, 3)], original, copy);
     SCOREBOARD.record(same, || format!("{}({:#x}, stage {}): original {:x?} copy {:x?}", name, club, stage as u8 as i8, mo, mr));
 }
+
+/// Destroys the Auto Windscreens Shield: its vtable back, the team table and the round table freed, each round's
+/// tie array (`TIE_TABLES`, `ROUND_COUNT` of them) and the array freed, the section and final stages deleted
+/// (`delete_stages_and_vector`), the statistics destroyed, the chosen clubs list (`eng_auto_cup::SELECTED_CLUBS`)
+/// freed, all left in place but the stage vector, then the Cup base (`exe::drop_cup`).
+/// Original: `EngAutoCup::~EngAutoCup` (0x56acc0, eng_auto_cup.cpp, thiscall, ret 0).
+pub(crate) unsafe extern "thiscall" fn drop_eng_auto_cup(this: usize) {
+    let cup = Cup(this);
+    covered!("cx02_3 auto windscreens destroyed");
+    write_usize(this, 0x969894);
+    for table in [cup.team_table(), cup.round_table()] {
+        if table != 0 {
+            exe::crt_free(table);
+        }
+    }
+    if cup.tie_tables() != 0 {
+        let mut r = 0i32;
+        while r < cup.round_count() as i32 {
+            let round = read_usize(cup.tie_tables() + 4 * r as usize);
+            if round != 0 {
+                exe::crt_free(round);
+            }
+            r += 1;
+        }
+        exe::crt_free(cup.tie_tables());
+    }
+    delete_stages_and_vector(League(this));
+    delete_comp_stats(League(this).comp_stats());
+    let selected = EngAutoCup(this).selected_clubs();
+    if selected != 0 {
+        exe::crt_free(selected);
+    }
+    exe::drop_cup(this);
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_drop_eng_auto_cup(this: usize) {
+    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_ENG_AUTO_CUP)(this)
+}
+
+/// The scalar deleting destructor of the Football League Trophy: `EngAutoCup::~EngAutoCup` (0x56acc0),
+/// called through its detour, and, with bit 0 of `flags`, the object (`delete_through`). Returns the object.
+/// Original: `EngAutoCup::scalar_deleting_destructor` (0x56aca0, eng_auto_cup.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn delete_eng_auto_cup(this: usize, flags: u32) -> usize {
+    delete_through(this, flags, 0x56acc0)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_delete_eng_auto_cup(this: usize, flags: u32) -> usize {
+    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_ENG_AUTO_CUP)(this, flags)
+}
+
+/// Deletes each stage object from 0 to `CURRENT_STAGE` (read again each time; none when it is negative) through its
+/// scalar deleting destructor (vtable slot 0 with 1), then frees the stage vector (`STAGES`) and zeroes it.
+pub(crate) unsafe fn delete_stages_and_vector(this: League) {
+    let mut k = 0i32;
+    while k <= this.current_stage() as i32 {
+        let stage = read_usize(this.stages() + 4 * k as usize);
+        if stage != 0 {
+            let destroy: unsafe extern "thiscall" fn(usize, u32) -> usize = core::mem::transmute(read_usize(read_usize(stage)));
+            destroy(stage, 1);
+        }
+        k += 1;
+    }
+    if this.stages() != 0 {
+        exe::crt_free(this.stages());
+        this.set_stages(0);
+    }
+}

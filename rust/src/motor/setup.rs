@@ -8045,7 +8045,6 @@ pub(crate) unsafe extern "C" fn setup_handle_setup_game_input(item: u32) -> i32 
     let text: unsafe extern "C" fn(usize, usize, ...) -> usize = core::mem::transmute(FN_LANGLIB_SPRINTF);
     let settings: unsafe extern "C" fn(u32) = core::mem::transmute(FN_OPEN_GAME_SETTINGS_BOX);
     let assign: unsafe extern "C" fn() -> i32 = core::mem::transmute(FN_SETUP_ASSIGN_RESTORED_NETWORK_MANAGERS);
-    let open_status: unsafe extern "C" fn() = core::mem::transmute(FN_SETUP_OPEN_MANAGER_STATUS_SCREEN);
     let add_manager: unsafe extern "C" fn() = core::mem::transmute(FN_SETUP_ADD_HUMAN_MANAGER);
     let new_game: unsafe extern "C" fn() = core::mem::transmute(FN_SETUP_START_NEW_GAME);
     let create: unsafe extern "C" fn(usize, usize) -> u32 = core::mem::transmute(FN_CREATE_GAME_FROM_SETUP_FILE);
@@ -8079,12 +8078,12 @@ pub(crate) unsafe extern "C" fn setup_handle_setup_game_input(item: u32) -> i32 
             return r;
         }
         if exe::count_human_managers(0) == 0 {
-            open_status();
+            exe::setup_open_manager_status_screen();
             add_manager();
             return -4;
         }
         if assign() != 0 {
-            open_status();
+            exe::setup_open_manager_status_screen();
             return -4;
         }
         return -5;

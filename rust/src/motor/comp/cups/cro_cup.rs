@@ -222,3 +222,27 @@ pub(crate) const CROATIAN_CUP_ROUNDS: [FraSuperCupRound; 6] = [
     cql12r((0x17, 0xa, 0, 4), (0x14, 2, 1, 2, 2, 0), 0x82, (0, 0, 3), 4, (4, 2, 0, 0), (0, 2, 0xe), (0, 0xffffffff, 0)),
     cql12r((4, 3, 1, 3), (0x18, 4, 1, 2, 2, 0), 0x96, (0, 0, 1), 6, (2, 1, 0, 0), (0, 2, 7), (0, 0xffffffff, 0)),
 ];
+
+/// Destroys the Croatian Cup (`drop_national_cup`).
+/// Original: `CroCup::~CroCup` (0x517670, cro_cup.cpp, thiscall, ret 0).
+pub(crate) unsafe extern "thiscall" fn drop_cro_cup(this: usize) {
+    drop_national_cup(this, CRO_CUP_VTABLE);
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_drop_cro_cup(this: usize) {
+    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_CRO_CUP)(this)
+}
+
+/// The scalar deleting destructor of the Croatian Cup: `CroCup::~CroCup` (0x517670),
+/// called through its detour, and, with bit 0 of `flags`, the object (`delete_through`). Returns the object.
+/// Original: `CroCup::scalar_deleting_destructor` (0x517650, cro_cup.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn delete_cro_cup(this: usize, flags: u32) -> usize {
+    delete_through(this, flags, 0x517670)
+}
+
+/// Comparers of the scalar deleting destructors: they free memory (they cannot run twice); only the original runs.
+pub(crate) unsafe extern "thiscall" fn compare_delete_cro_cup(this: usize, flags: u32) -> usize {
+    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_CRO_CUP)(this, flags)
+}
+
+pub(crate) const CRO_CUP_VTABLE: usize = 0x9692e0;

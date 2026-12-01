@@ -315,3 +315,23 @@ pub(crate) unsafe fn compare_intercontinental_cup_ctor(name: &str, this: usize, 
     SCOREBOARD.record(ok, || format!("{}({:#x}): year {} requested {}, vtable {:#x}", name, this, read, year as i16, read_usize(this)));
     r
 }
+
+/// Destroys the CONCACAF Champions' Cup (`drop_national_cup`).
+/// Original: `ConChamp::~ConChamp` (0x4c0e30, con_champ.cpp, thiscall, ret 0).
+pub(crate) unsafe extern "thiscall" fn drop_con_champ(this: usize) {
+    drop_national_cup(this, 0x968aa0);
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_drop_con_champ(this: usize) {
+    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_CON_CHAMP)(this)
+}
+
+/// The scalar deleting destructor of the CONCACAF Champions' Cup: `ConChamp::~ConChamp` and, with bit 0 of `flags`, the object (`delete_through`).
+/// Original: `ConChamp::scalar_deleting_destructor` (0x4c0e10, con_champ.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn delete_con_champ(this: usize, flags: u32) -> usize {
+    delete_through(this, flags, 0x4c0e30)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_delete_con_champ(this: usize, flags: u32) -> usize {
+    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_CON_CHAMP)(this, flags)
+}

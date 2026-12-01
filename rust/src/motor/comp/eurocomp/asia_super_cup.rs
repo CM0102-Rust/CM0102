@@ -192,3 +192,23 @@ pub(crate) unsafe fn create_comp_stats_at_8(this: usize) -> bool {
 
 /// The fixed fields the Asian Super Cup constructor writes (offset, width, value), checked by the comparer.
 pub(crate) const ASIAN_SUPER_CUP_CTOR_FIELDS: [(usize, u8, u32); 9] = [(cup::STAGE_COUNT, 4, 0x0), (cup::CURRENT_STAGE, 4, 0xffffffff), (cup::CLUB_SIDES, 1, 0x2), (cup::STAGE_INDEX, 1, 0xff), (cup::SUBSTITUTES_NAMED, 1, 0x7), (cup::SUBSTITUTIONS_ALLOWED, 1, 0x3), (cup::DISCIPLINE_INDEX, 1, 0x29), (cup::CURRENT_ROUND, 1, 0x0), (cup::RUN_BY_STAGES, 1, 0x0)];
+
+/// Destroys the Asian Super Cup (`drop_national_cup`).
+/// Original: `AsiaSuperCup::~AsiaSuperCup` (0x410840, asia_super_cup.cpp, thiscall, ret 0).
+pub(crate) unsafe extern "thiscall" fn drop_asia_super_cup(this: usize) {
+    drop_national_cup(this, 0x9676c8);
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_drop_asia_super_cup(this: usize) {
+    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_ASIA_SUPER_CUP)(this)
+}
+
+/// The scalar deleting destructor of the Asian Super Cup: `AsiaSuperCup::~AsiaSuperCup` and, with bit 0 of `flags`, the object (`delete_through`).
+/// Original: `AsiaSuperCup::scalar_deleting_destructor` (0x410820, asia_super_cup.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn delete_asia_super_cup(this: usize, flags: u32) -> usize {
+    delete_through(this, flags, 0x410840)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_delete_asia_super_cup(this: usize, flags: u32) -> usize {
+    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_ASIA_SUPER_CUP)(this, flags)
+}

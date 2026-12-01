@@ -85,3 +85,23 @@ pub(crate) const POLISH_SUPER_CUP: EastNationCup = EastNationCup {
 pub(crate) const POLISH_SUPER_CUP_ROUNDS: [FraSuperCupRound; 1] = [
     cql12r((5, 6, 0, 5), (0x12, 6, 0, 1, 2, 4), 0, (0, 3, 0), 6, (2, 1, 2, 0), (0, 1, 0), (0, 0, 0)), // mwd21: the Polish Super Cup match
 ];
+
+/// Destroys the Polish Super Cup (`drop_national_cup`).
+/// Original: `PolSuper::~PolSuper` (0x7ccb00, pol_super.cpp, thiscall, ret 0).
+pub(crate) unsafe extern "thiscall" fn drop_pol_super(this: usize) {
+    drop_national_cup(this, 0x96e568);
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_drop_pol_super(this: usize) {
+    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_POL_SUPER)(this)
+}
+
+/// The scalar deleting destructor of the Polish Super Cup: `PolSuper::~PolSuper` and, with bit 0 of `flags`, the object (`delete_through`).
+/// Original: `PolSuper::scalar_deleting_destructor` (0x7ccae0, pol_super.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn delete_pol_super(this: usize, flags: u32) -> usize {
+    delete_through(this, flags, 0x7ccb00)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_delete_pol_super(this: usize, flags: u32) -> usize {
+    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_POL_SUPER)(this, flags)
+}

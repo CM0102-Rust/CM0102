@@ -47,3 +47,14 @@ pub(crate) unsafe fn ruling_body_key(key: Option<usize>) -> u32 {
 /// cup rule, itself as the continental rule.
 pub(crate) const ASIA_RULING_BODY: RulingBodyClass = RulingBodyClass { vtable: 0x96ea14, record_slot: 2, rule_set: 0x29, scale: 0xa,
     nation: None, continent: Some(KEY_CONTINENT_ASIA), league_rule: 0xff, cup_rule: 0xff, continental_rule: 0x29 };
+
+/// Writes the name of region 2 (Asia), in form 4 into the buffer as the body's name (`ruling_body_name`; under 20 bytes, the error box at line 0x9f).
+/// Original: `RbAsia::get_name` (0x7db510, rb_asia.cpp, thiscall, ret 0xc).
+pub(crate) unsafe extern "thiscall" fn rb_asia_get_name(_this: usize, out: usize, len: i32, form: u32) -> u32 {
+    ruling_body_name(out, len, form, RulingBodyName::Region(2, 4), 0xa79518, 0x9f)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_rb_asia_get_name(this: usize, out: usize, len: i32, form: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, i32, u32) -> u32>(IDX_RB_ASIA_GET_NAME);
+    compare_ruling_body_name(out, len, || o(this, out, len, form), |b| rb_asia_get_name(this, b, len, form), "rb_asia_get_name")
+}

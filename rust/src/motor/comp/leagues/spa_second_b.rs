@@ -1116,3 +1116,24 @@ pub(crate) enum SegundaBRecord {
     /// Staff_Records::add_relegation_record.
     Relegation,
 }
+
+/// Destroys the Spanish Second Division B (`drop_stats_league` with the vtable 0x96fc84).
+/// Original: `SpaSecondB::~SpaSecondB` (0x8561a0, spa_second_b.cpp, thiscall, ret 0).
+pub(crate) unsafe extern "thiscall" fn drop_spa_second_b(this: usize) {
+    drop_stats_league(this, 0x96fc84);
+}
+
+/// The scalar deleting destructor of the Spanish Second Division B (`delete_through`).
+/// Original: `SpaSecondB::scalar_deleting_destructor` (0x856180, spa_second_b.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn delete_spa_second_b(this: usize, flags: u32) -> usize {
+    delete_through(this, flags, 0x8561a0)
+}
+
+/// Comparers of the destructors: they free memory (they cannot run twice); only the original runs.
+pub(crate) unsafe extern "thiscall" fn compare_drop_spa_second_b(this: usize) {
+    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_SPA_SECOND_B)(this)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_delete_spa_second_b(this: usize, flags: u32) -> usize {
+    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_SPA_SECOND_B)(this, flags)
+}

@@ -173,3 +173,25 @@ pub(crate) unsafe extern "thiscall" fn compare_ita_c_cup_load_extra_data(this: u
     let o = original_fn::<unsafe extern "thiscall" fn(usize, usize) -> u32>(IDX_ITA_C_CUP_LOAD_EXTRA_DATA);
     compare_group_cup_entrants_load("ita_c_cup_load_extra_data", this, file, || o(this, file), || ita_c_cup_load_extra_data(this, file))
 }
+
+/// Destroys the Serie C cup (`drop_group_cup` with its entrant list).
+/// Original: `ItaCCup::~ItaCCup` (0x63ceb0, ita_c_cup.cpp, thiscall, ret 0).
+pub(crate) unsafe extern "thiscall" fn drop_ita_c_cup(this: usize) {
+    drop_group_cup(this, 0x96c264, true);
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_drop_ita_c_cup(this: usize) {
+    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_ITA_C_CUP)(this)
+}
+
+/// The scalar deleting destructor of the Serie C Italian Cup: `ItaCCup::~ItaCCup` (0x63ceb0),
+/// called through its detour, and, with bit 0 of `flags`, the object (`delete_through`). Returns the object.
+/// Original: `ItaCCup::scalar_deleting_destructor` (0x63ce90, ita_c_cup.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn delete_ita_c_cup(this: usize, flags: u32) -> usize {
+    delete_through(this, flags, 0x63ceb0)
+}
+
+/// Comparers of the scalar deleting destructors: they free memory (they cannot run twice); only the original runs.
+pub(crate) unsafe extern "thiscall" fn compare_delete_ita_c_cup(this: usize, flags: u32) -> usize {
+    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_ITA_C_CUP)(this, flags)
+}

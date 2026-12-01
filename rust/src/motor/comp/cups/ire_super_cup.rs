@@ -277,3 +277,24 @@ pub(crate) const IRISH_SUPER_CUP_ROUNDS: [FraThirdLeagueRound; 3] = [
     (29, 5, 0, 4, 2, &[(-1, -1, -1)]),
     (1, 6, 0, 6, 1, &[(-1, -1, -1)]),
 ];
+
+/// Destroys the Irish Super Cup (`drop_group_cup` without an entrant list).
+/// Original: `IreSuperCup::~IreSuperCup` (0x63aea0, ire_super_cup.cpp, thiscall, ret 0).
+pub(crate) unsafe extern "thiscall" fn drop_ire_super_cup(this: usize) {
+    drop_group_cup(this, 0x96c0c8, false);
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_drop_ire_super_cup(this: usize) {
+    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_IRE_SUPER_CUP)(this)
+}
+
+/// The scalar deleting destructor of the Irish Super Cup: `IreSuperCup::~IreSuperCup` (0x63aea0),
+/// called through its detour, and, with bit 0 of `flags`, the object (`delete_through`). Returns the object.
+/// Original: `IreSuperCup::scalar_deleting_destructor` (0x63ae80, ire_super_cup.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn delete_ire_super_cup(this: usize, flags: u32) -> usize {
+    delete_through(this, flags, 0x63aea0)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_delete_ire_super_cup(this: usize, flags: u32) -> usize {
+    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_IRE_SUPER_CUP)(this, flags)
+}

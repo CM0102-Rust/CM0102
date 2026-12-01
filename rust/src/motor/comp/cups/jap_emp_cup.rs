@@ -123,3 +123,24 @@ pub(crate) unsafe fn construct_jap_emp_cup_body(this: Cup, year: u32, record: us
 
 /// The fixed fields `construct_jap_emp_cup` writes on a new cup, for the comparer: (offset, width, value).
 pub(crate) const EMPERORS_CUP_CONSTRUCTOR_FIELDS: [(usize, u8, u32); 10] = [(cup::PRIZE_FUND, 4, 0x6acfc0), (cup::STAGE_COUNT, 4, 0x0), (cup::CURRENT_STAGE, 4, 0xffffffff), (cup::CLUB_SIDES, 1, 0x1), (cup::STAGE_INDEX, 1, 0xff), (cup::SUBSTITUTES_NAMED, 1, 0x5), (cup::SUBSTITUTIONS_ALLOWED, 1, 0x3), (cup::DISCIPLINE_INDEX, 1, 0x14), (cup::CURRENT_ROUND, 1, 0x0), (cup::RUN_BY_STAGES, 1, 0x0)];
+
+/// Destroys the Emperor Cup (`drop_national_cup`).
+/// Original: `JapEmpCup::~JapEmpCup` (0x661f20, jap_emp_cup.cpp, thiscall, ret 0).
+pub(crate) unsafe extern "thiscall" fn drop_jap_emp_cup(this: usize) {
+    drop_national_cup(this, 0x96c9a0);
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_drop_jap_emp_cup(this: usize) {
+    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_JAP_EMP_CUP)(this)
+}
+
+/// The scalar deleting destructor of the Emperor's Cup: `JapEmpCup::~JapEmpCup` (0x661f20),
+/// called through its detour, and, with bit 0 of `flags`, the object (`delete_through`). Returns the object.
+/// Original: `JapEmpCup::scalar_deleting_destructor` (0x661f00, jap_emp_cup.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn delete_jap_emp_cup(this: usize, flags: u32) -> usize {
+    delete_through(this, flags, 0x661f20)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_delete_jap_emp_cup(this: usize, flags: u32) -> usize {
+    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_JAP_EMP_CUP)(this, flags)
+}

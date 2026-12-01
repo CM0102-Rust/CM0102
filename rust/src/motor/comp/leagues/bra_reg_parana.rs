@@ -324,3 +324,23 @@ pub(crate) const PARANA_SCHEDULE_STAGE_2_OPS: [AsiaClubChampScheduleOp; 18] = [
     Cqp11W(0xf, 0x804), Cqp11W(0x1e, 0), Cqp11B(0x20, 0), Cqp11B(0x22, 7), Cqp11X(0x5c, 0), Cqp11X(0x60, 0x2ab98),
     Cqp11X(0x64, 0x186a0),
 ];
+
+/// Destroys the Parana state championship (`drop_regional_league`).
+/// Original: `BraRegParana::~BraRegParana` (0x437640, bra_reg_parana.cpp, thiscall, ret 0).
+pub(crate) unsafe extern "thiscall" fn drop_bra_reg_parana(this: usize) {
+    drop_regional_league(this, 0x9684a0);
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_drop_bra_reg_parana(this: usize) {
+    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_BRA_REG_PARANA)(this)
+}
+
+/// The scalar deleting destructor of the Parana state championship: `BraRegParana::~BraRegParana` and, with bit 0 of `flags`, the object (`delete_through`).
+/// Original: `BraRegParana::scalar_deleting_destructor` (0x437620, bra_reg_parana.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn delete_bra_reg_parana(this: usize, flags: u32) -> usize {
+    delete_through(this, flags, 0x437640)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_delete_bra_reg_parana(this: usize, flags: u32) -> usize {
+    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_BRA_REG_PARANA)(this, flags)
+}

@@ -129,3 +129,23 @@ pub(crate) const GREEK_SECOND_DIVISION: LeagueDivision = LeagueDivision {
     rows: [0x49, 0x50, 0x57, 0x60, 0x67],
     low: false,
 };
+
+/// Destroys the Greek Second Division (`drop_plain_league` with the vtable 0x96b61c).
+/// Original: `GreSecond::~GreSecond` (0x5eb4e0, gre_second.cpp, thiscall, ret 0).
+pub(crate) unsafe extern "thiscall" fn drop_gre_second(this: usize) {
+    drop_plain_league((League(this)).addr(), 0x96b61c);
+}
+
+/// The scalar deleting destructor of the Greek Second Division (`delete_through`).
+/// Original: `GreSecond::scalar_deleting_destructor` (0x5eb4c0, gre_second.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn delete_gre_second(this: usize, flags: u32) -> usize {
+    delete_through(this, flags, 0x5eb4e0)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_drop_gre_second(this: usize) {
+    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_GRE_SECOND)(this)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_delete_gre_second(this: usize, flags: u32) -> usize {
+    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_GRE_SECOND)(this, flags)
+}

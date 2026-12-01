@@ -160,3 +160,24 @@ pub(crate) const POLISH_CUP_ROUNDS: [FraSuperCupRound; 7] = [
     cql12r((1, 3, 1, 4), (0xb, 3, 1, 2, 2, 0), 0x82, (0, 0, 3), 6, (4, 2, 0, 0), (0, 2, 7), (0, 0, 0)),
     cql12r((0x13, 3, 1, 3), (0x10, 4, 1, 1, 2, 0), 0x96, (0, 0, 3), 6, (2, 1, 0, 0), (0, 2, 7), (0, 0x7a120, 0)),
 ];
+
+/// Destroys the Polish Cup (`drop_national_cup`).
+/// Original: `PolCup::~PolCup` (0x7c7f70, pol_cup.cpp, thiscall, ret 0).
+pub(crate) unsafe extern "thiscall" fn drop_pol_cup(this: usize) {
+    drop_national_cup(this, 0x96e2c0);
+}
+
+/// The comparers of the destructors: they free memory (cannot run twice); only the original runs.
+pub(crate) unsafe extern "thiscall" fn compare_drop_pol_cup(this: usize) {
+    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_POL_CUP)(this)
+}
+
+/// The scalar deleting destructor of the Polish Cup: `PolCup::~PolCup` and, with bit 0 of `flags`, the object (`delete_through`).
+/// Original: `PolCup::scalar_deleting_destructor` (0x7c7f50, pol_cup.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn delete_pol_cup(this: usize, flags: u32) -> usize {
+    delete_through(this, flags, 0x7c7f70)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_delete_pol_cup(this: usize, flags: u32) -> usize {
+    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_POL_CUP)(this, flags)
+}

@@ -1326,3 +1326,23 @@ pub(crate) const BRA_FIRST_QUARTER_FINAL_SHORT_TEXT: usize = 0x98aad8;
 pub(crate) const BRA_WIN_TEXT: usize = 0x98aaa8;
 
 pub(crate) const BRA_LOSE_FINAL_TEXT: usize = 0x98aa70;
+
+/// Destroys the Brazilian Serie A (`drop_group_cup` without an entrant list).
+/// Original: `BraNatFirst::~BraNatFirst` (0x429a90, bra_nat_first.cpp, thiscall, ret 0).
+pub(crate) unsafe extern "thiscall" fn drop_bra_nat_first(this: usize) {
+    drop_group_cup(this, 0x967d98, false);
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_drop_bra_nat_first(this: usize) {
+    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_BRA_NAT_FIRST)(this)
+}
+
+/// The scalar deleting destructor of the Brazilian Serie A: `BraNatFirst::~BraNatFirst` and, with bit 0 of `flags`, the object (`delete_through`).
+/// Original: `BraNatFirst::scalar_deleting_destructor` (0x429a70, bra_nat_first.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn delete_bra_nat_first(this: usize, flags: u32) -> usize {
+    delete_through(this, flags, 0x429a90)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_delete_bra_nat_first(this: usize, flags: u32) -> usize {
+    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_BRA_NAT_FIRST)(this, flags)
+}

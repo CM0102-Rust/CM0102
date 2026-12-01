@@ -698,3 +698,40 @@ pub(crate) unsafe extern "thiscall" fn compare_cro_a1_load_extra_data(this: usiz
 
 /// The Croatian First Division's play-off pair count (1 byte).
 pub(crate) const CRO_A1_PLAYOFF_PAIRS: usize = 0xee;
+
+/// Destroys the Croatian First Division (`drop_plain_league`).
+/// Original: `CroA1::~CroA1` (0x514050, cro_a1.cpp, thiscall, ret 0).
+pub(crate) unsafe extern "thiscall" fn drop_cro_a1(this: usize) {
+    drop_plain_league(this, 0x9690c4);
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_drop_cro_a1(this: usize) {
+    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_CRO_A1)(this)
+}
+
+/// The scalar deleting destructor of the Croatian First Division: `CroA1::~CroA1` and, with bit 0 of `flags`, the object (`delete_through`).
+/// Original: `CroA1::scalar_deleting_destructor` (0x514030, cro_a1.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn delete_cro_a1(this: usize, flags: u32) -> usize {
+    delete_through(this, flags, 0x514050)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_delete_cro_a1(this: usize, flags: u32) -> usize {
+    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_CRO_A1)(this, flags)
+}
+
+/// The body of the destructors of the leagues without stage objects (thiscall, ret 0; SEH frame only for the base): the
+/// class vtable back, the table freed (`exe::league_free_table` with 0), the round dates freed and zeroed
+/// (`ROUND_DATES`), the statistics destroyed (left in place), then League::~League (`exe::drop_league`).
+pub(crate) unsafe fn drop_plain_league(this: impl Addr, vtable: usize) {
+    let this = this.addr();
+    let league = League(this);
+    covered!("cx09_1 plain league destroyed");
+    write_usize(this, vtable);
+    exe::league_free_table(this, 0);
+    if league.round_dates() != 0 {
+        exe::crt_free(league.round_dates());
+        league.set_round_dates(0);
+    }
+    delete_comp_stats(league.comp_stats());
+    exe::drop_league(this);
+}

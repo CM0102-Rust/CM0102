@@ -148,3 +148,23 @@ pub(crate) const GER_SECOND_SCHEDULE_ROUNDS: [FraThirdLeagueRound; 34] = [
     (29, 3, 1, 6, 1, &[(-1, -1, -1)]), // 32: 29 Apr (+1 year)
     (6, 4, 1, 6, 1, &[(-1, -1, -1)]), // 33: 6 May (+1 year)
 ];
+
+/// Destroys the German Second Division (`drop_stats_league` with the vtable 0x96b304).
+/// Original: `GerSecond::~GerSecond` (0x5de510, ger_second.cpp, thiscall, ret 0).
+pub(crate) unsafe extern "thiscall" fn drop_ger_second(this: usize) {
+    drop_stats_league(this, 0x96b304);
+}
+
+/// The scalar deleting destructor of the German Second Division (`delete_through`).
+/// Original: `GerSecond::scalar_deleting_destructor` (0x5de4f0, ger_second.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn delete_ger_second(this: usize, flags: u32) -> usize {
+    delete_through(this, flags, 0x5de510)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_drop_ger_second(this: usize) {
+    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_GER_SECOND)(this)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_delete_ger_second(this: usize, flags: u32) -> usize {
+    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_GER_SECOND)(this, flags)
+}

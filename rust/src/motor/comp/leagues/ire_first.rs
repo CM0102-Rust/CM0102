@@ -716,3 +716,23 @@ pub(crate) const IRISH_FIRST_PLAY_OFF: PlayOffDivision = PlayOffDivision {
     winner: 1,
     qualified: (0, 0xa0, 0x28),
 };
+
+/// Destroys the Irish First Division (`drop_stats_league` with the vtable 0x96bccc).
+/// Original: `IreFirst::~IreFirst` (0x634e80, ire_first.cpp, thiscall, ret 0).
+pub(crate) unsafe extern "thiscall" fn drop_ire_first(this: usize) {
+    drop_stats_league(this, 0x96bccc);
+}
+
+/// The scalar deleting destructor of the Irish First Division (`delete_through`).
+/// Original: `IreFirst::scalar_deleting_destructor` (0x634e60, ire_first.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn delete_ire_first(this: usize, flags: u32) -> usize {
+    delete_through(this, flags, 0x634e80)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_drop_ire_first(this: usize) {
+    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_IRE_FIRST)(this)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_delete_ire_first(this: usize, flags: u32) -> usize {
+    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_IRE_FIRST)(this, flags)
+}

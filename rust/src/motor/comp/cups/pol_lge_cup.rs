@@ -97,3 +97,23 @@ pub(crate) const POLISH_LEAGUE_CUP: EastNationCup = EastNationCup {
     file: 0xa785d4,
     rows: [0x3b, 0x4a, 0x51],
 };
+
+/// Destroys the Polish League Cup (`drop_national_cup`).
+/// Original: `PolLgeCup::~PolLgeCup` (0x7ca6d0, pol_lge_cup.cpp, thiscall, ret 0).
+pub(crate) unsafe extern "thiscall" fn drop_pol_lge_cup(this: usize) {
+    drop_national_cup(this, 0x96e414);
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_drop_pol_lge_cup(this: usize) {
+    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_POL_LGE_CUP)(this)
+}
+
+/// The scalar deleting destructor of the Polish League Cup: `PolLgeCup::~PolLgeCup` and, with bit 0 of `flags`, the object (`delete_through`).
+/// Original: `PolLgeCup::scalar_deleting_destructor` (0x7ca6b0, pol_lge_cup.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn delete_pol_lge_cup(this: usize, flags: u32) -> usize {
+    delete_through(this, flags, 0x7ca6d0)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_delete_pol_lge_cup(this: usize, flags: u32) -> usize {
+    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_POL_LGE_CUP)(this, flags)
+}

@@ -96,3 +96,17 @@ pub(crate) const FN_OLD_FRANCE_AWARDS_INIT: usize = 0x79dd80;
 /// The old French awards' class: the vtable 0x96e194, France (`KEY_NATION_FRANCE`), nation id 9, type 1, no month
 /// ratings.
 pub(crate) const OLD_FRANCE_AWARDS: NationAwardsClass = NationAwardsClass { vtable: 0x96e194, nation_key: Some(KEY_NATION_FRANCE), nation_id: 9, kind: 1, month_ratings: None };
+
+/// Builds the team of the week of a team award of the old French awards: only for the First and Second Division teams of the week (awards 6 and 10) (`OLD_FRANCE_TEAMS_OF_THE_WEEK`).
+/// Original: `OldFranceAwards::update_team_of_the_week` (0x79e560, old_france_awards.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn old_france_awards_team_of_the_week(this: usize, award: usize) {
+    nation_awards_team_of_the_week_of(this, award, &OLD_FRANCE_TEAMS_OF_THE_WEEK);
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_old_france_awards_team_of_the_week(this: usize, award: usize) {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize)>(IDX_OLD_FRANCE_AWARDS_TEAM_OF_THE_WEEK);
+    compare_team_of_the_week_of(this, award, &OLD_FRANCE_TEAMS_OF_THE_WEEK, || o(this, award), "old_france_awards_team_of_the_week");
+}
+
+/// The team awards of the old French awards: the First and Second Division teams of the week (awards 6 and 10).
+pub(crate) const OLD_FRANCE_TEAMS_OF_THE_WEEK: [usize; 2] = [6, 10];

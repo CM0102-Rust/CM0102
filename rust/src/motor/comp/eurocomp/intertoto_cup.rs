@@ -604,3 +604,24 @@ pub(crate) unsafe extern "thiscall" fn compare_intertoto_cup_build_fate_news_tex
         |t| intertoto_cup_build_fate_news_text(this, club_id, outcome, stage, a4, fixture, a6, a7, a8, news, t),
         || format!("intertoto_cup_build_fate_news_text(club {}, outcome {}, stage {})", club_id, outcome as u8, stage as u8 as i8));
 }
+
+/// Destroys the Intertoto Cup (`drop_national_cup`).
+/// Original: `IntertotoCup::~IntertotoCup` (0x6331c0, intertoto_cup.cpp, thiscall, ret 0).
+pub(crate) unsafe extern "thiscall" fn drop_intertoto_cup(this: usize) {
+    drop_national_cup(this, INTERTOTO_CUP_VTABLE);
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_drop_intertoto_cup(this: usize) {
+    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_INTERTOTO_CUP)(this)
+}
+
+/// The scalar deleting destructor of the Intertoto Cup: `IntertotoCup::~IntertotoCup` (0x6331c0),
+/// called through its detour, and, with bit 0 of `flags`, the object (`delete_through`). Returns the object.
+/// Original: `IntertotoCup::scalar_deleting_destructor` (0x6331a0, intertoto_cup.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn delete_intertoto_cup(this: usize, flags: u32) -> usize {
+    delete_through(this, flags, 0x6331c0)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_delete_intertoto_cup(this: usize, flags: u32) -> usize {
+    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_INTERTOTO_CUP)(this, flags)
+}

@@ -710,3 +710,24 @@ pub(crate) unsafe extern "thiscall" fn compare_ire_lge_cup_load_extra_data(this:
     let o = original_fn::<unsafe extern "thiscall" fn(usize, usize) -> u32>(IDX_IRE_LGE_CUP_LOAD_EXTRA_DATA);
     compare_group_cup_entrants_load("ire_lge_cup_load_extra_data", this, file, || o(this, file), || ire_lge_cup_load_extra_data(this, file))
 }
+
+/// Destroys the Irish League Cup (`drop_group_cup` with its entrant list).
+/// Original: `IreLgeCup::~IreLgeCup` (0x637040, ire_lge_cup.cpp, thiscall, ret 0).
+pub(crate) unsafe extern "thiscall" fn drop_ire_lge_cup(this: usize) {
+    drop_group_cup(this, 0x96be20, true);
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_drop_ire_lge_cup(this: usize) {
+    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_IRE_LGE_CUP)(this)
+}
+
+/// The scalar deleting destructor of the Irish League Cup: `IreLgeCup::~IreLgeCup` (0x637040),
+/// called through its detour, and, with bit 0 of `flags`, the object (`delete_through`). Returns the object.
+/// Original: `IreLgeCup::scalar_deleting_destructor` (0x637020, ire_lge_cup.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn delete_ire_lge_cup(this: usize, flags: u32) -> usize {
+    delete_through(this, flags, 0x637040)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_delete_ire_lge_cup(this: usize, flags: u32) -> usize {
+    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_IRE_LGE_CUP)(this, flags)
+}

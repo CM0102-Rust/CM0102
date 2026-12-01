@@ -424,3 +424,23 @@ pub(crate) unsafe fn fill_all_star_squad(list: &mut [usize], n: i16, key: usize,
 
 /// The 20 position masks of an All-Star squad, in the order `match_man_assign_players_to_positions` fills them.
 pub(crate) const ALL_STAR_SQUAD_POSITIONS: [u16; 20] = [1, 1, 1, 0x804, 0x84, 4, 4, 0x204, 0x204, 0x204, 0x810, 0x90, 0x10, 0x10, 0x210, 0x210, 0x40, 0x40, 0x40, 0x40];
+
+/// Destroys the MLS All-Star Game (`drop_national_cup`).
+/// Original: `UsaMlsAllStars::~UsaMlsAllStars` (0x90a330, usa_mls_all_stars.cpp, thiscall, ret 0).
+pub(crate) unsafe extern "thiscall" fn drop_usa_mls_all_stars(this: usize) {
+    drop_national_cup(this, 0x9708f8);
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_drop_usa_mls_all_stars(this: usize) {
+    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_USA_MLS_ALL_STARS)(this)
+}
+
+/// The scalar deleting destructor of the MLS All-Star Game: `UsaMlsAllStars::~UsaMlsAllStars` and, with bit 0 of `flags`, the object (`delete_through`).
+/// Original: `UsaMlsAllStars::scalar_deleting_destructor` (0x90a310, usa_mls_all_stars.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn delete_usa_mls_all_stars(this: usize, flags: u32) -> usize {
+    delete_through(this, flags, 0x90a330)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_delete_usa_mls_all_stars(this: usize, flags: u32) -> usize {
+    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_USA_MLS_ALL_STARS)(this, flags)
+}

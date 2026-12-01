@@ -141,3 +141,27 @@ pub(crate) const WIN_PROMOTION_TEXT: usize = 0x989c18;
 
 /// "{club} relegated".
 pub(crate) const RELEGATED_TEXT: usize = 0x987564;
+
+/// Destroys the Italian Serie C2/A (`drop_stage_league_unchecked` with the vtable 0x96c69c): the table, the round
+/// table, the stages up to the current one, the stage vector (not tested nor cleared) and the statistics, then the
+/// league base.
+/// Original: `ItaSerC2a::~ItaSerC2a` (0x6530e0, ita_ser_c2a.cpp, thiscall, ret 0).
+pub(crate) unsafe extern "thiscall" fn drop_ita_ser_c2a(this: usize) {
+    covered!("cx11_1 serie c2 destroyed");
+    drop_stage_league_unchecked(League(this), 0x96c69c);
+}
+
+/// The scalar deleting destructor of the Italian Serie C2/A (`delete_through`).
+/// Original: `ItaSerC2a::scalar_deleting_destructor` (0x6530c0, ita_ser_c2a.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn delete_ita_ser_c2a(this: usize, flags: u32) -> usize {
+    delete_through(this, flags, 0x6530e0)
+}
+
+/// Comparers of the destructors: they free memory (they cannot run twice); only the original runs.
+pub(crate) unsafe extern "thiscall" fn compare_drop_ita_ser_c2a(this: usize) {
+    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_ITA_SER_C2A)(this)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_delete_ita_ser_c2a(this: usize, flags: u32) -> usize {
+    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_ITA_SER_C2A)(this, flags)
+}

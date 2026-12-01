@@ -145,3 +145,25 @@ pub(crate) const DEN_CUP_ROUNDS: [FraCupCupRound; 8] = [
     cql11r((0x15, 8, 0, 4), (0x14, 2, 1, 2, 2, 0), 0x82, (0, 0, 3), 6, (4, 2, 0, 0), (0, 2, 7), (0, 0xffffffff, 0)),
     cql11r((0x1d, 2, 1, 4), (1, 5, 1, 3, 2, 4), 0x96, (0, 3, 0), 6, (2, 1, 0, 0), (0, 1, 0), (0, 0xffffffff, 0)),
 ];
+
+/// Destroys the Danish Cup (`drop_national_cup`).
+/// Original: `DenCup::~DenCup` (0x550ba0, den_cup.cpp, thiscall, ret 0).
+pub(crate) unsafe extern "thiscall" fn drop_den_cup(this: usize) {
+    drop_national_cup(this, 0x969590);
+}
+
+/// Comparers of the destructors: they free memory (they cannot run twice); only the original runs.
+pub(crate) unsafe extern "thiscall" fn compare_drop_den_cup(this: usize) {
+    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_DEN_CUP)(this)
+}
+
+/// The scalar deleting destructor of the Danish Cup: `DenCup::~DenCup` (0x550ba0),
+/// called through its detour, and, with bit 0 of `flags`, the object (`delete_through`). Returns the object.
+/// Original: `DenCup::scalar_deleting_destructor` (0x550b80, den_cup.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn delete_den_cup(this: usize, flags: u32) -> usize {
+    delete_through(this, flags, 0x550ba0)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_delete_den_cup(this: usize, flags: u32) -> usize {
+    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_DEN_CUP)(this, flags)
+}

@@ -1392,3 +1392,18 @@ pub(crate) unsafe extern "thiscall" fn compare_stadium_save_to_temp_file(this: u
     let after: Vec<usize> = (0..n).map(|k| read_usize(venues + 0x10 * k + stadium_venue::STADIUM)).collect();
     SCOREBOARD.record(before == after, || format!("stadium_save_to_temp_file({:#x}): the venues changed", this));
 }
+
+/// Destroys the stadium object: the booking list (`stadium_obj::BOOKINGS`) and the neutral venue list
+/// (`stadium_obj::VENUES`) freed, each only when there is one, both left as they are.
+/// Original: `Stadium::~Stadium` (0x85b7f0, stadium.cpp, thiscall, ret 0).
+pub(crate) unsafe extern "thiscall" fn drop_stadium(this: usize) {
+    for list in [read_usize(this + stadium_obj::BOOKINGS), read_usize(this + stadium_obj::VENUES)] {
+        if list != 0 {
+            exe::crt_free(list);
+        }
+    }
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_drop_stadium(this: usize) {
+    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_STADIUM)(this)
+}

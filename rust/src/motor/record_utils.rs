@@ -990,3 +990,145 @@ pub(crate) struct ReserveSquad {
     pub(crate) available: i8,
     pub(crate) available_listed: i8,
 }
+
+/// Writes the venue marker of a match record into `out`: "H<%s - COMMENT - home>" for venue 1, "A<...away>" for 2,
+/// "N<...neutral>" for 3 (`langlib_sprintf` with the empty string as the comment), returning 1. A null buffer or one
+/// under 5 bytes shows the error box (line 0x12c) and another venue the box at line 0x14d (after clearing the buffer),
+/// both returning 0.
+/// Original: `format_venue_marker` (0x7e4ca0, record_utils.cpp, cdecl).
+pub(crate) unsafe extern "C" fn format_venue_marker(venue: i8, out: usize, len: i32) -> u32 {
+    if out == 0 || len < 5 {
+        show_error_at(RECORD_UTILS_CPP, 0x12c);
+        return 0;
+    }
+    write_u8(out, 0);
+    let template = match venue {
+        1 => 0x98f880usize, // "H<%s - COMMENT - home>"
+        2 => 0x98f868,      // "A<%s - COMMENT - away>"
+        3 => 0x990b98,      // "N<%s - COMMENT - neutral>"
+        _ => {
+            show_error_at(RECORD_UTILS_CPP, 0x14d);
+            return 0;
+        }
+    };
+    let text: unsafe extern "C" fn(usize, usize, ...) -> u32 = core::mem::transmute(FN_LANGLIB_SPRINTF);
+    text(out, template, EMPTY_STRING);
+    1
+}
+
+/// Destroys the reserve competition: its vtable back, the B international (+0xa3) and Under 21 (+0xa7) sub
+/// competitions deleted through their scalar deleting destructors (vtable slot 0 with 1), then the Comp base destructor.
+/// Original: `ReserveComp::~ReserveComp` (0x7e6150, record_utils.cpp, thiscall).
+pub(crate) unsafe extern "thiscall" fn reserve_comp_destructor(this: usize) {
+    write_u32(this, RESERVE_COMP_VTABLE);
+    for at in [0xa3usize, 0xa7] {
+        let sub = read_usize(this + at); // the B and Under 21 international competitions
+        if sub != 0 {
+            let delete: unsafe extern "thiscall" fn(usize, u32) -> usize = core::mem::transmute(read_usize(read_usize(sub)));
+            delete(sub, 1);
+        }
+    }
+    let base: unsafe extern "thiscall" fn(usize) = core::mem::transmute(FN_COMP_DESTRUCTOR);
+    base(this);
+}
+
+/// Destroys the Under 21 international competition: its vtable 0x96efe4 back, then the Comp base destructor.
+/// Original: `Under21IntComp::~Under21IntComp` (0x7e6340, record_utils.cpp, thiscall).
+pub(crate) unsafe extern "thiscall" fn under21_int_comp_destructor(this: usize) {
+    write_u32(this, 0x96efe4);
+    let base: unsafe extern "thiscall" fn(usize) = core::mem::transmute(FN_COMP_DESTRUCTOR);
+    base(this);
+}
+
+/// Destroys the B international competition: its vtable 0x96f074 back, then the Comp base destructor.
+/// Original: `BIntComp::~BIntComp` (0x7e6370, record_utils.cpp, thiscall).
+pub(crate) unsafe extern "thiscall" fn b_int_comp_destructor(this: usize) {
+    write_u32(this, 0x96f074);
+    let base: unsafe extern "thiscall" fn(usize) = core::mem::transmute(FN_COMP_DESTRUCTOR);
+    base(this);
+}
+
+/// Comparer for `format_venue_marker`: the copy writes into a local buffer first, then the original into the
+/// caller's; returns and texts must match (a bad buffer or venue, the error box, runs only the original).
+pub(crate) unsafe extern "C" fn compare_format_venue_marker(venue: i8, out: usize, len: i32) -> u32 {
+    let o = original_fn::<unsafe extern "C" fn(i8, usize, i32) -> u32>(IDX_FORMAT_VENUE_MARKER);
+    if out == 0 || len < 5 || !(1..=3).contains(&venue) {
+        return o(venue, out, len);
+    }
+    let mut local = vec![0u8; len as usize];
+    let n = format_venue_marker(venue, local.as_mut_ptr() as usize, len);
+    let r = o(venue, out, len);
+    let text = |p: *const u8| { let s = core::slice::from_raw_parts(p, len as usize); s[..s.iter().position(|&c| c == 0).unwrap_or(s.len())].to_vec() };
+    let (a, b) = (text(out as *const u8), text(local.as_ptr()));
+    SCOREBOARD.record(r == n && a == b, || format!("format_venue_marker({}): original {:?}, copy {:?}", venue, String::from_utf8_lossy(&a), String::from_utf8_lossy(&b)));
+    r
+}
+
+/// Comparer of the destructors: they free memory (they cannot run twice); only the original runs.
+pub(crate) unsafe extern "thiscall" fn compare_reserve_comp_destructor(this: usize) {
+    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_RESERVE_COMP_DESTRUCTOR)(this)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_under21_int_comp_destructor(this: usize) {
+    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_UNDER21_INT_COMP_DESTRUCTOR)(this)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_b_int_comp_destructor(this: usize) {
+    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_B_INT_COMP_DESTRUCTOR)(this)
+}
+
+/// rule: deleting the reserve competition runs its destructor and frees the object when asked
+///
+/// `delete_through` with `ReserveComp::~ReserveComp` (0x7e6150, through its hook).
+/// Original: `ReserveComp::scalar_deleting_destructor` (0x7e6130, record_utils.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn delete_reserve_comp(this: usize, flags: u32) -> usize {
+    covered!("rx11_11 reserve competition deleted");
+    delete_through(this, flags, 0x7e6150)
+}
+
+/// rule: deleting the Under 21 international competition runs its destructor and frees the object when asked
+///
+/// `delete_through` with `Under21IntComp::~Under21IntComp` (0x7e6340, through its hook).
+/// Original: `Under21IntComp::scalar_deleting_destructor` (0x7e6320, record_utils.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn delete_under21_int_comp(this: usize, flags: u32) -> usize {
+    delete_through(this, flags, 0x7e6340)
+}
+
+/// rule: deleting the B international competition runs its destructor and frees the object when asked
+///
+/// `delete_through` with `BIntComp::~BIntComp` (0x7e6370, through its hook).
+/// Original: `BIntComp::scalar_deleting_destructor` (0x7e6350, record_utils.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn delete_b_int_comp(this: usize, flags: u32) -> usize {
+    delete_through(this, flags, 0x7e6370)
+}
+
+/// Comparers of the three deleting destructors: they free the object; only the original runs.
+pub(crate) unsafe extern "thiscall" fn compare_delete_reserve_comp(this: usize, flags: u32) -> usize {
+    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_RESERVE_COMP)(this, flags)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_delete_under21_int_comp(this: usize, flags: u32) -> usize {
+    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_UNDER21_INT_COMP)(this, flags)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_delete_b_int_comp(this: usize, flags: u32) -> usize {
+    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_B_INT_COMP)(this, flags)
+}
+
+/// The body of the cups' scalar deleting destructors (thiscall, ret 4): the class destructor at `drop` (thiscall, ret 0,
+/// called through its detour) and, with bit 0 of `flags`, the object itself (`exe::crt_operator_delete`). Returns the
+/// object.
+pub(crate) unsafe fn delete_through(this: usize, flags: u32, drop: usize) -> usize {
+    let destroy: unsafe extern "thiscall" fn(usize) = core::mem::transmute(drop);
+    destroy(this);
+    if flags as u8 & 1 != 0 {
+        exe::crt_operator_delete(this);
+    }
+    this
+}
+
+/// `Comp::~Comp` (0x48c650, comp.cpp, thiscall): the competition base destructor.
+pub(crate) const FN_COMP_DESTRUCTOR: usize = 0x48c650;
+
+/// The reserve competition's vtable.
+pub(crate) const RESERVE_COMP_VTABLE: u32 = 0x96ef54;

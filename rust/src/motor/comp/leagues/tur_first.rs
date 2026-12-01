@@ -288,3 +288,23 @@ pub(crate) const TURKISH_FIRST_DIVISION: LeagueDivision = LeagueDivision {
     rows: [0x48, 0x4f, 0x56, 0x5f, 0x66],
     low: false,
 };
+
+/// Destroys the Turkish First Division (`drop_plain_league` with the vtable 0x97052c).
+/// Original: `TurFirst::~TurFirst` (0x8fd190, tur_first.cpp, thiscall, ret 0).
+pub(crate) unsafe extern "thiscall" fn drop_tur_first(this: usize) {
+    drop_plain_league((League(this)).addr(), 0x97052c);
+}
+
+/// The scalar deleting destructor of the Turkish First Division (`delete_through`).
+/// Original: `TurFirst::scalar_deleting_destructor` (0x8fd170, tur_first.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn delete_tur_first(this: usize, flags: u32) -> usize {
+    delete_through(this, flags, 0x8fd190)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_drop_tur_first(this: usize) {
+    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_TUR_FIRST)(this)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_delete_tur_first(this: usize, flags: u32) -> usize {
+    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_TUR_FIRST)(this, flags)
+}

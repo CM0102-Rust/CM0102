@@ -935,3 +935,37 @@ pub(crate) unsafe extern "thiscall" fn spa_first_save_extra_data(this: usize, _f
 pub(crate) unsafe extern "thiscall" fn compare_spa_first_save_extra_data(this: usize, file: usize) -> u32 {
     original_fn::<unsafe extern "thiscall" fn(usize, usize) -> u32>(IDX_SPA_FIRST_SAVE_EXTRA_DATA)(this, file)
 }
+
+/// Destroys the Spanish First Division: the vtable 0x96fa68 back, the table freed (`exe::league_free_table` with 0),
+/// the round dates freed and cleared, the statistics destroyed (left as they are), then the Spanish lower division it
+/// created (`lower_division`) destroyed through its virtual slot 0 with 1 (the pointer left as it is), then
+/// League::~League (`exe::drop_league`).
+/// Original: `SpaFirst::~SpaFirst` (0x84e3b0, spa_first.cpp, thiscall, ret 0).
+pub(crate) unsafe extern "thiscall" fn drop_spa_first(this: usize) {
+    covered!("cx13_3 spanish first destroyed");
+    let l = League(this);
+    write_usize(this, 0x96fa68);
+    exe::league_free_table(l, 0);
+    if l.round_dates() != 0 {
+        exe::crt_free(l.round_dates());
+        l.set_round_dates(0);
+    }
+    delete_comp_stats(l.comp_stats());
+    delete_owned_comp(SpaFirstFields(this).lower_division());
+    exe::drop_league(l);
+}
+
+/// The scalar deleting destructor of the Spanish First Division (`delete_through`).
+/// Original: `SpaFirst::scalar_deleting_destructor` (0x84e390, spa_first.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn delete_spa_first(this: usize, flags: u32) -> usize {
+    delete_through(this, flags, 0x84e3b0)
+}
+
+/// Comparers of the destructors: they free memory (they cannot run twice); only the original runs.
+pub(crate) unsafe extern "thiscall" fn compare_drop_spa_first(this: usize) {
+    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_SPA_FIRST)(this)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_delete_spa_first(this: usize, flags: u32) -> usize {
+    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_SPA_FIRST)(this, flags)
+}

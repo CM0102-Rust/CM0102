@@ -145,3 +145,23 @@ pub(crate) unsafe fn compare_welsh_cup_entrants(name: &str, this: usize, file: u
     SCOREBOARD.record(same && r == c && end_o == end_c, || format!("{}({:#x}) returned {} x {}, file at {} x {} (from {}), entrants {} x {}", name, this, r, c, end_o, end_c, at, n_o, n_c));
     r
 }
+
+/// Destroys the Welsh Cup (`drop_national_cup`).
+/// Original: `WelCup::~WelCup` (0x924610, wel_cup.cpp, thiscall, ret 0).
+pub(crate) unsafe extern "thiscall" fn drop_wel_cup(this: usize) {
+    drop_national_cup(this, 0x970ee0);
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_drop_wel_cup(this: usize) {
+    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_WEL_CUP)(this)
+}
+
+/// The scalar deleting destructor of the Welsh Cup: `WelCup::~WelCup` and, with bit 0 of `flags`, the object (`delete_through`).
+/// Original: `WelCup::scalar_deleting_destructor` (0x9245f0, wel_cup.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn delete_wel_cup(this: usize, flags: u32) -> usize {
+    delete_through(this, flags, 0x924610)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_delete_wel_cup(this: usize, flags: u32) -> usize {
+    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_WEL_CUP)(this, flags)
+}

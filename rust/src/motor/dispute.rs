@@ -596,3 +596,65 @@ pub(crate) const FN_DISPUTE_LOAD: usize = 0x569910;
 
 /// `dispute_post_news` (0x56a3b0, dispute.cpp; thiscall(dispute, person, club, outcome, a, b), ret 0x14; sx09b_6).
 pub(crate) const FN_DISPUTE_POST_COMPLAINT_NEWS: usize = 0x56a3b0;
+
+/// Writes the headline or the body of a dispute news item (`dispute_post_news`).
+///
+/// `dispute_write_news_text(news, full, out)`: the player of slots 0..3, the club id of slot 4 and the outcome of slot 9
+/// (slots 5..8 read and, but for 6, unused). Headline: outcome 0 "<player> attempts to tear up his contract"
+/// (0x9c3884), 1 "told to remain at <club>" (0x9c38c8), 3 "withdraws complaint about <club>" (0x9c3924), other "free
+/// to leave <club>" (0x9c3988); the club's short name (`club::SHORT_NAME`) and its gender byte twice. Body: outcome 0
+/// by the reason of slot 6: 1 blocked move (0x9c39e0), 2 wages (0x9c3b18), 3 mistreated (0x9c3c5c), other the
+/// manager's verbal attack (0x9c3d84); outcome 1 dismissed (0x9c3ec4) and 3 withdrawn (0x9c3fa8), other upheld
+/// (0x9c40a0), with the original's argument orders and the extra 0x64. Formatted into `NEWS_TEXT_BUFFER` and set as the
+/// text of `out`; the player linked (0x7da) when his keys match, and the club (0x7d5, its full name) when its id is
+/// between 0 and `G_CLUB_COUNT` − 2.
+/// Original: `dispute_write_news_text` (0x56a560, dispute.cpp, thiscall, ret 0xc).
+pub(crate) unsafe extern "thiscall" fn dispute_write_news_text(_this: usize, news: usize, full: u32, out: usize) {
+    let fmt = news_text_format();
+    let slot = |k: u32| exe::newsitem_get_slot(news, k);
+    let (id, k1, k2, k3, club_id) = (slot(0), slot(1), slot(2), slot(3), slot(4) as i32);
+    slot(5);
+    let reason = if full != 0 { slot(6) } else { slot(6); slot(6) };
+    if full != 0 {
+        slot(7);
+        slot(8);
+    }
+    let outcome = slot(9);
+    let mut name = [0u8; 0x190];
+    news_slot_person_name([k1, k2, k3], id, if full != 0 { 1 } else { 5 }, &mut name);
+    let np = name.as_ptr() as usize;
+    let club = Club(read_usize(G_CLUB_TABLE).wrapping_add((club_id as usize).wrapping_mul(club::SIZE)));
+    let (g, short) = ((club.short_gender_name() as i8) as i32, club.addr() + club::SHORT_NAME);
+    let b = NEWS_TEXT_BUFFER;
+    if full == 0 {
+        match outcome {
+            0 => fmt(b, 0x9c3884, np),
+            1 => fmt(b, 0x9c38c8, g, g, np, short),
+            3 => fmt(b, 0x9c3924, g, g, np, short),
+            _ => fmt(b, 0x9c3988, g, g, np, short),
+        };
+    } else {
+        covered!("sx09c_10 dispute news body");
+        match outcome {
+            0 => {
+                let tmpl = match reason { 1 => 0x9c39e0, 2 => 0x9c3b18, 3 => 0x9c3c5c, _ => 0x9c3d84 };
+                fmt(b, tmpl, g, g, np, short)
+            }
+            1 => fmt(b, 0x9c3ec4, g, g, 0x64u32, short, np),
+            3 => fmt(b, 0x9c3fa8, 0x64u32, g, g, np, short),
+            _ => fmt(b, 0x9c40a0, g, g, 0x64u32, short, np),
+        };
+    }
+    exe::text_set_string(out, b as *const u8);
+    news_link_person(out, &name, id, [k1, k2, k3]);
+    if club_id > -1 && club_id < read_i32(G_CLUB_COUNT) - 1 {
+        exe::text_add_link(out, (club.addr() + club::NAME) as *const u8, 0x7d5, club);
+    }
+}
+
+/// Comparer for `dispute_write_news_text`: the text side by side (`compare_text_writer`).
+pub(crate) unsafe extern "thiscall" fn compare_dispute_write_news_text(this: usize, news: usize, full: u32, out: usize) {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, usize)>(IDX_DISPUTE_WRITE_NEWS_TEXT);
+    let what = || format!("dispute_write_news_text(news {:#x}, full {})", news, full);
+    compare_text_writer(out, || o(this, news, full, out), |t| dispute_write_news_text(this, news, full, t), what);
+}

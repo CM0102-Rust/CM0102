@@ -1045,3 +1045,77 @@ pub(crate) unsafe extern "thiscall" fn compare_wc_oceania_league_load_extra_data
     compare_qualifying_list_load("wc_oceania_league_load_extra_data", this, file, &[(wc_oceania_league_fields::EXEMPT_COUNT, 1), (0xf3, 4)], wc_turnover_consts::ENTRANT_LIST, 0xf3,
         || o(this, file), || wc_oceania_league_load_extra_data(this, file))
 }
+
+/// Destroys the Oceania World Cup qualifying (thiscall, ret 0; SEH frame only for the unwinding): its vtable back, the
+/// table freed (`exe::league_free_table` with 0), the round dates freed and cleared, the entrant pool
+/// (`wc_turnover_consts::ENTRANT_LIST`) freed when there (left), the stages deleted and their vector freed and cleared
+/// (`delete_stages_and_vector`), the statistics destroyed (`delete_comp_stats`), then League::~League (`exe::drop_league`).
+/// Original: `WcOceaniaLeague::~WcOceaniaLeague` (0x91e200, wc_oceania_league.cpp, thiscall, ret 0).
+pub(crate) unsafe extern "thiscall" fn drop_wc_oceania_league(this: usize) {
+    covered!("cx16_5 oceania qualifying destroyed");
+    let league = League(this);
+    write_usize(this, WC_OCEANIA_LEAGUE_VTABLE);
+    exe::league_free_table(league, 0);
+    if league.round_dates() != 0 {
+        exe::crt_free(league.round_dates());
+        league.set_round_dates(0);
+    }
+    let pool = read_usize(this + wc_turnover_consts::ENTRANT_LIST);
+    if pool != 0 {
+        exe::crt_free(pool);
+    }
+    delete_stages_and_vector(league);
+    delete_comp_stats(league.comp_stats());
+    exe::drop_league(this);
+}
+
+/// The scalar deleting destructor of the Oceania qualifying (`delete_through` with `WcOceaniaLeague::~WcOceaniaLeague`).
+/// Original: `WcOceaniaLeague::scalar_deleting_destructor` (0x91e1e0, wc_oceania_league.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn delete_wc_oceania_league(this: usize, flags: u32) -> usize {
+    delete_through(this, flags, 0x91e200)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_drop_wc_oceania_league(this: usize) {
+    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_WC_OCEANIA_LEAGUE)(this)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_delete_wc_oceania_league(this: usize, flags: u32) -> usize {
+    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_WC_OCEANIA_LEAGUE)(this, flags)
+}
+
+/// Writes a nation's Oceania qualifying progress into `buf`: by the stage label `stage` (a signed word) "First Round"
+/// (0x3e8, 0x3e9); label 0 (the final) "Qualified For Asia Playoff" with status 1, "Final" with 2, else "Semi Finals";
+/// label 0xa0 (the play-off) "Qualified For World Cup" with status 1, else "Playoff"; otherwise nothing
+/// (`qualifying_progress_sprintf`). A buffer under 30 bytes shows the wc_oceania_league.cpp box (line 0x290). Returns
+/// the writer's result (0 when nothing is written). `this` and `round` are not read. Defect of the original
+/// [inference]: the Oceania final's winner plays the South American section's nation, but the text says Asia.
+/// Original: `WcOceaniaLeague::write_progress_text` (0x91edc0, wc_oceania_league.cpp, thiscall, ret 0x18).
+pub(crate) unsafe extern "thiscall" fn wc_oceania_league_write_progress_text(_this: usize, buf: usize, size: i32, stage: u32, _round: u32, status: u32, comp: usize) -> i32 {
+    if size < 0x1e {
+        show_error_at(wc_turnover_consts::WC_OCEANIA_LEAGUE_CPP, 0x290);
+        return 0;
+    }
+    covered!("cx16_5 oceania progress text");
+    let (stage, status) = (stage as u16 as i16, status as u8);
+    match stage {
+        0x3e8 | 0x3e9 => qualifying_progress_sprintf(buf, 0x9a7c04, None), // "First Round"
+        0 => match status {
+            1 => qualifying_progress_sprintf(buf, 0xad4cb4, Some(comp)), // "Qualified For Asia Playoff"
+            2 => qualifying_progress_sprintf(buf, 0x9a757c, None),       // "Final"
+            _ => qualifying_progress_sprintf(buf, 0x9a5cd8, None),       // "Semi Finals"
+        },
+        0xa0 => {
+            if status == 1 { qualifying_progress_sprintf(buf, 0xad4658, Some(comp)) } else { qualifying_progress_sprintf(buf, 0x9a751c, None) }
+        }
+        _ => 0,
+    }
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_wc_oceania_league_write_progress_text(this: usize, buf: usize, size: i32, stage: u32, round: u32, status: u32, comp: usize) -> i32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, i32, u32, u32, u32, usize) -> i32>(IDX_WC_OCEANIA_LEAGUE_WRITE_PROGRESS_TEXT);
+    compare_qualifying_progress_text("wc_oceania_league_write_progress_text", buf, size, stage, round, status, || o(this, buf, size, stage, round, status, comp),
+        |b, n| wc_oceania_league_write_progress_text(this, b, n, stage, round, status, comp))
+}
+
+/// The Oceania section's vtable (WcOceaniaLeague).
+pub(crate) const WC_OCEANIA_LEAGUE_VTABLE: usize = 0x970d78;

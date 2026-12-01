@@ -670,3 +670,23 @@ pub(crate) const MERCOSUR_RULES: ContinentalGroupRules = ContinentalGroupRules {
         (0xbe, 1, 1), (0xbf, 1, 0), (0xc0, 1, 0), (0xc1, 1, 0), (0x1c, 4, 0xffff_ffff), (0x20, 4, 0xffff_ffff), (0x49, 1, 7)],
     day: 0xf, month: 5, week: 0xffff_ffff, prize: Some(0x1e8480),
 };
+
+/// Destroys the Copa Mercosur (`drop_group_cup` without an entrant list).
+/// Original: `ConmebolMerc::~ConmebolMerc` (0x4c4870, conmebol_merc.cpp, thiscall, ret 0).
+pub(crate) unsafe extern "thiscall" fn drop_conmebol_merc(this: usize) {
+    drop_group_cup(this, 0x968ca8, false);
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_drop_conmebol_merc(this: usize) {
+    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_CONMEBOL_MERC)(this)
+}
+
+/// The scalar deleting destructor of the Copa Mercosur: `ConmebolMerc::~ConmebolMerc` and, with bit 0 of `flags`, the object (`delete_through`).
+/// Original: `ConmebolMerc::scalar_deleting_destructor` (0x4c4850, conmebol_merc.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn delete_conmebol_merc(this: usize, flags: u32) -> usize {
+    delete_through(this, flags, 0x4c4870)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_delete_conmebol_merc(this: usize, flags: u32) -> usize {
+    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_CONMEBOL_MERC)(this, flags)
+}

@@ -4231,3 +4231,40 @@ pub(crate) const FINANCE_SIZE: usize = 0x167;
 /// `finance_post_ground_upgrade_plans_news(club id, competition, kind)` (0x5a0410, thiscall on the finance table, ret
 /// 0xc): the manager's news that the board plans the ground works a competition requires.
 pub(crate) const FN_FINANCE_POST_GROUND_UPGRADE_PLANS_NEWS: usize = 0x5a0410;
+
+/// Destroys the Finnish Premier Division (`drop_plain_league` with the vtable 0x96a4c0).
+/// Original: `FinPrm::~FinPrm` (0x595420, fin_prm.cpp, thiscall, ret 0).
+pub(crate) unsafe extern "thiscall" fn drop_fin_prm(this: usize) {
+    covered!("cx10_1 finnish premier destroyed");
+    drop_plain_league((League(this)).addr(), 0x96a4c0);
+}
+
+/// The scalar deleting destructor of the Finnish Premier Division (`delete_through`).
+/// Original: `FinPrm::scalar_deleting_destructor` (0x595400, fin_prm.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn delete_fin_prm(this: usize, flags: u32) -> usize {
+    delete_through(this, flags, 0x595420)
+}
+
+/// Destroys the finance table: with a record array, the array block (the count dword just before it) is freed with
+/// the operator delete, its pointer left as it is. The original first runs the CRT vector destructor iterator over the
+/// records with Finance::~Finance (0x5a8f60), an empty body: the copy does not call it.
+/// Original: `FinanceTable::~FinanceTable` (0x59a5a0, fin_prm.cpp (finance.CPP), thiscall, ret 0).
+pub(crate) unsafe extern "thiscall" fn drop_finance_table(this: usize) {
+    let records = read_usize(this);
+    if records != 0 {
+        exe::crt_operator_delete(records - 4);
+    }
+}
+
+/// Comparers of the destructors: they free memory (they cannot run twice); only the original runs.
+pub(crate) unsafe extern "thiscall" fn compare_drop_fin_prm(this: usize) {
+    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_FIN_PRM)(this)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_delete_fin_prm(this: usize, flags: u32) -> usize {
+    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_FIN_PRM)(this, flags)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_drop_finance_table(this: usize) {
+    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_FINANCE_TABLE)(this)
+}

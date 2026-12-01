@@ -81,3 +81,25 @@ pub(crate) const HOL_SUPER_CUP_PARAMS: NationCup = NationCup {
 pub(crate) const HOL_SUPER_ROUNDS: [FraCupCupRound; 1] = [
     cql11r((5, 6, 0, 5), (8, 7, 0, 6, 1, 4), 0, (0, 0x83, 0), 6, (2, 1, 2, 0), (0, 1, 0), (0, 0, 0)), // mwc13 hol_super round 0
 ];
+
+/// Destroys the Dutch Super Cup (`drop_national_cup`).
+/// Original: `HolSuper::~HolSuper` (0x5f8a00, hol_super.cpp, thiscall, ret 0).
+pub(crate) unsafe extern "thiscall" fn drop_hol_super(this: usize) {
+    drop_national_cup(this, 0x96b9d4);
+}
+
+/// Comparers of the destructors: they free memory (they cannot run twice); only the original runs.
+pub(crate) unsafe extern "thiscall" fn compare_drop_hol_super(this: usize) {
+    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_HOL_SUPER)(this)
+}
+
+/// The scalar deleting destructor of the Dutch Super Cup: `HolSuper::~HolSuper` (0x5f8a00),
+/// called through its detour, and, with bit 0 of `flags`, the object (`delete_through`). Returns the object.
+/// Original: `HolSuper::scalar_deleting_destructor` (0x5f89e0, hol_super.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn delete_hol_super(this: usize, flags: u32) -> usize {
+    delete_through(this, flags, 0x5f8a00)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_delete_hol_super(this: usize, flags: u32) -> usize {
+    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_HOL_SUPER)(this, flags)
+}

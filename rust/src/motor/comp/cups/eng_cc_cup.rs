@@ -780,3 +780,24 @@ pub(crate) unsafe fn compare_cup_extra_data_load(name: &str, this: usize, file: 
     SCOREBOARD.record(same && r == c && end_o == end_c, || format!("{}({:#x}) returned {} x {}, file at {} x {} (from {}), original {:x?} copy {:x?}", name, this, r, c, end_o, end_c, at, mo, mc));
     r
 }
+
+/// Destroys the League Cup (`drop_national_cup`).
+/// Original: `EngCcCup::~EngCcCup` (0x56c4a0, eng_cc_cup.cpp, thiscall, ret 0).
+pub(crate) unsafe extern "thiscall" fn drop_eng_cc_cup(this: usize) {
+    drop_national_cup(this, 0x969934);
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_drop_eng_cc_cup(this: usize) {
+    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_ENG_CC_CUP)(this)
+}
+
+/// The scalar deleting destructor of the English League Cup: `EngCcCup::~EngCcCup` (0x56c4a0),
+/// called through its detour, and, with bit 0 of `flags`, the object (`delete_through`). Returns the object.
+/// Original: `EngCcCup::scalar_deleting_destructor` (0x56c480, eng_cc_cup.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn delete_eng_cc_cup(this: usize, flags: u32) -> usize {
+    delete_through(this, flags, 0x56c4a0)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_delete_eng_cc_cup(this: usize, flags: u32) -> usize {
+    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_ENG_CC_CUP)(this, flags)
+}

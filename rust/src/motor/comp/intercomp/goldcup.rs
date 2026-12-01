@@ -1021,3 +1021,2417 @@ pub(crate) unsafe fn copa_america_group(this: League, g: i8) -> usize {
 
 /// The file name of goldcup.cpp for the error boxes.
 pub(crate) const GOLDCUP_SOURCE: usize = 0x9cd640;
+
+/// Destroys the Copa América (`drop_nations_tournament` of cx05_1 with its vtable).
+/// Original: `GoldCup::~GoldCup` (0x5e0840, goldcup.cpp, thiscall, ret 0).
+pub(crate) unsafe extern "thiscall" fn drop_goldcup(this: usize) {
+    covered!("cx07_1 copa america destroyed");
+    drop_nations_tournament(League(this), GOLDCUP_VTABLE);
+}
+
+/// The scalar deleting destructor of the Copa América: `GoldCup::~GoldCup` and, with bit 0 of `flags`, the object
+/// (`delete_through` of cx03_3).
+/// Original: `GoldCup::scalar_deleting_destructor` (0x5e0820, goldcup.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn delete_goldcup(this: usize, flags: u32) -> usize {
+    delete_through(this, flags, 0x5e0840)
+}
+
+/// Comparers of the destructors and of the base virtuals: they free memory or show the error box (cannot run twice);
+/// only the original runs.
+pub(crate) unsafe extern "thiscall" fn compare_drop_goldcup(this: usize) {
+    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_GOLDCUP)(this)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_delete_goldcup(this: usize, flags: u32) -> usize {
+    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_GOLDCUP)(this, flags)
+}
+
+/// Builds the static array of four T2K font objects at 0xaebdf4 (the C runtime's vector constructor with
+/// FONT::FONT 0x5b0ab0 and FONT::~FONT 0x5b0b40, 4 bytes each) and registers its destructor
+/// (`t2k_fonts_static_destroy`) with atexit. Runs once, before the game's main.
+/// Original: `t2k_fonts_static_init` (0x5e25d0, goldcup.cpp, cdecl).
+pub(crate) unsafe extern "C" fn t2k_fonts_static_init() -> i32 {
+    exe::crt_vector_constructor_iterator(0xaebdf4, 4, 4, 0x5b0ab0, 0x5b0b40);
+    exe::crt_atexit(0x5e2600)
+}
+
+/// Destroys the static array of four T2K font objects at 0xaebdf4 (the C runtime's vector destructor with
+/// FONT::~FONT 0x5b0b40). Runs at program exit.
+/// Original: `t2k_fonts_static_destroy` (0x5e2600, goldcup.cpp, cdecl).
+pub(crate) unsafe extern "C" fn t2k_fonts_static_destroy() {
+    exe::crt_vector_destructor_iterator(0xaebdf4, 4, 4, 0x5b0b40);
+}
+
+/// Restores the primary surface and then the back buffer when DirectDraw reports them lost (IsLost, slot 0x60; Restore,
+/// slot 0x6c), unless the display is off.
+/// Original: `graphics_restore_lost_surfaces` (0x5e2e50, goldcup.cpp, cdecl).
+pub(crate) unsafe extern "C" fn graphics_restore_lost_surfaces() {
+    if read_u32(DISPLAY_OFF) != 0 {
+        return;
+    }
+    for surface in [PRIMARY_SURFACE, BACK_BUFFER] {
+        let s = read_usize(surface);
+        if s != 0 && com_call0(s, 0x60) != 0 {
+            covered!("cx07_11 surface restored");
+            com_call0(read_usize(surface), 0x6c);
+        }
+    }
+}
+
+/// Returns the full screen flag that the display init stored.
+/// Original: `graphics_is_full_screen` (0x5e2ea0, goldcup.cpp, cdecl).
+pub(crate) unsafe extern "C" fn graphics_is_full_screen() -> u32 {
+    read_u32(FULL_SCREEN)
+}
+
+/// Orders the rectangle (x0, y0)-(x1, y1) into `out` (left, top, right, bottom) and clamps it to the screen (0 to the
+/// width or height − 1). Returns 1 when it lay fully inside, 0 when it was clamped, when the display is off or without
+/// `out` (then nothing is written).
+/// Original: `clip_rect_to_surface` (0x5e3680, goldcup.cpp, cdecl).
+pub(crate) unsafe extern "C" fn clip_rect_to_surface(x0: i32, y0: i32, x1: i32, y1: i32, out: *mut [i32; 4]) -> u32 {
+    if read_u32(DISPLAY_OFF) != 0 || out.is_null() {
+        return 0;
+    }
+    let o = &mut *out;
+    *o = [x0.min(x1), y0.min(y1), x0.max(x1), y0.max(y1)];
+    let mut inside = 1;
+    if o[0] < 0 {
+        o[0] = 0;
+        inside = 0;
+    }
+    if o[1] < 0 {
+        o[1] = 0;
+        inside = 0;
+    }
+    let right = read_i32(SCREEN_WIDTH) - 1;
+    if o[2] > right {
+        o[2] = right;
+        inside = 0;
+    }
+    let bottom = read_i32(SCREEN_HEIGHT) - 1;
+    if o[3] > bottom {
+        o[3] = bottom;
+        inside = 0;
+    }
+    inside
+}
+
+/// Returns the area of the overlap of the rectangles `a` and `b` (left, top, right, bottom, passed by value), or 0 when
+/// they do not overlap.
+/// Original: `rect_overlap_area` (0x5e7f00, goldcup.cpp, cdecl).
+#[allow(clippy::too_many_arguments)]
+pub(crate) unsafe extern "C" fn rect_overlap_area(a0: i32, a1: i32, a2: i32, a3: i32, b0: i32, b1: i32, b2: i32, b3: i32) -> i32 {
+    let w = a2.min(b2).wrapping_sub(a0.max(b0)).max(0);
+    let h = a3.min(b3).wrapping_sub(a1.max(b1)).max(0);
+    w.wrapping_mul(h)
+}
+
+/// Frees an image: its pixel buffer (+0xc, cleared) and then the image header itself; nothing without an image.
+/// Original: `gui_free_image` (0x5e42b0, goldcup.cpp, cdecl).
+pub(crate) unsafe extern "C" fn gui_free_image(image: usize) {
+    if image == 0 {
+        return;
+    }
+    let pixels = read_usize(image + 0xc); // the image's pixel buffer
+    if pixels != 0 {
+        exe::crt_free(pixels);
+        write_usize(image + 0xc, 0);
+    }
+    exe::crt_free(image);
+}
+
+/// Returns the current mouse cursor mode.
+/// Original: `get_cursor_mode` (0x5e8160, goldcup.cpp, cdecl).
+pub(crate) unsafe extern "C" fn get_cursor_mode() -> u32 {
+    read_u32(CURSOR_MODE)
+}
+
+/// Sets the mouse cursor for mode 0, 1 or 2 when the mode changes: the cursor hidden (ShowCursor 0), the mode stored,
+/// the mode's cursor set (another mode sets none) and the cursor shown again.
+/// Original: `set_cursor_mode` (0x5e8170, goldcup.cpp, cdecl).
+pub(crate) unsafe extern "C" fn set_cursor_mode(mode: u32) {
+    if read_u32(CURSOR_MODE) == mode {
+        return;
+    }
+    user32_show_cursor(0);
+    write_u32(CURSOR_MODE, mode);
+    if let Some(cursor) = cursor_of_mode(mode) {
+        user32_set_cursor(cursor);
+    }
+    user32_show_cursor(1);
+}
+
+/// Sets the cursor of the current mode again (hidden and shown around it) when the system's cursor (GetCursor) is a
+/// different one; another mode does nothing.
+/// Original: `reapply_cursor_mode` (0x5e81e0, goldcup.cpp, cdecl).
+pub(crate) unsafe extern "C" fn reapply_cursor_mode() {
+    let Some(cursor) = cursor_of_mode(read_u32(CURSOR_MODE)) else { return };
+    if user32_get_cursor() == cursor {
+        return;
+    }
+    user32_show_cursor(0);
+    user32_set_cursor(cursor);
+    user32_show_cursor(1);
+}
+
+/// Stores the flag that makes the screen flip hide and redraw the cursor around each update.
+/// Original: `set_software_cursor_flag` (0x5e8280, goldcup.cpp, cdecl).
+pub(crate) unsafe extern "C" fn set_software_cursor_flag(on: u32) {
+    write_u32(SOFTWARE_CURSOR, on);
+}
+
+/// Shuts the display down: the saved system cursor set back (when there is one) and forgotten; the three game cursors
+/// destroyed (DestroyCursor) and cleared; the clipper released (slot 8) and cleared; DirectDraw's display mode restored
+/// (RestoreDisplayMode, slot 0x4c), DirectDraw released and cleared; the main window hidden (ShowWindow 0), destroyed
+/// and cleared; the glyph bitmaps of characters 0x20 to 0xff of the seven bitmap fonts (slots 1 to 7) freed (the
+/// pointers are left as they are).
+/// Original: `graphics_shutdown_display` (0x5e2cc0, goldcup.cpp, cdecl).
+pub(crate) unsafe extern "C" fn graphics_shutdown_display() {
+    let saved = read_usize(SAVED_SYSTEM_CURSOR);
+    if saved != 0 {
+        user32_set_cursor(saved);
+    }
+    write_usize(SAVED_SYSTEM_CURSOR, 0);
+    let destroy_cursor: unsafe extern "system" fn(usize) -> i32 = core::mem::transmute(read_usize(0x9671d0)); // DestroyCursor
+    for cursor in [CURSOR_BUSY, CURSOR_NORMAL, CURSOR_POINTING] {
+        let c = read_usize(cursor);
+        if c != 0 {
+            destroy_cursor(c);
+        }
+        write_usize(cursor, 0);
+    }
+    let clipper = read_usize(CLIPPER);
+    if clipper != 0 {
+        com_call0(clipper, 8);
+        write_usize(CLIPPER, 0);
+    }
+    let dd = read_usize(DIRECTDRAW);
+    if dd != 0 {
+        com_call0(dd, 0x4c);
+        com_call0(read_usize(DIRECTDRAW), 8);
+        write_usize(DIRECTDRAW, 0);
+    }
+    let show_window: unsafe extern "system" fn(usize, i32) -> i32 = core::mem::transmute(read_usize(0x967204)); // ShowWindow
+    show_window(read_usize(MAIN_WINDOW), 0);
+    let window = read_usize(MAIN_WINDOW);
+    if window != 0 {
+        let destroy_window: unsafe extern "system" fn(usize) -> i32 = core::mem::transmute(read_usize(0x9671cc)); // DestroyWindow
+        destroy_window(window);
+        write_usize(MAIN_WINDOW, 0);
+    }
+    covered!("cx07_11 display shut down");
+    for font in 1..=7 {
+        for c in 0x20..=0xffusize {
+            let bitmap = read_usize(FONT_TABLE + font * FONT_SLOT_SIZE + FONT_GLYPHS + c * FONT_GLYPH_SIZE + FONT_GLYPH_BITMAP);
+            if bitmap != 0 {
+                exe::crt_free(bitmap);
+            }
+        }
+    }
+}
+
+/// Comparers. What draws, sets cursors, releases DirectDraw or frees memory runs only the original; the pure helpers
+/// (`clip_rect_to_surface`, `rect_overlap_area`, the getters) side by side.
+pub(crate) unsafe extern "C" fn compare_t2k_fonts_static_init() -> i32 {
+    original_fn::<unsafe extern "C" fn() -> i32>(IDX_T2K_FONTS_STATIC_INIT)()
+}
+
+pub(crate) unsafe extern "C" fn compare_t2k_fonts_static_destroy() {
+    original_fn::<unsafe extern "C" fn()>(IDX_T2K_FONTS_STATIC_DESTROY)()
+}
+
+pub(crate) unsafe extern "C" fn compare_graphics_restore_lost_surfaces() {
+    original_fn::<unsafe extern "C" fn()>(IDX_GRAPHICS_RESTORE_LOST_SURFACES)()
+}
+
+pub(crate) unsafe extern "C" fn compare_graphics_is_full_screen() -> u32 {
+    let r = original_fn::<unsafe extern "C" fn() -> u32>(IDX_GRAPHICS_IS_FULL_SCREEN)();
+    let c = graphics_is_full_screen();
+    SCOREBOARD.record(r == c, || format!("graphics_is_full_screen: original {} rust {}", r, c));
+    r
+}
+
+pub(crate) unsafe extern "C" fn compare_clip_rect_to_surface(x0: i32, y0: i32, x1: i32, y1: i32, out: *mut [i32; 4]) -> u32 {
+    let r = original_fn::<unsafe extern "C" fn(i32, i32, i32, i32, *mut [i32; 4]) -> u32>(IDX_CLIP_RECT_TO_SURFACE)(x0, y0, x1, y1, out);
+    let original = if out.is_null() { [0; 4] } else { *out };
+    let mut copy = original;
+    let c = clip_rect_to_surface(x0, y0, x1, y1, if out.is_null() { core::ptr::null_mut() } else { &mut copy });
+    SCOREBOARD.record(r == c && copy == original, || format!("clip_rect_to_surface({}, {}, {}, {}): original {} {:?} rust {} {:?}", x0, y0, x1, y1, r, original, c, copy));
+    r
+}
+
+#[allow(clippy::too_many_arguments)]
+pub(crate) unsafe extern "C" fn compare_rect_overlap_area(a0: i32, a1: i32, a2: i32, a3: i32, b0: i32, b1: i32, b2: i32, b3: i32) -> i32 {
+    let r = original_fn::<unsafe extern "C" fn(i32, i32, i32, i32, i32, i32, i32, i32) -> i32>(IDX_RECT_OVERLAP_AREA)(a0, a1, a2, a3, b0, b1, b2, b3);
+    let c = rect_overlap_area(a0, a1, a2, a3, b0, b1, b2, b3);
+    SCOREBOARD.record(r == c, || format!("rect_overlap_area({:?}, {:?}): original {} rust {}", [a0, a1, a2, a3], [b0, b1, b2, b3], r, c));
+    r
+}
+
+pub(crate) unsafe extern "C" fn compare_gui_free_image(image: usize) {
+    original_fn::<unsafe extern "C" fn(usize)>(IDX_GUI_FREE_IMAGE)(image)
+}
+
+pub(crate) unsafe extern "C" fn compare_get_cursor_mode() -> u32 {
+    let r = original_fn::<unsafe extern "C" fn() -> u32>(IDX_GET_CURSOR_MODE)();
+    let c = get_cursor_mode();
+    SCOREBOARD.record(r == c, || format!("get_cursor_mode: original {} rust {}", r, c));
+    r
+}
+
+pub(crate) unsafe extern "C" fn compare_set_cursor_mode(mode: u32) {
+    original_fn::<unsafe extern "C" fn(u32)>(IDX_SET_CURSOR_MODE)(mode)
+}
+
+pub(crate) unsafe extern "C" fn compare_reapply_cursor_mode() {
+    original_fn::<unsafe extern "C" fn()>(IDX_REAPPLY_CURSOR_MODE)()
+}
+
+pub(crate) unsafe extern "C" fn compare_set_software_cursor_flag(on: u32) {
+    original_fn::<unsafe extern "C" fn(u32)>(IDX_SET_SOFTWARE_CURSOR_FLAG)(on);
+    SCOREBOARD.record(read_u32(SOFTWARE_CURSOR) == on, || format!("set_software_cursor_flag({}): the flag reads {}", on, read_u32(SOFTWARE_CURSOR)));
+}
+
+pub(crate) unsafe extern "C" fn compare_graphics_shutdown_display() {
+    original_fn::<unsafe extern "C" fn()>(IDX_GRAPHICS_SHUTDOWN_DISPLAY)()
+}
+
+/// Copies the rectangle (x0, y0)-(x1, y1) of the back buffer to the screen and marks the screen as updated.
+///
+/// Nothing when the display is off, without both surfaces or when they are the same, or when the rectangle does not lie
+/// fully on the screen (`clip_rect_to_surface`). With `GREYSCALE_UPDATES` the box is turned grey first
+/// (gui_greyscale_rect 0x5e7f60, cdecl). With the software cursor (`SOFTWARE_CURSOR`) and the cursor's box over the
+/// rectangle, the cursor is hidden (ShowCursor 0) around the copy and shown again after. Full screen: the primary's
+/// BltFast (slot 0x1c, DDBLTFAST_WAIT) at the rectangle's corner from the back buffer's rectangle (right and bottom one
+/// past). Windowed: the window's rectangle (GetWindowRect) moved by the frame and the caption, and the primary's Blt
+/// (slot 0x14, DDBLT_WAIT) of the same size there. Then `SCREEN_UPDATED` = 1.
+/// Original: `graphics_flip_rect` (0x5e2eb0, goldcup.cpp, cdecl).
+pub(crate) unsafe extern "C" fn graphics_flip_rect(x0: i32, y0: i32, x1: i32, y1: i32) {
+    let (primary, back) = (read_usize(PRIMARY_SURFACE), read_usize(BACK_BUFFER));
+    if read_u32(DISPLAY_OFF) != 0 || primary == 0 || back == 0 || primary == back {
+        return;
+    }
+    let mut rect = [0i32; 4];
+    if clip_rect_to_surface(x0, y0, x1, y1, &mut rect) == 0 {
+        return;
+    }
+    if read_u32(GREYSCALE_UPDATES) != 0 {
+        let grey: unsafe extern "C" fn(i32, i32, i32, i32) = core::mem::transmute(FN_GUI_GREYSCALE_RECT); // gui_greyscale_rect
+        grey(x0, y0, x1, y1);
+    }
+    if read_u32(SOFTWARE_CURSOR) != 0 && cursor_over(x0, y0, x1, y1) {
+        user32_show_cursor(0);
+    }
+    rect[2] += 1;
+    rect[3] += 1;
+    if read_u32(FULL_SCREEN) != 0 {
+        let blt_fast: unsafe extern "system" fn(usize, i32, i32, usize, *const [i32; 4], u32) -> i32 = core::mem::transmute(read_usize(read_usize(primary) + 0x1c));
+        blt_fast(primary, rect[0], rect[1], read_usize(BACK_BUFFER), &rect, 0x10);
+    } else {
+        let mut window = [0i32; 4];
+        let get_window_rect: unsafe extern "system" fn(usize, *mut [i32; 4]) -> i32 = core::mem::transmute(read_usize(0x9671a8)); // GetWindowRect
+        get_window_rect(read_usize(MAIN_WINDOW), &mut window);
+        let left = window[0] + read_i32(WINDOW_FRAME_X) + rect[0];
+        let top = window[1] + read_i32(WINDOW_CAPTION_Y) + rect[1];
+        let dest = [left, top, left - rect[0] + rect[2], top - rect[1] + rect[3]];
+        let blt: unsafe extern "system" fn(usize, *const [i32; 4], usize, *const [i32; 4], u32, usize) -> i32 = core::mem::transmute(read_usize(read_usize(primary) + 0x14));
+        blt(read_usize(PRIMARY_SURFACE), &dest, read_usize(BACK_BUFFER), &rect, 0x1000000, 0);
+    }
+    if read_u32(SOFTWARE_CURSOR) != 0 && cursor_over(x0, y0, x1, y1) {
+        user32_show_cursor(1);
+    }
+    write_u32(SCREEN_UPDATED, 1);
+}
+
+/// Packs red, green and blue (their low bytes) into a 16-bit pixel of the format `format` (the screen's when null):
+/// 565 when the green mask is 0x7e0, otherwise 555. 0 when the display is off.
+/// Original: `graphics_rgb_to_pixel` (0x5e4800, goldcup.cpp, cdecl).
+pub(crate) unsafe extern "C" fn graphics_rgb_to_pixel(red: u32, green: u32, blue: u32, format: usize) -> u16 {
+    if read_u32(DISPLAY_OFF) != 0 {
+        return 0;
+    }
+    pack_pixel(red as u8, green as u8, blue as u8, pixel_format_or_screen(format))
+}
+
+/// Splits a packed 16-bit colour into 8-bit red, green and blue through the masks of the format (`unpack_pixel`; the
+/// screen's when null). Nothing when the display is off. Returns the last quotient (the blue byte), as the original
+/// leaves it in eax (the display flag when the display is off).
+/// Original: `gui_colour_to_rgb` (0x5e49f0, goldcup.cpp, cdecl).
+pub(crate) unsafe extern "C" fn gui_colour_to_rgb(colour: u32, red: *mut u8, green: *mut u8, blue: *mut u8, format: usize) -> u32 {
+    if read_u32(DISPLAY_OFF) != 0 {
+        return read_u32(DISPLAY_OFF);
+    }
+    let [r, g, b] = unpack_pixel(colour, pixel_format_or_screen(format));
+    *red = r;
+    *green = g;
+    *blue = b;
+    let blue_mask = read_u32(pixel_format_or_screen(format) + 0x18);
+    ((blue_mask & colour & 0xffff) << 8) / blue_mask.wrapping_add(1)
+}
+
+/// Scales each channel of a packed colour (`unpack_pixel` through the format, the screen's when null) by `percent`
+/// (its low byte; channel × percent / 100), caps each at 0xff and packs it again (`pack_pixel`). 0 when the display is
+/// off.
+/// Original: `gui_scale_colour` (0x5e4890, goldcup.cpp, cdecl).
+pub(crate) unsafe extern "C" fn gui_scale_colour(colour: u32, percent: u32, format: usize) -> u16 {
+    if read_u32(DISPLAY_OFF) != 0 {
+        return 0;
+    }
+    let [r, g, b] = unpack_pixel(colour, pixel_format_or_screen(format));
+    let scale = |c: u8| ((c as i32 * (percent & 0xff) as i32) / 100).min(0xff) as u8;
+    pack_pixel(scale(r), scale(g), scale(b), pixel_format_or_screen(format))
+}
+
+/// Returns the line height of font `font`: with the built-in fonts active (`G_FONT_MODE` not −1) the fixed height of
+/// fonts 0 to 7 (`BUILT_IN_FONT_HEIGHTS`), 0 for any other; otherwise 0 for −1, else +0 of the font's slot in the
+/// loaded font table.
+/// Original: `font_get_height` (0x5e5cd0, goldcup.cpp, cdecl).
+pub(crate) unsafe extern "C" fn font_get_height(font: i16) -> u32 {
+    if read_i32(G_FONT_MODE) != -1 {
+        return BUILT_IN_FONT_HEIGHTS.get(font as i32 as u32 as usize).copied().unwrap_or(0);
+    }
+    if font == -1 {
+        return 0;
+    }
+    read_u32(FONT_TABLE.wrapping_add((font as isize as usize).wrapping_mul(FONT_SLOT_SIZE)))
+}
+
+/// Returns the spacing between character `index` of the 16-bit string `text` and the character before it in bitmap
+/// font `font`: three quarters of the font's +0x284 (signed, rounded toward zero) minus the character's +0 and the
+/// previous character's +4 (the bar '|' counted as a space), never below 0. 0 for font −1, without a string or at its
+/// end.
+/// Original: `font_glyph_gap` (0x5e5d60, goldcup.cpp, cdecl).
+pub(crate) unsafe extern "C" fn font_glyph_gap(font: i16, text: usize, index: i32) -> i32 {
+    if font == -1 || text == 0 {
+        return 0;
+    }
+    let base = FONT_TABLE.wrapping_add((font as isize as usize).wrapping_mul(FONT_SLOT_SIZE));
+    let current = read_u16(text.wrapping_add((index as usize).wrapping_mul(2)));
+    if current == 0 {
+        return 0;
+    }
+    let previous = read_u16(text.wrapping_add((index as usize).wrapping_mul(2)).wrapping_sub(2));
+    let space = |c: u16| if c == b'|' as u16 { b' ' as usize } else { c as usize };
+    let glyph = |c: usize| base + FONT_GLYPHS + c * FONT_GLYPH_SIZE;
+    let gap = read_i32(base + 0x284).wrapping_mul(3) / 4 - read_i32(glyph(space(current))) - read_i32(glyph(space(previous)) + 4);
+    gap.max(0)
+}
+
+/// The glyph callback of a T2K line draw: when the glyph counter reaches the caret's glyph index, the glyph's x (the low
+/// word of the first argument, sign-extended) is stored as the caret's x; the counter goes up and 0 is returned (draw
+/// the glyph).
+/// Original: `text_caret_glyph_callback` (0x5e5aa0, goldcup.cpp, cdecl).
+pub(crate) unsafe extern "C" fn text_caret_glyph_callback(x: i32) -> i32 {
+    if read_u32(CARET_GLYPH_COUNTER) == read_u32(CARET_GLYPH_INDEX) {
+        write_i32(CARET_X, x as i16 as i32);
+    }
+    write_u32(CARET_GLYPH_COUNTER, read_u32(CARET_GLYPH_COUNTER).wrapping_add(1));
+    0
+}
+
+/// Converts the byte string `text` into 16-bit character codes at `out` (ending in 0): each byte becomes its code,
+/// except a "#xxxx#" escape (a '#', four hexadecimal digits by isxdigit and a '#', starting before the last five
+/// bytes), which becomes the code the digits give (sscanf "#%4x#"). Returns the number of codes, or `out` itself for an
+/// empty string (as the original leaves eax).
+/// Original: `text_decode_hash_escapes` (0x5e5060, goldcup.cpp, cdecl).
+pub(crate) unsafe extern "C" fn text_decode_hash_escapes(out: usize, text: usize) -> u32 {
+    let is_hex_digit: unsafe extern "C" fn(i32) -> i32 = core::mem::transmute(FN_947063); // isxdigit
+    let scan: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_946FD8); // sscanf
+    let len = c_string_len(text) as i32;
+    if len <= 0 {
+        write_u16(out, 0);
+        return out as u32;
+    }
+    let (mut i, mut count) = (0i32, 0u32);
+    while i < len {
+        let p = text + i as usize;
+        let mut code = read_u8(p) as u32;
+        if code == b'#' as u32 && i < len - 5 && read_u8(p + 5) == b'#' && (1..5).all(|k| is_hex_digit(read_u8(p + k) as i8 as i32) != 0)
+            && scan(p, 0x9cda78, &mut code as *mut u32) == 1 { // "#%4x#"
+            covered!("cx07_12 hash escape");
+            i += 5;
+        }
+        write_u16(out + count as usize * 2, code as u16);
+        count += 1;
+        i += 1;
+    }
+    write_u16(out + count as usize * 2, 0);
+    count
+}
+
+/// Draws a one-colour glyph on the back buffer at (x, y): the glyph is its width byte, its height byte and a mask of
+/// width × height bytes; each non-zero mask byte puts `colour` in its pixel. Nothing when the display is off, without
+/// a back buffer or a glyph, when the glyph does not lie fully on the screen (`clip_rect_to_surface`) or when the lock
+/// fails (Lock with 0x21, DDLOCK_WAIT | DDLOCK_WRITEONLY [inference]).
+/// Original: `gui_draw_glyph` (0x5e3ce0, goldcup.cpp, cdecl).
+pub(crate) unsafe extern "C" fn gui_draw_glyph(x: i32, y: i32, colour: u32, glyph: usize) {
+    if read_u32(DISPLAY_OFF) != 0 || read_usize(BACK_BUFFER) == 0 || glyph == 0 {
+        return;
+    }
+    let (w, h) = (read_u8(glyph) as i32, read_u8(glyph + 1) as i32);
+    let mut rect = [0i32; 4];
+    if clip_rect_to_surface(x, y, x + w - 1, y + h - 1, &mut rect) == 0 {
+        return;
+    }
+    let mut desc = [0u8; SURFACE_DESC_SIZE];
+    if !lock_back_buffer(&rect, &mut desc, 0x21) {
+        return;
+    }
+    let pitch = read_i32(desc.as_ptr() as usize + SURFACE_DESC_PITCH) / 2;
+    let mut pixel = read_usize(desc.as_ptr() as usize + SURFACE_DESC_SURFACE);
+    let mut mask = glyph + 2;
+    for _ in 0..h {
+        for col in 0..w.max(0) as usize {
+            if read_u8(mask + col) != 0 {
+                write_u16(pixel + col * 2, colour as u16);
+            }
+        }
+        mask += w as usize;
+        pixel = pixel.wrapping_add(((pitch as isize) * 2) as usize);
+    }
+    unlock_back_buffer();
+}
+
+/// Copies the box (x0, y0)-(x1, y1) of the back buffer into an image and returns it.
+///
+/// Nothing (0) when the display is off, without a back buffer or when the box does not lie fully on the screen. The
+/// image `image` is reused when its width (+0) and height (+4) are the box's; otherwise a new one (calloc 0x30: +0 the
+/// width, +4 the height, +8 the bytes, +0xc the pixels, calloc'd; out of memory: 0, the header freed when only the
+/// pixels failed). The back buffer is locked for reading (Lock with 0x11; failing: a new image is freed and 0); each
+/// row copied (width × 2 bytes, the surface pitch between rows); the screen's pixel format (0x20 bytes) into +0x10; the
+/// back buffer unlocked.
+/// Original: `gui_save_screen_image` (0x5e3dd0, goldcup.cpp, cdecl).
+pub(crate) unsafe extern "C" fn gui_save_screen_image(x0: i32, y0: i32, x1: i32, y1: i32, image: usize) -> usize {
+    if read_u32(DISPLAY_OFF) != 0 || read_usize(BACK_BUFFER) == 0 {
+        return 0;
+    }
+    let mut rect = [0i32; 4];
+    if clip_rect_to_surface(x0, y0, x1, y1, &mut rect) == 0 {
+        return 0;
+    }
+    let (w, h) = (rect[2] - rect[0] + 1, rect[3] - rect[1] + 1);
+    let target = if image != 0 && read_i32(image) == w && read_i32(image + 4) == h {
+        image
+    } else {
+        let calloc: unsafe extern "C" fn(u32, u32) -> usize = core::mem::transmute(FN_CRT_CALLOC); // calloc
+        let new = calloc(1, 0x30);
+        if new == 0 {
+            return 0;
+        }
+        write_i32(new, w);
+        write_i32(new + 4, h);
+        write_i32(new + 8, w.wrapping_mul(h).wrapping_mul(2));
+        let pixels = calloc(1, read_u32(new + 8));
+        write_usize(new + 0xc, pixels);
+        if pixels == 0 {
+            exe::crt_free(new);
+            return 0;
+        }
+        new
+    };
+    let mut desc = [0u8; SURFACE_DESC_SIZE];
+    if !lock_back_buffer(&rect, &mut desc, 0x11) {
+        if target != image {
+            gui_free_image(target);
+        }
+        return 0;
+    }
+    covered!("cx07_12 screen image saved");
+    let pitch = read_i32(desc.as_ptr() as usize + SURFACE_DESC_PITCH) / 2;
+    let mut src = read_usize(desc.as_ptr() as usize + SURFACE_DESC_SURFACE);
+    let mut dst = read_usize(target + 0xc);
+    for _ in rect[1]..=rect[3] {
+        let row = (read_i32(target) * 2) as usize;
+        core::ptr::copy(src as *const u8, dst as *mut u8, row);
+        src = src.wrapping_add(((pitch as isize) * 2) as usize);
+        dst += row;
+    }
+    core::ptr::copy_nonoverlapping(SCREEN_PIXEL_FORMAT as *const u8, (target + 0x10) as *mut u8, 0x20);
+    unlock_back_buffer();
+    target
+}
+
+/// Copies a saved image (`gui_save_screen_image`) back onto the back buffer with its top-left corner at (x, y). Nothing
+/// when the display is off, without a back buffer or an image, when the image does not lie fully on the screen or when
+/// the lock (0x21) fails.
+/// Original: `gui_restore_screen_image` (0x5e3fd0, goldcup.cpp, cdecl).
+pub(crate) unsafe extern "C" fn gui_restore_screen_image(x: i32, y: i32, image: usize) {
+    if read_u32(DISPLAY_OFF) != 0 || read_usize(BACK_BUFFER) == 0 || image == 0 {
+        return;
+    }
+    let mut rect = [0i32; 4];
+    if clip_rect_to_surface(x, y, x + read_i32(image) - 1, y + read_i32(image + 4) - 1, &mut rect) == 0 {
+        return;
+    }
+    let mut desc = [0u8; SURFACE_DESC_SIZE];
+    if !lock_back_buffer(&rect, &mut desc, 0x21) {
+        return;
+    }
+    let pitch = read_i32(desc.as_ptr() as usize + SURFACE_DESC_PITCH) / 2;
+    let mut dst = read_usize(desc.as_ptr() as usize + SURFACE_DESC_SURFACE);
+    let mut src = read_usize(image + 0xc);
+    for _ in rect[1]..=rect[3] {
+        let row = (read_i32(image) * 2) as usize;
+        core::ptr::copy(src as *const u8, dst as *mut u8, row);
+        dst = dst.wrapping_add(((pitch as isize) * 2) as usize);
+        src += row;
+    }
+    unlock_back_buffer();
+}
+
+/// Comparers: what draws or allocates runs only the original; the pure conversions and metrics side by side.
+pub(crate) unsafe extern "C" fn compare_graphics_flip_rect(x0: i32, y0: i32, x1: i32, y1: i32) {
+    original_fn::<unsafe extern "C" fn(i32, i32, i32, i32)>(IDX_GRAPHICS_FLIP_RECT)(x0, y0, x1, y1)
+}
+
+pub(crate) unsafe extern "C" fn compare_graphics_rgb_to_pixel(red: u32, green: u32, blue: u32, format: usize) -> u16 {
+    let r = original_fn::<unsafe extern "C" fn(u32, u32, u32, usize) -> u16>(IDX_GRAPHICS_RGB_TO_PIXEL)(red, green, blue, format);
+    let c = graphics_rgb_to_pixel(red, green, blue, format);
+    SCOREBOARD.record(r == c, || format!("graphics_rgb_to_pixel({}, {}, {}): original {:#x} rust {:#x}", red, green, blue, r, c));
+    r
+}
+
+pub(crate) unsafe extern "C" fn compare_gui_colour_to_rgb(colour: u32, red: *mut u8, green: *mut u8, blue: *mut u8, format: usize) -> u32 {
+    let r = original_fn::<unsafe extern "C" fn(u32, *mut u8, *mut u8, *mut u8, usize) -> u32>(IDX_GUI_COLOUR_TO_RGB)(colour, red, green, blue, format);
+    if read_u32(DISPLAY_OFF) != 0 {
+        return r;
+    }
+    let original = [*red, *green, *blue];
+    let mut copy = [0u8; 3];
+    let (cr, cg, cb) = (&mut copy[0] as *mut u8, &mut copy[1] as *mut u8, &mut copy[2] as *mut u8);
+    let c = gui_colour_to_rgb(colour, cr, cg, cb, format);
+    SCOREBOARD.record(r == c && copy == original, || format!("gui_colour_to_rgb({:#x}): original {} {:?} rust {} {:?}", colour, r, original, c, copy));
+    r
+}
+
+pub(crate) unsafe extern "C" fn compare_gui_scale_colour(colour: u32, percent: u32, format: usize) -> u16 {
+    let r = original_fn::<unsafe extern "C" fn(u32, u32, usize) -> u16>(IDX_GUI_SCALE_COLOUR)(colour, percent, format);
+    let c = gui_scale_colour(colour, percent, format);
+    SCOREBOARD.record(r == c, || format!("gui_scale_colour({:#x}, {}): original {:#x} rust {:#x}", colour, percent, r, c));
+    r
+}
+
+pub(crate) unsafe extern "C" fn compare_font_get_height(font: i16) -> u32 {
+    let r = original_fn::<unsafe extern "C" fn(i16) -> u32>(IDX_FONT_GET_HEIGHT)(font);
+    let c = font_get_height(font);
+    SCOREBOARD.record(r == c, || format!("font_get_height({}): original {} rust {}", font, r, c));
+    r
+}
+
+pub(crate) unsafe extern "C" fn compare_font_glyph_gap(font: i16, text: usize, index: i32) -> i32 {
+    let r = original_fn::<unsafe extern "C" fn(i16, usize, i32) -> i32>(IDX_FONT_GLYPH_GAP)(font, text, index);
+    let c = font_glyph_gap(font, text, index);
+    SCOREBOARD.record(r == c, || format!("font_glyph_gap({}, index {}): original {} rust {}", font, index, r, c));
+    r
+}
+
+pub(crate) unsafe extern "C" fn compare_text_caret_glyph_callback(x: i32) -> i32 {
+    let before = (read_u32(CARET_GLYPH_COUNTER), read_i32(CARET_X));
+    let r = original_fn::<unsafe extern "C" fn(i32) -> i32>(IDX_TEXT_CARET_GLYPH_CALLBACK)(x);
+    let after = (read_u32(CARET_GLYPH_COUNTER), read_i32(CARET_X));
+    write_u32(CARET_GLYPH_COUNTER, before.0);
+    write_i32(CARET_X, before.1);
+    let c = text_caret_glyph_callback(x);
+    let copy = (read_u32(CARET_GLYPH_COUNTER), read_i32(CARET_X));
+    SCOREBOARD.record(r == c && after == copy, || format!("text_caret_glyph_callback({}): original {:?} rust {:?}", x, after, copy));
+    r
+}
+
+pub(crate) unsafe extern "C" fn compare_text_decode_hash_escapes(out: usize, text: usize) -> u32 {
+    let r = original_fn::<unsafe extern "C" fn(usize, usize) -> u32>(IDX_TEXT_DECODE_HASH_ESCAPES)(out, text);
+    if r as usize == out {
+        return r;
+    }
+    let original: Vec<u16> = (0..=r as usize).map(|k| read_u16(out + k * 2)).collect();
+    let mut copy = vec![0u16; c_string_len(text) + 1];
+    let c = text_decode_hash_escapes(copy.as_mut_ptr() as usize, text);
+    copy.truncate(c as usize + 1);
+    SCOREBOARD.record(r == c && copy == original, || format!("text_decode_hash_escapes({:?}): original {} codes, rust {}", String::from_utf8_lossy(&c_string_bytes(text)), r, c));
+    r
+}
+
+pub(crate) unsafe extern "C" fn compare_gui_draw_glyph(x: i32, y: i32, colour: u32, glyph: usize) {
+    original_fn::<unsafe extern "C" fn(i32, i32, u32, usize)>(IDX_GUI_DRAW_GLYPH)(x, y, colour, glyph)
+}
+
+pub(crate) unsafe extern "C" fn compare_gui_save_screen_image(x0: i32, y0: i32, x1: i32, y1: i32, image: usize) -> usize {
+    original_fn::<unsafe extern "C" fn(i32, i32, i32, i32, usize) -> usize>(IDX_GUI_SAVE_SCREEN_IMAGE)(x0, y0, x1, y1, image)
+}
+
+pub(crate) unsafe extern "C" fn compare_gui_restore_screen_image(x: i32, y: i32, image: usize) {
+    original_fn::<unsafe extern "C" fn(i32, i32, usize)>(IDX_GUI_RESTORE_SCREEN_IMAGE)(x, y, image)
+}
+
+/// Sets the global interface colour words for the screen's pixel format once the screen exists: the fixed ones by the
+/// format (565 when the screen's green mask is 0x7e0, otherwise 555), the others packed from red, green and blue
+/// (`graphics_rgb_to_pixel` with the screen's format). Nothing when the display is off.
+/// Original: `gui_init_palette_colours` (0x5e4560, goldcup.cpp, cdecl).
+pub(crate) unsafe extern "C" fn gui_init_palette_colours() {
+    if read_u32(DISPLAY_OFF) != 0 {
+        return;
+    }
+    let is_565 = read_u32(SCREEN_PIXEL_FORMAT + 0x14) == 0x7e0;
+    for &(colour, v565, v555) in INTERFACE_COLOURS_FIXED.iter() {
+        write_u16(colour, if is_565 { v565 } else { v555 });
+    }
+    for &(colour, r, g, b) in INTERFACE_COLOURS_RGB.iter() {
+        write_u16(colour, graphics_rgb_to_pixel(r as u32, g as u32, b as u32, 0));
+    }
+}
+
+/// Draws the rectangle (x0, y0)-(x1, y1) on the back buffer: with bit 0 of `style` its outline as four dashed lines
+/// (graphics_draw_line 0x5e3730, cdecl: top, right, bottom and left, style 1), else with bit 1 as four lines of style 2;
+/// otherwise the box filled with `colour` (when there is a back buffer and the box lies fully on the screen,
+/// `clip_rect_to_surface`): the back buffer's Blt (slot 0x14) with DDBLT_COLORFILL | DDBLT_WAIT, the box one past on the
+/// right and bottom, and a DDBLTFX with only its size (0x64) and fill colour (+0x50, the colour's low word) set (the
+/// original leaves the rest of it as stack leftovers; the copy clears it). Nothing when the display is off.
+/// Original: `graphics_draw_rect` (0x5e3b50, goldcup.cpp, cdecl).
+pub(crate) unsafe extern "C" fn graphics_draw_rect(x0: i32, y0: i32, x1: i32, y1: i32, style: u32, colour: u32) {
+    if read_u32(DISPLAY_OFF) != 0 {
+        return;
+    }
+    for (bit, line_style) in [(1u8, 1u32), (2, 2)] {
+        if style as u8 & bit != 0 {
+            exe::graphics_draw_line(x0, y0, x1, y0, line_style, colour);
+            exe::graphics_draw_line(x1, y0, x1, y1, line_style, colour);
+            exe::graphics_draw_line(x1, y1, x0, y1, line_style, colour);
+            exe::graphics_draw_line(x0, y1, x0, y0, line_style, colour);
+            return;
+        }
+    }
+    let back = read_usize(BACK_BUFFER);
+    if back == 0 {
+        return;
+    }
+    let mut rect = [0i32; 4];
+    if clip_rect_to_surface(x0, y0, x1, y1, &mut rect) == 0 {
+        return;
+    }
+    covered!("cx07_13 filled rectangle");
+    let mut fx = [0u8; 0x64];
+    write_u32(fx.as_mut_ptr() as usize, 0x64);
+    write_u32(fx.as_mut_ptr() as usize + 0x50, colour & 0xffff); // the fill colour
+    rect[2] += 1;
+    rect[3] += 1;
+    let blt: unsafe extern "system" fn(usize, *const [i32; 4], usize, usize, u32, *const u8) -> i32 = core::mem::transmute(read_usize(read_usize(back) + 0x14));
+    blt(back, &rect, 0, 0, 0x1000400, fx.as_ptr());
+}
+
+/// Turns every pixel of the box (x0, y0)-(x1, y1) of the back buffer grey: each pixel's red, green and blue
+/// (`unpack_pixel` with the screen's format) averaged ((r + g + b) / 3) and packed again into all three channels
+/// (`pack_pixel`); a pixel met while the display is off becomes 0. Nothing when the display is off, without a back
+/// buffer, when the box does not lie fully on the screen or when the lock (0x21) fails.
+/// Original: `gui_greyscale_rect` (0x5e7f60, goldcup.cpp, cdecl).
+pub(crate) unsafe extern "C" fn gui_greyscale_rect(x0: i32, y0: i32, x1: i32, y1: i32) {
+    if read_u32(DISPLAY_OFF) != 0 || read_usize(BACK_BUFFER) == 0 {
+        return;
+    }
+    let mut rect = [0i32; 4];
+    if clip_rect_to_surface(x0, y0, x1, y1, &mut rect) == 0 {
+        return;
+    }
+    let mut desc = [0u8; SURFACE_DESC_SIZE];
+    if !lock_back_buffer(&rect, &mut desc, 0x21) {
+        return;
+    }
+    let pitch = read_i32(desc.as_ptr() as usize + SURFACE_DESC_PITCH) / 2;
+    let mut row = read_usize(desc.as_ptr() as usize + SURFACE_DESC_SURFACE);
+    for _ in rect[1]..=rect[3] {
+        let mut pixel = row;
+        for _ in rect[0]..=rect[2] {
+            let grey = if read_u32(DISPLAY_OFF) != 0 {
+                0
+            } else {
+                let [r, g, b] = unpack_pixel(read_u16(pixel) as u32, SCREEN_PIXEL_FORMAT);
+                let average = ((r as i32 + g as i32 + b as i32) / 3) as u8; // cx07_13: the grey of a pixel
+                pack_pixel(average, average, average, SCREEN_PIXEL_FORMAT)
+            };
+            write_u16(pixel, grey);
+            pixel += 2;
+        }
+        row = row.wrapping_add(((pitch as isize) * 2) as usize);
+    }
+    unlock_back_buffer();
+}
+
+/// Loads the game's fonts: the font mode `font_mode` set (font_set_mode 0x5b1f30, cdecl), then the four T2K font sizes
+/// (FONT::load_font_file 0x5b0b60, thiscall, ret 4: the objects at 0xaebdf4, 0xaebdf8, 0xaebdfc and 0xaebe00 with the
+/// sizes 3, 0, 1 and 2), then the seven bitmap font files of SI_DATA (`exe::utils_build_file_path`("SI_DATA", name) and
+/// gui_load_bitmap_font 0x5e4ba0, cdecl(slot, path), slots 1 to 7). Returns 0 at the first failure (and 0 when the display
+/// is off), 1 when all loaded.
+/// Original: `gui_load_fonts` (0x5e4a60, goldcup.cpp, cdecl).
+pub(crate) unsafe extern "C" fn gui_load_fonts(font_mode: i32) -> u32 {
+    if read_u32(DISPLAY_OFF) != 0 {
+        return 0;
+    }
+    let set_mode: unsafe extern "C" fn(i32) = core::mem::transmute(FN_FONT_SET_MODE); // font_set_mode
+    set_mode(font_mode);
+    let load_t2k: unsafe extern "thiscall" fn(usize, u32) -> u32 = core::mem::transmute(FN_FONT_LOAD_FONT_FILE); // FONT::load_font_file
+    for (font, size) in [(0xaebdf4usize, 3u32), (0xaebdf8, 0), (0xaebdfc, 1), (0xaebe00, 2)] {
+        let r = load_t2k(font, size);
+        if r == 0 {
+            return r;
+        }
+    }
+    let load_bitmap: unsafe extern "C" fn(u32, usize) -> u32 = core::mem::transmute(FN_GUI_LOAD_BITMAP_FONT); // gui_load_bitmap_font
+    let files = [0x9cda30usize, 0x9cda1c, 0x9cda0c, 0x9cd9fc, 0x9cd9ec, 0x9cd9d4, 0x9cd9bc]; // arial_narrow_10, arial_narrow_11, arial_14, arial_16, arial_18, trade_cond_24_bold, trade_cond_28_bold
+    for (k, &file) in files.iter().enumerate() {
+        let r = load_bitmap(k as u32 + 1, exe::utils_build_file_path(0x9c3718, file)); // "SI_DATA"
+        if r == 0 {
+            return r;
+        }
+    }
+    covered!("cx07_13 fonts loaded");
+    1
+}
+
+/// Comparers: they write the screen's colours (the palette, compared side by side over the 25 words), draw or load
+/// (only the original).
+pub(crate) unsafe extern "C" fn compare_gui_init_palette_colours() {
+    let words = || -> Vec<u16> {
+        INTERFACE_COLOURS_FIXED.iter().map(|c| c.0).chain(INTERFACE_COLOURS_RGB.iter().map(|c| c.0)).map(|a| read_u16(a)).collect()
+    };
+    original_fn::<unsafe extern "C" fn()>(IDX_GUI_INIT_PALETTE_COLOURS)();
+    let original = words();
+    gui_init_palette_colours();
+    let copy = words();
+    SCOREBOARD.record(original == copy, || format!("gui_init_palette_colours: original {:x?} rust {:x?}", original, copy));
+}
+
+pub(crate) unsafe extern "C" fn compare_graphics_draw_rect(x0: i32, y0: i32, x1: i32, y1: i32, style: u32, colour: u32) {
+    original_fn::<unsafe extern "C" fn(i32, i32, i32, i32, u32, u32)>(IDX_GRAPHICS_DRAW_RECT)(x0, y0, x1, y1, style, colour)
+}
+
+pub(crate) unsafe extern "C" fn compare_gui_greyscale_rect(x0: i32, y0: i32, x1: i32, y1: i32) {
+    original_fn::<unsafe extern "C" fn(i32, i32, i32, i32)>(IDX_GUI_GREYSCALE_RECT)(x0, y0, x1, y1)
+}
+
+pub(crate) unsafe extern "C" fn compare_gui_load_fonts(font_mode: i32) -> u32 {
+    original_fn::<unsafe extern "C" fn(i32) -> u32>(IDX_GUI_LOAD_FONTS)(font_mode)
+}
+
+/// Draws a solid line (bit 1 of `style`) or a dashed one (4 pixels on, 2 off) of `colour` from (x0, y0) to (x1, y1) on
+/// the back buffer.
+///
+/// Nothing when the display is off, without a back buffer, when the line's box does not lie fully on the screen
+/// (`clip_rect_to_surface`) or when the lock (0x21) fails. A horizontal line (the box one row high, checked first) or a
+/// vertical one locks only its box and walks it from its first pixel, the dash counted from the start. Any other is a
+/// Bresenham walk over the locked screen (0, 0, width − 1, height − 1) along its longer axis, from its lower end: the
+/// first point always drawn, the dash counted from it.
+/// Original: `graphics_draw_line` (0x5e3730, goldcup.cpp, cdecl).
+pub(crate) unsafe extern "C" fn graphics_draw_line(x0: i32, y0: i32, x1: i32, y1: i32, style: u32, colour: u32) {
+    if read_u32(DISPLAY_OFF) != 0 || read_usize(BACK_BUFFER) == 0 {
+        return;
+    }
+    let mut bounds = [0i32; 4];
+    if clip_rect_to_surface(x0, y0, x1, y1, &mut bounds) == 0 {
+        return;
+    }
+    let solid = style & 2 != 0;
+    let colour = colour as u16;
+    if bounds[1] == bounds[3] || bounds[0] == bounds[2] {
+        let Some((surface, pitch)) = lock_back_buffer_pixels(&bounds, 0x21) else { return };
+        let (first, last, step) = if bounds[1] == bounds[3] { (bounds[0], bounds[2], 2isize) } else { (bounds[1], bounds[3], pitch as isize * 2) };
+        let mut pixel = surface;
+        for k in first..=last {
+            if solid || (k - first) % 6 < 4 {
+                write_u16(pixel, colour);
+            }
+            pixel = pixel.wrapping_add(step as usize);
+        }
+        unlock_back_buffer();
+        return;
+    }
+    covered!("sbC_1 sloped line");
+    let screen = [0, 0, read_i32(SCREEN_WIDTH) - 1, read_i32(SCREEN_HEIGHT) - 1];
+    let Some((surface, pitch)) = lock_back_buffer_pixels(&screen, 0x21) else { return };
+    let inside = |x: i32, y: i32| x >= bounds[0] && x <= bounds[2] && y >= bounds[1] && y <= bounds[3];
+    let mut drawn = 0i32;
+    let mut plot = |x: i32, y: i32, first: bool| {
+        if inside(x, y) {
+            if first || solid || drawn % 6 < 4 {
+                write_u16(pixel_at(surface, pitch, x, y), colour);
+            }
+            drawn = if first { 1 } else { drawn + 1 };
+        }
+    };
+    // the walk along `major` (from the lower end), `minor` stepping by ±1 when the error is not negative
+    let steep = x1.wrapping_sub(x0).wrapping_abs() < y1.wrapping_sub(y0).wrapping_abs();
+    let (mut a0, mut b0, mut a1, mut b1) = if steep { (y0, x0, y1, x1) } else { (x0, y0, x1, y1) };
+    if a0 > a1 {
+        core::mem::swap(&mut a0, &mut a1);
+        core::mem::swap(&mut b0, &mut b1);
+    }
+    let step = if b1 > b0 { 1 } else { -1 };
+    let minor = b1.wrapping_sub(b0).wrapping_abs();
+    let major = a1.wrapping_sub(a0);
+    let (straight, diagonal) = (minor.wrapping_mul(2), minor.wrapping_sub(major).wrapping_mul(2));
+    let mut error = minor.wrapping_mul(2).wrapping_sub(major);
+    let mut b = b0;
+    let point = |a: i32, b: i32| if steep { (b, a) } else { (a, b) };
+    let (x, y) = point(a0, b);
+    plot(x, y, true);
+    for a in a0 + 1..=a1 {
+        if error >= 0 {
+            b += step;
+            error = error.wrapping_add(diagonal);
+        } else {
+            error = error.wrapping_add(straight);
+        }
+        let (x, y) = point(a, b);
+        plot(x, y, false);
+    }
+    unlock_back_buffer();
+}
+
+/// Darkens the box (x0, y0)-(x1, y1) of the back buffer to 60 %: each pixel replaced by its entry in `DARKEN_TABLE`,
+/// which is built on the first use (when its last word is still 0) with `gui_scale_colour`(colour, 60) for every
+/// colour. Nothing when the display is off, without a back buffer, when the box does not lie fully on the screen or when
+/// the lock (0x21) fails.
+/// Original: `gui_darken_rect` (0x5e42e0, goldcup.cpp, cdecl).
+pub(crate) unsafe extern "C" fn gui_darken_rect(x0: i32, y0: i32, x1: i32, y1: i32) {
+    if read_u32(DISPLAY_OFF) != 0 || read_usize(BACK_BUFFER) == 0 {
+        return;
+    }
+    let mut rect = [0i32; 4];
+    if clip_rect_to_surface(x0, y0, x1, y1, &mut rect) == 0 {
+        return;
+    }
+    if read_u16(DARKEN_TABLE + 0xffff * 2) == 0 {
+        covered!("sbC_1 darken table built");
+        for colour in 0..=0xffffu32 {
+            write_u16(DARKEN_TABLE + colour as usize * 2, gui_scale_colour(colour, 60, 0)); // sbC_1: 60 % of each colour
+        }
+    }
+    let Some((surface, pitch)) = lock_back_buffer_pixels(&rect, 0x21) else { return };
+    for y in rect[1]..=rect[3] {
+        for x in rect[0]..=rect[2] {
+            let pixel = pixel_at(surface, pitch, x - rect[0], y - rect[1]);
+            write_u16(pixel, read_u16(DARKEN_TABLE + read_u16(pixel) as usize * 2));
+        }
+    }
+    unlock_back_buffer();
+}
+
+/// Reads an RGN picture file into an image and returns it.
+///
+/// 0 when the display is off, without a path, when the file does not open (fopen "rb") or when the header (0x30 bytes,
+/// the image header) cannot be read. The image `reuse` is kept when its width and height are the file's (its own header
+/// left as it is); otherwise a new one (calloc 0x30 with the file's header, its pixels calloc'd by the header's byte
+/// count; out of memory: 0, the header freed when only the pixels failed). The pixels are read whole (failing: 0, a new
+/// image freed). When the file's green mask differs from the screen's, every pixel is converted, 555 to 565 when the
+/// screen is 565 (green mask 0x7e0), else 565 to 555. The file is closed before returning.
+/// Original: `gui_load_rgn_picture` (0x5e40d0, goldcup.cpp, cdecl).
+pub(crate) unsafe extern "C" fn gui_load_rgn_picture(path: usize, reuse: usize) -> usize {
+    if read_u32(DISPLAY_OFF) != 0 || path == 0 {
+        return 0;
+    }
+    let file = exe::crt_fopen(path, FOPEN_READ_BINARY);
+    if file == 0 {
+        return 0;
+    }
+    let mut header = [0u8; IMAGE_HEADER_SIZE];
+    let h = header.as_mut_ptr() as usize;
+    if exe::crt_fread(h, IMAGE_HEADER_SIZE as u32, 1, file) != 1 {
+        exe::crt_fclose(file);
+        return 0;
+    }
+    let image = if reuse != 0 && read_i32(reuse) == read_i32(h) && read_i32(reuse + 4) == read_i32(h + 4) {
+        reuse
+    } else {
+        let new = exe::crt_calloc(1, IMAGE_HEADER_SIZE as u32);
+        if new == 0 {
+            exe::crt_fclose(file);
+            return 0;
+        }
+        core::ptr::copy_nonoverlapping(h as *const u8, new as *mut u8, IMAGE_HEADER_SIZE);
+        let pixels = exe::crt_calloc(1, read_u32(new + 8));
+        write_usize(new + 0xc, pixels);
+        if pixels == 0 {
+            exe::crt_free(new);
+            exe::crt_fclose(file);
+            return 0;
+        }
+        new
+    };
+    if exe::crt_fread(read_usize(image + 0xc), read_u32(image + 8), 1, file) != 1 {
+        if image != reuse {
+            gui_free_image(image);
+        }
+        exe::crt_fclose(file);
+        return 0;
+    }
+    let screen_green = read_u32(SCREEN_PIXEL_FORMAT + 0x14);
+    if read_u32(h + IMAGE_GREEN_MASK) != screen_green {
+        covered!("sbC_1 picture converted");
+        let pixels = read_usize(image + 0xc);
+        for k in 0..read_i32(image + 4).wrapping_mul(read_i32(image)).max(0) as usize {
+            let p = read_u16(pixels + k * 2);
+            let converted = if screen_green == 0x7e0 { ((p & 0xffe0) << 1) | (p & 0x1f) } else { ((p >> 1) & 0x7fe0) | (p & 0x1f) };
+            write_u16(pixels + k * 2, converted);
+        }
+    }
+    exe::crt_fclose(file);
+    image
+}
+
+/// Loads the bitmap font file `path` into slot `font` of the font table: 1 when it loaded, 0 otherwise.
+///
+/// 0 without a path or when the file does not open (the original formats "load_font() : unable to open file '%s' for
+/// input" into a local buffer and drops it). The slot (0x1404 bytes) is cleared, the font height read into +0, then
+/// for characters 0x20 to 0xff the four dwords of the glyph record and, with a row size, the bitmap (malloc, row size ×
+/// height). A failed read (after the height) or allocation frees the bitmaps read so far (not with slot −1; the
+/// pointers are left as they are) and returns 0. The file is closed. For the two Trade fonts (slots 6 and 7) the
+/// accented characters without a design of their own are copied from others (`TRADE_FONT_COPIES`).
+/// Defects of the original: the freed bitmaps' pointers stay in the slot (a shutdown frees them again); the copied
+/// bitmap's allocation is not checked.
+/// Original: `gui_load_bitmap_font` (0x5e4ba0, goldcup.cpp, cdecl).
+pub(crate) unsafe extern "C" fn gui_load_bitmap_font(font: i16, path: usize) -> u32 {
+    if path == 0 {
+        return 0;
+    }
+    let file = exe::crt_fopen(path, FOPEN_READ_BINARY);
+    if file == 0 {
+        return 0;
+    }
+    let slot = bitmap_font_glyph(font, 0) - FONT_GLYPH_RECORDS;
+    core::ptr::write_bytes(slot as *mut u8, 0, FONT_SLOT_SIZE);
+    if exe::crt_fread(slot, 4, 1, file) != 1 {
+        exe::crt_fclose(file);
+        return 0;
+    }
+    if !read_bitmap_font_glyphs(font, file) {
+        if font != -1 {
+            for c in 0x20..=0xffusize {
+                let bitmap = read_usize(bitmap_font_glyph(font, c) + GLYPH_BITMAP);
+                if bitmap != 0 {
+                    exe::crt_free(bitmap);
+                }
+            }
+        }
+        exe::crt_fclose(file);
+        return 0;
+    }
+    exe::crt_fclose(file);
+    if font == 6 || font == 7 {
+        covered!("sbC_1 Trade font accents");
+        for (target, source) in TRADE_FONT_COPIES {
+            copy_bitmap_font_glyph(font, target, source);
+        }
+    }
+    1
+}
+
+/// Returns the width in pixels of the byte string `text` (its "#xxxx#" escapes decoded, `text_decode_hash_escapes`) in
+/// font `font`.
+///
+/// With the built-in fonts (font mode not −1) the T2K font object and size of fonts 0 to 7 (`T2K_FONT_SIZES`;
+/// FONT::get_text_width 0x5b18a0, thiscall, flags 0; the low word, signed), 0 for another font. Otherwise 0 for font −1,
+/// else the sum, over the characters from 0x20 (the bar '|' as a space; control characters add nothing), of each
+/// glyph's width and the gap to the next character (`font_glyph_gap`).
+/// Defect of the original: the codes go to a stack buffer of 0x1000 with no length check (the copy sizes it to the text).
+/// Original: `font_text_width` (0x5e5ad0, goldcup.cpp, cdecl).
+pub(crate) unsafe extern "C" fn font_text_width(font: i16, text: usize) -> i32 {
+    let mut codes = vec![0u16; c_string_len(text) + 1];
+    let codes_at = codes.as_mut_ptr() as usize;
+    text_decode_hash_escapes(codes_at, text);
+    if read_i32(G_FONT_MODE) != -1 {
+        let Some(&(object, size)) = T2K_FONT_SIZES.get(font as i32 as u32 as usize) else { return 0 };
+        let width: unsafe extern "thiscall" fn(usize, u32, u32, usize) -> i16 = core::mem::transmute(FN_FONT_GET_TEXT_WIDTH); // FONT::get_text_width (the callers read ax)
+        return width(object, 0, size, codes_at) as i32;
+    }
+    if font == -1 {
+        return 0;
+    }
+    let mut total = 0i32;
+    for (k, &code) in codes.iter().take_while(|&&c| c != 0).enumerate() {
+        let c = if code == b'|' as u16 { 0x20 } else { code };
+        if c >= 0x20 {
+            let width = read_i32(bitmap_font_glyph(font, c as usize) + GLYPH_WIDTH);
+            total = total.wrapping_add(width.wrapping_add(font_glyph_gap(font, codes_at, k as i32 + 1)));
+        }
+    }
+    total
+}
+
+/// Fades the box (x0, y0)-(x1, y1) of the screen in from black (`steps` > 0) or out to black (`steps` < 0) in |steps|
+/// + 1 frames.
+///
+/// Nothing when the display is off, without a back buffer, with 0 steps, when the box does not lie fully on the screen
+/// or when it cannot be saved (`gui_save_screen_image`). Every colour of the saved box gets its shades (`fade_shades`);
+/// then for each frame i the box of the back buffer is locked (0x21; failing: the routine stops), each pixel set to
+/// shade i of its saved colour, unlocked and flipped to the screen (`graphics_flip_rect`). The shades and the saved box
+/// are freed at the end.
+/// Defect of the original: when an allocation or a lock fails it returns at once, leaking the shades and the saved box.
+/// Original: `graphics_fade_rect` (0x5e30e0, goldcup.cpp, cdecl).
+pub(crate) unsafe extern "C" fn graphics_fade_rect(x0: i32, y0: i32, x1: i32, y1: i32, steps: i32) {
+    if read_u32(DISPLAY_OFF) != 0 || read_usize(BACK_BUFFER) == 0 || steps == 0 {
+        return;
+    }
+    let mut rect = [0i32; 4];
+    if clip_rect_to_surface(x0, y0, x1, y1, &mut rect) == 0 {
+        return;
+    }
+    let image = exe::gui_save_screen_image(rect[0], rect[1], rect[2], rect[3], 0usize);
+    if image == 0 {
+        return;
+    }
+    let frames = steps.wrapping_abs();
+    let (pixels, count) = (read_usize(image + 0xc), (read_i32(image) * read_i32(image + 4)).max(0) as usize);
+    let mut shades = vec![0usize; 0x10000];
+    for k in 0..count {
+        let colour = read_u16(pixels + k * 2) as usize;
+        if shades[colour] == 0 {
+            shades[colour] = fade_shades(colour as u32, frames, steps < 0);
+            if shades[colour] == 0 {
+                return;
+            }
+        }
+    }
+    covered!("sbC_1 fade");
+    for frame in 0..=frames as usize {
+        let Some((surface, pitch)) = lock_back_buffer_pixels(&rect, 0x21) else { return };
+        let mut source = pixels;
+        for y in 0..=rect[3] - rect[1] {
+            for x in 0..=rect[2] - rect[0] {
+                write_u16(pixel_at(surface, pitch, x, y), read_u16(shades[read_u16(source) as usize] + frame * 2));
+                source += 2;
+            }
+        }
+        unlock_back_buffer();
+        exe::graphics_flip_rect(rect[0] as u32, rect[1] as u32, rect[2] as u32, rect[3] as u32);
+    }
+    for &s in shades.iter().filter(|&&s| s != 0) {
+        exe::crt_free(s);
+    }
+    gui_free_image(image);
+}
+
+/// Comparers: the line and the darkened box side by side on the back buffer (`compare_drawing_in_box`); the RGN picture
+/// side by side (the copy reads the file again into its own image, or into the reused one); the text width side by
+/// side; the font load and the fade only the original (they fill the font table or flip frames to the screen).
+pub(crate) unsafe extern "C" fn compare_graphics_draw_line(x0: i32, y0: i32, x1: i32, y1: i32, style: u32, colour: u32) {
+    compare_drawing_in_box("graphics_draw_line", [x0, y0, x1, y1],
+        || original_fn::<unsafe extern "C" fn(i32, i32, i32, i32, u32, u32)>(IDX_GRAPHICS_DRAW_LINE)(x0, y0, x1, y1, style, colour),
+        || graphics_draw_line(x0, y0, x1, y1, style, colour));
+}
+
+pub(crate) unsafe extern "C" fn compare_gui_darken_rect(x0: i32, y0: i32, x1: i32, y1: i32) {
+    compare_drawing_in_box("gui_darken_rect", [x0, y0, x1, y1],
+        || original_fn::<unsafe extern "C" fn(i32, i32, i32, i32)>(IDX_GUI_DARKEN_RECT)(x0, y0, x1, y1),
+        || gui_darken_rect(x0, y0, x1, y1));
+}
+
+pub(crate) unsafe extern "C" fn compare_gui_load_rgn_picture(path: usize, reuse: usize) -> usize {
+    let r = original_fn::<unsafe extern "C" fn(usize, usize) -> usize>(IDX_GUI_LOAD_RGN_PICTURE)(path, reuse);
+    let original = image_contents(r);
+    let c = gui_load_rgn_picture(path, reuse);
+    let copy = image_contents(c);
+    SCOREBOARD.record((r == 0) == (c == 0) && (r == reuse) == (c == reuse) && original == copy, || {
+        format!("gui_load_rgn_picture({:?}): original {:#x} ({} bytes) rust {:#x} ({} bytes), reused {}", String::from_utf8_lossy(&c_string_bytes(path)),
+            r, original.len(), c, copy.len(), reuse)
+    });
+    if c != 0 && c != reuse && c != r {
+        gui_free_image(c);
+    }
+    r
+}
+
+pub(crate) unsafe extern "C" fn compare_gui_load_bitmap_font(font: i16, path: usize) -> u32 {
+    original_fn::<unsafe extern "C" fn(i16, usize) -> u32>(IDX_GUI_LOAD_BITMAP_FONT)(font, path)
+}
+
+pub(crate) unsafe extern "C" fn compare_font_text_width(font: i16, text: usize) -> i32 {
+    let r = original_fn::<unsafe extern "C" fn(i16, usize) -> i32>(IDX_FONT_TEXT_WIDTH)(font, text);
+    let c = font_text_width(font, text);
+    SCOREBOARD.record(r == c, || format!("font_text_width({}, {:?}): original {} rust {}", font, String::from_utf8_lossy(&c_string_bytes(text)), r, c));
+    r
+}
+
+pub(crate) unsafe extern "C" fn compare_graphics_fade_rect(x0: i32, y0: i32, x1: i32, y1: i32, steps: i32) {
+    original_fn::<unsafe extern "C" fn(i32, i32, i32, i32, i32)>(IDX_GRAPHICS_FADE_RECT)(x0, y0, x1, y1, steps)
+}
+
+/// Draws the byte string `text` (its "#xxxx#" escapes decoded, `text_decode_hash_escapes`) in font `font` and `colour`
+/// with its top-left corner at (x, y), with a caret before character `caret` (−1: none).
+///
+/// Nothing when the display is off, without a back buffer or for font −1. With the built-in fonts (font mode not −1)
+/// the whole screen is locked (0x21) and the T2K font object and size of fonts 0 to 7 draw it (FONT::draw_text
+/// 0x5b0d80, thiscall: the y moved down and the flags of `T2K_LINE_PLACEMENT`; with a caret, `text_caret_glyph_callback`
+/// records the caret's x); another font draws nothing. With the bitmap fonts each character from 0x20 (the bar '|' as a
+/// space; control characters neither draw nor move) is drawn when it has a bitmap and is not a space
+/// (`draw_bitmap_glyph`; a failed lock ends the line, without a caret) and the pen moves by its width and the gap to the
+/// next (`font_glyph_gap`); the caret's x is the larger of x and the pen − 1 at the caret's character, or the pen after
+/// the last character. A caret with an x is a solid line of the font's height (`graphics_draw_line`).
+/// Defects of the original: the codes go to a stack buffer of 0x1000 with no length check (the copy sizes it to the
+/// text); the bitmap blend reuses the previous background when a pixel equals the previous blend's result.
+/// Original: `gui_draw_text_line` (0x5e5160, goldcup.cpp, cdecl).
+pub(crate) unsafe extern "C" fn gui_draw_text_line(x: i32, y: i32, font: i16, colour: u32, text: usize, caret: i32) {
+    let mut codes = vec![0u16; c_string_len(text) + 1];
+    text_decode_hash_escapes(codes.as_mut_ptr() as usize, text);
+    if read_i32(G_FONT_MODE) != -1 {
+        draw_t2k_text_line(x, y, font, colour, codes.as_ptr() as usize, caret);
+    } else {
+        draw_bitmap_text_line(x, y, font, colour, &codes, caret);
+    }
+}
+
+/// Draws the byte string `text` word-wrapped into the box (x1, y1)-(x2, y2) in font `font` and `colour`, with a caret
+/// before character `caret` (−1: none) on every line.
+///
+/// Nothing when the display is off, for font −1 or without a text. The lines (`wrap_text_box_lines`) go to a new LLIST
+/// (operator new 0xe, LLIST::LLIST); with a caret and no line, one empty line. Flag 2 starts at y1, otherwise the
+/// lines are centred vertically (the box height minus the lines × the line height, halved). Each line: flag 0x80 turns
+/// every character into '*'; flag 1 aligns it left at x1, 0x40 right at x2, otherwise centred on the box width
+/// (`font_text_width`); flag 0x20 draws it engraved (`draw_engraved_text_line`), otherwise `gui_draw_text_line`; the next
+/// line is one line height lower (`inline_font_height`). The list is destroyed and freed.
+/// Original: `gui_draw_text_box` (0x5e6d80, goldcup.cpp, cdecl).
+#[allow(clippy::too_many_arguments)]
+pub(crate) unsafe extern "C" fn gui_draw_text_box(x1: i32, y1: i32, x2: i32, y2: i32, flags: u32, font: i16, colour: u32, text: usize, caret: i32) {
+    if read_u32(DISPLAY_OFF) != 0 || font == -1 || text == 0 {
+        return;
+    }
+    let (width, height) = (x2 - x1 + 1, y2 - y1 + 1);
+    let list = exe::crt_operator_new(0xe);
+    let list = if list != 0 { exe::new_llist(list) } else { 0 };
+    wrap_text_box_lines(list, text, font, width, flags);
+    if caret > -1 && read_u16(list + llist::COUNT) == 0 {
+        exe::llist_add_tail(list, EMPTY_STRING, 1);
+    }
+    let line_height = inline_font_height(font);
+    let mut y = if flags & 2 != 0 { y1 } else { (height - read_i16(list + llist::COUNT) as i32 * line_height) / 2 + y1 };
+    write_u32(list + llist::CURSOR, read_u32(list + llist::HEAD));
+    let draw: unsafe extern "C" fn(i32, i32, i32, u32, usize, i32) = core::mem::transmute(FN_GUI_DRAW_TEXT_LINE);
+    loop {
+        let line = exe::llist_get_next(list);
+        if line == 0 {
+            break;
+        }
+        if flags & 0x80 != 0 {
+            core::ptr::write_bytes(line as *mut u8, b'*', c_string_len(line));
+        }
+        let x = if flags & 1 != 0 {
+            x1
+        } else if flags & 0x40 != 0 {
+            x2 - exe::font_text_width(font as i32, line as *const u8) + 1
+        } else {
+            (width - exe::font_text_width(font as i32, line as *const u8)) / 2 + x1
+        };
+        if flags & 0x20 != 0 {
+            draw_engraved_text_line(x, y, font, line, caret, (width / 2 + x1, height / 2 + y1));
+        } else {
+            draw(x, y, font as i32, colour, line, caret);
+        }
+        y += line_height;
+    }
+    if list != 0 {
+        exe::drop_llist(list);
+        exe::crt_operator_delete(list);
+    }
+}
+
+/// Draws a screen panel in the box (x1, y1)-(x2, y2) by its flags.
+///
+/// Nothing when the display is off. Flag 0x20000 pulls the right and bottom edges in by 2, 0x40000 the left and top
+/// edges; 0x1000 takes the colour from the back buffer's pixel at the (moved) top-left corner
+/// (`read_back_buffer_pixel`). Then the fill (`draw_panel_fill`) and the outline (`draw_panel_outline`); flag 0x1000000
+/// adds a groove halfway down (from two pixels in on each side: a line at 66 % of the colour, then one below at 133 % of
+/// `panel_frame_colour`); flag 0x800 a yellow solid rectangle one pixel outside the box (the focus).
+/// Defect of the original: a gradient panel one pixel wide (or high) divides by zero.
+/// Original: `gui_draw_panel` (0x5e5df0, goldcup.cpp, cdecl).
+#[allow(clippy::too_many_arguments)]
+pub(crate) unsafe extern "C" fn gui_draw_panel(x1: i32, y1: i32, x2: i32, y2: i32, flags: u32, colour: u32, extra: u32) {
+    if read_u32(DISPLAY_OFF) != 0 {
+        return;
+    }
+    let (mut x1, mut y1, mut x2, mut y2, mut colour) = (x1, y1, x2, y2, colour);
+    if flags & 0x20000 != 0 {
+        x2 -= 2;
+        y2 -= 2;
+    }
+    if flags & 0x40000 != 0 {
+        x1 += 2;
+        y1 += 2;
+    }
+    if flags & 0x1000 != 0 {
+        colour = read_back_buffer_pixel(x1, y1) as u32;
+    }
+    draw_panel_fill(x1, y1, x2, y2, flags, colour);
+    draw_panel_outline(x1, y1, x2, y2, flags, colour, extra);
+    if flags & 0x1000000 != 0 {
+        covered!("sbC_2 panel groove");
+        let middle = (y2 - y1) / 2 + y1;
+        exe::graphics_draw_line(x1 + 2, middle, x2 - 2, middle, 2, gui_scale_colour(colour, 66, 0) as u32);
+        exe::graphics_draw_line(x1 + 2, middle + 1, x2 - 2, middle + 1, 2, gui_scale_colour(panel_frame_colour(colour), 133, 0) as u32);
+    }
+    if flags & 0x800 != 0 {
+        exe::graphics_draw_rect(x1 - 1, y1 - 1, x2 + 1, y2 + 1, 2, read_u16(G_GUI_COLOUR_YELLOW) as u32);
+    }
+}
+
+/// Comparers: the text line and the text box only the original (the text has no fixed box, and drawing a blended text
+/// twice over itself would change it); the panel side by side on the back buffer (`compare_drawing_in_box`, one pixel
+/// around the box for the focus rectangle).
+pub(crate) unsafe extern "C" fn compare_gui_draw_text_line(x: i32, y: i32, font: i16, colour: u32, text: usize, caret: i32) {
+    original_fn::<unsafe extern "C" fn(i32, i32, i16, u32, usize, i32)>(IDX_GUI_DRAW_TEXT_LINE)(x, y, font, colour, text, caret)
+}
+
+#[allow(clippy::too_many_arguments)]
+pub(crate) unsafe extern "C" fn compare_gui_draw_text_box(x1: i32, y1: i32, x2: i32, y2: i32, flags: u32, font: i16, colour: u32, text: usize, caret: i32) {
+    original_fn::<unsafe extern "C" fn(i32, i32, i32, i32, u32, i16, u32, usize, i32)>(IDX_GUI_DRAW_TEXT_BOX)(x1, y1, x2, y2, flags, font, colour, text, caret)
+}
+
+#[allow(clippy::too_many_arguments)]
+pub(crate) unsafe extern "C" fn compare_gui_draw_panel(x1: i32, y1: i32, x2: i32, y2: i32, flags: u32, colour: u32, extra: u32) {
+    compare_drawing_in_box("gui_draw_panel", [x1 - 1, y1 - 1, x2 + 1, y2 + 1],
+        || original_fn::<unsafe extern "C" fn(i32, i32, i32, i32, u32, u32, u32)>(IDX_GUI_DRAW_PANEL)(x1, y1, x2, y2, flags, colour, extra),
+        || gui_draw_panel(x1, y1, x2, y2, flags, colour, extra));
+}
+
+/// Draws the bottom progress box: the frame, the text and, when 0 < `total` and `step` ≤ `total`, a bar of `step` ÷
+/// `total` of its width; returns 1, or 0 when the display is off or without a text.
+///
+/// The messages are pumped first (`exe::pump_messages`). With step 0 the current screen is darkened once
+/// (`Display::clear_screen_once` of the current human's Display). The box is the panel (100, 555)-(790, 590) (flags
+/// 0x30, grey). With a bar: the text at the left, (120, 565)-(250, 580) (centred, font 1, pale grey), and the bar's
+/// trough (270, 565)-(770, 580) (flags 0x60, grey) filled from x 272 to 272 + step × 496 ÷ total, y 567 to 578, in dark
+/// blue (`graphics_draw_rect`, style 4); otherwise the text over the whole width, (120, 565)-(770, 580). The box is then
+/// flipped to the screen.
+/// Original: `gui_draw_progress_box` (0x5e76f0, goldcup.cpp, cdecl; cm0102.exe: the 1080 exe calls moved copies).
+pub(crate) unsafe extern "C" fn gui_draw_progress_box(text: usize, step: i32, total: i32) -> u32 {
+    if read_u32(DISPLAY_OFF) != 0 {
+        return 0;
+    }
+    exe::pump_messages();
+    if text == 0 {
+        return 0;
+    }
+    if step == 0 {
+        display_clear_screen_once(current_human_display());
+    }
+    exe::gui_draw_panel(0x64, 0x22b, 0x316, 0x24e, 0x30, read_u16(G_GUI_COLOUR_GREY) as u32, 0);
+    let pale_grey = read_u16(G_GUI_COLOUR_PALE_GREY) as u32;
+    if total > 0 && step <= total {
+        covered!("sbC_3 progress bar");
+        exe::gui_draw_text_box(0x78, 0x235, 0xfa, 0x244, 0xc, 1, pale_grey, text, -1);
+        exe::gui_draw_panel(0x10e, 0x235, 0x302, 0x244, 0x60, read_u16(G_GUI_COLOUR_GREY) as u32, 0);
+        let end = step.wrapping_mul(0x1f0) / total + 0x110;
+        exe::graphics_draw_rect(0x110, 0x237, end, 0x242, 4, read_u16(G_GUI_COLOUR_DARK_BLUE) as u32);
+    } else {
+        exe::gui_draw_text_box(0x78, 0x235, 0x302, 0x244, 0xc, 1, pale_grey, text, -1);
+    }
+    exe::graphics_flip_rect(0x64, 0x22b, 0x316, 0x24e);
+    1
+}
+
+/// Plots the symmetric points of one step of a circle centred in the box (`left`, `top`)-(`right`, `bottom`) on the
+/// locked screen `pixels` (a fixed pitch of 800 pixels), and widens the row spans of a filled circle (`spans`, entry
+/// y − top + 1).
+///
+/// The centre is the box's middle ((right − left + 1) ÷ 2 + left, the same down). For k from `dx` while k < dx + 1 (as a
+/// 16-bit number) the points (cx ± k, cy ± dy), then for m from `dy` while m < dy + 1 the points (cx ± m, cy ± dx); each
+/// only when it lies within one pixel around the box, where it gets `colour` and widens its row's span.
+/// Defect of the original: the screen pitch is taken as 800 pixels, not the surface's.
+/// Original: `circle_plot_points` (0x5e7aa0, goldcup.cpp, cdecl; cm0102.exe: the 1080 exe has a 1920 pitch).
+#[allow(clippy::too_many_arguments)]
+pub(crate) unsafe extern "C" fn circle_plot_points(pixels: usize, dx: i32, dy: i32, left: i32, top: i32, right: i32, bottom: i32, colour: u32, spans: usize) {
+    let cx = (right - left + 1) / 2 + left;
+    let cy = (bottom - top + 1) / 2 + top;
+    // (x, y) checked against the box and the spans; the pixel written at column `column` of row y
+    let point = |x: i32, y: i32, column: i32| {
+        if y < top - 1 || y > bottom + 1 || x < left - 1 || x > right + 1 {
+            return;
+        }
+        if spans != 0 {
+            let span = spans.wrapping_add((y - top + 1) as isize as usize * SPAN_SIZE);
+            if x < read_i32(span) {
+                write_i32(span, x);
+            }
+            if x > read_i32(span + 4) {
+                write_i32(span + 4, x);
+            }
+        }
+        write_u16(pixels.wrapping_add((CIRCLE_SCREEN_WIDTH.wrapping_mul(y).wrapping_add(column) as isize as usize).wrapping_mul(2)), colour as u16);
+    };
+    for (a, b) in [(dx, dy), (dy, dx)] {
+        let mut k = a;
+        let (mut right_x, mut left_x) = (a + cx, cx - a);
+        while k < a.wrapping_add(1) as i16 as i32 {
+            point(right_x, cy + b, k + cx);
+            point(right_x, cy - b, k + cx);
+            point(left_x, cy - b, cx - k);
+            point(left_x, cy + b, cx - k);
+            k += 1;
+            right_x += 1;
+            left_x -= 1;
+        }
+    }
+}
+
+/// Draws a circle inside the box (x1, y1)-(x2, y2) (its inner box one pixel in), solid with bit 1 of `style`, dashed
+/// otherwise (4 steps on, 2 off), filled with bit 2.
+///
+/// A filled circle gets its row spans (operator new, rows + 3 entries starting at (800, 0)). The whole screen (0, 0,
+/// 800, 600) is locked (0x21; failing: nothing more, the spans not freed) and the midpoint walk plots each step
+/// (`circle_plot_points`): radius r = (rows + 1) ÷ 2, decision 3 − 2r (16-bit), x from 0 while x < y, the decision
+/// growing by 4x + 6 or, when not negative, by 4(x − y) + 10 with y down by one (each step 16-bit); then the diagonal
+/// point (y, y) when y is not 0. After the unlock each span with a right end becomes a solid line
+/// (`graphics_draw_line`) and the spans are freed.
+/// Defect of the original: no check of the display or the back buffer before the lock.
+/// Original: `gui_draw_circle` (0x5e7840, goldcup.cpp, cdecl; cm0102.exe: the 1080 exe locks 1920 × 1080).
+pub(crate) unsafe extern "C" fn gui_draw_circle(x1: i32, y1: i32, x2: i32, y2: i32, style: u32, colour: u32) {
+    let (left, top, right, bottom) = (x1 + 1, y1 + 1, x2 - 1, y2 - 1);
+    let filled = style & 4 != 0;
+    let rows = bottom.wrapping_sub(top);
+    let spans = if filled { exe::crt_operator_new(rows.wrapping_mul(SPAN_SIZE as i32).wrapping_add(0x18) as u32) } else { 0 };
+    if spans != 0 {
+        for k in 0..rows.wrapping_add(3).max(0) as usize {
+            write_i32(spans + k * SPAN_SIZE, CIRCLE_SCREEN_WIDTH);
+            write_i32(spans + k * SPAN_SIZE + 4, 0);
+        }
+    }
+    let Some((surface, _)) = lock_back_buffer_pixels(&[0, 0, CIRCLE_SCREEN_WIDTH, CIRCLE_SCREEN_HEIGHT], 0x21) else { return };
+    let visible = |steps: i32| filled || style & 2 != 0 || steps % 6 < 4;
+    let (mut x, mut y, mut steps) = (0i32, (rows + 1) / 2, 0i32);
+    let mut decision = (3 - 2 * y) as i16 as i32;
+    if y > 0 {
+        loop {
+            if visible(steps) {
+                circle_plot_points(surface, x, y, left, top, right, bottom, colour, spans);
+            }
+            if decision < 0 {
+                decision += (4 * x + 6) as i16 as i32;
+            } else {
+                decision += (4 * (x - y) + 10) as i16 as i32;
+                y -= 1;
+            }
+            x += 1;
+            steps += 1;
+            if x >= y {
+                break;
+            }
+        }
+    }
+    if y != 0 && visible(steps) {
+        circle_plot_points(surface, y, y, left, top, right, bottom, colour, spans);
+    }
+    unlock_back_buffer();
+    if spans != 0 {
+        covered!("sbC_3 filled circle");
+        for k in 0..rows.wrapping_add(3).max(0) {
+            let span = spans + k as usize * SPAN_SIZE;
+            let end = read_i32(span + 4);
+            if end != 0 {
+                exe::graphics_draw_line(read_i32(span), top - 1 + k, end, top - 1 + k, 2, colour);
+            }
+        }
+        exe::crt_operator_delete(spans);
+    }
+}
+
+/// Comparers: the progress box only the original (it pumps the messages and flips to the screen); the circle side by
+/// side on the back buffer (`compare_drawing_in_box`); its points only the original (they write a locked surface).
+pub(crate) unsafe extern "C" fn compare_gui_draw_progress_box(text: usize, step: i32, total: i32) -> u32 {
+    original_fn::<unsafe extern "C" fn(usize, i32, i32) -> u32>(IDX_GUI_DRAW_PROGRESS_BOX)(text, step, total)
+}
+
+pub(crate) unsafe extern "C" fn compare_gui_draw_circle(x1: i32, y1: i32, x2: i32, y2: i32, style: u32, colour: u32) {
+    compare_drawing_in_box("gui_draw_circle", [x1, y1, x2, y2],
+        || original_fn::<unsafe extern "C" fn(i32, i32, i32, i32, u32, u32)>(IDX_GUI_DRAW_CIRCLE)(x1, y1, x2, y2, style, colour),
+        || gui_draw_circle(x1, y1, x2, y2, style, colour));
+}
+
+#[allow(clippy::too_many_arguments)]
+pub(crate) unsafe extern "C" fn compare_circle_plot_points(pixels: usize, dx: i32, dy: i32, left: i32, top: i32, right: i32, bottom: i32, colour: u32, spans: usize) {
+    original_fn::<unsafe extern "C" fn(usize, i32, i32, i32, i32, i32, i32, u32, usize)>(IDX_CIRCLE_PLOT_POINTS)(pixels, dx, dy, left, top, right, bottom, colour, spans)
+}
+
+/// Creates (the first time) or sets again the game window and the DirectDraw display, then loads the interface colours
+/// and the fonts and clears the screen to black: 1 when it worked, 0 after an error box.
+///
+/// The display is off (`DISPLAY_OFF` = 1) meanwhile. The first time `create_main_window`, later `reset_main_window`;
+/// then `create_display_surfaces`. Any failure shows "Error" with the full screen or the windowed message (MessageBoxA,
+/// the display being off) and returns 0, leaving the display off. Then the display is on, `gui_init_palette_colours`
+/// and `gui_load_fonts`(`font_mode`) run (failing: "Unable to load the fonts", 0), the screen is filled with black
+/// (`graphics_draw_rect`, style 4) and flipped, and the full screen flag is kept.
+/// Original: `graphics_init_display` (0x5e2620, goldcup.cpp, cdecl).
+pub(crate) unsafe extern "C" fn graphics_init_display(width: i32, height: i32, flags: u32, font_mode: i32, full_screen: u32, title: usize) -> u32 {
+    write_u32(DISPLAY_OFF, 1);
+    if read_u32(DISPLAY_FIRST_INIT) != 0 {
+        if !create_main_window(width, height, full_screen, title) {
+            return display_init_failed(full_screen);
+        }
+    } else {
+        reset_main_window(width, height, full_screen);
+    }
+    if !create_display_surfaces(width, height, flags, full_screen) {
+        return display_init_failed(full_screen);
+    }
+    write_u32(DISPLAY_OFF, 0);
+    let init_colours: unsafe extern "C" fn() = core::mem::transmute(FN_GUI_INIT_PALETTE_COLOURS); // gui_init_palette_colours (changed in the 1080 exe)
+    init_colours();
+    let load_fonts: unsafe extern "C" fn(i32) -> u32 = core::mem::transmute(FN_GUI_LOAD_FONTS); // gui_load_fonts
+    if load_fonts(font_mode) == 0 {
+        exe::gui_show_message_box(ERROR_TITLE, FONTS_FAILED, 0);
+        return 0;
+    }
+    exe::graphics_draw_rect(0, 0, width - 1, height - 1, 4, read_u16(G_GUI_COLOUR_BLACK) as u32);
+    exe::graphics_flip_rect(0, 0, (width - 1) as u32, (height - 1) as u32);
+    write_u32(FULL_SCREEN, full_screen);
+    1
+}
+
+/// Comparer: only the original (it creates the window and the DirectDraw objects).
+pub(crate) unsafe extern "C" fn compare_graphics_init_display(width: i32, height: i32, flags: u32, font_mode: i32, full_screen: u32, title: usize) -> u32 {
+    original_fn::<unsafe extern "C" fn(i32, i32, u32, i32, u32, usize) -> u32>(IDX_GRAPHICS_INIT_DISPLAY)(width, height, flags, font_mode, full_screen, title)
+}
+
+/// A COM method without arguments (Release, Stop).
+pub(crate) unsafe fn com_call0(object: usize, slot: usize) -> i32 {
+    let f: unsafe extern "system" fn(usize) -> i32 = core::mem::transmute(com_method(object, slot));
+    f(object)
+}
+
+/// The user32 functions, called through the exe's import table (so the DLL's own IAT hooks still see them).
+pub(crate) unsafe fn user32_show_cursor(show: i32) -> i32 {
+    let f: unsafe extern "system" fn(i32) -> i32 = core::mem::transmute(read_usize(0x9671c0)); // ShowCursor
+    f(show)
+}
+
+pub(crate) unsafe fn user32_set_cursor(cursor: usize) -> usize {
+    let f: unsafe extern "system" fn(usize) -> usize = core::mem::transmute(read_usize(0x9671bc)); // SetCursor
+    f(cursor)
+}
+
+pub(crate) unsafe fn user32_get_cursor() -> usize {
+    let f: unsafe extern "system" fn() -> usize = core::mem::transmute(read_usize(0x9671c8)); // GetCursor
+    f()
+}
+
+/// The cursor of mode `mode` (0 normal, 1 busy, 2 pointing), or none.
+pub(crate) unsafe fn cursor_of_mode(mode: u32) -> Option<usize> {
+    match mode {
+        0 => Some(read_usize(CURSOR_NORMAL)),
+        1 => Some(read_usize(CURSOR_BUSY)),
+        2 => Some(read_usize(CURSOR_POINTING)),
+        _ => None,
+    }
+}
+
+/// The pixel format given, or the screen's.
+pub(crate) fn pixel_format_or_screen(format: usize) -> usize {
+    if format != 0 { format } else { SCREEN_PIXEL_FORMAT }
+}
+
+/// Locks the rectangle `rect` of the back buffer (IDirectDrawSurface::Lock, slot 0x64, with `flags`) into the
+/// description `desc`; true when it worked.
+pub(crate) unsafe fn lock_back_buffer(rect: &[i32; 4], desc: &mut [u8; SURFACE_DESC_SIZE], flags: u32) -> bool {
+    let back = read_usize(BACK_BUFFER);
+    write_u32(desc.as_mut_ptr() as usize, SURFACE_DESC_SIZE as u32);
+    let lock: unsafe extern "system" fn(usize, *const [i32; 4], *mut u8, u32, usize) -> i32 = core::mem::transmute(read_usize(read_usize(back) + 0x64));
+    lock(back, rect, desc.as_mut_ptr(), flags, 0) == 0
+}
+
+/// Unlocks the back buffer (IDirectDrawSurface::Unlock, slot 0x80, with no rectangle).
+pub(crate) unsafe fn unlock_back_buffer() {
+    let back = read_usize(BACK_BUFFER);
+    let unlock: unsafe extern "system" fn(usize, usize) -> i32 = core::mem::transmute(read_usize(read_usize(back) + 0x80));
+    unlock(back, 0);
+}
+
+/// The overlap of the mouse cursor's box (from 5 pixels before the mouse to 15 after) with the rectangle (x0, y0, x1,
+/// y1) is not empty (`rect_overlap_area`).
+pub(crate) unsafe fn cursor_over(x0: i32, y0: i32, x1: i32, y1: i32) -> bool {
+    let (mx, my) = (read_i32(DISPLAY_MOUSE_X), read_i32(DISPLAY_MOUSE_Y));
+    rect_overlap_area(mx - 5, my - 5, mx + 0xf, my + 0xf, x0, y0, x1, y1) != 0
+}
+
+/// The 16-bit pixel of 8-bit red, green and blue in the format at `format` (565 when its green mask is 0x7e0,
+/// otherwise 555).
+pub(crate) unsafe fn pack_pixel(red: u8, green: u8, blue: u8, format: usize) -> u16 {
+    let (r, g, b) = (red as u16, green as u16, blue as u16);
+    if read_u32(format + 0x14) == 0x7e0 {
+        ((r & 0xf8) << 8) | ((g & 0xfc) << 3) | (b >> 3) // cx07_12: the 565 pixel
+    } else {
+        ((r & 0xf8) << 7) | ((g & 0xf8) << 2) | (b >> 3)
+    }
+}
+
+/// Splits a 16-bit colour into 8-bit channels through the masks of the format at `format`: each channel is
+/// (colour & mask) × 256 / (mask + 1), unsigned.
+pub(crate) unsafe fn unpack_pixel(colour: u32, format: usize) -> [u8; 3] {
+    let c = colour & 0xffff;
+    let channel = |mask: u32| (((mask & c) << 8) / mask.wrapping_add(1)) as u8;
+    [channel(read_u32(format + 0x10)), channel(read_u32(format + 0x14)), channel(read_u32(format + 0x18))]
+}
+
+/// The glyph record of character `c` in the bitmap font `font`.
+pub(crate) fn bitmap_font_glyph(font: i16, c: usize) -> usize {
+    FONT_TABLE.wrapping_add((font as isize as usize).wrapping_mul(FONT_SLOT_SIZE)).wrapping_add(FONT_GLYPH_RECORDS).wrapping_add(c.wrapping_mul(FONT_GLYPH_SIZE))
+}
+
+/// The back buffer locked over `rect` with `flags`: its first pixel and its pitch in pixels (the byte pitch halved,
+/// rounded toward zero, as the original computes it); none when the lock fails.
+pub(crate) unsafe fn lock_back_buffer_pixels(rect: &[i32; 4], flags: u32) -> Option<(usize, i32)> {
+    let mut desc = [0u8; SURFACE_DESC_SIZE];
+    if !lock_back_buffer(rect, &mut desc, flags) {
+        return None;
+    }
+    let d = desc.as_ptr() as usize;
+    Some((read_usize(d + SURFACE_DESC_SURFACE), read_i32(d + SURFACE_DESC_PITCH) / 2))
+}
+
+/// The address of pixel (x, y) of a locked surface whose first pixel is `surface` and pitch `pitch` pixels.
+pub(crate) fn pixel_at(surface: usize, pitch: i32, x: i32, y: i32) -> usize {
+    surface.wrapping_add((pitch.wrapping_mul(y).wrapping_add(x) as isize as usize).wrapping_mul(2))
+}
+
+/// Reads the glyph records and bitmaps of characters 0x20 to 0xff of slot `font`; false at the first failed read or
+/// allocation.
+pub(crate) unsafe fn read_bitmap_font_glyphs(font: i16, file: usize) -> bool {
+    let height = read_i32(bitmap_font_glyph(font, 0) - FONT_GLYPH_RECORDS);
+    for c in 0x20..=0xffusize {
+        let glyph = bitmap_font_glyph(font, c);
+        if !(0..4).all(|k| exe::crt_fread(glyph + k * 4, 4, 1, file) == 1) {
+            return false;
+        }
+        let row_bytes = read_i32(glyph + GLYPH_ROW_BYTES);
+        if row_bytes != 0 {
+            let size = row_bytes.wrapping_mul(height) as u32;
+            let bitmap = exe::crt_malloc(size);
+            write_usize(glyph + GLYPH_BITMAP, bitmap);
+            if bitmap == 0 || exe::crt_fread(bitmap, size, 1, file) != 1 {
+                return false;
+            }
+        }
+    }
+    true
+}
+
+/// Copies glyph `source` of slot `font` over glyph `target`: its old bitmap freed, the four dwords copied and, with a
+/// row size, a new bitmap (malloc, not checked) with the same bytes.
+pub(crate) unsafe fn copy_bitmap_font_glyph(font: i16, target: usize, source: usize) {
+    let (t, s) = (bitmap_font_glyph(font, target), bitmap_font_glyph(font, source));
+    let old = read_usize(t + GLYPH_BITMAP);
+    if old != 0 {
+        exe::crt_free(old);
+        write_usize(t + GLYPH_BITMAP, 0);
+    }
+    for k in 0..4 {
+        write_u32(t + k * 4, read_u32(s + k * 4));
+    }
+    let row_bytes = read_i32(t + GLYPH_ROW_BYTES);
+    if row_bytes != 0 {
+        let size = read_i32(bitmap_font_glyph(font, 0) - FONT_GLYPH_RECORDS).wrapping_mul(row_bytes) as usize;
+        let bitmap = exe::crt_malloc(size as u32);
+        write_usize(t + GLYPH_BITMAP, bitmap);
+        core::ptr::copy_nonoverlapping(read_usize(s + GLYPH_BITMAP) as *const u8, bitmap as *mut u8, size);
+    }
+}
+
+/// Builds the fade shades of colour `colour`: `steps` + 1 words (malloc), shade k at `gui_scale_colour`(colour,
+/// 100 × k ÷ steps %), in reverse order when fading out; 0 when out of memory.
+pub(crate) unsafe fn fade_shades(colour: u32, steps: i32, fade_out: bool) -> usize {
+    let shades = exe::crt_malloc((steps as u32).wrapping_mul(2).wrapping_add(2));
+    if shades == 0 {
+        return 0;
+    }
+    for k in 0..=steps {
+        let percent = (k.wrapping_mul(100) / steps) as u32;
+        let index = if fade_out { steps - k } else { k };
+        write_u16(shades + index as usize * 2, gui_scale_colour(colour, percent, 0));
+    }
+    shades
+}
+
+/// The comparer of a routine that only draws inside the box (x0, y0)-(x1, y1) of the back buffer: the box saved, the
+/// original drawn, its drawing saved and the box put back, the copy drawn, and the two drawings compared pixel by pixel
+/// (on a difference the original's drawing is put back). Without a display, or with the box not fully on the screen,
+/// only the original runs.
+pub(crate) unsafe fn compare_drawing_in_box(name: &str, b: [i32; 4], original: impl FnOnce(), copy: impl FnOnce()) {
+    let mut rect = [0i32; 4];
+    let on_screen = read_u32(DISPLAY_OFF) == 0 && read_usize(BACK_BUFFER) != 0 && clip_rect_to_surface(b[0], b[1], b[2], b[3], &mut rect) != 0;
+    let save = || gui_save_screen_image(rect[0], rect[1], rect[2], rect[3], 0);
+    let before = if on_screen { save() } else { 0 };
+    original();
+    if before == 0 {
+        return;
+    }
+    let by_original = save();
+    gui_restore_screen_image(rect[0], rect[1], before);
+    copy();
+    let by_copy = save();
+    let pixels = |image: usize| -> Vec<u16> {
+        if image == 0 {
+            return Vec::new();
+        }
+        core::slice::from_raw_parts(read_usize(image + 0xc) as *const u16, read_u32(image + 8) as usize / 2).to_vec()
+    };
+    let (o, c) = (pixels(by_original), pixels(by_copy));
+    SCOREBOARD.record(o == c, || {
+        let k = o.iter().zip(&c).position(|(a, b)| a != b).unwrap_or(0);
+        let w = (rect[2] - rect[0] + 1).max(1) as usize;
+        format!("{}: the drawings differ in the box {:?}, first at ({}, {}): original {:#06x?} rust {:#06x?}", name, b,
+            rect[0] + (k % w) as i32, rect[1] + (k / w) as i32, o.get(k), c.get(k))
+    });
+    if o != c && by_original != 0 {
+        gui_restore_screen_image(rect[0], rect[1], by_original);
+    }
+    for image in [before, by_original, by_copy] {
+        gui_free_image(image);
+    }
+}
+
+/// The bytes of an image: its width, height and byte count and its pixels.
+pub(crate) unsafe fn image_contents(image: usize) -> Vec<u8> {
+    if image == 0 {
+        return Vec::new();
+    }
+    let mut v = core::slice::from_raw_parts(image as *const u8, 0xc).to_vec();
+    v.extend_from_slice(core::slice::from_raw_parts(read_usize(image + 0xc) as *const u8, read_u32(image + 8) as usize));
+    v
+}
+
+/// The line height the text routines use inline: with the built-in fonts the fixed height of fonts 0 to 7
+/// (`BUILT_IN_FONT_HEIGHTS`, 0 for another), otherwise +0 of the bitmap font's slot. (Not `font_get_height`: that one
+/// is changed in the 1080 exe, these inline tables are not.)
+pub(crate) unsafe fn inline_font_height(font: i16) -> i32 {
+    if read_i32(G_FONT_MODE) != -1 {
+        BUILT_IN_FONT_HEIGHTS.get(font as i32 as u32 as usize).copied().unwrap_or(0) as i32
+    } else {
+        read_i32(bitmap_font_glyph(font, 0) - FONT_GLYPH_RECORDS)
+    }
+}
+
+/// The back buffer's pixel at (x, y): 0 without a back buffer, when the point is off the screen or when the lock
+/// (0x11, for reading) fails.
+pub(crate) unsafe fn read_back_buffer_pixel(x: i32, y: i32) -> u16 {
+    if read_usize(BACK_BUFFER) == 0 {
+        return 0;
+    }
+    let mut rect = [0i32; 4];
+    if clip_rect_to_surface(x, y, x, y, &mut rect) == 0 {
+        return 0;
+    }
+    let Some((surface, _)) = lock_back_buffer_pixels(&rect, 0x11) else { return 0 };
+    let pixel = read_u16(surface);
+    unlock_back_buffer();
+    pixel
+}
+
+/// A text line in the T2K font of built-in font `font` (font mode not −1); see `gui_draw_text_line`.
+pub(crate) unsafe fn draw_t2k_text_line(x: i32, y: i32, font: i16, colour: u32, codes: usize, caret: i32) {
+    if read_u32(DISPLAY_OFF) != 0 || read_usize(BACK_BUFFER) == 0 || font == -1 {
+        return;
+    }
+    let screen = [0, 0, read_i32(SCREEN_WIDTH) - 1, read_i32(SCREEN_HEIGHT) - 1];
+    let Some((pixels, pitch)) = lock_back_buffer_pixels(&screen, 0x21) else { return };
+    let target = T2kTarget { pixels, pitch: pitch as i16 as i32, width: read_i16(SCREEN_WIDTH), height: read_i16(SCREEN_HEIGHT) };
+    let callback = if caret > -1 {
+        write_i32(CARET_GLYPH_INDEX, caret);
+        write_u32(CARET_GLYPH_COUNTER, 0);
+        write_i32(CARET_X, -1);
+        0x5e5aa0 // text_caret_glyph_callback
+    } else {
+        0
+    };
+    if let Some(&(object, size)) = T2K_FONT_SIZES.get(font as i32 as u32 as usize) {
+        let (offset, flags) = T2K_LINE_PLACEMENT[font as usize];
+        let draw: unsafe extern "thiscall" fn(usize, *const T2kTarget, i32, i32, u32, u32, u32, usize, usize) -> u32 = core::mem::transmute(FN_FONT_DRAW_TEXT); // FONT::draw_text
+        draw(object, &target, x, y + offset, flags, size, colour, codes, callback);
+    }
+    unlock_back_buffer();
+    if caret > -1 && read_i32(CARET_X) > -1 {
+        let cx = read_i32(CARET_X);
+        exe::graphics_draw_line(cx, y, cx, inline_font_height(font) + y - 1, 2, colour);
+    }
+}
+
+/// Draws a 4-bit glyph bitmap of `width` × `height` with its top-left corner at (x, y): coverage 15 puts `colour`, 0
+/// leaves the pixel, any other mixes (`GlyphBlend`). Nothing when the glyph does not lie fully on the screen. False when
+/// the lock fails (the line stops there).
+pub(crate) unsafe fn draw_bitmap_glyph(x: i32, y: i32, width: i32, height: i32, bitmap: usize, colour: u32, foreground: [u8; 3], blend: &mut GlyphBlend) -> bool {
+    let (right, bottom) = (width + x - 1, height + y - 1);
+    let mut rect = [0i32; 4];
+    if clip_rect_to_surface(x, y, right, bottom, &mut rect) == 0 {
+        return true;
+    }
+    let Some((surface, pitch)) = lock_back_buffer_pixels(&rect, 0x21) else { return false };
+    let mut nibbles = bitmap;
+    let mut pixel = surface;
+    for _ in y..=bottom {
+        for column in x..=right {
+            let alpha = if (column - x) % 2 == 0 {
+                read_u8(nibbles) >> 4
+            } else {
+                nibbles += 1;
+                read_u8(nibbles - 1) & 0xf
+            };
+            match alpha {
+                0xf => write_u16(pixel, colour as u16),
+                0 => {}
+                _ => write_u16(pixel, blend.mix(read_u16(pixel), foreground, alpha)),
+            }
+            pixel += 2;
+        }
+        if width.max(0) % 2 != 0 {
+            nibbles += 1; // the row's last byte, half used
+        }
+        pixel = pixel.wrapping_add((pitch.wrapping_sub(width) as isize as usize).wrapping_mul(2));
+    }
+    unlock_back_buffer();
+    true
+}
+
+/// A text line in the bitmap font `font` (font mode −1); see `gui_draw_text_line`.
+pub(crate) unsafe fn draw_bitmap_text_line(x: i32, y: i32, font: i16, colour: u32, codes: &[u16], caret: i32) {
+    if read_u32(DISPLAY_OFF) != 0 || read_usize(BACK_BUFFER) == 0 || font == -1 {
+        return;
+    }
+    let height = read_i32(bitmap_font_glyph(font, 0) - FONT_GLYPH_RECORDS);
+    let foreground = unpack_pixel(colour, SCREEN_PIXEL_FORMAT);
+    let mut blend = GlyphBlend { last: u32::MAX, background: [0; 3] };
+    let (mut pen, mut caret_x, mut index) = (x, -1i32, 1i32);
+    for &code in codes.iter().take_while(|&&c| c != 0) {
+        let c = if code == b'|' as u16 { 0x20 } else { code };
+        if c >= 0x20 {
+            let glyph = bitmap_font_glyph(font, c as usize);
+            let (width, bitmap) = (read_i32(glyph + GLYPH_WIDTH), read_usize(glyph + GLYPH_BITMAP));
+            if bitmap != 0 && c > 0x20 && !draw_bitmap_glyph(pen, y, width, height, bitmap, colour, foreground, &mut blend) {
+                return;
+            }
+            if index == caret.wrapping_add(1) {
+                caret_x = x.max(pen - 1);
+            }
+            pen = pen.wrapping_add(width.wrapping_add(font_glyph_gap(font, codes.as_ptr() as usize, index)));
+        }
+        index += 1;
+    }
+    if index == caret.wrapping_add(1) {
+        caret_x = pen;
+    }
+    if caret_x > -1 {
+        covered!("sbC_2 bitmap caret");
+        exe::graphics_draw_line(caret_x, y, caret_x, height + y - 1, 2, colour);
+    }
+}
+
+/// The word wrap of `gui_draw_text_box`: `text` cut into the lines that fit `width` pixels in font `font`, each
+/// appended to `list` (LLIST::add_tail with its terminator).
+///
+/// Position i runs over the text from 1. A character from 0x20, while the line has not wrapped, is appended (a "#xxxx#"
+/// escape, starting before the last four bytes, whole, i jumping past it). When the line then measures more than
+/// `width` (`font_text_width`), it is cut: at an escape ending at buffer index i − 1 (i > 6) the escape moves to the
+/// carry; otherwise from buffer index i − 1 down to the last space before it (stopping at index 0), the part after it
+/// moves to the carry and the line ends there; the line is marked wrapped (later characters are dropped until it is
+/// flushed). A newline, or a wrapped line with flag 0x100, flushes the line (the carry starts the next). At the text's
+/// last position a non-empty line is flushed.
+/// Defect of the original: the cut is searched at the text position, not the line's; from the second line on it reads
+/// past the line, over stack bytes the original never set (the copy's buffer is zero there, so the search falls back to
+/// the line's last space).
+pub(crate) unsafe fn wrap_text_box_lines(list: usize, text: usize, font: i16, width: i32, flags: u32) {
+    let bytes = c_string_bytes(text);
+    let length = bytes.len() as i32;
+    let size = 0x100.max(bytes.len() * 2 + 16);
+    let (mut line, mut carry) = (vec![0u8; size], vec![0u8; size]);
+    let mut wrapped = false;
+    let flush = |line: &[u8]| {
+        let content = c_string_at(line, 0);
+        exe::llist_add_tail(list, line.as_ptr() as usize, content.len() as u32 + 1);
+    };
+    let mut i = 1i32;
+    while i <= length {
+        let c = bytes[i as usize - 1];
+        if c >= 0x20 && !wrapped {
+            let piece = if c == b'#' && i < length - 4 && bytes[i as usize + 4] == b'#' {
+                let p = bytes[i as usize..i as usize + 4].to_vec();
+                i += 5;
+                [&[b'#'][..], &p, &[b'#']].concat()
+            } else {
+                vec![c]
+            };
+            let end = c_string_at(&line, 0).len();
+            put_c_string(&mut line, end, &piece);
+            if exe::font_text_width(font as i32, line.as_ptr()) > width {
+                covered!("sbC_2 text wrapped");
+                // (where the carry starts, where the line ends)
+                let (moved_from, line_end) = if i > 6 && byte_at(&line, i - 1) == b'#' {
+                    (i - 6, i - 6) // the escape that went over
+                } else {
+                    let mut k = i - 1;
+                    if i > 1 {
+                        while byte_at(&line, k) != b' ' {
+                            k -= 1;
+                            if k <= 0 {
+                                break;
+                            }
+                        }
+                    }
+                    (k + 1, k)
+                };
+                let moved = c_string_at(&line, moved_from as usize);
+                put_c_string(&mut carry, 0, &moved);
+                line[line_end as usize] = 0;
+                wrapped = true;
+            }
+        }
+        if bytes[i as usize - 1] == b'\n' || (flags & 0x100 != 0 && wrapped) {
+            flush(&line);
+            let next = c_string_at(&carry, 0);
+            put_c_string(&mut line, 0, &next);
+            wrapped = false;
+            carry[0] = 0;
+        }
+        if i == length && line[0] != 0 {
+            flush(&line);
+        }
+        i += 1;
+    }
+}
+
+/// Draws a text line of the box in the engraved look (flag 0x20): the box centre's background pixel
+/// (`read_back_buffer_pixel`) lightened to 166 % at (x + 1, y + 1), then darkened to 66 % at (x, y); the colour given
+/// is not used.
+pub(crate) unsafe fn draw_engraved_text_line(x: i32, y: i32, font: i16, line: usize, caret: i32, centre: (i32, i32)) {
+    let draw: unsafe extern "C" fn(i32, i32, i32, u32, usize, i32) = core::mem::transmute(FN_GUI_DRAW_TEXT_LINE);
+    let background = if read_u32(DISPLAY_OFF) != 0 { 0 } else { read_back_buffer_pixel(centre.0, centre.1) } as u32;
+    draw(x + 1, y + 1, font as i32, gui_scale_colour(background, 166, 0) as u32, line, caret);
+    draw(x, y, font as i32, gui_scale_colour(background, 66, 0) as u32, line, caret);
+}
+
+/// The fill of the panel (x1, y1)-(x2, y2) in `colour`: flag 2 darkens it (`gui_darken_rect`); 0x10 fills it, as an
+/// ellipse with 0x10000 (`gui_draw_circle`, style 4) or a rectangle (`graphics_draw_rect`, style 4); 4 is a horizontal
+/// gradient (column i of n = x2 − x1 at 100 + (−100 × i) ÷ n % of the colour, `gui_scale_colour`, a vertical line each)
+/// and 8 the same downward (rows).
+pub(crate) unsafe fn draw_panel_fill(x1: i32, y1: i32, x2: i32, y2: i32, flags: u32, colour: u32) {
+    if flags & 2 != 0 {
+        let darken: unsafe extern "C" fn(i32, i32, i32, i32) = core::mem::transmute(FN_GUI_DARKEN_RECT);
+        darken(x1, y1, x2, y2);
+    } else if flags & 0x10 != 0 {
+        if flags & 0x10000 != 0 {
+            exe::gui_draw_circle(x1, y1, x2, y2, 4, colour);
+        } else {
+            exe::graphics_draw_rect(x1, y1, x2, y2, 4, colour);
+        }
+    } else if flags & 0xc != 0 {
+        covered!("sbC_2 panel gradient");
+        let horizontal = flags & 4 != 0;
+        let (first, last) = if horizontal { (x1, x2) } else { (y1, y2) };
+        for k in first..=last {
+            let percent = ((k - first).wrapping_mul(-100) / (last - first)).wrapping_add(100) as u32; // sbC_2: the gradient step
+            let shade = gui_scale_colour(colour, percent, 0) as u32;
+            if horizontal {
+                exe::graphics_draw_line(k, y1, k, y2, 2, shade);
+            } else {
+                exe::graphics_draw_line(x1, k, x2, k, 2, shade);
+            }
+        }
+    }
+}
+
+/// The colour a frame line lightens: the panel's, or the dark blue interface colour when its low word is 0.
+pub(crate) unsafe fn panel_frame_colour(colour: u32) -> u32 {
+    if colour as u16 != 0 { colour } else { read_u16(G_GUI_COLOUR_DARK_BLUE) as u32 }
+}
+
+/// The outline of the panel: with flag 0x20 an ellipse (0x10000: `gui_draw_circle` in `extra`'s colour), a rectangle
+/// (0x200: `graphics_draw_rect`), each dashed with 0x2000, or the bevel (`draw_panel_bevel`, 4 thick when the panel is
+/// at least 50 × 50, its bottom above y 100 and flag 0x10 is set, otherwise 2); without 0x20, flag 0x80 underlines it
+/// (a dashed line two pixels in from each side on y2, at 90 % of `panel_frame_colour`) and 0x400 draws a line across
+/// it, at y1 with 0x4000 or halfway down, dashed with 0x2000.
+pub(crate) unsafe fn draw_panel_outline(x1: i32, y1: i32, x2: i32, y2: i32, flags: u32, colour: u32, extra: u32) {
+    let style = if flags & 0x2000 != 0 { 1 } else { 2 };
+    if flags & 0x20 != 0 {
+        if flags & 0x10000 != 0 {
+            exe::gui_draw_circle(x1, y1, x2, y2, style, extra);
+        } else if flags & 0x200 != 0 {
+            exe::graphics_draw_rect(x1, y1, x2, y2, style, colour);
+        } else {
+            let thick = x2 - x1 >= 0x32 && y2 - y1 >= 0x32 && y2 < 0x64 && flags & 0x10 != 0;
+            draw_panel_bevel(x1, y1, x2, y2, flags, colour, if thick { 4 } else { 2 });
+        }
+    } else if flags & 0x80 != 0 {
+        exe::graphics_draw_line(x1 + 2, y2, x2 - 2, y2, 1, gui_scale_colour(panel_frame_colour(colour), 90, 0) as u32);
+    } else if flags & 0x400 != 0 {
+        let y = if flags & 0x4000 != 0 { y1 } else { (y2 - y1) / 2 + y1 };
+        exe::graphics_draw_line(x1, y, x2, y, style, colour);
+    }
+}
+
+/// Shows the init's error box ("Error" and the full screen or the windowed message) and returns 0.
+pub(crate) unsafe fn display_init_failed(full_screen: u32) -> u32 {
+    exe::gui_show_message_box(ERROR_TITLE, if full_screen != 0 { FULL_SCREEN_FAILED } else { WINDOWED_FAILED }, 0);
+    0
+}
+
+/// The first init: the system cursor kept, the game's cursors loaded (resources 0x69 busy, 0x65 normal, 0x67 pointing;
+/// failing, the system's wait and arrow cursors), the busy cursor shown, the window class "main" registered
+/// (main_window_proc, icon 0x68), the frame metrics and the desktop size kept, the window created (full screen: a popup
+/// the size of the screen; windowed: the frame around `width` × `height`, centred on the desktop), updated and shown, and
+/// DirectDraw created (DirectDrawCreate through the exe's thunk 0x944c1c). False when the window or DirectDraw fails.
+pub(crate) unsafe fn create_main_window(width: i32, height: i32, full_screen: u32, title: usize) -> bool {
+    write_u32(DISPLAY_FIRST_INIT, 0);
+    if read_usize(SAVED_SYSTEM_CURSOR) == 0 {
+        write_usize(SAVED_SYSTEM_CURSOR, user32_get_cursor());
+    }
+    let instance = read_usize(APP_INSTANCE);
+    let load_cursor: unsafe extern "system" fn(usize, usize) -> usize = core::mem::transmute(user32_import(0x9671c4));
+    for (cursor, resource) in [(CURSOR_BUSY, 0x69), (CURSOR_NORMAL, 0x65), (CURSOR_POINTING, 0x67)] {
+        if read_usize(cursor) == 0 {
+            write_usize(cursor, load_cursor(instance, resource));
+        }
+    }
+    for (cursor, system) in [(CURSOR_BUSY, 0x7f02), (CURSOR_POINTING, 0x7f00), (CURSOR_NORMAL, 0x7f00)] {
+        if read_usize(cursor) == 0 {
+            write_usize(cursor, load_cursor(0, system)); // IDC_WAIT, IDC_ARROW
+        }
+    }
+    if read_u32(CURSOR_MODE) != 1 {
+        write_u32(CURSOR_MODE, 1);
+        user32_show_cursor(0);
+        user32_set_cursor(read_usize(CURSOR_BUSY));
+        user32_show_cursor(1);
+    }
+    let load_icon: unsafe extern "system" fn(usize, usize) -> usize = core::mem::transmute(user32_import(0x9671b8));
+    // WNDCLASSA: style, the procedure, the two extra sizes, the instance, the icon, the cursor, the brush, the menu, the name
+    let class: [usize; 10] = [0, MAIN_WINDOW_PROC, 0, 0, instance, load_icon(instance, 0x68), 0, 0, 0, MAIN_WINDOW_CLASS];
+    let register_class: unsafe extern "system" fn(*const [usize; 10]) -> u16 = core::mem::transmute(user32_import(0x9671b4));
+    register_class(&class);
+    write_i32(WINDOW_FRAME_X, system_metric(7));
+    write_i32(WINDOW_FRAME_Y, system_metric(8));
+    write_i32(WINDOW_CAPTION_Y, system_metric(4) + read_i32(WINDOW_FRAME_Y));
+    let get_desktop_window: unsafe extern "system" fn() -> usize = core::mem::transmute(user32_import(0x9671ac));
+    let get_window_rect: unsafe extern "system" fn(usize, *mut [i32; 4]) -> i32 = core::mem::transmute(user32_import(0x9671a8));
+    let mut desktop = [0i32; 4];
+    get_window_rect(get_desktop_window(), &mut desktop);
+    write_i32(DESKTOP_WIDTH, desktop[2]);
+    write_i32(DESKTOP_HEIGHT, desktop[3]);
+    let create_window: unsafe extern "system" fn(u32, usize, usize, u32, i32, i32, i32, i32, usize, usize, usize, usize) -> usize =
+        core::mem::transmute(user32_import(0x9671a4));
+    let window = if full_screen != 0 {
+        let h = system_metric(1);
+        let w = system_metric(0);
+        create_window(0, MAIN_WINDOW_CLASS, title, STYLE_FULL_SCREEN, 0, 0, w, h, 0, 0, instance, 0)
+    } else {
+        let (frame_x, caption, frame_y) = (read_i32(WINDOW_FRAME_X), read_i32(WINDOW_CAPTION_Y), read_i32(WINDOW_FRAME_Y));
+        let (w, h) = (2 * frame_x + width, caption + frame_y + height);
+        let (x, y) = ((desktop[2] - 2 * frame_x - width) / 2, (desktop[3] - caption - frame_y - height) / 2);
+        create_window(0, MAIN_WINDOW_CLASS, title, STYLE_NEW_WINDOW, x, y, w, h, 0, 0, instance, 0)
+    };
+    write_usize(MAIN_WINDOW, window);
+    if window == 0 {
+        return false;
+    }
+    let update_window: unsafe extern "system" fn(usize) -> i32 = core::mem::transmute(user32_import(0x9671a0));
+    update_window(window);
+    show_main_window(5);
+    exe::at_944c1c(0, DIRECTDRAW, 0) == 0
+}
+
+/// A later init: the window hidden, DirectDraw back to the normal cooperative level, the clipper, the back buffer (when
+/// separate) and the primary surface released, the window style and place set again (full screen: a popup the size of
+/// the screen; windowed: the frame around `width` × `height`) and the window shown.
+/// Defect of the original: the windowed place is not the first init's centring: the frame height is added instead of
+/// subtracted and twice the frame width added instead of subtracted.
+pub(crate) unsafe fn reset_main_window(width: i32, height: i32, full_screen: u32) {
+    show_main_window(0);
+    let dd = read_usize(DIRECTDRAW);
+    let cooperative: unsafe extern "system" fn(usize, usize, u32) -> i32 = core::mem::transmute(directdraw_method(dd, 0x50));
+    cooperative(dd, read_usize(MAIN_WINDOW), DDSCL_NORMAL);
+    let clipper = read_usize(CLIPPER);
+    if clipper != 0 {
+        com_call0(clipper, 8);
+        write_usize(CLIPPER, 0);
+    }
+    let (primary, back) = (read_usize(PRIMARY_SURFACE), read_usize(BACK_BUFFER));
+    if primary != back && back != 0 {
+        com_call0(back, 8);
+    }
+    if read_usize(PRIMARY_SURFACE) != 0 {
+        com_call0(read_usize(PRIMARY_SURFACE), 8);
+    }
+    write_usize(PRIMARY_SURFACE, 0);
+    write_usize(BACK_BUFFER, 0);
+    let set_window_long: unsafe extern "system" fn(usize, i32, u32) -> i32 = core::mem::transmute(user32_import(0x9671ec));
+    let move_window: unsafe extern "system" fn(usize, i32, i32, i32, i32, i32) -> i32 = core::mem::transmute(user32_import(0x9671e8));
+    let window = read_usize(MAIN_WINDOW);
+    if full_screen != 0 {
+        set_window_long(window, -16, STYLE_FULL_SCREEN);
+        let h = system_metric(1);
+        let w = system_metric(0);
+        move_window(read_usize(MAIN_WINDOW), 0, 0, w, h, 0);
+    } else {
+        covered!("sbC_4 window set again");
+        set_window_long(window, -16, STYLE_WINDOW);
+        let (frame_x, caption, frame_y) = (read_i32(WINDOW_FRAME_X), read_i32(WINDOW_CAPTION_Y), read_i32(WINDOW_FRAME_Y));
+        let (w, h) = (2 * frame_x + width, caption + frame_y + height);
+        let x = (2 * frame_x - width + read_i32(DESKTOP_WIDTH)) / 2;
+        let y = (read_i32(DESKTOP_HEIGHT) - caption - height + frame_y) / 2;
+        move_window(read_usize(MAIN_WINDOW), x, y, w, h, 0);
+    }
+    show_main_window(5);
+}
+
+/// The DirectDraw part of the init: the cooperative level and the 16-bit display mode (full screen: exclusive, at
+/// `width` × `height`; windowed: normal, at the desktop's size), the primary surface, with flag 2 a separate back buffer
+/// in system memory (otherwise the primary itself), the screen size and flags kept, the primary's pixel format copied
+/// to `SCREEN_PIXEL_FORMAT` and, windowed, a clipper on the window (once). False at the first failure.
+pub(crate) unsafe fn create_display_surfaces(width: i32, height: i32, flags: u32, full_screen: u32) -> bool {
+    let window = read_usize(MAIN_WINDOW);
+    let dd = read_usize(DIRECTDRAW);
+    let cooperative: unsafe extern "system" fn(usize, usize, u32) -> i32 = core::mem::transmute(directdraw_method(dd, 0x50));
+    let display_mode = |w: i32, h: i32| {
+        let dd = read_usize(DIRECTDRAW);
+        let set: unsafe extern "system" fn(usize, i32, i32, u32) -> i32 = core::mem::transmute(directdraw_method(dd, 0x54));
+        set(dd, w, h, 16)
+    };
+    let mode_set = if full_screen != 0 {
+        cooperative(dd, window, DDSCL_FULL_SCREEN) == 0 && display_mode(width, height) == 0
+    } else {
+        cooperative(dd, window, DDSCL_NORMAL) == 0 && display_mode(read_i32(DESKTOP_WIDTH), read_i32(DESKTOP_HEIGHT)) == 0
+    };
+    if !mode_set {
+        return false;
+    }
+    // DDSURFACEDESC: +0 the size, +4 the flags, +8 the height, +0xc the width, +0x48 the pixel format, +0x68 the caps
+    let mut desc = [0u8; SURFACE_DESC_SIZE];
+    let d = desc.as_mut_ptr() as usize;
+    let create_surface = |target: usize| {
+        let dd = read_usize(DIRECTDRAW);
+        let create: unsafe extern "system" fn(usize, usize, usize, usize) -> i32 = core::mem::transmute(directdraw_method(dd, 0x18));
+        create(dd, d, target, 0)
+    };
+    write_u32(d, SURFACE_DESC_SIZE as u32);
+    write_u32(d + 4, 1); // DDSD_CAPS
+    write_u32(d + 0x68, 0x200); // DDSCAPS_PRIMARYSURFACE
+    if create_surface(PRIMARY_SURFACE) != 0 {
+        return false;
+    }
+    if flags & 2 != 0 {
+        write_u32(d + 4, 7); // DDSD_CAPS | DDSD_HEIGHT | DDSD_WIDTH
+        write_u32(d + 0x68, 0x840); // DDSCAPS_OFFSCREENPLAIN | DDSCAPS_SYSTEMMEMORY
+        write_i32(d + 8, height);
+        write_i32(d + 0xc, width);
+        if create_surface(BACK_BUFFER) != 0 {
+            return false;
+        }
+    } else {
+        write_usize(BACK_BUFFER, read_usize(PRIMARY_SURFACE));
+    }
+    write_i32(SCREEN_WIDTH, width);
+    write_u32(DISPLAY_INIT_FLAGS, flags);
+    write_i32(SCREEN_HEIGHT, height);
+    let primary = read_usize(PRIMARY_SURFACE);
+    let get_desc: unsafe extern "system" fn(usize, usize) -> i32 = core::mem::transmute(directdraw_method(primary, 0x58));
+    if get_desc(primary, d) != 0 {
+        return false;
+    }
+    core::ptr::copy_nonoverlapping((d + 0x48) as *const u8, SCREEN_PIXEL_FORMAT as *mut u8, 0x20);
+    if full_screen == 0 && read_usize(CLIPPER) == 0 {
+        covered!("sbC_4 clipper");
+        let create_clipper: unsafe extern "system" fn(usize, u32, usize, usize) -> i32 = core::mem::transmute(directdraw_method(dd, 0x10));
+        if create_clipper(read_usize(DIRECTDRAW), 0, CLIPPER, 0) != 0 {
+            return false;
+        }
+        let clipper = read_usize(CLIPPER);
+        let set_window: unsafe extern "system" fn(usize, u32, usize) -> i32 = core::mem::transmute(directdraw_method(clipper, 0x20));
+        if set_window(clipper, 0, read_usize(MAIN_WINDOW)) != 0 {
+            return false;
+        }
+        let primary = read_usize(PRIMARY_SURFACE);
+        let set_clipper: unsafe extern "system" fn(usize, usize) -> i32 = core::mem::transmute(directdraw_method(primary, 0x70));
+        if set_clipper(primary, read_usize(CLIPPER)) != 0 {
+            return false;
+        }
+    }
+    true
+}
+
+/// The byte at `k` of a zero-filled line buffer (0 past its end).
+pub(crate) fn byte_at(buffer: &[u8], k: i32) -> u8 {
+    if k < 0 { 0 } else { buffer.get(k as usize).copied().unwrap_or(0) }
+}
+
+/// The C string at `from` in a line buffer, without its terminator.
+pub(crate) fn c_string_at(buffer: &[u8], from: usize) -> Vec<u8> {
+    buffer[from.min(buffer.len())..].iter().copied().take_while(|&c| c != 0).collect()
+}
+
+/// Copies `text` and its terminator into the line buffer at `at`.
+pub(crate) fn put_c_string(buffer: &mut [u8], at: usize, text: &[u8]) {
+    buffer[at..at + text.len()].copy_from_slice(text);
+    buffer[at + text.len()] = 0;
+}
+
+/// The bevel of the panel (x1, y1)-(x2, y2): `thickness` nested rectangles from the inside out, ring i with its top
+/// and left lines in the light shade (`panel_frame_colour` at 100 + q %) and its bottom and right lines in the dark one
+/// (the panel's own colour at 100 − q %), q = 66 × (i + 1) ÷ thickness; flag 0x40 swaps the two (pressed).
+pub(crate) unsafe fn draw_panel_bevel(x1: i32, y1: i32, x2: i32, y2: i32, flags: u32, colour: u32, thickness: i32) {
+    for i in 0..thickness {
+        let q = 66 * (i + 1) / thickness;
+        let mut light = gui_scale_colour(panel_frame_colour(colour), (q + 100) as u32, 0) as u32;
+        let mut dark = gui_scale_colour(colour, (100 - q) as u32, 0) as u32;
+        if flags & 0x40 != 0 {
+            core::mem::swap(&mut light, &mut dark);
+        }
+        let (top, left) = (y1 + thickness - 1 - i, x1 + thickness - 1 - i);
+        let (bottom, right) = (y2 - thickness + 1 + i, x2 - thickness + 1 + i);
+        exe::graphics_draw_line(left, top, right, top, 2, light);
+        exe::graphics_draw_line(left, top, left, bottom, 2, light);
+        exe::graphics_draw_line(right, bottom, left + 1, bottom, 2, dark);
+        exe::graphics_draw_line(right, bottom, right, top + 1, 2, dark);
+    }
+}
+
+/// A user32 function through the exe's import table (so the DLL's own IAT hooks still see it).
+pub(crate) unsafe fn user32_import(slot: usize) -> usize {
+    read_usize(slot)
+}
+
+/// GetSystemMetrics (through the import table).
+pub(crate) unsafe fn system_metric(index: i32) -> i32 {
+    let f: unsafe extern "system" fn(i32) -> i32 = core::mem::transmute(user32_import(0x9671b0));
+    f(index)
+}
+
+/// ShowWindow (through the import table) on the game window.
+pub(crate) unsafe fn show_main_window(command: i32) {
+    let f: unsafe extern "system" fn(usize, i32) -> i32 = core::mem::transmute(user32_import(0x967204));
+    f(read_usize(MAIN_WINDOW), command);
+}
+
+/// The method at `slot` of the COM object `object`.
+pub(crate) unsafe fn directdraw_method(object: usize, slot: usize) -> usize {
+    read_usize(read_usize(object) + slot)
+}
+
+/// The vtables the national-team tournament destructors write back.
+pub(crate) const GOLDCUP_VTABLE: usize = 0x96b400;
+
+/// The DirectDraw object (IDirectDraw).
+pub(crate) const DIRECTDRAW: usize = 0xae3194;
+
+/// The primary surface (IDirectDrawSurface).
+pub(crate) const PRIMARY_SURFACE: usize = 0xae31a4;
+
+/// The back buffer surface (the primary itself when there is no flipping chain).
+pub(crate) const BACK_BUFFER: usize = 0xaebde4;
+
+/// The clipper attached to the primary surface (windowed mode).
+pub(crate) const CLIPPER: usize = 0xaebe2c;
+
+/// Nonzero when the display runs full screen.
+pub(crate) const FULL_SCREEN: usize = 0xae319c;
+
+/// The screen width and height in pixels.
+pub(crate) const SCREEN_WIDTH: usize = 0xaebe08;
+
+pub(crate) const SCREEN_HEIGHT: usize = 0xaebdd0;
+
+/// The main window handle.
+pub(crate) const MAIN_WINDOW: usize = 0xb67a2c;
+
+/// Nonzero when the screen flip hides and redraws the mouse cursor around each update.
+pub(crate) const SOFTWARE_CURSOR: usize = 0xaebe14;
+
+/// The current cursor mode (0 normal, 1 busy, 2 pointing [inference]) and the three cursors.
+pub(crate) const CURSOR_MODE: usize = 0x9cd804;
+
+pub(crate) const CURSOR_NORMAL: usize = 0xaebe24;
+
+pub(crate) const CURSOR_BUSY: usize = 0xaebe1c;
+
+pub(crate) const CURSOR_POINTING: usize = 0xaebe20;
+
+/// The system cursor in use before the game's cursors were set (put back at shutdown).
+pub(crate) const SAVED_SYSTEM_CURSOR: usize = 0xaebe18;
+
+pub(crate) const FONT_GLYPH_BITMAP: usize = 8;
+
+/// Nonzero when every screen update is turned to grey first (the paused or background look).
+pub(crate) const GREYSCALE_UPDATES: usize = 0xaebe28;
+
+/// Set to 1 by each screen flip.
+pub(crate) const SCREEN_UPDATED: usize = 0xaebe10;
+
+/// The window frame width and the caption plus frame height (GetSystemMetrics at the display init).
+pub(crate) const WINDOW_FRAME_X: usize = 0xae3180;
+
+pub(crate) const WINDOW_CAPTION_Y: usize = 0xae3144;
+
+/// The glyph counter of a T2K line draw, the glyph index of the caret and the x of the caret's glyph.
+pub(crate) const CARET_GLYPH_COUNTER: usize = 0xae3178;
+
+pub(crate) const CARET_GLYPH_INDEX: usize = 0xaebde0;
+
+pub(crate) const CARET_X: usize = 0xae3188;
+
+/// The DirectDraw surface description's size and the offsets read from it (DDSURFACEDESC).
+pub(crate) const SURFACE_DESC_SIZE: usize = 0x6c;
+
+pub(crate) const SURFACE_DESC_PITCH: usize = 0x10;
+
+pub(crate) const SURFACE_DESC_SURFACE: usize = 0x24;
+
+/// The line heights of the built-in fonts 0 to 7.
+pub(crate) const BUILT_IN_FONT_HEIGHTS: [u32; 8] = [0xf, 0xf, 0x12, 0x15, 0x18, 0x1b, 0x27, 0x2d];
+
+/// The interface colours with fixed 565/555 values (`INTERFACE_COLOURS_FIXED`: the address, the 565 value, the 555
+/// value) and those packed from red, green and blue (`INTERFACE_COLOURS_RGB`), in the order the original sets them.
+pub(crate) const INTERFACE_COLOURS_FIXED: [(usize, u16, u16); 9] = [
+    (G_GUI_COLOUR_BLACK, 0, 0), (0xae31a2, 0xffff, 0x7fff), (G_GUI_COLOUR_PALE_GREY, 0xe71c, 0x739c), (G_GUI_COLOUR_RED, 0xf800, 0x7c00),
+    (0xaebdcc, 0x8000, 0x4000), (0xaebdd4, 0xfc00, 0x7e00), (0xae3190, 0x8200, 0x4100), (G_GUI_COLOUR_YELLOW, 0xffe0, 0x7fe0),
+    (0xaebdee, 0xfff0, 0x7ff0),
+];
+
+/// The 60 % shade of every 16-bit colour (u16 × 0x10000), built on the first `gui_darken_rect`; its last word stays 0
+/// until then.
+pub(crate) const DARKEN_TABLE: usize = 0xaebe30;
+
+/// The "rb" mode string of fopen.
+pub(crate) const FOPEN_READ_BINARY: usize = 0x98f928;
+
+/// An image header (`gui_save_screen_image`, `gui_load_rgn_picture`): +0 the width, +4 the height, +8 the pixel bytes,
+/// +0xc the pixels, +0x10 the pixel format (0x20 bytes, the DDPIXELFORMAT; its green mask at +0x24).
+pub(crate) const IMAGE_HEADER_SIZE: usize = 0x30;
+
+pub(crate) const IMAGE_GREEN_MASK: usize = 0x24;
+
+/// The glyph records of a bitmap font slot (`FONT_TABLE`): character c at +`FONT_GLYPH_RECORDS` + c × `FONT_GLYPH_SIZE`,
+/// four dwords read from the file (+0 the width in pixels, +4 the bytes of a bitmap row, +8 and +0xc the bearings that
+/// `font_glyph_gap` reads [inference]) and +0x10 the bitmap (4 bits per pixel, rows of whole bytes). The slot's +0 is
+/// the font's height. (`FONT_GLYPHS` of the shutdown points at +8 of the same records.)
+pub(crate) const FONT_GLYPH_RECORDS: usize = 4;
+
+pub(crate) const GLYPH_WIDTH: usize = 0;
+
+pub(crate) const GLYPH_ROW_BYTES: usize = 4;
+
+pub(crate) const GLYPH_BITMAP: usize = 0x10;
+
+/// The T2K font object and the point size of each built-in font 0 to 7 (font mode not −1).
+pub(crate) const T2K_FONT_SIZES: [(usize, u32); 8] =
+    [(0xaebdf4, 9), (0xaebdf8, 9), (0xaebdf8, 0xa), (0xaebdfc, 0xe), (0xaebdfc, 0x10), (0xaebdfc, 0x12), (0xaebe00, 0x14), (0xaebe00, 0x16)];
+
+/// The accented characters of the two Trade fonts (slots 6 and 7) and the glyph each is copied from.
+pub(crate) const TRADE_FONT_COPIES: [(usize, usize); 14] = [
+    (0x82, 0x2c), (0x84, 0x20), (0x85, 0x20), (0x86, 0x20), (0x87, 0x20), (0x8b, 0x20), (0x8c, 0xc6), (0x9b, 0x20),
+    (0x9c, 0xe6), (0xa0, 0x9f), (0xd0, 0x44), (0xde, 0x54), (0xf0, 0x64), (0xfe, 0x74),
+];
+
+/// `gui_draw_text_line` (cdecl) and `gui_darken_rect` (cdecl), called by the exe's address as the original does.
+pub(crate) const FN_GUI_DRAW_TEXT_LINE: usize = 0x5e5160;
+
+pub(crate) const FN_GUI_DARKEN_RECT: usize = 0x5e42e0;
+
+/// The y offset and the flags FONT::draw_text gets for each built-in font 0 to 7 (0x200: the bar '|' drawn as a space).
+pub(crate) const T2K_LINE_PLACEMENT: [(i32, u32); 8] = [(3, 0x200), (3, 0x200), (4, 0x200), (4, 0x200), (4, 0x200), (4, 0x200), (9, 0x280), (0xb, 0x280)];
+
+/// The target FONT::draw_text writes to: the first pixel, the pitch in pixels, the width and the height.
+#[repr(C)]
+pub(crate) struct T2kTarget {
+    pub(crate) pixels: usize,
+    pub(crate) pitch: i32,
+    pub(crate) width: i16,
+    pub(crate) height: i16,
+}
+
+/// The background of the last blended pixel of a bitmap text line, and the colour that blend produced.
+pub(crate) struct GlyphBlend {
+    pub(crate) last: u32,
+    pub(crate) background: [u8; 3],
+}
+
+impl GlyphBlend {
+    /// Mixes `foreground` over the pixel `pixel` with coverage `alpha` (1 to 14 of 15), channel by channel, and packs it
+    /// (0 when the display is off). The background is unpacked again only when the pixel differs from the colour the
+    /// previous mix produced (the original's cache keys on that result, not on the previous background).
+    pub(crate) unsafe fn mix(&mut self, pixel: u16, foreground: [u8; 3], alpha: u8) -> u16 {
+        let off = read_u32(DISPLAY_OFF) != 0;
+        if pixel as u32 != self.last && !off {
+            self.background = unpack_pixel(pixel as u32, SCREEN_PIXEL_FORMAT);
+        }
+        let (a, b) = (alpha as i32, 15 - alpha as i32);
+        let channel = |k: usize| ((foreground[k] as i32 * a + self.background[k] as i32 * b) / 15) as u8;
+        let result = if off { 0 } else { pack_pixel(channel(0), channel(1), channel(2), SCREEN_PIXEL_FORMAT) };
+        self.last = result as u32;
+        result
+    }
+}
+
+/// The screen size the circle routines assume (cm0102.exe; the 1080 exe has its own copies with 1920 × 1080, so these
+/// three routines are detoured in cm0102.exe only).
+pub(crate) const CIRCLE_SCREEN_WIDTH: i32 = 800;
+
+pub(crate) const CIRCLE_SCREEN_HEIGHT: i32 = 600;
+
+/// A row span of a filled circle: the leftmost and rightmost x plotted on the row.
+pub(crate) const SPAN_SIZE: usize = 8;
+
+/// Nonzero until the first display init has created the window and DirectDraw.
+pub(crate) const DISPLAY_FIRST_INIT: usize = 0x9cd808;
+
+/// The application instance handle (WinMain's).
+pub(crate) const APP_INSTANCE: usize = 0xb67a18;
+
+/// The window frame height (GetSystemMetrics SM_CYDLGFRAME) and the desktop's size (its window rectangle).
+pub(crate) const WINDOW_FRAME_Y: usize = 0xae318c;
+
+pub(crate) const DESKTOP_WIDTH: usize = 0xaebdd8;
+
+pub(crate) const DESKTOP_HEIGHT: usize = 0xae3198;
+
+/// The flags of the last display init (bit 1: a separate back buffer).
+pub(crate) const DISPLAY_INIT_FLAGS: usize = 0xae314c;
+
+/// The game window's class name ("main"), its procedure (main_window_proc) and the "Error" title.
+pub(crate) const MAIN_WINDOW_CLASS: usize = 0x9cd9b4;
+
+pub(crate) const MAIN_WINDOW_PROC: usize = 0x68d630;
+
+pub(crate) const ERROR_TITLE: usize = 0x9870e0;
+
+/// "Unable to initialise the graphics in full screen mode - ..." and "... in windowed mode - ...", and "Unable to load
+/// the fonts".
+pub(crate) const FULL_SCREEN_FAILED: usize = 0x9cd8f0;
+
+pub(crate) const WINDOWED_FAILED: usize = 0x9cd828;
+
+pub(crate) const FONTS_FAILED: usize = 0x9cd80c;
+
+/// The window styles: WS_POPUP | WS_SYSMENU (full screen), WS_SYSMENU | WS_MINIMIZEBOX (a new window) and WS_CAPTION |
+/// WS_SYSMENU | WS_MINIMIZEBOX (a window set again).
+pub(crate) const STYLE_FULL_SCREEN: u32 = 0x80080000;
+
+pub(crate) const STYLE_NEW_WINDOW: u32 = 0xa0000;
+
+pub(crate) const STYLE_WINDOW: u32 = 0xca0000;
+
+/// The DirectDraw cooperative levels: DDSCL_NORMAL and DDSCL_EXCLUSIVE | DDSCL_FULLSCREEN | DDSCL_ALLOWREBOOT.
+pub(crate) const DDSCL_NORMAL: u32 = 8;
+
+pub(crate) const DDSCL_FULL_SCREEN: u32 = 0x13;
+
+/// Nonzero while there is no usable screen (set at the start of the display init, cleared at its end).
+pub(crate) const DISPLAY_OFF: usize = 0xaebe0c;
+
+/// The bitmap font table: font k at `FONT_TABLE + k × FONT_SLOT_SIZE` (the seven loaded fonts in slots 1 to 7); the
+/// glyph of character c at +`FONT_GLYPHS` + c × `FONT_GLYPH_SIZE` (+0 its width, +8 its bitmap pointer).
+pub(crate) const FONT_TABLE: usize = 0xae1dac;
+
+/// The pixel format of the screen (a copy of the primary surface's DDPIXELFORMAT, 0x20 bytes): +0x10 the red mask,
+/// +0x14 the green mask (0x7e0 for 565), +0x18 the blue mask.
+pub(crate) const SCREEN_PIXEL_FORMAT: usize = 0xae3158;
+
+pub(crate) const INTERFACE_COLOURS_RGB: [(usize, u8, u8, u8); 16] = [
+    (0xae31aa, 0, 0x80, 0), (0xae3150, 0, 0x40, 0), (0xae3152, 0, 0xff, 0xff), (0xaebde8, 0x80, 0xff, 0xff),
+    (G_GUI_COLOUR_BLUE, 0, 0, 0xff), (0xaebdde, 0, 0x80, 0xff), (G_GUI_COLOUR_DARK_BLUE, 0, 0, 0x80), (0xaebdd6, 0, 0, 0x60),
+    (0xae3148, 0x80, 0, 0x80), (0xae3192, 0x40, 0, 0x40), (0xae31a0, 0x80, 0x40, 0x40), (G_GUI_COLOUR_GREY, 0x80, 0x80, 0x80),
+    (0xaebddc, 0xe0, 0xe0, 0xe0), (0xae3154, 0xc0, 0xc0, 0xc0), (0xae317c, 0x40, 0x40, 0x40), (0xae3140, 0, 0x80, 0x80),
+]; // cx07_13: the packed interface colours
+
+pub(crate) const FONT_SLOT_SIZE: usize = 0x1404;
+
+pub(crate) const FONT_GLYPHS: usize = 0xc;
+
+pub(crate) const FONT_GLYPH_SIZE: usize = 0x14;

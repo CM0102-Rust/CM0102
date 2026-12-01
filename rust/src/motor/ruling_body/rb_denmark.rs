@@ -74,3 +74,40 @@ pub(crate) unsafe fn denmark_card_verdict(this: usize, row: MatchRecordRow, fixt
 /// no cup rule, the European rule 1.
 pub(crate) const DENMARK_RULING_BODY: RulingBodyClass = RulingBodyClass { vtable: 0x96eaf4, record_slot: 0, rule_set: 8, scale: 1,
     nation: Some(KEY_NATION_DENMARK), continent: Some(KEY_CONTINENT_EUROPE), league_rule: 8, cup_rule: 0xff, continental_rule: 1 };
+
+/// Writes the Danish nationality adjective into the buffer as the body's name (`ruling_body_name`; under 20 bytes, the error box at line 0xf1).
+/// Original: `RbDenmark::get_name` (0x7dce70, rb_denmark.cpp, thiscall, ret 0xc).
+pub(crate) unsafe extern "thiscall" fn rb_denmark_get_name(_this: usize, out: usize, len: i32, form: u32) -> u32 {
+    ruling_body_name(out, len, form, RulingBodyName::Nationality(KEY_NATION_DENMARK), 0xa79714, 0xf1)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_rb_denmark_get_name(this: usize, out: usize, len: i32, form: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, i32, u32) -> u32>(IDX_RB_DENMARK_GET_NAME);
+    compare_ruling_body_name(out, len, || o(this, out, len, form), |b| rb_denmark_get_name(this, b, len, form), "rb_denmark_get_name")
+}
+
+/// Whether one more booking bans the player under the body's rules (when 3 more points reach a threshold (15, 30, then every 14) the points are still under): the outputs, when given, get one match and
+/// no days (`one_booking_outputs`).
+/// Original: `RbDenmark::is_one_booking_from_ban` (0x7dcf30, rb_denmark.cpp, thiscall, ret 0x10).
+pub(crate) unsafe extern "thiscall" fn rb_denmark_is_one_booking_from_ban(_this: usize, e: usize, matches: usize, days: usize, _competition: u32) -> u32 {
+    one_booking_outputs(matches, days);
+    (denmark_points_threshold_ahead(read_u16(e + ruling_body_entry::DISCIPLINE_POINTS) as i32)) as u32
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_rb_denmark_is_one_booking_from_ban(this: usize, e: usize, matches: usize, days: usize, competition: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, usize, usize, u32) -> u32>(IDX_RB_DENMARK_IS_ONE_BOOKING_FROM_BAN);
+    compare_one_booking(matches, days, || o(this, e, matches, days, competition), |m, d| rb_denmark_is_one_booking_from_ban(this, e, m, d, competition), "rb_denmark_is_one_booking_from_ban")
+}
+
+/// Whether three more Danish points reach a threshold (15, 30, then every 14) that `points` is still under.
+pub(crate) fn denmark_points_threshold_ahead(points: i32) -> bool {
+    let next = points + 3;
+    let mut threshold = 0xf;
+    while threshold <= next {
+        if points < threshold {
+            return true;
+        }
+        threshold = if threshold == 0xf { 0x1e } else { threshold + 0xe };
+    }
+    false
+}

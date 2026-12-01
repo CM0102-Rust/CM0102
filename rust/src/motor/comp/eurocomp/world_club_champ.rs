@@ -228,3 +228,13 @@ pub(crate) const WORLD_CLUB_CHAMP_KNOCKOUT: [GoldcupScheduleOp; 54] = [
 /// (`league::LEGS` = 1), one promoted (the group winner) and the rule bits 0x28.
 pub(crate) const WORLD_CLUB_CHAMP_RULE_FIELDS: [(usize, u8, u32); 15] = [(0xc2, 1, 3), (0x4a, 1, 3), (0x43, 1, 2), (0xc6, 1, 2), (0x3c, 2, 1), (0xc3, 1, 1), (0xc4, 1, 0x17),
     (0xc5, 1, 1), (0xc7, 1, 4), (0xbe, 1, 1), (0xbf, 1, 0), (0xc0, 1, 0), (0xc1, 1, 0), (0x49, 1, 7), (0xd9, 2, 0x28)];
+
+/// Destroys the Club World Championship (`drop_stats_league`).
+/// Original: `WorldClubChamp::~WorldClubChamp` (0x9292d0, world_club_champ.cpp, thiscall, ret 0).
+pub(crate) unsafe extern "thiscall" fn drop_world_club_champ(this: usize) {
+    drop_stats_league(this, 0x97119c);
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_drop_world_club_champ(this: usize) {
+    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_WORLD_CLUB_CHAMP)(this)
+}

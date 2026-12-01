@@ -1383,3 +1383,76 @@ pub(crate) unsafe fn compare_qualifying_list_load(name: &str, this: usize, file:
     SCOREBOARD.record(a == b && end_o == end_c, || format!("{}({:#x}): original {:x?} at {}, copy {:x?} at {} (from {})", name, this, a, end_o, b, end_c, at));
     r
 }
+
+/// Destroys the CONCACAF World Cup qualifying (thiscall, ret 0; the SEH frame only covers the base on the exception
+/// path): its vtable back, the team, round and tie tables freed (`free_season_tables`, the pointers left), the stages
+/// deleted and their vector freed and cleared (`delete_stages_and_vector`), the entrant list (+0xb2) freed when there
+/// is one (left), the statistics destroyed (`delete_comp_stats`), then Cup::~Cup (`exe::drop_cup`).
+/// Original: `WcConcacafCup::~WcConcacafCup` (0x914cc0, wc_concacaf_cup.cpp, thiscall, ret 0).
+pub(crate) unsafe extern "thiscall" fn drop_wc_concacaf_cup(this: usize) {
+    covered!("cx16_5 concacaf qualifying destroyed");
+    write_usize(this, 0x970c24); // the WcConcacafCup vtable
+    free_season_tables(Cup(this));
+    delete_stages_and_vector(League(this));
+    let list = read_usize(this + wc_cup_turnover_consts::CUP_ENTRANT_LIST);
+    if list != 0 {
+        exe::crt_free(list);
+    }
+    delete_comp_stats(League(this).comp_stats());
+    exe::drop_cup(this);
+}
+
+/// The scalar deleting destructor of the CONCACAF qualifying (`delete_through` with `WcConcacafCup::~WcConcacafCup`).
+/// Original: `WcConcacafCup::scalar_deleting_destructor` (0x914ca0, wc_concacaf_cup.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn delete_wc_concacaf_cup(this: usize, flags: u32) -> usize {
+    delete_through(this, flags, 0x914cc0)
+}
+
+/// Comparers of the destructors: they free memory (they cannot run twice); only the original runs.
+pub(crate) unsafe extern "thiscall" fn compare_drop_wc_concacaf_cup(this: usize) {
+    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_WC_CONCACAF_CUP)(this)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_delete_wc_concacaf_cup(this: usize, flags: u32) -> usize {
+    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_WC_CONCACAF_CUP)(this, flags)
+}
+
+/// Writes a nation's CONCACAF qualifying progress into `buf`: by the round code `round` (a word) "First Round" (10),
+/// "Second Round" (20), "Third Round" (30); by the stage label `stage` (a word, signed) "Central American Group Stage"
+/// (0x473, 0x474); round 0x172 "Interzone Playoff"; labels 0x40c to 0x40e "Qualified For Final" with status 6, else
+/// "Semi Final Group Stage"; label 0x96 "Qualified For World Cup" with status 7, else "Final Group Stage"; otherwise
+/// nothing (`qualifying_progress_sprintf`). A buffer under 30 bytes shows the wc_concacaf_cup.cpp box (line 0x527) and
+/// writes nothing. Returns the writer's result (0 when nothing is written; the original leaves garbage in eax). `this`
+/// is not read.
+/// Original: `WcConcacafCup::write_progress_text` (0x916af0, wc_concacaf_cup.cpp, thiscall, ret 0x18).
+pub(crate) unsafe extern "thiscall" fn wc_concacaf_cup_write_progress_text(_this: usize, buf: usize, size: i32, stage: u32, round: u32, status: u32, comp: usize) -> i32 {
+    if size < 0x1e {
+        show_error_at(wc_cup_turnover_consts::WC_CONCACAF_CUP_CPP, 0x527);
+        return 0;
+    }
+    covered!("cx16_5 concacaf progress text");
+    let (stage, round, status) = (stage as u16 as i16, round as u16, status as u8);
+    let text = match round {
+        0xa => 0x9a7c04,  // "First Round"
+        0x14 => 0x9a7b94, // "Second Round"
+        0x1e => 0x9a7b10, // "Third Round"
+        _ if (0x473..=0x474).contains(&stage) => 0xad4a4c, // "Central American Group Stage"
+        0x172 => 0x9a6d94, // "Interzone Playoff"
+        _ if (0x40c..=0x40e).contains(&stage) => {
+            // "Qualified For Final" / "Semi Final Group Stage"
+            return if status == 6 { qualifying_progress_sprintf(buf, 0xad4634, Some(comp)) } else { qualifying_progress_sprintf(buf, 0xad4a34, None) };
+        }
+        _ if stage == 0x96 => {
+            // "Qualified For World Cup" / "Final Group Stage"
+            return if status == 7 { qualifying_progress_sprintf(buf, 0xad4658, Some(comp)) } else { qualifying_progress_sprintf(buf, 0xad4a20, None) };
+        }
+        _ => return 0,
+    };
+    qualifying_progress_sprintf(buf, text, None)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_wc_concacaf_cup_write_progress_text(this: usize, buf: usize, size: i32, stage: u32, round: u32, status: u32, comp: usize) -> i32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, i32, u32, u32, u32, usize) -> i32>(IDX_WC_CONCACAF_CUP_WRITE_PROGRESS_TEXT);
+    compare_qualifying_progress_text("wc_concacaf_cup_write_progress_text", buf, size, stage, round, status, || o(this, buf, size, stage, round, status, comp),
+        |b, n| wc_concacaf_cup_write_progress_text(this, b, n, stage, round, status, comp))
+}

@@ -363,3 +363,33 @@ pub(crate) const BEL_FIRST_SCHEDULE_ROUNDS: [FraThirdLeagueRound; 34] = [
     (13, 4, 1, 6, 2, &[(-1, -1, -1)]), // 32: 13 May (+1 year)
     (20, 4, 1, 6, 2, &[(-1, -1, -1)]), // 33: 20 May (+1 year)
 ];
+
+/// Destroys the Belgian First Division, a league with no stages: the vtable 0x967940 back, the table freed
+/// (`exe::league_free_table` with 0), the round dates freed and cleared, the statistics destroyed (left as they are),
+/// then League::~League (`exe::drop_league`).
+/// Original: `BelFirst::~BelFirst` (0x41df80, bel_first.cpp, thiscall, ret 0).
+pub(crate) unsafe extern "thiscall" fn drop_bel_first(this: usize) {
+    let l = League(this);
+    write_usize(this, 0x967940);
+    exe::league_free_table(l, 0);
+    if l.round_dates() != 0 {
+        exe::crt_free(l.round_dates());
+        l.set_round_dates(0);
+    }
+    delete_comp_stats(l.comp_stats());
+    exe::drop_league(l);
+}
+
+/// The scalar deleting destructor of the Belgian First Division (`delete_through`).
+/// Original: `BelFirst::scalar_deleting_destructor` (0x41df60, bel_first.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn delete_bel_first(this: usize, flags: u32) -> usize {
+    delete_through(this, flags, 0x41df80)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_drop_bel_first(this: usize) {
+    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_BEL_FIRST)(this)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_delete_bel_first(this: usize, flags: u32) -> usize {
+    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_BEL_FIRST)(this, flags)
+}

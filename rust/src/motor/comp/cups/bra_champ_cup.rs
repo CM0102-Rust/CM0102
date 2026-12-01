@@ -890,3 +890,47 @@ pub(crate) const FN_BRA_CHAMP_CUP_CREATE_PRELIMINARY_TABLE: usize = 0x426130;
 
 /// The places of a Champions Cup group (the first two go through), passed to League_Stage::League_Stage.
 pub(crate) const BRA_CHAMP_CUP_GROUP_PLACES: [u8; 4] = [2, 0, 0, 0];
+
+/// Destroys the Brazilian Champions Cup: its vtable back, the table freed (`exe::league_free_table` with 0), the round
+/// dates freed and cleared, every stage up to the current one destroyed (virtual slot 0 with 1), the stage vector
+/// freed and cleared, the statistics destroyed (left as they are), then League::~League (`exe::drop_league`).
+/// Original: `BraChampCup::~BraChampCup` (0x425b50, bra_champ_cup.cpp, thiscall, ret 0).
+pub(crate) unsafe extern "thiscall" fn drop_bra_champ_cup(this: usize) {
+    let cup = League(this);
+    write_usize(this, 0x967c44); // the Champions Cup vtable
+    exe::league_free_table(this, 0);
+    if cup.round_dates() != 0 {
+        exe::crt_free(cup.round_dates());
+        cup.set_round_dates(0);
+    }
+    let mut k = 0i32;
+    while k <= cup.current_stage() as i32 {
+        let stage = read_usize(cup.stages() + 4 * k as usize);
+        if stage != 0 {
+            let destroy: unsafe extern "thiscall" fn(usize, u32) -> usize = core::mem::transmute(read_usize(read_usize(stage)));
+            destroy(stage, 1);
+        }
+        k += 1;
+    }
+    if cup.stages() != 0 {
+        exe::crt_free(cup.stages());
+        cup.set_stages(0);
+    }
+    delete_comp_stats(cup.comp_stats());
+    exe::drop_league(this);
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_drop_bra_champ_cup(this: usize) {
+    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_BRA_CHAMP_CUP)(this)
+}
+
+/// The scalar deleting destructor of the Brazilian Champions Cup: `BraChampCup::~BraChampCup` (0x425b50),
+/// called through its detour, and, with bit 0 of `flags`, the object (`delete_through`). Returns the object.
+/// Original: `BraChampCup::scalar_deleting_destructor` (0x425b30, bra_champ_cup.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn delete_bra_champ_cup(this: usize, flags: u32) -> usize {
+    delete_through(this, flags, 0x425b50)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_delete_bra_champ_cup(this: usize, flags: u32) -> usize {
+    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_BRA_CHAMP_CUP)(this, flags)
+}

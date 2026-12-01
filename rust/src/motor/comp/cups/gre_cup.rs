@@ -612,3 +612,49 @@ pub(crate) unsafe fn compare_group_cup_entrants_save(name: &str, this: usize, or
     SCOREBOARD.record(before == after, || format!("{}({:#x}): the list changed ({} entries)", name, this, n));
     r
 }
+
+/// Destroys the Greek Cup (`drop_group_cup` with its entrant list).
+/// Original: `GreCup::~GreCup` (0x5e8b10, gre_cup.cpp, thiscall, ret 0).
+pub(crate) unsafe extern "thiscall" fn drop_gre_cup(this: usize) {
+    drop_group_cup(this, 0x96b4b4, true);
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_drop_gre_cup(this: usize) {
+    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_GRE_CUP)(this)
+}
+
+/// The scalar deleting destructor of the Greek Cup: `GreCup::~GreCup` (0x5e8b10),
+/// called through its detour, and, with bit 0 of `flags`, the object (`delete_through`). Returns the object.
+/// Original: `GreCup::scalar_deleting_destructor` (0x5e8af0, gre_cup.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn delete_gre_cup(this: usize, flags: u32) -> usize {
+    delete_through(this, flags, 0x5e8b10)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_delete_gre_cup(this: usize, flags: u32) -> usize {
+    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_GRE_CUP)(this, flags)
+}
+
+/// The body of the destructors of the cups built on a league with group stages (thiscall, ret 0; SEH frame only for
+/// the base; identical apart from the vtable and, in the Irish Super Cup, the entrant list): the class vtable back,
+/// the table freed (`exe::league_free_table` with 0), the round dates freed and zeroed (`ROUND_DATES`), with
+/// `entrants` the entrant club vector freed (`ita_cup_fields::ENTRANT_CLUBS`, left in place), the stages deleted
+/// (`delete_stages_and_vector`), the statistics destroyed (left in place), then League::~League (`exe::drop_league`).
+pub(crate) unsafe fn drop_group_cup(this: usize, vtable: usize, entrants: bool) {
+    let cup = League(this);
+    covered!("cx02_3 group cup destroyed");
+    write_usize(this, vtable);
+    exe::league_free_table(this, 0);
+    if cup.round_dates() != 0 {
+        exe::crt_free(cup.round_dates());
+        cup.set_round_dates(0);
+    }
+    if entrants {
+        let list = ItaCupFields(this).entrant_clubs();
+        if list != 0 {
+            exe::crt_free(list);
+        }
+    }
+    delete_stages_and_vector(cup);
+    delete_comp_stats(cup.comp_stats());
+    exe::drop_league(this);
+}

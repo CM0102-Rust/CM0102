@@ -164,14 +164,15 @@ def sem_comentarios(codigo):
     return re.sub(r'//[^\n]*', '', codigo)
 
 
-CONST = re.compile(r'^(?:///[^\n]*\n)*pub(?:\(crate\))? const ([A-Z_][A-Z0-9_]*): ([^=\n]+?) = ([^;\n]+);[^\n]*\n', re.M)
+CONST = re.compile(r'^(?:///[^\n]*\n)*(?:pub(?:\(crate\))? )?const ([A-Z_][A-Z0-9_]*): ([^=\n]+?) = ([^;\n]+);[^\n]*\n', re.M)
 
 
 def sem_constantes_repetidas(codigos, motor):
     """29/11/2026: a constant an item defines again (another item of the batch, batch 353, or one already in rust/src,
     batch 354: E0428 or an ambiguous glob import) leaves the item with its doc comment when the value is the same; with
-    a different value the batch stops."""
-    vistos = {nome: (t.strip(), v.strip()) for nome, t, v in re.findall(r'^\s*pub(?:\(crate\))? const ([A-Z_][A-Z0-9_]*): ([^=\n]+?) = ([^;\n]+);', motor, re.M)}
+    a different value the batch stops. 30/11/2026: private constants too (batch 359: a private HISTORY_ENTRY_SIZE moved
+    to motor.rs shadowed player_stats's, and a comparer read 0x38d-byte entries instead of 0x2b ones, silently)."""
+    vistos = {nome: (t.strip(), v.strip()) for nome, t, v in re.findall(r'^\s*(?:pub(?:\(crate\))? )?const ([A-Z_][A-Z0-9_]*): ([^=\n]+?) = ([^;\n]+);', motor, re.M)}
     saida = []
     for cod in codigos:
         def tirar(m):

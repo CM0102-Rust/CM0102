@@ -158,3 +158,23 @@ pub(crate) const PERNAMBUCO_SCHEDULE_STAGE_0_OPS: [AsiaClubChampScheduleOp; 36] 
     Cqp11W(0x77, 0x804), Cqp11W(0x86, 0), Cqp11B(0x88, 0), Cqp11B(0x89, 2), Cqp11B(0x8a, 7), Cqp11X(0xc4, 0),
     Cqp11X(0xc8, 0x2ab98), Cqp11X(0xcc, 0x186a0),
 ];
+
+/// Destroys the Pernambuco state championship (`drop_regional_league`).
+/// Original: `BraRegPern::~BraRegPern` (0x438b30, bra_reg_pern.cpp, thiscall, ret 0).
+pub(crate) unsafe extern "thiscall" fn drop_bra_reg_pern(this: usize) {
+    drop_regional_league(this, 0x968554);
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_drop_bra_reg_pern(this: usize) {
+    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_BRA_REG_PERN)(this)
+}
+
+/// The scalar deleting destructor of the Pernambuco state championship: `BraRegPern::~BraRegPern` and, with bit 0 of `flags`, the object (`delete_through`).
+/// Original: `BraRegPern::scalar_deleting_destructor` (0x438b10, bra_reg_pern.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn delete_bra_reg_pern(this: usize, flags: u32) -> usize {
+    delete_through(this, flags, 0x438b30)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_delete_bra_reg_pern(this: usize, flags: u32) -> usize {
+    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_BRA_REG_PERN)(this, flags)
+}

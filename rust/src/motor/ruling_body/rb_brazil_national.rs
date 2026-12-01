@@ -65,3 +65,14 @@ pub(crate) unsafe fn brazil_national_card_verdict(this: usize, row: usize, fixtu
 /// America, league rule 6, cup rule 7, the South American rule 2.
 pub(crate) const BRAZIL_NATIONAL_RULING_BODY: RulingBodyClass = RulingBodyClass { vtable: 0x96ea94, record_slot: 0, rule_set: 6, scale: 5,
     nation: Some(KEY_NATION_BRAZIL), continent: Some(KEY_CONTINENT_SOUTH_AMERICA), league_rule: 6, cup_rule: 7, continental_rule: 2 };
+
+/// Writes "Brazilian national" into the buffer as the body's name (`ruling_body_name`; under 20 bytes, the error box at line 0xbe).
+/// Original: `RbBrazilNational::get_name` (0x7dc320, rb_brazil_national.cpp, thiscall, ret 0xc).
+pub(crate) unsafe extern "thiscall" fn rb_brazil_national_get_name(_this: usize, out: usize, len: i32, form: u32) -> u32 {
+    ruling_body_name(out, len, form, RulingBodyName::Text(0xa79628), 0xa7963c, 0xbe)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_rb_brazil_national_get_name(this: usize, out: usize, len: i32, form: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, i32, u32) -> u32>(IDX_RB_BRAZIL_NATIONAL_GET_NAME);
+    compare_ruling_body_name(out, len, || o(this, out, len, form), |b| rb_brazil_national_get_name(this, b, len, form), "rb_brazil_national_get_name")
+}

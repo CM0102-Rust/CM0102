@@ -87,7 +87,8 @@ def fazer(n, antes, depois, titulo_pt, titulo_en, linhas_pt, linhas_en, mut_pt, 
     open(R + r'\wiki\log.en.md', 'a', encoding='utf-8').write(f'- {n}{ord_en} batch: {titulo_en}. {depois} routines.\n')
     g = open(R + r'\engenharia-reversa\glossario.py', encoding='utf-8').read()
     assert g.count(ancora) == 1
-    g = g.replace(ancora, ancora + '\n ' + ' '.join(f"'{a}': '{b}'," for a, b in glossario))
+    # repr (01/12/2026): an original name with an apostrophe (`scalar deleting destructor') broke the file (batch 359)
+    g = g.replace(ancora, ancora + '\n ' + ' '.join(f"{a!r}: {b!r}," for a, b in glossario))
     open(R + r'\engenharia-reversa\glossario.py', 'w', encoding='utf-8').write(g)
     if armadilha:
         for arq, t in (('COMO_CONTINUAR.md', armadilha[0]), ('COMO_CONTINUAR.en.md', armadilha[1])):

@@ -112,3 +112,17 @@ pub(crate) const NORTHERN_IRELAND_DIVISIONS: [(usize, usize); 2] = [(KEY_CLUB_CO
 
 /// "E:\dev\CM3\cm3 00-01\cm3\code\award\northern_ireland_awards.cpp" (the error boxes).
 pub(crate) const NORTHERN_IRELAND_AWARDS_CPP: usize = 0xa697b4;
+
+/// Builds the team of the week of a team award of Northern Ireland: only for the Premier and First Division teams of the week (awards 1 and 7) (`NORTHERN_IRELAND_TEAMS_OF_THE_WEEK`).
+/// Original: `NorthernIrelandAwards::update_team_of_the_week` (0x7936b0, northern_ireland_awards.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn northern_ireland_awards_team_of_the_week(this: usize, award: usize) {
+    nation_awards_team_of_the_week_of(this, award, &NORTHERN_IRELAND_TEAMS_OF_THE_WEEK);
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_northern_ireland_awards_team_of_the_week(this: usize, award: usize) {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize)>(IDX_NORTHERN_IRELAND_AWARDS_TEAM_OF_THE_WEEK);
+    compare_team_of_the_week_of(this, award, &NORTHERN_IRELAND_TEAMS_OF_THE_WEEK, || o(this, award), "northern_ireland_awards_team_of_the_week");
+}
+
+/// The team awards of Northern Ireland: the Premier and First Division teams of the week (awards 1 and 7).
+pub(crate) const NORTHERN_IRELAND_TEAMS_OF_THE_WEEK: [usize; 2] = [1, 7];

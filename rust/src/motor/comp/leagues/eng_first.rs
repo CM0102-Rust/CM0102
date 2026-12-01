@@ -505,3 +505,23 @@ pub(crate) unsafe extern "thiscall" fn compare_eng_first_start_new_season(this: 
     let o = original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_ENG_FIRST_START_NEW_SEASON);
     compare_state_league_new_season("eng_first_start_new_season", League(this), || o(this))
 }
+
+/// Destroys the English First Division (`drop_group_cup` without an entrant list).
+/// Original: `EngFirst::~EngFirst` (0x5718c0, eng_first.cpp, thiscall, ret 0).
+pub(crate) unsafe extern "thiscall" fn drop_eng_first(this: usize) {
+    drop_group_cup(this, 0x969c68, false);
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_drop_eng_first(this: usize) {
+    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_ENG_FIRST)(this)
+}
+
+/// The scalar deleting destructor of the English First Division: `EngFirst::~EngFirst` and, with bit 0 of `flags`, the object (`delete_through`).
+/// Original: `EngFirst::scalar_deleting_destructor` (0x5718a0, eng_first.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn delete_eng_first(this: usize, flags: u32) -> usize {
+    delete_through(this, flags, 0x5718c0)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_delete_eng_first(this: usize, flags: u32) -> usize {
+    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_ENG_FIRST)(this, flags)
+}

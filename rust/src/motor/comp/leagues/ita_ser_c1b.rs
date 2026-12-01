@@ -137,3 +137,23 @@ pub(crate) unsafe extern "thiscall" fn compare_ita_ser_c1b_record_final_position
     let (_, _, same, mo, mr) = crate::comparison::side_by_side(&reg, || o(this), || ita_ser_c1b_record_final_positions(this));
     SCOREBOARD.record(same, || format!("ita_ser_c1b_record_final_positions({:#x}) {:?} {:?}", this, mo, mr));
 }
+
+/// Destroys the Italian Serie C1/B (`drop_stage_league_unchecked` with the vtable 0x96c5e8).
+/// Original: `ItaSerC1b::~ItaSerC1b` (0x64ee70, ita_ser_c1b.cpp, thiscall, ret 0).
+pub(crate) unsafe extern "thiscall" fn drop_ita_ser_c1b(this: usize) {
+    drop_stage_league_unchecked(League(this), 0x96c5e8);
+}
+
+/// The scalar deleting destructor of the Italian Serie C1/B (`delete_through`).
+/// Original: `ItaSerC1b::scalar_deleting_destructor` (0x64ee50, ita_ser_c1b.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn delete_ita_ser_c1b(this: usize, flags: u32) -> usize {
+    delete_through(this, flags, 0x64ee70)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_drop_ita_ser_c1b(this: usize) {
+    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_ITA_SER_C1B)(this)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_delete_ita_ser_c1b(this: usize, flags: u32) -> usize {
+    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_ITA_SER_C1B)(this, flags)
+}

@@ -72,3 +72,17 @@ pub(crate) const FN_RUSSIA_AWARDS_INIT: usize = 0x7ec2a0;
 /// ratings (so `RussiaAwards::on_month_change` never runs: defect of the original, the two players of the month are
 /// never given).
 pub(crate) const RUSSIA_AWARDS: NationAwardsClass = NationAwardsClass { vtable: 0x96f32c, nation_key: Some(KEY_NATION_RUSSIA), nation_id: 0x1b, kind: 1, month_ratings: None };
+
+/// Builds the team of the week of a team award of Russia: only for the Premier and First Division teams of the week (awards 1 and 4) (`RUSSIA_TEAMS_OF_THE_WEEK`).
+/// Original: `RussiaAwards::update_team_of_the_week` (0x7ec6a0, russia_awards.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn russia_awards_team_of_the_week(this: usize, award: usize) {
+    nation_awards_team_of_the_week_of(this, award, &RUSSIA_TEAMS_OF_THE_WEEK);
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_russia_awards_team_of_the_week(this: usize, award: usize) {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize)>(IDX_RUSSIA_AWARDS_TEAM_OF_THE_WEEK);
+    compare_team_of_the_week_of(this, award, &RUSSIA_TEAMS_OF_THE_WEEK, || o(this, award), "russia_awards_team_of_the_week");
+}
+
+/// The team awards of Russia: the Premier and First Division teams of the week (awards 1 and 4).
+pub(crate) const RUSSIA_TEAMS_OF_THE_WEEK: [usize; 2] = [1, 4];

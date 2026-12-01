@@ -13777,3 +13777,191 @@ pub(crate) unsafe extern "C" fn compare_club_screen_input(widget: u32) -> i32 {
 pub(crate) fn at(d: &[u8; 8]) -> usize {
     d.as_ptr() as usize
 }
+
+/// Comparer for `screen_manager_construct`: only the original (it builds the buffer and the Displays, once, before the
+/// game's WinMain); the plan afterwards: every field of the two tables, the channel counts and sound flags, record 0's
+/// Display, the command buffer allocated with its capacity, and the manager returned.
+pub(crate) unsafe extern "thiscall" fn compare_screen_manager_construct(sm: usize) -> usize {
+    use screen_history as h;
+    let r = original_fn::<unsafe extern "thiscall" fn(usize) -> usize>(IDX_SCREEN_MANAGER_CONSTRUCT)(sm);
+    let mut wrong: Vec<usize> = SCREEN_MANAGER_INITIAL_FIELDS.iter().chain(SCREEN_MANAGER_FIRST_RECORD.iter())
+        .filter(|&&(at, size, value)| !field_is(sm + at, size, value)).map(|f| f.0).collect();
+    for c in 1..16 {
+        if read_i16(channel_count_at(sm, c)) != 0 {
+            wrong.push(channel_count_at(sm, c) - sm);
+        }
+    }
+    if (0..16 * 10).any(|k| read_u32(channel_sound_flags(sm, 0) + 4 * k) != 0) {
+        wrong.push(SCRMAN_SOUND_PLAYING);
+    }
+    if read_usize(sm + screen_manager::DISPLAY) != sm + h::LOCAL_DISPLAY {
+        wrong.push(screen_manager::DISPLAY);
+    }
+    if read_usize(sm + h::NET_BUFFER) == 0 || read_u32(sm + h::NET_BUFFER_CAPACITY) != SCRMAN_NET_BUFFER_SIZE {
+        wrong.push(h::NET_BUFFER);
+    }
+    SCOREBOARD.record(wrong.is_empty() && r == sm, || format!("ScreenManager::ScreenManager: returned {:#x}, fields off the plan at {:x?}", r, wrong));
+    r
+}
+
+/// Comparer for `screen_manager_close_all_channels`: only the original (it runs the leave functions and frees the
+/// screens); the plan, from the records before: each channel's records in the order the swaps leave them (record k
+/// swapped with record 0 for k = 1, 2, ...), every one with no screen history, and the current slot at the last
+/// channel with records.
+pub(crate) unsafe extern "thiscall" fn compare_screen_manager_close_all_channels(sm: usize) {
+    use screen_history as h;
+    let before: Vec<Vec<(u16, u32)>> = (0..16).map(|c| channel_owners(sm, c)).collect();
+    let slot = (0..16).rev().find(|&c| !before[c].is_empty()).map(|c| c as u16).unwrap_or(read_u16(sm + screen_manager::CURRENT_SLOT));
+    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_SCREEN_MANAGER_CLOSE_ALL_CHANNELS)(sm);
+    let mut wrong = Vec::new();
+    for (c, owners) in before.into_iter().enumerate() {
+        let mut want = owners;
+        for k in 1..want.len() {
+            want.swap(k, 0);
+        }
+        let empty = (0..want.len()).all(|k| {
+            let rec = scrman_channel_record(sm, c as i16, k as i16);
+            read_usize(rec + h::FIRST_NODE) == 0 && read_usize(rec + h::LAST_NODE) == 0 && read_usize(rec + h::CURRENT_NODE) == 0 && read_u16(rec + h::NODE_COUNT) == 0
+        });
+        if channel_owners(sm, c) != want || !empty {
+            wrong.push(c);
+        }
+    }
+    let now = read_u16(sm + screen_manager::CURRENT_SLOT);
+    SCOREBOARD.record(wrong.is_empty() && now == slot, || format!("ScreenManager::close_all_screens: channels {:?} off the plan, current slot {} (plan {})", wrong, now, slot));
+}
+
+/// Whether the `size` bytes (2 or 4) at `at` hold `value`.
+pub(crate) unsafe fn field_is(at: usize, size: u32, value: u32) -> bool {
+    if size == 2 { read_u16(at) == value as u16 } else { read_u32(at) == value }
+}
+
+/// The sound flags of channel `c` (10 dwords at `SCRMAN_SOUND_PLAYING` + 0x28 × c).
+pub(crate) fn channel_sound_flags(sm: usize, c: usize) -> usize {
+    sm + SCRMAN_SOUND_PLAYING + 0x28 * c
+}
+
+/// Rule: the screen manager starts with its command buffer, its local and echo Displays, no session and one local
+/// record in channel 0 with no screen.
+///
+/// The command buffer (`NetworkBuffer::NetworkBuffer(screen_history::NET_BUFFER, 50000)`), the local Display
+/// (`Display::Display(screen_history::LOCAL_DISPLAY, 0)`) and the echo Display (`SCRMAN_ECHO_DISPLAY`, channel 1); the
+/// fields of `SCREEN_MANAGER_INITIAL_FIELDS`; each of the 16 channels' record count 0 and its 10 sound flags 0; record
+/// 0's Display (`screen_manager::DISPLAY`) the local Display; the fields of `SCREEN_MANAGER_FIRST_RECORD`. Returns the
+/// manager. The original also opens an exception frame to destroy what was built if a constructor throws; the copy
+/// does not.
+/// Original: `ScreenManager::ScreenManager` (0x7fc380, network.h, thiscall).
+pub(crate) unsafe extern "thiscall" fn screen_manager_construct(sm: usize) -> usize {
+    use screen_history as h;
+    covered!("tel46_2 build the screen manager");
+    exe::new_networkbuffer(sm + h::NET_BUFFER, SCRMAN_NET_BUFFER_SIZE);
+    let build_display: unsafe extern "thiscall" fn(usize, u32) -> usize = core::mem::transmute(FN_DISPLAY_BUILD);
+    build_display(sm + h::LOCAL_DISPLAY, 0);
+    build_display(sm + SCRMAN_ECHO_DISPLAY, 1);
+    for &(at, size, value) in SCREEN_MANAGER_INITIAL_FIELDS.iter() {
+        write_field(sm + at, size, value);
+    }
+    for c in 0..16 {
+        write_u16(channel_count_at(sm, c), 0);
+        core::ptr::write_bytes(channel_sound_flags(sm, c) as *mut u8, 0, 0x28);
+    }
+    write_usize(sm + screen_manager::DISPLAY, sm + h::LOCAL_DISPLAY); // tel46_2: record 0 shows the local Display
+    for &(at, size, value) in SCREEN_MANAGER_FIRST_RECORD.iter() {
+        write_field(sm + at, size, value);
+    }
+    sm
+}
+
+/// Rule: every record of every channel has its screens closed: the current screen's leave function runs and the whole
+/// history is freed.
+///
+/// For each of the 16 channels, for k from 0 while k is below the channel's record count (a signed word, read anew each
+/// turn): the current slot (`screen_manager::CURRENT_SLOT`) = the channel; from k = 1 on, record k is swapped into
+/// record 0 (`utils_swap_bytes`, 0x30 bytes); the leave function of record 0's current node (`leave_screen`) and
+/// `ScreenManager::free_all_screens` (0x7fef10). The current slot is left at the last channel with records.
+/// Original: `ScreenManager::close_all_screens` (0x7fc5e0, network.h, thiscall).
+pub(crate) unsafe extern "thiscall" fn screen_manager_close_all_channels(sm: usize) {
+    use screen_history as h;
+    covered!("tel46_2 close every channel's screens");
+    for c in 0..16usize {
+        let mut k: i16 = 0;
+        while k < read_i16(channel_count_at(sm, c)) {
+            write_u16(sm + screen_manager::CURRENT_SLOT, c as u16);
+            if k != 0 {
+                exe::utils_swap_bytes(channel_record_at(sm, c, k as usize) as *mut i32, channel_record_at(sm, c, 0) as *mut i32, h::RECORD_SIZE as u32); // tel46_2: record k to the front
+            }
+            leave_screen(read_usize(scrman_channel_record(sm, c as i16, 0) + h::CURRENT_NODE));
+            exe::screenmanager_free_all_screens(sm);
+            k += 1;
+        }
+    }
+}
+
+/// The (player, key) of each record of channel `c`.
+pub(crate) unsafe fn channel_owners(sm: usize, c: usize) -> Vec<(u16, u32)> {
+    (0..read_i16(channel_count_at(sm, c)).max(0) as usize).map(|k| (read_u16(channel_record_at(sm, c, k)), read_u32(channel_record_at(sm, c, k) + 2))).collect()
+}
+
+/// Writes `value` in `size` bytes (2 or 4) at `at`.
+pub(crate) unsafe fn write_field(at: usize, size: u32, value: u32) {
+    if size == 2 {
+        write_u16(at, value as u16);
+    } else {
+        write_u32(at, value);
+    }
+}
+
+/// The screen manager's command buffer size (`NetworkBuffer::NetworkBuffer` at `screen_history::NET_BUFFER`).
+pub(crate) const SCRMAN_NET_BUFFER_SIZE: u32 = 0xc350;
+
+/// `Display::Display` (thiscall(d, channel) ret 4) and `Display::~Display` (thiscall), both Rust already.
+pub(crate) const FN_DISPLAY_BUILD: usize = 0x55ef50;
+
+/// The fields the constructor sets besides its buffer, its Displays, the channel counts and sound flags and record 0:
+/// (offset from the manager, size, value), in the original's order. Raw offsets have no name yet.
+pub(crate) const SCREEN_MANAGER_INITIAL_FIELDS: [(usize, u32, u32); 17] = [
+    (screen_history::NETWORK, 4, 0),
+    (0x383c, 4, 0), // the dword after the session's neighbour [no name]
+    (SCRMAN_JOIN_HOOK, 4, 0),
+    (SCRMAN_LEAVE_HOOK, 4, 0),
+    (SCRMAN_HOST_FLAG, 4, 0),
+    (0x262506, 4, 0), // the dword before the sound flags [no name]
+    (0x26278a, 4, 0),
+    (0x37fa, 4, 0), // the dword before the command buffer [no name]
+    (0x262798, 4, 0),
+    (0x26279c, 2, 0),
+    (0x26279e, 2, 0),
+    (screen_manager::CURRENT_SLOT, 2, 0),
+    (SCRMAN_NEXT_CHANNEL, 2, 0xffff),
+    (0x3834, 4, 0),
+    (0x262790, 4, 0),
+    (0x262794, 4, 0),
+    (0x26278e, 2, 0), // the injected action id (club_screens.rs)
+];
+
+/// Record 0 of channel 0 and the default screen as the constructor leaves them (after the record's Display pointer):
+/// one record in channel 0, local, with no key and no screen, active, no screen key; the default screen's five
+/// functions, slot values and count cleared.
+pub(crate) const SCREEN_MANAGER_FIRST_RECORD: [(usize, u32, u32); 21] = [
+    (screen_history::CHANNEL_RECORD_COUNTS, 2, 1),
+    (screen_history::NETWORK_PLAYER, 2, 0),
+    (screen_history::KEY, 4, 0),
+    (screen_history::FIRST_NODE, 4, 0),
+    (screen_history::LAST_NODE, 4, 0),
+    (screen_history::CURRENT_NODE, 4, 0),
+    (screen_history::FLAGGED_COUNT, 2, 0),
+    (screen_history::NODE_COUNT, 2, 0),
+    (screen_history::ACTIVE_FLAG, 4, 1),
+    (screen_history::SCREEN_KEY, 2, 0xffff),
+    (screen_history::SCREEN_KEY_DATA, 4, 0),
+    (0x37ee, 4, 0), // three dwords after the default screen [no name]
+    (0x37f2, 4, 0),
+    (0x37f6, 4, 0),
+    (screen_history::DEFAULT_BUILD, 4, 0),
+    (screen_history::DEFAULT_BUILD + 4, 4, 0), // input
+    (screen_history::DEFAULT_BUILD + 8, 4, 0), // flag
+    (screen_history::DEFAULT_BUILD + 0xc, 4, 0), // leave
+    (screen_history::DEFAULT_BUILD + 0x10, 4, 0), // exit
+    (screen_history::DEFAULT_SLOT_VALUES, 4, 0),
+    (screen_history::DEFAULT_SLOT_COUNT, 2, 0),
+];

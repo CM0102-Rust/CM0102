@@ -97,3 +97,24 @@ pub(crate) const KOREAN_SUPER_CUP_ROUNDS: [FraSuperCupRound; 1] = [
 
 /// The source file of the Korean Super Cup's error boxes.
 pub(crate) const KOR_SUPER_CUP_FILE: usize = 0x9eb198;
+
+/// Destroys the Korean Super Cup (`drop_national_cup`).
+/// Original: `KorSuperCup::~KorSuperCup` (0x66da00, kor_super_cup.cpp, thiscall, ret 0).
+pub(crate) unsafe extern "thiscall" fn drop_kor_super_cup(this: usize) {
+    drop_national_cup(this, 0x96cf38);
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_drop_kor_super_cup(this: usize) {
+    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_KOR_SUPER_CUP)(this)
+}
+
+/// The scalar deleting destructor of the Korean Super Cup: `KorSuperCup::~KorSuperCup` (0x66da00) and, with bit 0 of `flags`, the object
+/// (`delete_through`). Returns the object.
+/// Original: `KorSuperCup::scalar_deleting_destructor` (0x66d9e0, kor_super_cup.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn delete_kor_super_cup(this: usize, flags: u32) -> usize {
+    delete_through(this, flags, 0x66da00)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_delete_kor_super_cup(this: usize, flags: u32) -> usize {
+    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_KOR_SUPER_CUP)(this, flags)
+}

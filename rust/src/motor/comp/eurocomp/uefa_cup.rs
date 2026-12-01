@@ -429,3 +429,24 @@ pub(crate) unsafe extern "thiscall" fn uefa_cup_save_extra_data(this: usize, fil
 pub(crate) unsafe extern "thiscall" fn compare_uefa_cup_save_extra_data(this: usize, file: usize) -> u32 {
     original_fn::<unsafe extern "thiscall" fn(usize, usize) -> u32>(IDX_UEFA_CUP_SAVE_EXTRA_DATA)(this, file)
 }
+
+/// Destroys the UEFA Cup (`drop_national_cup`).
+/// Original: `UefaCup::~UefaCup` (0x9024f0, uefa_cup.cpp, thiscall, ret 0).
+pub(crate) unsafe extern "thiscall" fn drop_uefa_cup(this: usize) {
+    drop_national_cup(this, UEFA_CUP_VTABLE);
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_drop_uefa_cup(this: usize) {
+    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_UEFA_CUP)(this)
+}
+
+/// The scalar deleting destructor of the UEFA Cup: `UefaCup::~UefaCup` (0x9024f0) and, with bit 0 of `flags`, the object
+/// (`delete_through`). Returns the object.
+/// Original: `UefaCup::scalar_deleting_destructor` (0x9024d0, uefa_cup.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn delete_uefa_cup(this: usize, flags: u32) -> usize {
+    delete_through(this, flags, 0x9024f0)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_delete_uefa_cup(this: usize, flags: u32) -> usize {
+    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_UEFA_CUP)(this, flags)
+}

@@ -114,3 +114,23 @@ pub(crate) const CHALLENGE_CUP_ROUNDS: [EngCcCupCupRound; 5] = [
     cql10r((0x1a, 7, 0, 3), (0x1f, 7, 0, 1, 2, 0), 0x82, (0, 3, 0), 6, (4, 2, 0, 0), (0, 1, 4), (0, 0xffff_ffff, 0)),
     cql10r((2, 8, 0, 3), (0xe, 9, 0, 6, 1, 0x28), 0x96, (0, 3, 0), 6, (2, 1, 0, 0), (0, 1, 0), (0, 0xffff_ffff, 0)), // mwb1: the Challenge Cup final
 ];
+
+/// Destroys the Scottish Challenge Cup (`drop_national_cup`).
+/// Original: `ScoChalCup::~ScoChalCup` (0x7ecb70, sco_chal_cup.cpp, thiscall, ret 0).
+pub(crate) unsafe extern "thiscall" fn drop_sco_chal_cup(this: usize) {
+    drop_national_cup(this, 0x96f374);
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_drop_sco_chal_cup(this: usize) {
+    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_SCO_CHAL_CUP)(this)
+}
+
+/// The scalar deleting destructor of the Scottish Challenge Cup: `ScoChalCup::~ScoChalCup` and, with bit 0 of `flags`, the object (`delete_through`).
+/// Original: `ScoChalCup::scalar_deleting_destructor` (0x7ecb50, sco_chal_cup.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn delete_sco_chal_cup(this: usize, flags: u32) -> usize {
+    delete_through(this, flags, 0x7ecb70)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_delete_sco_chal_cup(this: usize, flags: u32) -> usize {
+    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_SCO_CHAL_CUP)(this, flags)
+}

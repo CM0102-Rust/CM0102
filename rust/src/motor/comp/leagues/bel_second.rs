@@ -720,3 +720,23 @@ pub(crate) unsafe extern "thiscall" fn compare_bel_second_save_extra_data(this: 
 /// (`BEL_SECOND_PERIOD_WON` + 0, 1, 2; a byte each) and the two dwords at +0xee [inference: club ids kept for the
 /// play-off].
 pub(crate) const BEL_SECOND_EXTRA_DATA: [(usize, u32, u32); 4] = [(BEL_SECOND_PERIOD_WON, 1, 1), (BEL_SECOND_PERIOD_WON + 1, 1, 1), (BEL_SECOND_PERIOD_WON + 2, 1, 1), (0xee, 4, 2)];
+
+/// Destroys the Belgian Second Division (`drop_stats_league` with the vtable 0x9679f4).
+/// Original: `BelSecond::~BelSecond` (0x41f280, bel_second.cpp, thiscall, ret 0).
+pub(crate) unsafe extern "thiscall" fn drop_bel_second(this: usize) {
+    drop_stats_league(this, 0x9679f4);
+}
+
+/// The scalar deleting destructor of the Belgian Second Division (`delete_through`).
+/// Original: `BelSecond::scalar_deleting_destructor` (0x41f260, bel_second.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn delete_bel_second(this: usize, flags: u32) -> usize {
+    delete_through(this, flags, 0x41f280)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_drop_bel_second(this: usize) {
+    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_BEL_SECOND)(this)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_delete_bel_second(this: usize, flags: u32) -> usize {
+    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_BEL_SECOND)(this, flags)
+}

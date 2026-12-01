@@ -255,3 +255,25 @@ pub(crate) const NORTHERN_IRISH_FIRST_RULES: IrishLeagueRules = IrishLeagueRules
     upper: Some(KEY_CLUB_COMP_NORTHERN_IRELAND_PREMIER_DIVISION),
     lower: None,
 };
+
+/// Destroys the Northern Irish First Division: the table, the round dates, every stage up to the current one, the
+/// stage vector (freed and cleared) and the statistics, then League::~League (`drop_stats_league` with the vtable
+/// 0x96db64).
+/// Original: `NirFirst::~NirFirst` (0x78b250, nir_first.cpp, thiscall, ret 0).
+pub(crate) unsafe extern "thiscall" fn drop_nir_first(this: usize) {
+    drop_stats_league(this, 0x96db64);
+}
+
+/// The scalar deleting destructor of the Northern Irish First Division (`delete_through`).
+/// Original: `NirFirst::scalar_deleting_destructor` (0x78b230, nir_first.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn delete_nir_first(this: usize, flags: u32) -> usize {
+    delete_through(this, flags, 0x78b250)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_drop_nir_first(this: usize) {
+    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_NIR_FIRST)(this)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_delete_nir_first(this: usize, flags: u32) -> usize {
+    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_NIR_FIRST)(this, flags)
+}

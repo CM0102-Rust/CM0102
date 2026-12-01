@@ -202,3 +202,23 @@ pub(crate) const LEAGUE_OF_WALES_AFTER: [EngFirstScheduleRound; 16] = [
     (21, 3, 1, 5, 1, &[(-1, -1, -1)]), // 32: 21/abr
     (28, 3, 1, 5, 1, &[(-1, -1, -1)]), // 33: 28/abr
 ];
+
+/// Destroys the League of Wales (`drop_plain_league` with the vtable 0x970f80).
+/// Original: `WelFirst::~WelFirst` (0x925060, wel_first.cpp, thiscall, ret 0).
+pub(crate) unsafe extern "thiscall" fn drop_wel_first(this: usize) {
+    drop_plain_league((League(this)).addr(), 0x970f80);
+}
+
+/// The scalar deleting destructor of the League of Wales (`delete_through`).
+/// Original: `WelFirst::scalar_deleting_destructor` (0x925040, wel_first.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn delete_wel_first(this: usize, flags: u32) -> usize {
+    delete_through(this, flags, 0x925060)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_drop_wel_first(this: usize) {
+    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_WEL_FIRST)(this)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_delete_wel_first(this: usize, flags: u32) -> usize {
+    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_WEL_FIRST)(this, flags)
+}

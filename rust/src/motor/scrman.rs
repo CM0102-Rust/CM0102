@@ -1957,3 +1957,173 @@ pub(crate) unsafe extern "thiscall" fn compare_screen_manager_print_screen(sm: u
     let o = original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_SCREEN_MANAGER_PRINT_SCREEN);
     compare_scrman_print("screen_manager_print_screen", sm, vec![0x15], || o(sm));
 }
+
+/// Rule: the screen loop. It builds and draws the screen of every channel that needs it, reads one input (a joined
+/// player's channel, a network message or the next local channel), runs the current screen's input function and acts on
+/// the code it returns, until every manager has finished (pressed Continue) or a screen returns −7; then it tells every
+/// screen "Processing, Please Wait ..." and closes every screen history. Returns whether the last code was −5 (a screen
+/// that ended by itself).
+///
+/// On entry `SCRMAN_IN_MONITOR` = 1, `DISPLAY_FLAG_559` of the echo and the local Display = whether
+/// `MONITOR_MODE_DWORD` is 2016, the local Display's `SCREEN_CLEARED` = 0 and the start time is read (`time`).
+/// `monitor_mark_records` and `monitor_drain_network` run once. Each pass: the code is 0, `monitor_build_screens`,
+/// `pump_messages`, `monitor_pick_channel`; with a channel, `monitor_run_channel` (which also says whether every manager
+/// is done). The loop ends when every manager is done or the code is −7. Then `monitor_closing_packet`,
+/// `monitor_deliver_closing_packet` and `monitor_close_all_records`; `CURRENT_SLOT` = 0, the local Display's
+/// `SCREEN_CLEARED` = 1, `SCRMAN_IN_MONITOR` = 0.
+/// Original: `ScreenManager::monitor` (0x7fc7e0, scrman.cpp, thiscall).
+pub(crate) unsafe extern "thiscall" fn screen_manager_monitor(sm: usize) -> u32 {
+    use screen_history as h;
+    covered!("tel45_1 the screen loop");
+    write_u32(sm + SCRMAN_IN_MONITOR, 1);
+    let mode = (read_i32(MONITOR_MODE_DWORD) == 0x7e0) as u32;
+    write_u32(sm + SCRMAN_ECHO_DISPLAY + DISPLAY_FLAG_559, mode);
+    write_u32(sm + h::LOCAL_DISPLAY + DISPLAY_FLAG_559, mode);
+    write_u32(sm + h::LOCAL_DISPLAY + display_list::SCREEN_CLEARED, 0);
+    let mut start = 0i32;
+    exe::at_946ebb(&mut start);
+    monitor_mark_records(sm, start as u32);
+    monitor_drain_network(sm);
+    let mut scan = 0i32;
+    let mut finished = 0u32;
+    let mut code;
+    loop {
+        code = 0;
+        monitor_build_screens(sm);
+        exe::pump_messages();
+        match monitor_pick_channel(sm, &mut scan, &mut finished) {
+            MonitorPick::Restart => continue,
+            MonitorPick::EndCheck => {}
+            MonitorPick::Run(click, who) => code = monitor_run_channel(sm, click, who, start, &mut finished),
+        }
+        if finished != 0 || code == -7 {
+            break;
+        }
+    }
+    monitor_closing_packet(sm);
+    monitor_deliver_closing_packet(sm);
+    monitor_close_all_records(sm);
+    write_u16(sm + screen_manager::CURRENT_SLOT, 0);
+    write_u32(sm + h::LOCAL_DISPLAY + display_list::SCREEN_CLEARED, 1);
+    write_u32(sm + SCRMAN_IN_MONITOR, 0);
+    (code == -5) as u32
+}
+
+/// Comparer for `screen_manager_monitor`: the loop builds, draws, reads the input and runs every screen, so only the
+/// original runs. The plan checked afterwards: the result 0 or 1, `CURRENT_SLOT` 0, `SCRMAN_IN_MONITOR` 0, the local
+/// Display's `SCREEN_CLEARED` 1, every record of every channel with no history and `ACTIVE_FLAG` 0; and the closing
+/// packet rebuilt by the copy (`monitor_closing_packet`) against the one the original left in the buffer.
+pub(crate) unsafe extern "thiscall" fn compare_screen_manager_monitor(sm: usize) -> u32 {
+    use screen_history as h;
+    let r = original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_SCREEN_MANAGER_MONITOR)(sm);
+    let open = (0..0x10i16).flat_map(|c| (0..scrman_channel_count(sm, c).max(0)).map(move |k| (c, k))).find(|&(c, k)| {
+        let b = scrman_channel_record(sm, c, k);
+        read_usize(b + h::FIRST_NODE) != 0 || read_usize(b + h::LAST_NODE) != 0 || read_usize(b + h::CURRENT_NODE) != 0
+            || read_i16(b + h::NODE_COUNT) != 0 || read_i16(b + h::FLAGGED_COUNT) != 0 || read_u32(b + h::ACTIVE_FLAG) != 0
+    });
+    let slot = read_i16(sm + screen_manager::CURRENT_SLOT);
+    let ok = r <= 1 && slot == 0 && read_u32(sm + SCRMAN_IN_MONITOR) == 0 && read_u32(sm + h::LOCAL_DISPLAY + display_list::SCREEN_CLEARED) == 1
+        && open.is_none();
+    SCOREBOARD.record(ok, || format!("monitor: returned {:#x}, slot {}, in monitor {}, record still open (channel, record) {:?}", r, slot,
+        read_u32(sm + SCRMAN_IN_MONITOR), open));
+    compare_rebuilt_packet("monitor closing packet", sm, 12 + c_string_len(GUI_SCRATCH_TEXT), 7, || monitor_closing_packet(sm));
+    r
+}
+
+/// Rule: the remote client loop of a network game. Channel 0 shows the echo Display; the loop applies every packet the
+/// server sends to it and sends the local clicks to the server, until the server says the game is over or a click
+/// cannot be sent; then the screens are told the game left and channel 0 shows the local Display again.
+///
+/// Without a session: the box `scrman.cpp 977` and nothing more. Otherwise `CURRENT_SLOT` = 0 and channel 0's Display
+/// = the echo Display (`SCRMAN_ECHO_DISPLAY`). Each pass: `client_report_finished_sound`; a packet received sets
+/// `CLIENT_KEEPALIVE_ARMED` when its command is 0 and is applied to the current Display (`Display::process_command_packet`):
+/// the answer −2 (game over) releases the sender's socket (`Network::release_slot_socket`) and ends the loop; else the
+/// last contact time is read. `pump_messages`. While the Display is not ready (`display_life::DWORD_551` 0) and the
+/// keepalives are armed, a keepalive (`Display::send_keepalive`) goes when more than 30 s passed since the last contact
+/// (or the clock went back), and the time is read again. When ready: `CLIENT_KEEPALIVE_ARMED` = 0 and the click read
+/// (`Display::poll_input`); a click (not −1) other than the previous one: the menubar dialog when it is on the menubar
+/// item (`client_menubar_dialog`), "Contacting Server..." with `SCRMAN_JOIN_BY_ADDRESS` (`client_show_contacting`),
+/// and the click sent (`Display::send_widget_click`; failing, the loop ends without releasing the socket). At the end
+/// `client_leave_packet` 0x13 and 0x14 applied to the echo Display, and channel 0's Display = the local Display.
+/// Defect of the original: the last contact time is a stack slot read before it is set when `CLIENT_KEEPALIVE_ARMED`
+/// is left set by an earlier session (here it starts at 0).
+/// Original: `ScreenManager::run_network_client` (0x7fdc00, scrman.cpp, thiscall).
+pub(crate) unsafe extern "thiscall" fn screen_manager_run_network_client(sm: usize) {
+    use screen_history as h;
+    if read_usize(sm + h::NETWORK) == 0 {
+        tel26_error_box(SCRMAN_CPP, 0x3d1);
+        return;
+    }
+    covered!("tel45_1 the network client loop");
+    write_u16(sm + screen_manager::CURRENT_SLOT, 0);
+    write_usize(sm + screen_manager::DISPLAY, sm + SCRMAN_ECHO_DISPLAY);
+    let mut previous = u32::MAX;
+    let mut last_contact = 0i32;
+    loop {
+        client_report_finished_sound(sm);
+        if scrman_receive_packet(sm) != 0 {
+            if read_u8(read_usize(sm + h::NET_BUFFER)) == 0 {
+                write_u32(CLIENT_KEEPALIVE_ARMED, 1);
+            }
+            let from = read_u16(sm + SCRMAN_RECEIVED_PLAYER);
+            if exe::display_process_command_packet(screens_current_display(sm), read_usize(sm + h::NETWORK), from as u32, sm + h::NET_BUFFER) == 0xfffe {
+                covered!("tel45_1 the server ends the game");
+                let release: unsafe extern "thiscall" fn(usize, u32) = core::mem::transmute(FN_CLIENT_RELEASE_SLOT_SOCKET);
+                release(read_usize(sm + h::NETWORK), read_u16(sm + SCRMAN_RECEIVED_PLAYER) as u32);
+                break;
+            }
+            exe::at_946ebb(&mut last_contact);
+        }
+        exe::pump_messages();
+        let d = screens_current_display(sm);
+        if read_u32(d + display_life::DWORD_551) == 0 {
+            if read_u32(CLIENT_KEEPALIVE_ARMED) != 0 {
+                let mut now = 0i32;
+                exe::at_946ebb(&mut now);
+                if now > last_contact.wrapping_add(30) || now < last_contact {
+                    let keepalive: unsafe extern "thiscall" fn(usize, usize) = core::mem::transmute(FN_DISPLAY_SEND_KEEPALIVE);
+                    keepalive(screens_current_display(sm), read_usize(sm + h::NETWORK));
+                    exe::at_946ebb(&mut last_contact);
+                }
+            }
+            continue;
+        }
+        write_u32(CLIENT_KEEPALIVE_ARMED, 0);
+        let click = display_poll_input_raw(d);
+        if click as i16 != -1 && click as i16 != previous as i16 {
+            let hook = menubar_handler_for(sm, d, click);
+            if hook != 0 {
+                client_menubar_dialog(sm, hook, click);
+            }
+            if read_u32(sm + SCRMAN_JOIN_BY_ADDRESS) != 0 {
+                client_show_contacting();
+            }
+            let send: unsafe extern "thiscall" fn(usize, usize, u32) -> u32 = core::mem::transmute(FN_DISPLAY_SEND_WIDGET_CLICK);
+            if send(screens_current_display(sm), read_usize(sm + h::NETWORK), click) == 0 {
+                covered!("tel45_1 a click could not be sent");
+                break;
+            }
+        }
+        previous = click;
+    }
+    client_leave_packet(sm, 0x13);
+    exe::display_process_command_packet(sm + SCRMAN_ECHO_DISPLAY, read_usize(sm + h::NETWORK), 0, sm + h::NET_BUFFER);
+    client_leave_packet(sm, 0x14);
+    exe::display_process_command_packet(sm + SCRMAN_ECHO_DISPLAY, read_usize(sm + h::NETWORK), 0, sm + h::NET_BUFFER);
+    write_usize(sm + screen_manager::DISPLAY, sm + h::LOCAL_DISPLAY);
+}
+
+/// Comparer for `screen_manager_run_network_client`: it reads and sends packets and draws, so only the original runs.
+/// The plan checked afterwards (with a session): channel 0 shows the local Display again, and the last leaving packet
+/// (0x14) rebuilt by the copy (`client_leave_packet`) against the one the original left.
+pub(crate) unsafe extern "thiscall" fn compare_screen_manager_run_network_client(sm: usize) {
+    use screen_history as h;
+    let session = read_usize(sm + h::NETWORK);
+    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_SCREEN_MANAGER_RUN_NETWORK_CLIENT)(sm);
+    if session == 0 {
+        return;
+    }
+    let display = read_usize(sm + screen_manager::DISPLAY);
+    SCOREBOARD.record(display == sm + h::LOCAL_DISPLAY, || format!("run_network_client: channel 0 shows {:#x}, not the local Display", display));
+    compare_rebuilt_packet("run_network_client leaving packet", sm, 3, 0x14, || client_leave_packet(sm, 0x14));
+}

@@ -5127,3 +5127,14 @@ pub(crate) const SPECIAL_THANKS_ENGLISH: [(usize, usize); 16] = [
 /// "View" popup area [0xae1874], the right-column flag of the two-column sections [0xae1878], the page being built
 /// [0xae187c] and the page shown [0xae187e] (both words; screen parameter 2).
 pub(crate) const CREDITS_LINE: usize = 0xae1868;
+
+/// Writes the name of bonus `kind` (0 goal, 1 assist, 2 clean sheet; any other "Invalid bonus type") into `out`.
+pub(crate) unsafe fn bonus_name(kind: i8, out: usize) {
+    let name = if (0..3).contains(&kind) { BONUS_NAMES[kind as usize] } else { BONUS_NAME_INVALID };
+    langlib_text(out, name, &[]);
+}
+
+/// The bonus names (goal, assist, clean sheet) and the invalid one.
+pub(crate) const BONUS_NAMES: [usize; 3] = [0xa83744, 0xa83750, 0xa83760]; // "Goal Bonus", "Assist Bonus", "Clean Sheet Bonus"
+
+pub(crate) const BONUS_NAME_INVALID: usize = 0xa83774; // "Invalid bonus type"

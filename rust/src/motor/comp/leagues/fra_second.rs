@@ -219,3 +219,25 @@ pub(crate) unsafe extern "thiscall" fn compare_fra_second_start_new_season(this:
     let o = original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_FRA_SECOND_START_NEW_SEASON);
     compare_state_league_new_season("fra_second_start_new_season", League(this), || o(this))
 }
+
+/// Destroys the French Second Division (`drop_stats_league` with the vtable 0x96ac2c).
+/// Original: `FraSecond::~FraSecond` (0x5be560, fra_second.cpp, thiscall, ret 0).
+pub(crate) unsafe extern "thiscall" fn drop_fra_second(this: usize) {
+    covered!("cx10_2 french second division destroyed");
+    drop_stats_league(this, 0x96ac2c);
+}
+
+/// The scalar deleting destructor of the French Second Division (`delete_through`).
+/// Original: `FraSecond::scalar_deleting_destructor` (0x5be540, fra_second.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn delete_fra_second(this: usize, flags: u32) -> usize {
+    delete_through(this, flags, 0x5be560)
+}
+
+/// Comparers of the destructors: they free memory (they cannot run twice); only the original runs.
+pub(crate) unsafe extern "thiscall" fn compare_drop_fra_second(this: usize) {
+    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_FRA_SECOND)(this)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_delete_fra_second(this: usize, flags: u32) -> usize {
+    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_FRA_SECOND)(this, flags)
+}

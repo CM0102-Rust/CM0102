@@ -600,3 +600,12 @@ pub(crate) unsafe fn compare_c1_club_progress(name: &str, this: usize, club: usi
     SCOREBOARD.record(igual, || format!("{}({:#x}, {:#x}) original={:x?} rust={:x?}", name, this, club, mo, mr));
 }
 
+/// The scalar deleting destructor of the French amateur league (FraCfa::~FraCfa, already ported, and `delete_through`).
+/// Original: `FraCfa::scalar_deleting_destructor` (0x5b9440, fra_cfa.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn delete_fra_cfa(this: usize, flags: u32) -> usize {
+    delete_through(this, flags, 0x5b9460)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_delete_fra_cfa(this: usize, flags: u32) -> usize {
+    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_FRA_CFA)(this, flags)
+}

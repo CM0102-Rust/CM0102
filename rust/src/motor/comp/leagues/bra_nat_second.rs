@@ -247,3 +247,23 @@ pub(crate) unsafe extern "thiscall" fn compare_bra_nat_second_build_fate_news_te
         || o(this, club_id, outcome, stage, a4, a5, a6, a7, a8, news, text),
         |t| bra_nat_second_build_fate_news_text(this, club_id, outcome, stage, a4, a5, a6, a7, a8, news, t));
 }
+
+/// Destroys the Brazilian Serie B (`drop_group_cup` without an entrant list).
+/// Original: `BraNatSecond::~BraNatSecond` (0x42c080, bra_nat_second.cpp, thiscall, ret 0).
+pub(crate) unsafe extern "thiscall" fn drop_bra_nat_second(this: usize) {
+    drop_group_cup(this, 0x967e4c, false);
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_drop_bra_nat_second(this: usize) {
+    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_BRA_NAT_SECOND)(this)
+}
+
+/// The scalar deleting destructor of the Brazilian Serie B: `BraNatSecond::~BraNatSecond` and, with bit 0 of `flags`, the object (`delete_through`).
+/// Original: `BraNatSecond::scalar_deleting_destructor` (0x42c060, bra_nat_second.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn delete_bra_nat_second(this: usize, flags: u32) -> usize {
+    delete_through(this, flags, 0x42c080)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_delete_bra_nat_second(this: usize, flags: u32) -> usize {
+    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_BRA_NAT_SECOND)(this, flags)
+}

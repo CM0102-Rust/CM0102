@@ -213,3 +213,25 @@ pub(crate) unsafe extern "thiscall" fn compare_ire_prm_load_extra_data(this: usi
 pub(crate) unsafe extern "thiscall" fn compare_ire_prm_save_extra_data(this: usize, file: usize) -> u32 {
     original_fn::<unsafe extern "thiscall" fn(usize, usize) -> u32>(IDX_IRE_PRM_SAVE_EXTRA_DATA)(this, file)
 }
+
+/// Destroys the Irish Premier Division (`drop_plain_league` with the vtable 0x96c014).
+/// Original: `IrePrm::~IrePrm` (0x639e00, ire_prm.cpp, thiscall, ret 0).
+pub(crate) unsafe extern "thiscall" fn drop_ire_prm(this: usize) {
+    covered!("cx10_4 irish premier division destroyed");
+    drop_plain_league((League(this)).addr(), 0x96c014);
+}
+
+/// The scalar deleting destructor of the Irish Premier Division (`delete_through`).
+/// Original: `IrePrm::scalar_deleting_destructor` (0x639de0, ire_prm.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn delete_ire_prm(this: usize, flags: u32) -> usize {
+    delete_through(this, flags, 0x639e00)
+}
+
+/// Comparers of the destructors: they free memory (they cannot run twice); only the original runs.
+pub(crate) unsafe extern "thiscall" fn compare_drop_ire_prm(this: usize) {
+    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_IRE_PRM)(this)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_delete_ire_prm(this: usize, flags: u32) -> usize {
+    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_IRE_PRM)(this, flags)
+}

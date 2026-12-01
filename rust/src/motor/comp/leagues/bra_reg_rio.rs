@@ -830,3 +830,24 @@ pub(crate) unsafe extern "thiscall" fn compare_bra_reg_rio_build_fate_news_text(
         || o(this, club_id, outcome, stage, a4, a5, a6, a7, a8, news, text),
         |t| bra_reg_rio_build_fate_news_text(this, club_id, outcome, stage, a4, a5, a6, a7, a8, news, t));
 }
+
+/// Destroys the Rio de Janeiro state championship (`drop_regional_league`).
+/// Original: `BraRegRio::~BraRegRio` (0x439c80, bra_reg_rio.cpp, thiscall, ret 0).
+pub(crate) unsafe extern "thiscall" fn drop_bra_reg_rio(this: usize) {
+    drop_regional_league(this, 0x968608);
+}
+
+/// Comparers of the destructors: they free memory (they cannot run twice); only the original runs.
+pub(crate) unsafe extern "thiscall" fn compare_drop_bra_reg_rio(this: usize) {
+    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_BRA_REG_RIO)(this)
+}
+
+/// The scalar deleting destructor of the Rio de Janeiro state championship: `BraRegRio::~BraRegRio` and, with bit 0 of `flags`, the object (`delete_through`).
+/// Original: `BraRegRio::scalar_deleting_destructor` (0x439c60, bra_reg_rio.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn delete_bra_reg_rio(this: usize, flags: u32) -> usize {
+    delete_through(this, flags, 0x439c80)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_delete_bra_reg_rio(this: usize, flags: u32) -> usize {
+    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_BRA_REG_RIO)(this, flags)
+}

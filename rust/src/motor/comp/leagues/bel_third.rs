@@ -1235,3 +1235,24 @@ pub(crate) unsafe extern "thiscall" fn compare_bel_third_save_extra_data(this: u
 pub(crate) const BEL_THIRD_PERIOD_FLAGS: [usize; 3] = [0xfe, 0x100, 0x102];
 
 pub(crate) const BEL_THIRD_STORED_CLUBS: usize = 0xee;
+
+/// Destroys the Belgian Third Division (`drop_group_cup` without an entrant list).
+/// Original: `BelThird::~BelThird` (0x421940, bel_third.cpp, thiscall, ret 0).
+pub(crate) unsafe extern "thiscall" fn drop_bel_third(this: usize) {
+    drop_group_cup(this, 0x967b48, false);
+}
+
+/// Comparers of the destructors: they free memory (they cannot run twice); only the original runs.
+pub(crate) unsafe extern "thiscall" fn compare_drop_bel_third(this: usize) {
+    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_BEL_THIRD)(this)
+}
+
+/// The scalar deleting destructor of the Belgian Third Division: `BelThird::~BelThird` and, with bit 0 of `flags`, the object (`delete_through`).
+/// Original: `BelThird::scalar_deleting_destructor` (0x421920, bel_third.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn delete_bel_third(this: usize, flags: u32) -> usize {
+    delete_through(this, flags, 0x421940)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_delete_bel_third(this: usize, flags: u32) -> usize {
+    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_BEL_THIRD)(this, flags)
+}

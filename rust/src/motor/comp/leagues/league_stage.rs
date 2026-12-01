@@ -182,3 +182,15 @@ pub(crate) unsafe fn league_stage_table_clubs(this: usize) -> Vec<usize> {
 }
 
 pub(crate) const LEAGUE_STAGE_VTABLE: usize = 0x96d0f0;
+
+/// The scalar deleting destructor of the league stage: `League_Stage::~League_Stage` (already ported, through its
+/// detour) and, with bit 0
+/// of `flags`, the object (`delete_through`).
+/// Original: `League_Stage::scalar_deleting_destructor` (0x68b4d0, league_stage.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn delete_league_stage(this: usize, flags: u32) -> usize {
+    delete_through(this, flags, 0x68b6a0)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_delete_league_stage(this: usize, flags: u32) -> usize {
+    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_LEAGUE_STAGE)(this, flags)
+}

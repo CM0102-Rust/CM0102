@@ -138,3 +138,24 @@ pub(crate) const KOR_LEAGUE_DIVISION: NationDivision = NationDivision {
     source_file: 0x9eb120,
     box_lines: [0x47, 0x4e, 0x55, 0x5e, 0x65],
 };
+
+/// Destroys the Korean league: the table, the round dates and the statistics (no stages), then League::~League
+/// (`drop_plain_league` with the vtable 0x96cdd0).
+/// Original: `KorLeague::~KorLeague` (0x66b0a0, kor_league.cpp, thiscall, ret 0).
+pub(crate) unsafe extern "thiscall" fn drop_kor_league(this: usize) {
+    drop_plain_league((League(this)).addr(), 0x96cdd0);
+}
+
+/// The scalar deleting destructor of the Korean league (`delete_through`).
+/// Original: `KorLeague::scalar_deleting_destructor` (0x66b080, kor_league.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn delete_kor_league(this: usize, flags: u32) -> usize {
+    delete_through(this, flags, 0x66b0a0)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_drop_kor_league(this: usize) {
+    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_KOR_LEAGUE)(this)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_delete_kor_league(this: usize, flags: u32) -> usize {
+    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_KOR_LEAGUE)(this, flags)
+}

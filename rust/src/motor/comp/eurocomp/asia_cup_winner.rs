@@ -504,3 +504,23 @@ pub(crate) unsafe extern "C" fn compare_asia_cup_winner_club_in_club_championshi
     SCOREBOARD.record(r == c, || format!("asia_cup_winner_club_in_club_championship({:#x}) original {} copy {}", club, r, c));
     r
 }
+
+/// Destroys the Asian Cup Winners' Cup (`drop_cup_with_stages`, the club list freed last).
+/// Original: `AsiaCupWinner::~AsiaCupWinner` (0x40ce70, asia_cup_winner.cpp, thiscall, ret 0).
+pub(crate) unsafe extern "thiscall" fn drop_asia_cup_winner(this: usize) {
+    drop_cup_with_stages(this, 0x967574, ClubListFree::Last);
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_drop_asia_cup_winner(this: usize) {
+    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_ASIA_CUP_WINNER)(this)
+}
+
+/// The scalar deleting destructor of the Asian Cup Winners' Cup: `AsiaCupWinner::~AsiaCupWinner` and, with bit 0 of `flags`, the object (`delete_through`).
+/// Original: `AsiaCupWinner::scalar_deleting_destructor` (0x40ce50, asia_cup_winner.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn delete_asia_cup_winner(this: usize, flags: u32) -> usize {
+    delete_through(this, flags, 0x40ce70)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_delete_asia_cup_winner(this: usize, flags: u32) -> usize {
+    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_ASIA_CUP_WINNER)(this, flags)
+}

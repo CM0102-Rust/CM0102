@@ -11086,3 +11086,7 @@ pub(crate) unsafe fn award_month_best_player(this: usize, award: usize, comp_key
     // the high bytes of the month and year arguments are the registers' (set_winner keeps the low byte and word)
     exe::month_award_set_winner(award, id, club_id, read_u8(ratings + month_ratings_fields::MONTH) as u32, read_u16(ratings + month_ratings_fields::YEAR) as u32);
 }
+
+pub(crate) unsafe extern "C" fn compare_glyph_hint_clamp_point_and_shift_companion(h: GlyphHinter, g: HintGlyph, x_axis: i16, limit: i16, p: i16, companion: i16) {
+    original_fn::<unsafe extern "C" fn(GlyphHinter, HintGlyph, i16, i16, i16, i16)>(IDX_GLYPH_HINT_CLAMP_POINT_AND_SHIFT_COMPANION)(h, g, x_axis, limit, p, companion)
+}

@@ -34,3 +34,14 @@ pub(crate) unsafe fn spain_cup_card_verdict(this: usize, row: MatchRecordRow, fi
 /// rule 0x1a, cup rule 0x1b, the European rule 1.
 pub(crate) const SPAIN_CUP_RULING_BODY: RulingBodyClass = RulingBodyClass { vtable: 0x96ee54, record_slot: 1, rule_set: 0x1b, scale: 0xa,
     nation: Some(KEY_NATION_SPAIN), continent: Some(KEY_CONTINENT_EUROPE), league_rule: 0x1a, cup_rule: 0x1b, continental_rule: 1 };
+
+/// Writes "Spanish cup" into the buffer as the body's name (`ruling_body_name`; under 20 bytes, the error box at line 0xb7).
+/// Original: `RbSpainCup::get_name` (0x7e2ee0, rb_spain_cup.cpp, thiscall, ret 0xc).
+pub(crate) unsafe extern "thiscall" fn rb_spain_cup_get_name(_this: usize, out: usize, len: i32, form: u32) -> u32 {
+    ruling_body_name(out, len, form, RulingBodyName::Text(0xa79e50), 0xa79e5c, 0xb7)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_rb_spain_cup_get_name(this: usize, out: usize, len: i32, form: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, i32, u32) -> u32>(IDX_RB_SPAIN_CUP_GET_NAME);
+    compare_ruling_body_name(out, len, || o(this, out, len, form), |b| rb_spain_cup_get_name(this, b, len, form), "rb_spain_cup_get_name")
+}

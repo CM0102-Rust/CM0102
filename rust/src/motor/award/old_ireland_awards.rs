@@ -119,3 +119,17 @@ pub(crate) const OLD_IRELAND_AWARDS: NationAwardsClass = NationAwardsClass { vta
 
 /// "E:\dev\CM3\cm3 00-01\cm3\code\award\old_ireland_awards.cpp" (the error boxes).
 pub(crate) const OLD_IRELAND_AWARDS_CPP: usize = 0xa6a324;
+
+/// Builds the team of the week of a team award of the old Irish awards: only for the Premier and First Division teams of the week (awards 3 and 10) (`OLD_IRELAND_TEAMS_OF_THE_WEEK`).
+/// Original: `OldIrelandAwards::update_team_of_the_week` (0x79f510, old_ireland_awards.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn old_ireland_awards_team_of_the_week(this: usize, award: usize) {
+    nation_awards_team_of_the_week_of(this, award, &OLD_IRELAND_TEAMS_OF_THE_WEEK);
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_old_ireland_awards_team_of_the_week(this: usize, award: usize) {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize)>(IDX_OLD_IRELAND_AWARDS_TEAM_OF_THE_WEEK);
+    compare_team_of_the_week_of(this, award, &OLD_IRELAND_TEAMS_OF_THE_WEEK, || o(this, award), "old_ireland_awards_team_of_the_week");
+}
+
+/// The team awards of the old Irish awards: the Premier and First Division teams of the week (awards 3 and 10).
+pub(crate) const OLD_IRELAND_TEAMS_OF_THE_WEEK: [usize; 2] = [3, 10];

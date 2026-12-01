@@ -500,3 +500,52 @@ pub(crate) const MONTH_AWARD_NEWS_VERSION: u32 = 0x420e9;
 /// A month award's staff competition record (`TStaffComp`, award_fields +5): +4 name, +0x37 its gender, +0x38 short
 /// name, +0x52 its gender, +0x57 nation.
 pub(crate) const STAFF_COMP_NATION: usize = 0x57;
+
+/// Destroys a month award: its vtable back to `MONTH_AWARD_VTABLE`, then the award base destructor.
+/// Original: `MONTH_AWARD::~MONTH_AWARD` (0x766f40, month_award.cpp, thiscall).
+pub(crate) unsafe extern "thiscall" fn month_award_destruct(this: usize) {
+    write_u32(this, MONTH_AWARD_VTABLE);
+    covered!("sx04b_9 month award destroyed");
+    award_destruct_base(this);
+}
+
+/// Comparer for `month_award_destruct`: side by side over the vtable (the base destructor puts its own back).
+pub(crate) unsafe extern "thiscall" fn compare_month_award_destruct(this: usize) {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_MONTH_AWARD_DESTRUCT);
+    let (_, _, equal, a, b) = crate::comparison::side_by_side(&[(this, 4)], || o(this), || month_award_destruct(this));
+    SCOREBOARD.record(equal, || format!("month_award_destruct({:#x}) {:?}", this, first_differences(&a, &b)));
+}
+
+/// The month award's deleting destructor: `MONTH_AWARD::~MONTH_AWARD`, then the object freed with bit 0 of the flags.
+/// Returns this.
+/// Original: `MONTH_AWARD::scalar deleting destructor` (0x766f20, month_award.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn month_award_deleting_destruct(this: usize, flags: u32) -> usize {
+    award_deleting_destruct(this, flags, FN_MONTH_AWARD_DESTRUCT)
+}
+
+/// Comparer for `month_award_deleting_destruct`: it may free the object; only the original runs.
+pub(crate) unsafe extern "thiscall" fn compare_month_award_deleting_destruct(this: usize, flags: u32) -> usize {
+    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_MONTH_AWARD_DELETING_DESTRUCT)(this, flags)
+}
+
+pub(crate) unsafe fn award_destruct_base(this: usize) {
+    let f: unsafe extern "thiscall" fn(usize) = core::mem::transmute(FN_AWARD_DESTRUCT);
+    f(this);
+}
+
+/// Runs a class destructor at `destruct` and, with bit 0 of `flags`, frees the object (`exe::crt_operator_delete`).
+/// Returns this.
+pub(crate) unsafe fn award_deleting_destruct(this: usize, flags: u32, destruct: usize) -> usize {
+    let f: unsafe extern "thiscall" fn(usize) = core::mem::transmute(destruct);
+    f(this);
+    if flags & 1 != 0 {
+        exe::crt_operator_delete(this);
+    }
+    this
+}
+
+/// `MONTH_AWARD::~MONTH_AWARD` (0x766f40, thiscall), as the deleting destructor calls it (through the hook).
+pub(crate) const FN_MONTH_AWARD_DESTRUCT: usize = 0x766f40;
+
+/// `AWARD::~AWARD` (0x412ef0, thiscall): the base class's vtable (0x967864) back in place.
+pub(crate) const FN_AWARD_DESTRUCT: usize = 0x412ef0;

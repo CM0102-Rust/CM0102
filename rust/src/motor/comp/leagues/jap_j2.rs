@@ -181,3 +181,24 @@ pub(crate) const J2_LEAGUE_ROUNDS: [AsiaClubChampScheduleOp; 88] = [
     Cqp11D(0x2a, 0x13, 0xa, 0, 6, 1, 0), Cqp11L(0x2a, 0, -1, -1, -1, 0), Cqp11D(0x2b, 0x1a, 0xa, 0, 6, 1, 0),
     Cqp11L(0x2b, 0, -1, -1, -1, 0),
 ];
+
+/// Destroys the Japanese J2 League: the table, the round dates and the statistics (no stages), then League::~League
+/// (`drop_plain_league` with the vtable 0x96caf4).
+/// Original: `JapJ2::~JapJ2` (0x6646f0, jap_j2.cpp, thiscall, ret 0).
+pub(crate) unsafe extern "thiscall" fn drop_jap_j2(this: usize) {
+    drop_plain_league((League(this)).addr(), 0x96caf4);
+}
+
+/// The scalar deleting destructor of the Japanese J2 League (`delete_through`).
+/// Original: `JapJ2::scalar_deleting_destructor` (0x6646d0, jap_j2.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn delete_jap_j2(this: usize, flags: u32) -> usize {
+    delete_through(this, flags, 0x6646f0)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_drop_jap_j2(this: usize) {
+    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_JAP_J2)(this)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_delete_jap_j2(this: usize, flags: u32) -> usize {
+    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_JAP_J2)(this, flags)
+}

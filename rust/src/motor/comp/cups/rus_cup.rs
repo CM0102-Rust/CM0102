@@ -192,3 +192,51 @@ pub(crate) unsafe fn is_today_on(today: usize, day: u32, month: u32) -> bool {
     // simplification: the original pushes today's year with garbage in the high 16 bits; Date::Date reads the word
     is_date_today(make_date_dword(day, month, read_i16(today + 2) as u16 as u32, 0xffff_ffff), today)
 }
+
+/// Destroys the Russian Cup (`drop_cup_with_stages`, without a club list).
+/// Original: `RusCup::~RusCup` (0x7e9420, rus_cup.cpp, thiscall, ret 0).
+pub(crate) unsafe extern "thiscall" fn drop_rus_cup(this: usize) {
+    drop_cup_with_stages(this, 0x96f124, ClubListFree::None);
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_drop_rus_cup(this: usize) {
+    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_RUS_CUP)(this)
+}
+
+/// The scalar deleting destructor of the Russian Cup: `RusCup::~RusCup` and, with bit 0 of `flags`, the object (`delete_through`).
+/// Original: `RusCup::scalar_deleting_destructor` (0x7e9400, rus_cup.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn delete_rus_cup(this: usize, flags: u32) -> usize {
+    delete_through(this, flags, 0x7e9420)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_delete_rus_cup(this: usize, flags: u32) -> usize {
+    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_RUS_CUP)(this, flags)
+}
+
+/// The body of the destructors of the cups run by stages (thiscall, ret 0; SEH frame only for the unwinding): the
+/// class vtable back, the team, round and tie tables freed (`free_season_tables`, pointers left as they are), then in
+/// the class's order the statistics (`delete_comp_stats`), the club list +0xb2 (freed, left as it is) and the stages
+/// with their vector (`delete_stages_and_vector`, the vector cleared), then the Cup base (`exe::drop_cup`).
+pub(crate) unsafe fn drop_cup_with_stages(this: usize, vtable: usize, club_list: ClubListFree) {
+    let cup = Cup(this);
+    write_usize(this, vtable);
+    free_season_tables(cup);
+    let free_club_list = || {
+        let list = read_usize(this + 0xb2); // the club pool (Swedish Cup) or the qualified club list (Asian cups)
+        if list != 0 {
+            exe::crt_free(list);
+        }
+    };
+    if club_list == ClubListFree::Last {
+        delete_stages_and_vector(League(this));
+        delete_comp_stats(League(this).comp_stats());
+        free_club_list();
+    } else {
+        delete_comp_stats(League(this).comp_stats());
+        if club_list == ClubListFree::BeforeStages {
+            free_club_list();
+        }
+        delete_stages_and_vector(League(this));
+    }
+    exe::drop_cup(this);
+}

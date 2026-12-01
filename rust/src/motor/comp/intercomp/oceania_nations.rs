@@ -504,3 +504,26 @@ pub(crate) const OCEANIA_NATIONS_OTHER_OPS_4: [GoldcupScheduleOp; 57] = [
     Cqp12W(0xea, 0x1), Cqp12W(0xec, 0x0), Cqp12W(0xdf, 0x0), Cqp12W(0xee, 0x0), Cqp12B(0xf0, 0x0), Cqp12B(0xf1, 0x1),
     Cqp12B(0xf2, 0x0), Cqp12X(0x12c, 0x0), Cqp12X(0x130, 0x0), Cqp12X(0x134, 0x0),
 ];
+
+/// Destroys the Oceania Nations Cup (`drop_nations_tournament` of cx05_1 with its vtable).
+/// Original: `OceaniaNations::~OceaniaNations` (0x798aa0, oceania_nations.cpp, thiscall, ret 0).
+pub(crate) unsafe extern "thiscall" fn drop_oceania_nations(this: usize) {
+    covered!("cx07_1 oceania nations cup destroyed");
+    drop_nations_tournament(League(this), OCEANIA_NATIONS_VTABLE);
+}
+
+/// The scalar deleting destructor of the Oceania Nations Cup (`delete_through`).
+/// Original: `OceaniaNations::scalar_deleting_destructor` (0x798a80, oceania_nations.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn delete_oceania_nations(this: usize, flags: u32) -> usize {
+    delete_through(this, flags, 0x798aa0)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_drop_oceania_nations(this: usize) {
+    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_OCEANIA_NATIONS)(this)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_delete_oceania_nations(this: usize, flags: u32) -> usize {
+    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_OCEANIA_NATIONS)(this, flags)
+}
+
+pub(crate) const OCEANIA_NATIONS_VTABLE: usize = 0x96e0cc;

@@ -88,3 +88,38 @@ pub(crate) unsafe extern "thiscall" fn norway_rules_post_deadline_news(this: usi
 pub(crate) unsafe extern "thiscall" fn compare_norway_rules_post_deadline_news(this: usize, window: usize, kind: u32, year: u32) {
     original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, u32)>(IDX_NORWAY_RULES_POST_DEADLINE_NEWS)(this, window, kind, year)
 }
+
+/// Writes the Norwegian transfer deadline story for the passed, today and next week states; the headline and the other
+/// states are the base text.
+///
+/// `NORWAY_RULES::write_deadline_news_text(news, story, text)`, the vtable slot
+/// `transfer_rules_vtable::WRITE_DEADLINE_NEWS_TEXT` of Norway. The news item's slots 1 (the deadline state) and 5 (the
+/// nation) (`exe::newsitem_get_slot`). The headline (`story` 0): the base text (`transfer_rules_write_deadline_news_text`).
+/// The story (`write_country_deadline_story`): state 0, 0xa69974 (adjective form 2); state 1, 0xa698f8 (form 2); state
+/// 2, 0xa698a8 (form 0xe); another state, the base text.
+/// Original: `NORWAY_RULES::write_deadline_news_text` (0x7948e0, norway_rules.cpp, thiscall, ret 0xc).
+pub(crate) unsafe extern "thiscall" fn norway_rules_write_deadline_news_text(this: usize, news: usize, story: u32, text: usize) {
+    let state = exe::newsitem_get_slot(news, 1) as u8;
+    let nation = exe::newsitem_get_slot(news, 5);
+    if story == 0 {
+        transfer_rules_write_deadline_news_text(this, news, 0, text);
+        return;
+    }
+    let (fmt, form) = match state {
+        0 => (0xa69974, 2),
+        1 => (0xa698f8, 2),
+        2 => (0xa698a8, 0xe), // sx21_30: the Norwegian deadline next week
+        _ => {
+            transfer_rules_write_deadline_news_text(this, news, story, text);
+            return;
+        }
+    };
+    covered!("sx21_30 norway deadline story");
+    write_country_deadline_story(text, fmt, nation, form);
+}
+
+/// Comparer for `norway_rules_write_deadline_news_text` (`compare_text_writer`).
+pub(crate) unsafe extern "thiscall" fn compare_norway_rules_write_deadline_news_text(this: usize, news: usize, story: u32, text: usize) {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, usize)>(IDX_NORWAY_RULES_WRITE_DEADLINE_NEWS_TEXT);
+    compare_text_writer(text, || o(this, news, story, text), |t| norway_rules_write_deadline_news_text(this, news, story, t), || format!("norway_rules_write_deadline_news_text(story {})", story));
+}

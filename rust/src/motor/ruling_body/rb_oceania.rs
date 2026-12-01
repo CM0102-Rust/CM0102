@@ -35,3 +35,14 @@ pub(crate) unsafe fn oceania_card_verdict(row: MatchRecordRow, entry: usize) -> 
 /// nor cup rule, itself as the continental rule.
 pub(crate) const OCEANIA_RULING_BODY: RulingBodyClass = RulingBodyClass { vtable: 0x96ed74, record_slot: 2, rule_set: 0x23, scale: 0xa,
     nation: None, continent: Some(KEY_CONTINENT_OCEANIA), league_rule: 0xff, cup_rule: 0xff, continental_rule: 0x23 };
+
+/// Writes the name of region 0xa (Oceania) into the buffer as the body's name (`ruling_body_name`; under 20 bytes, the error box at line 0x9f).
+/// Original: `RbOceania::get_name` (0x7e1570, rb_oceania.cpp, thiscall, ret 0xc).
+pub(crate) unsafe extern "thiscall" fn rb_oceania_get_name(_this: usize, out: usize, len: i32, form: u32) -> u32 {
+    ruling_body_name(out, len, form, RulingBodyName::Region(0xa, 4), 0xa79c84, 0x9f)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_rb_oceania_get_name(this: usize, out: usize, len: i32, form: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, i32, u32) -> u32>(IDX_RB_OCEANIA_GET_NAME);
+    compare_ruling_body_name(out, len, || o(this, out, len, form), |b| rb_oceania_get_name(this, b, len, form), "rb_oceania_get_name")
+}

@@ -304,3 +304,40 @@ pub(crate) enum GroupStageRecord {
     Relegation,
     Qualified,
 }
+
+/// Destroys the Polish First Division: the vtable 0x96e360 back, the table freed (`exe::league_free_table` with 0), the
+/// list of the 16 clubs sorted for the predicted positions (+0xee) freed when there is one (the pointer left as it is),
+/// the round dates freed and cleared, the statistics destroyed (left as they are), then League::~League
+/// (`exe::drop_league`). The stage vector and the stages are not freed here.
+/// Original: `PolFirst::~PolFirst` (0x7c8d50, pol_first.cpp, thiscall, ret 0).
+pub(crate) unsafe extern "thiscall" fn drop_pol_first(this: usize) {
+    covered!("cx13_1 polish first destroyed");
+    let l = League(this);
+    write_usize(this, 0x96e360);
+    exe::league_free_table(l, 0);
+    let clubs = read_usize(this + 0xee); // the 16 clubs sorted by strength (set_predicted_positions)
+    if clubs != 0 {
+        exe::crt_free(clubs);
+    }
+    if l.round_dates() != 0 {
+        exe::crt_free(l.round_dates());
+        l.set_round_dates(0);
+    }
+    delete_comp_stats(l.comp_stats());
+    exe::drop_league(l);
+}
+
+/// The scalar deleting destructor of the Polish First Division (`delete_through`).
+/// Original: `PolFirst::scalar_deleting_destructor` (0x7c8d30, pol_first.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn delete_pol_first(this: usize, flags: u32) -> usize {
+    delete_through(this, flags, 0x7c8d50)
+}
+
+/// Comparers of the destructors: they free memory (they cannot run twice); only the original runs.
+pub(crate) unsafe extern "thiscall" fn compare_drop_pol_first(this: usize) {
+    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_POL_FIRST)(this)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_delete_pol_first(this: usize, flags: u32) -> usize {
+    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_POL_FIRST)(this, flags)
+}

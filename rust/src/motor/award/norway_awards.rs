@@ -160,3 +160,17 @@ pub(crate) const NORWAY_AWARDS: NationAwardsClass = NationAwardsClass { vtable: 
 
 /// "E:\dev\CM3\cm3 00-01\cm3\code\award\norway_awards.cpp" (the error boxes).
 pub(crate) const NORWAY_AWARDS_CPP: usize = 0xa69838;
+
+/// Builds the team of the week of a team award of Norway: only for the Premier and First Division teams of the week (awards 5 and 8) (`NORWAY_TEAMS_OF_THE_WEEK`).
+/// Original: `NorwayAwards::update_team_of_the_week` (0x7944d0, norway_awards.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn norway_awards_team_of_the_week(this: usize, award: usize) {
+    nation_awards_team_of_the_week_of(this, award, &NORWAY_TEAMS_OF_THE_WEEK);
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_norway_awards_team_of_the_week(this: usize, award: usize) {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize)>(IDX_NORWAY_AWARDS_TEAM_OF_THE_WEEK);
+    compare_team_of_the_week_of(this, award, &NORWAY_TEAMS_OF_THE_WEEK, || o(this, award), "norway_awards_team_of_the_week");
+}
+
+/// The team awards of Norway: the Premier and First Division teams of the week (awards 5 and 8).
+pub(crate) const NORWAY_TEAMS_OF_THE_WEEK: [usize; 2] = [5, 8];

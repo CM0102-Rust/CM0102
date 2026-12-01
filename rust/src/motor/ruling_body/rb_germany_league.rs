@@ -30,3 +30,14 @@ pub(crate) unsafe fn germany_league_card_verdict(this: usize, row: usize, fixtur
     germany_card_verdict(this, MatchRecordRow(row), fixture, e, [league, 0xff, 0xff, 0xff],
         |straight| [league, if straight { cup } else { 0xff }, 0xff, 0xff])
 }
+
+/// Writes "German league" into the buffer as the body's name (`ruling_body_name`; under 20 bytes, the error box at line 0xba).
+/// Original: `RbGermanyLeague::get_name` (0x7de8c0, rb_germany_league.cpp, thiscall, ret 0xc).
+pub(crate) unsafe extern "thiscall" fn rb_germany_league_get_name(_this: usize, out: usize, len: i32, form: u32) -> u32 {
+    ruling_body_name(out, len, form, RulingBodyName::Text(0xa798e4), 0xa798f4, 0xba)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_rb_germany_league_get_name(this: usize, out: usize, len: i32, form: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, i32, u32) -> u32>(IDX_RB_GERMANY_LEAGUE_GET_NAME);
+    compare_ruling_body_name(out, len, || o(this, out, len, form), |b| rb_germany_league_get_name(this, b, len, form), "rb_germany_league_get_name")
+}

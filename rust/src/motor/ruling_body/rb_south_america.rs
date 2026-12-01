@@ -36,3 +36,14 @@ pub(crate) unsafe fn south_america_card_verdict(row: MatchRecordRow, entry: usiz
 /// no league nor cup rule, itself as the continental rule.
 pub(crate) const SOUTH_AMERICA_RULING_BODY: RulingBodyClass = RulingBodyClass { vtable: 0x96ee34, record_slot: 2, rule_set: 2, scale: 0xa,
     nation: None, continent: Some(KEY_CONTINENT_SOUTH_AMERICA), league_rule: 0xff, cup_rule: 0xff, continental_rule: 2 };
+
+/// Writes the name of region 0xc (South America) into the buffer as the body's name (`ruling_body_name`; under 20 bytes, the error box at line 0x9f).
+/// Original: `RbSouthAmerica::get_name` (0x7e2b90, rb_south_america.cpp, thiscall, ret 0xc).
+pub(crate) unsafe extern "thiscall" fn rb_south_america_get_name(_this: usize, out: usize, len: i32, form: u32) -> u32 {
+    ruling_body_name(out, len, form, RulingBodyName::Region(0xc, 4), 0xa79e10, 0x9f)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_rb_south_america_get_name(this: usize, out: usize, len: i32, form: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, i32, u32) -> u32>(IDX_RB_SOUTH_AMERICA_GET_NAME);
+    compare_ruling_body_name(out, len, || o(this, out, len, form), |b| rb_south_america_get_name(this, b, len, form), "rb_south_america_get_name")
+}

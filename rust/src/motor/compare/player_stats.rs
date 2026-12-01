@@ -75,7 +75,9 @@ pub(crate) unsafe extern "thiscall" fn compare_build_career_history(this: usize,
         let dif = (0..k).find(|&i| {
             r == 0 || t == 0 || core::slice::from_raw_parts((r + i * HISTORY_ENTRY_SIZE) as *const u8, HISTORY_ENTRY_SIZE) != core::slice::from_raw_parts((t + i * HISTORY_ENTRY_SIZE) as *const u8, HISTORY_ENTRY_SIZE)
         });
-        format!("build_career_history(person {:x}) count original={} rust={}, first entry different {:?}", p.addr(), *count, n, dif)
+        let bytes = |b: usize, i: usize| if b == 0 { Vec::new() } else { core::slice::from_raw_parts((b + i * HISTORY_ENTRY_SIZE) as *const u8, HISTORY_ENTRY_SIZE).to_vec() };
+        let (eo, er) = dif.map(|i| (bytes(r, i), bytes(t, i))).unwrap_or_default();
+        format!("build_career_history(person {:x}) count original={} rust={}, first entry different {:?}: original {:02x?} rust {:02x?}", p.addr(), *count, n, dif, eo, er)
     });
     if t != 0 {
         exe::crt_free(t);

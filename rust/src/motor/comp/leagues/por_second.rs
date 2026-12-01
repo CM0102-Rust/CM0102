@@ -264,3 +264,23 @@ pub(crate) const LIGA_DE_HONRA_ROUNDS: [EngFirstScheduleRound; 34] = [
     (7, 4, 1, 6, 1, &[(-1, -1, -1)]), // 32: 7/mai (+1 ano)
     (14, 4, 1, 6, 1, &[(-1, -1, -1)]), // 33: 14/mai (+1 ano)
 ];
+
+/// Destroys the Portuguese Second Division (`drop_stats_league` with the vtable 0x96e7a4).
+/// Original: `PorSecond::~PorSecond` (0x7d0b80, por_second.cpp, thiscall, ret 0).
+pub(crate) unsafe extern "thiscall" fn drop_por_second(this: usize) {
+    drop_stats_league(this, 0x96e7a4);
+}
+
+/// The scalar deleting destructor of the Portuguese Second Division (`delete_through`).
+/// Original: `PorSecond::scalar_deleting_destructor` (0x7d0b60, por_second.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn delete_por_second(this: usize, flags: u32) -> usize {
+    delete_through(this, flags, 0x7d0b80)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_drop_por_second(this: usize) {
+    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_POR_SECOND)(this)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_delete_por_second(this: usize, flags: u32) -> usize {
+    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_POR_SECOND)(this, flags)
+}

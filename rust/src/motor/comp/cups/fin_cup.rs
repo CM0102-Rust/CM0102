@@ -166,3 +166,24 @@ pub(crate) const FINNISH_CUP_ROUNDS: [FraSuperCupRound; 7] = [
 
 /// The source file of the Finnish Cup's error boxes.
 pub(crate) const FIN_CUP_FILE: usize = 0x9c8158;
+
+/// Destroys the Finnish Cup (`drop_national_cup`).
+/// Original: `FinCup::~FinCup` (0x592440, fin_cup.cpp, thiscall, ret 0).
+pub(crate) unsafe extern "thiscall" fn drop_fin_cup(this: usize) {
+    drop_national_cup(this, 0x96a360);
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_drop_fin_cup(this: usize) {
+    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_FIN_CUP)(this)
+}
+
+/// The scalar deleting destructor of the Finnish Cup: `FinCup::~FinCup` (0x592440),
+/// called through its detour, and, with bit 0 of `flags`, the object (`delete_through`). Returns the object.
+/// Original: `FinCup::scalar_deleting_destructor` (0x592420, fin_cup.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn delete_fin_cup(this: usize, flags: u32) -> usize {
+    delete_through(this, flags, 0x592440)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_delete_fin_cup(this: usize, flags: u32) -> usize {
+    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_FIN_CUP)(this, flags)
+}

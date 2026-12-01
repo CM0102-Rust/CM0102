@@ -159,3 +159,23 @@ pub(crate) const PORTUGUESE_CUP_ROUNDS: [FraSuperCupRound; 8] = [
 
 /// The source file of the Portuguese Cup's error boxes.
 pub(crate) const POR_CUP_FILE: usize = 0xa786f0;
+
+/// Destroys the Portuguese Cup (`drop_national_cup`).
+/// Original: `PorCup::~PorCup` (0x7cdb70, por_cup.cpp, thiscall, ret 0).
+pub(crate) unsafe extern "thiscall" fn drop_por_cup(this: usize) {
+    drop_national_cup(this, 0x96e650);
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_drop_por_cup(this: usize) {
+    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_POR_CUP)(this)
+}
+
+/// The scalar deleting destructor of the Portuguese Cup: `PorCup::~PorCup` and, with bit 0 of `flags`, the object (`delete_through`).
+/// Original: `PorCup::scalar_deleting_destructor` (0x7cdb50, por_cup.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn delete_por_cup(this: usize, flags: u32) -> usize {
+    delete_through(this, flags, 0x7cdb70)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_delete_por_cup(this: usize, flags: u32) -> usize {
+    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_POR_CUP)(this, flags)
+}

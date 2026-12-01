@@ -1223,3 +1223,93 @@ pub(crate) unsafe extern "thiscall" fn compare_fra_first_start_new_season(this: 
 pub(crate) unsafe fn comp_record_of_key(key: usize) -> usize {
     read_usize(G_CLUB_COMP_TABLE) + read_u32(key) as usize * 0x6b
 }
+
+/// Destroys the CFA placeholder comp of the French First Division (`drop_placeholder_comp` with the vtable 0x96a994).
+/// Original: `FraCfaStubComp::~FraCfaStubComp` (0x5bb580, fra_first.cpp, thiscall, ret 0).
+pub(crate) unsafe extern "thiscall" fn drop_fra_cfa_stub_comp(this: usize) {
+    drop_placeholder_comp(this, 0x96a994);
+}
+
+/// The scalar deleting destructor of the CFA placeholder comp (`delete_through`).
+/// Original: `FraCfaStubComp::scalar_deleting_destructor` (0x5bb560, fra_first.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn delete_fra_cfa_stub_comp(this: usize, flags: u32) -> usize {
+    delete_through(this, flags, 0x5bb580)
+}
+
+/// Destroys the lower division placeholder comp of the French First Division (`drop_placeholder_comp` with the vtable
+/// 0x96a904).
+/// Original: `FraLowerStubComp::~FraLowerStubComp` (0x5bb5b0, fra_first.cpp, thiscall, ret 0).
+pub(crate) unsafe extern "thiscall" fn drop_fra_lower_stub_comp(this: usize) {
+    drop_placeholder_comp(this, 0x96a904);
+}
+
+/// The scalar deleting destructor of the lower division placeholder comp (`delete_through`).
+/// Original: `FraLowerStubComp::scalar_deleting_destructor` (0x5bb590, fra_first.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn delete_fra_lower_stub_comp(this: usize, flags: u32) -> usize {
+    delete_through(this, flags, 0x5bb5b0)
+}
+
+/// Destroys the French First Division: the vtable 0x96aa24 back, the table freed (`exe::league_free_table` with 0),
+/// the round dates freed and cleared, the statistics destroyed, then the CFA placeholder comp (`cfa_marker`) and the
+/// lower division placeholder comp (`lower_marker`) destroyed through their virtual slot 0 with 1 (both pointers left
+/// as they are), then League::~League (`exe::drop_league`).
+/// Original: `FraFirst::~FraFirst` (0x5bb5e0, fra_first.cpp, thiscall, ret 0).
+pub(crate) unsafe extern "thiscall" fn drop_fra_first(this: usize) {
+    let l = League(this);
+    write_usize(this, 0x96aa24);
+    exe::league_free_table(l, 0);
+    if l.round_dates() != 0 {
+        exe::crt_free(l.round_dates());
+        l.set_round_dates(0);
+    }
+    delete_comp_stats(l.comp_stats());
+    let first = FraFirst(this);
+    delete_owned_comp(first.cfa_marker());
+    delete_owned_comp(first.lower_marker());
+    exe::drop_league(l);
+}
+
+/// The scalar deleting destructor of the French First Division (`delete_through`).
+/// Original: `FraFirst::scalar_deleting_destructor` (0x5bb5c0, fra_first.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn delete_fra_first(this: usize, flags: u32) -> usize {
+    delete_through(this, flags, 0x5bb5e0)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_drop_fra_cfa_stub_comp(this: usize) {
+    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_FRA_CFA_STUB_COMP)(this)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_delete_fra_cfa_stub_comp(this: usize, flags: u32) -> usize {
+    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_FRA_CFA_STUB_COMP)(this, flags)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_drop_fra_lower_stub_comp(this: usize) {
+    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_FRA_LOWER_STUB_COMP)(this)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_delete_fra_lower_stub_comp(this: usize, flags: u32) -> usize {
+    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_FRA_LOWER_STUB_COMP)(this, flags)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_drop_fra_first(this: usize) {
+    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_FRA_FIRST)(this)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_delete_fra_first(this: usize, flags: u32) -> usize {
+    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_FRA_FIRST)(this, flags)
+}
+
+/// Destroys an owned competition through its scalar deleting destructor (virtual slot 0) with 1, when there is one.
+pub(crate) unsafe fn delete_owned_comp(comp: usize) {
+    if comp != 0 {
+        let destroy: unsafe extern "thiscall" fn(usize, u32) -> usize = core::mem::transmute(read_usize(read_usize(comp) + comp_vtable::SCALAR_DELETING_DESTRUCTOR));
+        destroy(comp, 1);
+    }
+}
+
+/// Destroys a placeholder comp: its vtable back, then Comp::~Comp (0x48c650, through its detour).
+pub(crate) unsafe fn drop_placeholder_comp(this: usize, vtable: usize) {
+    write_usize(this, vtable);
+    let base: unsafe extern "thiscall" fn(usize) = core::mem::transmute(FN_COMP_DESTRUCTOR_COMP); // Comp::~Comp
+    base(this);
+}

@@ -551,3 +551,58 @@ pub(crate) unsafe fn compare_group_championship_progress(name: &str, this: usize
     let (_, _, same, mo, mr) = crate::comparison::side_by_side_light(&[(e + comp_stats_club::CURRENT_POSITION, 3)], original, copy);
     SCOREBOARD.record(same, || format!("{}({:#x}, club {:#x}): original {:x?} rust {:x?}", name, this, club, mo, mr));
 }
+
+/// Destroys the African Nations Cup (`drop_nations_tournament` with its vtable).
+/// Original: `AfricanNations::~AfricanNations` (0x401220, african_nations.cpp, thiscall, ret 0).
+pub(crate) unsafe extern "thiscall" fn drop_african_nations(this: usize) {
+    covered!("cx05_1 african nations destroyed");
+    drop_nations_tournament(League(this), AFRICAN_NATIONS_VTABLE);
+}
+
+/// Comparers of the destructors: they free memory (they cannot run twice); only the original runs.
+pub(crate) unsafe extern "thiscall" fn compare_drop_african_nations(this: usize) {
+    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_AFRICAN_NATIONS)(this)
+}
+
+/// The scalar deleting destructor of the African Nations Cup: `AfricanNations::~AfricanNations` (0x401220),
+/// called through its detour, and, with bit 0 of `flags`, the object (`delete_through`). Returns the object.
+/// Original: `AfricanNations::scalar_deleting_destructor` (0x401200, african_nations.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn delete_african_nations(this: usize, flags: u32) -> usize {
+    delete_through(this, flags, 0x401220)
+}
+
+/// Comparers of the scalar deleting destructors: they free memory (they cannot run twice); only the original runs.
+pub(crate) unsafe extern "thiscall" fn compare_delete_african_nations(this: usize, flags: u32) -> usize {
+    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_AFRICAN_NATIONS)(this, flags)
+}
+
+/// The body of the national-team tournaments' destructors (thiscall, ret 0; the SEH frame only covers the base on the
+/// exception path): the class vtable back, the table freed (`exe::league_free_table`(this, 0)), the round table
+/// `.round_dates()` freed and zeroed, each stage 0..=`.current_stage()` (signed) destroyed through its virtual 0 with 1,
+/// the stage vector freed and zeroed, the statistics destroyed (pointer left as it is), then `League::~League`.
+pub(crate) unsafe fn drop_nations_tournament(this: League, vtable: usize) {
+    write_usize(this.addr(), vtable);
+    exe::league_free_table(this, 0);
+    if this.round_dates() != 0 {
+        exe::crt_free(this.round_dates());
+        this.set_round_dates(0);
+    }
+    let mut i = 0i32;
+    while i <= this.current_stage() as i32 {
+        let stage = read_usize(this.stages() + i as usize * 4);
+        if stage != 0 {
+            let destroy: unsafe extern "thiscall" fn(usize, u32) = core::mem::transmute(read_usize(read_usize(stage) + comp_vtable::SCALAR_DELETING_DESTRUCTOR));
+            destroy(stage, 1);
+        }
+        i += 1;
+    }
+    if this.stages() != 0 {
+        exe::crt_free(this.stages());
+        this.set_stages(0);
+    }
+    delete_stats_if_any(this.comp_stats());
+    exe::drop_league(this);
+}
+
+/// The vtables the destructors write back.
+pub(crate) const AFRICAN_NATIONS_VTABLE: usize = 0x967270;

@@ -333,3 +333,23 @@ pub(crate) unsafe extern "thiscall" fn compare_bra_reg_goias_set_club_progress(t
     compare_league_stage_progress("bra_reg_goias_set_club_progress", this, club, || o(this, club, stage, current, best, worst),
         || bra_reg_goias_set_club_progress(this, club, stage, current, best, worst))
 }
+
+/// Destroys the Goias state championship (`drop_regional_league`).
+/// Original: `BraRegGoias::~BraRegGoias` (0x432d90, bra_reg_goias.cpp, thiscall, ret 0).
+pub(crate) unsafe extern "thiscall" fn drop_bra_reg_goias(this: usize) {
+    drop_regional_league(this, 0x9681d0);
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_drop_bra_reg_goias(this: usize) {
+    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_BRA_REG_GOIAS)(this)
+}
+
+/// The scalar deleting destructor of the Goias state championship: `BraRegGoias::~BraRegGoias` and, with bit 0 of `flags`, the object (`delete_through`).
+/// Original: `BraRegGoias::scalar_deleting_destructor` (0x432d70, bra_reg_goias.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn delete_bra_reg_goias(this: usize, flags: u32) -> usize {
+    delete_through(this, flags, 0x432d90)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_delete_bra_reg_goias(this: usize, flags: u32) -> usize {
+    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_BRA_REG_GOIAS)(this, flags)
+}

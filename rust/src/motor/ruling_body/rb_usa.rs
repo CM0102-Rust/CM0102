@@ -77,3 +77,26 @@ pub(crate) fn usa_booking_points(offence: i8) -> u16 {
 /// North America, league rule 0x1e, no cup nor continental rule.
 pub(crate) const USA_RULING_BODY: RulingBodyClass = RulingBodyClass { vtable: 0x96ef14, record_slot: 0, rule_set: 0x1e, scale: 0xa,
     nation: Some(KEY_NATION_UNITED_STATES), continent: Some(KEY_CONTINENT_NORTH_AMERICA), league_rule: 0x1e, cup_rule: 0xff, continental_rule: 0xff };
+
+/// Whether the next booking bans under the US rules: the disciplinary points stand at exactly 20.
+/// Original: `RbUsa::is_one_booking_from_ban` (0x7e4390, rb_usa.cpp, thiscall, ret 0x10).
+pub(crate) unsafe extern "thiscall" fn rb_usa_is_one_booking_from_ban(_this: usize, entry: usize, matches: usize, days: usize, _competition: u32) -> u32 {
+    one_booking_outputs(matches, days);
+    (read_u16(entry + ruling_body_entry::DISCIPLINE_POINTS) == 0x14) as u32
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_rb_usa_is_one_booking_from_ban(this: usize, e: usize, matches: usize, days: usize, competition: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, usize, usize, u32) -> u32>(IDX_RB_USA_IS_ONE_BOOKING_FROM_BAN);
+    compare_one_booking(matches, days, || o(this, e, matches, days, competition), |m, d| rb_usa_is_one_booking_from_ban(this, e, m, d, competition), "rb_usa_is_one_booking_from_ban")
+}
+
+/// Writes "United States" into the buffer as the body's name (`ruling_body_name`; under 20 bytes, the error box at line 0xcc).
+/// Original: `RbUsa::get_name` (0x7e42f0, rb_usa.cpp, thiscall, ret 0xc).
+pub(crate) unsafe extern "thiscall" fn rb_usa_get_name(_this: usize, out: usize, len: i32, form: u32) -> u32 {
+    ruling_body_name(out, len, form, RulingBodyName::Text(0x9d9684), 0xa7a018, 0xcc)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_rb_usa_get_name(this: usize, out: usize, len: i32, form: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, i32, u32) -> u32>(IDX_RB_USA_GET_NAME);
+    compare_ruling_body_name(out, len, || o(this, out, len, form), |b| rb_usa_get_name(this, b, len, form), "rb_usa_get_name")
+}

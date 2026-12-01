@@ -124,3 +124,17 @@ pub(crate) const SCOTLAND_DIVISIONS: [usize; 4] = [KEY_CLUB_COMP_SCOTTISH_PREMIE
 
 /// "E:\dev\CM3\cm3 00-01\cm3\code\award\scotland_awards.cpp" (the error boxes).
 pub(crate) const SCOTLAND_AWARDS_CPP: usize = 0xa7b020;
+
+/// Builds the team of the week of a team award of Scotland: only for the four divisions' teams of the week (awards 3, 9, 15 and 21) (`SCOTLAND_TEAMS_OF_THE_WEEK`).
+/// Original: `ScotlandAwards::update_team_of_the_week` (0x7f6360, scotland_awards.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn scotland_awards_team_of_the_week(this: usize, award: usize) {
+    nation_awards_team_of_the_week_of(this, award, &SCOTLAND_TEAMS_OF_THE_WEEK);
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_scotland_awards_team_of_the_week(this: usize, award: usize) {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize)>(IDX_SCOTLAND_AWARDS_TEAM_OF_THE_WEEK);
+    compare_team_of_the_week_of(this, award, &SCOTLAND_TEAMS_OF_THE_WEEK, || o(this, award), "scotland_awards_team_of_the_week");
+}
+
+/// The team awards of Scotland: the four divisions' teams of the week (awards 3, 9, 15 and 21).
+pub(crate) const SCOTLAND_TEAMS_OF_THE_WEEK: [usize; 4] = [3, 9, 15, 21];

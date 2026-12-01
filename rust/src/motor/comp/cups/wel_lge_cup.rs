@@ -405,3 +405,24 @@ pub(crate) unsafe fn load_welsh_cup_entrants(this: usize, file: usize, source: u
     }
     1
 }
+
+/// Destroys the Welsh League Cup (`drop_group_cup` with its entrant list).
+/// Original: `WelLgeCup::~WelLgeCup` (0x926100, wel_lge_cup.cpp, thiscall, ret 0).
+pub(crate) unsafe extern "thiscall" fn drop_wel_lge_cup(this: usize) {
+    drop_group_cup(this, 0x971034, true);
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_drop_wel_lge_cup(this: usize) {
+    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_WEL_LGE_CUP)(this)
+}
+
+/// The scalar deleting destructor of the Welsh League Cup: `WelLgeCup::~WelLgeCup` and, with bit 0 of `flags`, the object (`delete_through`).
+/// Original: `WelLgeCup::scalar_deleting_destructor` (0x9260e0, wel_lge_cup.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn delete_wel_lge_cup(this: usize, flags: u32) -> usize {
+    delete_through(this, flags, 0x926100)
+}
+
+/// The comparers of the destructors: they free memory (cannot run twice); only the original runs.
+pub(crate) unsafe extern "thiscall" fn compare_delete_wel_lge_cup(this: usize, flags: u32) -> usize {
+    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_WEL_LGE_CUP)(this, flags)
+}

@@ -204,3 +204,23 @@ pub(crate) const PORTUGUESE_SUPER_CUP: EngCcCupCupRound = cql10r((5, 6, 0, 5), (
 
 /// The Portuguese Super Cup round in 2000: the same, with venue 0 (the clubs' grounds), no tie rules and two legs.
 pub(crate) const PORTUGUESE_SUPER_CUP_2000: EngCcCupCupRound = cql10r((5, 6, 0, 5), (0xc, 7, 0, 5, 1, 0), 0, (0, 0, 0), 6, (2, 1, 2, 0), (1, 2, 0x7e), (0, 0, 0));
+
+/// Destroys the Portuguese Super Cup (`drop_national_cup`).
+/// Original: `PorSuper::~PorSuper` (0x7d3020, por_super.cpp, thiscall, ret 0).
+pub(crate) unsafe extern "thiscall" fn drop_por_super(this: usize) {
+    drop_national_cup(this, 0x96e90c);
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_drop_por_super(this: usize) {
+    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_POR_SUPER)(this)
+}
+
+/// The scalar deleting destructor of the Portuguese Super Cup: `PorSuper::~PorSuper` and, with bit 0 of `flags`, the object (`delete_through`).
+/// Original: `PorSuper::scalar_deleting_destructor` (0x7d3000, por_super.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn delete_por_super(this: usize, flags: u32) -> usize {
+    delete_through(this, flags, 0x7d3020)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_delete_por_super(this: usize, flags: u32) -> usize {
+    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_POR_SUPER)(this, flags)
+}

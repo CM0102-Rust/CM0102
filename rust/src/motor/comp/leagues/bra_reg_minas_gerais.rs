@@ -394,3 +394,23 @@ pub(crate) const MINAS_GERAIS_SCHEDULE_STAGE_2_OPS: [AsiaClubChampScheduleOp; 18
     Cqp11W(0xf, 0x804), Cqp11W(0x1e, 0), Cqp11B(0x20, 0), Cqp11B(0x22, 7), Cqp11X(0x5c, 0), Cqp11X(0x60, 0x55730),
     Cqp11X(0x64, 0x186a0),
 ];
+
+/// Destroys the Minas Gerais state championship (`drop_regional_league`).
+/// Original: `BraRegMinasGerais::~BraRegMinasGerais` (0x433f90, bra_reg_minas_gerais.cpp, thiscall, ret 0).
+pub(crate) unsafe extern "thiscall" fn drop_bra_reg_minas_gerais(this: usize) {
+    drop_regional_league(this, 0x968284);
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_drop_bra_reg_minas_gerais(this: usize) {
+    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_BRA_REG_MINAS_GERAIS)(this)
+}
+
+/// The scalar deleting destructor of the Minas Gerais state championship: `BraRegMinasGerais::~BraRegMinasGerais` and, with bit 0 of `flags`, the object (`delete_through`).
+/// Original: `BraRegMinasGerais::scalar_deleting_destructor` (0x433f70, bra_reg_minas_gerais.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn delete_bra_reg_minas_gerais(this: usize, flags: u32) -> usize {
+    delete_through(this, flags, 0x433f90)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_delete_bra_reg_minas_gerais(this: usize, flags: u32) -> usize {
+    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_BRA_REG_MINAS_GERAIS)(this, flags)
+}

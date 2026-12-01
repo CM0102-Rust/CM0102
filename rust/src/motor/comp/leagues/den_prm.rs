@@ -299,3 +299,23 @@ pub(crate) const DEN_PRM_EVEN_YEAR_ROUNDS: [FraThirdLeagueRound; 33] = [
     (7, 5, 1, 6, 1, &[(6, 2, 1), (0, 2, 1), (-1, -1, -1)]), // 31: 7 Jun (+1 year)
     (14, 5, 1, 6, 1, &[(-1, -1, -1)]), // 32: 14 Jun (+1 year)
 ];
+
+/// Destroys the Danish Superliga (`drop_plain_league`).
+/// Original: `DenPrm::~DenPrm` (0x552870, den_prm.cpp, thiscall, ret 0).
+pub(crate) unsafe extern "thiscall" fn drop_den_prm(this: usize) {
+    drop_plain_league(this, 0x9696e4);
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_drop_den_prm(this: usize) {
+    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_DEN_PRM)(this)
+}
+
+/// The scalar deleting destructor of the Danish Superliga: `DenPrm::~DenPrm` and, with bit 0 of `flags`, the object (`delete_through`).
+/// Original: `DenPrm::scalar_deleting_destructor` (0x552850, den_prm.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn delete_den_prm(this: usize, flags: u32) -> usize {
+    delete_through(this, flags, 0x552870)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_delete_den_prm(this: usize, flags: u32) -> usize {
+    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_DEN_PRM)(this, flags)
+}

@@ -1026,3 +1026,55 @@ pub(crate) const OCEANIA_CLUB_CHAMP_CPP: usize = 0xa6a068;
 pub(crate) const OCEANIA_CLUB_CHAMP_VTABLE: usize = 0x96e018;
 
 pub(crate) const FN_OCEANIA_CLUB_CHAMP_SET_UP_RULES: usize = 0x7979b0;
+
+/// Destroys the Oceania Club Championship (`drop_stats_league`).
+/// Original: `OceaniaClubChamp::~OceaniaClubChamp` (0x797170, oceania_club_champ.cpp, thiscall, ret 0).
+pub(crate) unsafe extern "thiscall" fn drop_oceania_club_champ(this: usize) {
+    drop_stats_league(this, 0x96e018);
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_drop_oceania_club_champ(this: usize) {
+    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_OCEANIA_CLUB_CHAMP)(this)
+}
+
+/// The scalar deleting destructor of the Oceania Club Championship: `OceaniaClubChamp::~OceaniaClubChamp` (0x797170)
+/// and, with bit 0 of `flags`, the object (`delete_through`).
+/// Original: `OceaniaClubChamp::scalar_deleting_destructor` (0x797150, oceania_club_champ.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn delete_oceania_club_champ(this: usize, flags: u32) -> usize {
+    covered!("rx13_14 oceania club championship deleted");
+    delete_through(this, flags, 0x797170)
+}
+
+/// Only the original (it frees memory).
+pub(crate) unsafe extern "thiscall" fn compare_delete_oceania_club_champ(this: usize, flags: u32) -> usize {
+    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_OCEANIA_CLUB_CHAMP)(this, flags)
+}
+
+/// Destroys a continental competition run on the League base: its vtable back, the table freed (`exe::league_free_table`
+/// with 0), the round dates freed and cleared, every stage up to the current one destroyed (virtual slot 0 with 1), the
+/// stage vector freed and cleared, the statistics destroyed (left as they are), then League::~League
+/// (`exe::drop_league`). The same body as the Brazilian Champions Cup's (`drop_bra_champ_cup`).
+pub(crate) unsafe fn drop_stats_league(this: usize, vtable: usize) {
+    let l = League(this);
+    write_usize(this, vtable);
+    exe::league_free_table(this, 0);
+    if l.round_dates() != 0 {
+        exe::crt_free(l.round_dates());
+        l.set_round_dates(0);
+    }
+    let mut k = 0i32;
+    while k <= l.current_stage() as i32 {
+        let stage = read_usize(l.stages() + 4 * k as usize);
+        if stage != 0 {
+            let destroy: unsafe extern "thiscall" fn(usize, u32) -> usize = core::mem::transmute(read_usize(read_usize(stage)));
+            destroy(stage, 1);
+        }
+        k += 1;
+    }
+    if l.stages() != 0 {
+        exe::crt_free(l.stages());
+        l.set_stages(0);
+    }
+    delete_comp_stats(l.comp_stats());
+    exe::drop_league(this);
+}

@@ -57,3 +57,27 @@ pub(crate) unsafe fn italy_cup_card_verdict(this: usize, row: MatchRecordRow, fi
 /// rule 0x11, cup rule 0x12, the European rule 1.
 pub(crate) const ITALY_CUP_RULING_BODY: RulingBodyClass = RulingBodyClass { vtable: 0x96ec74, record_slot: 1, rule_set: 0x12, scale: 8,
     nation: Some(KEY_NATION_ITALY), continent: Some(KEY_CONTINENT_EUROPE), league_rule: 0x11, cup_rule: 0x12, continental_rule: 1 };
+
+/// Writes "Italian cup" into the buffer as the body's name (`ruling_body_name`; under 20 bytes, the error box at line 0xcb).
+/// Original: `RbItalyCup::get_name` (0x7dfc90, rb_italy_cup.cpp, thiscall, ret 0xc).
+pub(crate) unsafe extern "thiscall" fn rb_italy_cup_get_name(_this: usize, out: usize, len: i32, form: u32) -> u32 {
+    ruling_body_name(out, len, form, RulingBodyName::Text(0xa79a34), 0xa79a40, 0xcb)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_rb_italy_cup_get_name(this: usize, out: usize, len: i32, form: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, i32, u32) -> u32>(IDX_RB_ITALY_CUP_GET_NAME);
+    compare_ruling_body_name(out, len, || o(this, out, len, form), |b| rb_italy_cup_get_name(this, b, len, form), "rb_italy_cup_get_name")
+}
+
+/// Whether one more booking bans the player under the body's rules (at an odd count of bookings): the outputs, when given, get one match and
+/// no days (`one_booking_outputs`).
+/// Original: `RbItalyCup::is_one_booking_from_ban` (0x7dfd30, rb_italy_cup.cpp, thiscall, ret 0x10).
+pub(crate) unsafe extern "thiscall" fn rb_italy_cup_is_one_booking_from_ban(_this: usize, e: usize, matches: usize, days: usize, _competition: u32) -> u32 {
+    one_booking_outputs(matches, days);
+    (read_u8(e + ruling_body_entry::YELLOW_CARDS) % 2 == 1) as u32
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_rb_italy_cup_is_one_booking_from_ban(this: usize, e: usize, matches: usize, days: usize, competition: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, usize, usize, u32) -> u32>(IDX_RB_ITALY_CUP_IS_ONE_BOOKING_FROM_BAN);
+    compare_one_booking(matches, days, || o(this, e, matches, days, competition), |m, d| rb_italy_cup_is_one_booking_from_ban(this, e, m, d, competition), "rb_italy_cup_is_one_booking_from_ban")
+}

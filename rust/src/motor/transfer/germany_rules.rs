@@ -113,3 +113,46 @@ pub(crate) unsafe fn construct_country_rules(this: usize, a: [u32; 5], vtable: u
     write_u32(this, vtable);
     init(this);
 }
+
+/// Writes the German transfer deadline story: the lower league and inter-club deadlines of the two windows; the
+/// headline is the base one.
+///
+/// `GERMANY_RULES::write_deadline_news_text(news, story, text)`, the vtable slot
+/// `transfer_rules_vtable::WRITE_DEADLINE_NEWS_TEXT` of Germany. The news item's slots 1, 2 and 5 are read first
+/// (`exe::newsitem_get_slot`). The headline (`story` 0): the base text (`transfer_rules_write_deadline_news_text`). The
+/// story (`write_window_deadline_story`): state 3, 0x98a148 (clubs may buy again). State 0: window 0, 0x98a0c4 with the
+/// adjective twice; window 1, 0x98a070 (no more transfers between the nation's clubs). State 1: window 0, 0x989fc8
+/// (adjective form 0xe, last day for lower league transfers); window 1, 0x989f70. State 2: window 0, 0x989ec4 (form
+/// 0xe); window 1, 0x989e70. The forms are 2 where not said. Another window: the text is set from the shared buffer
+/// unchanged. A state above 3: nothing.
+/// Defect of the original: a window other than 0 and 1 sets the text from whatever the shared buffer last held.
+/// Original: `GERMANY_RULES::write_deadline_news_text` (0x5e0420, germany_rules.cpp, thiscall, ret 0xc).
+pub(crate) unsafe extern "thiscall" fn germany_rules_write_deadline_news_text(this: usize, news: usize, story: u32, text: usize) {
+    if story == 0 {
+        exe::newsitem_get_slot(news, 1);
+        exe::newsitem_get_slot(news, 2);
+        exe::newsitem_get_slot(news, 5);
+        transfer_rules_write_deadline_news_text(this, news, 0, text);
+        return;
+    }
+    let written = write_window_deadline_story(news, text, false, |state, window| match (state, window) {
+        (3, _) => Some(Some((0x98a148, 2, false))),
+        (0, 0) => Some(Some((0x98a0c4, 2, true))),
+        (0, 1) => Some(Some((0x98a070, 2, false))),
+        (1, 0) => Some(Some((0x989fc8, 0xe, false))), // sx21_31: the German lower league deadline today
+        (1, 1) => Some(Some((0x989f70, 2, false))),
+        (2, 0) => Some(Some((0x989ec4, 0xe, false))),
+        (2, 1) => Some(Some((0x989e70, 2, false))),
+        (0..=2, _) => Some(None),
+        _ => None,
+    });
+    if written {
+        covered!("sx21_31 germany deadline story");
+    }
+}
+
+/// Comparer for `germany_rules_write_deadline_news_text` (`compare_text_writer`).
+pub(crate) unsafe extern "thiscall" fn compare_germany_rules_write_deadline_news_text(this: usize, news: usize, story: u32, text: usize) {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, usize)>(IDX_GERMANY_RULES_WRITE_DEADLINE_NEWS_TEXT);
+    compare_text_writer(text, || o(this, news, story, text), |t| germany_rules_write_deadline_news_text(this, news, story, t), || format!("germany_rules_write_deadline_news_text(story {})", story));
+}

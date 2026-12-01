@@ -124,3 +124,31 @@ pub(crate) unsafe extern "thiscall" fn compare_brazil_awards_init_awards(this: u
 
 /// "E:\dev\CM3\cm3 00-01\cm3\code\award\brazil_awards.cpp" (the error box).
 pub(crate) const BRAZIL_AWARDS_CPP: usize = 0x98b0cc;
+
+/// Builds the team of the week of a Brazilian team award: only for the teams of the week (`BRAZIL_TEAMS_OF_THE_WEEK`,
+/// compared in that order), `build_team_of_the_week` with the award's competition.
+/// Original: `BrazilAwards::update_team_of_the_week` (0x43f070, brazil_awards.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn brazil_awards_update_team_of_the_week(this: usize, award: usize) {
+    nation_awards_team_of_the_week_of(this, award, &BRAZIL_TEAMS_OF_THE_WEEK);
+}
+
+/// Comparer for `brazil_awards_update_team_of_the_week` (`compare_team_of_the_week_of`).
+pub(crate) unsafe extern "thiscall" fn compare_brazil_awards_update_team_of_the_week(this: usize, award: usize) {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize)>(IDX_BRAZIL_AWARDS_UPDATE_TEAM_OF_THE_WEEK);
+    compare_team_of_the_week_of(this, award, &BRAZIL_TEAMS_OF_THE_WEEK, || o(this, award), "brazil_awards_update_team_of_the_week");
+}
+
+/// The comparer of a nation's `update_team_of_the_week`: the original runs, and it must have built the team of the
+/// week (`TEAM_OF_THE_WEEK_BUILDS` moved, counted by the comparer of the hooked builder) exactly when the copy would
+/// (`award` is one of the table's `slots`).
+pub(crate) unsafe fn compare_team_of_the_week_of(this: usize, award: usize, slots: &[usize], original: impl FnOnce(), what: &str) {
+    let planned = slots.iter().any(|&k| nation_award(this, k) == award);
+    let before = TEAM_OF_THE_WEEK_BUILDS.load(core::sync::atomic::Ordering::Relaxed);
+    original();
+    let built = TEAM_OF_THE_WEEK_BUILDS.load(core::sync::atomic::Ordering::Relaxed) != before;
+    SCOREBOARD.record(built == planned, || format!("{}(award {:#x}): original built {}, rust planned {}", what, award, built, planned));
+}
+
+/// The Brazilian teams of the week: the First and Second Divisions (awards 0 and 5) and the twelve state
+/// championships (10 + 4k).
+pub(crate) const BRAZIL_TEAMS_OF_THE_WEEK: [usize; 14] = [0, 5, 10, 14, 18, 22, 26, 30, 34, 38, 42, 46, 50, 54];

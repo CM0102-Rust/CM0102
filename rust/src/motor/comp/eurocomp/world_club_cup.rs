@@ -137,3 +137,24 @@ pub(crate) const WORLD_CLUB_CUP_CPP: usize = 0xad5848;
 
 /// WorldClubCup::select_teams (thiscall, ret 0): the World Club Cup's clubs.
 pub(crate) const FN_WORLDCLUBCUP_SELECT_TEAMS: usize = 0x92b8b0;
+
+/// Destroys the Intercontinental Cup (`drop_national_cup`).
+/// Original: `WorldClubCup::~WorldClubCup` (0x92b6a0, world_club_cup.cpp, thiscall, ret 0).
+pub(crate) unsafe extern "thiscall" fn drop_world_club_cup(this: usize) {
+    drop_national_cup(this, 0x971250);
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_drop_world_club_cup(this: usize) {
+    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_WORLD_CLUB_CUP)(this)
+}
+
+/// The scalar deleting destructor of the FIFA Club World Cup: `WorldClubCup::~WorldClubCup` (0x92b6a0) and, with bit 0 of `flags`, the object
+/// (`delete_through`). Returns the object.
+/// Original: `WorldClubCup::scalar_deleting_destructor` (0x92b680, world_club_cup.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn delete_world_club_cup(this: usize, flags: u32) -> usize {
+    delete_through(this, flags, 0x92b6a0)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_delete_world_club_cup(this: usize, flags: u32) -> usize {
+    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_WORLD_CLUB_CUP)(this, flags)
+}

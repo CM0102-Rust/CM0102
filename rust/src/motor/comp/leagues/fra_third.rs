@@ -274,3 +274,23 @@ pub(crate) unsafe extern "thiscall" fn compare_fra_third_start_new_season(this: 
     let o = original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_FRA_THIRD_START_NEW_SEASON);
     compare_state_league_new_season("fra_third_start_new_season", League(this), || o(this))
 }
+
+/// Destroys the French Third Division (`drop_stats_league` with the vtable 0x96ad80).
+/// Original: `FraThird::~FraThird` (0x5bfd70, fra_third.cpp, thiscall, ret 0).
+pub(crate) unsafe extern "thiscall" fn drop_fra_third(this: usize) {
+    drop_stats_league(this, 0x96ad80);
+}
+
+/// The scalar deleting destructor of the French Third Division (`delete_through`).
+/// Original: `FraThird::scalar_deleting_destructor` (0x5bfd50, fra_third.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn delete_fra_third(this: usize, flags: u32) -> usize {
+    delete_through(this, flags, 0x5bfd70)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_drop_fra_third(this: usize) {
+    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_FRA_THIRD)(this)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_delete_fra_third(this: usize, flags: u32) -> usize {
+    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_FRA_THIRD)(this, flags)
+}

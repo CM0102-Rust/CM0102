@@ -855,3 +855,23 @@ pub(crate) enum CategoryBRecord {
     /// Staff_Records::add_relegation_record.
     Relegation,
 }
+
+/// Destroys the Turkish Second Division category B (`drop_stats_league` with the vtable 0x970694).
+/// Original: `TurSecondB::~TurSecondB` (0x8ff720, tur_second_b.cpp, thiscall, ret 0).
+pub(crate) unsafe extern "thiscall" fn drop_tur_second_b(this: usize) {
+    drop_stats_league(this, 0x970694);
+}
+
+/// The scalar deleting destructor of the Turkish Second Division category B (`delete_through`).
+/// Original: `TurSecondB::scalar_deleting_destructor` (0x8ff700, tur_second_b.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn delete_tur_second_b(this: usize, flags: u32) -> usize {
+    delete_through(this, flags, 0x8ff720)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_drop_tur_second_b(this: usize) {
+    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_TUR_SECOND_B)(this)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_delete_tur_second_b(this: usize, flags: u32) -> usize {
+    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_TUR_SECOND_B)(this, flags)
+}

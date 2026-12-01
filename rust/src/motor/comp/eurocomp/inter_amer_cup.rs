@@ -202,3 +202,24 @@ pub(crate) const INTER_AMER_CUP_CPP: usize = 0x9e9d94;
 
 /// The fixed fields the Interamerican Cup constructor writes (offset, width, value), checked by the comparer.
 pub(crate) const INTERAMERICAN_CUP_CTOR_FIELDS: [(usize, u8, u32); 10] = [(cup::STAGE_COUNT, 4, 0x0), (cup::CURRENT_STAGE, 4, 0xffffffff), (cup::CLUB_SIDES, 1, 0x2), (cup::STAGE_INDEX, 1, 0xff), (cup::SUBSTITUTES_NAMED, 1, 0x7), (cup::SUBSTITUTIONS_ALLOWED, 1, 0x3), (cup::DISCIPLINE_INDEX, 1, 0xff), (0x52, 1, 0x2), (cup::CURRENT_ROUND, 1, 0x0), (cup::RUN_BY_STAGES, 1, 0x0)];
+
+/// Destroys the Inter-American Cup (`drop_national_cup`).
+/// Original: `InterAmerCup::~InterAmerCup` (0x632270, inter_amer_cup.cpp, thiscall, ret 0).
+pub(crate) unsafe extern "thiscall" fn drop_inter_amer_cup(this: usize) {
+    drop_national_cup(this, 0x96bad8);
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_drop_inter_amer_cup(this: usize) {
+    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_INTER_AMER_CUP)(this)
+}
+
+/// The scalar deleting destructor of the Inter-American Cup: `InterAmerCup::~InterAmerCup` (0x632270),
+/// called through its detour, and, with bit 0 of `flags`, the object (`delete_through`). Returns the object.
+/// Original: `InterAmerCup::scalar_deleting_destructor` (0x632250, inter_amer_cup.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn delete_inter_amer_cup(this: usize, flags: u32) -> usize {
+    delete_through(this, flags, 0x632270)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_delete_inter_amer_cup(this: usize, flags: u32) -> usize {
+    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_INTER_AMER_CUP)(this, flags)
+}

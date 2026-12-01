@@ -476,3 +476,24 @@ pub(crate) const SWEDISH_SECOND_SECTIONS: [usize; 6] = [KEY_CLUB_COMP_SWEDISH_SE
 
 /// The source file of the Swedish Second Division (swe_second.cpp), for the error boxes.
 pub(crate) const SWEDISH_SECOND_SOURCE: usize = 0xa8b5b0;
+
+/// Destroys the Swedish Second Division (`drop_stats_league` with the vtable 0x9702a0).
+/// Original: `SweSecond::~SweSecond` (0x8919a0, swe_second.cpp, thiscall, ret 0).
+pub(crate) unsafe extern "thiscall" fn drop_swe_second(this: usize) {
+    drop_stats_league(this, 0x9702a0);
+}
+
+/// The scalar deleting destructor of the Swedish Second Division (`delete_through`).
+/// Original: `SweSecond::scalar_deleting_destructor` (0x891980, swe_second.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn delete_swe_second(this: usize, flags: u32) -> usize {
+    delete_through(this, flags, 0x8919a0)
+}
+
+/// Comparers of the destructors: they free memory (they cannot run twice); only the original runs.
+pub(crate) unsafe extern "thiscall" fn compare_drop_swe_second(this: usize) {
+    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_SWE_SECOND)(this)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_delete_swe_second(this: usize, flags: u32) -> usize {
+    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_SWE_SECOND)(this, flags)
+}

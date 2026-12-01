@@ -4546,3 +4546,131 @@ pub(crate) unsafe fn round_extra_fixtures(this: usize, round: i16, home: u32, aw
 
 /// The Cup vtable.
 pub(crate) const CUP_VTABLE: u32 = 0x9693c8;
+
+/// Destroys the Cup base object: the Cup vtable back, then the Comp base (`drop_comp`, through its detour).
+/// Original: `Cup::~Cup` (0x518690, Cup.cpp, thiscall, ret 0).
+pub(crate) unsafe extern "thiscall" fn drop_cup(this: usize) {
+    write_u32(this, 0x9693c8); // the Cup vtable
+    let base: unsafe extern "thiscall" fn(usize) = core::mem::transmute(FN_COMP_DESTRUCTOR_COMP); // Comp::~Comp
+    base(this);
+}
+
+/// The base version of the virtual that builds a cup's round table, which every cup overrides: the Cup.cpp error box
+/// (line 0x54) and no table (0).
+/// Original: `Cup::create_round_table` (0x5186a0, Cup.cpp, thiscall, ret 0x10).
+pub(crate) unsafe extern "thiscall" fn cup_create_round_table(_this: usize, _stage: u32, _rounds: usize, _extra: usize, _league: usize) -> usize {
+    show_error_at(CUP_SOURCE, 0x54);
+    0
+}
+
+/// The base version of the virtual that sets up a cup's rounds, which every cup overrides: the Cup.cpp error box (line
+/// 0x60) and −1.
+/// Original: `Cup::set_up_rounds` (0x518710, Cup.cpp, thiscall, ret 0).
+pub(crate) unsafe extern "thiscall" fn cup_set_up_rounds(_this: usize) -> i32 {
+    show_error_at(CUP_SOURCE, 0x60);
+    -1
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_drop_cup(this: usize) {
+    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_CUP)(this)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_cup_create_round_table(this: usize, stage: u32, rounds: usize, extra: usize, league: usize) -> usize {
+    original_fn::<unsafe extern "thiscall" fn(usize, u32, usize, usize, usize) -> usize>(IDX_CUP_CREATE_ROUND_TABLE)(this, stage, rounds, extra, league)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_cup_set_up_rounds(this: usize) -> i32 {
+    original_fn::<unsafe extern "thiscall" fn(usize) -> i32>(IDX_CUP_SET_UP_ROUNDS)(this)
+}
+
+/// Records a club's projected progress at the cup's stage through `comp_vtable::SET_CLUB_PROGRESS` (the club, the
+/// stage index, 1, 1 and the low byte of the team count) and returns 1: the cup form of the projected positions slot.
+/// Original: `Cup::update_projected_positions` (0x522c50, Cup.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn cup_update_projected_positions(this: usize, club: usize) -> u32 {
+    let cup = Cup(this);
+    let progress: unsafe extern "thiscall" fn(usize, usize, u32, u32, u32, u32) = core::mem::transmute(read_usize(read_usize(this) + comp_vtable::SET_CLUB_PROGRESS));
+    // simplification: the original pushes the two bytes in a register with stale high bytes; the slot reads the bytes
+    progress(this, club, cup.stage_index() as u32, 1, 1, cup.team_count() as u8 as u32);
+    1
+}
+
+/// Finds the last fixture already played between the two clubs of a cup tie: from the current date and slice
+/// (`G_CURRENT_DATE`, `G_CURRENT_DAY_SLICE`) backwards (`find_next_fixture` with this competition, the round as the
+/// round filter and the two clubs), a fixture still unplayed (`HOME_GOALS` 0xff) moves the cursor back one slice (from
+/// slice 0 to slice 2 of the day before, `exe::date_sub_days`) and searches again. Returns the fixture or null; a
+/// negative round (line 0x3b9) or tie (line 0x3c1) shows the Cup.cpp error box and null.
+/// Original: `Cup::find_scheduled_fixture_for_tie` (0x519d90, Cup.cpp, thiscall, ret 8).
+pub(crate) unsafe extern "thiscall" fn cup_find_scheduled_fixture_for_tie(this: usize, round: i32, tie: i32) -> usize {
+    if round < 0 {
+        show_error_at(CUP_SOURCE, 0x3b9);
+        return 0;
+    }
+    if tie < 0 {
+        show_error_at(CUP_SOURCE, 0x3c1);
+        return 0;
+    }
+    let cup = Cup(this);
+    let t = read_usize(cup.tie_tables() + 4 * round as usize) + tie as usize * 0x35;
+    let home = read_usize(cup.team_table() + read_i16(t) as isize as usize * 6);
+    let away = read_usize(cup.team_table() + read_i16(t + 2) as isize as usize * 6);
+    let comp_id = read_i32(League(this).competition().addr());
+    let (mut year, mut day, mut slice) = (read_u16(G_CURRENT_DATE_YEAR), read_u16(G_CURRENT_DATE), read_u8(G_CURRENT_DAY_SLICE));
+    loop {
+        let f = find_next_fixture(read_usize(G_FIXTURE_MANAGER), &mut year, &mut day, &mut slice, 0, comp_id, round, read_i32(home), read_i32(away), u32::MAX, u32::MAX, u32::MAX);
+        if f == 0 || Fixture(f).home_goals() as u8 != 0xff {
+            return f;
+        }
+        covered!("cx01_15 tie fixture: one slice back");
+        if slice == 0 {
+            let (mut date, mut earlier, mut scratch) = ([0u8; 8], [0u8; 8], [0u8; 8]);
+            exe::new_date(date.as_mut_ptr() as usize, day as u32, year as u32);
+            let e = exe::date_sub_days(date.as_mut_ptr() as usize, earlier.as_mut_ptr() as usize, 1);
+            exe::date_operator_3d(date.as_mut_ptr() as usize, scratch.as_mut_ptr() as usize, e);
+            day = read_u16(date.as_ptr() as usize);
+            year = read_u16(date.as_ptr() as usize + 2);
+            slice = 2;
+        } else {
+            slice -= 1;
+        }
+    }
+}
+
+/// Comparer for `cup_update_projected_positions`: the three position bytes of the club's entry in the statistics of
+/// the competition that keeps them, side by side, and the return (`compare_update_projected_positions`'s method).
+pub(crate) unsafe extern "thiscall" fn compare_cup_update_projected_positions(this: usize, club: usize) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize) -> u32>(IDX_CUP_UPDATE_PROJECTED_POSITIONS);
+    let stats = League(this).comp_stats();
+    let entry = if stats != 0 { exe::comp_stats_find_club_entry(stats, club) } else { 0 };
+    if entry == 0 {
+        return o(this, club);
+    }
+    let (r, n, same, mo, mr) = crate::comparison::side_by_side(&[(entry + comp_stats_club::CURRENT_POSITION, 3)], || o(this, club), || cup_update_projected_positions(this, club));
+    SCOREBOARD.record(same && r == n, || format!("cup_update_projected_positions({:#x}, club {:#x}): original {} {:x?} rust {} {:x?}", this, club, r, mo, n, mr));
+    r
+}
+
+/// Comparer for `cup_find_scheduled_fixture_for_tie` (the fixture found; a negative round or tie, the error box: only
+/// the original).
+pub(crate) unsafe extern "thiscall" fn compare_cup_find_scheduled_fixture_for_tie(this: usize, round: i32, tie: i32) -> usize {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize, i32, i32) -> usize>(IDX_CUP_FIND_SCHEDULED_FIXTURE_FOR_TIE);
+    if round < 0 || tie < 0 {
+        return o(this, round, tie);
+    }
+    let r = o(this, round, tie);
+    let n = cup_find_scheduled_fixture_for_tie(this, round, tie);
+    SCOREBOARD.record(r == n, || format!("cup_find_scheduled_fixture_for_tie({:#x}, round {}, tie {}): original {:#x} rust {:#x}", this, round, tie, r, n));
+    r
+}
+
+/// The scalar deleting destructor of the cup base: `Cup::~Cup` (0x518690),
+/// called through its detour, and, with bit 0 of `flags`, the object (`delete_through`). Returns the object.
+/// Only a plain Cup would reach it: every cup class overrides vtable slot 0 with its own, so in practice
+/// it does not run.
+/// Original: `Cup::scalar_deleting_destructor` (0x518670, Cup.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn delete_cup(this: usize, flags: u32) -> usize {
+    delete_through(this, flags, 0x518690)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_delete_cup(this: usize, flags: u32) -> usize {
+    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_CUP)(this, flags)
+}
