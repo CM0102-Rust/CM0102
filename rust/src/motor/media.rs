@@ -15543,7 +15543,7 @@ pub(crate) unsafe extern "thiscall" fn apply_wants_first_team_response(this: usi
     }
     let queue = |reaction: u32| {
         // Media::queue_wants_first_team_story (0x75a640, thiscall, ret 8) by address: it is ported in sx01d_2
-        exe::media_queue_wants_first_team_story(read_usize(G_MEDIA), player.addr(), reaction)
+        exe::media_queue_wants_first_team_story(read_usize(G_MEDIA), player, reaction)
     };
     match reply as u8 {
         2 => {

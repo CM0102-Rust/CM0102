@@ -3205,12 +3205,12 @@ pub(crate) unsafe extern "C" fn player_search_judge_notices_trait(judge: Staff, 
         return 0;
     }
     let mut bar = 35 - value as u8 as i8 as i32;
-    let age = (player.age() as i8);
+    let age = player.age() as i8;
     if age < 22 {
         bar += (22 - age as i32) * 2; // sx17_7: the young player is harder to read
     }
     let mut reputation = exe::database_get_staff_reputation_for_viewer(player, judge, 0) as i32;
-    let days_at_club = |p: Staff| exe::date_days_since(G_CURRENT_DATE, (p.date_joined_club() as u32), (p.date_joined_club_leap_year() as u32));
+    let days_at_club = |p: Staff| exe::date_days_since(G_CURRENT_DATE, p.date_joined_club() as u32 , p.date_joined_club_leap_year() as u32);
     if judge.club_job() == player.club_job() && days_at_club(judge) > 150 && days_at_club(player) > 150 {
         covered!("sx17_7 the judge knows him from his club");
         let seen = reputation as i16 as f64 * read_f64(rdata::F64_1_5);
@@ -4705,7 +4705,7 @@ pub(crate) unsafe fn scout_target_keeps(this: usize, r: usize, scout: Staff, sco
 /// with the low current correction (`scout_potential_discounts`); 0 from 25 on.
 pub(crate) unsafe fn scout_report_worths(player: Staff, scout: Staff, bias: i32) -> (i32, i32) {
     let (speed, physique) = scout_speed_and_physique(player.player());
-    let age = (player.age() as i8);
+    let age = player.age() as i8;
     let judged = |role: u32| {
         let worth = bias.wrapping_sub(exe::utils_random(500)).wrapping_add(scout_role_score(player, scout, role));
         worth.wrapping_add(exe::utils_random(500))
@@ -4827,7 +4827,7 @@ pub(crate) unsafe fn scout_report_fill_record(this: usize, record: usize, mode: 
     covered!("rx06_3 the report record");
     write_u8(record + scout_report::REPORT_MODE, mode);
     write_u8(record + SCOUT_REPORT_SLOT, read_u8(this + SCOUT_DAY_SLOT));
-    write_u8(record + scout_report::PLAYER_AGE, (player.age() as u8));
+    write_u8(record + scout_report::PLAYER_AGE, player.age() as u8);
     write_u16(record + scout_report::POSITION_MASK, exe::formation_get_position_mask(player.player()));
     write_u8(record + scout_report::CURRENT_RATING, grades.0);
     write_u8(record + scout_report::POTENTIAL_RATING, grades.1);
@@ -4865,7 +4865,7 @@ pub(crate) unsafe fn scout_report_news(run: &mut ScoutReportRun, this: usize, pl
     let it = item.as_mut_ptr() as usize;
     exe::new_newsitem(it, 0x138b, 0);
     let mut n: u8 = 0;
-    let age = (player.age() as i8);
+    let age = player.age() as i8;
     let positions = exe::formation_get_position_mask(player.player()) as i16;
     let mut name = [0u8; 0x20];
     exe::fill_staff_name_ref(player, name.as_mut_ptr() as usize);
@@ -5546,7 +5546,7 @@ pub(crate) unsafe fn scout_potential_discounts(mut worth: i32, current: i32, age
 /// (`scout_potential_discounts`); 0 from 25 on.
 pub(crate) unsafe fn scout_target_worths(this: usize, player: Staff, scout: Staff) -> (i32, i32) {
     let (speed, physique) = scout_speed_and_physique(player.player());
-    let age = (player.age() as i8);
+    let age = player.age() as i8;
     let luck = exe::utils_random(500);
     let luck = luck.wrapping_sub(exe::utils_random(500));
     let current = scout_current_discounts(luck.wrapping_add(scout_role_score(player, scout, ROLE_CURRENT_WORTH)), age, physique, speed);

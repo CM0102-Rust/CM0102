@@ -2,13 +2,13 @@
 
 Gerado por `python engenharia-reversa/competicoes.py` (o mapa de funções de maxevans60, CC BY 4.0, e a cobertura de uma carreira com as 8 ligas `ENG ESP ITA FRA BRA JPN AUS USA` até 2002-06-01, `levas/competicoes/`; as rotinas já em Rust não levam contador). "falta" = chamada ao menos uma vez nessa carreira e ainda não está em Rust (a lista para `candidatos.py --competicoes` fica em `docs/cobertura_competicoes.txt`).
 
-**Total:** 2695 funções, 1475.7 KB; em Rust 2215 (81.1% dos bytes); faltam 10 (11.5 KB).
+**Total:** 2695 funções, 1475.7 KB; em Rust 2250 (83.0% dos bytes); faltam 10 (11.5 KB).
 
 | Grupo | Funções | KB | Rust | Falta (KB) | Progresso |
 |---|---|---|---|---|---|
-| Base: Liga, Copa, comp, calendário, sorteios | 396 | 272.6 | 349 | 3 (4.2) | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟨 **94.1%** |
-| Ligas nacionais (formato de cada divisão) | 1048 | 647.8 | 838 | 0 (0.0) | 🟩🟩🟩🟩🟩🟩🟩🟨⬜⬜ **74.3%** |
-| Copas nacionais | 526 | 228.3 | 460 | 0 (0.0) | 🟩🟩🟩🟩🟩🟩🟩🟩🟨⬜ **89.5%** |
+| Base: Liga, Copa, comp, calendário, sorteios | 396 | 272.6 | 351 | 3 (4.2) | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟨 **94.2%** |
+| Ligas nacionais (formato de cada divisão) | 1048 | 647.8 | 867 | 0 (0.0) | 🟩🟩🟩🟩🟩🟩🟩🟨⬜⬜ **78.3%** |
+| Copas nacionais | 526 | 228.3 | 464 | 0 (0.0) | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟨 **90.5%** |
 | Competições europeias | 221 | 98.2 | 183 | 0 (0.0) | 🟩🟩🟩🟩🟩🟩🟩🟩🟨⬜ **85.7%** |
 | Continentais fora da Europa | 203 | 105.2 | 132 | 0 (0.0) | 🟩🟩🟩🟩🟩🟩🟩🟨⬜⬜ **73.9%** |
 | Copa do Mundo e eliminatórias | 158 | 92.4 | 145 | 7 (7.3) | 🟩🟩🟩🟩🟩🟩🟩🟨⬜⬜ **75.0%** |
@@ -24,7 +24,7 @@ Só os arquivos com alguma rotina que falta; ordem: grupo, depois o que falta.
 | `friendly.cpp` | (raiz) | 67 | 58 | 2 (3.8) |
 | `host_country.cpp` | (raiz) | 12 | 8 | 1 (0.4) |
 | `Cup.cpp` | (raiz) | 47 | 47 | 0 (0.0) |
-| `comp.cpp` | (raiz) | 46 | 32 | 0 (0.0) |
+| `comp.cpp` | (raiz) | 46 | 34 | 0 (0.0) |
 | `comp_util.cpp` | (raiz) | 38 | 38 | 0 (0.0) |
 | `conmebol_seeding.cpp` | (raiz) | 9 | 9 | 0 (0.0) |
 | `fifa_rankings.cpp` | (raiz) | 20 | 20 | 0 (0.0) |
@@ -33,7 +33,7 @@ Só os arquivos com alguma rotina que falta; ordem: grupo, depois o que falta.
 | `squad_manager.cpp` | (raiz) | 16 | 12 | 0 (0.0) |
 | `stadium.cpp` | (raiz) | 17 | 14 | 0 (0.0) |
 | `uefa_seeding.cpp` | (raiz) | 26 | 15 | 0 (0.0) |
-| `arg_second.cpp` | leagues | 18 | 4 | 0 (0.0) |
+| `arg_second.cpp` | leagues | 18 | 18 | 0 (0.0) |
 | `aus_nsl.cpp` | leagues | 16 | 15 | 0 (0.0) |
 | `bra_nat_first.cpp` | leagues | 16 | 16 | 0 (0.0) |
 | `bra_nat_second.cpp` | leagues | 12 | 12 | 0 (0.0) |

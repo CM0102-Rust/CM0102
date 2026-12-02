@@ -319,3 +319,190 @@ pub(crate) unsafe extern "thiscall" fn delete_kor_league_cup(this: usize, flags:
 pub(crate) unsafe extern "thiscall" fn compare_delete_kor_league_cup(this: usize, flags: u32) -> usize {
     original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_KOR_LEAGUE_CUP)(this, flags)
 }
+
+/// Rule: the Korean League Cup's two groups of five (the cup's own group A and stage 0, group B) play ten matchdays
+/// from 25 March to 28 April, each group a league stage (is_league = 1, label 0x420 + stage); the knockout (stage 1):
+/// single-match semi-finals on 5 May and a two-legged final from 9 May.
+///
+/// `create_schedule` with the knockout at stage 1, the label 0x420, `KOREAN_LEAGUE_CUP_GROUP_ROUNDS`,
+/// `KOREAN_LEAGUE_CUP_KNOCKOUT_ROUNDS` and the boxes at lines 0xbf and 0xfa of kor_league_cup.cpp (checked by
+/// emulation of the original for every stage −128..127 in an odd and an even year: the same calls and the same 16
+/// fields per round as ItaCup::create_schedule). Above stage 1: 0.
+/// Original: `KorLeagueCup::create_schedule` (0x66c240, kor_league_cup.cpp, thiscall, ret 0x10).
+pub(crate) unsafe extern "thiscall" fn kor_league_cup_create_schedule(this: usize, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> usize {
+    create_schedule(League(this), stage, rounds, extra, league, 1, 0x420, &KOREAN_LEAGUE_CUP_GROUP_ROUNDS, &KOREAN_LEAGUE_CUP_KNOCKOUT_ROUNDS, KOR_LEAGUE_CUP_FILE, 0xbf, 0xfa,
+        "sbF_4 korean league cup groups", "sbF_4 korean league cup knockout rounds")
+}
+
+/// Comparer for `kor_league_cup_create_schedule` (side by side: `ita_cup_compare_schedule`).
+pub(crate) unsafe extern "thiscall" fn compare_kor_league_cup_create_schedule(this: usize, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> usize {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, *mut i16, *mut i16, *mut i32) -> usize>(IDX_KOR_LEAGUE_CUP_CREATE_SCHEDULE);
+    ita_cup_compare_schedule("kor_league_cup_create_schedule", stage, rounds, extra, league, || o(this, stage, rounds, extra, league),
+        |r, e, l| kor_league_cup_create_schedule(this, stage, r, e, l), 1)
+}
+
+/// Rule: in the Korean League Cup a manager whose club goes through its group gets a qualification record (round 0x82,
+/// the semi-finals) and one whose club goes out a failure record; in the knockout (stage 1), an elimination or a
+/// qualification weighted by the round (of two), the cup win or the runner-up place.
+///
+/// `group_cup_staff_records` with the knockout at stage 1, the group qualification round 0x82 and two rounds.
+/// Original: `KorLeagueCup::update_staff_records_for_status` (0x66d090, kor_league_cup.cpp, thiscall, ret 0x18).
+pub(crate) unsafe extern "thiscall" fn kor_league_cup_update_staff_records_for_status(this: usize, club: usize, outcome: u32, stage: u32, _a4: u32, game: usize, final_: u32) -> u32 {
+    group_cup_staff_records(this, club, outcome, stage, game, final_, 1, 0x82, 2, "sbF_4 korean league cup group qualified")
+}
+
+/// Comparer for `kor_league_cup_update_staff_records_for_status`: only the original (it writes the staff histories);
+/// returns 0.
+pub(crate) unsafe extern "thiscall" fn compare_kor_league_cup_update_staff_records_for_status(this: usize, club: usize, outcome: u32, stage: u32, a4: u32, game: usize, final_: u32) -> u32 {
+    let r = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, u32, u32, usize, u32) -> u32>(IDX_KOR_LEAGUE_CUP_UPDATE_STAFF_RECORDS_FOR_STATUS)(this, club, outcome, stage, a4, game, final_);
+    SCOREBOARD.record(r == 0, || format!("kor_league_cup_update_staff_records_for_status({:#x}) returned {}", this, r));
+    r
+}
+
+/// Rule: the Korean League Cup group B is a league stage of the five odd seeds (list places 1, 3, 5, 7 and 9), which
+/// leave the list, played over the cup's group schedule; the group draw news follows.
+///
+/// `build_cup_group_stage` for stage 0 with `KOREAN_LEAGUE_CUP_GROUP_B`, club k from list place 1 + 2k, zeroed (checked
+/// instruction by instruction against WelPrmCup::create_group_stage: the stage is always 0, the argument is not read;
+/// five clubs with stride 2 and the 18th argument 0x82).
+/// Original: `KorLeagueCup::create_group_b_stage` (0x66cb60, kor_league_cup.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn kor_league_cup_create_group_b_stage(this: usize, _g: u32) -> u32 {
+    let this = League(this);
+    build_cup_group_stage(this, 0, &KOREAN_LEAGUE_CUP_GROUP_B, |k| {
+        let e = cup_pool_entry(this, 1 + 2 * k); // sbF5: the odd seeds
+        let c = read_usize(e);
+        write_usize(e, 0);
+        c
+    }, "sbF_5 korean league cup group b")
+}
+
+/// Comparer for `kor_league_cup_create_group_b_stage`: the plan (the odd seeds), then only the original (it builds a
+/// stage with its fixtures and sends the news); returns 1, the stage in slot 0 with five clubs and the cup's year, the
+/// current stage 0, the stage table holding the planned clubs (in any order: the constructor sorts it) and their list
+/// places zeroed.
+pub(crate) unsafe extern "thiscall" fn compare_kor_league_cup_create_group_b_stage(this: usize, g: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32) -> u32>(IDX_KOR_LEAGUE_CUP_CREATE_GROUP_B_STAGE);
+    let t = League(this);
+    let list = read_usize(this + ita_cup_fields::ENTRANT_CLUBS);
+    let mut plan: Vec<usize> = (0..5).map(|k| read_usize(list + 4 * (1 + 2 * k))).collect();
+    let r = o(this, g);
+    let f = League(read_usize(t.stages()));
+    let mut ok = r == 1 && !f.is_null() && t.current_stage() == 0 && f.club_count() == 5 && f.year() == t.year() && (0..5).all(|k| read_usize(list + 4 * (1 + 2 * k)) == 0);
+    if ok && f.table() != 0 {
+        let mut found: Vec<usize> = (0..5).map(|k| read_usize(f.table() + k * league_table_row::SIZE)).collect();
+        found.sort_unstable();
+        plan.sort_unstable();
+        ok = found == plan;
+    }
+    SCOREBOARD.record(ok, || format!("kor_league_cup_create_group_b_stage({:#x}, {}) returned {}, stage {:#x}, plan {:x?}", this, g, r, f.addr(), plan));
+    r
+}
+
+/// Rule: the Korean League Cup semi-finals pair each group winner with the other group's runner-up: group A's winner
+/// against group B's runner-up and group A's runner-up against group B's winner; the first draw is made at once.
+///
+/// The club vector (`exe::crt_malloc` of 0x10; out of memory, the box at line 0x279 and nothing more): slot 0 the first
+/// row of the cup's own table (group A), slot 1 the second row of the group B stage's table (stage slot 0, read
+/// directly), slot 2 group A's second row, slot 3 group B's first row; then `create_knockout_stage` (4 clubs, stage 1,
+/// no seeds, the box at line 0x290): the round table of stage 1, the Cup_Stage into stage slot 1, the vector and the
+/// round table freed and the first round drawn (checked instruction by instruction against
+/// NirLgeCup::create_knockout_stage: the vector filled by hand and the stage, the lines and the file change).
+/// Original: `KorLeagueCup::create_knockout_stage` (0x66cd50, kor_league_cup.cpp, thiscall, ret 0).
+pub(crate) unsafe extern "thiscall" fn kor_league_cup_create_knockout_stage(this: usize) {
+    let this = League(this);
+    let teams = exe::crt_malloc(0x10);
+    if teams == 0 {
+        return show_error_at(KOR_LEAGUE_CUP_FILE, 0x279);
+    }
+    covered!("sbF_5 korean league cup knockout");
+    let group_b = League(read_usize(this.stages())).table();
+    write_usize(teams, read_usize(this.table()));
+    write_usize(teams + 4, read_usize(group_b + league_table_row::SIZE)); // sbF5: group B's runner-up meets group A's winner
+    write_usize(teams + 8, read_usize(this.table() + league_table_row::SIZE));
+    write_usize(teams + 0xc, read_usize(group_b));
+    create_knockout_stage(this, 4, teams, 1, core::ptr::null(), KOR_LEAGUE_CUP_FILE, 0x290);
+}
+
+/// Comparer for `kor_league_cup_create_knockout_stage`: the plan (the two winners and runners-up), then only the
+/// original (it builds the stage and draws its first round); the stage in slot 1 with four clubs, the planned ones (as a
+/// set: the draw places them).
+pub(crate) unsafe extern "thiscall" fn compare_kor_league_cup_create_knockout_stage(this: usize) {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_KOR_LEAGUE_CUP_CREATE_KNOCKOUT_STAGE);
+    let t = League(this);
+    let group_b = League(read_usize(t.stages())).table();
+    let row = |table: usize, r: usize| read_usize(table + r * league_table_row::SIZE);
+    let mut plan = vec![row(t.table(), 0), row(group_b, 1), row(t.table(), 1), row(group_b, 0)];
+    o(this);
+    let s = Cup(read_usize(t.stages() + 4));
+    let mut ok = !s.is_null() && s.team_count() == 4 && s.team_table() != 0;
+    if ok {
+        let mut teams: Vec<usize> = (0..4).map(|k| read_usize(s.team_table() + k * 6)).collect();
+        teams.sort_unstable();
+        plan.sort_unstable();
+        ok = teams == plan;
+    }
+    SCOREBOARD.record(ok, || format!("kor_league_cup_create_knockout_stage({:#x}) stage {:#x} plan {:x?}", this, s.addr(), plan));
+}
+
+/// The staff records of a cup played as a league with groups and a knockout (`update_staff_records_for_status(club,
+/// outcome, stage, _, fixture, final)`, the virtual +0x44); returns 0. The body of the Italian, Greek, Dutch and Korean
+/// cups (`italian_cup_staff_records` with the round count of the weight as a parameter; the Korean one checked
+/// instruction by instruction against GreCup's: only the knockout stage, the group qualification round and the round
+/// count change).
+///
+/// Stage (signed byte) below `limit`, the groups: outcome 6, the qualification (`european_cup_add_qualified_record`:
+/// stage 0, round `group_round`, weight 0x28); 0xfe, the failure (`european_cup_add_failed_to_qualify_record`: 0x41c,
+/// 0x28). Stage `limit`, the knockout, weight = `scale_by_round`(0x32, 0x64, the fixture's `round_number()`,
+/// `rounds`): 0xff, the elimination (`european_cup_add_knocked_out_record`: the fixture's `round_prefix()` and
+/// `round_name()`); 0, the qualification with `round_prefix()` and the code of the next round in the knockout stage's
+/// round table ([`cup::STAGES`][`limit`]; the high 16 bits the original pushes are the stage pointer's); 1, the
+/// winner (Staff_Records 0x86a800); 2, the runner-up (0x86b0b0). Anything else: nothing.
+#[allow(clippy::too_many_arguments)]
+pub(crate) unsafe fn group_cup_staff_records(this: usize, club: usize, outcome: u32, stage: u32, game: usize, final_: u32, limit: i8, group_round: u32, rounds: u32, label: &'static str) -> u32 {
+    let game = Fixture(game);
+    let (d, f) = (outcome as u8, stage as u8 as i8);
+    let comp = read_usize(this + 4);
+    if f < limit {
+        if d == 6 {
+            covered!(label);
+            european_cup_add_qualified_record(club, comp, 0, group_round, 0x28);
+        } else if d == 0xfe {
+            european_cup_add_failed_to_qualify_record(club, comp, 0x41c, 0x28);
+        }
+    } else if f == limit {
+        match d {
+            0xff => {
+                let weight = scale_by_round(0x32, 0x64, game.round_number(), rounds);
+                european_cup_add_knocked_out_record(club, comp, game.round_prefix() as u16 as u32, game.round_name() as u16 as u32, weight);
+            }
+            0 => {
+                let weight = scale_by_round(0x32, 0x64, game.round_number(), rounds);
+                let knockout = read_usize(read_usize(this + cup::STAGES) + limit as usize * 4);
+                let r = game.round_number() as isize;
+                let name = read_u16(read_usize(knockout + cup::ROUND_TABLE).wrapping_add((r * cup_round::SIZE as isize) as usize) + cup_round::ROUND_CODE + cup_round::SIZE) as u32;
+                european_cup_add_qualified_record(club, comp, game.round_prefix() as u16 as u32, (knockout as u32 & 0xffff_0000) | name, weight);
+            }
+            1 => cup_record_final_result(0x86a800, club, game, final_),
+            2 => cup_record_final_result(0x86b0b0, club, game, final_),
+            _ => {}
+        }
+    }
+    0
+}
+
+/// The Korean League Cup groups: ten matchdays from 25 March to 28 April (twice a week: weekday 6 or 5 with code 1,
+/// weekday 2 with code 2).
+pub(crate) const KOREAN_LEAGUE_CUP_GROUP_ROUNDS: [ItaCupGroupRound; 10] = [(0x19, 2, 6, 1), (0x1c, 2, 2, 2), (0x1f, 2, 5, 1), (4, 3, 2, 2), (7, 3, 5, 1),
+    (0xb, 3, 2, 2), (0xe, 3, 5, 1), (0x12, 3, 2, 2), (0x15, 3, 5, 1), (0x1c, 3, 5, 1)]; // sbF4: the Korean League Cup group matchdays
+
+/// The Korean League Cup knockout: the semi-finals drawn on 29 April and played on 5 May (4 clubs, 2 single-match
+/// ties, tie rules 0x283), the final drawn on 6 May and played over two legs 4 days apart from 9 May (two-leg tie
+/// rules 0x83); category 6, no prize per round (−1).
+pub(crate) const KOREAN_LEAGUE_CUP_KNOCKOUT_ROUNDS: [EngCcCupCupRound; 2] = [
+    cql10r((0x1d, 3, 0, 6), (5, 4, 0, 5, 1, 0), 0x82, (0, 0x283, 0), 6, (4, 2, 4, 0), (0, 1, 0), (0, 0xffff_ffff, 0)), // sbF4: the Korean League Cup semi-finals
+    cql10r((6, 4, 0, 6), (9, 4, 0, 2, 2, 0), 0x96, (0, 0, 0x83), 6, (2, 1, 0, 0), (0, 2, 4), (0, 0xffff_ffff, 0)),
+];
+
+/// The Korean League Cup group B: five clubs, the local tie-break 2, 2 as the 4th argument and 0x82 as the 18th of
+/// League_Stage::League_Stage, the boxes at lines 0x245 and 0x25b of kor_league_cup.cpp.
+pub(crate) const KOREAN_LEAGUE_CUP_GROUP_B: CupGroupStage = CupGroupStage { clubs: 5, tiebreak: 2, arg4: 2, arg18: 0x82, file: KOR_LEAGUE_CUP_FILE, rows: (0x245, 0x25b) };

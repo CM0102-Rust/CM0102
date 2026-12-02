@@ -802,13 +802,15 @@ pub(crate) unsafe extern "thiscall" fn file_llist_reset_last_offset(_this: usize
 
 /// Reads a chain of records from the file into a new in-memory list (`LLIST`, 0xe bytes, `operator new`): from the
 /// first offset, each record (`LLIST::add_tail` with the record size) and then its next offset, until -1 or the record
-/// at the last offset; a single-node chain (first = last) reads only the first. A first offset of -1 gives 0. A record
+/// at the last offset; a single-node chain (first = last) reads only the first. A last offset of -1 gives 0 (the entry
+/// test reads the second argument, `[esp+0x14]` after three pushes: batch 360's real game, a chain with a first offset
+/// and last -1 read by the copy and not by the original), whatever the first. A record
 /// buffer that cannot be allocated: "Could not allocate memory" (0x21f, Memory Allocation Error) and 0; the file that
 /// does not open ("rb"; 0x22a) or a record that cannot be read (0x236, 0x250): the Disk I/O box, the file closed, the
 /// list destroyed and freed, and 0. The buffer is freed at the end.
 /// Original: `FILE_LLIST::get_nodes` (0x58f120, file_llist.cpp, thiscall, ret 8).
 pub(crate) unsafe extern "thiscall" fn file_llist_get_nodes(this: usize, first: i32, last: i32) -> usize {
-    if first == -1 {
+    if last == -1 {
         return 0;
     }
     let size = read_u32(this + 4);
@@ -893,7 +895,11 @@ pub(crate) unsafe extern "thiscall" fn compare_file_llist_get_nodes(this: usize,
     };
     let (ro, rn) = (records(r), records(n));
     SCOREBOARD.record((r == 0) == (n == 0) && ro == rn,
-        || format!("file_llist_get_nodes(first {}, last {}): original {} records, rust {}", first, last, ro.len(), rn.len()));
+        || {
+            let p = read_usize(this);
+            let name = core::ffi::CStr::from_ptr(p as *const core::ffi::c_char).to_string_lossy().into_owned();
+            format!("file_llist_get_nodes(first {}, last {}): original {} records, rust {} ({}, list {:#x})", first, last, ro.len(), rn.len(), name, r)
+        });
     if n != 0 {
         exe::drop_llist(n);
         exe::crt_operator_delete(n);

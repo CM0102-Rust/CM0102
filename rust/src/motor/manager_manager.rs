@@ -11348,7 +11348,7 @@ pub(crate) unsafe fn ultimatum_reputation(person: Staff) -> i32 {
 
 /// The days since the manager joined his club (`exe::date_days_since` from `G_CURRENT_DATE`).
 pub(crate) unsafe fn ultimatum_days_in_job(manager: Staff) -> i32 {
-    exe::date_days_since(G_CURRENT_DATE, (manager.date_joined_club() as u32), (manager.date_joined_club_leap_year() as u32))
+    exe::date_days_since(G_CURRENT_DATE, manager.date_joined_club() as u32 , manager.date_joined_club_leap_year() as u32)
 }
 
 /// What the board gives the manager before the demand itself (`lean`, in reputation points): −500 in his first 30
@@ -11739,7 +11739,7 @@ pub(crate) unsafe fn board_request_more_time(this: usize, club: Club, request: u
         return board_request_reply(this, club, request, REPLY_REFUSED);
     }
     let manager = club.manager();
-    let days = exe::date_days_since(G_CURRENT_DATE, (manager.date_joined_club() as u32), (manager.date_joined_club_leap_year() as u32));
+    let days = exe::date_days_since(G_CURRENT_DATE, manager.date_joined_club() as u32 , manager.date_joined_club_leap_year() as u32);
     let chairman = club.chairman();
     let np = if chairman.is_null() { 0 } else { chairman.non_player().addr() };
     let days = if np != 0 { days - 10 * read_i8(np + non_player::PATIENCE) as i32 } else { days - 0x64 };
@@ -11822,7 +11822,7 @@ pub(crate) unsafe fn job_application_board(this: usize, club: Club, applicant: S
         let post: unsafe extern "thiscall" fn(usize, usize, usize, usize) = core::mem::transmute(JOB_APPLICATION_MEMO);
         post(this, applicant.addr(), applicant.club_job().addr(), club.addr());
     };
-    let in_job = exe::date_days_since(G_CURRENT_DATE, (applicant.date_joined_club() as u32), (applicant.date_joined_club_leap_year() as u32));
+    let in_job = exe::date_days_since(G_CURRENT_DATE, applicant.date_joined_club() as u32 , applicant.date_joined_club_leap_year() as u32);
     if in_job < 0xb4 {
         let loyalty = applicant.loyalty();
         if loyalty > 1 {

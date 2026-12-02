@@ -58,3 +58,21 @@ pub(crate) unsafe extern "thiscall" fn compare_rb_asia_get_name(this: usize, out
     let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, i32, u32) -> u32>(IDX_RB_ASIA_GET_NAME);
     compare_ruling_body_name(out, len, || o(this, out, len, form), |b| rb_asia_get_name(this, b, len, form), "rb_asia_get_name")
 }
+
+/// Applies a player's cards of one match under the Asian rules (`asia_card_verdict`).
+/// Original: `RbAsia::process_match_cards` (0x7db3b0, rb_asia.cpp, thiscall, ret 8).
+pub(crate) unsafe extern "thiscall" fn rb_asia_process_match_cards(this: usize, row: usize, fixture: usize) {
+    run_card_rules(this, row, fixture, |e| asia_card_verdict(MatchRecordRow(row), e));
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_rb_asia_process_match_cards(this: usize, row: usize, fixture: usize) {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, usize)>(IDX_RB_ASIA_PROCESS_MATCH_CARDS);
+    compare_card_rules(this, row, || o(this, row, fixture), |e| asia_card_verdict(MatchRecordRow(row), e), "rb_asia_process_match_cards");
+}
+
+/// The Asian card rules (`plain_card_verdict`): one match for a red card and one for every second booking (counted one
+/// per match), under the Asian rule set in the confederation slot (rules ff ff 29 ff).
+pub(crate) unsafe fn asia_card_verdict(row: MatchRecordRow, entry: usize) -> CardVerdict {
+    covered!("sx18_23 asian cards");
+    plain_card_verdict(row, entry, false, 2, [0xff, 0xff, ASIA_RULING_BODY.rule_set, 0xff]) // sx18_23: every second Asian booking
+}

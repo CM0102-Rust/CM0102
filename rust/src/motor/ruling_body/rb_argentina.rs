@@ -50,3 +50,38 @@ pub(crate) unsafe fn compare_ruling_body_name(out: usize, len: i32, original: im
     SCOREBOARD.record(a == b, || format!("{}: original {:?}, copy {:?}", name, String::from_utf8_lossy(&a), String::from_utf8_lossy(&b)));
     r
 }
+
+/// Builds the Argentine ruling body (`ruling_body_class_construct` with `ARGENTINA_RULING_BODY`). Returns this.
+/// Original: `RbArgentina::RbArgentina` (0x7db100, rb_argentina.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn rb_argentina_construct(this: usize, file: usize) -> usize {
+    covered!("sx18_22 argentine body built");
+    ruling_body_class_construct(this, file, &ARGENTINA_RULING_BODY)
+}
+
+/// Applies a player's cards of one match under the Argentine rules (`argentina_card_verdict`).
+/// Original: `RbArgentina::process_match_cards` (0x7db150, rb_argentina.cpp, thiscall, ret 8).
+pub(crate) unsafe extern "thiscall" fn rb_argentina_process_match_cards(this: usize, row: usize, fixture: usize) {
+    run_card_rules(this, row, fixture, |e| argentina_card_verdict(MatchRecordRow(row), e));
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_rb_argentina_construct(this: usize, file: usize) -> usize {
+    let r = original_fn::<unsafe extern "thiscall" fn(usize, usize) -> usize>(IDX_RB_ARGENTINA_CONSTRUCT)(this, file);
+    compare_ruling_body_class_built(r, this, &ARGENTINA_RULING_BODY, "rb_argentina_construct")
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_rb_argentina_process_match_cards(this: usize, row: usize, fixture: usize) {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, usize)>(IDX_RB_ARGENTINA_PROCESS_MATCH_CARDS);
+    compare_card_rules(this, row, || o(this, row, fixture), |e| argentina_card_verdict(MatchRecordRow(row), e), "rb_argentina_process_match_cards");
+}
+
+/// The Argentine card rules (`plain_card_verdict`): one match for a red card and one when the entry's count, which
+/// grows by all the match's bookings, reaches a multiple of five (amount 5), under the Argentine rule set alone.
+pub(crate) unsafe fn argentina_card_verdict(row: MatchRecordRow, entry: usize) -> CardVerdict {
+    covered!("sx18_22 argentine cards");
+    plain_card_verdict(row, entry, true, 5, [ARGENTINA_RULING_BODY.rule_set, 0xff, 0xff, 0xff]) // sx18_22: every fifth Argentine booking
+}
+
+/// The Argentine ruling body: vtable 0x96e9f4, record slot 0, rule set 3, ban scale 10, Argentina in South America,
+/// league rule 3, no cup rule, the South American rule 2.
+pub(crate) const ARGENTINA_RULING_BODY: RulingBodyClass = RulingBodyClass { vtable: 0x96e9f4, record_slot: 0, rule_set: 3, scale: 0xa,
+    nation: Some(KEY_NATION_ARGENTINA), continent: Some(KEY_CONTINENT_SOUTH_AMERICA), league_rule: 3, cup_rule: 0xff, continental_rule: 2 };

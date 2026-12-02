@@ -13091,7 +13091,7 @@ pub(crate) unsafe fn squad_status_reaction(p: Staff, club: Club, c: Contract, st
     if status == 3 && old & 0xf0 == 0x20 && club.reputation() >= 0x1676 {
         return;
     }
-    let days = exe::date_days_since(G_CURRENT_DATE, (c.date_started() as u32), c.date_started_leap_year());
+    let days = exe::date_days_since(G_CURRENT_DATE, c.date_started() as u32 , c.date_started_leap_year());
     if days < (p.ambition() as i32 + 6) * 5 {
         upset(); // r7_08_3: a recent signing dropped
         return;

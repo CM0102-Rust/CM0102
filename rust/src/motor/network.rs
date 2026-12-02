@@ -1762,7 +1762,7 @@ pub(crate) unsafe fn monitor_pick_channel(sm: usize, scan: &mut i32, finished: &
         write_i16(sm + screen_manager::CURRENT_SLOT, c);
         let mut click = u32::MAX;
         if read_u32(screen_record(sm) + h::AWAY) == 0 {
-            click = (exe::display_process_command_packet(screens_current_display(sm), read_usize(sm + h::NETWORK), from as u32, sm + h::NET_BUFFER) as u32);
+            click = exe::display_process_command_packet(screens_current_display(sm), read_usize(sm + h::NETWORK), from as u32, sm + h::NET_BUFFER) as u32;
         }
         return MonitorPick::Run(click, STR_NETWORK_MSG);
     }

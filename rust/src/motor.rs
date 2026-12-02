@@ -6107,8 +6107,54 @@ routines! {
     Prologue { address: 0x8ccb80, bytes: &[0x6a, 0xff, 0x68, 0xc6, 0x3e, 0x96, 0x00] } => get_club_future_transfer_list, compare_get_club_future_transfer_list;
     Prologue { address: 0x8ce0e0, bytes: &[0x81, 0xec, 0x08, 0x02, 0x00, 0x00] } => set_player_squad_status, compare_set_player_squad_status;
     Prologue { address: 0x843800, bytes: &[0x83, 0xec, 0x20, 0x53, 0x55] } => club_wants_player, compare_club_wants_player;
+    Prologue { address: 0x7db100, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x56] } => rb_argentina_construct, compare_rb_argentina_construct;
+    Prologue { address: 0x7db150, bytes: &[0x6a, 0xff, 0x68, 0x88, 0xfd, 0x95, 0x00] } => rb_argentina_process_match_cards, compare_rb_argentina_process_match_cards;
+    Prologue { address: 0x7e0730, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x56] } => rb_korea_construct, compare_rb_korea_construct;
+    Prologue { address: 0x7e0780, bytes: &[0x6a, 0xff, 0x68, 0x26, 0x03, 0x96, 0x00] } => rb_korea_process_match_cards, compare_rb_korea_process_match_cards;
+    Prologue { address: 0x7db3b0, bytes: &[0x6a, 0xff, 0x68, 0xa8, 0xfd, 0x95, 0x00] } => rb_asia_process_match_cards, compare_rb_asia_process_match_cards;
+    Prologue { address: 0x48f410, bytes: &[0x8b, 0x4c, 0x24, 0x04, 0x8b, 0x54, 0x24, 0x08] } => comp_compare_average_rows, compare_comp_compare_average_rows;
+    Prologue { address: 0x48f450, bytes: &[0xa0, 0x04, 0xae, 0xad, 0x00] } => comp_compare_average_rows_by_season, compare_comp_compare_average_rows_by_season;
+    Prologue { address: 0x408cd0, bytes: &[0x8b, 0x44, 0x24, 0x0c, 0x53] } => arg_second_update_staff_records_for_status, compare_arg_second_update_staff_records_for_status;
+    Prologue { address: 0x408ec0, bytes: &[0x8b, 0x44, 0x24, 0x0c, 0x53] } => arg_second_build_fate_news_text, compare_arg_second_build_fate_news_text;
+    Prologue { address: 0x66c240, bytes: &[0x8a, 0x44, 0x24, 0x04, 0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => kor_league_cup_create_schedule, compare_kor_league_cup_create_schedule;
+    Prologue { address: 0x66d090, bytes: &[0x8a, 0x44, 0x24, 0x0c, 0x56] } => kor_league_cup_update_staff_records_for_status, compare_kor_league_cup_update_staff_records_for_status;
+    Prologue { address: 0x66cb60, bytes: &[0x6a, 0xff, 0x68, 0x6e, 0xc7, 0x95, 0x00] } => kor_league_cup_create_group_b_stage, compare_kor_league_cup_create_group_b_stage;
+    Prologue { address: 0x66cd50, bytes: &[0x64, 0xa1, 0x00, 0x00, 0x00, 0x00] } => kor_league_cup_create_knockout_stage, compare_kor_league_cup_create_knockout_stage;
+    Prologue { address: 0x404570, bytes: &[0x8a, 0x44, 0x24, 0x04, 0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => arg_prm_create_schedule, compare_arg_prm_create_schedule;
+    Prologue { address: 0x405540, bytes: &[0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => arg_prm_create_table, compare_arg_prm_create_table;
+    Prologue { address: 0x405670, bytes: &[0x53, 0x56, 0x8b, 0xf1, 0xbb, 0x01, 0x00, 0x00, 0x00] } => arg_prm_set_up_rules, compare_arg_prm_set_up_rules;
+    Prologue { address: 0x405950, bytes: &[0x64, 0xa1, 0x00, 0x00, 0x00, 0x00] } => arg_prm_create_stages, compare_arg_prm_create_stages;
+    Prologue { address: 0x405720, bytes: &[0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => arg_prm_start_new_season, compare_arg_prm_start_new_season;
+    Prologue { address: 0x405c50, bytes: &[0x53, 0x55, 0x8b, 0x6c, 0x24, 0x10] } => arg_prm_add_result, compare_arg_prm_add_result;
+    Prologue { address: 0x405ca0, bytes: &[0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => arg_prm_record_season_honours, compare_arg_prm_record_season_honours;
+    Prologue { address: 0x405ef0, bytes: &[0x81, 0xec, 0x08, 0x02, 0x00, 0x00] } => arg_prm_init_relegation_averages, compare_arg_prm_init_relegation_averages;
+    Prologue { address: 0x406570, bytes: &[0x83, 0xec, 0x08, 0x53, 0x55, 0x56] } => arg_prm_update_relegation_averages, compare_arg_prm_update_relegation_averages;
+    Prologue { address: 0x406b80, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x8b, 0x49, 0x08] } => arg_prm_set_club_progress, compare_arg_prm_set_club_progress;
+    Prologue { address: 0x4067f0, bytes: &[0xa1, 0xfc, 0xad, 0xad, 0x00] } => arg_prm_process_promotion_relegation_chain, compare_arg_prm_process_promotion_relegation_chain;
+    Prologue { address: 0x4068d0, bytes: &[0x81, 0xec, 0x0c, 0x02, 0x00, 0x00] } => arg_prm_swap_second_and_third_division_clubs, compare_arg_prm_swap_second_and_third_division_clubs;
+    Prologue { address: 0x406aa0, bytes: &[0x8b, 0x44, 0x24, 0x0c, 0x53] } => arg_prm_build_fate_news_text, compare_arg_prm_build_fate_news_text;
+    Prologue { address: 0x406f00, bytes: &[0x8a, 0x44, 0x24, 0x04, 0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => arg_second_create_schedule, compare_arg_second_create_schedule;
+    Prologue { address: 0x407cd0, bytes: &[0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => arg_second_fill_league_table, compare_arg_second_fill_league_table;
+    Prologue { address: 0x407e50, bytes: &[0x53, 0x56, 0x8b, 0xf1, 0xbb, 0x01, 0x00, 0x00, 0x00] } => arg_second_set_up_rules, compare_arg_second_set_up_rules;
+    Prologue { address: 0x407f00, bytes: &[0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => arg_second_start_new_season, compare_arg_second_start_new_season;
+    Prologue { address: 0x4080c0, bytes: &[0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => arg_second_advance_stage, compare_arg_second_advance_stage;
+    Prologue { address: 0x4081b0, bytes: &[0x6a, 0xff, 0x68, 0x4a, 0x36, 0x95, 0x00] } => arg_second_create_zone_stages, compare_arg_second_create_zone_stages;
+    Prologue { address: 0x409fe0, bytes: &[0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => arg_second_set_predicted_positions, compare_arg_second_set_predicted_positions;
+    Prologue { address: 0x40a240, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x8b, 0x49, 0x08] } => arg_second_set_club_progress, compare_arg_second_set_club_progress;
+    Prologue { address: 0x66b130, bytes: &[0x8a, 0x44, 0x24, 0x04, 0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => kor_league_create_schedule, compare_kor_league_create_schedule;
+    Prologue { address: 0x66bba0, bytes: &[0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => kor_league_create_table, compare_kor_league_create_table;
+    Prologue { address: 0x408630, bytes: &[0x64, 0xa1, 0x00, 0x00, 0x00, 0x00] } => arg_second_create_promotion_cup_stage, compare_arg_second_create_promotion_cup_stage;
+    Prologue { address: 0x408910, bytes: &[0x6a, 0xff, 0x68, 0x9c, 0x36, 0x95, 0x00] } => arg_second_create_promotion_playoffs, compare_arg_second_create_promotion_playoffs;
+    Prologue { address: 0x4093f0, bytes: &[0x81, 0xec, 0x04, 0x02, 0x00, 0x00] } => arg_second_init_relegation_averages, compare_arg_second_init_relegation_averages;
+    Prologue { address: 0x409c20, bytes: &[0x83, 0xec, 0x0c, 0x53, 0x55] } => arg_second_update_relegation_averages, compare_arg_second_update_relegation_averages;
+    Prologue { address: 0x4cced0, bytes: &[0x83, 0xec, 0x20, 0x8b, 0x44, 0x24, 0x24] } => trigger_non_promotion_clauses, compare_trigger_non_promotion_clauses;
+    Prologue { address: 0x4cd120, bytes: &[0x51, 0x53, 0x55, 0x8b, 0x6c, 0x24, 0x10] } => reset_division_clauses, compare_reset_division_clauses;
+    Prologue { address: 0x40a350, bytes: &[0x6a, 0xff, 0x68, 0xb8, 0x36, 0x95, 0x00] } => argentina_awards_construct, compare_argentina_awards_construct;
+    Prologue { address: 0x40a3e0, bytes: &[0x64, 0xa1, 0x00, 0x00, 0x00, 0x00] } => argentina_awards_init, compare_argentina_awards_init;
+    Prologue { address: 0x40a550, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x50] } => argentina_awards_daily_update, compare_argentina_awards_daily_update;
+    Prologue { address: 0x40a560, bytes: &[0x8b, 0x51, 0x04, 0x8b, 0x44, 0x24, 0x04] } => argentina_awards_update_team_of_the_week, compare_argentina_awards_update_team_of_the_week;
 }
-const N: usize = 5949;
+const N: usize = 5995;
 include!(concat!(env!("OUT_DIR"), "/indices.rs")); // IDX_<NAME>: the position of each routine (build.rs)
 
 /// Size of the engine object (the game allocates it with new(0xf63b)): side 1's block (+0xf5f2, 0x36
@@ -6122,6 +6168,9 @@ include!("motor/macros.rs");
 #[path = "motor/area.rs"]
 pub(crate) mod area;
 pub(crate) use self::area::*;
+#[path = "motor/award/argentina_awards.rs"]
+pub(crate) mod award_argentina_awards;
+pub(crate) use self::award_argentina_awards::*;
 #[path = "motor/award/australia_awards.rs"]
 pub(crate) mod award_australia_awards;
 pub(crate) use self::award_australia_awards::*;
@@ -7852,6 +7901,40 @@ pub(crate) use self::zipdir::*;
 
 compare_value!(compare_staff_criterion, staff_criterion, IDX_STAFF_CRITERION, () -> u32);
 
+// ---------- cx01_8: the orders of the relegation average rows (comp.cpp, used by the Argentine leagues) ----------
+
+compare_order!(compare_comp_compare_average_rows, comp_compare_average_rows, IDX_COMP_COMPARE_AVERAGE_ROWS);
+compare_order!(compare_comp_compare_average_rows_by_season, comp_compare_average_rows_by_season, IDX_COMP_COMPARE_AVERAGE_ROWS_BY_SEASON);
+
+// ---------- cx08_2: the Argentine Premier Division schedule (arg_prm.cpp) ----------
+
+/// The schedule of a league whose stages each get a table of league rounds or of cup rounds; the comparer of the
+/// staged schedules (`compare_staged_schedule`) reads the tables by this kind.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(crate) enum ScheduleTable {
+    LeagueRounds,
+    CupRounds,
+}
+
+// ---------- cx08_4: the Argentine Premier Division turnover, results and season honours (arg_prm.cpp) ----------
+
+/// The relegation averages table of the Argentine leagues: a pointer at +0x18 to rows of 0x13 bytes, as many as the
+/// word at +0x34 (`comp_compare_average_rows` reads the rows).
+pub(crate) const ARG_AVERAGES: usize = 0x18;
+pub(crate) const ARG_AVERAGE_COUNT: usize = 0x34;
+pub(crate) const ARG_AVERAGE_ROW_SIZE: usize = 0x13;
+
+// ---------- cx08_5: the Argentine Premier Division relegation averages and club progress (arg_prm.cpp) ----------
+
+/// The relegation averages row (`ARG_AVERAGE_ROW_SIZE` bytes): the club id +0 (−1 empty), the points average +4 (a
+/// float), the year of the last season +8 (word) and three season columns from +0xa, 3 bytes apart: the points (word)
+/// and the games (byte), the oldest first.
+pub(crate) const AVERAGE_ROW_AVERAGE: usize = 0x4;
+pub(crate) const AVERAGE_ROW_YEAR: usize = 0x8;
+pub(crate) const AVERAGE_ROW_SEASONS: usize = 0xa;
+
+// ---------- rx13_4: the Argentine awards' team of the week (award/argentina_awards.cpp) ----------
+
 // --- sx01d_6: Media::apply_sent_off_story_response (0x75a340) and Media::apply_wants_first_team_response (0x75b440), media.cpp ---
 
 // ---------- sx04b_9: the month award's and a nation's awards' destructors and the team of the week order (month_award.cpp, nation_awards.cpp) ----------
@@ -8458,11 +8541,6 @@ compare_value!(compare_will_negotiate_offer, will_negotiate_offer, IDX_WILL_NEGO
 compare_order!(compare_transfer_manager_compare_past_transfers_by_fee, transfer_manager_compare_past_transfers_by_fee, IDX_TRANSFER_MANAGER_COMPARE_PAST_TRANSFERS_BY_FEE);
 compare_order!(compare_transfer_manager_compare_past_transfers_by_date, transfer_manager_compare_past_transfers_by_date, IDX_TRANSFER_MANAGER_COMPARE_PAST_TRANSFERS_BY_DATE);
 compare_order!(compare_transfer_manager_compare_future_transfer_rows, transfer_manager_compare_future_transfer_rows, IDX_TRANSFER_MANAGER_COMPARE_FUTURE_TRANSFER_ROWS);
-
-// ---------- rx08b_2: the club records history list and the season record copy (club_records.cpp) ----------
-
-/// The history list entry: the season year (word) and a whole 0x38b-byte club record set after it; at most 500.
-const CLUB_RECORDS_HISTORY_ENTRY_SIZE: usize = 0x38d;
 
 // ---------- rx11b_4: one line of a person's history on the staff history screen (staff_records.cpp) ----------
 

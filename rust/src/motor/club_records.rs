@@ -3260,7 +3260,7 @@ pub(crate) unsafe extern "thiscall" fn build_history_list(this: usize, club: usi
         return 0;
     }
     let season = exe::club_records_get_season_record(this, club, 0);
-    let all_time = exe::club_records_get_all_time_record(this, club, 0);
+    let all_team = exe::club_records_get_all_time_record(this, club, 0);
     let list = exe::crt_malloc(HISTORY_MAX * CLUB_RECORDS_HISTORY_ENTRY_SIZE as u32);
     if list == 0 {
         show_error_at(HISTORY_LIST_CPP, 0x14cd);
@@ -3269,8 +3269,8 @@ pub(crate) unsafe extern "thiscall" fn build_history_list(this: usize, club: usi
     covered!("rx08b_2 history list");
     let entry = |k: u32| list + k as usize * CLUB_RECORDS_HISTORY_ENTRY_SIZE;
     write_u16(entry(0), 0);
-    if all_time != 0 {
-        club_record_set_copy(entry(0) + 2, all_time);
+    if all_team != 0 {
+        club_record_set_copy(entry(0) + 2, all_team);
     } else {
         reset_records(entry(0) + 2);
     }
@@ -3857,3 +3857,6 @@ impl ScreenMatch {
         exe::text_add_link(out, self.label.as_ptr(), 0x7d0, self.m.comp()); // r7_05_1: the competition's link
     }
 }
+
+/// The history list entry: the season year (word) and a whole 0x38b-byte club record set after it; at most 500.
+pub(crate) const CLUB_RECORDS_HISTORY_ENTRY_SIZE: usize = 0x38d;

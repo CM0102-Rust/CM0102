@@ -332,7 +332,7 @@ pub(crate) unsafe extern "thiscall" fn search_filters_player_matches_filter(this
     if low & 1 == 0 && !search_nationality_matches(this, low, p, manager, home) {
         return 0;
     }
-    if low & 0x80 == 0 && !search_age_matches(low, (p.age() as i8)) {
+    if low & 0x80 == 0 && !search_age_matches(low, p.age() as i8) {
         return 0;
     }
     if low & 0x40000 == 0 && !search_language_matches(this, p, home) {
@@ -547,7 +547,7 @@ pub(crate) unsafe fn search_fill_region(this: usize, field: usize) {
         return;
     }
     let nation = Nation(search_manager_home_nation(manager));
-    write_i8(this + field, if nation.is_null() { -1 } else { (nation.actual_region() as i8) });
+    write_i8(this + field, if nation.is_null() { -1 } else { nation.actual_region() as i8  });
 }
 
 /// The bits an option clears before it is set (low and high dwords to keep), for the options without their own rule.
@@ -662,7 +662,7 @@ pub(crate) unsafe fn search_value_matches(this: usize, p: Staff, contract: usize
             return false;
         }
     }
-    let value = (p.value() as i32);
+    let value = p.value() as i32;
     if (0..7).contains(&band) && value > search_band_amount(band) {
         return false;
     }

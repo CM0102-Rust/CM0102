@@ -1529,7 +1529,7 @@ pub(crate) unsafe fn write_match_date_entry(list: usize, n: &mut usize, comp: Le
 /// The extra match days of a round: up to eight 7-byte slots from `slots` (a slot type 0xff ends them); a slot of type
 /// 3 moves the round date to its weekday (`exe::date_get_nearest_weekday` with the slot's signed byte −2) and, unless
 /// that is the same day with the same time slice as the round (`time_slice`), gives an entry with `code`.
-pub(crate) unsafe fn add_round_slot_dates(list: usize, n: &mut usize, comp: League, stage: i32, round: i32, date: usize, slots: usize, time_slice: u8, label: i16, code: i16) {
+pub(crate) unsafe fn add_round_slot_dates(list: usize, n: &mut usize, comp: League, stage: i32, round: i32, date: usize, slots: usize, team_slice: u8, label: i16, code: i16) {
     let mut moved = [0u8; 8];
     exe::date_date_54a110(moved.as_mut_ptr() as usize);
     for k in 0..8 {
@@ -1540,7 +1540,7 @@ pub(crate) unsafe fn add_round_slot_dates(list: usize, n: &mut usize, comp: Leag
                 // simplification: the original pushes the weekday word with stale high bytes; the date routine reads the word
                 exe::date_get_nearest_weekday(date, read_u8(slot - 2) as i8 as i16 as u16 as u32, moved.as_mut_ptr() as usize);
                 let m = moved.as_ptr() as usize;
-                if read_u16(m) == read_u16(date) && read_u16(m + 2) == read_u16(date + 2) && read_u8(slot - 1) == time_slice {
+                if read_u16(m) == read_u16(date) && read_u16(m + 2) == read_u16(date + 2) && read_u8(slot - 1) == team_slice {
                     continue;
                 }
                 write_match_date_entry(list, n, comp, stage, round, m, label, code);
@@ -1555,3 +1555,50 @@ pub(crate) const SECOND_TEXT_BUFFER: usize = 0xde234c;
 
 /// "E:\dev\CM3\cm3 00-01\cm3\code\comp\comp.cpp" and "...\comp_util.cpp", for the error boxes.
 pub(crate) const COMP_SOURCE_FILE: usize = 0x99b80c;
+
+/// qsort order of two relegation average rows: the higher points average first; an unordered pair (NaN) or a lower
+/// average after; equal averages by the club pointer, ascending (the difference of the pointers).
+/// Original: `comp_compare_average_rows` (0x48f410, comp.cpp, cdecl).
+pub(crate) unsafe extern "C" fn comp_compare_average_rows(a: *const usize, b: *const usize) -> i32 {
+    let (a, b) = (a as usize, b as usize);
+    let (x, y) = (read_f32(a + AVERAGE_ROW_POINTS_AVERAGE), read_f32(b + AVERAGE_ROW_POINTS_AVERAGE));
+    if x > y {
+        return -1;
+    }
+    if !(x >= y) {
+        return 1;
+    }
+    covered!("cx01_8 averages equal");
+    read_u32(a).wrapping_sub(read_u32(b)) as i32
+}
+
+/// qsort order of two relegation average rows by the points of one season column (`AVERAGE_SORT_SEASON`, 0..3; any
+/// other answers 0): more points first, equal points by the club pointer, ascending.
+/// Defect of the original: column 3 reads the word at +0x13, past the 0x13-byte row (the next row's first bytes).
+/// Original: `comp_compare_average_rows_by_season` (0x48f450, comp.cpp, cdecl).
+pub(crate) unsafe extern "C" fn comp_compare_average_rows_by_season(a: *const usize, b: *const usize) -> i32 {
+    let (a, b) = (a as usize, b as usize);
+    let season = read_i8(AVERAGE_SORT_SEASON);
+    if !(0..=3).contains(&season) {
+        return 0;
+    }
+    let column = AVERAGE_ROW_SEASON_POINTS + 3 * season as usize;
+    let (x, y) = (read_i16(a + column), read_i16(b + column));
+    if x > y {
+        return -1;
+    }
+    if x < y {
+        return 1;
+    }
+    covered!("cx01_8 season points equal");
+    read_u32(a).wrapping_sub(read_u32(b)) as i32
+}
+
+/// The relegation average row (0x13 bytes): the club +0, the points average +4 (float) and, from +0xa, the season
+/// columns 3 bytes apart, each beginning with its points word.
+pub(crate) const AVERAGE_ROW_POINTS_AVERAGE: usize = 0x4;
+
+pub(crate) const AVERAGE_ROW_SEASON_POINTS: usize = 0xa;
+
+/// The season column the by-season order compares (a signed byte the Argentine second division sets to 2).
+pub(crate) const AVERAGE_SORT_SEASON: usize = 0xadae04;

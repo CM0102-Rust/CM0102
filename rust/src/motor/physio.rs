@@ -201,7 +201,7 @@ pub(crate) unsafe extern "thiscall" fn physio_get_age_stage(_this: usize, person
     if sheet.is_null() {
         return 0;
     }
-    let age = (person.age() as i8);
+    let age = person.age() as i8;
     let rated = |field: usize| read_i8(sheet.addr() + field) == 0x14;
     let peak: i8 = if rated(player_sheet::GOALKEEPER) {
         0x21

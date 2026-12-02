@@ -379,7 +379,7 @@ pub(crate) unsafe extern "thiscall" fn coach_assess_player(this: usize, coach: u
     write_u16(verdict, 0);
     write_u16(potential, 0);
     let needed = coach_get_assessment_days(this, coach.addr(), player.addr());
-    let days = exe::date_days_since(G_CURRENT_DATE, (player.date_joined_club() as u32), (player.date_joined_club_leap_year() as u32));
+    let days = exe::date_days_since(G_CURRENT_DATE, player.date_joined_club() as u32 , player.date_joined_club_leap_year() as u32);
     if days < needed {
         write_u8(verdict, read_u8(verdict) | 0x10);
         write_u8(potential, read_u8(potential) | 0x20);
@@ -397,7 +397,7 @@ pub(crate) unsafe extern "thiscall" fn coach_assess_player(this: usize, coach: u
     }
     covered!("rx08b_1 player assessed");
     let byte = |k: usize| read_u8(sheet + k);
-    let age = (player.age() as i8);
+    let age = player.age() as i8;
     let build = [player_sheet::WORK_RATE, player_sheet::TEAMWORK, player_sheet::STRENGTH, player_sheet::STAMINA, player_sheet::JUMPING]
         .iter().fold(0u8, |s, &k| s.wrapping_add(byte(k))) as i8;
     let pace = byte(player_sheet::PLAYER_PACE).wrapping_add(byte(player_sheet::ACCELERATION)) as i8;
@@ -460,7 +460,7 @@ pub(crate) unsafe extern "thiscall" fn coach_post_report_news(this: usize, coach
         return;
     }
     covered!("rx08b_1 coach report posted");
-    let days = exe::date_days_since(G_CURRENT_DATE, (player.date_joined_club() as u32), (player.date_joined_club_leap_year() as u32));
+    let days = exe::date_days_since(G_CURRENT_DATE, player.date_joined_club() as u32 , player.date_joined_club_leap_year() as u32);
     let settle_days = (0x15 - player.adaptability() as i32) * 5 + 0x5a;
     let settled: i8 = if days > 0x3e8 && player.loyalty() > 10 { 1 } else if days >= settle_days { 4 } else { 2 }; // rx08b_1: how settled
     let stage = coach_get_player_career_stage(this, player.addr()) as i8;
