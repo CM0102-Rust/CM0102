@@ -171,6 +171,13 @@ def cadeia(n):
         if div and nome in escapadas:
             escapadas.remove(nome)
             acusadas.append(nome)
+    # 02/12/2026: levas/N/reconfirmacao_pt.txt re-ran the Portuguese load that the new_fifa_rankings comparer false
+    # alarm had "accused" (batches 357-361); 0 divergences there puts the mutation back among the escaped ones
+    rp = os.path.join(R, 'levas', str(n), 'reconfirmacao_pt.txt')
+    for nome in (re.findall(r'^\d+ (\S+): carga pt: .* 0 divergences$', open(rp, encoding='utf-8').read(), re.M) if os.path.exists(rp) else []):
+        if nome in acusadas:
+            acusadas.remove(nome)
+            escapadas.append(nome)
     # desde 31/10/2026 (Lucas): sem referência fixa; ok = jogo real comparando sem divergência e as carreiras
     # chegando à data (Rust ×2 iguais entre si); a carreira original só é registrada
     imp = impressoes(n)

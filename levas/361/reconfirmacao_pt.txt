@@ -1,0 +1,26 @@
+# 02/12/2026: Portuguese save load re-run (comparing, to 2001-07-27) for the mutations the new_fifa_rankings comparer false alarm had marked as caught; fixed comparer, base load first
+base: engine: 100000000 comparisons, 0 divergences
+361 cx04_10_premio_trocado: carga pt: engine: 100000000 comparisons, 0 divergences
+361 cx05_12_banco_5: carga pt: engine: 100000000 comparisons, 0 divergences
+361 cx05_12_final_dois_dias_depois: carga pt: engine: 100000000 comparisons, 0 divergences
+361 cx05_12_estadio_do_segundo: carga pt: engine: 100000000 comparisons, 0 divergences
+361 cx05_13_banco_5: carga pt: engine: 100000000 comparisons, 0 divergences
+361 cx05_13_rodada_a_cada_dois_dias: carga pt: engine: 100000000 comparisons, 0 divergences
+361 cx05_13_clubes_trocados: carga pt: engine: 100000000 comparisons, 0 divergences
+361 cx05_21_sem_pendente: carga pt: engine: 100000000 comparisons, 0 divergences
+361 cx05_21_guarda_a_pontuacao: carga pt: engine: 100000000 comparisons, 0 divergences
+361 cx10_5_interditado_nao_enviado: carga pt: engine: 100000000 comparisons, 0 divergences
+361 cx10_6_credores_clube_seguinte: carga pt: engine: 100000000 comparisons, 0 divergences
+361 cx10_7_obras_motivo_trocado: carga pt: engine: 100000000 comparisons, 0 divergences
+361 cx10_7_leste_sem_lugares: carga pt: engine: 100000000 comparisons, 0 divergences
+361 cx10_8_dividendo_formato_6: carga pt: engine: 100000000 comparisons, 0 divergences
+361 cx10_8_obras_cadeiras_como_geral: carga pt: engine: 100000000 comparisons, 0 divergences
+361 cx10_9_credores_nome_curto: carga pt: engine: 100000000 comparisons, 0 divergences
+361 cx10_9_planos_tipos_trocados: carga pt: engine: 100000000 comparisons, 0 divergences
+361 cx15_4_continente_menor_primeiro: carga pt: engine: 100000000 comparisons, 0 divergences
+361 cx15_7_sem_ligacao_da_competicao: carga pt: engine: 100000000 comparisons, 0 divergences
+361 sbA_3_limite_trocado: carga pt: engine: 100000000 comparisons, 0 divergences
+361 sbA_3_plc_sem_ligacao: carga pt: engine: 100000000 comparisons, 0 divergences
+361 sbA_3_patrocinio_com_acoes: carga pt: engine: 100000000 comparisons, 0 divergences
+361 sbI_2_amistosos_dia_b: carga pt: engine: 100000000 comparisons, 0 divergences
+361 sbI_2_sedes_56: carga pt: engine: 100000000 comparisons, 0 divergences

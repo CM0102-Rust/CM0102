@@ -1,0 +1,12 @@
+# 02/12/2026: Portuguese save load re-run (comparing, to 2001-07-27) for the mutations the new_fifa_rankings comparer false alarm had marked as caught; fixed comparer, base load first
+base: engine: 100000000 comparisons, 0 divergences
+357 sx22_1_so_o_mandante: carga pt: engine: 100000000 comparisons, 0 divergences
+357 sx22_1_manchete_trocada: carga pt: engine: 100000000 comparisons, 0 divergences
+357 sbA_2_obra_de_graca: carga pt: engine: 100000000 comparisons, 0 divergences
+357 sbA_6_ultimo_fica: carga pt: engine: 100000000 comparisons, 0 divergences
+357 sbA_8_sem_filtro_de_rodada: carga pt: engine: 100000000 comparisons, 0 divergences
+357 sbA_8_volta_um_ano_a_mais: carga pt: engine: 100000000 comparisons, 0 divergences
+357 cx02_4_charity_sem_premio: carga pt: engine: 100000000 comparisons, 0 divergences
+357 cx02_4_progresso_2n: carga pt: engine: 100000000 comparisons, 0 divergences
+357 cx02_5_sem_link_da_competicao: carga pt: engine: 100000000 comparisons, 0 divergences
+357 sbA_6_retorno_zero: carga pt: engine: 100000000 comparisons, 0 divergences

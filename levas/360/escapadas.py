@@ -26,18 +26,6 @@ ESCAPADAS = {
         'do 3.' + _VIRADA_PT + _PT,
         'MEASURED GAP. The Premier club relegated in the Argentine Second Division play-off marked with status 2 instead '
         'of 3.' + _VIRADA_EN + _EN),
-    'cx08_5_river_87_pontos': (
-        'LACUNA MEDIDA. Os pontos de 1999/2000 do River Plate na media semeada da primeira argentina (86 para 87). A media '
-        'so decide os dois ultimos, e a do River fica no alto da tabela com ou sem o ponto.' + _PT,
-        'MEASURED GAP. River Plate\'s 1999/2000 points in the Argentine Premier seeded averages (86 to 87). The average '
-        'only decides the bottom two, and River\'s stays near the top with or without the point.' + _EN),
-    'cx08_3_bits_da_liga': (
-        'LACUNA MEDIDA. O bit 2 a mais nas marcas da primeira argentina (0x41 para 0x43). O unico leitor do bit 2 e '
-        'League::has_automatic_promotion (0x684790), que exige numero de promovidos diferente de 0, e a primeira argentina '
-        'nao promove ninguem.' + _PT,
-        'MEASURED GAP. Bit 2 added to the Argentine Premier flags (0x41 to 0x43). The only reader of bit 2 is '
-        'League::has_automatic_promotion (0x684790), which needs a non-zero promoted count, and the Argentine Premier '
-        'promotes nobody.' + _EN),
     'cx08_8_modo_do_premio': (
         'LACUNA MEDIDA. O modo do premio da segunda argentina 1 em vez de 2. Com o modo 1 a liga divide o fundo do premio, '
         'mas o fundo e 0: cada clube recebe 0 e nenhuma noticia passa de 1000.' + _PT,
