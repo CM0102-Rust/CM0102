@@ -1100,3 +1100,630 @@ pub(crate) unsafe extern "thiscall" fn compare_uefa_seeding_add_intertoto_volunt
     let (_, _, same, mo, mr) = crate::comparison::side_by_side(&reg, || o(this, club), || uefa_seeding_add_intertoto_volunteer(this, club));
     SCOREBOARD.record(same, || format!("uefa_seeding_add_intertoto_volunteer(club {:#x}): differences at {:x?}", club, memory_diff_addresses(&mo, &mr)));
 }
+
+/// Adds `points` (a signed byte) to the season points (`uefa_seeding_nation::SEASON_POINTS`, a word) of a nation's
+/// seeding entry. The entry is found through the nation's national team (`exe::database_get_national_team`, cdecl):
+/// its seeding rank (`club::EURO_SEEDING`, a signed byte, the position written by `roll_coefficients`) indexes the
+/// 0x12-byte entries from `this`. Returns the address of the points word.
+///
+/// Called by the European cups for each club result (`exe::uefaseeding_add_nation_points` on `G_UEFA_SEEDING`).
+/// Original: `UefaSeeding::add_nation_points` (0x9058b0, uefa_seeding.cpp, thiscall, ret 8).
+pub(crate) unsafe extern "thiscall" fn uefa_seeding_add_nation_points(this: usize, nation: usize, points: u32) -> usize {
+    covered!("cx15_2 nation points");
+    let team = Club(exe::database_get_national_team(nation));
+    let at = seeding_nation_entry(this, team.euro_seeding() as i8 as i32) + uefa_seeding_nation::SEASON_POINTS;
+    write_i16(at, read_i16(at).wrapping_add(points as u8 as i8 as i16));
+    at
+}
+
+/// A nation's Champions League and UEFA Cup places: both 1 first (the UEFA Cup one written first), then every seeding
+/// entry (the count, `uefa_seeding::NATION_COUNT`, a signed byte read again on each pass) whose nation (+4) is `nation`
+/// overwrites them with its `uefa_seeding_nation::CHAMPIONS_LEAGUE_PLACES` and `uefa_seeding_nation::UEFA_CUP_PLACES`
+/// (the last match wins; a nation outside the table keeps 1 and 1).
+/// Original: `UefaSeeding::get_nation_places` (0x905c60, uefa_seeding.cpp, thiscall, ret 0xc).
+pub(crate) unsafe extern "thiscall" fn uefa_seeding_get_nation_places(this: usize, nation: usize, champions_league: *mut i8, uefa_cup: *mut i8) {
+    *uefa_cup = 1;
+    *champions_league = 1;
+    let mut i = 0i32;
+    while i < read_i8(this + uefa_seeding::NATION_COUNT) as i32 {
+        let e = seeding_nation_entry(this, i);
+        if read_usize(e + 4) == nation {
+            covered!("cx15_2 nation places");
+            *champions_league = read_i8(e + uefa_seeding_nation::CHAMPIONS_LEAGUE_PLACES);
+            *uefa_cup = read_i8(e + uefa_seeding_nation::UEFA_CUP_PLACES);
+        }
+        i += 1;
+    }
+}
+
+/// The European squad registration deadlines: on each of the three dates of `registration_deadline_step` the squad
+/// manager (`G_SQUAD_MANAGER`) runs the registration of that step (`SQUAD_MANAGER::process_euro_registration`, which
+/// picks the registered players of every club in the Champions League, the UEFA Cup and the Intertoto and sends the
+/// human managers the registration news). Any other day, nothing. `this` is not read.
+///
+/// Called by the daily pass of the UEFA seeding (`update_season` with `diario`). SEH frame only for the three local
+/// dates.
+/// Original: `uefa_check_registration_deadlines` (0x9058e0, uefa_seeding.cpp, thiscall, ret 0).
+pub(crate) unsafe extern "thiscall" fn uefa_check_registration_deadlines(_this: usize) {
+    if let Some(step) = registration_deadline_step() {
+        covered!("cx15_2 registration deadline");
+        let register: unsafe extern "thiscall" fn(usize, u32) = core::mem::transmute(FN_SQUAD_MANAGER_PROCESS_EURO_REGISTRATION);
+        register(read_usize(G_SQUAD_MANAGER), step);
+    }
+}
+
+/// Comparer for `uefa_seeding_add_nation_points`: side by side on the seeding table, and the returned address.
+pub(crate) unsafe extern "thiscall" fn compare_uefa_seeding_add_nation_points(this: usize, nation: usize, points: u32) -> usize {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32) -> usize>(IDX_UEFA_SEEDING_ADD_NATION_POINTS);
+    let reg = [(this, uefa_seeding::NATION_COUNT)];
+    let (a, b, same, mo, mr) = crate::comparison::side_by_side(&reg, || o(this, nation, points), || uefa_seeding_add_nation_points(this, nation, points));
+    SCOREBOARD.record(same && a == b, || format!("uefa_seeding_add_nation_points(nation {:#x}, {}): {:#x}/{:#x}, differences at {:x?}", nation, points as u8 as i8, a, b,
+        memory_diff_addresses(&mo, &mr)));
+    a
+}
+
+/// Comparer for `uefa_seeding_get_nation_places`: the original writes the caller's bytes, the copy two locals.
+pub(crate) unsafe extern "thiscall" fn compare_uefa_seeding_get_nation_places(this: usize, nation: usize, champions_league: *mut i8, uefa_cup: *mut i8) {
+    original_fn::<unsafe extern "thiscall" fn(usize, usize, *mut i8, *mut i8)>(IDX_UEFA_SEEDING_GET_NATION_PLACES)(this, nation, champions_league, uefa_cup);
+    let (mut cl, mut uefa) = (0i8, 0i8);
+    uefa_seeding_get_nation_places(this, nation, &mut cl, &mut uefa);
+    SCOREBOARD.record(*champions_league == cl && *uefa_cup == uefa, || format!("uefa_seeding_get_nation_places(nation {:#x}): original {} {} rust {} {}", nation,
+        *champions_league, *uefa_cup, cl, uefa));
+}
+
+/// Comparer for `uefa_check_registration_deadlines`: the registration sends news (it cannot run twice), so only the
+/// original runs (the copy's rule is proved by the career mutations).
+pub(crate) unsafe extern "thiscall" fn compare_uefa_check_registration_deadlines(this: usize) {
+    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_UEFA_CHECK_REGISTRATION_DEADLINES)(this)
+}
+
+/// qsort order of the seeding nation entries (0x12 bytes) by the five-season coefficient (the float at +8), highest
+/// first: -1 when `a`'s is greater, 0 when equal, otherwise 1 (also when either is not a number: the x87 compare is
+/// unordered, as in the original).
+/// Original: `uefa_compare_nations_by_coefficient` (0x905cb0, uefa_seeding.cpp, cdecl).
+pub(crate) unsafe extern "C" fn uefa_compare_nations_by_coefficient(a: usize, b: usize) -> i32 {
+    covered!("cx15_3 nations by coefficient");
+    let (x, y) = (read_f32(a + 8), read_f32(b + 8)); // the coefficient total written by roll_coefficients
+    if x > y {
+        -1
+    } else if !(x >= y) {
+        1
+    } else {
+        0
+    }
+}
+
+/// qsort and bsearch order of the 12-byte European club entries (`european_club_entry`): by nation id (+4, ascending,
+/// the dword difference); in the same nation, 0 when either reputation band (+8) is 0xff (an entry used as a search key
+/// for the nation only); otherwise by division reputation (+9, a signed word, highest first), then by last league
+/// position (`european_club_entry::LAST_POSITION`, signed byte, lowest first), then by reputation band (+8, signed
+/// byte, highest first).
+/// Original: `uefa_compare_seed_clubs` (0x905ce0, uefa_seeding.cpp, cdecl).
+pub(crate) unsafe extern "C" fn uefa_compare_seed_clubs(a: usize, b: usize) -> i32 {
+    let nation = read_u32(a + 4).wrapping_sub(read_u32(b + 4)) as i32;
+    if nation != 0 {
+        return nation;
+    }
+    let (band_a, band_b) = (read_u8(a + 8), read_u8(b + 8)); // the club's reputation / 500
+    if band_a == 0xff || band_b == 0xff {
+        return 0;
+    }
+    let division = read_i16(b + 9) as i32 - read_i16(a + 9) as i32; // the reputation of the club's division
+    if division != 0 {
+        return division;
+    }
+    let position = read_i8(a + european_club_entry::LAST_POSITION) as i32 - read_i8(b + european_club_entry::LAST_POSITION) as i32;
+    if position != 0 {
+        return position;
+    }
+    covered!("cx15_3 seed clubs by reputation");
+    band_b as i8 as i32 - band_a as i8 as i32
+}
+
+/// qsort order of the qualified clubs of the European qualifiers news (entries that start with the club pointer): by
+/// the nation id of the clubs' nations (`club::NATION`, only when the nation records differ, ascending); then by the
+/// reputation of the club's European competition (`club::CONTINENTAL_COMP_ID`, `competition_reputation`, highest first,
+/// only when the ids differ); then by the entry round (`club::EURO_SEEDING`, signed byte, lowest first); then by name
+/// (`FN_DATABASE_COMPARE_CLUBS_BY_NAME` with the two entries).
+/// Original: `uefa_compare_qualified_clubs` (0x906410, uefa_seeding.cpp, cdecl).
+pub(crate) unsafe extern "C" fn uefa_compare_qualified_clubs(a: usize, b: usize) -> i32 {
+    let (ca, cb) = (Club(read_usize(a)), Club(read_usize(b)));
+    let (na, nb) = (ca.nation(), cb.nation());
+    if na != nb {
+        return read_u32(na.addr()).wrapping_sub(read_u32(nb.addr())) as i32;
+    }
+    let (ka, kb) = (ca.continental_comp_id(), cb.continental_comp_id());
+    if ka != kb {
+        covered!("cx15_3 qualified clubs by competition");
+        return competition_reputation(kb as i32) as i32 - competition_reputation(ka as i32) as i32;
+    }
+    let (ra, rb) = (ca.euro_seeding(), cb.euro_seeding());
+    if ra != rb {
+        return ra as i8 as i32 - rb as i8 as i32;
+    }
+    let by_name: unsafe extern "C" fn(usize, usize) -> i32 = core::mem::transmute(FN_DATABASE_COMPARE_CLUBS_BY_NAME);
+    by_name(a, b)
+}
+
+/// Comparers of the three sort orders: both run on the same pair and the results must be equal.
+pub(crate) unsafe extern "C" fn compare_uefa_compare_nations_by_coefficient(a: usize, b: usize) -> i32 {
+    let r = original_fn::<unsafe extern "C" fn(usize, usize) -> i32>(IDX_UEFA_COMPARE_NATIONS_BY_COEFFICIENT)(a, b);
+    let n = uefa_compare_nations_by_coefficient(a, b);
+    SCOREBOARD.record(r == n, || format!("uefa_compare_nations_by_coefficient({:#x}, {:#x}) original={} rust={}", a, b, r, n));
+    r
+}
+
+pub(crate) unsafe extern "C" fn compare_uefa_compare_seed_clubs(a: usize, b: usize) -> i32 {
+    let r = original_fn::<unsafe extern "C" fn(usize, usize) -> i32>(IDX_UEFA_COMPARE_SEED_CLUBS)(a, b);
+    let n = uefa_compare_seed_clubs(a, b);
+    SCOREBOARD.record(r == n, || format!("uefa_compare_seed_clubs({:#x}, {:#x}) original={} rust={}", a, b, r, n));
+    r
+}
+
+pub(crate) unsafe extern "C" fn compare_uefa_compare_qualified_clubs(a: usize, b: usize) -> i32 {
+    let r = original_fn::<unsafe extern "C" fn(usize, usize) -> i32>(IDX_UEFA_COMPARE_QUALIFIED_CLUBS)(a, b);
+    let n = uefa_compare_qualified_clubs(a, b);
+    SCOREBOARD.record(r == n, || format!("uefa_compare_qualified_clubs({:#x}, {:#x}) original={} rust={}", a, b, r, n));
+    r
+}
+
+/// Posts the European qualifiers news (0x2f): one news item, built once (the season year in `QUALIFIERS_YEAR_SLOT`),
+/// sent nation by nation to the managers of that nation's clubs. The clubs with a European place
+/// (`european_qualified_clubs`) are sorted by `uefa_compare_qualified_clubs` (`exe::crt_qsort`, 4-byte entries); on each
+/// new nation the previous one's lists are closed and sent (`send_nation_qualifiers`), the counters go back to the
+/// first slots and the nation id goes into `QUALIFIERS_NATION_SLOT`; each club's id goes to the next slot of the list of
+/// its competition (the Champions League, the UEFA Cup and the Intertoto keys; a club of another competition is not
+/// listed). The last nation is sent at the end. The same item is reused, so a nation's slots beyond its −1 keep the
+/// previous nation's clubs (never read). The club list is a 600-entry stack array in the original, without a bound.
+/// `this` is not read.
+///
+/// SEH frame only for the local news item. Called by `update_season` when the seeding is redone.
+/// Original: `uefa_post_qualifiers_news` (0x905f00, uefa_seeding.cpp, thiscall, ret 0).
+pub(crate) unsafe extern "thiscall" fn uefa_post_qualifiers_news(_this: usize) {
+    let mut clubs = european_qualified_clubs();
+    exe::crt_qsort(clubs.as_mut_ptr() as usize, clubs.len() as i16 as i32 as u32, 4, 0x906410); // uefa_compare_qualified_clubs
+    let mut n = [0u8; 0xe0];
+    let news = n.as_mut_ptr() as usize;
+    exe::new_newsitem(news, 0x2f, 0);
+    exe::newsitem_set_slot(news, QUALIFIERS_YEAR_SLOT, read_u16(G_CURRENT_DATE_YEAR) as u32);
+    let keys = [KEY_CLUB_COMP_UEFA_EUROPEAN_CHAMPIONS_LEAGUE, KEY_CLUB_COMP_UEFA_CUP, KEY_CLUB_COMP_INTER_TOTO_CUP];
+    let mut next = QUALIFIERS_LIST_SLOTS;
+    let mut nation = 0usize;
+    for &c in clubs.iter() {
+        let c = Club(c);
+        if c.nation().addr() != nation {
+            if nation != 0 {
+                covered!("cx15_8 qualifiers of a nation sent");
+                send_nation_qualifiers(news, nation, next);
+                next = QUALIFIERS_LIST_SLOTS;
+            }
+            nation = c.nation().addr();
+            exe::newsitem_set_slot(news, QUALIFIERS_NATION_SLOT, read_u32(nation));
+        }
+        if let Some(k) = keys.iter().position(|&key| c.continental_comp_id() == read_u32(key)) {
+            exe::newsitem_set_slot(news, next[k], read_u32(c.addr()));
+            next[k] = next[k].wrapping_add(1);
+        }
+    }
+    if nation != 0 {
+        send_nation_qualifiers(news, nation, next);
+    }
+}
+
+/// Comparer for `uefa_post_qualifiers_news`: it sends news (it cannot run twice), so only the original runs.
+pub(crate) unsafe extern "thiscall" fn compare_uefa_post_qualifiers_news(this: usize) {
+    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_UEFA_POST_QUALIFIERS_NEWS)(this)
+}
+
+/// Builds the UEFA seeding object, for a new game or from UefaSeeding.tmp.
+///
+/// - The CD check (`find_game_cd`, the no-CD patch read at 0x9033a2 and 0x9033e4).
+/// - `intertoto_volunteers()` 0, `intertoto_volunteer_count()` 0 and the 50 national cup finals (`cup_finals_addr()`,
+/// 600 bytes) all −1.
+/// - When `uefa_seeding_load_from_temp_file` reads the temporary file, nothing else.
+/// - Otherwise `season_year()` 0 and the nation table rebuilt: each nation of `G_NATION_TABLE` (in table order) whose
+/// continent is Europe (`KEY_CONTINENT_EUROPE`) gets the next entry (`seeding_nation_entry`): its id, the nation, the
+/// coefficient 0, the Champions League, UEFA Cup and Intertoto places 0, the season points 0 and the clubs in the cups
+/// 0; `nation_count()` counts them.
+///
+/// Returns this.
+///
+/// Defect of the original: the table has room for 60 entries (up to `uefa_seeding::NATION_COUNT`) and the count is
+/// a signed byte, with no bound: a database with more European nations writes over the count and what follows.
+/// Original: `UefaSeeding::UefaSeeding` (0x903360, uefa_seeding.cpp, thiscall, ret 0).
+pub(crate) unsafe extern "thiscall" fn new_uefa_seeding(this: usize) -> usize {
+    let seeding = UefaSeeding(this);
+    find_game_cd(0x9033a2, 0x9033e4);
+    seeding.set_intertoto_volunteers(0);
+    seeding.set_intertoto_volunteer_count(0);
+    for k in 0..0x96 {
+        write_i32(seeding.cup_finals_addr() + 4 * k, -1);
+    }
+    if uefa_seeding_load_from_temp_file(this) != 0 {
+        covered!("sbI_1 seeding from the temporary file");
+        return this;
+    }
+    covered!("sbI_1 new seeding table");
+    seeding.set_season_year(0);
+    seeding.set_nation_count(0);
+    for nation in european_nations() {
+        let e = seeding_nation_entry(this, seeding.nation_count() as i32);
+        write_u32(e, read_u32(nation.addr())); // +0: the nation id
+        write_usize(e + 4, nation.addr()); // +4: the nation
+        write_u32(e + 8, 0); // +8: the coefficient (float)
+        write_u8(e + uefa_seeding_nation::CHAMPIONS_LEAGUE_PLACES, 0);
+        write_u8(e + uefa_seeding_nation::UEFA_CUP_PLACES, 0);
+        write_u8(e + uefa_seeding_nation::INTERTOTO_PLACES, 0);
+        write_i16(e + uefa_seeding_nation::SEASON_POINTS, 0);
+        write_u8(e + uefa_seeding_nation::CLUBS_IN_CUPS, 0);
+        seeding.set_nation_count(seeding.nation_count().wrapping_add(1)); // sbI_1: one more European nation
+    }
+    this
+}
+
+/// Comparer for `new_uefa_seeding`: only the original runs (it waits for the CD and reads the temporary file). The 50
+/// cup finals must be empty when the table is new (`season_year()` 0, which the saved games never have) and the nation
+/// table must hold the European nations in order, with everything else 0.
+pub(crate) unsafe extern "thiscall" fn compare_new_uefa_seeding(this: usize) -> usize {
+    let r = original_fn::<unsafe extern "thiscall" fn(usize) -> usize>(IDX_NEW_UEFA_SEEDING)(this);
+    let seeding = UefaSeeding(this);
+    if seeding.season_year() != 0 {
+        SCOREBOARD.record(r == this, || format!("new_uefa_seeding (from the file): returned {:#x}, this {:#x}", r, this));
+        return r;
+    }
+    let plan = european_nations();
+    let finals_empty = (0..0x96).all(|k| read_i32(seeding.cup_finals_addr() + 4 * k) == -1);
+    let wrong = (0..plan.len()).find(|&k| {
+        let e = seeding_nation_entry(this, k as i32);
+        read_u32(e) != read_u32(plan[k].addr()) || read_usize(e + 4) != plan[k].addr()
+            || core::slice::from_raw_parts((e + 8) as *const u8, 10).iter().any(|&b| b != 0)
+    });
+    SCOREBOARD.record(r == this && finals_empty && seeding.nation_count() as usize == plan.len() && wrong.is_none()
+        && seeding.intertoto_volunteers() == 0 && seeding.intertoto_volunteer_count() == 0,
+        || format!("new_uefa_seeding: {} nations (plan {}), cup finals empty {}, first wrong entry {:?}, volunteers {:#x}/{}",
+            seeding.nation_count(), plan.len(), finals_empty, wrong, seeding.intertoto_volunteers(), seeding.intertoto_volunteer_count()));
+    r
+}
+
+/// Puts the clubs listed in euro.cfg at the front of their nation's block in the European clubs table.
+///
+/// - `table` holds `count` (short) 12-byte entries (`european_club_entry`: +0 the club, +4 the nation id), sorted by
+/// nation. CM3_DATA\euro.cfg ("r") is read line by line (`exe::utils_read_config_line` into the text buffer 0xde1f64);
+/// without the file, nothing.
+/// - A header "*<nation>": the first seeding entry (`seeding_nation_entry`, up to `nation_count()`) whose nation's
+/// English name is in the line (`exe::crt_strstr`). None, or a null nation: the next line is read and taken as a header.
+/// - The nation's first entry in the table: `exe::crt_bsearch` with the key (nation id at +4, 0xff at +8) and the game's
+/// comparer 0x905ce0, then back while the entry before has the same nation id. Not found: the next line is read and
+/// taken as a header.
+/// - Each following line up to the next header: from the cursor (the nation's first entry at the start), the first
+/// entry of the nation (the scan stops at an entry of another nation, `club::NATION`) whose club's English name is in
+/// the line is swapped with the cursor's entry and the cursor moves on one.
+/// - The file is closed when the lines end.
+///
+/// Defects of the original: a line that is not a header where a header is expected (the first line, or the line after
+/// a header whose nation is not found) makes it spin forever on that line; the table's last entry is never looked at.
+/// Original: `UefaSeeding::apply_euro_cfg_order` (0x9059e0, uefa_seeding.cpp, thiscall, ret 8).
+pub(crate) unsafe extern "thiscall" fn apply_euro_cfg_order(this: usize, table: usize, count: u32) {
+    let seeding = UefaSeeding(this);
+    let n = count as i16 as i32;
+    let last = (table as isize + (n as isize - 1) * 12) as usize;
+    let f = exe::crt_fopen(exe::utils_build_file_path(0x9b5348, 0xaa1a64), 0x9899fc); // "CM3_DATA", "euro.cfg", "r"
+    if f == 0 {
+        return;
+    }
+    let line = 0xde1f64usize; // the shared text buffer
+    let read = || exe::utils_read_config_line(f, line as *mut u8) != 0;
+    if !read() {
+        exe::crt_fclose(f);
+        return;
+    }
+    'header: loop {
+        if read_u8(line) != b'*' {
+            covered!("sbI_1 euro.cfg stuck");
+            loop {
+                core::hint::spin_loop(); // the original tests the same line forever
+            }
+        }
+        let mut found = 0usize;
+        let mut k = 0i8;
+        while k < seeding.nation_count() {
+            let e = seeding_nation_entry(this, k as i32);
+            if exe::crt_strstr(line, english_nation_name(read_usize(e + 4))) != 0 {
+                found = e;
+                break;
+            }
+            k += 1;
+        }
+        let nation = if found != 0 { read_usize(found + 4) } else { 0 };
+        let mut first = 0usize;
+        if nation != 0 {
+            let mut key = [0u8; 12];
+            key[4..8].copy_from_slice(&read_u32(nation).to_le_bytes()); // the nation id
+            key[8] = 0xff;
+            first = exe::crt_bsearch(key.as_ptr() as usize, table, n as u32, 12, 0x905ce0usize);
+        }
+        if first == 0 {
+            if !read() {
+                break;
+            }
+            continue 'header;
+        }
+        covered!("sbI_1 euro.cfg nation");
+        let id = read_u32(nation);
+        while first > table && read_u32(first - 12 + 4) == id {
+            first -= 12;
+        }
+        let mut cursor = first;
+        loop {
+            if !read() {
+                break 'header;
+            }
+            if read_u8(line) == b'*' {
+                continue 'header;
+            }
+            let mut q = cursor;
+            while q < last {
+                if exe::crt_strstr(line, exe::club_get_english_name(read_usize(q))) != 0 {
+                    covered!("sbI_1 euro.cfg club moved up");
+                    for b in 0..12 {
+                        let (x, y) = (read_u8(cursor + b), read_u8(q + b));
+                        write_u8(cursor + b, y); // sbI_1: the listed club to the cursor
+                        write_u8(q + b, x);
+                    }
+                    cursor += 12;
+                    break;
+                }
+                q += 12;
+                if Club(read_usize(q)).nation().addr() != nation {
+                    break;
+                }
+            }
+        }
+    }
+    exe::crt_fclose(f);
+}
+
+/// Comparer for `apply_euro_cfg_order`: both run side by side on the table (they read the same file).
+pub(crate) unsafe extern "thiscall" fn compare_apply_euro_cfg_order(this: usize, table: usize, count: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32)>(IDX_APPLY_EURO_CFG_ORDER);
+    let n = (count as i16 as i32).max(0) as usize;
+    let regions = [(table, n * 12)];
+    let (_, _, equal, mo, mr) = crate::comparison::side_by_side(&regions, || o(this, table, count), || apply_euro_cfg_order(this, table, count));
+    SCOREBOARD.record(equal, || format!("apply_euro_cfg_order({} entries) original={:x?} rust={:x?}", n, mo, mr));
+}
+
+/// Checks euro.cfg against the database ("-verifyeurocfg" on the command line, at game creation): for each "*<nation>"
+/// header whose nation is not found, the "Error" box "Euro config, nation %s not found" (formatted into 0xde1f64); for
+/// the club lines, the box "Euro config, club %s not found" only when there are no clubs (`scan_euro_cfg`).
+///
+/// Defects of the original: see `scan_euro_cfg` (it spins forever on a line that is not a header where one is expected,
+/// and never reports an unknown club).
+/// Original: `validate_euro_cfg` (0x905d40, uefa_seeding.cpp [inference: between the UefaSeeding routines], cdecl).
+pub(crate) unsafe extern "C" fn validate_euro_cfg() {
+    let format: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF);
+    let ends = scan_euro_cfg(&mut |text, line| {
+        format(0xde1f64, text, line);
+        exe::gui_show_message_box(0x9870e0, 0xde1f64usize, 0); // "Error"
+    });
+    if !ends {
+        covered!("sbI_1 euro.cfg check stuck");
+        loop {
+            core::hint::spin_loop(); // the original tests the same line forever
+        }
+    }
+}
+
+/// Comparer for `validate_euro_cfg`: only the original runs (it shows the boxes). Each box formats its text into the
+/// text buffer 0xde1f64 first, so its first byte is cleared before and, afterwards, the buffer must still be empty when
+/// the copy (without boxes) finds nothing, or hold the copy's last text.
+pub(crate) unsafe extern "C" fn compare_validate_euro_cfg() {
+    let first = read_u8(0xde1f64);
+    write_u8(0xde1f64, 0);
+    original_fn::<unsafe extern "C" fn()>(IDX_VALIDATE_EURO_CFG)();
+    let shown = c_string_bytes(0xde1f64);
+    if shown.is_empty() {
+        write_u8(0xde1f64, first);
+    }
+    let format: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF);
+    let mut last = Vec::new();
+    let mut boxes = 0;
+    let ends = scan_euro_cfg(&mut |text, line| {
+        let mut b = [0u8; 0x900];
+        format(b.as_mut_ptr() as usize, text, line);
+        last = c_string_bytes(b.as_ptr() as usize);
+        boxes += 1;
+    });
+    SCOREBOARD.record(ends && shown == last, || format!("validate_euro_cfg: original's last box {:?}, the copy's {} boxes, last {:?}, ends {}",
+        String::from_utf8_lossy(&shown), boxes, String::from_utf8_lossy(&last), ends));
+}
+
+/// The European registration step of today, if any: 1 on 4 July, 2 on 1 August, 3 on 2 January except in 2001. Each
+/// date is built with `make_date_dword` (Date::Date) in the game's year (`G_CURRENT_DATE_YEAR`) with the weekday the
+/// original passes (4, 4 and 1), all three before any test, and compared with today (`G_CURRENT_DATE`) by year and day.
+pub(crate) unsafe fn registration_deadline_step() -> Option<u32> {
+    let year = read_u16(G_CURRENT_DATE_YEAR) as u32;
+    let qualifying = make_date_dword(4, 7, year, 4);
+    let group_stage = make_date_dword(1, 8, year, 4);
+    let knockout = make_date_dword(2, 1, year, 1);
+    if is_date_today(qualifying, G_CURRENT_DATE) {
+        Some(1)
+    } else if is_date_today(group_stage, G_CURRENT_DATE) {
+        Some(2)
+    } else if is_date_today(knockout, G_CURRENT_DATE) && read_i16(G_CURRENT_DATE_YEAR) != 0x7d1 {
+        Some(3)
+    } else {
+        None
+    }
+}
+
+/// The clubs with a European place: every club of the club table except the last 2 × nation count records (the
+/// national teams), with a nation, a European competition (`club::CONTINENTAL_COMP_ID` not −1), the nation selected for
+/// the game (`league_selected()` not 0) and in Europe (`continent()` with the id of `KEY_CONTINENT_EUROPE`), in table
+/// order (the count is a 16-bit word, as in the original).
+pub(crate) unsafe fn european_qualified_clubs() -> Vec<usize> {
+    let mut list = Vec::new();
+    let count = read_i32(G_CLUB_COUNT) - 2 * read_i32(G_NATION_COUNT);
+    let europe = read_u32(KEY_CONTINENT_EUROPE);
+    for i in 0..count.max(0) {
+        let c = club_at(i as isize);
+        let nation = c.nation();
+        if nation.is_null() || c.continental_comp_id() == u32::MAX || nation.league_selected() == 0 {
+            continue;
+        }
+        let continent = nation.continent();
+        if continent != 0 && read_u32(continent) == europe {
+            list.push(c.addr());
+        }
+    }
+    list
+}
+
+/// Ends a nation's three lists with −1 (at the next free slot of each) and sends the news to the managers of the
+/// nation's clubs (`exe::news_send_to_nation_club_managers`, ecx = [`G_NEWS`]; push nation; push news -> thiscall, ret 8).
+pub(crate) unsafe fn send_nation_qualifiers(news: usize, nation: usize, next: [i8; 3]) {
+    for slot in next {
+        exe::newsitem_set_slot(news, slot, u32::MAX);
+    }
+    exe::news_send_to_nation_club_managers(read_usize(G_NEWS), news, nation);
+}
+
+/// The nations of `G_NATION_TABLE` whose continent is Europe (`KEY_CONTINENT_EUROPE`), in table order.
+pub(crate) unsafe fn european_nations() -> Vec<Nation> {
+    (0..read_i32(G_NATION_COUNT).max(0) as usize)
+        .map(|i| Nation(read_usize(G_NATION_TABLE) + i * nation::SIZE))
+        .filter(|n| n.continent() != 0 && read_u32(n.continent()) == read_u32(KEY_CONTINENT_EUROPE))
+        .collect()
+}
+
+/// The English name of a nation (`nation_get_english_name`).
+pub(crate) unsafe fn english_nation_name(nation: usize) -> usize {
+    let name: unsafe extern "C" fn(usize) -> usize = core::mem::transmute(FN_NATION_GET_ENGLISH_NAME_SBI);
+    name(nation)
+}
+
+/// Walks euro.cfg as `validate_euro_cfg` does and calls `report` with the format and the line of each box it shows;
+/// returns false where the original spins forever. The line buffer is local.
+///
+/// - CM3_DATA\euro.cfg ("r"; none: nothing), line by line (`exe::utils_read_config_line`).
+/// - A header "*<nation>": the first nation of `G_NATION_TABLE` whose English name is in the line (`exe::crt_strstr`);
+/// none: the box "Euro config, nation %s not found" (0xaa1a90) and the next line is taken as a header.
+/// - The lines up to the next header: the first club of `G_CLUB_TABLE` whose English name is in the line; the box
+/// "Euro config, club %s not found" (0xaa1a70) only with no clubs at all.
+///
+/// Defects of the original: a line that is not a header where a header is expected (the first one, or the line after
+/// a nation not found) makes it spin forever on that line; a club not found shows no box (the pointer it tests is
+/// the club count × the record size, not 0).
+pub(crate) unsafe fn scan_euro_cfg(report: &mut dyn FnMut(usize, usize)) -> bool {
+    let f = exe::crt_fopen(exe::utils_build_file_path(0x9b5348, 0xaa1a64), 0x9899fc); // "CM3_DATA", "euro.cfg", "r"
+    if f == 0 {
+        return true;
+    }
+    // simplification: a bigger line buffer; the original's 200 bytes would overflow its frame with a longer line
+    let mut buffer = [0u8; 0x800];
+    let line = buffer.as_mut_ptr() as usize;
+    let read = || exe::utils_read_config_line(f, line as *mut u8) != 0;
+    let mut more = read();
+    let mut ends = true;
+    'header: while more {
+        if read_u8(line) != b'*' {
+            ends = false;
+            break;
+        }
+        let nation = (0..read_i32(G_NATION_COUNT).max(0) as usize)
+            .map(|i| read_usize(G_NATION_TABLE) + i * nation::SIZE)
+            .find(|&p| exe::crt_strstr(line, english_nation_name(p)) != 0)
+            .unwrap_or(0);
+        if nation == 0 {
+            covered!("sbI_1 euro.cfg unknown nation");
+            report(0xaa1a90, line); // "Euro config, nation %s not found"
+            more = read();
+            continue;
+        }
+        loop {
+            if !read() {
+                break 'header;
+            }
+            if read_u8(line) == b'*' {
+                continue 'header;
+            }
+            let clubs = read_i32(G_CLUB_COUNT);
+            let known = (0..clubs.max(0) as isize).any(|i| exe::crt_strstr(line, exe::club_get_english_name(club_at(i))) != 0);
+            if !known && clubs <= 0 {
+                report(0xaa1a70, line); // "Euro config, club %s not found"
+            }
+        }
+    }
+    exe::crt_fclose(f);
+    ends
+}
+
+/// `SQUAD_MANAGER::process_euro_registration` (thiscall(step), ret 4; already Rust, called through the exe).
+pub(crate) const FN_SQUAD_MANAGER_PROCESS_EURO_REGISTRATION: usize = 0x85a9b0;
+
+/// The database's order of two clubs by name (qsort comparer over club pointers, cdecl(a, b)).
+pub(crate) const FN_DATABASE_COMPARE_CLUBS_BY_NAME: usize = 0x540080;
+
+/// Slot of the nation id in the European qualifiers news.
+pub(crate) const QUALIFIERS_NATION_SLOT: i8 = 0x1f;
+
+pub(crate) const FN_NATION_GET_ENGLISH_NAME_SBI: usize = 0x5453f0; // nation_get_english_name cdecl(nation) -> text
+
+/// Writes the text of the European qualifiers news (0x2f) into Text `text`. `this` is not read.
+///
+/// The headline (`body` 0): "<year>/<year + 1 mod 100> European qualifiers decided" (0xaa1b50, the year slot as an
+/// unsigned word). The body: "The following teams have qualified for European competitions next season." (0xaa1b04);
+/// then for each competition (the Champions League, the UEFA Cup and the Intertoto keys, from their first slot
+/// `QUALIFIERS_LIST_SLOTS`) with a first club (slot not −1): "<competition>: " (0xaa1ae4, the competition's short name
+/// and gender, link 0x7d0) and up to ten clubs, each "<club>, " (0xaa1ab4) or, when the next slot is −1, "<club>.\n"
+/// (0xaa1acc), with the club link (0x7d5). Each line goes to the global text buffer 0xde1f64 (`FN_LANGLIB_SPRINTF`,
+/// cdecl, the gender twice first), the heading by `exe::text_set_string`, the rest by `exe::text_append_string`.
+///
+/// Called by the news text dispatcher (`NewsItem::write_text`, type 0x2f).
+/// Original: `uefa_write_qualifiers_news_text` (0x906130, uefa_seeding.cpp, thiscall, ret 0xc).
+pub(crate) unsafe extern "thiscall" fn uefa_write_qualifiers_news_text(_this: usize, news: usize, body: u32, text: usize) {
+    let lang_sprintf: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF);
+    if body == 0 {
+        let year = exe::newsitem_get_slot(news, QUALIFIERS_YEAR_SLOT as u32) & 0xffff;
+        lang_sprintf(0xde1f64, 0xaa1b50, year, (year as i32 + 1) % 100);
+        exe::text_set_string(text, 0xde1f64 as *const u8);
+        return;
+    }
+    let keys = [KEY_CLUB_COMP_UEFA_EUROPEAN_CHAMPIONS_LEAGUE, KEY_CLUB_COMP_UEFA_CUP, KEY_CLUB_COMP_INTER_TOTO_CUP].map(|k| read_u32(k));
+    lang_sprintf(0xde1f64, 0xaa1b04);
+    exe::text_set_string(text, 0xde1f64 as *const u8);
+    for (id, first) in keys.into_iter().zip(QUALIFIERS_LIST_SLOTS) {
+        let slot = |k: i8| exe::newsitem_get_slot(news, k as u8 as u32);
+        if slot(first) == u32::MAX {
+            continue;
+        }
+        let comp = Competition(read_usize(G_CLUB_COMP_TABLE).wrapping_add((id as usize).wrapping_mul(0x6b)));
+        let g = comp.short_gender_name() as i8 as i32;
+        lang_sprintf(0xde1f64, 0xaa1ae4, g, g, comp.short_name_addr());
+        exe::text_append_string(text, 0xde1f64);
+        exe::text_add_link(text, comp.short_name_addr() as *const u8, 0x7d0, comp);
+        let mut k = first;
+        while (k as i32) < first as i32 + 10 {
+            if slot(k) == u32::MAX {
+                break;
+            }
+            let last = slot(k.wrapping_add(1)) == u32::MAX;
+            let c = club_at(slot(k) as i32 as isize);
+            let cg = c.short_gender_name() as i8 as i32;
+            let name = c.addr() + club::SHORT_NAME;
+            if last {
+                covered!("cx15_8 last qualified club");
+            }
+            lang_sprintf(0xde1f64, if last { 0xaa1acc } else { 0xaa1ab4 }, cg, cg, name);
+            exe::text_append_string(text, 0xde1f64);
+            exe::text_add_link(text, name as *const u8, 0x7d5, c);
+            k = k.wrapping_add(1);
+        }
+    }
+}
+
+/// Comparer for `uefa_write_qualifiers_news_text`: side by side (`compare_text_writer`).
+pub(crate) unsafe extern "thiscall" fn compare_uefa_write_qualifiers_news_text(this: usize, news: usize, body: u32, text: usize) {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, usize)>(IDX_UEFA_WRITE_QUALIFIERS_NEWS_TEXT);
+    compare_text_writer(text, || o(this, news, body, text), |t| uefa_write_qualifiers_news_text(this, news, body, t),
+        || format!("uefa_write_qualifiers_news_text(news {:#x}, body {})", news, body));
+}

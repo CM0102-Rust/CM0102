@@ -1900,3 +1900,22 @@ pub(crate) unsafe extern "thiscall" fn compare_drop_ita_ser_a(this: usize) {
 pub(crate) unsafe extern "thiscall" fn compare_delete_ita_ser_a(this: usize, flags: u32) -> usize {
     original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_ITA_SER_A)(this, flags)
 }
+
+/// Default-constructs a record that starts with a Date (the 16-byte fixed fixture and the other Date-led records that
+/// share this constructor): the leading Date's default (`exe::date_date_54a110`), and returns the record.
+/// Original: `FixedFixture::FixedFixture` (0x645800, ita_ser_a.cpp, thiscall, ret 0).
+pub(crate) unsafe extern "thiscall" fn new_fixed_fixture(this: usize) -> usize {
+    exe::date_date_54a110(this);
+    this
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_new_fixed_fixture(this: usize) -> usize {
+    let r = original_fn::<unsafe extern "thiscall" fn(usize) -> usize>(IDX_NEW_FIXED_FIXTURE)(this);
+    let mut local = [0u8; 16];
+    let lp = local.as_mut_ptr() as usize;
+    let c = new_fixed_fixture(lp);
+    let original = core::slice::from_raw_parts(this as *const u8, 8);
+    SCOREBOARD.record(r == this && c == lp && original == &local[..8],
+        || format!("new_fixed_fixture({:#x}): original {:x?} rust {:x?}", this, original, &local[..8]));
+    r
+}

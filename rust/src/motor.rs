@@ -6153,8 +6153,72 @@ routines! {
     Prologue { address: 0x40a3e0, bytes: &[0x64, 0xa1, 0x00, 0x00, 0x00, 0x00] } => argentina_awards_init, compare_argentina_awards_init;
     Prologue { address: 0x40a550, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x50] } => argentina_awards_daily_update, compare_argentina_awards_daily_update;
     Prologue { address: 0x40a560, bytes: &[0x8b, 0x51, 0x04, 0x8b, 0x44, 0x24, 0x04] } => argentina_awards_update_team_of_the_week, compare_argentina_awards_update_team_of_the_week;
+    Prologue { address: 0x589300, bytes: &[0x64, 0xa1, 0x00, 0x00, 0x00, 0x00] } => news_post_player_thanks_manager, compare_news_post_player_thanks_manager;
+    Prologue { address: 0x5896d0, bytes: &[0x64, 0xa1, 0x00, 0x00, 0x00, 0x00] } => news_post_player_ecstatic_at_turnaround, compare_news_post_player_ecstatic_at_turnaround;
+    Prologue { address: 0x589bc0, bytes: &[0x64, 0xa1, 0x00, 0x00, 0x00, 0x00] } => news_post_player_pleased_with_chance, compare_news_post_player_pleased_with_chance;
+    Prologue { address: 0x58a070, bytes: &[0x64, 0xa1, 0x00, 0x00, 0x00, 0x00] } => news_post_player_credits_manager_for_award, compare_news_post_player_credits_manager_for_award;
+    Prologue { address: 0x58a4d0, bytes: &[0x64, 0xa1, 0x00, 0x00, 0x00, 0x00] } => news_post_fa_disciplinary_fine, compare_news_post_fa_disciplinary_fine;
+    Prologue { address: 0x58a890, bytes: &[0x6a, 0xff, 0x68, 0xdb, 0x8c, 0x95, 0x00] } => news_post_transfer_system_change, compare_news_post_transfer_system_change;
+    Prologue { address: 0x58a980, bytes: &[0x6a, 0xff, 0x68, 0xfb, 0x8c, 0x95, 0x00] } => news_post_insurance_payout, compare_news_post_insurance_payout;
+    Prologue { address: 0x587370, bytes: &[0x8b, 0x44, 0x24, 0x08, 0x81, 0xec, 0x98, 0x01, 0x00, 0x00] } => news_write_scout_watching_text, compare_news_write_scout_watching_text;
+    Prologue { address: 0x58a900, bytes: &[0xb8, 0x88, 0x13, 0x00, 0x00] } => news_transfer_system_change_text, compare_news_transfer_system_change_text;
+    Prologue { address: 0x58aa60, bytes: &[0x6a, 0xff, 0x64, 0xa1, 0x00, 0x00, 0x00, 0x00] } => news_insurance_payout_text, compare_news_insurance_payout_text;
+    Prologue { address: 0x765bf0, bytes: &[0x6a, 0xff, 0x68, 0x5a, 0xda, 0x95, 0x00] } => construct_mini_cup, compare_construct_mini_cup;
+    Prologue { address: 0x765f70, bytes: &[0x64, 0xa1, 0x00, 0x00, 0x00, 0x00] } => mini_cup_create_round_table, compare_mini_cup_create_round_table;
+    Prologue { address: 0x766290, bytes: &[0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => mini_cup_set_up_clubs, compare_mini_cup_set_up_clubs;
+    Prologue { address: 0x766500, bytes: &[0x6a, 0xff, 0x68, 0xfa, 0xda, 0x95, 0x00] } => construct_mini_league, compare_construct_mini_league;
+    Prologue { address: 0x766970, bytes: &[0x64, 0xa1, 0x00, 0x00, 0x00, 0x00] } => mini_league_create_schedule, compare_mini_league_create_schedule;
+    Prologue { address: 0x766bf0, bytes: &[0x81, 0xec, 0x04, 0x02, 0x00, 0x00] } => mini_league_alloc_table, compare_mini_league_alloc_table;
+    Prologue { address: 0x766db0, bytes: &[0x56, 0x8b, 0xf1, 0x33, 0xc0] } => mini_league_set_up_rules, compare_mini_league_set_up_rules;
+    Prologue { address: 0x5c22c0, bytes: &[0x56, 0x8b, 0xf1, 0x8d, 0x4e, 0x04] } => friendly_tournament_slot_construct, compare_friendly_tournament_slot_construct;
+    Prologue { address: 0x5c5310, bytes: &[0x64, 0xa1, 0x00, 0x00, 0x00, 0x00] } => send_tournament_invitations, compare_send_tournament_invitations;
+    Prologue { address: 0x5c6350, bytes: &[0x83, 0xec, 0x08, 0x53, 0x55] } => pick_replacement_invitee, compare_pick_replacement_invitee;
+    Prologue { address: 0x59f300, bytes: &[0x6a, 0xff, 0x68, 0x7b, 0x90, 0x95, 0x00] } => finance_post_finance_boost_news, compare_finance_post_finance_boost_news;
+    Prologue { address: 0x59f900, bytes: &[0x6a, 0xff, 0x68, 0xcb, 0x90, 0x95, 0x00] } => finance_post_stand_closed_news, compare_finance_post_stand_closed_news;
+    Prologue { address: 0x59fc60, bytes: &[0x6a, 0xff, 0x68, 0x0b, 0x91, 0x95, 0x00] } => finance_post_financial_crisis_news, compare_finance_post_financial_crisis_news;
+    Prologue { address: 0x5a02f0, bytes: &[0x6a, 0xff, 0x68, 0x8b, 0x91, 0x95, 0x00] } => finance_post_receivers_appeased_news, compare_finance_post_receivers_appeased_news;
+    Prologue { address: 0x5a0410, bytes: &[0x6a, 0xff, 0x68, 0xab, 0x91, 0x95, 0x00] } => finance_post_ground_upgrade_plans_news, compare_finance_post_ground_upgrade_plans_news;
+    Prologue { address: 0x645800, bytes: &[0x56, 0x8b, 0xf1, 0xe8, 0x08, 0x49, 0xf0, 0xff] } => new_fixed_fixture, compare_new_fixed_fixture;
+    Prologue { address: 0x59f9c0, bytes: &[0xb8, 0x88, 0x13, 0x00, 0x00] } => write_stand_closed_news_text, compare_write_stand_closed_news_text;
+    Prologue { address: 0x59fb90, bytes: &[0xb8, 0x88, 0x13, 0x00, 0x00] } => write_works_cancelled_news_text, compare_write_works_cancelled_news_text;
+    Prologue { address: 0x59fcf0, bytes: &[0xb8, 0x88, 0x13, 0x00, 0x00] } => write_financial_crisis_news_text, compare_write_financial_crisis_news_text;
+    Prologue { address: 0x59feb0, bytes: &[0x64, 0xa1, 0x00, 0x00, 0x00, 0x00] } => write_dividend_news_text, compare_write_dividend_news_text;
+    Prologue { address: 0x5a0050, bytes: &[0xb8, 0x88, 0x13, 0x00, 0x00] } => write_stadium_works_news_text, compare_write_stadium_works_news_text;
+    Prologue { address: 0x5a0230, bytes: &[0xb8, 0x88, 0x13, 0x00, 0x00] } => write_club_relocation_news_text, compare_write_club_relocation_news_text;
+    Prologue { address: 0x5a0380, bytes: &[0xb8, 0x88, 0x13, 0x00, 0x00] } => write_receivers_appeased_news_text, compare_write_receivers_appeased_news_text;
+    Prologue { address: 0x5a04c0, bytes: &[0xb8, 0x88, 0x13, 0x00, 0x00] } => write_ground_upgrade_plans_news_text, compare_write_ground_upgrade_plans_news_text;
+    Prologue { address: 0x9058b0, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x56] } => uefa_seeding_add_nation_points, compare_uefa_seeding_add_nation_points;
+    Prologue { address: 0x905c60, bytes: &[0x55, 0x8b, 0x6c, 0x24, 0x0c] } => uefa_seeding_get_nation_places, compare_uefa_seeding_get_nation_places;
+    Prologue { address: 0x9058e0, bytes: &[0x6a, 0xff, 0x68, 0x68, 0x52, 0x96, 0x00] } => uefa_check_registration_deadlines, compare_uefa_check_registration_deadlines;
+    Prologue { address: 0x905cb0, bytes: &[0x8b, 0x4c, 0x24, 0x04, 0x8b, 0x54, 0x24, 0x08] } => uefa_compare_nations_by_coefficient, compare_uefa_compare_nations_by_coefficient;
+    Prologue { address: 0x905ce0, bytes: &[0x8b, 0x4c, 0x24, 0x04, 0x8b, 0x54, 0x24, 0x08] } => uefa_compare_seed_clubs, compare_uefa_compare_seed_clubs;
+    Prologue { address: 0x906410, bytes: &[0x53, 0x8b, 0x5c, 0x24, 0x0c, 0x56] } => uefa_compare_qualified_clubs, compare_uefa_compare_qualified_clubs;
+    Prologue { address: 0x85e2f0, bytes: &[0x8b, 0x4c, 0x24, 0x04, 0x8b, 0x54, 0x24, 0x08] } => stadium_compare_venues_by_nation, compare_stadium_compare_venues_by_nation;
+    Prologue { address: 0x85e320, bytes: &[0x8b, 0x4c, 0x24, 0x04, 0x8b, 0x54, 0x24, 0x08] } => stadium_compare_venues_by_continent, compare_stadium_compare_venues_by_continent;
+    Prologue { address: 0x85aec0, bytes: &[0x6a, 0xff, 0x68, 0x7b, 0x29, 0x96, 0x00] } => send_squad_numbers_request_news, compare_send_squad_numbers_request_news;
+    Prologue { address: 0x85af40, bytes: &[0x53, 0x55, 0x56, 0x57, 0x8b, 0x7c, 0x24, 0x14] } => write_squad_numbers_news_text, compare_write_squad_numbers_news_text;
+    Prologue { address: 0x85b020, bytes: &[0x6a, 0xff, 0x68, 0x9b, 0x29, 0x96, 0x00] } => send_euro_registration_news, compare_send_euro_registration_news;
+    Prologue { address: 0x85b190, bytes: &[0x8b, 0x44, 0x24, 0x08, 0x83, 0xec, 0x08] } => write_euro_registration_news_text, compare_write_euro_registration_news_text;
+    Prologue { address: 0x905f00, bytes: &[0x6a, 0xff, 0x68, 0x8b, 0x52, 0x96, 0x00] } => uefa_post_qualifiers_news, compare_uefa_post_qualifiers_news;
+    Prologue { address: 0x906130, bytes: &[0x8b, 0x44, 0x24, 0x08, 0x83, 0xec, 0x1c] } => uefa_write_qualifiers_news_text, compare_uefa_write_qualifiers_news_text;
+    Prologue { address: 0x9106a0, bytes: &[0x81, 0xec, 0x0c, 0x02, 0x00, 0x00] } => wc_african_cup_collect_entrants, compare_wc_african_cup_collect_entrants;
+    Prologue { address: 0x910120, bytes: &[0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => wc_african_cup_build_first_round_entries, compare_wc_african_cup_build_first_round_entries;
+    Prologue { address: 0x59f3e0, bytes: &[0x64, 0xa1, 0x00, 0x00, 0x00, 0x00] } => write_finance_boost_news_text, compare_write_finance_boost_news_text;
+    Prologue { address: 0x903360, bytes: &[0x81, 0xec, 0x74, 0x04, 0x00, 0x00] } => new_uefa_seeding, compare_new_uefa_seeding;
+    Prologue { address: 0x9059e0, bytes: &[0x83, 0xec, 0x28, 0x0f, 0xbf, 0x44, 0x24, 0x30] } => apply_euro_cfg_order, compare_apply_euro_cfg_order;
+    Prologue { address: 0x905d40, bytes: &[0x81, 0xec, 0xc8, 0x00, 0x00, 0x00] } => validate_euro_cfg, compare_validate_euro_cfg;
+    Prologue { address: 0x5c1f80, bytes: &[0x6a, 0xff, 0x68, 0x6b, 0x9d, 0x95, 0x00] } => new_friendly, compare_new_friendly;
+    Prologue { address: 0x5f97c0, bytes: &[0x81, 0xec, 0xe0, 0x04, 0x00, 0x00] } => new_host_country, compare_new_host_country;
+    Prologue { address: 0x9226c0, bytes: &[0x81, 0xec, 0x74, 0x04, 0x00, 0x00] } => new_weather, compare_new_weather;
+    Prologue { address: 0x85b670, bytes: &[0x81, 0xec, 0x74, 0x04, 0x00, 0x00] } => new_stadium_manager, compare_new_stadium_manager;
+    Prologue { address: 0x8d6bf0, bytes: &[0x6a, 0xff, 0x68, 0x6b, 0x43, 0x96, 0x00] } => post_offer_negotiation_news, compare_post_offer_negotiation_news;
+    Prologue { address: 0x8e4610, bytes: &[0x6a, 0xff, 0x68, 0x8b, 0x48, 0x96, 0x00] } => post_loan_negotiation_news, compare_post_loan_negotiation_news;
+    Prologue { address: 0x8d8910, bytes: &[0x64, 0xa1, 0x00, 0x00, 0x00, 0x00] } => post_swap_player_rejects_news, compare_post_swap_player_rejects_news;
+    Prologue { address: 0x8de150, bytes: &[0x64, 0xa1, 0x00, 0x00, 0x00, 0x00] } => post_exchange_player_removed_news, compare_post_exchange_player_removed_news;
+    Prologue { address: 0x8e1150, bytes: &[0x64, 0xa1, 0x00, 0x00, 0x00, 0x00] } => post_offer_on_hold_news, compare_post_offer_on_hold_news;
+    Prologue { address: 0x8e1f10, bytes: &[0x64, 0xa1, 0x00, 0x00, 0x00, 0x00] } => post_loan_accepted_news, compare_post_loan_accepted_news;
 }
-const N: usize = 5995;
+const N: usize = 6059;
 include!(concat!(env!("OUT_DIR"), "/indices.rs")); // IDX_<NAME>: the position of each routine (build.rs)
 
 /// Size of the engine object (the game allocates it with new(0xf63b)): side 1's block (+0xf5f2, 0x36
@@ -7900,6 +7964,15 @@ pub(crate) use self::zipdir::*;
 // ---------- 161st batch: watch list, position code and staff criterion ----------
 
 compare_value!(compare_staff_criterion, staff_criterion, IDX_STAFF_CRITERION, () -> u32);
+
+// ---------- cx15_8: the European qualifiers news and its text (uefa_seeding.cpp) ----------
+
+/// The first slot of each list in the European qualifiers news 0x2f: the Champions League from 0, the UEFA Cup from 10
+/// and the Intertoto from 20 (each list ends with −1).
+const QUALIFIERS_LIST_SLOTS: [i8; 3] = [0, 10, 20];
+
+/// Slot of the season year in the European qualifiers news.
+const QUALIFIERS_YEAR_SLOT: i8 = 0x1e;
 
 // ---------- cx01_8: the orders of the relegation average rows (comp.cpp, used by the Argentine leagues) ----------
 

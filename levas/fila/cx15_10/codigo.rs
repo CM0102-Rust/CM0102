@@ -5,9 +5,6 @@
 /// team pointers) and the number of places in it (+0xb6, a dword).
 const AFRICAN_PLACES: usize = 0xb6;
 
-/// "E:\dev\CM3\cm3 00-01\cm3\code\comp\worldcup\wc_african_cup.cpp" (the error boxes).
-const WC_AFRICAN_CUP_CPP: usize = wc_cup_turnover_consts::WC_AFRICAN_CUP_CPP;
-
 /// Whether a nation record is in Africa (`continent()` with the id of `KEY_CONTINENT_AFRICA`).
 unsafe fn is_african(nation: Nation) -> bool {
     let c = nation.continent();
@@ -36,7 +33,7 @@ pub(crate) unsafe extern "thiscall" fn wc_african_cup_collect_entrants(this: usi
     write_u8(exempt, 0);
     let mut hosts = [-1i32; 2];
     if read_usize(G_HOST_COUNTRY) == 0 {
-        show_error_at(WC_AFRICAN_CUP_CPP, 0x3b7);
+        show_error_at(wc_cup_turnover_consts::WC_AFRICAN_CUP_CPP, 0x3b7);
     } else {
         let (a, b) = hosts.split_at_mut(1);
         let n = exe::hostcountry_find_hosts(read_usize(G_HOST_COUNTRY), read_usize(KEY_CLUB_COMP_FIFA_WORLD_CUP), (cup.year() as u16).wrapping_add(2) as u32, &mut a[0], &mut b[0], 1) as i8;
@@ -70,7 +67,7 @@ pub(crate) unsafe extern "thiscall" fn wc_african_cup_collect_entrants(this: usi
     let list = exe::crt_malloc(0xd0);
     write_usize(this + wc_cup_turnover_consts::CUP_ENTRANT_LIST, list);
     if list == 0 {
-        show_error_at(WC_AFRICAN_CUP_CPP, 0x3e6);
+        show_error_at(wc_cup_turnover_consts::WC_AFRICAN_CUP_CPP, 0x3e6);
         return 0;
     }
     let mut count = 0i32;
@@ -110,7 +107,7 @@ pub(crate) unsafe extern "thiscall" fn wc_african_cup_build_first_round_entries(
     let table = exe::crt_malloc((entries as i32 * 6) as u32);
     cup.set_team_table(table);
     if table == 0 {
-        show_error_at(WC_AFRICAN_CUP_CPP, 0x2c5);
+        show_error_at(wc_cup_turnover_consts::WC_AFRICAN_CUP_CPP, 0x2c5);
         return -1;
     }
     covered!("cx15_10 african first round entries");

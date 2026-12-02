@@ -923,3 +923,26 @@ pub(crate) unsafe extern "thiscall" fn compare_pitch_condition_text(this: usize,
     SCOREBOARD.record(o == r, || format!("pitch_condition_text({:#x}) original {:?} rust {:?}", condition as i8, String::from_utf8_lossy(&o),
         String::from_utf8_lossy(&r)));
 }
+
+/// Builds the weather object: the CD check (`find_game_cd`, the no-CD patch read at 0x9226fe and 0x922741), the region
+/// count (+8), the regions (+0) and the city table (+4) zeroed, and the regions and the cities' weather from
+/// CM3_DATA\weather.cfg (`load_config`). Returns this.
+/// Original: `Weather::Weather` (0x9226c0, weather.cpp, thiscall, ret 0).
+pub(crate) unsafe extern "thiscall" fn new_weather(this: usize) -> usize {
+    find_game_cd(0x9226fe, 0x922741);
+    write_u32(this + 8, 0); // +8: the region count
+    write_u32(this, 0); // +0: the regions
+    write_u32(this + 4, 0); // +4: the city table
+    covered!("sbI_2 new weather");
+    load_config(this); // sbI_2: the weather.cfg
+    this
+}
+
+/// Comparer for `new_weather`: only the original runs (it reads weather.cfg and draws each city's weather); the regions,
+/// the city table and the region count must be there.
+pub(crate) unsafe extern "thiscall" fn compare_new_weather(this: usize) -> usize {
+    let r = original_fn::<unsafe extern "thiscall" fn(usize) -> usize>(IDX_NEW_WEATHER)(this);
+    SCOREBOARD.record(r == this && read_usize(this) != 0 && read_usize(this + 4) != 0 && read_i32(this + 8) > 0,
+        || format!("new_weather: regions {:#x}, cities {:#x}, {} regions", read_usize(this), read_usize(this + 4), read_i32(this + 8)));
+    r
+}

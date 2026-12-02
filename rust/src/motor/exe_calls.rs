@@ -3765,6 +3765,11 @@ pub(crate) mod exe {
         f(a0.addr(), a1.addr())
     }
     #[inline(always)]
+    pub(crate) unsafe fn host_country_compare_entries(a0: impl Addr, a1: impl Addr) -> i32 {
+        let f: unsafe extern "C" fn(usize, usize) -> i32 = core::mem::transmute(FN_HOST_COUNTRY_COMPARE_ENTRIES);
+        f(a0.addr(), a1.addr())
+    }
+    #[inline(always)]
     pub(crate) unsafe fn human_manager_can_watch_fixture(a0: impl Addr, a1: impl Addr, a2: impl Addr) -> u32 {
         let f: unsafe extern "thiscall" fn(usize, usize, usize) -> u32 = core::mem::transmute(FN_HUMAN_MANAGER_CAN_WATCH_FIXTURE);
         f(a0.addr(), a1.addr(), a2.addr())

@@ -15628,3 +15628,9 @@ pub(crate) unsafe fn sent_off_raise_dirtiness(player: Staff) {
         sheet.set_dirtiness(sheet.dirtiness().wrapping_add(1));
     }
 }
+
+/// A club's long name and its gender byte (signed), as the finance news texts pass them.
+pub(crate) unsafe fn club_long_name_by_id(id: u32) -> (usize, u32) {
+    let club = club_at(id as i32 as isize);
+    (club.addr() + club::NAME, club.gender_name() as i8 as i32 as u32)
+}

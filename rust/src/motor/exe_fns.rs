@@ -2174,3 +2174,4 @@ pub const FN_SETUP_OPEN_MANAGER_STATUS_SCREEN: usize = 0x81fea0; // setup_open_m
 pub const FN_SOUNDPLAYER_LOAD_WAV: usize = 0x84cd10; // SoundPlayer::load_wav
 pub const FN_944C1C: usize = 0x944c1c; // no name in the map
 pub const FN_947063: usize = 0x947063; // no name in the map
+pub const FN_HOST_COUNTRY_COMPARE_ENTRIES: usize = 0x5fb3f0; // host_country_compare_entries

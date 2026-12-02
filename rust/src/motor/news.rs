@@ -4295,3 +4295,9 @@ pub(crate) unsafe fn auto_reply_date(news: usize, day_slot: usize) -> RawDate {
 
 /// `TRANSFER_MANAGER::accept_loan_offer` (thiscall(slot, mark), ret 8).
 pub(crate) const FN_TRANSFER_MANAGER_ACCEPT_LOAN_OFFER: usize = 0x8c0660;
+
+/// A stadium's name and its gender byte (signed), from the stadium table (`G_STADIUM_TABLE`, `stadium::SIZE`).
+pub(crate) unsafe fn stadium_name(id: u32) -> (usize, u32) {
+    let s = read_usize(G_STADIUM_TABLE).wrapping_add((id as i32 as isize as usize).wrapping_mul(stadium::SIZE));
+    (s + stadium::NAME, read_u8(s + stadium::GENDER_NAME) as i8 as i32 as u32)
+}

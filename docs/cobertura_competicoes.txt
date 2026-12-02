@@ -1,11 +1,7 @@
 # competicoes.py: cobertura.py cm3/code/comp/ _rules.cpp + simular.py --cobertura (8 ligas ate 2002-06-01, modo rust): endereco, prologo, arquivo, chamadas
-5c1f80 6aff686b9d95 friendly.cpp 1
 5c8a00 6aff683ba395 friendly.cpp 1
-5f97c0 81ece0040000 host_country.cpp 1
 90f210 6aff68795696 wc_african_cup.cpp 1
 90f600 81ec04020000 wc_african_cup.cpp 1
-910120 81ec00020000 wc_african_cup.cpp 1
-9106a0 81ec0c020000 wc_african_cup.cpp 1
 9111d0 81ec04020000 wc_african_cup.cpp 1
 914de0 8a44240481ec wc_concacaf_cup.cpp 1
 9185c0 81ec00020000 wc_europe_league.cpp 1

@@ -104,3 +104,5 @@ pub(crate) const ULTIMATUM_STADIUM: i8 = 1;
 pub(crate) const ULTIMATUM_TRAINING: i8 = 2;
 
 pub(crate) const ULTIMATUM_TRANSFER_FUNDS: i8 = 3;
+
+

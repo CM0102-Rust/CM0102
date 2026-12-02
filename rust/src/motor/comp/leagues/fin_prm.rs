@@ -4268,3 +4268,554 @@ pub(crate) unsafe extern "thiscall" fn compare_delete_fin_prm(this: usize, flags
 pub(crate) unsafe extern "thiscall" fn compare_drop_finance_table(this: usize) {
     original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DROP_FINANCE_TABLE)(this)
 }
+
+/// Posts the board finance news 0x1779 (slots: 0 the club id, 1 `amount`, 2 `budget`, 3 `kind` as a signed byte).
+/// Nothing is sent for a club of professional status 3. A takeover (kind 2) or a PLC flotation (kind 7) of a club with a
+/// nation goes to every manager of the nation (`exe::news_send_to_nation_managers`); any other goes to the club's
+/// manager (`exe::news_send_to_club_manager`).
+///
+/// SEH frame only for the local news item, no destructor on the normal path. Called from the finance boost
+/// (`try_finance_boost_event`), the board takeover and the cash injection. `exe::new_newsitem` (lea ecx, local; push 0;
+/// push 0x1779 -> thiscall, ret 8), `exe::newsitem_set_slot` (2 pushes -> thiscall, ret 8), the two senders (ecx =
+/// `[G_NEWS]`; 2 pushes -> thiscall, ret 8).
+/// Original: `finance_post_finance_boost_news` (0x59f300, fin_prm.cpp (finance.CPP), thiscall, ret 0x10).
+pub(crate) unsafe extern "thiscall" fn finance_post_finance_boost_news(_this: usize, club: usize, amount: u32, budget: u32, kind: u32) {
+    let club = Club(club);
+    let kind = kind as u8 as i8;
+    let mut n = [0u8; 0xe0];
+    let p = finance_news_item(&mut n, 0x1779, read_u32(club.addr()));
+    exe::newsitem_set_slot(p, 1, amount);
+    exe::newsitem_set_slot(p, 2, budget);
+    exe::newsitem_set_slot(p, 3, kind as i32 as u32);
+    if club.professional_status() == 3 {
+        return;
+    }
+    if (kind == 2 || kind == 7) && !club.nation().is_null() {
+        covered!("cx10_5 boost news to the nation");
+        exe::news_send_to_nation_managers(read_usize(G_NEWS), p, club.nation());
+    } else {
+        exe::news_send_to_club_manager(read_usize(G_NEWS), p, club);
+    }
+}
+
+/// Posts the news 0x177a that the safety inspector closed part of the ground (slots: 0 the club id, 1 the stadium id or
+/// -1 without a stadium, 2 `seats` as a signed word, 3 `kind` as a signed byte) to the club's manager.
+///
+/// SEH frame only for the local news item, no destructor on the normal path. Called from the week's finance events
+/// (`process_club_finance_events`, squeeze above 50). `exe::new_newsitem`, `exe::newsitem_set_slot` and
+/// `exe::news_send_to_club_manager` as in the boost news.
+/// Original: `finance_post_stand_closed_news` (0x59f900, fin_prm.cpp (finance.CPP), thiscall, ret 0xc).
+pub(crate) unsafe extern "thiscall" fn finance_post_stand_closed_news(_this: usize, club: usize, seats: u32, kind: u32) {
+    let club = Club(club);
+    let mut n = [0u8; 0xe0];
+    let p = finance_news_item(&mut n, 0x177a, read_u32(club.addr()));
+    let stadium = club.stadium();
+    exe::newsitem_set_slot(p, 1, if stadium.is_null() { 0xffff_ffff } else { read_u32(stadium.addr()) });
+    exe::newsitem_set_slot(p, 2, seats as u16 as i16 as i32 as u32);
+    exe::newsitem_set_slot(p, 3, kind as u8 as i8 as i32 as u32);
+    exe::news_send_to_club_manager(read_usize(G_NEWS), p, club);
+}
+
+/// Posts the news 0x177b that the club is in financial crisis (slots: 0 the club id, 1 the wording, random(2) as a
+/// signed word) to the club's manager.
+///
+/// SEH frame only for the local news item, no destructor on the normal path. Called from the week's finance events
+/// (`process_club_finance_events`, finance band -2). `exe::utils_random` (push 2; add esp, 4 -> cdecl).
+/// Original: `finance_post_financial_crisis_news` (0x59fc60, fin_prm.cpp (finance.CPP), thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn finance_post_financial_crisis_news(_this: usize, club: usize) {
+    covered!("cx10_5 financial crisis news");
+    let mut n = [0u8; 0xe0];
+    let p = finance_news_item(&mut n, 0x177b, read_u32(club));
+    let wording = exe::utils_random(2) as u16 as i16 as i32;
+    exe::newsitem_set_slot(p, 1, wording as u32);
+    exe::news_send_to_club_manager(read_usize(G_NEWS), p, club);
+}
+
+/// Comparers: the posters send news (they cannot run twice); only the original runs.
+pub(crate) unsafe extern "thiscall" fn compare_finance_post_finance_boost_news(this: usize, club: usize, amount: u32, budget: u32, kind: u32) {
+    original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, u32, u32)>(IDX_FINANCE_POST_FINANCE_BOOST_NEWS)(this, club, amount, budget, kind)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_finance_post_stand_closed_news(this: usize, club: usize, seats: u32, kind: u32) {
+    original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, u32)>(IDX_FINANCE_POST_STAND_CLOSED_NEWS)(this, club, seats, kind)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_finance_post_financial_crisis_news(this: usize, club: usize) {
+    original_fn::<unsafe extern "thiscall" fn(usize, usize)>(IDX_FINANCE_POST_FINANCIAL_CRISIS_NEWS)(this, club)
+}
+
+/// Posts the news 0x1783 that the club's bankers are satisfied (slot 0 the club id) to the club's manager.
+///
+/// SEH frame only for the local news item, no destructor on the normal path. Called from the week's finance events
+/// (`leave_crisis`, out of the crisis). `exe::new_newsitem` (lea ecx, local; push 0; push 0x1783 -> thiscall, ret 8),
+/// `exe::newsitem_set_slot` (thiscall, ret 8), `exe::news_send_to_club_manager` (ecx = `[G_NEWS]`; push club; push
+/// &local -> thiscall, ret 8) with the club of the id (`club_at`).
+/// Original: `finance_post_receivers_appeased_news` (0x5a02f0, fin_prm.cpp (finance.CPP), thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn finance_post_receivers_appeased_news(_this: usize, club_id: u32) {
+    covered!("cx10_6 receivers appeased news");
+    let mut n = [0u8; 0xe0];
+    let p = n.as_mut_ptr() as usize;
+    exe::new_newsitem(p, 0x1783, 0);
+    exe::newsitem_set_slot(p, 0, club_id);
+    exe::news_send_to_club_manager(read_usize(G_NEWS), p, club_at(club_id as i32 as isize));
+}
+
+/// Posts the news 0x1780 that the board plans to enlarge or redevelop the ground so the club can enter a competition
+/// (slots: 0 the club id, 1 `comp`, 2 `kind` as a signed byte) to the club's manager.
+///
+/// SEH frame only for the local news item, no destructor on the normal path. Called twice from the stadium upgrade for
+/// a league's minimums (`Finance::upgrade_stadium_for_league`, 0x599e00). Calls as in the receivers news.
+/// Original: `finance_post_ground_upgrade_plans_news` (0x5a0410, fin_prm.cpp (finance.CPP), thiscall, ret 0xc).
+pub(crate) unsafe extern "thiscall" fn finance_post_ground_upgrade_plans_news(_this: usize, club_id: u32, comp: u32, kind: u32) {
+    let mut n = [0u8; 0xe0];
+    let p = n.as_mut_ptr() as usize;
+    exe::new_newsitem(p, 0x1780, 0);
+    exe::newsitem_set_slot(p, 0, club_id);
+    exe::newsitem_set_slot(p, 1, comp);
+    exe::newsitem_set_slot(p, 2, kind as u8 as i8 as i32 as u32);
+    exe::news_send_to_club_manager(read_usize(G_NEWS), p, club_at(club_id as i32 as isize));
+}
+
+/// Comparers: the posters send news (they cannot run twice), only the original runs; the constructor side by side,
+/// the original on the record and the copy on a local 16-byte record (the Date's 8 bytes and the return).
+pub(crate) unsafe extern "thiscall" fn compare_finance_post_receivers_appeased_news(this: usize, club_id: u32) {
+    original_fn::<unsafe extern "thiscall" fn(usize, u32)>(IDX_FINANCE_POST_RECEIVERS_APPEASED_NEWS)(this, club_id)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_finance_post_ground_upgrade_plans_news(this: usize, club_id: u32, comp: u32, kind: u32) {
+    original_fn::<unsafe extern "thiscall" fn(usize, u32, u32, u32)>(IDX_FINANCE_POST_GROUND_UPGRADE_PLANS_NEWS)(this, club_id, comp, kind)
+}
+
+/// Writes the headline or the body of the news that the safety inspector closed part of the ground (slots: 1 the
+/// stadium id or -1, 2 the seats, 3 the kind as a signed byte).
+///
+/// The headline: "Stand closed" with a kind, else "Terracing closed due to lack of maintainance". The body: with a
+/// stadium, a kind and seating (`stadium::SEATING_CAPACITY`), the west stand closed, seating reduced by the seats; a
+/// kind and no seating, the north stand closed and no seats left; no kind, the east terrace closed and the capacity
+/// (`stadium::CAPACITY`) minus the seats. Without a stadium: a kind, by the seating of the record before the table (see
+/// the defect), the west stand with the kind as the number, or the north stand; no kind, the west stand and no seats
+/// left. No links.
+/// Defect of the original: without a stadium (id -1) the body reads the seating of the record before the stadium table
+/// (`[G_STADIUM_TABLE] - 0xe`) and prints the kind (1) as the remaining seating.
+/// Original: `FinanceTable::write_stand_closed_news_text` (0x59f9c0, fin_prm.cpp (finance.CPP), thiscall, ret 0xc).
+pub(crate) unsafe extern "thiscall" fn write_stand_closed_news_text(_this: usize, news: usize, full: u32, out: usize) {
+    let fmt = news_text_format();
+    finance_news_text(out, |buf| {
+        if full == 0 {
+            if exe::newsitem_get_slot(news, 3) != 0 {
+                fmt(buf, 0x9c9300); // "Stand closed"
+            } else {
+                fmt(buf, 0x9c92d0); // "Terracing closed due to lack of maintainance"
+            }
+            return;
+        }
+        let stadium_id = exe::newsitem_get_slot(news, 1) as i32;
+        let seats = exe::newsitem_get_slot(news, 2) as i32;
+        let kind = exe::newsitem_get_slot(news, 3) as u8 as i8 as i32;
+        if stadium_id != -1 {
+            let s = Stadium(read_usize(G_STADIUM_TABLE).wrapping_add((stadium_id as isize as usize).wrapping_mul(stadium::SIZE)));
+            if kind != 0 {
+                if s.seating_capacity() != 0 {
+                    fmt(buf, 0x9c9250, seats); // the west stand, seating reduced by <seats>
+                } else {
+                    fmt(buf, 0x9c9158); // the north stand, no seats remaining
+                }
+            } else if !s.is_null() {
+                covered!("cx10_7 east terrace closed");
+                fmt(buf, 0x9c91cc, s.capacity().wrapping_sub(seats)); // the east terrace, capacity down to <n>
+            } else {
+                fmt(buf, 0x9c9158);
+            }
+        } else if kind != 0 {
+            if read_i32(read_usize(G_STADIUM_TABLE).wrapping_sub(0xe)) != 0 {
+                fmt(buf, 0x9c90d0, kind); // the west stand, seating down to <kind>
+            } else {
+                fmt(buf, 0x9c9064); // the north stand, no seats remaining
+            }
+        } else {
+            fmt(buf, 0x9c8ff0); // the west stand, no seats remaining
+        }
+    });
+}
+
+/// Writes the headline or the body of the news that stadium or training works are shelved, cancelled or refused
+/// (slots: 1 the subject, 2 the reason).
+///
+/// Subjects 1 to 4 and 6 are the stadium, any other the training ground. The headline: for the stadium, reason 0
+/// "Stadium Expansion plans shelved", 1 "Stadium Expansion cancelled", other "Local council blocks planning
+/// permission"; else "Training ground improvements cancelled". The body: for the stadium, reason 0 or 1 the expansion
+/// on hold for lack of funding, other the planning permission denied; else the training plans cancelled for lack of
+/// funds. Both slots are read for the headline too. No links.
+/// Original: `FinanceTable::write_works_cancelled_news_text` (0x59fb90, fin_prm.cpp (finance.CPP), thiscall, ret 0xc).
+pub(crate) unsafe extern "thiscall" fn write_works_cancelled_news_text(_this: usize, news: usize, full: u32, out: usize) {
+    let fmt = news_text_format();
+    let subject = exe::newsitem_get_slot(news, 1) as i32;
+    let reason = exe::newsitem_get_slot(news, 2) as i32;
+    let stadium = subject > 0 && (subject <= 4 || subject == 6);
+    finance_news_text(out, |buf| {
+        if full == 0 {
+            let line = match (stadium, reason) {
+                (true, 0) => 0x9c9484, // "Stadium Expansion plans shelved"
+                (true, 1) => 0x9c94a4, // "Stadium Expansion cancelled"
+                (true, _) => 0x9c94c0, // "Local council blocks planning permission"
+                (false, _) => 0x9c945c, // "Training ground improvements cancelled"
+            };
+            fmt(buf, line);
+        } else if stadium {
+            covered!("cx10_7 stadium works cancelled body");
+            fmt(buf, if (0..=1).contains(&reason) { 0x9c93f0 } else { 0x9c9370 });
+        } else {
+            fmt(buf, 0x9c9310); // the training plans cancelled
+        }
+    });
+}
+
+/// Writes the headline or the body of the financial crisis news (slots: 0 the club id, 1 the wording as a signed word).
+///
+/// The headline: "Receivers called in" with a wording, else "Club in financial crisis". The body: wording 0, the
+/// club's board called an emergency meeting; 1, receivers appointed (both: the club can no longer refuse offers); the
+/// club's link (long name, 0x7d5) is added before the text is set.
+/// Defect of the original: a wording other than 0 or 1 formats nothing and the text is whatever its stack buffer held
+/// (the wording is random(2), so it never happens); the copy leaves it empty.
+/// Original: `FinanceTable::write_financial_crisis_news_text` (0x59fcf0, fin_prm.cpp (finance.CPP), thiscall, ret 0xc).
+pub(crate) unsafe extern "thiscall" fn write_financial_crisis_news_text(_this: usize, news: usize, full: u32, out: usize) {
+    let fmt = news_text_format();
+    let mut text = [0u8; FINANCE_TEXT_SIZE];
+    let buf = text.as_mut_ptr() as usize;
+    if full == 0 {
+        if exe::newsitem_get_slot(news, 1) as u16 != 0 {
+            fmt(buf, 0x9c96a4); // "Receivers called in"
+        } else {
+            fmt(buf, 0x9c9688); // "Club in financial crisis"
+        }
+    } else {
+        let id = exe::newsitem_get_slot(news, 0);
+        let wording = exe::newsitem_get_slot(news, 1) as u16 as i16;
+        let (name, g) = club_long_name_by_id(id);
+        match wording {
+            0 => fmt(buf, 0x9c94ec, g, g, name), // the emergency board meeting
+            1 => fmt(buf, 0x9c95c4, g, g, name), // the receivers appointed
+            _ => 0,
+        };
+        let club = club_at(id as i32 as isize);
+        exe::text_add_link(out, (club.addr() + club::NAME) as *const u8, 0x7d5, club);
+    }
+    exe::text_set_string(out, buf as *const u8);
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_write_stand_closed_news_text(this: usize, news: usize, full: u32, out: usize) {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, usize)>(IDX_WRITE_STAND_CLOSED_NEWS_TEXT);
+    compare_text_writer(out, || o(this, news, full, out), |t| write_stand_closed_news_text(this, news, full, t),
+        || format!("write_stand_closed_news_text(news {:#x}, full {})", news, full));
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_write_works_cancelled_news_text(this: usize, news: usize, full: u32, out: usize) {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, usize)>(IDX_WRITE_WORKS_CANCELLED_NEWS_TEXT);
+    compare_text_writer(out, || o(this, news, full, out), |t| write_works_cancelled_news_text(this, news, full, t),
+        || format!("write_works_cancelled_news_text(news {:#x}, full {})", news, full));
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_write_financial_crisis_news_text(this: usize, news: usize, full: u32, out: usize) {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, usize)>(IDX_WRITE_FINANCIAL_CRISIS_NEWS_TEXT);
+    compare_text_writer(out, || o(this, news, full, out), |t| write_financial_crisis_news_text(this, news, full, t),
+        || format!("write_financial_crisis_news_text(news {:#x}, full {})", news, full));
+}
+
+/// Writes the headline or the body of the shareholder dividend news (slots: 1 the amount, 2 the PLC flag as a byte).
+///
+/// The headline: "Shareholders dividend payout". The body: the board announces dividends totalling the amount, shown
+/// through `Cash::get_display_amount` (flags 4) and `cash_format_money` (0x3e8 bytes, flags 4). Both slots are read;
+/// the PLC flag picks between two calls with the same line, so it changes nothing. No links. The text goes through a
+/// local buffer (`FINANCE_TEXT_SIZE`).
+/// Original: `FinanceTable::write_dividend_news_text` (0x59feb0, fin_prm.cpp (finance.CPP), thiscall, ret 0xc).
+pub(crate) unsafe extern "thiscall" fn write_dividend_news_text(_this: usize, news: usize, full: u32, out: usize) {
+    let fmt = news_text_format();
+    finance_news_text(out, |buf| {
+        if full == 0 {
+            fmt(buf, 0x9c9720); // "Shareholders dividend payout"
+            return;
+        }
+        let amount = exe::newsitem_get_slot(news, 1);
+        let _plc = exe::newsitem_get_slot(news, 2) as u8;
+        let mut money = [0u8; 0x3e8];
+        let mp = money.as_mut_ptr() as usize;
+        exe::cash_format_money(mp, 0x3e8, exe::cash_get_display_amount(&amount, 4), 4);
+        fmt(buf, 0x9c96b8, mp); // "The board have announced dividends totalling <amount> ..."
+    });
+}
+
+/// Writes the headline or the body of the stadium works news (slots: 1 the number, 2 the kind as a signed byte).
+///
+/// The headline by kind: 4 "Stadium purchase announced", 5 "Shock stadium sale announced", 6 "Undersoil heating
+/// installed", 7 "Stadium Facilities reduced", 8 "Training facility upgraded", any other "Stadium expansion plans
+/// announced". The body by kind: 1 the stadium enlarged by the number of seats, 2 the standing area for that many
+/// supporters, 3 that many seats installed, 4 the purchase, 5 the sale and 6 the undersoil heating of the stadium whose
+/// id is the number (its name), 7 the heating failed and not repaired, 8 the training facilities completed. No links.
+/// Defect of the original: a body kind outside 1..8 formats nothing and the text is whatever its stack buffer held; the
+/// copy leaves it empty.
+/// Original: `FinanceTable::write_stadium_works_news_text` (0x5a0050, fin_prm.cpp (finance.CPP), thiscall, ret 0xc).
+pub(crate) unsafe extern "thiscall" fn write_stadium_works_news_text(_this: usize, news: usize, full: u32, out: usize) {
+    let fmt = news_text_format();
+    finance_news_text(out, |buf| {
+        if full == 0 {
+            let line = match exe::newsitem_get_slot(news, 2) as u8 as i8 {
+                4 => 0x9c9b9c, // "Stadium purchase announced"
+                5 => 0x9c9bb8, // "Shock stadium sale announced"
+                6 => 0x9c9b80, // "Undersoil heating installed"
+                7 => 0x9c9bd8, // "Stadium Facilities reduced"
+                8 => 0x9c9b64, // "Training facility upgraded"
+                _ => 0x9c9b40, // "Stadium expansion plans announced"
+            };
+            fmt(buf, line);
+            return;
+        }
+        let number = exe::newsitem_get_slot(news, 1);
+        let kind = exe::newsitem_get_slot(news, 2) as u8 as i8;
+        match kind {
+            1 => fmt(buf, 0x9c987c, number), // enlarge the stadium by <n> seats
+            2 => fmt(buf, 0x9c9800, number), // the standing area for <n> more supporters
+            3 => fmt(buf, 0x9c97ac, number), // install <n> seats
+            4 | 5 | 6 => {
+                covered!("cx10_8 stadium works body with the stadium");
+                let (name, g) = stadium_name(number);
+                let line = match kind {
+                    4 => 0x9c98cc, // the purchase
+                    5 => 0x9c9958, // the sale
+                    _ => 0x9c9a00, // the undersoil heating
+                };
+                fmt(buf, line, g, g, name)
+            }
+            7 => fmt(buf, 0x9c9ac8), // the heating failed
+            8 => fmt(buf, 0x9c9740), // the training facilities completed
+            _ => 0,
+        };
+    });
+}
+
+/// Writes the headline or the body of the club relocation news (slots: 0 the club id, 1 read and unused, 2 the stadium
+/// id).
+///
+/// The headline: "Club relocation plans completed". The body: the club's board (long name) announces the move to its
+/// new stadium (name). No links.
+/// Original: `FinanceTable::write_club_relocation_news_text` (0x5a0230, fin_prm.cpp (finance.CPP), thiscall, ret 0xc).
+pub(crate) unsafe extern "thiscall" fn write_club_relocation_news_text(_this: usize, news: usize, full: u32, out: usize) {
+    let fmt = news_text_format();
+    finance_news_text(out, |buf| {
+        if full == 0 {
+            fmt(buf, 0x9c9cf0); // "Club relocation plans completed"
+            return;
+        }
+        let club_id = exe::newsitem_get_slot(news, 0);
+        exe::newsitem_get_slot(news, 1);
+        let stadium_id = exe::newsitem_get_slot(news, 2);
+        let (sname, sg) = stadium_name(stadium_id);
+        let (cname, cg) = club_long_name_by_id(club_id);
+        fmt(buf, 0x9c9bf4, cg, cg, sg, sg, cname, sname); // the club's move to its new stadium
+    });
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_write_dividend_news_text(this: usize, news: usize, full: u32, out: usize) {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, usize)>(IDX_WRITE_DIVIDEND_NEWS_TEXT);
+    compare_text_writer(out, || o(this, news, full, out), |t| write_dividend_news_text(this, news, full, t),
+        || format!("write_dividend_news_text(news {:#x}, full {})", news, full));
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_write_stadium_works_news_text(this: usize, news: usize, full: u32, out: usize) {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, usize)>(IDX_WRITE_STADIUM_WORKS_NEWS_TEXT);
+    compare_text_writer(out, || o(this, news, full, out), |t| write_stadium_works_news_text(this, news, full, t),
+        || format!("write_stadium_works_news_text(news {:#x}, full {})", news, full));
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_write_club_relocation_news_text(this: usize, news: usize, full: u32, out: usize) {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, usize)>(IDX_WRITE_CLUB_RELOCATION_NEWS_TEXT);
+    compare_text_writer(out, || o(this, news, full, out), |t| write_club_relocation_news_text(this, news, full, t),
+        || format!("write_club_relocation_news_text(news {:#x}, full {})", news, full));
+}
+
+/// Writes the headline or the body of the news that the club's bankers are satisfied (slot 0 the club id).
+///
+/// The headline: "Receivers appeased". The body: the club's bankers (long name) let it refuse and negotiate transfer
+/// offers again. No links.
+/// Original: `FinanceTable::write_receivers_appeased_news_text` (0x5a0380, fin_prm.cpp (finance.CPP), thiscall, ret 0xc).
+pub(crate) unsafe extern "thiscall" fn write_receivers_appeased_news_text(_this: usize, news: usize, full: u32, out: usize) {
+    let fmt = news_text_format();
+    finance_news_text(out, |buf| {
+        if full == 0 {
+            fmt(buf, 0x9c9da0); // "Receivers appeased"
+            return;
+        }
+        let (name, g) = club_long_name_by_id(exe::newsitem_get_slot(news, 0));
+        fmt(buf, 0x9c9d10, g, g, name); // the bankers let the club refuse offers again
+    });
+}
+
+/// Writes the headline or the body of the news that the board plans to enlarge or redevelop the ground to enter a
+/// competition (slots: 1 the club competition id, 2 the kind as a signed byte).
+///
+/// The headline: "Stadium expansion plans announced". The body: kind 0, plans to redevelop the stadium; 1, to enlarge
+/// it; both to allow entry into the competition (long name and gender from the club competition table
+/// `G_CLUB_COMP_TABLE`, 0x6b bytes a record). No links.
+/// Defect of the original: a kind other than 0 or 1 formats nothing and the text is whatever its stack buffer held; the
+/// copy leaves it empty.
+/// Original: `FinanceTable::write_ground_upgrade_plans_news_text` (0x5a04c0, fin_prm.cpp (finance.CPP), thiscall, ret 0xc).
+pub(crate) unsafe extern "thiscall" fn write_ground_upgrade_plans_news_text(_this: usize, news: usize, full: u32, out: usize) {
+    let fmt = news_text_format();
+    finance_news_text(out, |buf| {
+        if full == 0 {
+            fmt(buf, 0x9c9b40); // "Stadium expansion plans announced"
+            return;
+        }
+        let comp_id = exe::newsitem_get_slot(news, 1);
+        let kind = exe::newsitem_get_slot(news, 2) as u8 as i8;
+        let comp = read_usize(G_CLUB_COMP_TABLE).wrapping_add((comp_id as i32 as isize as usize).wrapping_mul(0x6b)); // the club competition record size
+        let (name, g) = (comp + competition::NAME, read_u8(comp + competition::GENDER_NAME) as i8 as i32 as u32);
+        match kind {
+            0 => fmt(buf, 0x9c9db4, g, g, name), // redevelop the stadium to enter <comp>
+            1 => fmt(buf, 0x9c9e34, g, g, name), // enlarge the stadium to enter <comp>
+            _ => 0,
+        };
+    });
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_write_receivers_appeased_news_text(this: usize, news: usize, full: u32, out: usize) {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, usize)>(IDX_WRITE_RECEIVERS_APPEASED_NEWS_TEXT);
+    compare_text_writer(out, || o(this, news, full, out), |t| write_receivers_appeased_news_text(this, news, full, t),
+        || format!("write_receivers_appeased_news_text(news {:#x}, full {})", news, full));
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_write_ground_upgrade_plans_news_text(this: usize, news: usize, full: u32, out: usize) {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, usize)>(IDX_WRITE_GROUND_UPGRADE_PLANS_NEWS_TEXT);
+    compare_text_writer(out, || o(this, news, full, out), |t| write_ground_upgrade_plans_news_text(this, news, full, t),
+        || format!("write_ground_upgrade_plans_news_text(news {:#x}, full {})", news, full));
+}
+
+/// Writes the headline or the body of the board's finance news (slots: 0 the club id, 1 the first amount, 2 the second
+/// amount, 3 the kind).
+///
+/// The headline by the kind: 1 "Transfer funds made available", 2 "New Board take control of" the club (short name,
+/// with its link), 3 and 4 the first amount and "Cash Injection", 5 "Share issue announced", 6 "New sponsorship deal
+/// announced", 7 the club (short name, link) "become a PLC". The body, with the two amounts as money (flag 4): kind 1,
+/// a second amount above the club's reputation² × 0.025 (truncated) reads, above 50000, both amounts and else the
+/// first; at or below it, a negative or a not negative wording with the first; kind 2, the new board of the club (long
+/// name, link), with the second amount when it is above 50000 and above that limit, else with the first when it is
+/// above 50000, else alone; kinds 3 to 6 one wording each with the first amount; kind 7 the club becoming a PLC (long
+/// name, link).
+/// Defect of the original: a kind outside 1 to 7 formats nothing and the text is whatever its stack buffer held (the
+/// kinds the game posts are 1 to 7); the copy leaves it empty.
+/// Original: `FinanceTable::write_finance_boost_news_text` (0x59f3e0, fin_prm.cpp (finance.CPP), thiscall, ret 0xc).
+pub(crate) unsafe extern "thiscall" fn write_finance_boost_news_text(_this: usize, news: usize, full: u32, out: usize) {
+    let fmt = news_text_format();
+    let mut text = [0u8; FINANCE_TEXT_SIZE];
+    let buf = text.as_mut_ptr() as usize;
+    if full == 0 {
+        let id = exe::newsitem_get_slot(news, 0);
+        let first = exe::newsitem_get_slot(news, 1);
+        let kind = exe::newsitem_get_slot(news, 3);
+        let club = club_at(id as i32 as isize);
+        let short = club.addr() + club::SHORT_NAME;
+        let g = club.short_gender_name() as i8 as i32 as u32;
+        match kind {
+            1 => { fmt(buf, 0x9c8f98); } // "Transfer funds made available"
+            2 => {
+                fmt(buf, 0x9c8f60, g, g, short); // "New Board take control of {}<%s - Club (eg. Everton)>{}"
+                exe::text_add_link(out, short as *const u8, 0x7d5, club);
+            }
+            3 | 4 => {
+                let mut money = [0u8; 1000];
+                finance_news_money(first, &mut money);
+                fmt(buf, 0x9c8f00, money.as_ptr()); // "<%s - Cash Amount (eg. $2 million)> Cash Injection"
+            }
+            5 => { fmt(buf, 0x9c8fb8); } // "Share issue announced"
+            6 => { fmt(buf, 0x9c8fd0); } // "New sponsorship deal announced"
+            7 => {
+                fmt(buf, 0x9c8f34, g, g, short); // "{}<%s - Club (eg. Everton)>{} become a PLC"
+                exe::text_add_link(out, short as *const u8, 0x7d5, club);
+            }
+            _ => {}
+        }
+    } else {
+        let id = exe::newsitem_get_slot(news, 0);
+        let first = exe::newsitem_get_slot(news, 1);
+        let second = exe::newsitem_get_slot(news, 2) as i32;
+        let kind = exe::newsitem_get_slot(news, 3);
+        let (mut a, mut b) = ([0u8; 1000], [0u8; 1000]);
+        finance_news_money(first, &mut a);
+        finance_news_money(second as u32, &mut b);
+        let (a, b) = (a.as_ptr() as usize, b.as_ptr() as usize);
+        let club = club_at(id as i32 as isize);
+        let rep = club.reputation() as f64;
+        let limit = || ftol(rep * rep * read_f64(rdata::F64_0_025));
+        let (name, g) = club_long_name_by_id(id);
+        match kind {
+            1 => {
+                if second > limit() {
+                    if second > 50000 {
+                        fmt(buf, 0x9c8ca4, a, b); // injected, now <b> available
+                    } else {
+                        fmt(buf, 0x9c8c10, a); // injected, only a very small amount
+                    }
+                } else if second < 0 {
+                    fmt(buf, 0x9c8b78, a); // injected into the accounts, still in debt
+                } else {
+                    fmt(buf, 0x9c8ac8, a); // injected into the club, very little left
+                }
+            }
+            2 => {
+                if second > 50000 && second > limit() {
+                    covered!("sbA_3 new board with funds");
+                    fmt(buf, 0x9c8a00, g, g, name, b); // new board, debts cleared, <b> available
+                } else if first as i32 > 50000 {
+                    fmt(buf, 0x9c8934, g, g, name, a); // new board with <a>
+                } else {
+                    fmt(buf, 0x9c8878, g, g, name); // new board, a financial package agreed
+                }
+                exe::text_add_link(out, name as *const u8, 0x7d5, club);
+            }
+            3 => { fmt(buf, 0x9c8d90, a); } // the board paid <a> of the debts
+            4 => { fmt(buf, 0x9c8d2c, a); } // injected for the running costs
+            5 => { fmt(buf, 0x9c8e08, a); } // <a> from new shares
+            6 => { fmt(buf, 0x9c8e7c, a); } // a new sponsorship deal of <a>
+            7 => {
+                fmt(buf, 0x9c87d0, g, g, name); // the club became a PLC
+                exe::text_add_link(out, name as *const u8, 0x7d5, club);
+            }
+            _ => {}
+        }
+    }
+    exe::text_set_string(out, buf as *const u8);
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_write_finance_boost_news_text(this: usize, news: usize, full: u32, out: usize) {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, usize)>(IDX_WRITE_FINANCE_BOOST_NEWS_TEXT);
+    compare_text_writer(out, || o(this, news, full, out), |t| write_finance_boost_news_text(this, news, full, t),
+        || format!("write_finance_boost_news_text(news {:#x}, full {})", news, full));
+}
+
+/// A local news item of `kind` (`exe::new_newsitem` with 0) with the club id in data slot 0, as the finance news
+/// posters build it; the 0xe0-byte frame of the original's local NewsItem.
+pub(crate) unsafe fn finance_news_item(n: &mut [u8; 0xe0], kind: u32, club_id: u32) -> usize {
+    let p = n.as_mut_ptr() as usize;
+    exe::new_newsitem(p, kind, 0);
+    exe::newsitem_set_slot(p, 0, club_id);
+    p
+}
+
+/// Runs `write` on a zeroed local text buffer of the finance news writers and gives it to Text `out`
+/// (`exe::text_set_string`). A line the original never formats leaves its stack buffer as it was; the copy leaves it
+/// empty (see each writer's defect).
+pub(crate) unsafe fn finance_news_text(out: usize, write: impl FnOnce(usize)) {
+    let mut text = [0u8; FINANCE_TEXT_SIZE];
+    let tp = text.as_mut_ptr() as usize;
+    write(tp);
+    exe::text_set_string(out, tp as *const u8);
+}
+
+/// A cash amount as the finance news show it: `Cash::get_display_amount` with flag 4 and `cash_format_money` into a
+/// 1000-byte buffer.
+pub(crate) unsafe fn finance_news_money(amount: u32, buf: &mut [u8; 1000]) {
+    let cash = [amount];
+    exe::cash_format_money(buf.as_mut_ptr() as usize, 1000, exe::cash_get_display_amount(cash.as_ptr(), 4), 4);
+}
+
+/// The size of the local text buffer of the finance news text writers (`_chkstk` 0x1388).
+pub(crate) const FINANCE_TEXT_SIZE: usize = 0x1388;

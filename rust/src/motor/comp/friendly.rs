@@ -4144,3 +4144,250 @@ pub(crate) const FN_FRIENDLY_SEND_TOURNAMENT_INVITATIONS: usize = 0x5c5310;
 /// The size of a friendly dates request (`friendly::SCHEDULED_SLOT_LIST` items): the club, a dword, the count, ten
 /// date slots of 0x19 bytes from +9 and the open flag at +0x103.
 pub(crate) const FRIENDLY_DATES_REQUEST_SIZE: u32 = 0x107;
+
+/// Constructs one friendly tournament slot: the start date (`tournament_slot::START_DATE`) constructed
+/// (`exe::date_date_54a110`). Returns the slot. Called by the C runtime's vector constructor over the 127 slots of the
+/// friendlies.
+/// Original: `friendly_tournament_slot_construct` (0x5c22c0, friendly.cpp, thiscall, ret 0).
+pub(crate) unsafe extern "thiscall" fn friendly_tournament_slot_construct(this: usize) -> usize {
+    exe::date_date_54a110(this + tournament_slot::START_DATE); // cx05_17: the slot's start date
+    this
+}
+
+/// Comparer for `friendly_tournament_slot_construct`: side by side on the slot's date (the Date constructor only writes
+/// it).
+pub(crate) unsafe extern "thiscall" fn compare_friendly_tournament_slot_construct(this: usize) -> usize {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> usize>(IDX_FRIENDLY_TOURNAMENT_SLOT_CONSTRUCT);
+    let (r, c, same, mo, mr) = crate::comparison::side_by_side_light(&[(this, 0x10)], || o(this), || friendly_tournament_slot_construct(this));
+    SCOREBOARD.record(same && r == c, || format!("friendly_tournament_slot_construct({:#x}) original={:x?} rust={:x?}", this, mo, mr));
+    r
+}
+
+/// Queues a friendly tournament on the pending list and sends its invitations.
+///
+/// Without the pending list (`friendly::PENDING_TOURNAMENT_LIST`) a new one (`alloc_empty_list`; out of memory: the box
+/// at line 0x944 and nothing more). The tournament pointer is taken off the list (`exe::llist_remove` with a pointer to
+/// it) and added at its end (`exe::llist_add_tail`, 4 bytes). Then each invited club of places 1 to
+/// `tournament_slot::TEAM_COUNT` − 1 (place 0 is the host) still pending (`tournament_slot::INVITE_PENDING` 1) and run
+/// by a human manager (`club_has_human_manager`) gets the pending mark 2 and the invitation news (`exe::new_newsitem`
+/// type 9; slots 0 the host's id, 1 the club's id, 2 the slot index (`tournament_slot::SLOT_INDEX`, signed), 3 the
+/// pending mark, 5 the start day (signed), 6 the start year; `exe::news_send_to_club_manager` to the club).
+/// Original: `Friendly::send_tournament_invitations` (0x5c5310, friendly.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn send_tournament_invitations(this: usize, tournament: usize) {
+    let friendly = Friendly(this);
+    if friendly.pending_tournament_list().is_null() {
+        let list = alloc_empty_list();
+        write_usize(this + friendly::PENDING_TOURNAMENT_LIST, list);
+        if list == 0 {
+            return show_error_at(0x9cd0a0, 0x944);
+        }
+    }
+    let pointer = tournament;
+    exe::llist_remove(friendly.pending_tournament_list(), (&pointer) as *const usize as usize);
+    exe::llist_add_tail(friendly.pending_tournament_list(), (&pointer) as *const usize as usize, 4);
+    let mut k = 1i8;
+    while (k as i16) < read_i16(tournament + tournament_slot::TEAM_COUNT) {
+        let place = k as usize;
+        let club = read_usize(tournament + tournament_slot::INVITED_CLUBS + place * 4);
+        if club != 0 && read_u8(tournament + tournament_slot::INVITE_PENDING + place) == 1 && club_has_human_manager(club) {
+            covered!("cx05_21 tournament invitation sent");
+            write_u8(tournament + tournament_slot::INVITE_PENDING + place, 2); // cx05_21: the invitation is out
+            let mut news = [0u32; 0x38];
+            let n = news.as_mut_ptr() as usize;
+            exe::new_newsitem(n, 9, 0);
+            exe::newsitem_set_slot(n, 0, read_u32(read_usize(tournament + tournament_slot::HOST)));
+            exe::newsitem_set_slot(n, 1, read_u32(club));
+            exe::newsitem_set_slot(n, 2, read_i8(tournament + tournament_slot::SLOT_INDEX) as i32 as u32);
+            exe::newsitem_set_slot(n, 3, read_i8(tournament + tournament_slot::INVITE_PENDING + place) as i32 as u32);
+            exe::newsitem_set_slot(n, 5, read_i16(tournament + tournament_slot::START_DATE) as i32 as u32);
+            exe::newsitem_set_slot(n, 6, read_u16(tournament + tournament_slot::START_DATE + 2) as u32);
+            exe::news_send_to_club_manager(read_usize(G_NEWS), n, club);
+        }
+        k = k.wrapping_add(1);
+    }
+}
+
+/// Comparer for `send_tournament_invitations`: the list moves and the news go out (they cannot run twice); only the
+/// original, then the plan: the tournament is on the pending list and no human-run invitee is left with mark 1.
+pub(crate) unsafe extern "thiscall" fn compare_send_tournament_invitations(this: usize, tournament: usize) {
+    original_fn::<unsafe extern "thiscall" fn(usize, usize)>(IDX_SEND_TOURNAMENT_INVITATIONS)(this, tournament);
+    let list = Friendly(this).pending_tournament_list();
+    let queued = list_item_ids(list.addr()).contains(&(tournament as u32));
+    let n = read_i16(tournament + tournament_slot::TEAM_COUNT).clamp(0, 5) as usize;
+    let left = (1..n).any(|k| {
+        let club = read_usize(tournament + tournament_slot::INVITED_CLUBS + k * 4);
+        club != 0 && read_u8(tournament + tournament_slot::INVITE_PENDING + k) == 1 && club_has_human_manager(club)
+    });
+    SCOREBOARD.record(queued && !left, || format!("send_tournament_invitations({:#x}): queued {}, human invitee left pending {}", tournament, queued, left));
+}
+
+/// Picks the replacement for place `place` of `tournament` (its invited clubs) after a refusal.
+///
+/// With a national team as host (`exe::database_is_national_team`): among the nations of the host nation's region
+/// (`nation::CONTINENT` of the host's `club::NATION`) whose reputation (`nation::REPUTATION`) is not above the host's
+/// band (its reputation / 500 + 1), each one's score is a random 0 to 4 (`exe::utils_random`(5)) plus its reputation
+/// − 2 (bytes); the best score so far takes the place (its national team, `exe::database_get_national_team`), and the
+/// search ends once the best score is above the host's band − 4. With a club as host: among the clubs of the host's
+/// nation, each one's score is a random 0 to 4 plus its own band (its reputation / 500) − 2; a score not above the
+/// host's band and above the best so far takes the place, the best becoming the club's band (not the score), with the
+/// same early end. With a candidate, it goes into `tournament_slot::INVITED_CLUBS`[place]; otherwise nothing changes.
+/// Original: `Friendly::pick_replacement_invitee` (0x5c6350, friendly.cpp, thiscall, ret 8).
+pub(crate) unsafe extern "thiscall" fn pick_replacement_invitee(_this: usize, tournament: usize, place: u32) {
+    let host = Club(read_usize(tournament + tournament_slot::HOST));
+    let host_band = (reputation_band(host.reputation()) + 1) as i8;
+    let (mut best, mut best_band) = (0usize, 0i8);
+    if exe::database_is_national_team(host) != 0 {
+        let region = host.nation().continent();
+        let mut i = 0i16;
+        while (i as i32) < read_i32(G_NATION_COUNT) {
+            let nation = Nation(read_usize(G_NATION_TABLE) + i as isize as usize * nation::SIZE);
+            if nation.continent() == region && nation.reputation() <= host_band as i16 {
+                let score = (exe::utils_random(5) as u8).wrapping_add((nation.reputation() as u8).wrapping_sub(2)) as i8; // cx05_21: the nation's draw
+                if score > best_band {
+                    best = exe::database_get_national_team(nation);
+                    best_band = score;
+                }
+                if best_band as i32 > host_band as i32 - 4 {
+                    break;
+                }
+            }
+            i = i.wrapping_add(1);
+        }
+    } else {
+        let nation = host.nation().addr();
+        let mut i = 0i16;
+        while (i as i32) < read_i32(G_CLUB_COUNT) {
+            let club = club_at(i as isize);
+            if club.nation().addr() == nation {
+                let band = reputation_band(club.reputation()) as u8;
+                let score = (exe::utils_random(5) as u8).wrapping_add(band.wrapping_sub(2)) as i8;
+                if score <= host_band {
+                    if score > best_band {
+                        best = club.addr();
+                        best_band = band as i8; // cx05_21: the club's band, not its score
+                    }
+                    if best_band as i32 > host_band as i32 - 4 {
+                        break;
+                    }
+                }
+            }
+            i = i.wrapping_add(1);
+        }
+    }
+    if best != 0 {
+        covered!("cx05_21 replacement invitee");
+        write_usize(tournament + tournament_slot::INVITED_CLUBS + (place as u8 as i8 as isize as usize) * 4, best);
+    }
+}
+
+/// Comparer for `pick_replacement_invitee`: it draws at random, so only the original runs; then the plan: the place
+/// holds a club or national team that is not the host.
+pub(crate) unsafe extern "thiscall" fn compare_pick_replacement_invitee(this: usize, tournament: usize, place: u32) {
+    original_fn::<unsafe extern "thiscall" fn(usize, usize, u32)>(IDX_PICK_REPLACEMENT_INVITEE)(this, tournament, place);
+    let picked = read_usize(tournament + tournament_slot::INVITED_CLUBS + (place as u8 as i8 as isize as usize) * 4);
+    SCOREBOARD.record(picked != read_usize(tournament + tournament_slot::HOST) || picked == 0, || format!("pick_replacement_invitee({:#x}, {}): the host invited itself", tournament, place as u8));
+}
+
+/// Builds the friendlies competition, for a new game or from Friendly.tmp.
+///
+/// - The Comp base (`exe::new_comp`), `preseason_base_date_addr()` an empty date (`exe::date_date_54a110`), the 127
+/// tournament slots (`friendly::TOURNAMENT_SLOTS`, 0x69 bytes each; `exe::crt_vector_constructor_iterator` with the
+/// slot constructor 0x5c22c0 and the empty destructor 0x5a53c0), the Friendly vtable (0x96ae7c) and
+/// `league::STAGE_INDEX` 0xff (the main competition).
+/// - The CD check (`find_game_cd`, the no-CD patch read at 0x5c2026 and 0x5c2068).
+/// - `league::COMPETITION` = the friendlies record (`KEY_CLUB_COMP_FRIENDLY` in `G_CLUB_COMP_TABLE`, 0x6b bytes each);
+/// `first_tournament_comp_id()` = `G_CLUB_COMP_COUNT` − 127.
+/// - `friendly::PRESEASON_PLAN_DAY_A` = the day of 24 June 1998 and `friendly::PRESEASON_PLAN_DAY_B` the day of 3
+/// January 1998 (`exe::date_date_549f70`, months from 0).
+/// - The friendly, scheduled slot, pending tournament and request reply lists, the planned friendlies, their count and
+/// capacity 0 (`planned_next_index()` is not touched).
+/// - The international date table (`build_international_date_table`), the sorted nation list (`build_nation_list`) and
+/// the banned nation pairs (`init_banned_nation_pairs`).
+/// - `friendly::NATION_LISTS` = malloc of 4 × `G_NATION_COUNT`; none: the "Error" box (friendly.cpp line 0x69) and stop.
+/// - When `Friendly::load_from_temp_file` (with 1) reads the temporary file, nothing else. Otherwise each tournament
+/// slot is emptied (owner 0, its index at +0x64, created competition +0x65 0) and each nation gets a new empty list
+/// (`exe::crt_operator_new` of 0xe bytes, `exe::new_llist`; 0 when the allocation fails).
+///
+/// Returns this.
+/// Original: `Friendly::Friendly` (0x5c1f80, friendly.cpp, thiscall, ret 0).
+pub(crate) unsafe extern "thiscall" fn new_friendly(this: usize) -> usize {
+    let this = League(this);
+    let fr = Friendly(this.addr());
+    exe::new_comp(this);
+    exe::date_date_54a110(fr.preseason_base_date_addr());
+    exe::crt_vector_constructor_iterator(this.addr() + friendly::TOURNAMENT_SLOTS, 0x69, 0x7f, 0x5c22c0usize, 0x5a53c0usize); // the slot constructor, the empty destructor
+    write_usize(this.addr(), 0x96ae7c); // the Friendly vtable
+    this.set_stage_index(0xff);
+    find_game_cd(0x5c2026, 0x5c2068);
+    write_usize(this.addr() + league::COMPETITION, read_usize(G_CLUB_COMP_TABLE) + read_usize(KEY_CLUB_COMP_FRIENDLY) * 0x6b);
+    fr.set_first_tournament_comp_id(read_i32(G_CLUB_COMP_COUNT).wrapping_sub(0x7f) as i16);
+    let (mut june, mut january) = ([0u16; 4], [0u16; 4]);
+    exe::date_date_549f70(&mut june, 0x18, 5, 0x7ce, u32::MAX); // sbI_2: 24 June 1998
+    exe::date_date_549f70(&mut january, 3, 0, 0x7ce, u32::MAX); // 3 January 1998
+    write_u16(this.addr() + friendly::PRESEASON_PLAN_DAY_A, june[0]);
+    write_u16(this.addr() + friendly::PRESEASON_PLAN_DAY_B, january[0]);
+    for field in [friendly::FRIENDLY_MATCH_LIST, friendly::SCHEDULED_SLOT_LIST, friendly::PENDING_TOURNAMENT_LIST,
+                  friendly::REQUEST_REPLY_LIST, friendly::PLANNED_FRIENDLIES, friendly::PLANNED_COUNT, friendly::PLANNED_CAPACITY] {
+        write_u32(this.addr() + field, 0);
+    }
+    build_international_date_table(this.addr());
+    build_nation_list(this.addr());
+    init_banned_nation_pairs(this.addr());
+    let lists = exe::crt_malloc(read_u32(G_NATION_COUNT).wrapping_mul(4));
+    write_usize(this.addr() + friendly::NATION_LISTS, lists);
+    if lists == 0 {
+        show_error_box(0x9cd0a0, 0x69); // friendly.cpp
+        return this.addr();
+    }
+    let load: unsafe extern "thiscall" fn(usize, u32) -> u32 = core::mem::transmute(FN_FRIENDLY_LOAD_FROM_TEMP_FILE_SBI);
+    if load(this.addr(), 1) != 0 {
+        covered!("sbI_2 friendlies from the temporary file");
+        return this.addr();
+    }
+    covered!("sbI_2 new friendlies");
+    for k in 0..0x7f {
+        let slot = this.addr() + friendly::TOURNAMENT_SLOTS + k * 0x69;
+        write_u32(slot, 0); // +0: the owner
+        write_u8(slot + 0x64, k as u8); // +0x64: the slot index
+        write_u32(slot + 0x65, 0); // +0x65: the created competition
+    }
+    let mut k = 0usize;
+    while (k as i32) < read_i32(G_NATION_COUNT) {
+        let mut list = exe::crt_operator_new(0xe);
+        if list != 0 {
+            list = exe::new_llist(list);
+        }
+        write_usize(read_usize(this.addr() + friendly::NATION_LISTS) + 4 * k, list);
+        k += 1;
+    }
+    this.addr()
+}
+
+/// Comparer for `new_friendly`: only the original runs (it builds the Comp base and the lists, which cannot be built
+/// twice). It checks what the constructor sets whatever the path: the vtable, the competition record, the first
+/// tournament id, both planning days and the per-nation list array.
+pub(crate) unsafe extern "thiscall" fn compare_new_friendly(this: usize) -> usize {
+    let this = League(this);
+    let r = original_fn::<unsafe extern "thiscall" fn(usize) -> usize>(IDX_NEW_FRIENDLY)(this.addr());
+    let fr = Friendly(this.addr());
+    let (mut june, mut january) = ([0u16; 4], [0u16; 4]);
+    exe::date_date_549f70(&mut june, 0x18, 5, 0x7ce, u32::MAX);
+    exe::date_date_549f70(&mut january, 3, 0, 0x7ce, u32::MAX);
+    let competition = read_usize(G_CLUB_COMP_TABLE) + read_usize(KEY_CLUB_COMP_FRIENDLY) * 0x6b;
+    SCOREBOARD.record(r == this.addr() && read_usize(this.addr()) == 0x96ae7c && this.competition().addr() == competition
+        && fr.first_tournament_comp_id() == read_i32(G_CLUB_COMP_COUNT).wrapping_sub(0x7f) as i16
+        && read_u16(this.addr() + friendly::PRESEASON_PLAN_DAY_A) == june[0] && read_u16(this.addr() + friendly::PRESEASON_PLAN_DAY_B) == january[0]
+        && read_usize(this.addr() + friendly::NATION_LISTS) != 0,
+        || format!("new_friendly: vtable {:#x}, competition {:#x} (plan {:#x}), first tournament {}, days {}/{} (plan {}/{}), nation lists {:#x}",
+            read_usize(this.addr()), this.competition().addr(), competition, fr.first_tournament_comp_id(),
+            read_u16(this.addr() + friendly::PRESEASON_PLAN_DAY_A), read_u16(this.addr() + friendly::PRESEASON_PLAN_DAY_B), june[0], january[0],
+            read_usize(this.addr() + friendly::NATION_LISTS)));
+    r
+}
+
+/// A club's reputation band for the friendly tournaments: the reputation (`club::REPUTATION`, signed) / 500.
+pub(crate) fn reputation_band(reputation: i16) -> i32 {
+    reputation as i32 / 500
+}
+
+pub(crate) const FN_FRIENDLY_LOAD_FROM_TEMP_FILE_SBI: usize = 0x5c8a00; // Friendly::load_from_temp_file thiscall(this, unused) ret 4 -> 1/0

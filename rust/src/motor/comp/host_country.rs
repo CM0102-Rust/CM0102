@@ -451,3 +451,45 @@ pub(crate) unsafe extern "thiscall" fn compare_alternate_oceania_club_champ_host
 
 /// The size of a host table entry (`host_entry`).
 pub(crate) const HOST_ENTRY_SIZE: usize = 0x22;
+
+/// Builds the host table of the international competitions, for a new game or from HostCountry.tmp.
+///
+/// - The CD check (`find_game_cd`, the no-CD patch read at 0x5f97fa and 0x5f983d).
+/// - When `load_temp_file` reads the temporary file, nothing else.
+/// - Otherwise the count (+4, short) is 57 and the table ([this]) a malloc of 57 × `HOST_ENTRY_SIZE`; none: the
+/// "Error" box (host_country.cpp line 0x50) and stop. The default table (`init_default_table`) sorted by edition year,
+/// then decision day (`exe::crt_qsort` with the game's comparer 0x5fb3f0).
+///
+/// Returns this.
+/// Original: `HostCountry::HostCountry` (0x5f97c0, host_country.cpp, thiscall, ret 0).
+pub(crate) unsafe extern "thiscall" fn new_host_country(this: usize) -> usize {
+    find_game_cd(0x5f97fa, 0x5f983d);
+    if load_temp_file(this) != 0 {
+        covered!("sbI_2 hosts from the temporary file");
+        return this;
+    }
+    covered!("sbI_2 new host table");
+    write_i16(this + 4, 0x39); // +4: the entry count, 57
+    let table = exe::crt_malloc((0x39 * HOST_ENTRY_SIZE) as u32);
+    write_usize(this, table); // +0: the entries
+    if table == 0 {
+        show_error_box(0x9cf0d8, 0x50); // host_country.cpp
+        return this;
+    }
+    init_default_table(this);
+    exe::crt_qsort(read_usize(this), read_i16(this + 4) as i32 as u32, HOST_ENTRY_SIZE as u32, 0x5fb3f0usize); // sbI_2: sorted
+    this
+}
+
+/// Comparer for `new_host_country`: only the original runs (it allocates the table and draws the decision days); the
+/// table must be there and in the order of the game's comparer 0x5fb3f0.
+pub(crate) unsafe extern "thiscall" fn compare_new_host_country(this: usize) -> usize {
+    let r = original_fn::<unsafe extern "thiscall" fn(usize) -> usize>(IDX_NEW_HOST_COUNTRY)(this);
+    let (table, n) = (read_usize(this), read_i16(this + 4) as i32);
+    let unsorted = if table == 0 { None } else {
+        (1..n.max(0) as usize).find(|&k| exe::host_country_compare_entries(table + (k - 1) * HOST_ENTRY_SIZE, table + k * HOST_ENTRY_SIZE) > 0)
+    };
+    SCOREBOARD.record(r == this && table != 0 && n > 0 && unsorted.is_none(),
+        || format!("new_host_country: table {:#x}, {} entries, first out of order {:?}", table, n, unsorted));
+    r
+}
