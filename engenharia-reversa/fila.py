@@ -187,6 +187,78 @@ def sem_constantes_repetidas(codigos, motor):
     return saida
 
 
+FN_TOPO = re.compile(r'^(?:pub\(crate\) )?(?:const )?(?:unsafe )?(?:extern "\w+" )?fn (\w+)\b', re.M)
+
+
+def _funcoes(t):
+    """{name: (start, end)} of the top-level fns of a text, private or not (modulos_motor.py makes every top-level item
+    of a module pub(crate)); the body ends at the first `\n}\n`."""
+    r = {}
+    for m in FN_TOPO.finditer(t):
+        fim = t.find('\n}\n', m.end())
+        if fim >= 0:
+            r.setdefault(m.group(1), (m.start(), fim + 3))
+    return r
+
+
+def _corpo(t):
+    """A function without comments, blank space and pub(crate) (modulos_motor.py adds it), to tell two copies apart."""
+    return re.sub(r'\s+', '', sem_comentarios(t).replace('pub(crate) ', ''))
+
+
+def funcoes_do_motor(raiz):
+    """{name: (file, body)} of the top-level fns of motor.rs and rust/src/motor/ (the modules' are all re-exported by
+    glob; motor.rs's own are counted too, as esvaziar_motor.py may move them out)."""
+    src = os.path.join(raiz, 'rust', 'src')
+    fs = [os.path.join(src, 'motor.rs')] + sorted(os.path.join(d, f) for d, _, n in os.walk(os.path.join(src, 'motor'))
+                                                  for f in n if f.endswith('.rs'))
+    r = {}
+    for f in fs:
+        t = open(f, encoding='utf-8').read()
+        for nome, (a, b) in _funcoes(t).items():
+            r.setdefault(nome, (os.path.relpath(f, src).replace(os.sep, '/'), _corpo(t[a:b])))
+    return r
+
+
+def sem_funcoes_repetidas(codigos, vistas, nomes=None):
+    """02/12/2026: a top-level fn an item defines again (batch 362: table_club, 363:
+    award_player_of_year_from_world_ratings, both private in the item) lands in another module after
+    esvaziar_motor.py, becomes pub(crate) by modulos_motor.py, and the two glob re-exports of motor.rs collide (E0659
+    ambiguous) at the build of publicar_leva.py. The same text: the item's copy goes and the existing one is used;
+    otherwise the batch stops: the same function written apart (padronizar.sh renames parameters, as both cases above)
+    leaves the item; a different one is renamed in the item (club_long_name_by_id in media.rs, rx10_4's
+    divided_league_section_stage, cx03_15's conmebol_group_cup_club_progress). `vistas` = funcoes_do_motor();
+    returns (codes, [(item, name, where)] removed). Only fns (constants: sem_constantes_repetidas); a nested fn is not at column 0 and does not count."""
+    nomes = nomes or ['item %d' % k for k in range(len(codigos))]
+    saida, tiradas, diferentes = [], [], []
+    for item, cod in zip(nomes, codigos):
+        partes, pos = [], 0
+        for nome, (a, b) in sorted(_funcoes(cod).items(), key=lambda x: x[1][0]):
+            # with its /// doc lines and #[..] attributes, as mover_rotinas.blocos does
+            ini = a
+            while ini > 0:
+                k = cod.rfind('\n', 0, ini - 1) + 1
+                if cod[k:ini].lstrip().startswith(('///', '#[')):
+                    ini = k
+                else:
+                    break
+            corpo = _corpo(cod[a:b])
+            if nome not in vistas:
+                vistas[nome] = (item, corpo)
+            elif vistas[nome][1] == corpo:
+                partes.append(cod[pos:ini])
+                pos = b
+                tiradas.append((item, nome, vistas[nome][0]))
+            else:
+                diferentes.append((item, nome, vistas[nome][0]))
+        saida.append(''.join(partes) + cod[pos:])
+    if diferentes:
+        sys.exit('fn defined again with another text (the same function: take it out of the item; a different one: '
+                 'rename it in the item): %s'
+                 % ', '.join('%s: %s (already in %s)' % d for d in diferentes))
+    return saida, tiradas
+
+
 def materializar(nomes, n, base, antes):
     destino = os.path.join(R, 'levas', str(n))
     os.makedirs(destino, exist_ok=False)
@@ -213,6 +285,9 @@ def materializar(nomes, n, base, antes):
         marcas.append((os.path.join(src, 'materializada.txt'), f'leva {n}, índices {b}..{b + len(rot["ROTINAS"]) - 1}\n'))
         b += len(rot['ROTINAS'])
     codigos = sem_constantes_repetidas(codigos, texto_do_motor(R))
+    codigos, tiradas = sem_funcoes_repetidas(codigos, funcoes_do_motor(R), nomes)
+    for t in tiradas:
+        print('%s: fn %s already in %s (same body): the copy left the item' % t)
     assert len({m[0] for m in mutacoes}) == len(mutacoes), 'mutações com o mesmo nome em itens diferentes'
     # o trecho de cada mutação tem de aparecer uma vez só no motor.rs com a leva (24/10: a dq10_contar casava 8
     # vezes e a cadeia da 225a parou sem rodar as mutações)
@@ -314,7 +389,14 @@ def main():
         # as ZERADAS tambem tem Prologue, mas zerar e portar a mesma rotina e previsto (o desvio da copia zera)
         sem_zeradas = re.sub(r'const ZERADAS:.*?\n\];', '', m, flags=re.S)
         desviadas = {int(x, 16): 'motor.rs' for x in re.findall(r'Prologue \{ address: (0x[0-9a-f]+)', sem_zeradas)}
+        funcoes = funcoes_do_motor(tmp)
         for nome in ordem():
+            cod = open(os.path.join(FILA, nome, 'codigo.rs'), encoding='utf-8').read()
+            for f, (a, b) in _funcoes(cod).items():
+                if f in funcoes:  # same body: materializar takes the copy out; different: it stops
+                    print('fn repetida', nome, f, 'já em', funcoes[f][0], '(mesmo corpo)' if funcoes[f][1] == _corpo(cod[a:b]) else 'CORPO DIFERENTE')
+                else:
+                    funcoes[f] = (nome, _corpo(cod[a:b]))
             rot = runpy.run_path(os.path.join(FILA, nome, 'rotinas.py'))
             for a, e, bs in rot['ROTINAS']:
                 if e in desviadas:

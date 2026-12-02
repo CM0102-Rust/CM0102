@@ -53,12 +53,12 @@ pub(crate) fn segunda_b_zone(k: u8) -> usize {
 /// Rule: the Segunda B Central (stage 0) and South (stage 1) zones are stages of their own, 20 clubs each, home and
 /// away, with the league's places (one up, four down).
 ///
-/// `create_section_stage` with `SEGUNDA_B_ZONE` and the zone of `segunda_b_zone(k)` (the index a byte; the round table
+/// `divided_league_section_stage` with `SEGUNDA_B_ZONE` and the zone of `segunda_b_zone(k)` (the index a byte; the round table
 /// asked with the whole dword).
 /// Original: `PorSecondB::create_zone_stage` (0x7d2870, por_second_b.cpp, thiscall, ret 4).
 pub(crate) unsafe extern "thiscall" fn por_second_b_create_zone_stage(this: usize, k: u32) {
     covered!("rx10_8 segunda b zone stage");
-    create_section_stage(this, k as u8, segunda_b_zone(k as u8), &SEGUNDA_B_ZONE)
+    divided_league_section_stage(this, k as u8, segunda_b_zone(k as u8), &SEGUNDA_B_ZONE)
 }
 
 /// Comparer for `por_second_b_create_zone_stage`: only the original, with the plan (`compare_section_stage`).

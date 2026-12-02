@@ -6,7 +6,7 @@
 #   nem extra); fase -1 extra 0x453 e as datas Norte (as quatro marcadas so em 2000), outras extra 0x456 e as datas
 #   Sul; o numero de rodadas e um jogo vazio por rodada no fim. Tiradas por emulacao (unicorn, sbE/emula.py) nas
 #   fases -1, 0 e 1 e nos anos 2000 e 2001. Prologo sub esp, 0x200 (6 bytes).
-# - 0x5ddc50 GerRegional::create_south_stage thiscall(fase) ret 4: create_section_stage (o corpo do
+# - 0x5ddc50 GerRegional::create_south_stage thiscall(fase) ret 4: divided_league_section_stage (o corpo do
 #   PorSecondB::create_zone_stage 0x7d2870, conferido instrucao a instrucao) com 18 clubes, a divisao comparada com o
 #   proprio registro (ponteiro), a secao Sul 0x9cf560, as vagas de um local [2, 0, 0, 4] e os times B marcados (0xfc);
 #   caixas 0x1f2, 0x203, 0x210 e 0x21b. Prologo push -1; push 0x95a66e (7 bytes).

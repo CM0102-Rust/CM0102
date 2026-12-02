@@ -6,7 +6,7 @@
 #   as mesmas 38 datas em qualquer fase, cada uma com o seu jogo vazio (o molde eng_second_set_league_rounds). Tiradas
 #   por emulacao (unicorn) nas fases -1, 0, 1 e 2 e nos anos 1999 a 2003 (iguais). Prologo mov al, [esp+4]; sub esp,
 #   0x200 (10 bytes).
-# - 0x7d2870 PorSecondB::create_zone_stage thiscall(fase) ret 4: create_section_stage (rx10_4) com 20 clubes da
+# - 0x7d2870 PorSecondB::create_zone_stage thiscall(fase) ret 4: divided_league_section_stage (rx10_4) com 20 clubes da
 #   Segunda B 0x9cf7c0 (id), a zona Centro 0x9cf618 na fase 0 e a Sul 0x9cf61c nas outras, as vagas da propria liga
 #   (+0xbe), sem marcar times B; caixas 0x246, 0x257, 0x264 e 0x26f. Prologo push -1; push 0x95fb0e (7 bytes).
 # - 0x7d2b80 PorSecondB::get_club_array thiscall(&lista, &n) ret 8: n = 60, malloc 0xf0 (caixa 0x290); a Norte e as

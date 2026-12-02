@@ -14,7 +14,7 @@
 #   (os clubes com divisao 0x9cf564 e a reserva 0x9cf55c, a Norte; o time B com o flag 0 da 0x540a50 fica com +0x37 =
 #   0xfc; caixas 0x13b e 0x14c, o clube que sobra perde a divisao). Prologo sub esp, 0x208 (6 bytes).
 # Auxiliares novos (pub(crate), usados pelos rx10_5 a rx10_9): DividedLeague, construct_divided_league,
-# compare_divided_league_ctor, fill_section_table, compare_section_table, SectionStage, create_section_stage,
+# compare_divided_league_ctor, fill_section_table, compare_section_table, SectionStage, divided_league_section_stage,
 # compare_section_stage, divided_league_turnover, divided_league_club_array, compare_divided_league_club_array,
 # section_predicted_positions e compare_section_predicted.
 # Iguais no cm0102-1080.exe. Comparadores: o construtor e a tabela so a original com o plano; as regras em ensaio.

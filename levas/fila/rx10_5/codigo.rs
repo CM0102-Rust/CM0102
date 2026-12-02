@@ -94,12 +94,12 @@ pub(crate) const REGIONAL_SOUTH: SectionStage = SectionStage { count: 0x12, divi
 /// Rule: the Regionalliga South is a stage of its own: the 18 Regionalliga clubs of the South section, home and away,
 /// two going up and four down; a B team whose senior club is above cannot go up.
 ///
-/// `create_section_stage` with `REGIONAL_SOUTH` and the South section (0x9cf560): the division compared with this
+/// `divided_league_section_stage` with `REGIONAL_SOUTH` and the South section (0x9cf560): the division compared with this
 /// league's record as a pointer, the places from a local [2, 0, 0, 4] (not `league::PROMOTED_COUNT`).
 /// Original: `GerRegional::create_south_stage` (0x5ddc50, ger_regional.cpp, thiscall, ret 4).
 pub(crate) unsafe extern "thiscall" fn ger_regional_create_south_stage(this: usize, k: u32) {
     covered!("rx10_5 regionalliga south stage");
-    create_section_stage(this, k as u8, 0x9cf560, &REGIONAL_SOUTH)
+    divided_league_section_stage(this, k as u8, 0x9cf560, &REGIONAL_SOUTH)
 }
 
 /// Comparer for `ger_regional_create_south_stage`: only the original, with the plan (`compare_section_stage`).

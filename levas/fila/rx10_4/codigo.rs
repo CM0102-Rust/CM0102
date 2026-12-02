@@ -189,7 +189,7 @@ pub(crate) struct SectionStage {
 /// is a B team, `exe::club_get_linked_b_team`(club, &flag, 1) not 0 with flag 0, get `league_table_row::STATUS` =
 /// 0xfc) and `league::CURRENT_STAGE` = k. On the error paths the round table (and the list) are not freed (leaks of the
 /// original).
-pub(crate) unsafe fn create_section_stage(this: usize, k: u8, section: usize, p: &SectionStage) {
+pub(crate) unsafe fn divided_league_section_stage(this: usize, k: u8, section: usize, p: &SectionStage) {
     let l = League(this);
     let schedule: unsafe extern "thiscall" fn(usize, u32, *mut i16, *mut i16, u32) -> usize = core::mem::transmute(read_usize(read_usize(this) + comp_vtable::CREATE_SCHEDULE));
     let (mut rounds, mut extra) = (0i16, 0i16);
