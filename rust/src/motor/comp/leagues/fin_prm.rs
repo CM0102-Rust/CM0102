@@ -4819,3 +4819,241 @@ pub(crate) unsafe fn finance_news_money(amount: u32, buf: &mut [u8; 1000]) {
 
 /// The size of the local text buffer of the finance news text writers (`_chkstk` 0x1388).
 pub(crate) const FINANCE_TEXT_SIZE: usize = 0x1388;
+
+/// Rule: at the Finnish turnover, the play-off winners and the four clubs kept by the Ykkönen go into the Ykkönen, and
+/// the Ykkönen's relegated clubs (its North group table and its South group stage) go down to the Kakkonen North.
+///
+/// The Ykkönen (`G_COMP_OBJECT_TABLE` by `KEY_CLUB_COMP_FINNISH_FIRST_DIVISION`): each team of its play-off cup (stage
+/// slot 2, `Cup::team_table`, 6-byte entries, 16-bit index up to `.team_count()`) whose outcome byte (+5) is 1 and whose
+/// division (`club::DIVISION`, not checked for null) is not the Ykkönen's record (`league::COMPETITION`) is moved there
+/// (League::move_club_to_division `exe::league_move_club_to_division`(this, club, record, 1), thiscall, ret 0xc). Then,
+/// for the Ykkönen's own table and for its stage 0, each row with `league_table_row::STATUS` 3 goes down
+/// (League::relegate_club_to_division `exe::league_relegate_club_to_division`(this, club, the record of
+/// `KEY_CLUB_COMP_FINNISH_SECOND_DIVISION_NORTH`, 1)). Last, the four clubs whose indices are at
+/// `FIN_FIRST_KEPT_CLUBS` are moved to the Ykkönen's record (without checking where they are).
+/// Original: `FinPrm::refresh_first_division_clubs` (0x595f00, fin_prm.cpp, thiscall: ecx = the Veikkausliiga, ret 0).
+pub(crate) unsafe extern "thiscall" fn fin_prm_refresh_first_division_clubs(this: usize) {
+    let first = League(comp_by_global(KEY_CLUB_COMP_FINNISH_FIRST_DIVISION));
+    let play_off = Cup(read_usize(first.stages() + 8));
+    let mut k: i16 = 0;
+    while k < play_off.team_count() {
+        let entry = play_off.team_table() + 6 * k as usize;
+        let club = read_usize(entry);
+        if read_u8(entry + 5) == 1 && read_usize(club + club::DIVISION) != first.competition().addr() {
+            covered!("sbE_1 finnish play-off winner up");
+            exe::league_move_club_to_division(this, club, first.competition(), 1);
+        }
+        k += 1;
+    }
+    for group in [-1i8, 0] {
+        let g = if group == -1 { first } else { League(read_usize(first.stages() + 4 * group as usize)) };
+        let mut k: i16 = 0;
+        while k < g.club_count() {
+            let row = LeagueTableRow(g.table() + k as usize * league_table_row::SIZE);
+            if row.status() == 3 { // sbE_1: the Ykkonen's relegated clubs
+                exe::league_relegate_club_to_division(this, row.club() as usize, comp_record_of(KEY_CLUB_COMP_FINNISH_SECOND_DIVISION_NORTH), 1);
+            }
+            k += 1;
+        }
+    }
+    for i in 0..4 {
+        let club = club_at(read_i32(first.addr() + FIN_FIRST_KEPT_CLUBS + 4 * i) as isize);
+        exe::league_move_club_to_division(this, club, comp_record_of(KEY_CLUB_COMP_FINNISH_FIRST_DIVISION), 1);
+    }
+}
+
+/// Comparer for `fin_prm_refresh_first_division_clubs`: only the original runs (it moves clubs between divisions);
+/// afterwards the four kept clubs must be in the Ykkönen.
+pub(crate) unsafe extern "thiscall" fn compare_fin_prm_refresh_first_division_clubs(this: usize) {
+    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_FIN_PRM_REFRESH_FIRST_DIVISION_CLUBS)(this);
+    let first = League(comp_by_global(KEY_CLUB_COMP_FINNISH_FIRST_DIVISION));
+    let wrong: Vec<usize> = (0..4).map(|i| club_at(read_i32(first.addr() + FIN_FIRST_KEPT_CLUBS + 4 * i) as isize))
+        .filter(|c| c.division().addr() != comp_record_of(KEY_CLUB_COMP_FINNISH_FIRST_DIVISION)).map(|c| c.addr()).collect();
+    SCOREBOARD.record(wrong.is_empty(), || format!("fin_prm_refresh_first_division_clubs({:#x}): kept clubs outside the Ykkonen {:x?}", this, wrong));
+}
+
+/// Rule: the Ykkönen's clubs are split into its two groups by latitude: sorted from south to north, the first ten go
+/// to the South group and the rest to the North group.
+///
+/// `finnish_first_division_clubs` (up to 20) sorted by `exe::crt_qsort`(list, n, 4, 0x53fd40) (cdecl; 0x53fd40 is the
+/// comparer of the clubs' city latitude [inference: from the map's purpose]); then each club's `club::RESERVE_DIVISION`
+/// (here the regional group) is the record of `KEY_CLUB_COMP_FINNISH_FIRST_DIVISION_SOUTH` for the first ten (16-bit
+/// index) and of `KEY_CLUB_COMP_FINNISH_FIRST_DIVISION_NORTH` for the others. The object it is called on is not read.
+/// Original: `FinPrm::assign_first_division_groups` (0x596050, fin_prm.cpp, thiscall, ret 0).
+pub(crate) unsafe extern "thiscall" fn fin_prm_assign_first_division_groups(_this: usize) {
+    let north = comp_record_of(KEY_CLUB_COMP_FINNISH_FIRST_DIVISION_NORTH);
+    let south = comp_record_of(KEY_CLUB_COMP_FINNISH_FIRST_DIVISION_SOUTH);
+    let mut list = finnish_first_division_clubs();
+    exe::crt_qsort(list.as_mut_ptr() as usize, list.len() as u32, 4, 0x53fd40usize);
+    covered!("sbE_1 finnish groups by latitude");
+    for (k, &club) in list.iter().enumerate() {
+        let group = if k < 10 { south } else { north }; // sbE_1: the ten southernmost
+        write_usize(club + club::RESERVE_DIVISION, group);
+    }
+}
+
+/// Comparer for `fin_prm_assign_first_division_groups`: side by side on the reserve division of the Ykkönen's clubs
+/// (the sort only reads, so both run).
+pub(crate) unsafe extern "thiscall" fn compare_fin_prm_assign_first_division_groups(this: usize) {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_FIN_PRM_ASSIGN_FIRST_DIVISION_GROUPS);
+    let regions: Vec<(usize, usize)> = finnish_first_division_clubs().iter().map(|&c| (c + club::RESERVE_DIVISION, 4)).collect();
+    let (_, _, same, mo, mr) = crate::comparison::side_by_side(&regions, || o(this), || fin_prm_assign_first_division_groups(this));
+    SCOREBOARD.record(same, || format!("fin_prm_assign_first_division_groups: original={:x?} rust={:x?}", mo, mr));
+}
+
+/// Rule: Finnish promotion and relegation: the final positions of the Veikkausliiga, the Ykkönen and the Ykkönen's
+/// stage 0 recorded, and the marked clubs swapped between the Veikkausliiga and each of the two.
+///
+/// Virtual `league_vtable::RECORD_FINAL_POSITIONS` on the objects of `KEY_CLUB_COMP_FINNISH_PREMIER_DIVISION` and
+/// `KEY_CLUB_COMP_FINNISH_FIRST_DIVISION` and on the Ykkönen's stage 0; League::promote_and_relegate
+/// (`exe::league_promote_and_relegate`(this, above, below, 1, 1, −1, −1), thiscall, ret 0x18) Veikkausliiga / Ykkönen
+/// and Veikkausliiga / Ykkönen stage 0, whose eax is returned. The argument is not read.
+/// Original: `FinPrm::process_promotion_relegation_chain` (0x596110, fin_prm.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn fin_prm_process_promotion_relegation_chain(this: usize, _pairs: u32) -> u32 {
+    let premier = || comp_by_global(KEY_CLUB_COMP_FINNISH_PREMIER_DIVISION);
+    let first = || comp_by_global(KEY_CLUB_COMP_FINNISH_FIRST_DIVISION);
+    bra_nat_first_call_virtual_no_args(premier(), league_vtable::RECORD_FINAL_POSITIONS);
+    bra_nat_first_call_virtual_no_args(first(), league_vtable::RECORD_FINAL_POSITIONS);
+    bra_nat_first_call_virtual_no_args(read_usize(League(first()).stages()), league_vtable::RECORD_FINAL_POSITIONS);
+    covered!("sbE_1 finnish promotion and relegation");
+    exe::league_promote_and_relegate(this, premier(), first(), 1, 1, -1, -1); // sbE_1: the Veikkausliiga and the Ykkonen
+    exe::league_promote_and_relegate(this, premier(), read_usize(League(first()).stages()), 1, 1, -1, -1)
+}
+
+/// Comparer for `fin_prm_process_promotion_relegation_chain`: only the original runs (it moves clubs between divisions).
+pub(crate) unsafe extern "thiscall" fn compare_fin_prm_process_promotion_relegation_chain(this: usize, pairs: u32) -> u32 {
+    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> u32>(IDX_FIN_PRM_PROCESS_PROMOTION_RELEGATION_CHAIN)(this, pairs)
+}
+
+/// Rule: the Finnish Premier Division (Veikkausliiga) at career creation: the Finnish league discipline rule and, with
+/// no saved state, the clubs of the Ykkönen's North and South groups gathered into the Ykkönen (their group kept as the
+/// reserve division), then the rules, the table, the fixtures, the order, the statistics and the predicted positions.
+///
+/// `open_nation_division` with `FIN_PRM_DIVISION`; loaded: done. Otherwise `move_group_clubs_to_division` of
+/// `KEY_CLUB_COMP_FINNISH_FIRST_DIVISION_NORTH` and `_SOUTH` into `KEY_CLUB_COMP_FINNISH_FIRST_DIVISION`,
+/// `build_new_nation_division` and, when it went through, League::set_predicted_positions
+/// (`exe::league_set_predicted_positions`). Returns this.
+/// Original: `FinPrm::FinPrm` (0x595170, fin_prm.cpp, thiscall, ret 8).
+pub(crate) unsafe extern "thiscall" fn construct_fin_prm(this: usize, year: u32, record: usize) -> usize {
+    let l = League(this);
+    if open_nation_division(l, year, record, &FIN_PRM_DIVISION, || {}) {
+        return this;
+    }
+    covered!("sbE_2 new veikkausliiga");
+    move_group_clubs_to_division(&[KEY_CLUB_COMP_FINNISH_FIRST_DIVISION_NORTH, KEY_CLUB_COMP_FINNISH_FIRST_DIVISION_SOUTH], KEY_CLUB_COMP_FINNISH_FIRST_DIVISION); // sbE_2: the Ykkonen groups gathered
+    if build_new_nation_division(l, &FIN_PRM_DIVISION) {
+        exe::league_set_predicted_positions(l);
+    }
+    this
+}
+
+/// Comparer for `construct_fin_prm`: only the original runs (`compare_nation_division_ctor`); afterwards, in a new
+/// league, no club may still be in the Ykkönen's North or South group.
+pub(crate) unsafe extern "thiscall" fn compare_construct_fin_prm(this: usize, year: u32, record: usize) -> usize {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, usize) -> usize>(IDX_CONSTRUCT_FIN_PRM);
+    let loaded = league_will_load_saved_state(record);
+    let r = compare_nation_division_ctor("construct_fin_prm", League(this), year, record, &FIN_PRM_DIVISION, || o(this, year, record));
+    if !loaded {
+        let groups = [read_u32(KEY_CLUB_COMP_FINNISH_FIRST_DIVISION_NORTH), read_u32(KEY_CLUB_COMP_FINNISH_FIRST_DIVISION_SOUTH)];
+        let left = (0..injury_club_count_without_nations()).map(|i| club_at(i as isize)).filter(|c| !c.division().is_null() && groups.contains(&read_u32(c.division().addr()))).count();
+        SCOREBOARD.record(left == 0, || format!("construct_fin_prm({:#x}): {} clubs left in the Ykkonen groups", this, left));
+    }
+    r
+}
+
+/// The Ykkönen clubs in database order (16-bit index up to `G_CLUB_COUNT`, at most 20): those whose division
+/// (`club::DIVISION`) has the id of `KEY_CLUB_COMP_FINNISH_FIRST_DIVISION`.
+pub(crate) unsafe fn finnish_first_division_clubs() -> Vec<usize> {
+    let mut v = Vec::new();
+    let mut i: i16 = 0;
+    while (i as i32) < read_i32(G_CLUB_COUNT) && v.len() < 0x14 {
+        let c = club_at(i as isize);
+        let d = c.division().addr();
+        if d != 0 && read_u32(d) == read_u32(KEY_CLUB_COMP_FINNISH_FIRST_DIVISION) {
+            v.push(c.addr());
+        }
+        i = i.wrapping_add(1);
+    }
+    v
+}
+
+/// The fixed start of a nation division's constructor: League::League (`exe::new_league`, thiscall, ret 0), the
+/// competition record (`league::COMPETITION`), the vtable, the year (`league::YEAR`, word), the discipline rule and the
+/// class's own fields (`before_load`); then the saved state (League::load_from_temp_file
+/// `exe::league_load_from_temp_file`(this, 1), thiscall, ret 4). Returns true when it loaded.
+pub(crate) unsafe fn open_nation_division(this: League, year: u32, record: usize, p: &NationDivision, before_load: impl FnOnce()) -> bool {
+    exe::new_league(this);
+    write_usize(this.addr() + league::COMPETITION, record);
+    write_usize(this.addr(), p.vtable);
+    this.set_year(year as u16 as i16);
+    this.set_discipline_rule(p.discipline);
+    before_load();
+    exe::league_load_from_temp_file(this, 1) != 0
+}
+
+/// The new league of a nation division's constructor: the stage index 0xff, the current stage −1, the stage count and
+/// the stage vector (`exe::crt_malloc` of 4 per stage, unchecked; 0 without stages); then the rules, the table (direct
+/// calls, thiscall, ret 0), the fixtures (`exe::league_create_fixtures`), the order (`exe::league_sort_table`(this, 0))
+/// and the statistics (operator new of 0x5ce, `exe::new_comp_stats`) into `league::COMP_STATS`; the first step that
+/// fails shows the box of its line and gives false. The same steps as `construct_nation_division`, for the
+/// constructors that do something else between the load and these steps or after them.
+pub(crate) unsafe fn build_new_nation_division(this: League, p: &NationDivision) -> bool {
+    let set_up_rules: unsafe extern "thiscall" fn(usize) -> u32 = core::mem::transmute(p.set_up_rules);
+    let create_table: unsafe extern "thiscall" fn(usize) -> u32 = core::mem::transmute(p.create_table);
+    this.set_stage_index(stage_index::MAIN);
+    this.set_current_stage(0xffff_ffff);
+    this.set_stage_count(p.stages as usize);
+    this.set_stages(if p.stages != 0 { exe::crt_malloc(p.stages * 4) } else { 0 });
+    let step = |done: bool, k: usize| {
+        if !done {
+            show_error_at(p.source_file, p.box_lines[k]);
+        }
+        done
+    };
+    if !step(set_up_rules(this.addr()) != 0, 0) || !step(create_table(this.addr()) != 0, 1)
+        || !step(exe::league_create_fixtures(this) != 0, 2) || !step(exe::league_sort_table(this, 0) != 0, 3) {
+        return false;
+    }
+    let e = exe::crt_operator_new(0x5ce);
+    let s = if e != 0 { exe::new_comp_stats(e, this) } else { 0 };
+    this.set_comp_stats(s);
+    if s == 0 {
+        show_error_at(p.source_file, p.box_lines[4]);
+        return false;
+    }
+    true
+}
+
+/// Moves into the division of key `target` every club (index up to `injury_club_count_without_nations`, read again at
+/// each step) whose division (`club::DIVISION`) has the id of one of the `groups` keys: its old division is kept as its
+/// reserve division (`club::RESERVE_DIVISION`) and the target's competition record becomes its division.
+pub(crate) unsafe fn move_group_clubs_to_division(groups: &[usize], target: usize) {
+    let mut i = 0i32;
+    while i < injury_club_count_without_nations() {
+        let c = club_at(i as isize);
+        let d = c.division();
+        if !d.is_null() && groups.iter().any(|&g| read_u32(d.addr()) == read_u32(g)) {
+            c.set_reserve_division(d);
+            c.set_division(Competition(comp_record_of(target)));
+        }
+        i += 1;
+    }
+}
+
+/// The Ykkönen field holding the indices of four clubs (four dwords) [inference: the four clubs the Ykkönen's
+/// create_play_off_stages (0x594080) keeps for the Premier Division].
+pub(crate) const FIN_FIRST_KEPT_CLUBS: usize = 0xee;
+
+/// The Finnish Premier Division (Veikkausliiga) as a nation division: no bench written, the Finnish league discipline
+/// rule, no stages; FinPrm::set_up_rules and FinPrm::create_table; fin_prm.cpp (0x9c8254) with the boxes of the rules,
+/// the table, the fixtures, the order and the statistics.
+pub(crate) const FIN_PRM_DIVISION: NationDivision = NationDivision {
+    vtable: 0x96a4c0,
+    bench: None,
+    discipline: discipline_rule::FINLAND_LEAGUE,
+    stages: 0,
+    set_up_rules: 0x595c90,
+    create_table: 0x595b70,
+    source_file: 0x9c8254,
+    box_lines: [0x59, 0x60, 0x67, 0x70, 0x77],
+};

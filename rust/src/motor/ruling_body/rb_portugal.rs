@@ -24,3 +24,38 @@ pub(crate) unsafe extern "thiscall" fn compare_rb_portugal_get_name(this: usize,
     let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, i32, u32) -> u32>(IDX_RB_PORTUGAL_GET_NAME);
     compare_ruling_body_name(out, len, || o(this, out, len, form), |b| rb_portugal_get_name(this, b, len, form), "rb_portugal_get_name")
 }
+
+/// Builds the Portuguese ruling body (`ruling_body_class_construct` with `PORTUGAL_RULING_BODY`). Returns this.
+/// Original: `RbPortugal::RbPortugal` (0x7e1a60, rb_portugal.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn rb_portugal_construct(this: usize, file: usize) -> usize {
+    covered!("sx19_5 portuguese body built");
+    ruling_body_class_construct(this, file, &PORTUGAL_RULING_BODY)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_rb_portugal_construct(this: usize, file: usize) -> usize {
+    let r = original_fn::<unsafe extern "thiscall" fn(usize, usize) -> usize>(IDX_RB_PORTUGAL_CONSTRUCT)(this, file);
+    compare_ruling_body_class_built(r, this, &PORTUGAL_RULING_BODY, "rb_portugal_construct")
+}
+
+/// Applies a player's cards of one match under the Portuguese rules (`portugal_card_verdict`).
+/// Original: `RbPortugal::process_match_cards` (0x7e1ab0, rb_portugal.cpp, thiscall, ret 8).
+pub(crate) unsafe extern "thiscall" fn rb_portugal_process_match_cards(this: usize, row: usize, fixture: usize) {
+    run_card_rules(this, row, fixture, |e| portugal_card_verdict(this, MatchRecordRow(row), fixture, e));
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_rb_portugal_process_match_cards(this: usize, row: usize, fixture: usize) {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, usize)>(IDX_RB_PORTUGAL_PROCESS_MATCH_CARDS);
+    compare_card_rules(this, row, || o(this, row, fixture), |e| portugal_card_verdict(this, MatchRecordRow(row), fixture, e), "rb_portugal_process_match_cards");
+}
+
+/// The Portuguese card rules' verdict (`stepped_card_verdict`): a red card queues a points ban from tomorrow and bans
+/// for one match; every fifth booking (one per match) bans for one more (amount 5); under the Portuguese rule set.
+pub(crate) unsafe fn portugal_card_verdict(this: usize, row: MatchRecordRow, fixture: usize, entry: usize) -> CardVerdict {
+    covered!("sx19_6 portuguese cards");
+    stepped_card_verdict(this, row, fixture, entry, &PORTUGAL_RULING_BODY, 5) // sx19_6: every fifth Portuguese booking
+}
+
+/// The Portuguese ruling body: vtable 0x96edb4, record slot 0, rule set 0x17, ban scale 8, Portugal in Europe, league
+/// rule 0x17, no cup rule, the European rule 1.
+pub(crate) const PORTUGAL_RULING_BODY: RulingBodyClass = RulingBodyClass { vtable: 0x96edb4, record_slot: 0, rule_set: 0x17, scale: 8,
+    nation: Some(KEY_NATION_PORTUGAL), continent: Some(KEY_CONTINENT_EUROPE), league_rule: 0x17, cup_rule: 0xff, continental_rule: 1 };

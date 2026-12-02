@@ -1727,3 +1727,10 @@ pub(crate) unsafe extern "thiscall" fn compare_uefa_write_qualifiers_news_text(t
     compare_text_writer(text, || o(this, news, body, text), |t| uefa_write_qualifiers_news_text(this, news, body, t),
         || format!("uefa_write_qualifiers_news_text(news {:#x}, body {})", news, body));
 }
+
+/// The first slot of each list in the European qualifiers news 0x2f: the Champions League from 0, the UEFA Cup from 10
+/// and the Intertoto from 20 (each list ends with −1).
+pub(crate) const QUALIFIERS_LIST_SLOTS: [i8; 3] = [0, 10, 20];
+
+/// Slot of the season year in the European qualifiers news.
+pub(crate) const QUALIFIERS_YEAR_SLOT: i8 = 0x1e;

@@ -148,3 +148,86 @@ pub(crate) unsafe extern "thiscall" fn compare_drop_nor_prm(this: usize) {
 pub(crate) unsafe extern "thiscall" fn compare_delete_nor_prm(this: usize, flags: u32) -> usize {
     original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_NOR_PRM)(this, flags)
 }
+
+/// The Norwegian Premier Division schedule: only stage −1 (the byte; otherwise 0 with nothing written), 26 rounds from
+/// April to October, with one set of dates in even years and another in odd ones (the signed year's remainder by 2).
+///
+/// Defect of the original: in odd years round 0's first match slot is written twice, the fixed match (5, 1, 1) and then
+/// the terminator over it, so that round keeps no fixed match.
+/// Original: `NorPrm::create_schedule` (0x7917c0, nor_prm.cpp, thiscall, ret 0x10).
+pub(crate) unsafe extern "thiscall" fn nor_prm_create_schedule(this: usize, stage: u32, rounds: *mut i16, extra: *mut i16, out: *mut i32) -> usize {
+    if stage as u8 != 0xff {
+        return 0;
+    }
+    let this = League(this);
+    let odd = this.year() as i32 % 2 != 0;
+    let (start, end): (&[NorwayRound], &[NorwayRound]) = if odd {
+        (&NORWEGIAN_PREMIER_ODD_START, &NORWEGIAN_PREMIER_ODD_END)
+    } else {
+        (&NORWEGIAN_PREMIER_EVEN_START, &NORWEGIAN_PREMIER_EVEN_END) // cx12_13: the even years
+    };
+    covered!("cx12_13 norwegian premier schedule");
+    norway_league_schedule(this, 0x1a, rounds, extra, out, start, end, 0xa6977c, 0xa0).0
+}
+
+/// Comparer for `nor_prm_create_schedule`: side by side over the outputs and the written table (`compare_c1_schedule`).
+pub(crate) unsafe extern "thiscall" fn compare_nor_prm_create_schedule(this: usize, stage: u32, rounds: *mut i16, extra: *mut i16, out: *mut i32) -> usize {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, *mut i16, *mut i16, *mut i32) -> usize>(IDX_NOR_PRM_CREATE_SCHEDULE);
+    compare_c1_schedule("nor_prm_create_schedule", stage, rounds, extra, out, || o(this, stage, rounds, extra, out), |r, e, l| nor_prm_create_schedule(this, stage, r, e, l))
+}
+
+/// The Norwegian Premier Division's first rounds in odd years.
+pub(crate) const NORWEGIAN_PREMIER_ODD_START: [NorwayRound; 2] = [
+    (12, 3, 0, 6, 1, &[(0, 5, 1, 1), (0, -1, -1, -1)]), // 12 apr
+    (19, 3, 0, 6, 1, &[(0, 5, 1, 1), (1, -1, -1, -1)]), // 19 apr
+];
+
+/// The Norwegian Premier Division's rounds after mid-May in odd years.
+pub(crate) const NORWEGIAN_PREMIER_ODD_END: [NorwayRound; 18] = [
+    (24, 4, 0, 6, 1, &[(0, 5, 1, 1), (1, -1, -1, -1)]), // 24 may
+    (31, 4, 0, 6, 1, &[(0, -1, -1, -1)]), // 31 may
+    (14, 5, 0, 6, 1, &[(0, -1, -1, -1)]), // 14 jun
+    (17, 5, 0, 2, 2, &[(0, -1, -1, -1)]), // 17 jun
+    (21, 5, 0, 6, 1, &[(0, -1, -1, -1)]), // 21 jun
+    (28, 5, 0, 6, 1, &[(0, 5, 1, 1), (1, -1, -1, -1)]), // 28 jun
+    (5, 6, 0, 6, 1, &[(0, 5, 1, 1), (1, -1, -1, -1)]), // 5 jul
+    (12, 6, 0, 6, 1, &[(0, -1, -1, -1)]), // 12 jul
+    (26, 6, 0, 6, 1, &[(0, 5, 1, 1), (1, -1, -1, -1)]), // 26 jul
+    (2, 7, 0, 6, 1, &[(0, 5, 1, 1), (1, -1, -1, -1)]), // 2 aug
+    (9, 7, 0, 6, 1, &[(0, 5, 1, 1), (1, -1, -1, -1)]), // 9 aug
+    (23, 7, 0, 6, 1, &[(0, 5, 1, 1), (1, -1, -1, -1)]), // 23 aug
+    (30, 7, 0, 6, 1, &[(0, 5, 1, 1), (1, -1, -1, -1)]), // 30 aug
+    (13, 8, 0, 6, 1, &[(0, 5, 1, 1), (1, -1, -1, -1)]), // 13 sep
+    (20, 8, 0, 6, 1, &[(0, 5, 1, 1), (1, -1, -1, -1)]), // 20 sep
+    (27, 8, 0, 6, 1, &[(0, 5, 1, 1), (1, -1, -1, -1)]), // 27 sep
+    (4, 9, 0, 6, 1, &[(0, 5, 1, 1), (1, -1, -1, -1)]), // 4 oct
+    (18, 9, 0, 6, 1, &[(0, -1, -1, -1)]), // 18 oct
+];
+
+/// The Norwegian Premier Division's first rounds in even years.
+pub(crate) const NORWEGIAN_PREMIER_EVEN_START: [NorwayRound; 5] = [
+    (5, 3, 0, 6, 1, &[(0, 5, 1, 1), (1, -1, -1, -1)]), // 5 apr
+    (8, 3, 0, 2, 2, &[(0, -1, -1, -1)]), // 8 apr
+    (12, 3, 0, 6, 1, &[(0, 5, 1, 1), (1, -1, -1, -1)]), // 12 apr
+    (15, 3, 0, 2, 2, &[(0, -1, -1, -1)]), // 15 apr
+    (19, 3, 0, 6, 1, &[(0, 5, 1, 1), (1, -1, -1, -1)]), // 19 apr
+];
+
+/// The Norwegian Premier Division's rounds after mid-May in even years.
+pub(crate) const NORWEGIAN_PREMIER_EVEN_END: [NorwayRound; 15] = [
+    (24, 4, 0, 6, 1, &[(0, 5, 1, 1), (1, -1, -1, -1)]), // 24 may
+    (31, 4, 0, 6, 1, &[(0, -1, -1, -1)]), // 31 may
+    (26, 6, 0, 6, 1, &[(0, 5, 1, 1), (1, -1, -1, -1)]), // 26 jul
+    (29, 6, 0, 2, 2, &[(0, -1, -1, -1)]), // 29 jul
+    (2, 7, 0, 6, 1, &[(0, 5, 1, 1), (1, -1, -1, -1)]), // 2 aug
+    (5, 7, 0, 2, 2, &[(0, -1, -1, -1)]), // 5 aug
+    (9, 7, 0, 6, 1, &[(0, 5, 1, 1), (1, -1, -1, -1)]), // 9 aug
+    (23, 7, 0, 6, 1, &[(0, 5, 1, 1), (1, -1, -1, -1)]), // 23 aug
+    (30, 7, 0, 6, 1, &[(0, 5, 1, 1), (1, -1, -1, -1)]), // 30 aug
+    (13, 8, 0, 6, 1, &[(0, 5, 1, 1), (1, -1, -1, -1)]), // 13 sep
+    (20, 8, 0, 6, 1, &[(0, 5, 1, 1), (1, -1, -1, -1)]), // 20 sep
+    (27, 8, 0, 6, 1, &[(0, 5, 1, 1), (1, -1, -1, -1)]), // 27 sep
+    (30, 8, 0, 2, 2, &[(0, -1, -1, -1)]), // 30 sep
+    (4, 9, 0, 6, 1, &[(0, 5, 1, 1), (1, -1, -1, -1)]), // 4 oct
+    (18, 9, 0, 6, 1, &[(0, 5, 1, 1), (1, -1, -1, -1)]), // 18 oct
+];
