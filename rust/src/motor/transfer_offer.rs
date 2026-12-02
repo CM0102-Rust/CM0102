@@ -1229,8 +1229,7 @@ pub(crate) unsafe extern "thiscall" fn compare_transfer_offer_restructure_fee_in
 /// (`player_club_uses_bosman`) becomes a pre-contract (`bid_pre_contract`) unless a contract of a type other than 1,
 /// 3 or 5 holds a player slot without a deal; otherwise the fee is worked out: `bid_asking_price`, `bid_valuation`,
 /// `bid_spread_fee`, `bid_fee_under_ceiling`, `bid_settle_fee` and `bid_afford`. Every bid ends in `bid_finish`.
-/// Defects of the original: a refused pre-contract leaves `*out` pointing at the freed contract offer; the candidate
-/// international's share reads a stale stack double (`bid_clauses_out_of_reach`).
+/// Defect of the original: a refused pre-contract leaves `*out` pointing at the freed contract offer.
 /// Original: `TRANSFER_OFFER::build_bid` (0x8e5d60, transfer_offer.cpp, thiscall, ret 0x18).
 pub(crate) unsafe extern "thiscall" fn transfer_offer_build_bid(this: usize, player: usize, club: usize, slot: usize, max_fee: i32, pre_contract: u8, out: *mut usize) -> u32 {
     let this = Offer(this);
@@ -1558,9 +1557,9 @@ pub(crate) unsafe fn bid_spread_fee(b: &mut Bid) {
 /// clause after 30 to 50 games (5 to 15%) and a sell-on share (0 to 25%); an uncapped player otherwise: an appearance
 /// clause after 10 to 50 games (10 to 20%) and a share (0 to 25%); any other player: an appearance clause after 30 to
 /// 50 games (5 to 15%) and a share (5 to 25%). The share is the higher draw when 75% of the asking price is below the
-/// terms' difference (then the appearance clause is capped, `bid_cap_appearance`, except for the last case).
-/// Defect of the original: in the candidate international's case the difference is read as a double over the two
-/// dwords of the difference and the asking price (a stale stack offset), not as the difference.
+/// terms' difference (then the appearance clause is capped, `bid_cap_appearance`, except for the last case). Both
+/// the candidate's and the uncapped player's test read the asking price as the double `bid_fee_under_ceiling` stored
+/// (0x8e69d9, [esp+0x24]) and the difference as a double (0x8e6e9a and 0x8e6df9).
 pub(crate) unsafe fn bid_clauses_out_of_reach(b: &mut Bid) -> BidEnd {
     if !b.player_slot() {
         return BidEnd::Fail;
@@ -1589,8 +1588,7 @@ pub(crate) unsafe fn bid_clauses_out_of_reach(b: &mut Bid) -> BidEnd {
             b.o.set_appearance_fee(bid_clause_amount(r, fee, games) as usize);
             let first = exe::utils_random(6).wrapping_mul(5) as i8;
             let second = exe::utils_random(6).wrapping_mul(5) as i8;
-            let stale = f64::from_bits(((b.asking as u32 as u64) << 32) | b.diff as u32 as u64);
-            let (share, higher) = bid_pick_share(b, first, second, stale);
+            let (share, higher) = bid_pick_share(b, first, second, b.diff as f64);
             b.o.set_sell_on_percent(share as u8);
             if higher {
                 bid_cap_appearance(b);
