@@ -142,9 +142,15 @@ PARAR_NA_DIVERGENCIA = False  # ligado depois da base: a mutacao para na primeir
 def fora_do_item(nome, linha):
     """A confirmação no modo comparando só vale se a rotina que divergiu é do item da mutação (cqa12_x -> levas/fila/
     cqa_12/rotinas.py): uma divergência de outro item (um erro dele) confirmaria todas as escapadas (264ª, 01/11)."""
-    m = re.match(r'([a-z]+)(\d+)_', nome)
     d = re.search(r'DIVERGEN(?:CIA|CE) (\w+)', linha)
-    rot = m and os.path.join(RAIZ, 'levas', 'fila', '%s_%s' % m.groups(), 'rotinas.py')
+    # 02/12/2026: the item folder is the name's prefix (cx05_12_banco_5 -> cx05_12, sbI_2_x -> sbI_2); the old
+    # letters+digits form (cqa12_x -> cqa_12) is kept. Before, cx05_12 gave cx_05 and sbI_2 did not match, so a
+    # divergence of another routine (batches 357-361: new_fifa_rankings on the Portuguese load) confirmed every escape
+    partes = nome.split('_')
+    nomes = ['_'.join(partes[:k]) for k in range(len(partes) - 1, 0, -1)]
+    m = re.match(r'([a-z]+)(\d+)_', nome)
+    nomes += ['%s_%s' % m.groups()] if m else []
+    rot = next((r for r in (os.path.join(RAIZ, 'levas', 'fila', p, 'rotinas.py') for p in nomes) if os.path.exists(r)), None)
     if not d or not rot or not os.path.exists(rot) or d.group(1) in open(rot, encoding='utf-8').read():
         return linha
     return linha.split(':')[0] + ': fora do item (%s), nao confirma' % d.group(1)

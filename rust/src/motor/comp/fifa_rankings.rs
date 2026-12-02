@@ -522,7 +522,8 @@ pub(crate) unsafe extern "thiscall" fn fifa_record_match_result(this: usize, fix
 /// the date it leaves (the game start date).
 pub(crate) unsafe extern "thiscall" fn compare_new_fifa_rankings(this: usize, archive: usize) -> usize {
     let r = original_fn::<unsafe extern "thiscall" fn(usize, usize) -> usize>(IDX_NEW_FIFA_RANKINGS)(this, archive);
-    let date = core::slice::from_raw_parts((this + 5) as *const u8, 8) == core::slice::from_raw_parts(G_GAME_START_DATE as *const u8, 8);
+    // with an archive, load_dat overwrites the date at +5 with the saved one (a save load is not a game start)
+    let date = archive != 0 || core::slice::from_raw_parts((this + 5) as *const u8, 8) == core::slice::from_raw_parts(G_GAME_START_DATE as *const u8, 8);
     let month = read_u8(this + 4) == exe::date_get_month(G_GAME_START_DATE);
     SCOREBOARD.record(r == this && date && month && read_usize(this) != 0,
         || format!("new_fifa_rankings(archive {:#x}): date {} month {} table {:#x}", archive, date, month, read_usize(this)));
