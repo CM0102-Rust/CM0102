@@ -875,3 +875,437 @@ pub(crate) unsafe extern "thiscall" fn compare_drop_tur_second_b(this: usize) {
 pub(crate) unsafe extern "thiscall" fn compare_delete_tur_second_b(this: usize, flags: u32) -> usize {
     original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_TUR_SECOND_B)(this, flags)
 }
+
+/// Creates the table of the Turkish second division category B (its first group): `club_count` = 10, the table
+/// (`exe::crt_malloc` of 0x24e; out of memory: the box at line 0x1c4 and 0) and a row (League::init_table_row
+/// `exe::league_init_table_row`(this, k, club, 0, 0)) for each club of `category_b_first_group_clubs`. An eleventh club
+/// shows the box at line 0x1d5, loses its division (`club::DIVISION` = 0) and ends the scan. Returns 1 when the table
+/// is full, else 0.
+/// Original: `TurSecondB::create_table` (0x9002c0, tur_second_b.cpp, thiscall, ret 0).
+pub(crate) unsafe extern "thiscall" fn tur_second_b_create_table(this: usize) -> u32 {
+    let l = League(this);
+    let mut k: u8 = 0;
+    l.set_club_count(10);
+    let t = exe::crt_malloc(0x24e);
+    l.set_table(t);
+    if t == 0 {
+        show_error_at(TURKISH_CATEGORY_B_SOURCE, 0x1c4);
+        return 0;
+    }
+    covered!("cx14_5 category b table");
+    for club in category_b_first_group_clubs() {
+        if (k as i8 as i16) >= l.club_count() {
+            show_error_at(TURKISH_CATEGORY_B_SOURCE, 0x1d5);
+            write_usize(club + club::DIVISION, 0);
+            break;
+        }
+        exe::league_init_table_row(l, k as u32, club, 0, 0); // cx14_5: the row of the k-th club
+        k = k.wrapping_add(1);
+    }
+    ((k as i8 as i16) == l.club_count()) as u32
+}
+
+/// Comparer for `tur_second_b_create_table`: only the original runs (it allocates the table); the club count, the
+/// result and the clubs of the rows against `category_b_first_group_clubs`, planned beforehand.
+pub(crate) unsafe extern "thiscall" fn compare_tur_second_b_create_table(this: usize) -> u32 {
+    let plan: Vec<usize> = category_b_first_group_clubs().into_iter().take(10).collect();
+    let r = original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_TUR_SECOND_B_CREATE_TABLE)(this);
+    let l = League(this);
+    let found: Vec<usize> = if l.table() != 0 { (0..plan.len()).map(|k| aus_nsl_table_row_club(l, k)).collect() } else { Vec::new() };
+    let same = r == (plan.len() == 10) as u32 && l.club_count() == 10 && found == plan;
+    SCOREBOARD.record(same, || format!("tur_second_b_create_table({:#x}) original={} plan={:x?} table={:x?}", this, r, plan, found));
+    r
+}
+
+/// The season honours of the Turkish second division category B are those of its promotion group: the call goes on to
+/// stage 4 (`league::STAGES`[4]), virtual `comp_vtable::RECORD_SEASON_HONOURS`, whose result it returns (a jump in the
+/// original: the caller's arguments pass through).
+/// Original: `TurSecondB::record_season_honours` (0x901c60, tur_second_b.cpp, thiscall, ret 0).
+pub(crate) unsafe extern "thiscall" fn tur_second_b_record_season_honours(this: usize) -> usize {
+    covered!("cx14_5 category b honours");
+    let group = read_usize(League(this).stages() + 4 * 4);
+    let honours: unsafe extern "thiscall" fn(usize) -> usize = core::mem::transmute(read_usize(read_usize(group) + comp_vtable::RECORD_SEASON_HONOURS));
+    honours(group)
+}
+
+/// Comparer for `tur_second_b_record_season_honours`: only the original runs (it writes the history).
+pub(crate) unsafe extern "thiscall" fn compare_tur_second_b_record_season_honours(this: usize) -> usize {
+    original_fn::<unsafe extern "thiscall" fn(usize) -> usize>(IDX_TUR_SECOND_B_RECORD_SEASON_HONOURS)(this)
+}
+
+/// Builds the Turkish second division category B at game creation (SEH frame only for the operator new of the
+/// statistics): League::League (`exe::new_league`), the record (`league::COMPETITION`), the vtable 0x970694, the year
+/// (word) and the discipline rule 0x25; the saved state (`exe::league_load_from_temp_file`, push 1) ends it. Otherwise
+/// stage index 0xff, current stage −1, eleven stages and their vector (`exe::crt_malloc` of 0x2c, not checked); then,
+/// each failure showing the box of its line and returning: the rules (TurSecondB::set_up_rules 0x900460, 0x4a), the
+/// table (TurSecondB::create_table 0x9002c0, 0x51), League::sort_table (`exe::league_sort_table`(0), 0x58), the
+/// Comp_Stats (operator new of 0x5ce, `exe::new_comp_stats`, into `league::COMP_STATS`, 0x60) and League::create_fixtures
+/// (0x69). Last, the four other first phase groups (TurSecondB::create_group_stage(i), 0x900780, i = 0..3; the original
+/// pushes a dword whose upper bytes are stack leftovers, the callee reads the byte) and the predicted positions
+/// (TurSecondB::set_predicted_positions 0x901950). Returns this.
+/// Original: `TurSecondB::TurSecondB` (0x8ff4c0, tur_second_b.cpp, thiscall, ret 8).
+pub(crate) unsafe extern "thiscall" fn construct_tur_second_b(this: usize, year: u32, record: usize) -> usize {
+    let this = League(this);
+    let l = this;
+    exe::new_league(l);
+    write_usize(this.addr() + league::COMPETITION, record);
+    write_usize(this.addr(), 0x970694);
+    l.set_year(year as u16 as i16);
+    l.set_discipline_rule(0x25); // cx14_5: the Turkish discipline rule
+    if exe::league_load_from_temp_file(l, 1) != 0 {
+        return this.addr();
+    }
+    covered!("cx14_5 new category b");
+    l.set_stage_index(stage_index::MAIN);
+    l.set_current_stage(0xffff_ffff);
+    l.set_stage_count(0xb);
+    l.set_stages(exe::crt_malloc(0x2c));
+    let step = |f: usize| {
+        let f: unsafe extern "thiscall" fn(usize) -> u32 = core::mem::transmute(f);
+        f(this.addr())
+    };
+    if step(0x900460) == 0 {
+        show_error_at(TURKISH_CATEGORY_B_SOURCE, 0x4a);
+        return this.addr();
+    }
+    if step(0x9002c0) == 0 {
+        show_error_at(TURKISH_CATEGORY_B_SOURCE, 0x51);
+        return this.addr();
+    }
+    if exe::league_sort_table(l, 0) == 0 {
+        show_error_at(TURKISH_CATEGORY_B_SOURCE, 0x58);
+        return this.addr();
+    }
+    let e = exe::crt_operator_new(0x5ce);
+    let stats = if e != 0 { exe::new_comp_stats(e, l) } else { 0 };
+    l.set_comp_stats(stats);
+    if stats == 0 {
+        show_error_at(TURKISH_CATEGORY_B_SOURCE, 0x60);
+        return this.addr();
+    }
+    if exe::league_create_fixtures(l) == 0 {
+        show_error_at(TURKISH_CATEGORY_B_SOURCE, 0x69);
+        return this.addr();
+    }
+    for i in 0..4 {
+        exe::tursecondb_create_group_stage(l, i);
+    }
+    call_on_league(0x901950, l);
+    this.addr()
+}
+
+/// Comparer for `construct_tur_second_b` (`compare_league_with_stages_ctor` with `TURKISH_CATEGORY_B`): only the
+/// original runs (it allocates the league, the stages and the statistics).
+pub(crate) unsafe extern "thiscall" fn compare_construct_tur_second_b(this: usize, year: u32, record: usize) -> usize {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, usize) -> usize>(IDX_CONSTRUCT_TUR_SECOND_B);
+    compare_league_with_stages_ctor("construct_tur_second_b", League(this), year, record, &TURKISH_CATEGORY_B, || o(this, year, record))
+}
+
+/// Builds the category B play-off as stage 10: the clubs of `category_b_play_off_clubs` in a local list of eight (one
+/// past the eighth from the promotion group: the box at line 0x37e; from a classification group: line 0x389); the
+/// round table of stage 10 (`stage_round_table`); a Cup_Stage (operator new of 0xb2; Cup_Stage::Cup_Stage
+/// `FN_CUP_STAGE_CUP_STAGE`, thiscall, ret 0x3c: this league, 8, the list, the rounds, the competition, the round
+/// table, the year, 10, 1, the extra, 0x14, 0, 0, 0, 0) into slot 10; none: the box at line 0x395 (the round table not
+/// freed). Otherwise the round table freed, the first round drawn (Cup::set_up_round `exe::cup_set_up_round` with 0)
+/// and the current stage = 10. With fewer than eight clubs the original passes stack leftovers in the empty slots and
+/// the copy zeros (never seen: three from the promotion group and five group winners).
+/// Original: `TurSecondB::create_playoff_stage` (0x901040, tur_second_b.cpp, thiscall, ret 0).
+pub(crate) unsafe extern "thiscall" fn tur_second_b_create_playoff_stage(this: usize) {
+    let l = League(this);
+    let (clubs, more) = category_b_play_off_clubs(l);
+    let promotion_through = {
+        let promotion = League(read_usize(l.stages() + 4 * 4));
+        (0..promotion.club_count().max(0) as usize).filter(|&i| read_u8(promotion.table() + i * league_table_row::SIZE + league_table_row::STATUS) == 1).count()
+    };
+    for k in 0..more {
+        // the extra clubs come from the promotion group first, then from the classification groups
+        show_error_at(TURKISH_CATEGORY_B_SOURCE, if 8 + k < promotion_through { 0x37e } else { 0x389 });
+    }
+    let mut list = [0usize; 8];
+    list[..clubs.len()].copy_from_slice(&clubs);
+    let (table, rounds, extra) = stage_round_table(l, 10);
+    let p = exe::crt_operator_new(0xb2);
+    // simplification: the original pushes the rounds, the extra and the year as dwords with stack leftovers above the
+    // word; the constructor reads the words.
+    let stage = if p != 0 {
+        #[allow(clippy::type_complexity)]
+        let construct: unsafe extern "thiscall" fn(usize, usize, u32, usize, u32, usize, usize, u32, u32, u32, u32, u32, u32, u32, u32, u32) -> usize =
+            core::mem::transmute(FN_CUP_STAGE_CUP_STAGE);
+        construct(p, this, 8, list.as_ptr() as usize, rounds as u16 as u32, l.competition().addr(), table, l.year() as u16 as u32, 10, 1, extra as u16 as u32, 0x14, 0, 0, 0, 0)
+    } else {
+        0
+    };
+    write_usize(l.stages() + 4 * 10, stage);
+    if read_usize(l.stages() + 4 * 10) == 0 {
+        return show_error_at(TURKISH_CATEGORY_B_SOURCE, 0x395);
+    }
+    covered!("cx14_7 category b play-off");
+    exe::crt_free(table);
+    exe::cup_set_up_round(read_usize(l.stages() + 4 * 10), 0);
+    l.set_current_stage(10);
+}
+
+/// Comparer for `tur_second_b_create_playoff_stage`: only the original runs (it allocates and draws); the eight clubs
+/// of the stage's team table (6-byte entries) against the plan, as a set, and the current stage.
+pub(crate) unsafe extern "thiscall" fn compare_tur_second_b_create_playoff_stage(this: usize) {
+    let l = League(this);
+    let (plan, _) = category_b_play_off_clubs(l);
+    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_TUR_SECOND_B_CREATE_PLAYOFF_STAGE)(this);
+    let stage = Cup(read_usize(l.stages() + 4 * 10));
+    let mut found: Vec<usize> = if stage.is_null() { Vec::new() } else { (0..stage.team_count().max(0) as usize).map(|k| read_usize(stage.team_table() + 6 * k)).collect() };
+    let mut want = plan.clone();
+    found.sort_unstable();
+    want.sort_unstable();
+    SCOREBOARD.record(found == want && l.current_stage() == 10, || format!("tur_second_b_create_playoff_stage({:#x}) current {}: plan {:x?} found {:x?}", this, l.current_stage() as i32, want, found));
+}
+
+/// The schedule of the Turkish second division category B, by stage (signed byte):
+/// - a first phase group (below 4): `*league` = 1 (when given); a table of 18 rounds (22 for group 2, stage 0;
+///   `exe::crt_malloc` of 0x41 a round; out of memory: the box of line 0xb4 and 0, the outputs not written); the extra
+///   1001 + stage; the rounds (`category_b_group_rounds`, from 13 August to 10 December); then `*rounds`;
+/// - the promotion group (4): `*league` = 1, 18 rounds, extra 0x458 (before the table, 0x492 bytes; box 0xfd); the
+///   rounds of `CATEGORY_B_PROMOTION_GROUP_ROUNDS` (14 January to 20 May, every one with a TV slot);
+/// - a classification group (5 to 9): `*league` = 1, 14 rounds, extra 0x470 + stage (table 0x38e; box 0x134); the
+///   rounds of `CATEGORY_B_CLASSIFICATION_GROUP_ROUNDS` (11 February to 20 May, no TV slots);
+/// - the play-off (10): `*league` = 0, 3 rounds, extra 0xa0 (table 0x138; box 0x16c); the cup rounds of
+///   `CATEGORY_B_PLAY_OFF` (`write_play_off_round`);
+/// - later stages: 0, nothing written.
+/// The year is pushed with stack leftovers above the word in the original; the callees read the word.
+/// Original: `TurSecondB::create_schedule` (0x8ff7e0, tur_second_b.cpp, thiscall, ret 0x10).
+pub(crate) unsafe extern "thiscall" fn tur_second_b_create_schedule(this: usize, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> usize {
+    let l = League(this);
+    let s = stage as u8 as i8;
+    let year = (l.year() as u16) as u32;
+    if s < 4 {
+        let count: i16 = if s == 0 { 0x16 } else { 0x12 };
+        if !league.is_null() {
+            *league = 1;
+        }
+        let t = exe::crt_malloc((count as i32 as u32).wrapping_mul(0x41));
+        if t == 0 {
+            show_error_at(TURKISH_CATEGORY_B_SOURCE, 0xb4);
+            return 0;
+        }
+        *extra = (s as i16).wrapping_add(0x3e9);
+        covered!("cx14_10 category b group calendar");
+        *rounds = category_b_group_rounds(t, s, count, year);
+        return t;
+    }
+    let (n, e, size, line, is_league): (i16, i16, u32, u32, bool) = match s {
+        4 => (0x12, 0x458, 0x492, 0xfd, true),
+        5..=9 => (0xe, (s as i16).wrapping_add(0x470), 0x38e, 0x134, true),
+        10 => (3, 0xa0, 0x138, 0x16c, false),
+        _ => return 0,
+    };
+    if !league.is_null() {
+        *league = is_league as i32;
+    }
+    *rounds = n;
+    *extra = e;
+    let t = exe::crt_malloc(size);
+    if t == 0 {
+        show_error_at(TURKISH_CATEGORY_B_SOURCE, line);
+        return 0;
+    }
+    match s {
+        4 => {
+            covered!("cx14_10 category b promotion group calendar");
+            spa_second_set_league_rounds(t, year, 0, &CATEGORY_B_PROMOTION_GROUP_ROUNDS);
+        }
+        10 => {
+            covered!("cx14_10 category b play-off calendar");
+            for (i, r) in CATEGORY_B_PLAY_OFF.iter().enumerate() {
+                write_play_off_round(l, t, i as u32, r);
+            }
+        }
+        _ => {
+            covered!("cx14_10 category b classification calendar");
+            spa_second_set_league_rounds(t, year, 0, &CATEGORY_B_CLASSIFICATION_GROUP_ROUNDS);
+        }
+    }
+    t
+}
+
+/// Comparer for `tur_second_b_create_schedule` (`compare_mixed_round_table`: league rounds below stage 10).
+pub(crate) unsafe extern "thiscall" fn compare_tur_second_b_create_schedule(this: usize, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> usize {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, *mut i16, *mut i16, *mut i32) -> usize>(IDX_TUR_SECOND_B_CREATE_SCHEDULE);
+    compare_mixed_round_table("tur_second_b_create_schedule", stage, rounds, extra, league, |s| s < 10, || o(this, stage, rounds, extra, league),
+        |r, e, lg| tur_second_b_create_schedule(this, stage, r, e, lg))
+}
+
+/// The clubs of the first category B group in database order: among the first [`G_CLUB_COUNT`] − 2 ×
+/// [`G_NATION_COUNT`] clubs, those with a division (`club::DIVISION`) and a reserve division (`club::RESERVE_DIVISION`)
+/// whose ids are category B's ([`KEY_CLUB_COMP_TURKISH_2_DIVISION_CATEGORY_B`]) and group 1's
+/// ([`KEY_CLUB_COMP_TURKISH_2_DIVISION_CATEGORY_B_G1`]).
+pub(crate) unsafe fn category_b_first_group_clubs() -> Vec<usize> {
+    let mut v = Vec::new();
+    let mut club = read_usize(G_CLUB_TABLE);
+    let mut i = 0i32;
+    while i < (read_usize(G_CLUB_COUNT) as i32).wrapping_sub((read_usize(G_NATION_COUNT) as i32).wrapping_mul(2)) {
+        let division = read_usize(club + club::DIVISION);
+        let reserve = read_usize(club + club::RESERVE_DIVISION);
+        if division != 0 && reserve != 0 && read_usize(reserve) == read_usize(KEY_CLUB_COMP_TURKISH_2_DIVISION_CATEGORY_B_G1)
+            && read_usize(division) == read_usize(KEY_CLUB_COMP_TURKISH_2_DIVISION_CATEGORY_B) {
+            v.push(club);
+        }
+        i += 1;
+        club = club.wrapping_add(club::SIZE);
+    }
+    v
+}
+
+/// The clubs of the category B play-off: the clubs of the promotion group's rows of status 1 (stage 4, in row order),
+/// then the first club of each classification group (stages 5 to 9); the first eight and how many more.
+pub(crate) unsafe fn category_b_play_off_clubs(l: League) -> (Vec<usize>, usize) {
+    let promotion = League(read_usize(l.stages() + 4 * 4));
+    let mut v: Vec<usize> = (0..promotion.club_count().max(0) as usize)
+        .map(|i| promotion.table() + i * league_table_row::SIZE)
+        .filter(|&r| read_u8(r + league_table_row::STATUS) == 1)
+        .map(|r| read_usize(r))
+        .collect();
+    for g in 5..10usize {
+        v.push(aus_nsl_table_row_club(League(read_usize(l.stages() + 4 * g)), 0)); // cx14_7: each classification group winner
+    }
+    let more = v.len().saturating_sub(8);
+    v.truncate(8);
+    (v, more)
+}
+
+/// The round table of a first phase group of category B (stage −1 to 3): the dates of `CATEGORY_B_GROUP_DATES` (the
+/// midweek ones only when the group has 22 rounds, group 2 = stage 0), then each round's TV slots: (5, 1, 1) and the
+/// end mark when (stage + round + 1) is a multiple of 5, otherwise only the end mark; with 22 rounds, rounds 1, 5, 9
+/// and 15 never get the slot (a defect of the original: the midweek rounds are 3, 5, 11 and 15, so the Sunday rounds
+/// 1 and 9 lose it). Returns the number of rounds written.
+pub(crate) unsafe fn category_b_group_rounds(t: usize, stage: i8, count: i16, year: u32) -> i16 {
+    let mut n = 0i32;
+    for &(day, month, years, week, code, midweek) in CATEGORY_B_GROUP_DATES.iter() {
+        if midweek && count != 0x16 {
+            continue;
+        }
+        exe::league_round_set_date(t, n, day as i32, month as i32, years as i32, week as i32, code as i32, year, 0);
+        n += 1;
+    }
+    for k in 0..n {
+        let no_tv = matches!(k, 1 | 5 | 9 | 15) && n == 0x16;
+        if !no_tv && (stage as i32 + k + 1) % 5 == 0 { // cx14_10: the group's TV rounds
+            exe::league_round_set_match_slot(t, k, 0, 5, 1, 1, 0);
+            exe::league_round_set_match_slot(t, k, 1, -1, -1, -1, 0);
+        } else {
+            exe::league_round_set_match_slot(t, k, 0, -1, -1, -1, 0);
+        }
+    }
+    n as i16
+}
+
+/// The side-by-side comparer of a `create_schedule` whose stages mix league and cup round tables: as
+/// `compare_league_round_table`, but the league bytes (`written_league_round_bytes`) where `league_rounds(stage)` and
+/// the cup bytes (`eng_cc_cup_written_round_bytes`) elsewhere; the copy's table freed.
+pub(crate) unsafe fn compare_mixed_round_table(name: &str, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32, league_rounds: impl Fn(i8) -> bool,
+    original: impl FnOnce() -> usize, copy: impl FnOnce(*mut i16, *mut i16, *mut i32) -> usize) -> usize {
+    let (mut r2, mut e2, mut l2) = (0i16, 0i16, 0i32);
+    let pl2 = if league.is_null() { core::ptr::null_mut() } else { &mut l2 as *mut i32 };
+    let (a, b, same, _, _) = crate::comparison::side_by_side(&[(0xb67a34usize, 4usize)], original, || copy(&mut r2, &mut e2, pl2));
+    let outs = (a == 0 && b == 0) || (*rounds == r2 && *extra == e2 && (league.is_null() || *league == l2));
+    let table = if a != 0 && b != 0 {
+        if league_rounds(stage as u8 as i8) {
+            written_league_round_bytes(a, a, *rounds as usize) == written_league_round_bytes(b, a, *rounds as usize)
+        } else {
+            eng_cc_cup_written_round_bytes(a, *rounds) == eng_cc_cup_written_round_bytes(b, *rounds)
+        }
+    } else {
+        a == 0 && b == 0
+    };
+    if b != 0 {
+        exe::crt_free(b);
+    }
+    SCOREBOARD.record(same && outs && table, || format!("{}(stage {}): outs {} table {}", name, stage as u8 as i8, outs, table));
+    a
+}
+
+/// The Turkish second division category B in the shape the constructors' comparer (`compare_league_with_stages_ctor`)
+/// checks: vtable 0x970694, the Turkish discipline rule 0x25, eleven stages (the four other first phase groups, the
+/// promotion group, the five classification groups and the play-off). Its order of steps differs from
+/// `construct_league_with_stages` (see `construct_tur_second_b`).
+pub(crate) const TURKISH_CATEGORY_B: LeagueWithStages = LeagueWithStages {
+    division: LeagueDivision { vtabela: 0x970694, discipline: 0x25, rules: 0x900460, table: 0x9002c0, file: TURKISH_CATEGORY_B_SOURCE, rows: [0x4a, 0x51, 0x69, 0x58, 0x60], low: false },
+    stages: 0xb,
+    finish: None,
+};
+
+/// The category B play-off: three cup rounds, each drawn the day after the previous match (21, 27 and 29 May) and
+/// played on 26, 28 and 30 May (one leg; quarter-finals 0x78, semi-finals 0x82, final 0x96), match category 5, tie
+/// rule 3, 8, 4 and 2 clubs, no prizes.
+pub(crate) const CATEGORY_B_PLAY_OFF: [EngCcCupCupRound; 3] = [
+    cql10r((21, 4, 1, 0), (26, 4, 1, 5, 1, 0x28), 0x78, (0, 3, 0), 5, (8, 4, 8, 0), (0, 0, 0), (0, 0, 0)),
+    cql10r((27, 4, 1, 6), (28, 4, 1, 0, 2, 0x28), 0x82, (0, 3, 0), 5, (4, 2, 0, 0), (0, 0, 0), (0, 0, 0)),
+    cql10r((29, 4, 1, 1), (30, 4, 1, 2, 2, 0x28), 0x96, (0, 3, 0), 5, (2, 1, 0, 0), (0, 0, 0), (0, 0, 0)), // cx14_10: the final on 30 May
+];
+
+/// The first phase group dates of category B (day, month 0..11, years after the league year, weekday, code, midweek):
+/// 18 Sundays from 13 August to 10 December, and four midweek rounds (Wednesdays, code 2) that only group 2 plays.
+pub(crate) const CATEGORY_B_GROUP_DATES: [(i8, i8, i8, i8, i8, bool); 22] = [
+    (13, 7, 0, 6, 1, false), // 13/ago
+    (20, 7, 0, 6, 1, false), // 20/ago
+    (27, 7, 0, 6, 1, false), // 27/ago
+    (30, 7, 0, 2, 2, true), // 30/ago (midweek, group 2 only)
+    (3, 8, 0, 6, 1, false), // 3/set
+    (6, 8, 0, 2, 2, true), // 6/set (midweek, group 2 only)
+    (10, 8, 0, 6, 1, false), // 10/set
+    (17, 8, 0, 6, 1, false), // 17/set
+    (24, 8, 0, 6, 1, false), // 24/set
+    (1, 9, 0, 6, 1, false), // 1/out
+    (8, 9, 0, 6, 1, false), // 8/out
+    (11, 9, 0, 2, 2, true), // 11/out (midweek, group 2 only)
+    (15, 9, 0, 6, 1, false), // 15/out
+    (22, 9, 0, 6, 1, false), // 22/out
+    (29, 9, 0, 6, 1, false), // 29/out
+    (1, 10, 0, 2, 2, true), // 1/nov (midweek, group 2 only)
+    (5, 10, 0, 6, 1, false), // 5/nov
+    (12, 10, 0, 6, 1, false), // 12/nov
+    (19, 10, 0, 6, 1, false), // 19/nov
+    (26, 10, 0, 6, 1, false), // 26/nov
+    (3, 11, 0, 6, 1, false), // 3/dez
+    (10, 11, 0, 6, 1, false), // 10/dez
+];
+
+/// The promotion group of category B: 18 Sundays from 14 January to 20 May of the next year, each with the TV slot
+/// (5, 1, 1).
+pub(crate) const CATEGORY_B_PROMOTION_GROUP_ROUNDS: [SpaSecondScheduleRound; 18] = [
+    (14, 0, 1, 6, 1, &[(5, 1, 1), (-1, -1, -1)]), // 0: 14/jan +1
+    (21, 0, 1, 6, 1, &[(5, 1, 1), (-1, -1, -1)]), // 1: 21/jan +1
+    (28, 0, 1, 6, 1, &[(5, 1, 1), (-1, -1, -1)]), // 2: 28/jan +1
+    (4, 1, 1, 6, 1, &[(5, 1, 1), (-1, -1, -1)]), // 3: 4/fev +1
+    (11, 1, 1, 6, 1, &[(5, 1, 1), (-1, -1, -1)]), // 4: 11/fev +1
+    (18, 1, 1, 6, 1, &[(5, 1, 1), (-1, -1, -1)]), // 5: 18/fev +1
+    (25, 1, 1, 6, 1, &[(5, 1, 1), (-1, -1, -1)]), // 6: 25/fev +1
+    (4, 2, 1, 6, 1, &[(5, 1, 1), (-1, -1, -1)]), // 7: 4/mar +1
+    (11, 2, 1, 6, 1, &[(5, 1, 1), (-1, -1, -1)]), // 8: 11/mar +1
+    (25, 2, 1, 6, 1, &[(5, 1, 1), (-1, -1, -1)]), // 9: 25/mar +1
+    (1, 3, 1, 6, 1, &[(5, 1, 1), (-1, -1, -1)]), // 10: 1/abr +1
+    (8, 3, 1, 6, 1, &[(5, 1, 1), (-1, -1, -1)]), // 11: 8/abr +1
+    (15, 3, 1, 6, 1, &[(5, 1, 1), (-1, -1, -1)]), // 12: 15/abr +1
+    (22, 3, 1, 6, 1, &[(5, 1, 1), (-1, -1, -1)]), // 13: 22/abr +1
+    (29, 3, 1, 6, 1, &[(5, 1, 1), (-1, -1, -1)]), // 14: 29/abr +1
+    (6, 4, 1, 6, 1, &[(5, 1, 1), (-1, -1, -1)]), // 15: 6/mai +1
+    (13, 4, 1, 6, 1, &[(5, 1, 1), (-1, -1, -1)]), // 16: 13/mai +1
+    (20, 4, 1, 6, 1, &[(5, 1, 1), (-1, -1, -1)]), // 17: 20/mai +1
+];
+
+/// A classification group of category B (stages 5 to 9): 14 Sundays from 11 February to 20 May of the next year, no
+/// TV slots.
+pub(crate) const CATEGORY_B_CLASSIFICATION_GROUP_ROUNDS: [SpaSecondScheduleRound; 14] = [
+    (11, 1, 1, 6, 1, &[(-1, -1, -1)]), // 0: 11/fev +1
+    (18, 1, 1, 6, 1, &[(-1, -1, -1)]), // 1: 18/fev +1
+    (25, 1, 1, 6, 1, &[(-1, -1, -1)]), // 2: 25/fev +1
+    (4, 2, 1, 6, 1, &[(-1, -1, -1)]), // 3: 4/mar +1
+    (11, 2, 1, 6, 1, &[(-1, -1, -1)]), // 4: 11/mar +1
+    (18, 2, 1, 6, 1, &[(-1, -1, -1)]), // 5: 18/mar +1
+    (25, 2, 1, 6, 1, &[(-1, -1, -1)]), // 6: 25/mar +1
+    (8, 3, 1, 6, 1, &[(-1, -1, -1)]), // 7: 8/abr +1
+    (15, 3, 1, 6, 1, &[(-1, -1, -1)]), // 8: 15/abr +1
+    (22, 3, 1, 6, 1, &[(-1, -1, -1)]), // 9: 22/abr +1
+    (29, 3, 1, 6, 1, &[(-1, -1, -1)]), // 10: 29/abr +1
+    (6, 4, 1, 6, 1, &[(-1, -1, -1)]), // 11: 6/mai +1
+    (13, 4, 1, 6, 1, &[(-1, -1, -1)]), // 12: 13/mai +1
+    (20, 4, 1, 6, 1, &[(-1, -1, -1)]), // 13: 20/mai +1
+];

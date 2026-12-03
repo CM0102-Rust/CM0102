@@ -181,3 +181,16 @@ pub(crate) unsafe extern "thiscall" fn delete_pol_cup(this: usize, flags: u32) -
 pub(crate) unsafe extern "thiscall" fn compare_delete_pol_cup(this: usize, flags: u32) -> usize {
     original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_POL_CUP)(this, flags)
 }
+
+/// The rounds of the Polish Cup and the Turkish Cup (the same virtual `comp_vtable::SET_UP_RULES`): a prize fund of
+/// 600,000 and the round table (`set_up_prize_rounds`). Returns 1.
+/// Original: `PolCup::set_up_rounds` (0x7c8a50, pol_cup.cpp, thiscall, ret 0).
+pub(crate) unsafe extern "thiscall" fn pol_cup_set_up_rounds(this: usize) -> i32 {
+    covered!("cx03_6 cup rounds with a 600,000 prize fund");
+    set_up_prize_rounds(Cup(this), 600_000)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_pol_cup_set_up_rounds(this: usize) -> i32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> i32>(IDX_POL_CUP_SET_UP_ROUNDS);
+    compare_set_up_prize_rounds("pol_cup_set_up_rounds", Cup(this), || o(this), || pol_cup_set_up_rounds(this))
+}

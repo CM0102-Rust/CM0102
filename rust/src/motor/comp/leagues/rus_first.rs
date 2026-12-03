@@ -162,3 +162,88 @@ pub(crate) unsafe extern "thiscall" fn compare_drop_rus_first(this: usize) {
 pub(crate) unsafe extern "thiscall" fn compare_delete_rus_first(this: usize, flags: u32) -> usize {
     original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_RUS_FIRST)(this, flags)
 }
+
+/// Rule: the Russian First Division schedule: 36 rounds from 1 April to 1 November, about every six days with many
+/// midweek rounds; no TV slots. Only the main stage.
+///
+/// `RusFirst::create_schedule(stage, &rounds, &extra, &is_league)`: at −1 is_league (if asked) = 1, rounds = 36, extra
+/// = 0, the table of 36 × 0x41 bytes (`exe::crt_malloc`; none: the rus_first.cpp (0xa7ac8c) box at line 0xaa and 0),
+/// `write_dates_then_empty_slots`. Any other stage: 0, nothing written.
+/// Original: `RusFirst::create_schedule` (0x7ea220, rus_first.cpp, thiscall, ret 0x10).
+pub(crate) unsafe extern "thiscall" fn rus_first_create_schedule(this: usize, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> usize {
+    if stage as u8 != 0xff {
+        return 0;
+    }
+    if !league.is_null() {
+        *league = 1;
+    }
+    *rounds = 0x24;
+    *extra = 0;
+    let t = exe::crt_malloc(0x24 * 0x41);
+    if t == 0 {
+        show_error_at(0xa7ac8c, 0xaa);
+        return 0;
+    }
+    covered!("sbE_8 russian first division schedule");
+    write_dates_then_empty_slots(t, (League(this).year() as u16) as u32, &RUS_FIRST_ROUNDS, 0x24);
+    t
+}
+
+/// Comparer for `rus_first_create_schedule`: side by side (`compare_staged_schedule`, league rounds).
+pub(crate) unsafe extern "thiscall" fn compare_rus_first_create_schedule(this: usize, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> usize {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, *mut i16, *mut i16, *mut i32) -> usize>(IDX_RUS_FIRST_CREATE_SCHEDULE);
+    compare_staged_schedule("rus_first_create_schedule", stage, rounds, extra, league, ScheduleTable::LeagueRounds,
+        || o(this, stage, rounds, extra, league), |r, e, lg| rus_first_create_schedule(this, stage, r, e, lg))
+}
+
+/// Writes the dates of every round of `table` (Date by `exe::league_round_set_date`, cdecl) and then, in a second pass,
+/// an empty TV slot list (the terminator, `exe::league_round_set_match_slot`(t, k, 0, −1, −1, −1, 0)) in rounds 0 to
+/// `slots` − 1: the order of the Russian schedules (all the dates first).
+pub(crate) unsafe fn write_dates_then_empty_slots(t: usize, year: u32, table: &[FraThirdLeagueRound], slots: i32) {
+    for (k, &(day, month, years, week, code, _)) in table.iter().enumerate() {
+        exe::league_round_set_date(t, k as i32, day as i32, month as i32, years as i32, week as i32, code as i32, year, 0);
+    }
+    for k in 0..slots {
+        exe::league_round_set_match_slot(t, k, 0, -1, -1, -1, 0);
+    }
+}
+
+/// The Russian First Division: 36 rounds (date; the TV slots are written apart, empty).
+pub(crate) const RUS_FIRST_ROUNDS: [FraThirdLeagueRound; 36] = [
+    (1, 3, 0, 6, 1, &[(-1, -1, -1)]), // 0: 1 Apr
+    (7, 3, 0, 5, 1, &[(-1, -1, -1)]), // 1: 7 Apr
+    (14, 3, 0, 5, 1, &[(-1, -1, -1)]), // 2: 14 Apr
+    (20, 3, 0, 4, 2, &[(-1, -1, -1)]), // 3: 20 Apr
+    (26, 3, 0, 3, 2, &[(-1, -1, -1)]), // 4: 26 Apr
+    (2, 4, 0, 2, 2, &[(-1, -1, -1)]), // 5: 2 May
+    (8, 4, 0, 1, 2, &[(-1, -1, -1)]), // 6: 8 May
+    (14, 4, 0, 0, 2, &[(-1, -1, -1)]), // 7: 14 May
+    (20, 4, 0, 6, 1, &[(-1, -1, -1)]), // 8: 20 May
+    (26, 4, 0, 5, 1, &[(-1, -1, -1)]), // 9: 26 May
+    (1, 5, 0, 4, 2, &[(-1, -1, -1)]), // 10: 1 Jun
+    (7, 5, 0, 3, 2, &[(-1, -1, -1)]), // 11: 7 Jun
+    (13, 5, 0, 2, 2, &[(-1, -1, -1)]), // 12: 13 Jun
+    (19, 5, 0, 1, 2, &[(-1, -1, -1)]), // 13: 19 Jun
+    (25, 5, 0, 0, 2, &[(-1, -1, -1)]), // 14: 25 Jun
+    (4, 6, 0, 2, 2, &[(-1, -1, -1)]), // 15: 4 Jul
+    (10, 6, 0, 1, 2, &[(-1, -1, -1)]), // 16: 10 Jul
+    (14, 6, 0, 5, 1, &[(-1, -1, -1)]), // 17: 14 Jul
+    (25, 6, 0, 2, 2, &[(-1, -1, -1)]), // 18: 25 Jul
+    (31, 6, 0, 1, 2, &[(-1, -1, -1)]), // 19: 31 Jul
+    (6, 7, 0, 0, 2, &[(-1, -1, -1)]), // 20: 6 Aug
+    (12, 7, 0, 6, 1, &[(-1, -1, -1)]), // 21: 12 Aug
+    (18, 7, 0, 5, 1, &[(-1, -1, -1)]), // 22: 18 Aug
+    (24, 7, 0, 4, 2, &[(-1, -1, -1)]), // 23: 24 Aug
+    (30, 7, 0, 3, 2, &[(-1, -1, -1)]), // 24: 30 Aug
+    (5, 8, 0, 2, 2, &[(-1, -1, -1)]), // 25: 5 Sep
+    (9, 8, 0, 6, 1, &[(-1, -1, -1)]), // 26: 9 Sep
+    (13, 8, 0, 3, 2, &[(-1, -1, -1)]), // 27: 13 Sep
+    (19, 8, 0, 2, 2, &[(-1, -1, -1)]), // 28: 19 Sep
+    (25, 8, 0, 1, 2, &[(-1, -1, -1)]), // 29: 25 Sep
+    (1, 9, 0, 0, 2, &[(-1, -1, -1)]), // 30: 1 Oct
+    (7, 9, 0, 6, 1, &[(-1, -1, -1)]), // 31: 7 Oct
+    (13, 9, 0, 5, 1, &[(-1, -1, -1)]), // 32: 13 Oct
+    (20, 9, 0, 5, 1, &[(-1, -1, -1)]), // 33: 20 Oct
+    (26, 9, 0, 4, 2, &[(-1, -1, -1)]), // 34: 26 Oct
+    (1, 10, 0, 3, 2, &[(-1, -1, -1)]), // 35: 1 Nov
+];

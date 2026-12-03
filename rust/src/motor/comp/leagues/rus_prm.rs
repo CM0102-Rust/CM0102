@@ -227,3 +227,371 @@ pub(crate) unsafe extern "thiscall" fn compare_drop_rus_prm(this: usize) {
 pub(crate) unsafe extern "thiscall" fn compare_delete_rus_prm(this: usize, flags: u32) -> usize {
     original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_RUS_PRM)(this, flags)
 }
+
+/// The next stage of the Russian Premier League: past the last stage, the rus_prm.cpp box of line 0x1ec; otherwise the
+/// current stage goes up by one and, on reaching 0, the title play-off is built (`advance_league_stage` with
+/// RusPrm::create_title_playoff_stage, through its address).
+/// Original: `RusPrm::advance_stage` (0x7eba00, rus_prm.cpp, thiscall, ret 0).
+pub(crate) unsafe extern "thiscall" fn rus_prm_advance_stage(this: usize) {
+    advance_league_stage(League(this), 0xa7acc8, 0x1ec, 0x7eba90, "cx13_11 russian title play-off stage") // cx13_11: the title play-off
+}
+
+/// Comparer for `rus_prm_advance_stage` (`compare_stage_advance`: side by side on the current stage, only the
+/// original at the last stage or when the play-off is built).
+pub(crate) unsafe extern "thiscall" fn compare_rus_prm_advance_stage(this: usize) {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_RUS_PRM_ADVANCE_STAGE);
+    compare_stage_advance("rus_prm_advance_stage", League(this), || o(this), || rus_prm_advance_stage(this))
+}
+
+/// The Russian title play-off. When the top two rows are level on points (`top_two_level`), their clubs are the pair;
+/// the first row gets the worst possible position 2 (`league_table_row::WORST_POSSIBLE_POSITION`) and the second the
+/// best possible 1 (`league_table_row::BEST_POSSIBLE_POSITION`), both the status 1. The pair count (the byte +0xee) is
+/// 1 or 0.
+///
+/// Without a pair: no stages (`league::STAGE_COUNT` = 0, `league::CURRENT_STAGE` = −1), no tie-break matches
+/// (`league::TIEBREAK_MATCHES` = 0), and the positions and statuses are worked out again (virtual
+/// `league_vtable::UPDATE_POSITIONS_AND_STATUS`).
+///
+/// With the pair: the round table of stage 0 (virtual `comp_vtable::CREATE_SCHEDULE`(0, &rounds, &extra, null)); the
+/// stage (operator new `exe::crt_operator_new` of 0xb2; Cup_Stage::Cup_Stage `FN_CUP_STAGE_CUP_STAGE`(this, 2, the pair,
+/// the rounds, the competition record, the round table, the year, 0, 1, the extra, 0x14, 0, 0, 0, 0)) into the first
+/// stage slot. Without a stage, the box of line 0x22e (the round table is not freed: a leak of the original);
+/// otherwise the round table freed, the round set up (Cup::set_up_round `exe::cup_set_up_round` with 0), the current
+/// stage 0 and the first tie-break code 6 (sort only, `league::TIEBREAKS`).
+/// Original: `RusPrm::create_title_playoff_stage` (0x7eba90, rus_prm.cpp, thiscall, ret 0).
+pub(crate) unsafe extern "thiscall" fn rus_prm_create_title_playoff_stage(this: usize) {
+    let this = League(this);
+    let l = this;
+    let mut pair = [0usize; 2];
+    let mut n = 0u32;
+    if top_two_level(l) {
+        let t = l.table();
+        pair = [read_usize(t), read_usize(t + league_table_row::SIZE)];
+        n = 2;
+        write_u8(t + league_table_row::WORST_POSSIBLE_POSITION, 2);
+        write_u8(t + league_table_row::SIZE + league_table_row::BEST_POSSIBLE_POSITION, 1);
+        write_u8(t + league_table_row::STATUS, 1);
+        write_u8(t + league_table_row::SIZE + league_table_row::STATUS, 1);
+    }
+    write_u8(this.addr() + 0xee, (n / 2) as u8); // the play-off pair count
+    if n == 0 {
+        l.set_stage_count(0);
+        l.set_current_stage(0xffff_ffff);
+        l.set_tiebreak_matches(0);
+        bra_nat_first_call_virtual_no_args(this.addr(), league_vtable::UPDATE_POSITIONS_AND_STATUS);
+        return;
+    }
+    covered!("cx13_11 russian title play-off");
+    let schedule: unsafe extern "thiscall" fn(usize, u32, *mut i16, *mut i16, usize) -> usize = core::mem::transmute(read_usize(read_usize(this.addr()) + comp_vtable::CREATE_SCHEDULE));
+    let (mut rounds, mut extra) = (0i16, 0i16);
+    let table = schedule(this.addr(), 0, &mut rounds, &mut extra, 0);
+    let p = exe::crt_operator_new(0xb2);
+    let stage = if p != 0 {
+        let construct: unsafe extern "thiscall" fn(usize, usize, u32, usize, u32, usize, usize, u32, u32, u32, u32, u32, u32, u32, u32, u32) -> usize =
+            core::mem::transmute(FN_CUP_STAGE_CUP_STAGE);
+        construct(p, this.addr(), n, pair.as_ptr() as usize, rounds as u16 as u32, l.competition().addr(), table, l.year() as u16 as u32, 0, 1, extra as u16 as u32, 0x14, 0, 0, 0, 0)
+    } else {
+        0
+    };
+    write_usize(l.stages(), stage);
+    if read_usize(l.stages()) == 0 {
+        return show_error_at(0xa7acc8, 0x22e); // rus_prm.cpp
+    }
+    exe::crt_free(table);
+    exe::cup_set_up_round(read_usize(l.stages()), 0);
+    l.set_current_stage(0);
+    write_u8(this.addr() + league::TIEBREAKS, 6); // sort only
+}
+
+/// Comparer for `rus_prm_create_title_playoff_stage`: only the original (it builds the stage); the pair count
+/// against the plan, and with a pair a stage in the first slot.
+pub(crate) unsafe extern "thiscall" fn compare_rus_prm_create_title_playoff_stage(this: usize) {
+    let l = League(this);
+    let plan = top_two_level(l) as u8;
+    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_RUS_PRM_CREATE_TITLE_PLAYOFF_STAGE)(this);
+    let n = read_u8(this + 0xee);
+    let ok = n == plan && (plan == 0 || read_usize(l.stages()) != 0);
+    SCOREBOARD.record(ok, || format!("rus_prm_create_title_playoff_stage({:#x}) pairs {} plan {}", this, n, plan));
+}
+
+/// The Russian Premier League's daily update: League::update_for_date (`exe::league_update_for_date`) first, whose
+/// result it returns. Then, when the league stage is complete (`league::COMPLETE`), it has no stages yet, `flag` is set
+/// and a points tie was left to tie-break matches (`league::TIEBREAK_MATCHES`): the season is reopened
+/// (`league::SEASON_CLOSED` = 0) and, with the top two level (`top_two_level`), one stage is made (`league::STAGES` =
+/// malloc of 4, `league::STAGE_COUNT` = 1) and the league moves to it (virtual `comp_vtable::ADVANCE_STAGE`);
+/// otherwise the tie is dropped (`league::COMPLETE` and `league::TIEBREAK_MATCHES` = 0) and the positions and statuses
+/// are worked out again (virtual `league_vtable::UPDATE_POSITIONS_AND_STATUS`).
+/// Original: `RusPrm::update_for_date` (0x7ec160, rus_prm.cpp, thiscall, ret 8).
+pub(crate) unsafe extern "thiscall" fn rus_prm_update_for_date(this: usize, date: usize, flag: u32) -> u8 {
+    let l = League(this);
+    let r = exe::league_update_for_date(this, date, flag);
+    if l.complete() == 0 || l.stage_count() != 0 || flag == 0 || l.tiebreak_matches() == 0 {
+        return r;
+    }
+    covered!("cx13_11 russian season tie");
+    l.set_season_closed(0);
+    if top_two_level(l) { // cx13_11: the title tie
+        l.set_stage_count(1);
+        l.set_stages(exe::crt_malloc(4));
+        bra_nat_first_call_virtual_no_args(this, comp_vtable::ADVANCE_STAGE);
+        return r;
+    }
+    l.set_complete(0);
+    l.set_tiebreak_matches(0);
+    bra_nat_first_call_virtual_no_args(this, league_vtable::UPDATE_POSITIONS_AND_STATUS);
+    r
+}
+
+/// Comparer for `rus_prm_update_for_date`: only the original (the day's matches and news run inside it).
+pub(crate) unsafe extern "thiscall" fn compare_rus_prm_update_for_date(this: usize, date: usize, flag: u32) -> u8 {
+    original_fn::<unsafe extern "thiscall" fn(usize, usize, u32) -> u8>(IDX_RUS_PRM_UPDATE_FOR_DATE)(this, date, flag)
+}
+
+/// The staff records by a club's status in the Russian Premier League. In the league (stage 0xff) the common routine
+/// (League::update_staff_records_for_status `exe::league_update_staff_records_for_status` with the stage −1, the other
+/// arguments as they came), whose result it returns.
+///
+/// In the title play-off the winner (status 1) is put at the top of the pair: going down the table (a signed word
+/// count) to the club's row k, when the row above (k − 1, only for k > 0) holds one of the game's clubs
+/// (`fixture::HOME_CLUB`, `fixture::AWAY_CLUB` of `game`), rows k and k − 1 are swapped and given their positions
+/// (`league_table_row::POSITION` k and k − 1); otherwise, when the row below (k + 1, read even past the last row) holds
+/// one of them, rows k and k + 1 keep their places with the positions k and k + 1; either way both rows get the status
+/// 0xff (not decided) and the search ends. Then, once no row has the status 1, the tie is settled: no tie-break
+/// matches (`league::TIEBREAK_MATCHES` = 0), the stage reopened (`league::COMPLETE` = 0) for the positions and
+/// statuses (virtual `league_vtable::UPDATE_POSITIONS_AND_STATUS`) and closed again (1). The play-off always returns
+/// −1; a loser (any other status) changes nothing.
+/// Original: `RusPrm::update_staff_records_for_status` (0x7ebc40, rus_prm.cpp, thiscall, ret 0x18).
+pub(crate) unsafe extern "thiscall" fn rus_prm_update_staff_records_for_status(this: usize, club: usize, status: u32, stage: u32, a4: u32, game: usize, a6: u32) -> u32 {
+    let game = Fixture(game);
+    if stage as u8 == 0xff {
+        covered!("cx13_12 russian staff records");
+        return exe::league_update_staff_records_for_status(this, club, status, 0xffff_ffff, a4, game, a6); // cx13_12: the common records
+    }
+    if status as u8 != 1 {
+        return 0xffff_ffff;
+    }
+    covered!("cx13_12 russian play-off winner");
+    let l = League(this);
+    let in_game = |c: usize| c == game.home_club().addr() || c == game.away_club().addr();
+    let row = |k: i16| l.table() + (k as isize as usize).wrapping_mul(league_table_row::SIZE);
+    let mut k: i16 = 0;
+    while k < l.club_count() as i16 {
+        if read_usize(row(k)) == club {
+            if k > 0 && in_game(read_usize(row(k - 1))) {
+                swap_table_rows(row(k), row(k - 1)); // cx13_12: the winner goes above
+                write_u8(row(k) + league_table_row::POSITION, k as u8);
+                write_u8(row(k - 1) + league_table_row::POSITION, (k as u8).wrapping_sub(1));
+                write_u8(row(k) + league_table_row::STATUS, 0xff);
+                write_u8(row(k - 1) + league_table_row::STATUS, 0xff);
+                break;
+            }
+            if in_game(read_usize(row(k + 1))) {
+                write_u8(row(k) + league_table_row::POSITION, k as u8);
+                write_u8(row(k + 1) + league_table_row::POSITION, (k as u8).wrapping_add(1));
+                write_u8(row(k) + league_table_row::STATUS, 0xff);
+                write_u8(row(k + 1) + league_table_row::STATUS, 0xff);
+                break;
+            }
+        }
+        k += 1;
+    }
+    let n = l.club_count() as i16;
+    if (0..n.max(0)).any(|k| read_u8(row(k) + league_table_row::STATUS) == 1) {
+        return 0xffff_ffff;
+    }
+    l.set_tiebreak_matches(0);
+    l.set_complete(0);
+    bra_nat_first_call_virtual_no_args(this, league_vtable::UPDATE_POSITIONS_AND_STATUS);
+    l.set_complete(1);
+    0xffff_ffff
+}
+
+/// Comparer for `rus_prm_update_staff_records_for_status`: only the original (it adds records, or reorders the table
+/// and recomputes the statuses); in the play-off the result must be −1.
+pub(crate) unsafe extern "thiscall" fn compare_rus_prm_update_staff_records_for_status(this: usize, club: usize, status: u32, stage: u32, a4: u32, game: usize, a6: u32) -> u32 {
+    let r = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, u32, u32, usize, u32) -> u32>(IDX_RUS_PRM_UPDATE_STAFF_RECORDS_FOR_STATUS)(this, club, status, stage, a4, game, a6);
+    SCOREBOARD.record(stage as u8 == 0xff || r == 0xffff_ffff, || format!("rus_prm_update_staff_records_for_status({:#x}, {:#x}, status {}, stage {}) original={}", this, club, status as u8, stage as u8 as i8, r as i32));
+    r
+}
+
+/// Rule: the Russian Premier League schedule: the season (the main stage) in 30 rounds from 25 March to 12 November;
+/// when Russia plays at the World Cup or the European Championship, other dates with midweek rounds and a break from
+/// 31 May to 22 July; no TV slots. The title play-off (stage 0, two clubs tied at the top) a single-leg round on 18
+/// November.
+///
+/// `RusPrm::create_schedule(stage, &rounds, &extra, &is_league)`: at −1 is_league (if asked) = 1, rounds = 30, extra =
+/// 0, the table of 30 × 0x41 bytes (`exe::crt_malloc`; none: the rus_prm.cpp (0xa7acc8) box at line 0xaa and 0); the
+/// dates (`russia_at_finals`: the finals dates, otherwise the usual ones) and the empty slots of the 30 rounds
+/// (`write_dates_then_empty_slots`; the box of line 0xfc is never reached). At 0: is_league = 0, rounds = 1, extra = 0,
+/// the table of 0x68 bytes (the box at line 0x10f) with `rus_prm_title_play_off_round` (`write_play_off_round`). Any
+/// other stage: 0, nothing written.
+/// Defect of the original: the finals dates are 31 (round 30 on 12 November), written past the end of the 30-round table
+/// (a heap overflow of the round record at index 30); the copy reserves room for it (correction, 24/11/2026).
+/// Original: `RusPrm::create_schedule` (0x7ead50, rus_prm.cpp, thiscall, ret 0x10).
+pub(crate) unsafe extern "thiscall" fn rus_prm_create_schedule(this: usize, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> usize {
+    let l = League(this);
+    match stage as u8 {
+        0xff => {
+            if !league.is_null() {
+                *league = 1;
+            }
+            *rounds = 0x1e;
+            *extra = 0;
+            let finals = russia_at_finals();
+            // correction of the original (24/11/2026, Lucas): with Russia at the finals the 31 dates are written into a
+            // 30-round table (a heap overflow of one round record); the copy reserves the 31st (docs/DEFEITOS_DO_ORIGINAL.md)
+            let t = exe::crt_malloc(if finals { 0x1f * 0x41 } else { 0x1e * 0x41 });
+            if t == 0 {
+                show_error_at(0xa7acc8, 0xaa);
+                return 0;
+            }
+            let table: &[FraThirdLeagueRound] = if finals { &RUS_PRM_FINALS_ROUNDS } else { &RUS_PRM_ROUNDS }; // sbE_8: the finals dates
+            covered!("sbE_8 russian premier league schedule");
+            write_dates_then_empty_slots(t, (l.year() as u16) as u32, table, 0x1e);
+            t
+        }
+        0 => {
+            if !league.is_null() {
+                *league = 0;
+            }
+            *rounds = 1;
+            *extra = 0;
+            let t = exe::crt_malloc(0x68);
+            if t == 0 {
+                show_error_at(0xa7acc8, 0x10f);
+                return 0;
+            }
+            covered!("sbE_8 russian title play-off round");
+            write_play_off_round(l, t, 0, &rus_prm_title_play_off_round(l));
+            t
+        }
+        _ => 0,
+    }
+}
+
+/// Comparer for `rus_prm_create_schedule`: side by side (`compare_staged_schedule`; the season as league rounds, the
+/// play-off as cup rounds); with Russia at the finals only the original (its table overflow is not done twice).
+pub(crate) unsafe extern "thiscall" fn compare_rus_prm_create_schedule(this: usize, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> usize {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, *mut i16, *mut i16, *mut i32) -> usize>(IDX_RUS_PRM_CREATE_SCHEDULE);
+    if stage as u8 == 0xff && russia_at_finals() {
+        return o(this, stage, rounds, extra, league);
+    }
+    let kind = if stage as u8 == 0 { ScheduleTable::CupRounds } else { ScheduleTable::LeagueRounds };
+    compare_staged_schedule("rus_prm_create_schedule", stage, rounds, extra, league, kind,
+        || o(this, stage, rounds, extra, league), |r, e, lg| rus_prm_create_schedule(this, stage, r, e, lg))
+}
+
+/// Whether the top two rows of a league table are level on points (`league_table_row::POINTS`, words).
+pub(crate) unsafe fn top_two_level(l: League) -> bool {
+    read_i16(l.table() + league_table_row::POINTS) == read_i16(l.table() + league_table_row::SIZE + league_table_row::POINTS)
+}
+
+/// Swaps two table rows of 0x3b bytes (`league_table_row::SIZE`), through a copy of the first.
+pub(crate) unsafe fn swap_table_rows(a: usize, b: usize) {
+    let mut tmp = [0u8; league_table_row::SIZE];
+    core::ptr::copy_nonoverlapping(a as *const u8, tmp.as_mut_ptr(), league_table_row::SIZE);
+    core::ptr::copy_nonoverlapping(b as *const u8, a as *mut u8, league_table_row::SIZE);
+    core::ptr::copy_nonoverlapping(tmp.as_ptr(), b as *mut u8, league_table_row::SIZE);
+}
+
+/// True when Russia plays at the finals this season: with the competition table (`G_COMP_OBJECT_TABLE`), the World
+/// Cup (`KEY_CLUB_COMP_FIFA_WORLD_CUP`) or else the European Championship
+/// (`KEY_CLUB_COMP_EUROPEAN_FOOTBALL_CHAMPIONSHIP`) object exists and includes (Comp::includes_club
+/// `exe::comp_includes_club`, thiscall, ret 4, the byte) Russia's national side (`exe::database_get_national_team` of the
+/// nation record of `KEY_NATION_RUSSIA`, cdecl).
+pub(crate) unsafe fn russia_at_finals() -> bool {
+    let table = read_usize(G_COMP_OBJECT_TABLE);
+    if table == 0 {
+        return false;
+    }
+    let russia = || exe::database_get_national_team(read_usize(G_NATION_TABLE) + read_usize(KEY_NATION_RUSSIA).wrapping_mul(nation::SIZE));
+    [KEY_CLUB_COMP_FIFA_WORLD_CUP, KEY_CLUB_COMP_EUROPEAN_FOOTBALL_CHAMPIONSHIP].iter().any(|&key| {
+        let finals = read_usize(table + 4 * read_usize(key));
+        finals != 0 && exe::comp_includes_club(finals, russia()) != 0
+    })
+}
+
+/// The title play-off round with p = `RUS_PRM_PLAY_OFF_PAIRS` (a signed byte, 16-bit arithmetic): 2p teams, p ties and 2p
+/// new entrants.
+pub(crate) unsafe fn rus_prm_title_play_off_round(this: League) -> EngCcCupCupRound {
+    let p = read_i8(this.addr() + RUS_PRM_PLAY_OFF_PAIRS) as i16;
+    let mut r = RUS_PRM_TITLE_PLAY_OFF_ROUND;
+    r.teams = ((p << 1) as u16, p as u16, (p << 1) as u16, 0);
+    r
+}
+
+/// The Russian Premier League's play-off pair count (a byte; written by RusPrm::create_title_playoff_stage 0x7eba90).
+pub(crate) const RUS_PRM_PLAY_OFF_PAIRS: usize = 0xee;
+
+/// The Russian title play-off (stage 0): one single-leg round drawn on 13 November and played on 18 November; the team,
+/// tie and entrant counts come from the play-off pair count (`rus_prm_title_play_off_round`).
+pub(crate) const RUS_PRM_TITLE_PLAY_OFF_ROUND: EngCcCupCupRound = cql10r((0xd, 0xa, 0, 0), (0x12, 0xa, 0, 5, 1, 0), 0xa0, (0, 0x203, 0), 5, (0, 0, 0, 0), (0, 1, 0), (0, 0, 0));
+
+/// The Russian Premier League: 30 rounds (date; the slots apart).
+pub(crate) const RUS_PRM_ROUNDS: [FraThirdLeagueRound; 30] = [
+    (25, 2, 0, 5, 1, &[(-1, -1, -1)]), // 0: 25 Mar
+    (1, 3, 0, 5, 1, &[(-1, -1, -1)]), // 1: 1 Apr
+    (8, 3, 0, 5, 1, &[(-1, -1, -1)]), // 2: 8 Apr
+    (15, 3, 0, 5, 1, &[(-1, -1, -1)]), // 3: 15 Apr
+    (22, 3, 0, 5, 1, &[(-1, -1, -1)]), // 4: 22 Apr
+    (30, 3, 0, 6, 1, &[(-1, -1, -1)]), // 5: 30 Apr
+    (7, 4, 0, 6, 1, &[(-1, -1, -1)]), // 6: 7 May
+    (13, 4, 0, 5, 1, &[(-1, -1, -1)]), // 7: 13 May
+    (17, 4, 0, 2, 2, &[(-1, -1, -1)]), // 8: 17 May
+    (26, 4, 0, 6, 1, &[(-1, -1, -1)]), // 9: 26 May
+    (8, 5, 0, 3, 2, &[(-1, -1, -1)]), // 10: 8 Jun
+    (12, 5, 0, 0, 2, &[(-1, -1, -1)]), // 11: 12 Jun
+    (18, 5, 0, 6, 1, &[(-1, -1, -1)]), // 12: 18 Jun
+    (23, 5, 0, 6, 1, &[(-1, -1, -1)]), // 13: 23 Jun
+    (27, 5, 0, 1, 2, &[(-1, -1, -1)]), // 14: 27 Jun
+    (8, 6, 0, 5, 1, &[(-1, -1, -1)]), // 15: 8 Jul
+    (15, 6, 0, 5, 1, &[(-1, -1, -1)]), // 16: 15 Jul
+    (22, 6, 0, 5, 1, &[(-1, -1, -1)]), // 17: 22 Jul
+    (29, 6, 0, 5, 1, &[(-1, -1, -1)]), // 18: 29 Jul
+    (5, 7, 0, 5, 1, &[(-1, -1, -1)]), // 19: 5 Aug
+    (13, 7, 0, 6, 1, &[(-1, -1, -1)]), // 20: 13 Aug
+    (19, 7, 0, 5, 1, &[(-1, -1, -1)]), // 21: 19 Aug
+    (27, 7, 0, 6, 1, &[(-1, -1, -1)]), // 22: 27 Aug
+    (6, 8, 0, 2, 2, &[(-1, -1, -1)]), // 23: 6 Sep
+    (23, 8, 0, 5, 1, &[(-1, -1, -1)]), // 24: 23 Sep
+    (1, 9, 0, 6, 1, &[(-1, -1, -1)]), // 25: 1 Oct
+    (14, 9, 0, 5, 1, &[(-1, -1, -1)]), // 26: 14 Oct
+    (21, 9, 0, 5, 1, &[(-1, -1, -1)]), // 27: 21 Oct
+    (5, 10, 0, 6, 1, &[(-1, -1, -1)]), // 28: 5 Nov
+    (12, 10, 0, 6, 1, &[(-1, -1, -1)]), // 29: 12 Nov
+];
+
+/// The Russian Premier League with Russia at the finals: 31 dates for 30 rounds (the last past the table; the slots apart).
+pub(crate) const RUS_PRM_FINALS_ROUNDS: [FraThirdLeagueRound; 31] = [
+    (25, 2, 0, 5, 1, &[(-1, -1, -1)]), // 0: 25 Mar
+    (1, 3, 0, 5, 1, &[(-1, -1, -1)]), // 1: 1 Apr
+    (8, 3, 0, 5, 1, &[(-1, -1, -1)]), // 2: 8 Apr
+    (12, 3, 0, 2, 2, &[(-1, -1, -1)]), // 3: 12 Apr
+    (15, 3, 0, 5, 1, &[(-1, -1, -1)]), // 4: 15 Apr
+    (22, 3, 0, 5, 1, &[(-1, -1, -1)]), // 5: 22 Apr
+    (26, 3, 0, 2, 2, &[(-1, -1, -1)]), // 6: 26 Apr
+    (30, 3, 0, 6, 1, &[(-1, -1, -1)]), // 7: 30 Apr
+    (7, 4, 0, 6, 1, &[(-1, -1, -1)]), // 8: 7 May
+    (13, 4, 0, 5, 1, &[(-1, -1, -1)]), // 9: 13 May
+    (17, 4, 0, 2, 2, &[(-1, -1, -1)]), // 10: 17 May
+    (20, 4, 0, 5, 1, &[(-1, -1, -1)]), // 11: 20 May
+    (28, 4, 0, 6, 1, &[(-1, -1, -1)]), // 12: 28 May
+    (31, 4, 0, 2, 2, &[(-1, -1, -1)]), // 13: 31 May
+    (22, 6, 0, 5, 1, &[(-1, -1, -1)]), // 14: 22 Jul
+    (29, 6, 0, 5, 1, &[(-1, -1, -1)]), // 15: 29 Jul
+    (5, 7, 0, 5, 1, &[(-1, -1, -1)]), // 16: 5 Aug
+    (9, 7, 0, 2, 2, &[(-1, -1, -1)]), // 17: 9 Aug
+    (13, 7, 0, 6, 1, &[(-1, -1, -1)]), // 18: 13 Aug
+    (19, 7, 0, 5, 1, &[(-1, -1, -1)]), // 19: 19 Aug
+    (27, 7, 0, 6, 1, &[(-1, -1, -1)]), // 20: 27 Aug
+    (30, 7, 0, 2, 2, &[(-1, -1, -1)]), // 21: 30 Aug
+    (6, 8, 0, 2, 2, &[(-1, -1, -1)]), // 22: 6 Sep
+    (20, 8, 0, 2, 2, &[(-1, -1, -1)]), // 23: 20 Sep
+    (23, 8, 0, 5, 1, &[(-1, -1, -1)]), // 24: 23 Sep
+    (1, 9, 0, 6, 1, &[(-1, -1, -1)]), // 25: 1 Oct
+    (14, 9, 0, 5, 1, &[(-1, -1, -1)]), // 26: 14 Oct
+    (21, 9, 0, 5, 1, &[(-1, -1, -1)]), // 27: 21 Oct
+    (28, 9, 0, 5, 1, &[(-1, -1, -1)]), // 28: 28 Oct
+    (5, 10, 0, 6, 1, &[(-1, -1, -1)]), // 29: 5 Nov
+    (12, 10, 0, 6, 1, &[]), // 30: 12 Nov
+];

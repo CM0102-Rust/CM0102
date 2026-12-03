@@ -1,0 +1,16 @@
+FRA: ['execucao 1: parou em 2001-273, 626720114 sorteios, impressao 022b482a4f927c72, partidas 4445/49a35b8fd32e238a, banco dc0a016257c20f9a, 1439 s'] | ['engine: 10000000000 comparisons, 0 divergences'] | sem divergencia
+  ramos: {'r7_01_1 french lower': 256, 'r7_01_1 french article': 8192, 'r7_01_1 french verb': 128, 'r7_01_1 french team': 32, 'r7_01_1 french month': 64}
+DEU: ['execucao 1: parou em 2001-273, 614364659 sorteios, impressao 7108788d666ad5d9, partidas 4469/507c413c5f713be6, banco ec92a107dba92991, 1381 s'] | ['engine: 10000000000 comparisons, 0 divergences'] | sem divergencia
+  ramos: {'r7_01_1 german lower': 256, 'r7_01_1 german article': 4096, 'r7_01_1 german verb': 4096, 'r7_01_1 german possessive': 8}
+ITA: ['execucao 1: parou em 2001-273, 627185026 sorteios, impressao 096e606e401e970e, partidas 4516/6e9169fddb0d7d91, banco 7f36e6903e5301e0, 1641 s'] | ['engine: 10000000000 comparisons, 0 divergences'] | sem divergencia
+  ramos: {'r7_01_1 italian article': 8192}
+ESP: ['execucao 1: parou em 2001-273, 619814997 sorteios, impressao f86207a01e8f674a, partidas 4461/fec34fee228ebea8, banco a4a4c6b7fa8b54ef, 1632 s'] | ['engine: 10000000000 comparisons, 0 divergences'] | sem divergencia
+  ramos: {'r7_01_1 spanish lower': 256, 'r7_01_1 spanish article': 8192, 'r7_01_1 spanish verb': 512, 'r7_01_1 spanish participle': 64, 'r7_01_1 spanish second verb': 16}
+DAN: ['execucao 1: parou em 2001-273, 606585764 sorteios, impressao 4a4530d49e08e284, partidas 4459/e1c89d10f33df65a, banco f16852ee50ffd098, 1530 s'] | ['engine: 10000000000 comparisons, 0 divergences'] | sem divergencia
+  ramos: {'r7_01_1 danish e': 256, 'r7_01_1 scandinavian possessive': 512}
+NED: ['execucao 1: parou em 2001-273, 615303961 sorteios, impressao 745bc6d6b070e0a0, partidas 4432/b465cfff34a299c6, banco 404fa14953ab400d, 1634 s'] | ['engine: 10000000000 comparisons, 0 divergences'] | sem divergencia
+  ramos: {'r7_01_1 dutch possessive': 16}
+NOR: ['execucao 1: parou em 2001-273, 618709280 sorteios, impressao a51e5848cb43ef5f, partidas 4486/cc7e9a0792b65671, banco 66fd2cca6b3da135, 1661 s'] | ['engine: 10000000000 comparisons, 0 divergences'] | sem divergencia
+  ramos: {'r7_01_1 norwegian lower': 256, 'r7_01_1 scandinavian possessive': 2048, 'r7_01_1 norwegian player type': 8}
+SVE: ['execucao 1: parou em 2001-273, 626915921 sorteios, impressao 57e9e4effcc4a11b, partidas 4449/36703aa5dd050312, banco 269bd2aac36bfe7f, 1646 s'] | ['engine: 10000000000 comparisons, 0 divergences'] | sem divergencia
+  ramos: {'r7_01_1 swedish lower': 256, 'r7_01_1 scandinavian possessive': 2048, 'r7_01_1 swedish suffix': 512, 'r7_01_1 swedish player type': 8}

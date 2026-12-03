@@ -1,1 +1,1 @@
-Depende do rx04_1 (G_LANGLIB_LANGUAGE e c_string_bytes_eq): integrar depois dele. Prólogo sem relativo (mov eax, 0x2808): nada a pedir no relativas_pedidas.py.
+Depende do rx04_1 (G_LANGLIB_LANGUAGE e c_string_bytes_eq) e do rx04_5 (langlib_inflect_german_player_type, LANGLIB_NORWEGIAN_PLAYER_TYPES): integrar depois deles. Prólogo sem relativo (mov eax, 0x2808): nada a pedir no relativas_pedidas.py.

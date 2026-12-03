@@ -308,3 +308,101 @@ pub(crate) unsafe extern "thiscall" fn compare_drop_tur_first(this: usize) {
 pub(crate) unsafe extern "thiscall" fn compare_delete_tur_first(this: usize, flags: u32) -> usize {
     original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_TUR_FIRST)(this, flags)
 }
+
+/// Deals the clubs of category B into its five regional groups at the turnover: the clubs of
+/// `category_b_clubs_for_regions` in a local list, sorted (qsort `exe::crt_qsort` with 0x53fe50, cdecl; [inference: by
+/// the city's longitude, the comparer reads a double]) and given, ten at a time in that order, the reserve division
+/// (`club::RESERVE_DIVISION`) of group 1 to group 5 (the records of [`KEY_CLUB_COMP_TURKISH_2_DIVISION_CATEGORY_B_G1`] to
+/// `_G5`, `comp_record_of`, taken at the start); the 41st on all go to group 5.
+/// Original: `tur_first_assign_third_tier_groups` (0x8fe580, tur_first.cpp, thiscall: ecx = the First Division, not read, ret 0).
+pub(crate) unsafe extern "thiscall" fn tur_first_assign_third_tier_groups(_this: usize) {
+    covered!("cx14_7 turkish regional groups");
+    let groups: Vec<usize> = TURKISH_CATEGORY_B_GROUPS.iter().map(|&g| comp_record_of(g)).collect();
+    let mut list = category_b_clubs_for_regions();
+    exe::crt_qsort(list.as_mut_ptr() as usize, list.len() as u32, 4, 0x53fe50);
+    for (k, &club) in list.iter().enumerate() {
+        let g = (k / 10).min(4); // cx14_7: ten clubs a group
+        write_usize(club + club::RESERVE_DIVISION, groups[g]);
+    }
+}
+
+/// Comparer for `tur_first_assign_third_tier_groups`: side by side over the reserve division of the category B clubs
+/// (it only writes them, from the division and the cities: it can run twice).
+pub(crate) unsafe extern "thiscall" fn compare_tur_first_assign_third_tier_groups(this: usize) {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_TUR_FIRST_ASSIGN_THIRD_TIER_GROUPS);
+    let regions: Vec<(usize, usize)> = category_b_clubs_for_regions().iter().map(|&c| (c + club::RESERVE_DIVISION, 4)).collect();
+    let (_, _, same, mo, mr) = crate::comparison::side_by_side(&regions, || o(this), || tur_first_assign_third_tier_groups(this));
+    SCOREBOARD.record(same, || format!("tur_first_assign_third_tier_groups original={:x?} rust={:x?}", mo, mr));
+}
+
+/// The schedule of the Turkish First Division: stage −1 only, 34 rounds on Sundays from 13 August to 20 May (winter
+/// break), most with TV slots (`TURKISH_FIRST_DIVISION_ROUNDS`, through `fixed_league_schedule`: `*league` = 1 when
+/// given, 34 rounds, extra 0, the table of 0x8a2 bytes; out of memory: the box of tur_first.cpp (0xaa1840) line 0xa2
+/// and 0). Any other stage: 0, nothing written.
+/// Original: `TurFirst::create_schedule` (0x8fd220, tur_first.cpp, thiscall, ret 0x10).
+pub(crate) unsafe extern "thiscall" fn tur_first_create_schedule(this: usize, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> usize {
+    fixed_league_schedule(League(this), stage, rounds, extra, league, 0xaa1840, &LeagueStageRounds { rounds: &TURKISH_FIRST_DIVISION_ROUNDS, extra: 0, league: 1, row: 0xa2 },
+        None, "cx14_10 turkish first division calendar")
+}
+
+/// Comparer for `tur_first_create_schedule` (`compare_league_round_table`: the league rounds at stage −1).
+pub(crate) unsafe extern "thiscall" fn compare_tur_first_create_schedule(this: usize, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> usize {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, *mut i16, *mut i16, *mut i32) -> usize>(IDX_TUR_FIRST_CREATE_SCHEDULE);
+    compare_league_round_table("tur_first_create_schedule", stage, rounds, extra, league, || o(this, stage, rounds, extra, league), |r, e, l| tur_first_create_schedule(this, stage, r, e, l))
+}
+
+/// The clubs of category B (`club::DIVISION` with the id of [`KEY_CLUB_COMP_TURKISH_2_DIVISION_CATEGORY_B`]) in
+/// database order (index a 16-bit counter, up to [`G_CLUB_COUNT`]), at most 50: the scan stops at the fiftieth.
+pub(crate) unsafe fn category_b_clubs_for_regions() -> Vec<usize> {
+    let mut v = Vec::new();
+    let mut club = read_usize(G_CLUB_TABLE);
+    let mut i = 0i32;
+    while (i as i16 as i32) < read_usize(G_CLUB_COUNT) as i32 && v.len() < 0x32 {
+        let d = read_usize(club + club::DIVISION);
+        if d != 0 && read_usize(d) == read_usize(KEY_CLUB_COMP_TURKISH_2_DIVISION_CATEGORY_B) {
+            v.push(club);
+        }
+        i += 1;
+        club = club.wrapping_add(club::SIZE);
+    }
+    v
+}
+
+/// The Turkish First Division: 34 Sundays from 13 August to 20 May of the next year (winter break), most with TV
+/// slots.
+pub(crate) const TURKISH_FIRST_DIVISION_ROUNDS: [SpaSecondScheduleRound; 34] = [
+    (13, 7, 0, 6, 1, &[(5, 1, 1), (4, 2, 1), (-1, -1, -1)]), // 0: 13/ago
+    (20, 7, 0, 6, 1, &[(5, 1, 1), (4, 2, 1), (-1, -1, -1)]), // 1: 20/ago
+    (27, 7, 0, 6, 1, &[(5, 1, 1), (4, 2, 1), (-1, -1, -1)]), // 2: 27/ago
+    (10, 8, 0, 6, 1, &[(5, 1, 1), (4, 2, 1), (-1, -1, -1)]), // 3: 10/set
+    (17, 8, 0, 6, 1, &[(5, 1, 1), (4, 2, 1), (-1, -1, -1)]), // 4: 17/set
+    (24, 8, 0, 6, 1, &[(5, 1, 1), (4, 2, 1), (-1, -1, -1)]), // 5: 24/set
+    (1, 9, 0, 6, 1, &[(6, 1, 1), (4, 2, 1), (-1, -1, -1)]), // 6: 1/out
+    (15, 9, 0, 6, 1, &[(5, 1, 1), (4, 2, 1), (-1, -1, -1)]), // 7: 15/out
+    (22, 9, 0, 6, 1, &[(5, 1, 1), (4, 2, 1), (-1, -1, -1)]), // 8: 22/out
+    (29, 9, 0, 6, 1, &[(5, 1, 1), (4, 2, 1), (-1, -1, -1)]), // 9: 29/out
+    (5, 10, 0, 6, 1, &[(5, 1, 1), (4, 2, 1), (-1, -1, -1)]), // 10: 5/nov
+    (12, 10, 0, 6, 1, &[(5, 1, 1), (4, 2, 1), (-1, -1, -1)]), // 11: 12/nov
+    (19, 10, 0, 6, 1, &[(5, 1, 1), (4, 2, 1), (-1, -1, -1)]), // 12: 19/nov
+    (26, 10, 0, 6, 1, &[(5, 1, 1), (4, 2, 1), (-1, -1, -1)]), // 13: 26/nov
+    (3, 11, 0, 6, 1, &[(5, 1, 1), (4, 2, 1), (-1, -1, -1)]), // 14: 3/dez
+    (10, 11, 0, 6, 2, &[(5, 1, 1), (4, 2, 1), (-1, -1, -1)]), // 15: 10/dez
+    (17, 11, 0, 6, 1, &[(5, 1, 1), (4, 2, 1), (-1, -1, -1)]), // 16: 17/dez
+    (21, 0, 1, 6, 1, &[(5, 1, 1), (4, 2, 1), (-1, -1, -1)]), // 17: 21/jan +1
+    (28, 0, 1, 6, 1, &[(5, 1, 1), (4, 2, 1), (-1, -1, -1)]), // 18: 28/jan +1
+    (4, 1, 1, 6, 1, &[(5, 1, 1), (4, 2, 1), (-1, -1, -1)]), // 19: 4/fev +1
+    (11, 1, 1, 6, 1, &[(5, 1, 1), (4, 2, 1), (-1, -1, -1)]), // 20: 11/fev +1
+    (18, 1, 1, 6, 1, &[(5, 1, 1), (4, 2, 1), (-1, -1, -1)]), // 21: 18/fev +1
+    (25, 1, 1, 6, 1, &[(5, 1, 1), (4, 2, 1), (-1, -1, -1)]), // 22: 25/fev +1
+    (4, 2, 1, 6, 1, &[(5, 1, 1), (4, 2, 1), (-1, -1, -1)]), // 23: 4/mar +1
+    (11, 2, 1, 6, 1, &[(5, 1, 1), (4, 2, 1), (-1, -1, -1)]), // 24: 11/mar +1
+    (18, 2, 1, 6, 1, &[(5, 1, 1), (4, 2, 1), (-1, -1, -1)]), // 25: 18/mar +1
+    (1, 3, 1, 6, 1, &[(5, 1, 1), (4, 2, 1), (-1, -1, -1)]), // 26: 1/abr +1
+    (8, 3, 1, 6, 1, &[(5, 1, 1), (4, 2, 1), (-1, -1, -1)]), // 27: 8/abr +1
+    (15, 3, 1, 6, 1, &[(5, 1, 1), (4, 2, 1), (-1, -1, -1)]), // 28: 15/abr +1
+    (22, 3, 1, 6, 1, &[(5, 1, 1), (4, 2, 1), (-1, -1, -1)]), // 29: 22/abr +1
+    (29, 3, 1, 6, 1, &[(5, 1, 1), (4, 2, 1), (-1, -1, -1)]), // 30: 29/abr +1
+    (6, 4, 1, 6, 1, &[(5, 1, 1), (4, 2, 1), (-1, -1, -1)]), // 31: 6/mai +1
+    (13, 4, 1, 6, 1, &[(-1, -1, -1)]), // 32: 13/mai +1
+    (20, 4, 1, 6, 1, &[(-1, -1, -1)]), // 33: 20/mai +1
+];

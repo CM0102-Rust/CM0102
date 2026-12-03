@@ -91,3 +91,4 @@ pub(crate) const FN_NATION_AWARDS_CONTINENT_TOP_THREE: usize = 0x768720;
 
 /// The old international awards' class: the vtable 0x96e1a8, no nation (id 1), type 4, no month ratings.
 pub(crate) const OLD_INTERNATIONAL_AWARDS: NationAwardsClass = NationAwardsClass { vtable: 0x96e1a8, nation_key: None, nation_id: 1, kind: 4, month_ratings: None };
+

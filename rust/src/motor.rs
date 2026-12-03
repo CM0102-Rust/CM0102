@@ -6270,8 +6270,56 @@ routines! {
     Prologue { address: 0x5a9890, bytes: &[0xa1, 0xe8, 0xf7, 0x9c, 0x00] } => finland_awards_on_month_change, compare_finland_awards_on_month_change;
     Prologue { address: 0x5a9930, bytes: &[0x8b, 0x51, 0x04, 0x8b, 0x44, 0x24, 0x04] } => finland_awards_team_of_the_week, compare_finland_awards_team_of_the_week;
     Prologue { address: 0x594a10, bytes: &[0x8b, 0x44, 0x24, 0x08, 0x53] } => fin_first_build_fate_news_text, compare_fin_first_build_fate_news_text;
+    Prologue { address: 0x7de960, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x56] } => rb_greece_construct, compare_rb_greece_construct;
+    Prologue { address: 0x7de9b0, bytes: &[0x6a, 0xff, 0x68, 0x3c, 0x01, 0x96, 0x00] } => rb_greece_process_match_cards, compare_rb_greece_process_match_cards;
+    Prologue { address: 0x7dc700, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x56] } => rb_croatia_construct, compare_rb_croatia_construct;
+    Prologue { address: 0x7dc750, bytes: &[0x6a, 0xff, 0x68, 0x0c, 0xff, 0x95, 0x00] } => rb_croatia_process_match_cards, compare_rb_croatia_process_match_cards;
+    Prologue { address: 0x7e1610, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x56] } => rb_poland_construct, compare_rb_poland_construct;
+    Prologue { address: 0x7e1660, bytes: &[0x6a, 0xff, 0x68, 0xec, 0x03, 0x96, 0x00] } => rb_poland_process_match_cards, compare_rb_poland_process_match_cards;
+    Prologue { address: 0x7e1e00, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x56] } => rb_russia_construct, compare_rb_russia_construct;
+    Prologue { address: 0x7e1e50, bytes: &[0x6a, 0xff, 0x68, 0x6c, 0x04, 0x96, 0x00] } => rb_russia_process_match_cards, compare_rb_russia_process_match_cards;
+    Prologue { address: 0x7e3d60, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x56] } => rb_turkey_league_construct, compare_rb_turkey_league_construct;
+    Prologue { address: 0x7e3db0, bytes: &[0x6a, 0xff, 0x68, 0x71, 0x06, 0x96, 0x00] } => rb_turkey_league_process_match_cards, compare_rb_turkey_league_process_match_cards;
+    Prologue { address: 0x7e3a10, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x56] } => rb_turkey_cup_construct, compare_rb_turkey_cup_construct;
+    Prologue { address: 0x7e3a60, bytes: &[0x6a, 0xff, 0x68, 0x31, 0x06, 0x96, 0x00] } => rb_turkey_cup_process_match_cards, compare_rb_turkey_cup_process_match_cards;
+    Prologue { address: 0x7c8a50, bytes: &[0x56, 0x8b, 0xf1, 0x6a, 0x00] } => pol_cup_set_up_rounds, compare_pol_cup_set_up_rounds;
+    Prologue { address: 0x7cb190, bytes: &[0x56, 0x8b, 0xf1, 0x6a, 0x00] } => pol_lge_cup_set_up_rounds, compare_pol_lge_cup_set_up_rounds;
+    Prologue { address: 0x7ca7a0, bytes: &[0x8a, 0x44, 0x24, 0x04, 0x81, 0xec, 0x04, 0x02, 0x00, 0x00] } => pol_lge_cup_create_round_table, compare_pol_lge_cup_create_round_table;
+    Prologue { address: 0x7ca1e0, bytes: &[0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => pol_first_set_predicted_positions, compare_pol_first_set_predicted_positions;
+    Prologue { address: 0x7ca450, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x56] } => pol_first_compare_championship_group_first, compare_pol_first_compare_championship_group_first;
+    Prologue { address: 0x7ca490, bytes: &[0x56, 0x8b, 0xf1, 0x8b, 0x46, 0x0c] } => pol_first_process_promotion_relegation_chain, compare_pol_first_process_promotion_relegation_chain;
+    Prologue { address: 0x7cc1c0, bytes: &[0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => pol_second_advance_stage, compare_pol_second_advance_stage;
+    Prologue { address: 0x7cc290, bytes: &[0x64, 0xa1, 0x00, 0x00, 0x00, 0x00] } => pol_second_create_play_off_stage, compare_pol_second_create_play_off_stage;
+    Prologue { address: 0x7eba00, bytes: &[0x8b, 0x51, 0x2c, 0x8b, 0x41, 0x30] } => rus_prm_advance_stage, compare_rus_prm_advance_stage;
+    Prologue { address: 0x7eba90, bytes: &[0x64, 0xa1, 0x00, 0x00, 0x00, 0x00] } => rus_prm_create_title_playoff_stage, compare_rus_prm_create_title_playoff_stage;
+    Prologue { address: 0x7ec160, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x53] } => rus_prm_update_for_date, compare_rus_prm_update_for_date;
+    Prologue { address: 0x7ebc40, bytes: &[0x8a, 0x44, 0x24, 0x0c, 0x83, 0xec, 0x3c] } => rus_prm_update_staff_records_for_status, compare_rus_prm_update_staff_records_for_status;
+    Prologue { address: 0x9002c0, bytes: &[0x81, 0xec, 0x04, 0x02, 0x00, 0x00] } => tur_second_b_create_table, compare_tur_second_b_create_table;
+    Prologue { address: 0x901c60, bytes: &[0x8b, 0x41, 0x0c, 0x8b, 0x48, 0x10] } => tur_second_b_record_season_honours, compare_tur_second_b_record_season_honours;
+    Prologue { address: 0x8ff4c0, bytes: &[0x6a, 0xff, 0x68, 0x69, 0x50, 0x96, 0x00] } => construct_tur_second_b, compare_construct_tur_second_b;
+    Prologue { address: 0x901040, bytes: &[0x64, 0xa1, 0x00, 0x00, 0x00, 0x00] } => tur_second_b_create_playoff_stage, compare_tur_second_b_create_playoff_stage;
+    Prologue { address: 0x8fe580, bytes: &[0x81, 0xec, 0xd4, 0x00, 0x00, 0x00] } => tur_first_assign_third_tier_groups, compare_tur_first_assign_third_tier_groups;
+    Prologue { address: 0x8fd220, bytes: &[0x8a, 0x44, 0x24, 0x04, 0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => tur_first_create_schedule, compare_tur_first_create_schedule;
+    Prologue { address: 0x8ff7e0, bytes: &[0x8a, 0x44, 0x24, 0x04, 0x81, 0xec, 0x08, 0x02, 0x00, 0x00] } => tur_second_b_create_schedule, compare_tur_second_b_create_schedule;
+    Prologue { address: 0x7c8df0, bytes: &[0x8a, 0x44, 0x24, 0x04, 0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => pol_first_create_schedule, compare_pol_first_create_schedule;
+    Prologue { address: 0x7cb4a0, bytes: &[0x8a, 0x44, 0x24, 0x04, 0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => pol_second_create_schedule, compare_pol_second_create_schedule;
+    Prologue { address: 0x7c8a80, bytes: &[0x6a, 0xff, 0x68, 0x39, 0xf7, 0x95, 0x00] } => construct_pol_first, compare_construct_pol_first;
+    Prologue { address: 0x7cb1d0, bytes: &[0x6a, 0xff, 0x68, 0x39, 0xf8, 0x95, 0x00] } => construct_pol_second, compare_construct_pol_second;
+    Prologue { address: 0x7c9450, bytes: &[0x81, 0xec, 0x10, 0x02, 0x00, 0x00] } => pol_first_create_table, compare_pol_first_create_table;
+    Prologue { address: 0x7c9900, bytes: &[0x64, 0xa1, 0x00, 0x00, 0x00, 0x00] } => pol_first_create_second_group_stage, compare_pol_first_create_second_group_stage;
+    Prologue { address: 0x7c9b60, bytes: &[0x6a, 0xff, 0x68, 0xba, 0xf7, 0x95, 0x00] } => pol_first_create_final_stage, compare_pol_first_create_final_stage;
+    Prologue { address: 0x7ea220, bytes: &[0x8a, 0x44, 0x24, 0x04, 0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => rus_first_create_schedule, compare_rus_first_create_schedule;
+    Prologue { address: 0x7ead50, bytes: &[0x8a, 0x44, 0x24, 0x04, 0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => rus_prm_create_schedule, compare_rus_prm_create_schedule;
+    Prologue { address: 0x5ec850, bytes: &[0x6a, 0xff, 0x68, 0xb8, 0xaa, 0x95, 0x00] } => greece_awards_construct, compare_greece_awards_construct;
+    Prologue { address: 0x5ec8e0, bytes: &[0x64, 0xa1, 0x00, 0x00, 0x00, 0x00] } => greece_awards_init, compare_greece_awards_init;
+    Prologue { address: 0x5ecd30, bytes: &[0x83, 0xec, 0x10, 0x56, 0x57] } => greece_awards_daily_update, compare_greece_awards_daily_update;
+    Prologue { address: 0x517f10, bytes: &[0x6a, 0xff, 0x68, 0x08, 0x75, 0x95, 0x00] } => croatia_awards_construct, compare_croatia_awards_construct;
+    Prologue { address: 0x517fa0, bytes: &[0x64, 0xa1, 0x00, 0x00, 0x00, 0x00] } => croatia_awards_init, compare_croatia_awards_init;
+    Prologue { address: 0x5183a0, bytes: &[0x83, 0xec, 0x10, 0x56, 0x57] } => croatia_awards_daily_update, compare_croatia_awards_daily_update;
+    Prologue { address: 0x5ece90, bytes: &[0x8b, 0x51, 0x04, 0x8b, 0x44, 0x24, 0x04] } => greece_awards_team_of_the_week, compare_greece_awards_team_of_the_week;
+    Prologue { address: 0x5184d0, bytes: &[0x8b, 0x51, 0x04, 0x8b, 0x44, 0x24, 0x04] } => croatia_awards_team_of_the_week, compare_croatia_awards_team_of_the_week;
 }
-const N: usize = 6112;
+const N: usize = 6160;
 include!(concat!(env!("OUT_DIR"), "/indices.rs")); // IDX_<NAME>: the position of each routine (build.rs)
 
 /// Size of the engine object (the game allocates it with new(0xf63b)): side 1's block (+0xf5f2, 0x36
@@ -6303,6 +6351,9 @@ pub(crate) use self::award_belgium_awards::*;
 #[path = "motor/award/brazil_awards.rs"]
 pub(crate) mod award_brazil_awards;
 pub(crate) use self::award_brazil_awards::*;
+#[path = "motor/award/croatia_awards.rs"]
+pub(crate) mod award_croatia_awards;
+pub(crate) use self::award_croatia_awards::*;
 #[path = "motor/award/denmark_awards.rs"]
 pub(crate) mod award_denmark_awards;
 pub(crate) use self::award_denmark_awards::*;
@@ -6321,6 +6372,9 @@ pub(crate) use self::award_france_awards::*;
 #[path = "motor/award/germany_awards.rs"]
 pub(crate) mod award_germany_awards;
 pub(crate) use self::award_germany_awards::*;
+#[path = "motor/award/greece_awards.rs"]
+pub(crate) mod award_greece_awards;
+pub(crate) use self::award_greece_awards::*;
 #[path = "motor/award/holland_awards.rs"]
 pub(crate) mod award_holland_awards;
 pub(crate) use self::award_holland_awards::*;
@@ -8017,6 +8071,10 @@ pub(crate) use self::zipdir::*;
 // ---------- 161st batch: watch list, position code and staff criterion ----------
 
 compare_value!(compare_staff_criterion, staff_criterion, IDX_STAFF_CRITERION, () -> u32);
+
+// ---------- cx13_5: the Polish First Division's predicted positions, final stage order and promotion chain (pol_first.cpp) ----------
+
+compare_order!(compare_pol_first_compare_championship_group_first, pol_first_compare_championship_group_first, IDX_POL_FIRST_COMPARE_CHAMPIONSHIP_GROUP_FIRST);
 
 // ---------- cx12_13: the Norwegian Premier and First Division schedules (nor_prm.cpp, nor_first.cpp) ----------
 
