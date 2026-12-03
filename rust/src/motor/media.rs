@@ -4001,7 +4001,17 @@ pub(crate) unsafe extern "thiscall" fn compare_post_team_media_story(this: usize
     TEAM_STORY_DRY_RUN.store(false, Relaxed);
     let (deliveries, logged, built) = (TEAM_STORY_DELIVERIES.load(Relaxed), TEAM_STORY_LOGGED.load(Relaxed), *core::ptr::addr_of!(TEAM_STORY_BUILT));
     before.write_back();
+    // the item the original hands to its first send; a nested story (from the answer) leaves the outer capture alone
+    let owner = !TEAM_STORY_CAPTURE.swap(true, Relaxed);
+    if owner {
+        TEAM_STORY_SENT_SEEN.store(false, Relaxed);
+    }
     let (_, ro) = crate::rng::trace(|| o(this, club, kind, person, game, variant, extra));
+    let sent_seen = owner && TEAM_STORY_SENT_SEEN.load(Relaxed);
+    let sent = *core::ptr::addr_of!(TEAM_STORY_SENT);
+    if owner {
+        TEAM_STORY_CAPTURE.store(false, Relaxed);
+    }
     // the log: a record of this story, dated today, exactly when the copy logs one
     let mut found = false;
     let log_after = read_i32(this + media_fields::STORY_LOG_COUNT);
@@ -4022,9 +4032,16 @@ pub(crate) unsafe extern "thiscall" fn compare_post_team_media_story(this: usize
         }
     }
     let log_same = if logged { found && log_after > log_before } else { log_after == log_before };
-    // the human managers' inboxes
+    // the item the original sent must be the copy's; what changes in an inbox after the send (other routines) only goes
+    // into the message (batch 365: one byte of slot 0x14, the match day, differed in the inbox). Without the capture (a
+    // nested story) the inbox item is compared, as before
     let (mut delivered, mut news_same) = (0, true);
-    let mut diffs: Vec<(usize, u8, u8)> = Vec::new(); // (offset, delivered, built): the first differing bytes, for the message
+    let mut diffs: Vec<(usize, u8, u8)> = Vec::new(); // (offset, original, built): sent (or inbox) x copy
+    let mut later: Vec<(usize, u8, u8)> = Vec::new(); // (offset, inbox, sent): changed in the inbox after the send
+    if sent_seen && (sent[0..4] != built[0..4] || sent[5..0xd6] != built[5..0xd6]) {
+        news_same = false;
+        diffs.extend((0..0xd6).filter(|&i| i != 4 && sent[i] != built[i]).take(24).map(|i| (i, sent[i], built[i])));
+    }
     let boxes = if news != 0 { read_usize(news + 8) } else { 0 };
     if boxes != 0 && boxes_before.len() == 0x10 {
         for (k, &(start, next)) in boxes_before.iter().enumerate() {
@@ -4036,15 +4053,21 @@ pub(crate) unsafe extern "thiscall" fn compare_post_team_media_story(this: usize
             let v = if start == -1 { read_i32(e) } else { next }; // the first news item opens the ring at the start
             let s = read_usize(news).wrapping_add((v as usize).wrapping_mul(0xdf));
             let g = core::slice::from_raw_parts(s as *const u8, 0xdf);
-            if g[0..4] != built[0..4] || g[5..0xd6] != built[5..0xd6] {
+            if sent_seen {
+                later.extend((0..0xd6).filter(|&i| i != 4 && g[i] != sent[i]).take(24).map(|i| (i, g[i], sent[i])));
+            } else if g[0..4] != built[0..4] || g[5..0xd6] != built[5..0xd6] {
                 news_same = false;
                 diffs.extend((0..0xd6).filter(|&i| i != 4 && g[i] != built[i]).take(24).map(|i| (i, g[i], built[i])));
             }
         }
     }
-    let same = ro.len() >= rr.len() && ro[..rr.len()] == rr[..] && log_same && news_same && (deliveries != 0 || delivered == 0);
-    SCOREBOARD.record(same, || format!("post_team_media_story(club {:#x}, kind {:#x}) draws original {:?} rust {:?}; logged {} found {} log {} -> {}; deliveries {} delivered {} news equal {} differing bytes (offset, delivered, built) {:x?}",
-        club, kind as u8, ro, rr, logged, found, log_before, log_after, deliveries, delivered, news_same, diffs));
+    let same = ro.len() >= rr.len() && ro[..rr.len()] == rr[..] && log_same && news_same && (deliveries != 0 || delivered == 0)
+        && (!owner || (deliveries != 0) == sent_seen);
+    SCOREBOARD.record(same, || format!("post_team_media_story(club {:#x}, kind {:#x}) draws original {:?} rust {:?}; logged {} found {} log {} -> {}; deliveries {} sent {} delivered {} news equal {} differing bytes (offset, original, built) {:x?}; changed in the inbox after the send (offset, inbox, sent) {:x?}",
+        club, kind as u8, ro, rr, logged, found, log_before, log_after, deliveries, sent_seen, delivered, news_same, diffs, later));
+    if !later.is_empty() {
+        crate::registro::linha(&format!("post_team_media_story(club {:#x}, kind {:#x}): changed in the inbox after the send (offset, inbox, sent) {:x?}", club, kind as u8, later));
+    }
 }
 
 /// `Media::apply_player_story_response(player, club, topic, response)`: the effects of the manager's answer (1, 2, 3)
@@ -8045,6 +8068,19 @@ pub(crate) static TEAM_STORY_LOG_KIND: AtomicU32 = AtomicU32::new(0);
 pub(crate) static TEAM_STORY_LOG_REPLY: AtomicU32 = AtomicU32::new(0);
 
 pub(crate) static mut TEAM_STORY_BUILT: [u8; 0xe0] = [0; 0xe0];
+
+/// The team story (0xbdf) the original hands to its first send while `compare_post_team_media_story` runs it, taken
+/// before the texts are written and before any inbox copy (`news_texts_posting`, first step of every send comparer).
+pub(crate) static mut TEAM_STORY_SENT: [u8; 0xe0] = [0; 0xe0];
+pub(crate) static TEAM_STORY_CAPTURE: AtomicBool = AtomicBool::new(false);
+pub(crate) static TEAM_STORY_SENT_SEEN: AtomicBool = AtomicBool::new(false);
+
+/// Keeps the first 0xbdf item sent while the capture is on (see `TEAM_STORY_SENT`).
+pub(crate) unsafe fn team_story_capture_sent(news: usize) {
+    if news != 0 && TEAM_STORY_CAPTURE.load(Relaxed) && read_u32(news) == 0xbdf && !TEAM_STORY_SENT_SEEN.swap(true, Relaxed) {
+        core::ptr::copy_nonoverlapping(news as *const u8, core::ptr::addr_of_mut!(TEAM_STORY_SENT) as *mut u8, 0xdf);
+    }
+}
 
 /// Which of the player's complaint tests (0x741f20, the byte table of the jump at 0x741d00) a story kind 0..0x23 uses
 /// when the manager answers 2: 0 the general test, 1 the strict test, 2 none.

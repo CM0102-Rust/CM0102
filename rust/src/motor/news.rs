@@ -3568,6 +3568,7 @@ impl Drop for NewsTextsPosting {
 /// At a door of the news (`send_to_*`, `deliver_to_manager`): with `CM_TEXTO_NOTICIAS=1`, writes the item's texts
 /// unless an outer door is sending the same item. Without the variable, nothing.
 pub(crate) unsafe fn news_texts_posting(news: usize) -> NewsTextsPosting {
+    team_story_capture_sent(news); // compare_post_team_media_story: the item as the original hands it over
     if news == 0 || !news_texts_on() {
         return NewsTextsPosting(false);
     }
