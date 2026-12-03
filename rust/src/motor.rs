@@ -6318,8 +6318,59 @@ routines! {
     Prologue { address: 0x5183a0, bytes: &[0x83, 0xec, 0x10, 0x56, 0x57] } => croatia_awards_daily_update, compare_croatia_awards_daily_update;
     Prologue { address: 0x5ece90, bytes: &[0x8b, 0x51, 0x04, 0x8b, 0x44, 0x24, 0x04] } => greece_awards_team_of_the_week, compare_greece_awards_team_of_the_week;
     Prologue { address: 0x5184d0, bytes: &[0x8b, 0x51, 0x04, 0x8b, 0x44, 0x24, 0x04] } => croatia_awards_team_of_the_week, compare_croatia_awards_team_of_the_week;
+    Prologue { address: 0x66f4d0, bytes: &[0xa1, 0xdc, 0xb2, 0x9e, 0x00] } => langlib_get_language, compare_langlib_get_language;
+    Prologue { address: 0x682060, bytes: &[0x8b, 0x44, 0x24, 0x08, 0x8b, 0x4c, 0x24, 0x04] } => langlib_compare_string_ptrs, compare_langlib_compare_string_ptrs;
+    Prologue { address: 0x66fbb0, bytes: &[0x6a, 0xff, 0x64, 0xa1, 0x00, 0x00, 0x00, 0x00] } => langlib_lookup_translation, compare_langlib_lookup_translation;
+    Prologue { address: 0x6820a0, bytes: &[0xa1, 0x28, 0xb3, 0x9e, 0x00] } => langlib_inflect_norwegian_player_type, compare_langlib_inflect_norwegian_player_type;
+    Prologue { address: 0x682150, bytes: &[0xa1, 0xac, 0xb7, 0x9e, 0x00] } => langlib_inflect_german_player_type, compare_langlib_inflect_german_player_type;
+    Prologue { address: 0x6701f0, bytes: &[0xb8, 0x08, 0x28, 0x00, 0x00] } => langlib_apply_grammar_modifier, compare_langlib_apply_grammar_modifier;
+    Prologue { address: 0x8e23d0, bytes: &[0x64, 0xa1, 0x00, 0x00, 0x00, 0x00] } => post_loan_cancelled_news, compare_post_loan_cancelled_news;
+    Prologue { address: 0x8e2a00, bytes: &[0x64, 0xa1, 0x00, 0x00, 0x00, 0x00] } => post_work_permit_delay_news, compare_post_work_permit_delay_news;
+    Prologue { address: 0x8e3130, bytes: &[0x64, 0xa1, 0x00, 0x00, 0x00, 0x00] } => post_work_permit_granted_news, compare_post_work_permit_granted_news;
+    Prologue { address: 0x8e35a0, bytes: &[0x64, 0xa1, 0x00, 0x00, 0x00, 0x00] } => post_exchange_player_permit_refused_news, compare_post_exchange_player_permit_refused_news;
+    Prologue { address: 0x8e3db0, bytes: &[0x64, 0xa1, 0x00, 0x00, 0x00, 0x00] } => post_release_clause_activated_news, compare_post_release_clause_activated_news;
+    Prologue { address: 0x8e4290, bytes: &[0x6a, 0xff, 0x68, 0x6b, 0x48, 0x96, 0x00] } => post_contract_permit_refused_news, compare_post_contract_permit_refused_news;
+    Prologue { address: 0x8e08e0, bytes: &[0x64, 0xa1, 0x00, 0x00, 0x00, 0x00] } => write_transfer_agreed_news_text, compare_write_transfer_agreed_news_text;
+    Prologue { address: 0x8d5420, bytes: &[0x64, 0xa1, 0x00, 0x00, 0x00, 0x00] } => write_offer_rejected_news_text, compare_write_offer_rejected_news_text;
+    Prologue { address: 0x8e4460, bytes: &[0x81, 0xec, 0x30, 0x01, 0x00, 0x00] } => write_contract_permit_refused_news_text, compare_write_contract_permit_refused_news_text;
+    Prologue { address: 0x8e3b80, bytes: &[0x81, 0xec, 0x34, 0x01, 0x00, 0x00] } => write_work_permit_renewal_news_text, compare_write_work_permit_renewal_news_text;
+    Prologue { address: 0x8dd830, bytes: &[0x81, 0xec, 0x38, 0x01, 0x00, 0x00] } => write_funds_refused_news_text, compare_write_funds_refused_news_text;
+    Prologue { address: 0x8e32c0, bytes: &[0x8b, 0x44, 0x24, 0x08, 0x81, 0xec, 0x9c, 0x01, 0x00, 0x00] } => write_work_permit_granted_news_text, compare_write_work_permit_granted_news_text;
+    Prologue { address: 0x8e3f90, bytes: &[0x6a, 0xff, 0x68, 0x4b, 0x48, 0x96, 0x00] } => write_release_clause_activated_news_text, compare_write_release_clause_activated_news_text;
+    Prologue { address: 0x8e3780, bytes: &[0x6a, 0xff, 0x68, 0x0b, 0x48, 0x96, 0x00] } => write_exchange_player_permit_refused_news_text, compare_write_exchange_player_permit_refused_news_text;
+    Prologue { address: 0x8e20a0, bytes: &[0x64, 0xa1, 0x00, 0x00, 0x00, 0x00] } => write_loan_accepted_news_text, compare_write_loan_accepted_news_text;
+    Prologue { address: 0x8e47a0, bytes: &[0x81, 0xec, 0xdc, 0x00, 0x00, 0x00] } => write_loan_negotiation_news_text, compare_write_loan_negotiation_news_text;
+    Prologue { address: 0x8e51d0, bytes: &[0x6a, 0xff, 0x68, 0xcb, 0x48, 0x96, 0x00] } => write_former_club_fee_cut_news_text, compare_write_former_club_fee_cut_news_text;
+    Prologue { address: 0x4c7560, bytes: &[0x6a, 0xff, 0x68, 0x71, 0x6c, 0x95, 0x00] } => initialise_all_staff_contracts, compare_initialise_all_staff_contracts;
+    Prologue { address: 0x4c7040, bytes: &[0x64, 0xa1, 0x00, 0x00, 0x00, 0x00] } => new_contract_manager, compare_new_contract_manager;
+    Prologue { address: 0x4d64e0, bytes: &[0x64, 0xa1, 0x00, 0x00, 0x00, 0x00] } => post_offer_cancelled_no_space_news, compare_post_offer_cancelled_no_space_news;
+    Prologue { address: 0x4dade0, bytes: &[0x64, 0xa1, 0x00, 0x00, 0x00, 0x00] } => post_trial_cancelled_news, compare_post_trial_cancelled_news;
+    Prologue { address: 0x4db0b0, bytes: &[0x64, 0xa1, 0x00, 0x00, 0x00, 0x00] } => post_loan_recall_news, compare_post_loan_recall_news;
+    Prologue { address: 0x4d9840, bytes: &[0x64, 0xa1, 0x00, 0x00, 0x00, 0x00] } => post_seeks_assurances_news, compare_post_seeks_assurances_news;
+    Prologue { address: 0x4d65c0, bytes: &[0x81, 0xec, 0x30, 0x01, 0x00, 0x00] } => write_offer_cancelled_no_space_news_text, compare_write_offer_cancelled_no_space_news_text;
+    Prologue { address: 0x4daec0, bytes: &[0x8b, 0x44, 0x24, 0x08, 0x81, 0xec, 0x30, 0x01, 0x00, 0x00] } => write_trial_cancelled_news_text, compare_write_trial_cancelled_news_text;
+    Prologue { address: 0x4db2e0, bytes: &[0x8b, 0x44, 0x24, 0x08, 0x81, 0xec, 0x38, 0x01, 0x00, 0x00] } => write_loan_recall_news_text, compare_write_loan_recall_news_text;
+    Prologue { address: 0x4d6ee0, bytes: &[0x81, 0xec, 0x38, 0x01, 0x00, 0x00] } => write_bosman_departure_news_text, compare_write_bosman_departure_news_text;
+    Prologue { address: 0x4d95e0, bytes: &[0x81, 0xec, 0x38, 0x01, 0x00, 0x00] } => write_transfer_request_withdrawn_news_text, compare_write_transfer_request_withdrawn_news_text;
+    Prologue { address: 0x4d9a90, bytes: &[0x81, 0xec, 0x48, 0x01, 0x00, 0x00] } => write_seeks_assurances_news_text, compare_write_seeks_assurances_news_text;
+    Prologue { address: 0x4da190, bytes: &[0x6a, 0xff, 0x68, 0xcb, 0x6f, 0x95, 0x00] } => write_wants_new_contract_news_text, compare_write_wants_new_contract_news_text;
+    Prologue { address: 0x578780, bytes: &[0x6a, 0xff, 0x68, 0xf9, 0x84, 0x95, 0x00] } => england_awards_construct, compare_england_awards_construct;
+    Prologue { address: 0x5788c0, bytes: &[0x6a, 0xff, 0x68, 0xd0, 0x86, 0x95, 0x00] } => england_awards_init, compare_england_awards_init;
+    Prologue { address: 0x7e5fc0, bytes: &[0x6a, 0xff, 0x68, 0xfb, 0x06, 0x96, 0x00] } => construct_reserve_comp, compare_construct_reserve_comp;
+    Prologue { address: 0x6306e0, bytes: &[0xe8, 0xeb, 0xed, 0x03, 0x00] } => injury_get_type_name_gender, compare_injury_get_type_name_gender;
+    Prologue { address: 0x8674e0, bytes: &[0x56, 0x57, 0x8b, 0x7c, 0x24, 0x0c] } => staff_contract_clear_grievances, compare_staff_contract_clear_grievances;
+    Prologue { address: 0x8676d0, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x8b, 0x51, 0x40] } => staff_contract_clear_flags, compare_staff_contract_clear_flags;
+    Prologue { address: 0x5785b0, bytes: &[0x8b, 0x44, 0x24, 0x08, 0x8b, 0x54, 0x24, 0x0c] } => eng_third_build_fate_news_text, compare_eng_third_build_fate_news_text;
+    Prologue { address: 0x5fb720, bytes: &[0x56, 0x8b, 0xf1, 0xe8, 0x98, 0x70, 0xfb, 0xff] } => construct_human_tactic_slot, compare_construct_human_tactic_slot;
+    Prologue { address: 0x5230c0, bytes: &[0x56, 0x8b, 0xf1, 0xe8, 0x38, 0x02, 0x00, 0x00] } => delete_cup_stage, compare_delete_cup_stage;
+    Prologue { address: 0x66eb40, bytes: &[0x64, 0xa1, 0x00, 0x00, 0x00, 0x00] } => langlib_change_language, compare_langlib_change_language;
+    Prologue { address: 0x66e790, bytes: &[0x8b, 0x44, 0x24, 0x08, 0x56] } => langlib_setup, compare_langlib_setup;
+    Prologue { address: 0x66e9c0, bytes: &[0xa1, 0xf0, 0x79, 0xb6, 0x00] } => langlib_shutdown, compare_langlib_shutdown;
+    Prologue { address: 0x66ea50, bytes: &[0xa1, 0xdc, 0xb2, 0x9e, 0x00] } => langlib_is_language_available, compare_langlib_is_language_available;
+    Prologue { address: 0x66f4c0, bytes: &[0x8b, 0xc1, 0x33, 0xc9, 0x89, 0x08] } => langlib_entry_new, compare_langlib_entry_new;
+    Prologue { address: 0x66ea10, bytes: &[0x56, 0x8b, 0xf1, 0x8b, 0x06] } => langlib_entry_drop, compare_langlib_entry_drop;
 }
-const N: usize = 6160;
+const N: usize = 6211;
 include!(concat!(env!("OUT_DIR"), "/indices.rs")); // IDX_<NAME>: the position of each routine (build.rs)
 
 /// Size of the engine object (the game allocates it with new(0xf63b)): side 1's block (+0xf5f2, 0x36
@@ -7677,6 +7728,9 @@ pub(crate) use self::key_nation::*;
 #[path = "motor/keys.rs"]
 pub(crate) mod keys;
 pub(crate) use self::keys::*;
+#[path = "motor/langlib.rs"]
+pub(crate) mod langlib;
+pub(crate) use self::langlib::*;
 #[path = "motor/main.rs"]
 pub(crate) mod main;
 pub(crate) use self::main::*;
@@ -8071,6 +8125,47 @@ pub(crate) use self::zipdir::*;
 // ---------- 161st batch: watch list, position code and staff criterion ----------
 
 compare_value!(compare_staff_criterion, staff_criterion, IDX_STAFF_CRITERION, () -> u32);
+
+// rx04_1: the language library's state (Langlib.cpp) and the lookup of a translation.
+
+/// Debug flag (u32): when set, `langlib_sprintf` puts "~" marks instead of the arguments [inference: never set].
+pub(crate) const G_LANGLIB_MARK_ONLY: usize = 0xb679f4;
+/// The scratch line (0x828 bytes): a record read from language.ldb, the argument pieces of `langlib_sprintf`.
+pub(crate) const G_LANGLIB_LINE: usize = 0xb6619c;
+/// The 10 pointers to the argument pieces in `G_LANGLIB_LINE` (split at the "~").
+pub(crate) const G_LANGLIB_PIECES: usize = 0xb66174;
+/// The grammar mark before an argument ("{upper}"), kept until the next space.
+pub(crate) const G_LANGLIB_MODIFIER_BEFORE: usize = 0xb669c4;
+/// The grammar mark after an argument ("\b{s}").
+pub(crate) const G_LANGLIB_MODIFIER_AFTER: usize = 0xb671ec;
+
+compare_order!(compare_langlib_compare_string_ptrs, langlib_compare_string_ptrs, IDX_LANGLIB_COMPARE_STRING_PTRS);
+
+// rx04_5: the Norwegian and German forms of the player type words (Langlib.cpp, used by the grammar modifier).
+
+// r7_01_1: the grammar modifier (Langlib.cpp): the entry, the rules of the ten languages (English, French, German,
+// Italian, Spanish, Danish, Dutch, Norwegian, Portuguese, Swedish) and the languages without rules.
+
+// ---- Portuguese
+
+// ---- French
+
+/// The six forms of a verb that only agrees in number: the plural for gender 3, the singular otherwise.
+const fn french_verb(singular: usize, plural: usize) -> [usize; 6] {
+    [singular, singular, singular, plural, singular, singular]
+}
+
+// ---- Italian and Spanish
+
+// ---- German
+
+// ---- Danish, Norwegian and Swedish
+
+// ---------- rx14_5: the cup stage scalar deleting destructor ----------
+
+// rx04_3: loading a language from language.ldb, the library's setup and shutdown (Langlib.cpp).
+
+// rx04_4: whether a language is available, and the language table entry's constructor and destructor (Langlib.cpp).
 
 // ---------- cx13_5: the Polish First Division's predicted positions, final stage order and promotion chain (pol_first.cpp) ----------
 

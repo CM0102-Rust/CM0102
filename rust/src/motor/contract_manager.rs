@@ -7660,3 +7660,755 @@ pub(crate) unsafe fn division_clauses_after_reset(this: usize, club: usize) -> V
     let clear = |v: u8| if v == 1 { 0 } else { v };
     main_contracts_of_club_and_b_team(this, club).into_iter().map(|c| (c, clear(c.relegation_rc()), clear(c.non_promotion_rc()))).collect()
 }
+
+/// Rule: the staff contracts of a new game. The manager gets an 80-byte contract per person (`G_STAFF_COUNT`, kept at
+/// +4; none left: the "Memory Allocation Error" box at line 0xd7 and nothing else) and no contracts in use (+8). For
+/// each person, in table order: bit 7 of the staff state record's flags (`staff_state::STATUS_FLAGS`) is cleared; his
+/// value (`staff::VALUE`) is worked out (`exe::contract_manager_calc_player_value` with his club, 1, -1, 0); with a
+/// club, the club contract end is set (`set_initial_club_contract_end`); with a national team, the national one
+/// (`set_initial_national_contract_end`); with a club and a job that takes a contract (`job_takes_initial_contract`), a
+/// free contract (`exe::contract_manager_get_free_staff_contract_space`) becomes his main one and is generated
+/// (`exe::staff_contract_generate_initial_contract` with his value) and, for a player, the squad number of his player
+/// sheet (clamped to 1..50) is kept negated in the contract.
+///
+/// The original builds a STAFF_CONTRACT on its stack (0x85e410) that nothing reads; the copy leaves it out.
+/// Defect of the original: with no contract given to a player (no free space), the squad number goes to address 0x3a
+/// (the null contract); the copy does the same.
+/// Original: `CONTRACT_MANAGER::initialise_all_staff_contracts` (0x4c7560, contract_manager.cpp, thiscall, ret 0).
+pub(crate) unsafe extern "thiscall" fn initialise_all_staff_contracts(this: usize) {
+    let count = read_i32(G_STAFF_COUNT);
+    write_i32(this + 4, count); // the contract capacity
+    let contracts = exe::crt_malloc((count as usize).wrapping_mul(80) as u32);
+    write_usize(this, contracts);
+    if contracts == 0 {
+        award_load_error_box(0x9a8190, 0xd7, 0x9a8134, (0x9a8108, 0x9a7ff8));
+        return;
+    }
+    write_u32(this + 8, 0); // contracts in use
+    for id in 0..count.max(0) as usize {
+        let state = contract_manager_staff_state_record(id);
+        write_u8(state + staff_state::STATUS_FLAGS, read_u8(state + staff_state::STATUS_FLAGS) & 0x7f);
+        let s = Staff(read_usize(G_STAFF_TABLE).wrapping_add(id.wrapping_mul(staff::SIZE)));
+        s.set_value(exe::contract_manager_calc_player_value(this, s, s.club_job(), 1, -1, 0) as usize);
+        if !s.club_job().is_null() {
+            set_initial_club_contract_end(s);
+        }
+        if !s.national_job().is_null() {
+            set_initial_national_contract_end(s);
+        }
+        if s.club_job().is_null() || !job_takes_initial_contract(s.job_for_club()) {
+            continue;
+        }
+        covered!("rx07_2 initial contract");
+        let value = s.value();
+        let k = exe::contract_manager_get_free_staff_contract_space(this, 1);
+        if k >= 0 {
+            let person = read_usize(s.addr());
+            write_i32(contract_manager_staff_state_record(person), k);
+            let c = (k as usize).wrapping_mul(80).wrapping_add(read_usize(this));
+            write_usize(c, person);
+            exe::staff_contract_generate_initial_contract(c, s, value as u32);
+        }
+        let sheet = s.player();
+        if sheet.is_null() {
+            continue;
+        }
+        let number = read_i8(sheet.addr() + 4).clamp(1, 50); // the player sheet's squad number
+        let person = read_i32(s.addr());
+        let mut c = 0usize;
+        if person < read_i32(G_STAFF_COUNT) {
+            let i = read_i32(contract_manager_staff_state_record(person as usize));
+            if i >= 0 {
+                c = (i as usize).wrapping_mul(80).wrapping_add(read_usize(this));
+            }
+        }
+        write_i8(c + contract::SQUAD_NUMBER, number.wrapping_neg());
+    }
+}
+
+/// Comparer for `initialise_all_staff_contracts`: only the original (it allocates and draws the contract ends); then
+/// every person whose club job takes a contract must have a main contract that names him, and the contract count must
+/// not pass the capacity.
+pub(crate) unsafe extern "thiscall" fn compare_initialise_all_staff_contracts(this: usize) {
+    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_INITIALISE_ALL_STAFF_CONTRACTS)(this);
+    if read_usize(this) == 0 {
+        return;
+    }
+    let mut wrong = Vec::new();
+    for id in 0..read_i32(G_STAFF_COUNT).max(0) as usize {
+        let s = Staff(read_usize(G_STAFF_TABLE).wrapping_add(id.wrapping_mul(staff::SIZE)));
+        if s.club_job().is_null() || !job_takes_initial_contract(s.job_for_club()) {
+            continue;
+        }
+        let i = read_i32(contract_manager_staff_state_record(id));
+        if i < 0 || read_usize((i as usize).wrapping_mul(80).wrapping_add(read_usize(this))) != id {
+            wrong.push(id);
+        }
+    }
+    let (n, cap) = (read_i32(this + 8), read_i32(this + 4));
+    SCOREBOARD.record(wrong.is_empty() && n <= cap, || format!("initialise_all_staff_contracts: {} contracts of {}, people without one {:?}", n, cap, &wrong[..wrong.len().min(20)]));
+}
+
+/// Rule: the contract manager of a new or loaded game. It waits for the game CD (`find_game_cd`, the no-CD patch read
+/// at 0x4c7097 and 0x4c70d9), clears its 15 fields (the contract, decision and talks arrays with their counts, the
+/// two offer lists) and sets the sixteen static contract dates to the current date plus 7, 30, 60, 91, 121, 152, 182,
+/// 365, 550, 1095, 7, 30, 42, 60, 70 and 91 days (`CONTRACT_MANAGER_STATIC_DATES`); given a saved game, it loads
+/// contract.dat (`FN_CONTRACT_MANAGER_LOAD_FROM_DISK`, the result ignored). Returns this.
+/// Original: `CONTRACT_MANAGER::CONTRACT_MANAGER` (0x4c7040, contract_manager.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn new_contract_manager(this: usize, save: usize) -> usize {
+    find_game_cd(0x4c7097, 0x4c70d9);
+    for field in CONTRACT_MANAGER_CLEARED_FIELDS {
+        write_u32(this + field, 0);
+    }
+    covered!("rx07_3 contract dates");
+    for (date, days) in CONTRACT_MANAGER_STATIC_DATES {
+        let (mut later, mut scratch) = ([0u32; 2], [0u32; 2]);
+        let d = exe::date_add_days(G_CURRENT_DATE, later.as_mut_ptr() as usize, days);
+        exe::date_operator_3d(date, scratch.as_mut_ptr() as usize, d);
+    }
+    if save != 0 {
+        covered!("rx07_3 contract manager loaded");
+        let load: unsafe extern "thiscall" fn(usize, usize) -> u32 = core::mem::transmute(FN_CONTRACT_MANAGER_LOAD_FROM_DISK);
+        load(this, save);
+    }
+    this
+}
+
+/// Comparer for `new_contract_manager`: only the original (it waits for the CD and may read the save); then the
+/// sixteen dates must be the current date plus their days and, without a save, the fields cleared.
+pub(crate) unsafe extern "thiscall" fn compare_new_contract_manager(this: usize, save: usize) -> usize {
+    let r = original_fn::<unsafe extern "thiscall" fn(usize, usize) -> usize>(IDX_NEW_CONTRACT_MANAGER)(this, save);
+    let wrong: Vec<usize> = CONTRACT_MANAGER_STATIC_DATES.iter().filter(|&&(date, days)| {
+        let mut later = [0u32; 2];
+        let d = exe::date_add_days(G_CURRENT_DATE, later.as_mut_ptr() as usize, days);
+        read_u32(d) != read_u32(date)
+    }).map(|&(date, _)| date).collect();
+    let cleared = save != 0 || CONTRACT_MANAGER_CLEARED_FIELDS.iter().all(|&f| read_u32(this + f) == 0);
+    SCOREBOARD.record(r == this && wrong.is_empty() && cleared, || format!("new_contract_manager(save {:#x}): dates off {:x?}, fields cleared {}", save, wrong, cleared));
+    r
+}
+
+/// Rule: a human manager's contract offer to a player is cancelled because his squad has no room: news item 0xbc4 to
+/// the club's manager (only a club with a human manager), with the person, his names and the club.
+/// Original: `CONTRACT_MANAGER::post_offer_cancelled_no_space_news` (0x4d64e0, contract_manager.cpp, thiscall, ret 8).
+pub(crate) unsafe extern "thiscall" fn post_offer_cancelled_no_space_news(_this: usize, person: usize, club: usize) {
+    covered!("rx07_7 offer cancelled news");
+    post_person_club_news(0xbc4, person, club);
+}
+
+/// Comparer for `post_offer_cancelled_no_space_news`: the news goes to the manager's inbox (allocates): only the
+/// original runs.
+pub(crate) unsafe extern "thiscall" fn compare_post_offer_cancelled_no_space_news(this: usize, person: usize, club: usize) {
+    original_fn::<unsafe extern "thiscall" fn(usize, usize, usize)>(IDX_POST_OFFER_CANCELLED_NO_SPACE_NEWS)(this, person, club)
+}
+
+/// Rule: a player's proposed trial at a human manager's club is cancelled because the squad has no room: news item
+/// 0xbbc to the club's manager (only a club with a human manager), with the person, his names and the club.
+/// Original: `CONTRACT_MANAGER::post_trial_cancelled_news` (0x4dade0, contract_manager.cpp, thiscall, ret 8).
+pub(crate) unsafe extern "thiscall" fn post_trial_cancelled_news(_this: usize, person: usize, club: usize) {
+    covered!("rx07_7 trial cancelled news");
+    post_person_club_news(0xbbc, person, club);
+}
+
+/// Comparer for `post_trial_cancelled_news`: only the original runs (the news goes to the inbox).
+pub(crate) unsafe extern "thiscall" fn compare_post_trial_cancelled_news(this: usize, person: usize, club: usize) {
+    original_fn::<unsafe extern "thiscall" fn(usize, usize, usize)>(IDX_POST_TRIAL_CANCELLED_NEWS)(this, person, club)
+}
+
+/// Rule: a loan is recalled or ended by `club`: news item 0xfb8 with the person and his names (slots 0 to 3), the club
+/// he plays for (slot 4), his main contract's club (slot 5) and `club` (slot 6). It goes to the club on the other side:
+/// when `club` is the one he plays for, to his main contract's club; otherwise to the one he plays for. Without a main
+/// contract (`main_contract_lookup`, which also keeps it in `G_CONTRACT_LOOKUP_RESULT`), nothing.
+/// Original: `CONTRACT_MANAGER::post_loan_recall_news` (0x4db0b0, contract_manager.cpp, thiscall, ret 8).
+pub(crate) unsafe extern "thiscall" fn post_loan_recall_news(_this: usize, person: usize, club: usize) {
+    let person = Staff(person);
+    let main_club = |p: usize| {
+        let c = Contract(main_contract_lookup(Staff(p)));
+        if c.is_null() { 0 } else { club_at((c.club() as i32) as isize).addr() }
+    };
+    if person.is_null() {
+        write_u32(G_CONTRACT_LOOKUP_RESULT, 0); // the lookup of a null person
+        return;
+    }
+    if main_club(person.addr()) == 0 {
+        return;
+    }
+    covered!("rx07_7 loan recall news");
+    let mut local = [0u32; 0x38];
+    let n = local.as_mut_ptr() as usize;
+    exe::new_newsitem(n, 0xfb8, 0);
+    set_news_person_name_slots(n, person.addr());
+    let plays_for = person.club_job().addr();
+    exe::newsitem_set_slot(n, 4, read_u32(plays_for));
+    exe::newsitem_set_slot(n, 5, read_u32(main_club(person.addr())));
+    exe::newsitem_set_slot(n, 6, read_u32(club));
+    let to = if club == person.club_job().addr() { main_club(person.addr()) } else { person.club_job().addr() };
+    exe::news_send_to_club_manager(read_usize(G_NEWS), n, to);
+}
+
+/// Comparer for `post_loan_recall_news`: only the original runs (the news goes to the inbox).
+pub(crate) unsafe extern "thiscall" fn compare_post_loan_recall_news(this: usize, person: usize, club: usize) {
+    original_fn::<unsafe extern "thiscall" fn(usize, usize, usize)>(IDX_POST_LOAN_RECALL_NEWS)(this, person, club)
+}
+
+/// Rule: a player seeks assurances about his future: news item 0xbc1 to his contract club's manager, unless he is
+/// queued for a free transfer (`exe::transfer_manager_is_queued_for_free_transfer`), has offers
+/// (`exe::transfer_manager_get_offers_for_player`) or is offered in an exchange
+/// (`exe::transfer_manager_get_exchange_offers_for_player`), or his main contract (`main_contract_lookup`) is of type
+/// 5. Slots: 0 the club, 2 to 5 the person and his names, 6 and 7 zero, 8 and 9 the contract's transfer status, 10
+/// zero, 11 the person's age. Without a contract: the "Error" box (line 0x2c36).
+/// Original: `CONTRACT_MANAGER::post_seeks_assurances_news` (0x4d9840, contract_manager.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn post_seeks_assurances_news(_this: usize, contract: usize) {
+    let contract = Contract(contract);
+    if contract.is_null() {
+        return show_error_at(0x9a8190, 0x2c36);
+    }
+    let club = club_at(contract.club() as isize);
+    let p = staff_at(read_i32(contract.addr()) as isize);
+    let tm = read_usize(G_TRANSFER_MANAGER);
+    if exe::transfer_manager_is_queued_for_free_transfer(tm, p) != 0 || exe::transfer_manager_get_offers_for_player(tm, p, 0, 0) != 0
+        || exe::transfer_manager_get_exchange_offers_for_player(tm, p, 0) != 0 {
+        return;
+    }
+    let main = Contract(main_contract_lookup(p));
+    if !main.is_null() && main.contract_type() & 0x3f == 5 {
+        return;
+    }
+    covered!("rx07_8 seeks assurances news");
+    let mut local = [0u32; 0x38]; // the local news item (0xe0 bytes)
+    let n = local.as_mut_ptr() as usize;
+    exe::new_newsitem(n, 0xbc1, 0);
+    exe::newsitem_set_slot(n, 0, read_u32(club.addr()));
+    set_news_staff_slots(n, p);
+    exe::newsitem_set_slot(n, 6, 0);
+    exe::newsitem_set_slot(n, 7, 0);
+    let status = contract.transfer_status() as i8 as i32 as u32;
+    exe::newsitem_set_slot(n, 8, status);
+    exe::newsitem_set_slot(n, 9, status);
+    exe::newsitem_set_slot(n, 10, 0);
+    exe::newsitem_set_slot(n, 11, (p.age() as i8) as i32 as u32);
+    exe::news_send_to_club_manager(read_usize(G_NEWS), n, club);
+}
+
+/// Comparer for `post_seeks_assurances_news`: only the original runs (the news goes to the inbox).
+pub(crate) unsafe extern "thiscall" fn compare_post_seeks_assurances_news(this: usize, contract: usize) {
+    original_fn::<unsafe extern "thiscall" fn(usize, usize)>(IDX_POST_SEEKS_ASSURANCES_NEWS)(this, contract)
+}
+
+/// Rule: the text of news item 0xbc4 (a contract offer cancelled for lack of squad space). The body: 0x9aa484 with the
+/// club's short-name gender twice, its short name and the person's name (mode 1), linked to the club (short name,
+/// 0x7d5); the headline: "<name>{} contract offer cancelled" (0x9aa448) with 100 and the name (mode 5). Then the
+/// person's link (0x7d7) when the names still match.
+/// Original: `CONTRACT_MANAGER::write_offer_cancelled_no_space_news_text` (0x4d65c0, contract_manager.cpp, thiscall,
+/// ret 0xc).
+pub(crate) unsafe extern "thiscall" fn write_offer_cancelled_no_space_news_text(_this: usize, news: usize, full: u32, out: usize) {
+    let fmt = news_text_format();
+    let (person, s1, s2, s3, club) = news_person_club_slots(news);
+    let mut name = [0u8; 0x12c];
+    let np = name.as_ptr() as usize;
+    if full != 0 {
+        news_text_person_name(s1, s2, s3, &mut name, 1, person);
+        let c = club_at(club as i32 as isize);
+        let gender = (c.short_gender_name() as i8) as i32;
+        fmt(NEWS_TEXT_BUFFER, 0x9aa484, gender, gender, c.addr() + club::SHORT_NAME, np);
+        exe::text_set_string(out, NEWS_TEXT_BUFFER as *const u8);
+        exe::text_add_link(out, (c.addr() + club::SHORT_NAME) as *const u8, 0x7d5, c);
+    } else {
+        news_text_person_name(s1, s2, s3, &mut name, 5, person); // rx07_8: the headline name
+        fmt(NEWS_TEXT_BUFFER, 0x9aa448, 100, np); // "<name>{} contract offer cancelled"
+        exe::text_set_string(out, NEWS_TEXT_BUFFER as *const u8);
+    }
+    covered!("rx07_8 offer cancelled text");
+    news_text_link_person(out, &name, person, s1, s2, s3, 0x7d7);
+}
+
+/// Comparer for `write_offer_cancelled_no_space_news_text`: the text side by side (`compare_text_writer`).
+pub(crate) unsafe extern "thiscall" fn compare_write_offer_cancelled_no_space_news_text(this: usize, news: usize, full: u32, out: usize) {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, usize)>(IDX_WRITE_OFFER_CANCELLED_NO_SPACE_NEWS_TEXT);
+    compare_text_writer(out, || o(this, news, full, out), |t| write_offer_cancelled_no_space_news_text(this, news, full, t),
+        || format!("write_offer_cancelled_no_space_news_text(news {:#x}, full {})", news, full));
+}
+
+/// Rule: the text of news item 0xbbc (a trial cancelled for lack of squad space). The person's name (mode 1). The body:
+/// 0x9af07c with 100, the club's gender four times, the name and the club's name twice, linked to the club (name,
+/// 0x7d5); the headline: "<name>{} trial cancelled" (0x9af040) with 100 and the name. Then the person's link (0x7d7)
+/// when the names still match.
+/// Original: `CONTRACT_MANAGER::write_trial_cancelled_news_text` (0x4daec0, contract_manager.cpp, thiscall, ret 0xc).
+pub(crate) unsafe extern "thiscall" fn write_trial_cancelled_news_text(_this: usize, news: usize, full: u32, out: usize) {
+    let fmt = news_text_format();
+    let (person, s1, s2, s3, club) = news_person_club_slots(news);
+    let mut name = [0u8; 0x12c];
+    news_text_person_name(s1, s2, s3, &mut name, 1, person);
+    let np = name.as_ptr() as usize;
+    if full != 0 {
+        let c = club_at(club as i32 as isize);
+        let gender = c.gender_name() as i32;
+        let club_name = c.addr() + club::NAME;
+        fmt(NEWS_TEXT_BUFFER, 0x9af07c, 100, gender, gender, gender, gender, np, club_name, club_name);
+        exe::text_set_string(out, NEWS_TEXT_BUFFER as *const u8);
+        exe::text_add_link(out, club_name as *const u8, 0x7d5, c);
+    } else {
+        fmt(NEWS_TEXT_BUFFER, 0x9af040, 100, np); // "<name>{} trial cancelled"
+        exe::text_set_string(out, NEWS_TEXT_BUFFER as *const u8);
+    }
+    covered!("rx07_8 trial cancelled text");
+    news_text_link_person(out, &name, person, s1, s2, s3, 0x7d7);
+}
+
+/// Comparer for `write_trial_cancelled_news_text`: the text side by side (`compare_text_writer`).
+pub(crate) unsafe extern "thiscall" fn compare_write_trial_cancelled_news_text(this: usize, news: usize, full: u32, out: usize) {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, usize)>(IDX_WRITE_TRIAL_CANCELLED_NEWS_TEXT);
+    compare_text_writer(out, || o(this, news, full, out), |t| write_trial_cancelled_news_text(this, news, full, t),
+        || format!("write_trial_cancelled_news_text(news {:#x}, full {})", news, full));
+}
+
+/// Rule: the text of news item 0xfb8 (a loan recalled or ended): slots 0 the person, 1 to 3 his names, 4 the club he
+/// plays for, 5 his main contract's club, 6 the club that ended it; the name in mode 1. The body, when the main club
+/// recalls him (slot 6 = slot 5): 0x9af260 with the genders of the main club, of the loan club and of the main club
+/// (twice each), the main club's short name, the name, the loan club's and the main club's short names; otherwise
+/// 0x9af1b4 with the loan club's gender twice, 0, the main club's gender twice, the loan club's short name, the name
+/// and the main club's short name; both clubs linked (short names, the loan club first). The headline: "<name>
+/// recalled from loan" (0x9af178) or "<name>{} loan terminated" (0x9af13c, with 100). Then the person's link (0x7d7)
+/// when the names still match.
+/// Original: `CONTRACT_MANAGER::write_loan_recall_news_text` (0x4db2e0, contract_manager.cpp, thiscall, ret 0xc).
+pub(crate) unsafe extern "thiscall" fn write_loan_recall_news_text(_this: usize, news: usize, full: u32, out: usize) {
+    let fmt = news_text_format();
+    let slot = |k: u32| exe::newsitem_get_slot(news, k);
+    let (person, s1, s2, s3) = (slot(0), slot(1), slot(2), slot(3));
+    let loan_club = if full != 0 { slot(4) } else { 0 };
+    let (main_club, by) = (slot(5), slot(6));
+    let mut name = [0u8; 0x12c];
+    news_text_person_name(s1, s2, s3, &mut name, 1, person);
+    let np = name.as_ptr() as usize;
+    let recalled = by == main_club;
+    if full != 0 {
+        let (m, l) = (club_at(main_club as i32 as isize), club_at(loan_club as i32 as isize));
+        let (gm, gl) = (m.gender_name() as i32, l.gender_name() as i32);
+        let (ms, ls) = (m.addr() + club::SHORT_NAME, l.addr() + club::SHORT_NAME);
+        if recalled {
+            covered!("rx07_9 loan recalled text");
+            fmt(NEWS_TEXT_BUFFER, 0x9af260, gm, gm, gl, gl, gm, gm, ms, np, ls, ms);
+        } else {
+            fmt(NEWS_TEXT_BUFFER, 0x9af1b4, gl, gl, 0, gm, gm, ls, np, ms);
+        }
+        exe::text_set_string(out, NEWS_TEXT_BUFFER as *const u8);
+        news_text_link_club_field(out, l, club::SHORT_NAME);
+        news_text_link_club_field(out, m, club::SHORT_NAME);
+    } else {
+        if recalled {
+            fmt(NEWS_TEXT_BUFFER, 0x9af178, np); // "<name> recalled from loan"
+        } else {
+            fmt(NEWS_TEXT_BUFFER, 0x9af13c, 100, np); // "<name>{} loan terminated"
+        }
+        exe::text_set_string(out, NEWS_TEXT_BUFFER as *const u8);
+    }
+    news_text_link_person(out, &name, person, s1, s2, s3, 0x7d7);
+}
+
+/// Comparer for `write_loan_recall_news_text`: the text side by side (`compare_text_writer`).
+pub(crate) unsafe extern "thiscall" fn compare_write_loan_recall_news_text(this: usize, news: usize, full: u32, out: usize) {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, usize)>(IDX_WRITE_LOAN_RECALL_NEWS_TEXT);
+    compare_text_writer(out, || o(this, news, full, out), |t| write_loan_recall_news_text(this, news, full, t),
+        || format!("write_loan_recall_news_text(news {:#x}, full {})", news, full));
+}
+
+/// Rule: the text of news item 0xbbe (a player leaves at the end of his contract under the Bosman ruling): slots 0 his
+/// club, 2 the person, 3 to 5 his names, 6 the club he joins (-1 none). The body (name mode 1): with a new club
+/// 0x9ab2ec with the club's gender twice, the new club's gender twice, the name and both clubs' names; without one
+/// 0x9ab258 with the club's gender twice, the name and its name; his club linked (name) and the new club too. The
+/// headline (name mode 5): "<name> to join {}<club>{}" (0x9ab210, the new club's short-name gender twice and short
+/// name) or "<name> to leave club" (0x9ab1e4), the new club linked (short name). Then the person's link (0x7d7) when
+/// the names still match.
+/// Original: `CONTRACT_MANAGER::write_bosman_departure_news_text` (0x4d6ee0, contract_manager.cpp, thiscall, ret 0xc).
+pub(crate) unsafe extern "thiscall" fn write_bosman_departure_news_text(_this: usize, news: usize, full: u32, out: usize) {
+    let fmt = news_text_format();
+    let slot = |k: u32| exe::newsitem_get_slot(news, k);
+    let (club, person, s3, s4, s5, target) = (slot(0), slot(2), slot(3), slot(4), slot(5), slot(6) as i32);
+    let mut name = [0u8; 0x12c];
+    let np = name.as_ptr() as usize;
+    let t = club_at(target as isize);
+    if full != 0 {
+        news_text_person_name(s3, s4, s5, &mut name, 1, person);
+        let c = club_at(club as i32 as isize);
+        let g = c.gender_name() as i32;
+        if target > -1 {
+            covered!("rx07_9 bosman to a new club");
+            let gt = t.gender_name() as i32;
+            fmt(NEWS_TEXT_BUFFER, 0x9ab2ec, g, g, gt, gt, np, c.addr() + club::NAME, t.addr() + club::NAME);
+        } else {
+            fmt(NEWS_TEXT_BUFFER, 0x9ab258, g, g, np, c.addr() + club::NAME);
+        }
+        exe::text_set_string(out, NEWS_TEXT_BUFFER as *const u8);
+        news_text_link_club_field(out, c, club::NAME);
+        if target > -1 {
+            news_text_link_club_field(out, t, club::NAME);
+        }
+    } else {
+        news_text_person_name(s3, s4, s5, &mut name, 5, person);
+        if target > -1 {
+            let g = (t.short_gender_name() as i8) as i32;
+            fmt(NEWS_TEXT_BUFFER, 0x9ab210, g, g, np, t.addr() + club::SHORT_NAME); // "<name> to join {}<club>{}"
+        } else {
+            fmt(NEWS_TEXT_BUFFER, 0x9ab1e4, np); // "<name> to leave club"
+        }
+        exe::text_set_string(out, NEWS_TEXT_BUFFER as *const u8);
+        if target > -1 {
+            news_text_link_club_field(out, t, club::SHORT_NAME);
+        }
+    }
+    news_text_link_person(out, &name, person, s3, s4, s5, 0x7d7);
+}
+
+/// Comparer for `write_bosman_departure_news_text`: the text side by side (`compare_text_writer`).
+pub(crate) unsafe extern "thiscall" fn compare_write_bosman_departure_news_text(this: usize, news: usize, full: u32, out: usize) {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, usize)>(IDX_WRITE_BOSMAN_DEPARTURE_NEWS_TEXT);
+    compare_text_writer(out, || o(this, news, full, out), |t| write_bosman_departure_news_text(this, news, full, t),
+        || format!("write_bosman_departure_news_text(news {:#x}, full {})", news, full));
+}
+
+/// Rule: the text of news item 0xbc0 (a player withdraws his transfer request): slots 0 the club, 2 the person, 3 to 5
+/// his names, 6 the reason, 7 whether he was left out. The body (name mode 1), by the reason's low byte: bit 1,
+/// 0x9ad794 with the club's gender four times, the name and the club's name twice; bits 0x14 with slot 7 set, 0x9ad6b4;
+/// otherwise 0x9ad608 (both with the gender twice, the name and the club's name); the club linked (name). The headline
+/// (name mode 5): "<name> happy to stay" (0x9ad5dc). Then the person's link (0x7d7) when the names still match.
+/// Original: `CONTRACT_MANAGER::write_transfer_request_withdrawn_news_text` (0x4d95e0, contract_manager.cpp, thiscall,
+/// ret 0xc).
+pub(crate) unsafe extern "thiscall" fn write_transfer_request_withdrawn_news_text(_this: usize, news: usize, full: u32, out: usize) {
+    let fmt = news_text_format();
+    let slot = |k: u32| exe::newsitem_get_slot(news, k);
+    let (club, person, s3, s4, s5, reason, left_out) = (slot(0), slot(2), slot(3), slot(4), slot(5), slot(6) as u8, slot(7));
+    let mut name = [0u8; 0x12c];
+    let np = name.as_ptr() as usize;
+    if full != 0 {
+        news_text_person_name(s3, s4, s5, &mut name, 1, person);
+        let c = club_at(club as i32 as isize);
+        let g = c.gender_name() as i32;
+        let club_name = c.addr() + club::NAME;
+        if reason & 1 != 0 {
+            covered!("rx07_9 request withdrawn reason 1");
+            fmt(NEWS_TEXT_BUFFER, 0x9ad794, g, g, g, g, np, club_name, club_name);
+        } else {
+            covered!("rx07_9 request withdrawn other reason");
+            let template = if reason & 0x14 != 0 && left_out != 0 { 0x9ad6b4 } else { 0x9ad608 };
+            fmt(NEWS_TEXT_BUFFER, template, g, g, np, club_name);
+        }
+        exe::text_set_string(out, NEWS_TEXT_BUFFER as *const u8);
+        news_text_link_club_field(out, c, club::NAME);
+    } else {
+        news_text_person_name(s3, s4, s5, &mut name, 5, person);
+        fmt(NEWS_TEXT_BUFFER, 0x9ad5dc, np); // "<name> happy to stay"
+        exe::text_set_string(out, NEWS_TEXT_BUFFER as *const u8);
+    }
+    news_text_link_person(out, &name, person, s3, s4, s5, 0x7d7);
+}
+
+/// Comparer for `write_transfer_request_withdrawn_news_text`: the text side by side (`compare_text_writer`).
+pub(crate) unsafe extern "thiscall" fn compare_write_transfer_request_withdrawn_news_text(this: usize, news: usize, full: u32, out: usize) {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, usize)>(IDX_WRITE_TRANSFER_REQUEST_WITHDRAWN_NEWS_TEXT);
+    compare_text_writer(out, || o(this, news, full, out), |t| write_transfer_request_withdrawn_news_text(this, news, full, t),
+        || format!("write_transfer_request_withdrawn_news_text(news {:#x}, full {})", news, full));
+}
+
+/// Rule: the text of news item 0xbc1 (a player seeks assurances): slots 0 the club, 2 the person, 3 to 5 his names, 6
+/// whether there is more to say, 7 his squad role, 8 and 9 the old and new transfer statuses (-1 none), 10 whether
+/// to add the closing sentence. The body (name mode 1): "<name> is seeking immediate assurances regarding his future."
+/// (0x9ae604); with slot 6 set and a new status (not -1), the role sentence (`assurances_role_text`; a role outside 1
+/// to 7 appends the buffer again) and, with slot 10, the closing sentence (new status bit 1: 0x9ada0c; role 1:
+/// 0x9ad9e4; roles 2 and 3: 0x9ad8e8; else 0x9ad990), each appended (`exe::text_append_string`); the club linked
+/// (name). The headline (name mode 5): "<name> seeks assurances" (0x9ad8b8). Then the person's link (0x7d7) when the
+/// names still match.
+/// Original: `CONTRACT_MANAGER::write_seeks_assurances_news_text` (0x4d9a90, contract_manager.cpp, thiscall, ret 0xc).
+pub(crate) unsafe extern "thiscall" fn write_seeks_assurances_news_text(_this: usize, news: usize, full: u32, out: usize) {
+    let fmt = news_text_format();
+    let slot = |k: u32| exe::newsitem_get_slot(news, k);
+    let (club, person, s3, s4, s5) = (slot(0), slot(2), slot(3), slot(4), slot(5));
+    let (more, role, before, now, closing) = (slot(6), slot(7), slot(8), slot(9), slot(10));
+    let _age = slot(11); // read and not used
+    let mut name = [0u8; 0x12c];
+    let np = name.as_ptr() as usize;
+    if full != 0 {
+        news_text_person_name(s3, s4, s5, &mut name, 1, person);
+        fmt(NEWS_TEXT_BUFFER, 0x9ae604, np); // "<name> is seeking immediate assurances regarding his future."
+        exe::text_set_string(out, NEWS_TEXT_BUFFER as *const u8);
+        if more != 0 && now as i32 != -1 {
+            covered!("rx07_10 assurances role sentence");
+            if let Some(t) = assurances_role_text(before, now, role) {
+                fmt(NEWS_TEXT_BUFFER, t);
+            }
+            exe::text_append_string(out, NEWS_TEXT_BUFFER);
+            if closing != 0 {
+                let t = if now & 1 != 0 { 0x9ada0c } else if role == 1 { 0x9ad9e4 } else if role == 2 || role == 3 { 0x9ad8e8 } else { 0x9ad990 };
+                fmt(NEWS_TEXT_BUFFER, t);
+                exe::text_append_string(out, NEWS_TEXT_BUFFER);
+            }
+        }
+        let c = club_at(club as i32 as isize);
+        exe::text_add_link(out, (c.addr() + club::NAME) as *const u8, 0x7d5, c);
+    } else {
+        news_text_person_name(s3, s4, s5, &mut name, 5, person);
+        fmt(NEWS_TEXT_BUFFER, 0x9ad8b8, np); // "<name> seeks assurances"
+        exe::text_set_string(out, NEWS_TEXT_BUFFER as *const u8);
+    }
+    covered!("rx07_10 assurances text");
+    news_text_link_person(out, &name, person, s3, s4, s5, 0x7d7);
+}
+
+/// Comparer for `write_seeks_assurances_news_text`: the text side by side (`compare_text_writer`).
+pub(crate) unsafe extern "thiscall" fn compare_write_seeks_assurances_news_text(this: usize, news: usize, full: u32, out: usize) {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, usize)>(IDX_WRITE_SEEKS_ASSURANCES_NEWS_TEXT);
+    compare_text_writer(out, || o(this, news, full, out), |t| write_seeks_assurances_news_text(this, news, full, t),
+        || format!("write_seeks_assurances_news_text(news {:#x}, full {})", news, full));
+}
+
+/// Rule: the text of news item 0xbc2 (a player or his agent asks for a better contract): slots 0 the club, 2 the
+/// person, 3 to 5 his names, 6 the squad status, 7 whether the item is already outdated, 8 to 10 the contract end and
+/// wage it named, 11 whether his agent asks. The body: unless slot 7 is set, an outdated item
+/// (`new_contract_news_outdated`) gets slot 7 set to 1 in the human manager's inbox (`exe::news_set_item_slot` with
+/// the item's id); the name (mode 1) in the template by the status and who asks (`NEW_CONTRACT_TEXTS`), the club
+/// linked (name). The headline (name mode 5): "<name> wants new contract" (0x9ae660). Then the person's link (0x7d7)
+/// when the names still match.
+/// Original: `CONTRACT_MANAGER::write_wants_new_contract_news_text` (0x4da190, contract_manager.cpp, thiscall, ret
+/// 0xc).
+pub(crate) unsafe extern "thiscall" fn write_wants_new_contract_news_text(this: usize, news: usize, full: u32, out: usize) {
+    let fmt = news_text_format();
+    let slot = |k: u32| exe::newsitem_get_slot(news, k);
+    let (club, person, s3, s4, s5, status) = (slot(0), slot(2), slot(3), slot(4), slot(5), slot(6));
+    let outdated = slot(7) as u8;
+    let agent = slot(11) as u8;
+    let mut name = [0u8; 0x12c];
+    let np = name.as_ptr() as usize;
+    if full != 0 {
+        if outdated == 0 && new_contract_news_outdated(this, news, person, club) {
+            covered!("rx07_11 outdated news marked");
+            let manager = read_usize(G_SCREEN_RECORDS_MANAGER + 0x300 * read_i16(G_SCREEN_MANAGER_CURRENT_SLOT) as isize as usize);
+            exe::news_set_item_slot(read_usize(G_NEWS), manager, read_usize(news + 0xd6), 7, 1, news as u32); // +0xd6: the item's id
+        }
+        news_text_person_name(s3, s4, s5, &mut name, 1, person);
+        let k = match status { 1 => 0, 2 => 1, 3 => 2, _ => 3 };
+        if agent != 0 {
+            fmt(NEWS_TEXT_BUFFER, NEW_CONTRACT_TEXTS[1][k], 100, np);
+        } else {
+            fmt(NEWS_TEXT_BUFFER, NEW_CONTRACT_TEXTS[0][k], np);
+        }
+        exe::text_set_string(out, NEWS_TEXT_BUFFER as *const u8);
+        let c = club_at(club as i32 as isize);
+        exe::text_add_link(out, (c.addr() + club::NAME) as *const u8, 0x7d5, c);
+    } else {
+        news_text_person_name(s3, s4, s5, &mut name, 5, person);
+        fmt(NEWS_TEXT_BUFFER, 0x9ae660, np); // "<name> wants new contract"
+        exe::text_set_string(out, NEWS_TEXT_BUFFER as *const u8);
+    }
+    covered!("rx07_11 new contract text");
+    news_text_link_person(out, &name, person, s3, s4, s5, 0x7d7);
+}
+
+/// Comparer for `write_wants_new_contract_news_text`: the text side by side (`compare_text_writer`); the original runs
+/// first, so its mark on the inbox item (slot 7, the same value) makes the copy skip it.
+pub(crate) unsafe extern "thiscall" fn compare_write_wants_new_contract_news_text(this: usize, news: usize, full: u32, out: usize) {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, usize)>(IDX_WRITE_WANTS_NEW_CONTRACT_NEWS_TEXT);
+    compare_text_writer(out, || o(this, news, full, out), |t| write_wants_new_contract_news_text(this, news, full, t),
+        || format!("write_wants_new_contract_news_text(news {:#x}, full {})", news, full));
+}
+
+/// Whether a person's job at his club (`staff::JOB_FOR_CLUB`) takes a contract when the game is created: 0, 6 to 13
+/// and 15 (not 1 to 5 nor 14).
+pub(crate) fn job_takes_initial_contract(job: u8) -> bool {
+    matches!(job, 0 | 6..=13 | 15)
+}
+
+/// The club contract end of person `s` at the start of a new game: an unset one (31/1900) gets day 1 to 28 of the
+/// month of the club's season date (`exe::key_nation_club_in_season`) plus 10 days, `1 + utils_random(6)` years after
+/// the current year; then any end not past the game start plus 8 weeks moves on by 52 weeks until it is.
+pub(crate) unsafe fn set_initial_club_contract_end(s: Staff) {
+    let expires = s.addr() + staff::DATE_EXPIRES_CLUB;
+    let mut scratch = [0u8; 8];
+    if is_unset_database_date(expires) {
+        let year = read_u16(G_CURRENT_DATE + 2) as u32;
+        let mut season = [0u32; 2];
+        exe::date_date_54a110(season.as_mut_ptr() as usize);
+        exe::key_nation_club_in_season(s.club_job(), 0, season.as_mut_ptr() as usize);
+        let mut later = [0u32; 2];
+        let month = exe::date_get_month(exe::date_add_days(season.as_ptr() as usize, later.as_mut_ptr() as usize, 10)) as u32;
+        let years = exe::utils_random(6) as u32;
+        let day = (exe::utils_random(0x1c) as u8).wrapping_add(1) as i8 as i16 as u32;
+        let mut end = [0u16; 4];
+        let d = exe::date_date_549f70(&mut end, day, month, years.wrapping_add(year).wrapping_add(1), u32::MAX);
+        exe::date_operator_3d(expires, scratch.as_mut_ptr() as usize, d);
+    }
+    loop {
+        let mut limit = [0u8; 8];
+        let t = exe::date_add_weeks(G_GAME_START_DATE, &mut limit, 8);
+        let (ty, ey) = (read_u16(t + 2), read_u16(expires + 2));
+        if !(ty > ey || (ty == ey && read_i16(t) > read_i16(expires))) {
+            break;
+        }
+        covered!("rx07_2 contract end moved a year");
+        let mut next = [0u8; 8];
+        let n = exe::date_add_weeks(expires, &mut next, 0x34);
+        exe::date_operator_3d(expires, scratch.as_mut_ptr() as usize, n);
+    }
+}
+
+/// The national contract end of person `s` at the start of a new game: an unset one (31/1900) becomes 10 June,
+/// `1 + utils_random(5)` years after the current year.
+pub(crate) unsafe fn set_initial_national_contract_end(s: Staff) {
+    let expires = s.addr() + 0x31; // the national contract end (TCMDate after staff::DATE_JOINED_NATION)
+    if !is_unset_database_date(expires) {
+        return;
+    }
+    let year = read_u16(G_CURRENT_DATE + 2) as u32;
+    let years = exe::utils_random(5) as u32;
+    let mut end = [0u16; 4];
+    let d = exe::date_date_549f70(&mut end, 10, 5, years.wrapping_add(year).wrapping_add(1), u32::MAX);
+    let mut scratch = [0u8; 8];
+    exe::date_operator_3d(expires, scratch.as_mut_ptr() as usize, d);
+}
+
+/// Slots 0 to 3 of a contract news item: the person's id and the ids of his first, second and common names.
+pub(crate) unsafe fn set_news_person_name_slots(n: usize, person: usize) {
+    let person = Staff(person);
+    exe::newsitem_set_slot(n, 0, read_u32(person.addr()));
+    exe::newsitem_set_slot(n, 1, read_u32(person.first_name() + names::ID));
+    exe::newsitem_set_slot(n, 2, read_u32(person.second_name() + names::ID));
+    exe::newsitem_set_slot(n, 3, read_u32(person.common_name() + names::ID));
+}
+
+/// News item `kind` of a person and a club with a human manager (`exe::news_club_has_human_manager`), sent to that
+/// club's manager: the person and his names (slots 0 to 3) and the club (slot 4).
+pub(crate) unsafe fn post_person_club_news(kind: u32, person: usize, club: usize) {
+    if exe::news_club_has_human_manager(read_usize(G_NEWS), club) == 0 {
+        return;
+    }
+    let mut local = [0u32; 0x38]; // the local news item (0xe0 bytes)
+    let n = local.as_mut_ptr() as usize;
+    exe::new_newsitem(n, kind, 0);
+    set_news_person_name_slots(n, person);
+    exe::newsitem_set_slot(n, 4, read_u32(club));
+    exe::news_send_to_club_manager(read_usize(G_NEWS), n, club);
+}
+
+/// The person and the club of a news item with the person in slot 0, his names in slots 1 to 3 and the club in slot 4:
+/// (person id, first, second, common, club id).
+pub(crate) unsafe fn news_person_club_slots(news: usize) -> (u32, u32, u32, u32, u32) {
+    let slot = |k: u32| exe::newsitem_get_slot(news, k);
+    (slot(0), slot(1), slot(2), slot(3), slot(4))
+}
+
+/// Links a club's name at `field` (`club::NAME` or `club::SHORT_NAME`) to the club (`exe::text_add_link`, 0x7d5).
+pub(crate) unsafe fn news_text_link_club_field(out: usize, c: Club, field: usize) {
+    exe::text_add_link(out, (c.addr() + field) as *const u8, 0x7d5, c);
+}
+
+/// The template of the role sentence: by the transfer statuses (old `before`, new `now`) and the role 1 to 7; `None`
+/// for any other role (the buffer then keeps the previous sentence).
+pub(crate) fn assurances_role_text(before: u32, now: u32, role: u32) -> Option<usize> {
+    let k = role.wrapping_sub(1) as usize;
+    if k > 6 {
+        return None;
+    }
+    let table = if before == now {
+        &ASSURANCES_ROLE_TEXTS
+    } else if now & 2 != 0 {
+        &ASSURANCES_STATUS_TEXTS[0]
+    } else if now & 1 != 0 {
+        &ASSURANCES_STATUS_TEXTS[1]
+    } else if before & 1 != 0 {
+        &ASSURANCES_STATUS_TEXTS[2]
+    } else if before & 2 != 0 {
+        &ASSURANCES_STATUS_TEXTS[3]
+    } else {
+        &ASSURANCES_ROLE_TEXTS
+    };
+    Some(table[k])
+}
+
+/// Whether the inbox item of news `news` (the same item, the contract terms in slots 8 to 10) must be marked as no
+/// longer current: the person's main contract no longer has the wage (slot 10) and end date (slots 8 day, 9 year) the
+/// news named, or it does and the club (slot 0) has an offer for him (`contract_manager_fields::CONTRACT_OFFERS`,
+/// walked with the list cursor). With no offer list, nothing.
+pub(crate) unsafe fn new_contract_news_outdated(this: usize, news: usize, person: u32, club: u32) -> bool {
+    let slot = |k: u32| exe::newsitem_get_slot(news, k);
+    let mut end = [0u32; 2];
+    let (year, day) = (slot(9), slot(8));
+    exe::new_date(end.as_mut_ptr() as usize, day, year);
+    let wage = slot(10);
+    let s = read_usize(G_STAFF_TABLE).wrapping_add((person as usize).wrapping_mul(staff::SIZE));
+    let id = if s == 0 { -1 } else { read_i32(s) };
+    let mut c = 0usize;
+    if s != 0 && id < read_i32(G_STAFF_COUNT) {
+        let i = read_i32(contract_manager_staff_state_record(id as usize));
+        if i >= 0 {
+            c = (i as usize).wrapping_mul(80).wrapping_add(read_usize(read_usize(G_CONTRACT_MANAGER)));
+        }
+    }
+    let end_day = read_u16(end.as_ptr() as usize);
+    let end_year = read_u16(end.as_ptr() as usize + 2);
+    if c == 0 || read_u32(c + contract::WAGE) != wage || read_u16(c + contract::CONTRACT_EXPIRES_YEAR) != end_year
+        || read_u16(c + contract::CONTRACT_EXPIRES) != end_day {
+        return true;
+    }
+    let list = read_usize(this + contract_manager_fields::CONTRACT_OFFERS);
+    if list == 0 {
+        return false;
+    }
+    write_usize(list + llist::CURSOR, read_usize(list + llist::HEAD));
+    let mut e = exe::llist_get_next(list);
+    while e != 0 {
+        if read_i32(e) == id && read_u32(e + contract_offer::CLUB_ID) == club {
+            return true;
+        }
+        e = exe::llist_get_next(list);
+    }
+    false
+}
+
+/// The unset date of the database (day 31 of 1900), checked year first, as the original compares with
+/// `Date::Date(0x1f, 0x76c)`.
+pub(crate) unsafe fn is_unset_database_date(date: usize) -> bool {
+    read_u16(date + 2) == 0x76c && read_i16(date) == 0x1f
+}
+
+/// The sixteen static contract dates the constructor sets, in its order: (global, days after the current date).
+pub(crate) const CONTRACT_MANAGER_STATIC_DATES: [(usize, u32); 16] = [
+    (G_CONTRACT_DATE_PLUS_7_DAYS, 7),
+    (G_CONTRACT_DATE_PLUS_30_DAYS, 0x1e),
+    (G_CONTRACT_DATE_PLUS_60_DAYS, 0x3c),
+    (G_CONTRACT_DATE_PLUS_91_DAYS, 0x5b),
+    (G_CONTRACT_DATE_PLUS_121_DAYS, 0x79),
+    (G_CONTRACT_DATE_PLUS_152_DAYS, 0x98),
+    (G_CONTRACT_DATE_PLUS_182_DAYS, 0xb6),
+    (G_CONTRACT_DATE_PLUS_365_DAYS, 0x16d),
+    (contract_day_globals::PLUS_550_DAYS, 0x226),
+    (contract_day_globals::PLUS_1095_DAYS, 0x447),
+    (contract_day_globals::RULE_PLUS_7_DAYS, 7),
+    (contract_day_globals::RULE_PLUS_30_DAYS, 0x1e),
+    (contract_day_globals::RULE_PLUS_42_DAYS, 0x2a),
+    (contract_day_globals::RULE_PLUS_60_DAYS, 0x3c),
+    (contract_day_globals::RULE_PLUS_70_DAYS, 0x46),
+    (contract_day_globals::RULE_PLUS_91_DAYS, 0x5b), // rx07_3: the last rule date
+];
+
+/// `CONTRACT_MANAGER::load_from_disk` thiscall(this, save) ret 4 -> 1 loaded, 0 failed.
+pub(crate) const FN_CONTRACT_MANAGER_LOAD_FROM_DISK: usize = 0x4db5c0;
+
+/// The 15 dwords of a contract manager (0x3c bytes) the constructor clears, in its order.
+pub(crate) const CONTRACT_MANAGER_CLEARED_FIELDS: [usize; 15] = [0, 8, 4, 0x20, 0x24, 0x28, 0x2c, 0x30, 0xc, 0x14, 0x10, 0x18, 0x1c, 0x34, 0x38];
+
+/// The sentence on the player's squad role in the seeks-assurances news, by the role (slot 7, 1 to 7): when the two
+/// transfer statuses (slots 8 and 9) are the same or none of their bits below applies.
+pub(crate) const ASSURANCES_ROLE_TEXTS: [usize; 7] = [0x9adbd8, 0x9adb9c, 0x9adb58, 0x9adb24, 0x9adad8, 0x9ada90, 0x9ada5c];
+
+/// The same sentence when the new status (slot 9) has bit 2, bit 1, or the old status (slot 8) has bit 1, bit 2.
+pub(crate) const ASSURANCES_STATUS_TEXTS: [[usize; 7]; 4] = [
+    [0x9ae5c0, 0x9ae568, 0x9ae508, 0x9ae4b8, 0x9ae450, 0x9ae3ec, 0x9ae39c],
+    [0x9ae358, 0x9ae2fc, 0x9ae29c, 0x9ae248, 0x9ae1dc, 0x9ae174, 0x9ae120],
+    [0x9ae0d4, 0x9ae074, 0x9ae00c, 0x9adfb4, 0x9adf44, 0x9aded8, 0x9ade80],
+    [0x9ade38, 0x9adddc, 0x9add78, 0x9add24, 0x9adcb8, 0x9adc50, 0x9adc00],
+];
+
+/// The body templates of the wants-new-contract news by the squad status (slot 6: 1, 2, 3, any other), when he asks
+/// himself (slot 11 clear; the name only) and when his agent asks (slot 11 set; 100 and the name).
+pub(crate) const NEW_CONTRACT_TEXTS: [[usize; 4]; 2] = [
+    [0x9ae690, 0x9ae740, 0x9ae7f4, 0x9ae8a8],
+    [0x9ae934, 0x9aea00, 0x9aead0, 0x9aeba0],
+];

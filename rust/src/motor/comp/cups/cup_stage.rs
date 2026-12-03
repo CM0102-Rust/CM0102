@@ -567,3 +567,17 @@ pub(crate) const CUP_STAGE_FILE_FIELDS: [(usize, u32, u32); 15] = [(cup::PRIZE_F
     (cup::SUBSTITUTIONS_ALLOWED, 1, 0xfb), (cup::RUN_BY_STAGES, 1, 0x101), (cup::ROUND_COUNT, 2, 0x107), (cup::TEAM_COUNT, 2, 0x10d), (cup::YEAR, 2, 0x113),
     (cup::CURRENT_ROUND, 1, 0x11a), (cup::NEXT_DRAW_ROUND, 1, 0x121), (cup::STAGE_INDEX, 1, 0x128), (cup::CLUB_SIDES, 1, 0x12f), (cup::STAGE_LABEL, 2, 0x136),
     (league::UPPER_DIVISION_ID, 4, 0x13d), (league::LOWER_DIVISION_ID, 4, 0x144)];
+
+/// The scalar deleting destructor of a cup knockout stage: `Cup_Stage::~Cup_Stage` (0x523300),
+/// called through its detour, and, with bit 0 of `flags`, the object (`delete_through`). Returns the object.
+/// Runs in the career whenever a knockout stage is deleted (vtable 0x969468, slot 0).
+/// Original: `Cup_Stage::scalar_deleting_destructor` (0x5230c0, cup_stage.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn delete_cup_stage(this: usize, flags: u32) -> usize {
+    covered!("rx14_5 cup stage scalar delete");
+    delete_through(this, flags, 0x523300) // rx14_5: the stage
+}
+
+/// Comparers of the scalar deleting destructors: they free memory (they cannot run twice); only the original runs.
+pub(crate) unsafe extern "thiscall" fn compare_delete_cup_stage(this: usize, flags: u32) -> usize {
+    original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_CUP_STAGE)(this, flags)
+}

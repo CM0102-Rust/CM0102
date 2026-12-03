@@ -1186,8 +1186,8 @@ pub(crate) unsafe fn category_b_group_rounds(t: usize, stage: i8, count: i16, ye
         n += 1;
     }
     for k in 0..n {
-        let no_tv = matches!(k, 1 | 5 | 9 | 15) && n == 0x16;
-        if !no_tv && (stage as i32 + k + 1) % 5 == 0 { // cx14_10: the group's TV rounds
+        let in_the_tv = matches!(k, 1 | 5 | 9 | 15) && n == 0x16;
+        if !in_the_tv && (stage as i32 + k + 1) % 5 == 0 { // cx14_10: the group's TV rounds
             exe::league_round_set_match_slot(t, k, 0, 5, 1, 1, 0);
             exe::league_round_set_match_slot(t, k, 1, -1, -1, -1, 0);
         } else {
