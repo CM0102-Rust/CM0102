@@ -333,8 +333,8 @@ pub(crate) unsafe extern "C" fn compare_langlib_setup(path: usize, load_in_memor
     let db = langlib_state_digest();
     write_i32(G_LANGLIB_LANGUAGE, before);
     let a = o(path, load_in_memory);
-    let da = langlib_state_digest();
-    SCOREBOARD.record(a == b && da == db, || format!("langlib_setup: original {} state {:#x} rust {} state {:#x}", a, da, b, db));
+    let of_the = langlib_state_digest();
+    SCOREBOARD.record(a == b && of_the == db, || format!("langlib_setup: original {} state {:#x} rust {} state {:#x}", a, of_the, b, db));
     a
 }
 
