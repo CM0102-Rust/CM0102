@@ -69,7 +69,9 @@ def linhas_carreira(ligas='ENG', fundo='', motor='nao'):
     ligas = mundo() if ligas == 'MUNDO' else ligas
     # CM_BASE (24/11/2026, Lucas): NORMAL or MAXIMUM loads the lower divisions (Conference, Serie C2...); the chain sets it
     # from levas/N/BASE
-    return ['LANGUAGE=POR', 'DATABASE=' + os.environ.get('CM_BASE', 'MINIMUM'), 'MATCH_STATS=NORMAL', 'FOREGROUND_LEAGUES=' + ligas,
+    # CM_LINGUA (02/12/2026, Lucas): the game language of a bench career (FRA DEU ITA ESP DAN NED NOR SVE ...), to
+    # compare the grammar modifier's languages (r7_01_1); the chain keeps POR
+    return ['LANGUAGE=' + os.environ.get('CM_LINGUA', 'POR'), 'DATABASE=' + os.environ.get('CM_BASE', 'MINIMUM'), 'MATCH_STATS=NORMAL', 'FOREGROUND_LEAGUES=' + ligas,
             'BACKGROUND_LEAGUES=' + fundo, 'ENABLE_MATCH_ENGINE=' + ('YES' if motor == 'sim' else 'NO'),
             'ENABLE_COMPUTER_BIDS=YES', 'ON_HOLIDAY=YES']
 
