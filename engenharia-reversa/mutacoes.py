@@ -342,7 +342,12 @@ def main():
             if prova:
                 r = [('IGUAL A BASE (escapou): ' if r[0].startswith('IGUAL') else 'ACUSADA: ') + r[0]]
             if fim and base:
-                r = [('IGUAL A BASE (escapou): ' if r[0] == base else 'ACUSADA: ') + r[0]]
+                # 04/12/2026: the match hash of a career can vary with memory residue (the batch 367 garbage detector
+                # changed only it; batches 365 and 367 had bases whose match hash alone differed from the careers'):
+                # an end equal to the base but for the match hash is not counted as caught; it goes to the confirmation
+                so_partidas = r[0] != base and re.sub(r'(partidas \d+)/\w+', r'\1', r[0]) == re.sub(r'(partidas \d+)/\w+', r'\1', base)
+                r = [('IGUAL A BASE (escapou): ' if r[0] == base or so_partidas else 'ACUSADA: ') + r[0]
+                     + (' (so o hash das partidas difere da base: conferido pela confirmacao)' if so_partidas else '')]
                 if confirmar and r[0].startswith('IGUAL'):
                     print('mutacao %-18s %4.0fs %s' % (nome, time.time() - t0, imprimivel(r[0][:150])), flush=True)
                     t0 = time.time()
