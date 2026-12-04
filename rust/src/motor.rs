@@ -6398,8 +6398,28 @@ routines! {
     Prologue { address: 0x65c8e0, bytes: &[0x6a, 0xff, 0x68, 0x8e, 0xbd, 0x95, 0x00] } => ita_ser_c2c_set_up_fixed_fixtures, compare_ita_ser_c2c_set_up_fixed_fixtures;
     Prologue { address: 0x6421c0, bytes: &[0x81, 0xec, 0x14, 0x02, 0x00, 0x00] } => ita_ser_a_exchange_serie_d_clubs, compare_ita_ser_a_exchange_serie_d_clubs;
     Prologue { address: 0x642790, bytes: &[0xa1, 0x80, 0xf5, 0x9c, 0x00] } => ita_ser_a_regroup_serie_c2_clubs, compare_ita_ser_a_regroup_serie_c2_clubs;
+    Prologue { address: 0x5c9650, bytes: &[0x81, 0xec, 0x10, 0x02, 0x00, 0x00] } => friendly_save_to_temp_file, compare_friendly_save_to_temp_file;
+    Prologue { address: 0x5c8a00, bytes: &[0x6a, 0xff, 0x68, 0x3b, 0xa3, 0x95, 0x00] } => friendly_load_from_temp_file, compare_friendly_load_from_temp_file;
+    Prologue { address: 0x7c0d00, bytes: &[0x53, 0x56, 0x8b, 0xf1, 0x57, 0x33, 0xdb] } => drop_player_stats, compare_drop_player_stats;
+    Prologue { address: 0x7c48b0, bytes: &[0x64, 0xa1, 0x00, 0x00, 0x00, 0x00] } => player_stats_load, compare_player_stats_load;
+    Prologue { address: 0x91a9f0, bytes: &[0x81, 0xec, 0x54, 0x02, 0x00, 0x00] } => wc_europe_league_load_extra_data, compare_wc_europe_league_load_extra_data;
+    Prologue { address: 0x91ae80, bytes: &[0x81, 0xec, 0x14, 0x02, 0x00, 0x00] } => wc_europe_league_save_extra_data, compare_wc_europe_league_save_extra_data;
+    Prologue { address: 0x68b4f0, bytes: &[0x6a, 0xff, 0x68, 0x0b, 0xcb, 0x95, 0x00] } => construct_league_stage_for_load, compare_construct_league_stage_for_load;
+    Prologue { address: 0x68b720, bytes: &[0x81, 0xec, 0x14, 0x02, 0x00, 0x00] } => league_stage_load_from_file, compare_league_stage_load_from_file;
+    Prologue { address: 0x68ca40, bytes: &[0x81, 0xec, 0x18, 0x02, 0x00, 0x00] } => league_stage_save_to_file, compare_league_stage_save_to_file;
+    Prologue { address: 0x8bd4b0, bytes: &[0x81, 0xec, 0x08, 0x02, 0x00, 0x00] } => transfer_manager_save_to_disk, compare_transfer_manager_save_to_disk;
+    Prologue { address: 0x8bbe20, bytes: &[0x6a, 0xff, 0x68, 0xe3, 0x39, 0x96, 0x00] } => transfer_manager_destructor, compare_transfer_manager_destructor;
+    Prologue { address: 0x413180, bytes: &[0x6a, 0xff, 0x68, 0x85, 0x3b, 0x95, 0x00] } => award_manager_construct, compare_award_manager_construct;
+    Prologue { address: 0x413410, bytes: &[0x53, 0x8b, 0xd9, 0x56, 0x8b, 0x43, 0x08] } => award_manager_destruct, compare_award_manager_destruct;
+    Prologue { address: 0x413fe0, bytes: &[0x6a, 0xff, 0x68, 0x49, 0x3d, 0x95, 0x00] } => award_manager_load, compare_award_manager_load;
+    Prologue { address: 0x4135b0, bytes: &[0x6a, 0xff, 0x68, 0x06, 0x3d, 0x95, 0x00] } => award_manager_create_nation_awards, compare_award_manager_create_nation_awards;
+    Prologue { address: 0x4141a0, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x81, 0xec, 0x04, 0x02, 0x00, 0x00] } => award_manager_save, compare_award_manager_save;
+    Prologue { address: 0x83a9d0, bytes: &[0x64, 0xa1, 0x00, 0x00, 0x00, 0x00, 0x6a, 0xff] } => shortlist_manager_load, compare_shortlist_manager_load;
+    Prologue { address: 0x8bc020, bytes: &[0x6a, 0xff, 0x68, 0x30, 0x3a, 0x96, 0x00] } => transfer_manager_load_from_disk, compare_transfer_manager_load_from_disk;
+    Prologue { address: 0x8985c0, bytes: &[0x64, 0xa1, 0x00, 0x00, 0x00, 0x00] } => tactics_read_from_save, compare_tactics_read_from_save;
+    Prologue { address: 0x52dad0, bytes: &[0x81, 0xec, 0x10, 0x0a, 0x00, 0x00] } => save_database, compare_save_database;
 }
-const N: usize = 6240;
+const N: usize = 6260;
 include!(concat!(env!("OUT_DIR"), "/indices.rs")); // IDX_<NAME>: the position of each routine (build.rs)
 
 /// Size of the engine object (the game allocates it with new(0xf63b)): side 1's block (+0xf5f2, 0x36
@@ -8154,6 +8174,102 @@ pub(crate) use self::zipdir::*;
 // ---------- 161st batch: watch list, position code and staff criterion ----------
 
 compare_value!(compare_staff_criterion, staff_criterion, IDX_STAFF_CRITERION, () -> u32);
+
+// ---------- rx08_3: the player statistics object destroyed and loaded from the saved game (player_stats.cpp) ----------
+
+/// The player statistics' history temp file ("player stats history.tmp" in "CM3_TEMP"), the scratch file of the old
+/// history conversion ("new_history.tmp", in the current folder) and the last data version with the old layout
+/// (0x10-byte category records and 0x1b-byte history nodes).
+pub(crate) mod player_stats_load_consts {
+    pub(crate) const TEMP_FOLDER: usize = 0x987da0;
+    pub(crate) const HISTORY_TMP: usize = 0xa78340;
+    pub(crate) const NEW_HISTORY_TMP: usize = 0xa784d8;
+    pub(crate) const NEW_LAYOUT_VERSION: i32 = 0x3e015;
+    pub(crate) const OLD_CATEGORY_SIZE: u32 = 0x10;
+    pub(crate) const OLD_NODE_SIZE: u32 = 0x1b;
+    pub(crate) const NODE_SIZE: u32 = 0x2b;
+}
+
+// ---------- rx09_22: the league stage written to the saved game (league_stage.cpp) ----------
+
+/// The day schedule of the transfer manager: 150 inline lists of 14 bytes from +0x18 (50 days × 3 slices) of 4-byte
+/// offer slots.
+pub(crate) const SCHEDULE_BUCKETS: usize = 0x18;
+
+// ---------- batch 366: the award manager: building it, destroying it and loading it (award_manager.cpp) ----------
+
+/// Strings and addresses of the award manager's constructor and load.
+pub(crate) mod award_manager_build {
+    /// "past_year_awards.tmp" and "past_team_awards.tmp" (in "CM3_TEMP"), the history files of the year awards and of
+    /// the team awards, and their record sizes.
+    pub(crate) const YEAR_AWARD_TMP: usize = 0x987dac;
+    pub(crate) const TEAM_AWARD_TMP: usize = 0x987d88;
+    pub(crate) const TEMP_FOLDER: usize = 0x987da0;
+    pub(crate) const YEAR_AWARD_RECORD_SIZE: u32 = 0x4a;
+    pub(crate) const TEAM_AWARD_RECORD_SIZE: u32 = 0x205;
+    /// The save item "awards.dat".
+    pub(crate) const AWARDS_DAT: usize = 0x987e18;
+    /// The 16 dwords cleared from +0x1c and the dword at +0xdc (not read by the ported code; [inference] per-award
+    /// state of the vote).
+    pub(crate) const CLEARED: usize = 0x1c;
+    pub(crate) const CLEARED_DWORDS: usize = 0x10;
+    pub(crate) const LAST_DWORD: usize = 0xdc;
+    /// The two bytes a no-CD exe patches in this routine's CD search (as `cm0102-1080`): the drive type's `jne` and the
+    /// found test.
+    pub(crate) const CD_DRIVE_TYPE_JUMP: usize = 0x4131db;
+    pub(crate) const CD_FOUND_TEST: usize = 0x41321d;
+    /// The day word of the selected nations' year ratings (+0xc): day 364, the last of the year.
+    pub(crate) const SELECTED_RATINGS_DAY: u32 = 0x16c;
+}
+
+// ---------- rxdb_1: the whole database written into the saved game (Database.cpp) ----------
+
+/// `g_reserve_comp_row_count`: the reserve competition rows at the end of the club competition table.
+const DATABASE_SAVE_RESERVE_COMP_COUNT: usize = 0xae2344;
+/// `g_nat_club_count`: the national teams at the end of the club table.
+const DATABASE_SAVE_NAT_CLUB_COUNT: usize = 0xae2360;
+/// `g_preferences_count`.
+const DATABASE_SAVE_PREFERENCES_COUNT: usize = 0xae2370;
+/// `g_nation_comp_count`.
+const DATABASE_SAVE_NATION_COMP_COUNT: usize = 0xae2380;
+/// `g_staff_comp_count`.
+const DATABASE_SAVE_STAFF_COMP_COUNT: usize = 0xae2388;
+/// `g_colour_count`.
+const DATABASE_SAVE_COLOUR_COUNT: usize = 0xae2394;
+/// `g_first_name_count`.
+const DATABASE_SAVE_FIRST_NAME_COUNT: usize = 0xae2398;
+/// `g_second_name_count`.
+const DATABASE_SAVE_SECOND_NAME_COUNT: usize = 0xae239c;
+
+unsafe fn database_save_count_continents() -> i32 { read_i32(G_CONTINENT_COUNT) }
+unsafe fn database_save_count_officials() -> i32 { read_i32(G_OFFICIAL_COUNT) }
+unsafe fn database_save_count_first_names() -> i32 { read_i32(DATABASE_SAVE_FIRST_NAME_COUNT) }
+unsafe fn database_save_count_second_names() -> i32 { read_i32(DATABASE_SAVE_SECOND_NAME_COUNT) }
+unsafe fn database_save_count_common_names() -> i32 { read_i32(G_COMMON_NAME_COUNT) }
+unsafe fn database_save_count_cities() -> i32 { read_i32(G_CITY_COUNT) }
+/// The clubs without the national teams at the end of the table.
+unsafe fn database_save_count_clubs() -> i32 { read_i32(G_CLUB_COUNT).wrapping_sub(read_i32(DATABASE_SAVE_NAT_CLUB_COUNT)) }
+unsafe fn database_save_count_national_teams() -> i32 { read_i32(DATABASE_SAVE_NAT_CLUB_COUNT) }
+unsafe fn database_save_count_staff_comps() -> i32 { read_i32(DATABASE_SAVE_STAFF_COMP_COUNT) }
+/// The club competitions without the reserve rows and the nation competitions.
+unsafe fn database_save_count_club_comps() -> i32 {
+    read_i32(G_CLUB_COMP_COUNT).wrapping_sub(read_i32(DATABASE_SAVE_RESERVE_COMP_COUNT)).wrapping_sub(read_i32(DATABASE_SAVE_NATION_COMP_COUNT))
+}
+unsafe fn database_save_count_nation_comps() -> i32 { read_i32(DATABASE_SAVE_NATION_COMP_COUNT) }
+unsafe fn database_save_count_staff_comp_history() -> i32 { read_i32(G_STAFF_COMP_HISTORY_COUNT) }
+/// The club competition history without the nation competitions' rows at the end.
+unsafe fn database_save_count_club_comp_history() -> i32 {
+    read_i32(G_CLUB_COMP_HISTORY_COUNT).wrapping_sub(read_i32(G_NATION_COMP_HISTORY_COUNT))
+}
+unsafe fn database_save_count_nation_comp_history() -> i32 { read_i32(G_NATION_COMP_HISTORY_COUNT) }
+unsafe fn database_save_count_colours() -> i32 { read_i32(DATABASE_SAVE_COLOUR_COUNT) }
+unsafe fn database_save_count_nations() -> i32 { read_i32(G_NATION_COUNT) }
+unsafe fn database_save_count_stadiums() -> i32 { read_i32(G_STADIUM_COUNT) }
+unsafe fn database_save_count_staff() -> i32 { read_i32(G_STAFF_COUNT) }
+unsafe fn database_save_count_preferences() -> i32 { read_i32(DATABASE_SAVE_PREFERENCES_COUNT) }
+unsafe fn database_save_count_non_players() -> i32 { read_i32(G_NON_PLAYER_COUNT) }
+unsafe fn database_save_count_players() -> i32 { read_i32(G_PLAYER_DATA_COUNT) }
+unsafe fn database_save_count_staff_history() -> i32 { read_i32(G_STAFF_HISTORY_COUNT) }
 
 // ---------- cx11_12: the real 2001/02 Serie C2/B calendar (ita_ser_c2b.cpp) ----------
 

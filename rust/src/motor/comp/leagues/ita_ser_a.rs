@@ -1974,13 +1974,13 @@ pub(crate) unsafe extern "thiscall" fn ita_ser_a_exchange_serie_d_clubs(this: us
 /// club in a C2 row marked relegated (status 3) must be in Serie D.
 pub(crate) unsafe extern "thiscall" fn compare_ita_ser_a_exchange_serie_d_clubs(this: usize) {
     original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_ITA_SER_A_EXCHANGE_SERIE_D_CLUBS)(this);
-    let serie_d = comp_record_of_key(KEY_CLUB_COMP_ITALIAN_SERIE_D);
+    let series_d = comp_record_of_key(KEY_CLUB_COMP_ITALIAN_SERIE_D);
     let mut wrong = Vec::new();
     for key in [KEY_CLUB_COMP_ITALIAN_SERIE_C2_A, KEY_CLUB_COMP_ITALIAN_SERIE_C2_B, KEY_CLUB_COMP_ITALIAN_SERIE_C2_C] {
         let g = League(comp_by_global(key));
         for i in 0..g.club_count().max(0) as i32 {
             let row = exe::league_get_table_row(g, i);
-            if read_u8(row + league_table_row::STATUS) == 3 && read_usize(read_usize(row) + club::DIVISION) != serie_d {
+            if read_u8(row + league_table_row::STATUS) == 3 && read_usize(read_usize(row) + club::DIVISION) != series_d {
                 wrong.push(read_usize(row));
             }
         }

@@ -1,0 +1,26 @@
+leva 366: desligando friendly_save_to_temp_file, friendly_load_from_temp_file, drop_player_stats, player_stats_load, wc_europe_league_load_extra_data, wc_europe_league_save_extra_data, construct_league_stage_for_load, league_stage_load_from_file, league_stage_save_to_file, transfer_manager_save_to_disk, transfer_manager_destructor, award_manager_construct, award_manager_destruct, award_manager_load, award_manager_create_nation_awards, award_manager_save, shortlist_manager_load, transfer_manager_load_from_disk, tactics_read_from_save, save_database (com a carga de D:\Sistemas\CM0102\jogo\FeriasTesteSave.sav ate 2001-08-28)
+game.cfg restaurado; PROVA.cfg, quick_start.cfg removido
+gravar rust: C:\Users\lucas\AppData\Local\Temp\cm0102_prova_save\base1.qst, 16832276 bytes, tipo 4, id 0x17, 106 itens, 7 s
+game.cfg restaurado; PROVA.cfg, quick_start.cfg removido
+gravar rust: C:\Users\lucas\AppData\Local\Temp\cm0102_prova_save\base2.qst, 16832277 bytes, tipo 4, id 0x17, 106 itens, 7 s
+game.cfg restaurado;  removido
+carregar rust: parou em 2001-239, 720821353 sorteios, impressao 68af7ee3262cc6aa, partidas 9618/492eb7d7cc5c3670, banco fb8e423477a80b9f, 135 s
+motor.rs restaurado e recompilado
+variaveis: general.dat 48 bytes, human_manager.dat 384 bytes, index.dat 24 bytes, staff history.tmp 8 bytes
+bancada 2 sincronizada: D:\Sistemas\CM0102\copias\bancada2
+bancada 2: 24 mutacoes em paralelo (D:\Sistemas\CM0102\copias\bancada2\engenharia-reversa\_parte_paralela_44040.txt)
+bancada 3 sincronizada: D:\Sistemas\CM0102\copias\bancada3
+bancada 3: 24 mutacoes em paralelo (D:\Sistemas\CM0102\copias\bancada3\engenharia-reversa\_parte_paralela_44040.txt)
+bancada 6 sincronizada: D:\Sistemas\CM0102\copias\bancada6
+bancada 6: 24 mutacoes em paralelo (D:\Sistemas\CM0102\copias\bancada6\engenharia-reversa\_parte_paralela_44040.txt)
+bancada 7 sincronizada: D:\Sistemas\CM0102\copias\bancada7
+bancada 7: 24 mutacoes em paralelo (D:\Sistemas\CM0102\copias\bancada7\engenharia-reversa\_parte_paralela_44040.txt)
+game.cfg restaurado; PROVA.cfg, quick_start.cfg removido
+gravar rust: C:\Users\lucas\AppData\Local\Temp\cm0102_prova_save\mutacao.qst, 16831743 bytes, tipo 4, id 0x17, 106 itens, 8 s
+carregar rust: nao iniciado: so 0.2 GB de RAM livre (minimo 2.0)
+game.cfg restaurado;  removido
+sem mutacao (9s): ['sem carga (caiu ou estourou o tempo); gravacao IGUAL fora dos campos ignorados']
+restaurado e recompilado
+base da prova do save diferente: mutacoes canceladas
+=== MUTACOES FALHARAM
+=== FIM
