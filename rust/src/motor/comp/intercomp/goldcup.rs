@@ -1922,7 +1922,17 @@ pub(crate) unsafe extern "C" fn gui_darken_rect(x0: i32, y0: i32, x1: i32, y1: i
 /// image freed). When the file's green mask differs from the screen's, every pixel is converted, 555 to 565 when the
 /// screen is 565 (green mask 0x7e0), else 565 to 555. The file is closed before returning.
 /// Original: `gui_load_rgn_picture` (0x5e40d0, goldcup.cpp, cdecl).
+///
+/// In the simulation its blocks go to the side region (`allocator::aside`, 04/12/2026): the screens load pictures
+/// (1920x1080x2 bytes, plus the file's buffer) at moments that depend on speed, and the day's matches screen sometimes
+/// loaded one more; in the game heap that moved every later block, the match engines among them, and identical careers
+/// (same draws, fingerprint and bank) gave a different match hash in about one run in three (the engine's hash covers
+/// its pointers and the block's residue): mutations of the 365th and 367th batches were accused for that alone.
 pub(crate) unsafe extern "C" fn gui_load_rgn_picture(path: usize, reuse: usize) -> usize {
+    crate::allocator::aside(|| load_rgn_picture(path, reuse)).unwrap_or_else(|| load_rgn_picture(path, reuse))
+}
+
+unsafe fn load_rgn_picture(path: usize, reuse: usize) -> usize {
     if read_u32(DISPLAY_OFF) != 0 || path == 0 {
         return 0;
     }

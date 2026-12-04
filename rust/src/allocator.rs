@@ -269,6 +269,7 @@ unsafe extern "system" fn heap_alloc(h: usize, flags: u32, n: usize) -> usize {
     if IN_SIDE.load(Ordering::Relaxed) {
         let p = SIDE.lock().unwrap_or_else(|e| e.into_inner()).alocar(n, flags & HEAP_ZERO_MEMORY != 0);
         if p != 0 {
+            SIDE_COUNT.fetch_add(1, Ordering::Relaxed);
             return p;
         }
     }
@@ -343,6 +344,8 @@ const SIDE_REGION: usize = 0x0400_0000; // 64 MB; the Texts are freed after each
 static SIDE: Mutex<Allocator> = Mutex::new(Allocator::new(0, 0));
 static SIDE_RANGE: [AtomicUsize; 2] = [AtomicUsize::new(0), AtomicUsize::new(0)];
 static IN_SIDE: AtomicBool = AtomicBool::new(false);
+/// Blocks the game got from the side region (inside `aside`), for the simulation's log.
+pub static SIDE_COUNT: AtomicUsize = AtomicUsize::new(0);
 const SBH_THRESHOLD: *mut u32 = 0xde43fc as *mut u32; // __sbh_threshold (V6 heap, [0xde4404] = 3)
 const OLD_SBH_THRESHOLD: *mut u32 = 0xad8d7c as *mut u32; // __old_sbh_threshold (V5 heap, [0xde4404] = 2)
 

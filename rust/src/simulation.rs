@@ -240,6 +240,7 @@ pub unsafe fn record_draw(requested: i32, pointer: u32, offset: i32, rand: u32) 
         a, d, n, pointer, offset, rand
     ));
     linha(&format!("matches: {} engines, fingerprint {:016x}", MATCH_COUNT.load(Ordering::Relaxed), MATCHES.load(Ordering::Relaxed)));
+    linha(&format!("aside: {} blocks in the side region (pictures)", crate::allocator::SIDE_COUNT.load(Ordering::Relaxed)));
     {
         let (start, top) = crate::allocator::game_region();
         // diagnosis: with jogo\heap_fim.txt (the output path inside), dumps the game's heap at the end
