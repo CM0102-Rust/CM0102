@@ -2176,3 +2176,5 @@ pub const FN_944C1C: usize = 0x944c1c; // no name in the map
 pub const FN_947063: usize = 0x947063; // no name in the map
 pub const FN_HOST_COUNTRY_COMPARE_ENTRIES: usize = 0x5fb3f0; // host_country_compare_entries
 pub const FN_SWECUP_CREATE_MAIN_DRAW_STAGE: usize = 0x88e060; // SweCup::create_main_draw_stage
+pub const FN_HOLCUP_CREATE_GROUP_STAGE: usize = 0x5f4220; // HolCup::create_group_stage
+pub const FN_HOLFIRST_ADD_PERIOD_WINNER_NEWS: usize = 0x5f7330; // HolFirst::add_period_winner_news

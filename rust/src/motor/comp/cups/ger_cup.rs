@@ -241,3 +241,20 @@ pub(crate) unsafe extern "thiscall" fn delete_ger_cup(this: usize, flags: u32) -
 pub(crate) unsafe extern "thiscall" fn compare_delete_ger_cup(this: usize, flags: u32) -> usize {
     original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_GER_CUP)(this, flags)
 }
+
+/// The club that gets home advantage in a German Cup tie: the one outside the two Bundesliga divisions when its
+/// opponent plays in one of them (the divisions compared as competition records: `club::DIVISION` against the records
+/// of the German First and Second Divisions); both or neither in the Bundesliga: 0.
+/// Original: `GerCup::club_in_higher_division` (0x5d9930, ger_cup.cpp, thiscall, ret 8).
+pub(crate) unsafe extern "thiscall" fn ger_cup_club_in_higher_division(_this: usize, a: usize, b: usize) -> usize {
+    let (first, second) = (comp_record_of(KEY_CLUB_COMP_GERMAN_FIRST_DIVISION), comp_record_of(KEY_CLUB_COMP_GERMAN_SECOND_DIVISION));
+    let bundesliga = |club: usize| {
+        let division = read_usize(club + club::DIVISION);
+        division == first || division == second
+    };
+    match (bundesliga(a), bundesliga(b)) {
+        (true, false) => b,
+        (false, true) => a,
+        _ => 0,
+    }
+}

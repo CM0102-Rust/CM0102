@@ -6458,8 +6458,26 @@ routines! {
     Prologue { address: 0x78c4f0, bytes: &[0x53, 0x8b, 0x5c, 0x24, 0x28] } => nir_first_build_fate_news_text, compare_nir_first_build_fate_news_text;
     Prologue { address: 0x78c670, bytes: &[0x8b, 0x49, 0x08, 0x53, 0x56] } => nir_first_set_club_progress, compare_nir_first_set_club_progress;
     Prologue { address: 0x78efe0, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x8b, 0x49, 0x08] } => nir_prm_set_club_progress, compare_nir_prm_set_club_progress;
+    Prologue { address: 0x5db230, bytes: &[0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => ger_first_create_table, compare_ger_first_create_table;
+    Prologue { address: 0x5dbbd0, bytes: &[0x55, 0x8b, 0xec, 0x83, 0xe4, 0xf8] } => ger_first_split_regional_north_south, compare_ger_first_split_regional_north_south;
+    Prologue { address: 0x5f4820, bytes: &[0x81, 0xec, 0xb8, 0x06, 0x00, 0x00] } => hol_cup_select_entrants, compare_hol_cup_select_entrants;
+    Prologue { address: 0x5f4020, bytes: &[0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => hol_cup_update_for_date, compare_hol_cup_update_for_date;
+    Prologue { address: 0x5516b0, bytes: &[0x56, 0x8b, 0xf1, 0x6a, 0x00] } => den_cup_set_up_rounds, compare_den_cup_set_up_rounds;
+    Prologue { address: 0x5dcb90, bytes: &[0x56, 0x8b, 0xf1, 0x6a, 0x00] } => ger_lge_cup_set_up_rounds, compare_ger_lge_cup_set_up_rounds;
+    Prologue { address: 0x5d9930, bytes: &[0xa1, 0x4c, 0xf5, 0x9c, 0x00] } => ger_cup_club_in_higher_division, compare_ger_cup_club_in_higher_division;
+    Prologue { address: 0x5f5390, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x8b, 0x49, 0x08] } => hol_cup_set_club_progress, compare_hol_cup_set_club_progress;
+    Prologue { address: 0x5f3c50, bytes: &[0x8a, 0x44, 0x24, 0x0c, 0x3c, 0x13] } => hol_cup_build_fate_news_text, compare_hol_cup_build_fate_news_text;
+    Prologue { address: 0x41f340, bytes: &[0x8a, 0x44, 0x24, 0x04, 0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => bel_second_create_schedule, compare_bel_second_create_schedule;
+    Prologue { address: 0x41ec90, bytes: &[0x51, 0xa1, 0xfc, 0xad, 0xad, 0x00] } => bel_first_move_third_division_clubs, compare_bel_first_move_third_division_clubs;
+    Prologue { address: 0x41ee80, bytes: &[0xa1, 0xfc, 0xad, 0xad, 0x00] } => bel_first_process_promotion_relegation_chain, compare_bel_first_process_promotion_relegation_chain;
+    Prologue { address: 0x41ef70, bytes: &[0xa1, 0xa4, 0xf5, 0x9c, 0x00] } => bel_first_split_third_division_groups, compare_bel_first_split_third_division_groups;
+    Prologue { address: 0x5f5790, bytes: &[0x8a, 0x44, 0x24, 0x04, 0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => hol_first_create_schedule, compare_hol_first_create_schedule;
+    Prologue { address: 0x5f6ad0, bytes: &[0x6a, 0xff, 0x68, 0x9e, 0xad, 0x95, 0x00] } => hol_first_create_period_stage, compare_hol_first_create_period_stage;
+    Prologue { address: 0x5f6d20, bytes: &[0x83, 0xec, 0x08, 0x53, 0x55] } => hol_first_update_positions_and_status, compare_hol_first_update_positions_and_status;
+    Prologue { address: 0x423310, bytes: &[0x53, 0x8b, 0x5c, 0x24, 0x10] } => bel_third_build_fate_news_text, compare_bel_third_build_fate_news_text;
+    Prologue { address: 0x423f00, bytes: &[0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => bel_third_get_club_array, compare_bel_third_get_club_array;
 }
-const N: usize = 6300;
+const N: usize = 6318;
 include!(concat!(env!("OUT_DIR"), "/indices.rs")); // IDX_<NAME>: the position of each routine (build.rs)
 
 /// Size of the engine object (the game allocates it with new(0xf63b)): side 1's block (+0xf5f2, 0x36
@@ -8214,6 +8232,28 @@ pub(crate) use self::zipdir::*;
 // ---------- 161st batch: watch list, position code and staff criterion ----------
 
 compare_value!(compare_staff_criterion, staff_criterion, IDX_STAFF_CRITERION, () -> u32);
+
+// ---------- cx02_8: the Danish Cup and German League Cup rounds and the German Cup home advantage (den_cup.cpp, ger_lge_cup.cpp, ger_cup.cpp) ----------
+
+compare_value!(compare_ger_cup_club_in_higher_division, ger_cup_club_in_higher_division, IDX_GER_CUP_CLUB_IN_HIGHER_DIVISION, (a: usize, b: usize) -> usize);
+
+// ---------- rx12_18: the Belgian Third Division: the fate news text and the club list (bel_third.cpp) ----------
+
+/// The fate news templates of the Belgian Third Division (langlib, `.rdata`).
+pub(crate) mod bel_third_fate_texts {
+    /// "{}<%s - Team Name (e.g. Falkirk)>{} win {}<%s - Competition Name(e.g.First Division)>{}"
+    pub(crate) const WIN_COMPETITION: usize = 0x989da4;
+    /// "{}<%s - Team Name(e.g.Brighton)>{} avoid relegation"
+    pub(crate) const AVOID_RELEGATION: usize = 0x987594;
+    /// "{}<%s - Team Name(e.g.Brighton)>{} win promotion"
+    pub(crate) const WIN_PROMOTION: usize = 0x989c18;
+    /// "{}<%s - Team Name(e.g.Falkirk)>{} relegated"
+    pub(crate) const RELEGATED_FROM_PLAYOFF: usize = 0x989d78;
+    /// "{}<%s - Team Name(e.g.Falkirk)>{} miss out on promotion"
+    pub(crate) const MISS_OUT_ON_PROMOTION: usize = 0x989d40;
+    /// "{}<%s - Team Name(e.g.Brighton)>{} relegated"
+    pub(crate) const RELEGATED: usize = 0x987564;
+}
 
 // ---------- cx02_10: the Irish and Northern Irish League Cups' fate news (ire_lge_cup.cpp, nir_lge_cup.cpp) ----------
 

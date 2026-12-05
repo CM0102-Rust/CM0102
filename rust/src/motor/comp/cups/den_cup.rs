@@ -167,3 +167,20 @@ pub(crate) unsafe extern "thiscall" fn delete_den_cup(this: usize, flags: u32) -
 pub(crate) unsafe extern "thiscall" fn compare_delete_den_cup(this: usize, flags: u32) -> usize {
     original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_DEN_CUP)(this, flags)
 }
+
+/// The Danish Cup rounds: a prize fund of 800,000 and the round table (`set_up_prize_rounds`), then 4 substitutes
+/// named and 3 substitutions allowed. Returns 1.
+/// Original: `DenCup::set_up_rounds` (0x5516b0, den_cup.cpp, thiscall, ret 0).
+pub(crate) unsafe extern "thiscall" fn den_cup_set_up_rounds(this: usize) -> i32 {
+    let cup = Cup(this);
+    covered!("cx02_8 danish cup rounds");
+    set_up_prize_rounds(cup, 800_000);
+    cup.set_substitutes_named(4);
+    cup.set_substitutions_allowed(3);
+    1
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_den_cup_set_up_rounds(this: usize) -> i32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> i32>(IDX_DEN_CUP_SET_UP_ROUNDS);
+    compare_set_up_prize_rounds("den_cup_set_up_rounds", Cup(this), || o(this), || den_cup_set_up_rounds(this))
+}

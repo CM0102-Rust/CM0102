@@ -255,3 +255,19 @@ pub(crate) unsafe extern "thiscall" fn delete_ger_lge_cup(this: usize, flags: u3
 pub(crate) unsafe extern "thiscall" fn compare_delete_ger_lge_cup(this: usize, flags: u32) -> usize {
     original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_GER_LGE_CUP)(this, flags)
 }
+
+/// The German League Cup rounds: 6 substitutes named and 3 substitutions allowed, then a prize fund of 500,000 and the
+/// round table (`set_up_prize_rounds`). Returns 1.
+/// Original: `GerLgeCup::set_up_rounds` (0x5dcb90, ger_lge_cup.cpp, thiscall, ret 0).
+pub(crate) unsafe extern "thiscall" fn ger_lge_cup_set_up_rounds(this: usize) -> i32 {
+    let cup = Cup(this);
+    covered!("cx02_8 german league cup rounds");
+    cup.set_substitutes_named(6);
+    cup.set_substitutions_allowed(3);
+    set_up_prize_rounds(cup, 500_000)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_ger_lge_cup_set_up_rounds(this: usize) -> i32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> i32>(IDX_GER_LGE_CUP_SET_UP_ROUNDS);
+    compare_set_up_prize_rounds("ger_lge_cup_set_up_rounds", Cup(this), || o(this), || ger_lge_cup_set_up_rounds(this))
+}

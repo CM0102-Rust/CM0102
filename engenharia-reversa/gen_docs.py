@@ -165,7 +165,8 @@ def cadeia(n):
             nomes[nome] = res
     acusadas = [k for k, v in nomes.items() if v != 'IGUAL A BASE']
     escapadas = [k for k, v in nomes.items() if v == 'IGUAL A BASE']
-    conf = [(m.group(1), re.search('DIVERGEN(?:CIA|CE)', m.group(2)) or re.search(r'\b[1-9]\d* divergen(?:cias|ces)', m.group(2)))
+    # an exception in the mutated comparing run also catches it, as in fila_continua.sh (batch 369, 05/12/2026)
+    conf = [(m.group(1), re.search('DIVERGEN(?:CIA|CE)|EXCECAO|EXCEPTION', m.group(2)) or re.search(r'\b[1-9]\d* divergen(?:cias|ces)', m.group(2)))
             for m in re.finditer(r'^mutacao (\S+)\s+\d+s comparando[^:]*: (.*)$', t, re.M)]
     for nome, div in conf:
         if div and nome in escapadas:

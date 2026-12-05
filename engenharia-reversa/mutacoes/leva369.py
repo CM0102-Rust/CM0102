@@ -1,0 +1,23 @@
+# Mutações da 369a leva (itens sbE_3, sbF_7, cx02_8, cx02_22, cx08_14, cx08_15, sbE_4, rx12_18). Uso: python mutacoes.py mutacoes\leva369.py --carreira 2002-06-01
+MUTACOES = [
+    ('sbE_3_tv_em_dobro', 'eng_prm_pay_tv_rights(this, 0x4c4b40, 0); // sbE_3: the TV money of each club', 'eng_prm_pay_tv_rights(this, 0x989680, 0); // mutation: twice the TV money', 'sbE_3 german regional divisions gathered'),
+    ('sbE_3_linha_do_sul', 'south_line += read_f64(rdata::F64_0_278); // sbE_3: 0.278 a pass', 'south_line += 1.0; // mutation: a degree a pass', 'sbE_3 german regional split'),
+    ('sbE_3_par_pela_metade', 'set(k, old[k]); // sbE_3: the pair takes its old sections back', 'set(k, new_k); // mutation: only one of the pair goes back', 'sbE_3 german regional split'),
+    ('sbF_7_potes_de_sete', 'exe::comp_util_shuffle_pointer_array(list + 0x20 * pot, 8); // sbF7: the pots of eight', 'exe::comp_util_shuffle_pointer_array(list + 0x20 * pot, 7); // mutation', 'sbF_7 dutch cup entrants'),
+    ('sbF_7_europeus_trocados', '    for key in [KEY_CLUB_COMP_INTER_TOTO_CUP, KEY_CLUB_COMP_UEFA_CUP, KEY_CLUB_COMP_UEFA_EUROPEAN_CHAMPIONS_LEAGUE] {\n        append_dutch_cup_entrants(', '    for key in [KEY_CLUB_COMP_INTER_TOTO_CUP, KEY_CLUB_COMP_UEFA_EUROPEAN_CHAMPIONS_LEAGUE, KEY_CLUB_COMP_UEFA_CUP] { // mutation\n        append_dutch_cup_entrants(', 'sbF_7 dutch cup entrants'),
+    ('cx02_8_dinamarca_5_reservas', '    cup.set_substitutes_named(4);', '    cup.set_substitutes_named(5); // mutation'),
+    ('cx02_8_liga_alema_7_reservas', '    cup.set_substitutes_named(6);', '    cup.set_substitutes_named(7); // mutation'),
+    ('cx02_8_mando_trocado', '        (true, false) => b,\n        (false, true) => a,', '        (true, false) => a, // mutation\n        (false, true) => b,'),
+    ('cx02_22_quarto_76', 'GroupCupProgress { knockout: 0x13, current: &[17, 17, 47, 77],', 'GroupCupProgress { knockout: 0x13, current: &[17, 17, 47, 76], // mutation\n   '),
+    ('cx02_22_texto_fase_18', '    group_cup_fate_news_text(this, club_id, outcome, stage, a4, a5, a6, a8, news, text, 0x13, 0x9a7e24)', '    group_cup_fate_news_text(this, club_id, outcome, stage, a4, a5, a6, a8, news, text, 0x12, 0x9a7e24) // mutation'),
+    ('cx08_14_grupo_ultima', '    (31, 4, 1, 3, 2, &[(-1, -1, -1)]), // 5: 31 May (+1 year)', '    (7, 5, 1, 3, 2, &[(-1, -1, -1)]), // 5: 31 May (+1 year) (mutation)', 'cx08_14 belgian second schedule'),
+    ('cx08_14_copa_sorteio', 'cql10r((8, 4, 1, 0), (14, 4, 1, 6, 2, 0x28), 0x78,', 'cql10r((1, 4, 1, 0) /* mutation */, (14, 4, 1, 6, 2, 0x28), 0x78,', 'cx08_14 belgian second schedule'),
+    ('cx08_15_grupo_b_para_quarta_a', '(group_b.table(), KEY_CLUB_COMP_BELGIAN_FOURTH_DIVISION_B)]', '(group_b.table(), KEY_CLUB_COMP_BELGIAN_FOURTH_DIVISION_A)] /* mutation */', 'cx08_15 belgian third division moves'),
+    ('cx08_15_sem_grupo_b', '    exe::league_promote_and_relegate(this, comp_by_global(KEY_CLUB_COMP_BELGIAN_SECOND_DIVISION), read_usize(third.stages()), 1, 1, -1, -1)\n}', '    0 // mutation\n}', 'cx08_15 belgian chain'),
+    ('cx08_15_grupo_a_15', 'write_usize(club + club::RESERVE_DIVISION, if k < 16 { a } else { b });', 'write_usize(club + club::RESERVE_DIVISION, if k < 15 { a } else { b }); // mutation', 'cx08_15 belgian third division groups'),
+    ('sbE_4_primeira_rodada_depois', '(14, 7, 0, 5, 2, &[(0, 2, 1), (-1, -1, -1)]), // 0: 14 Aug', '(21, 7, 0, 5, 2, &[(0, 2, 1), (-1, -1, -1)]), // 0: 21 Aug (mutation)', 'sbE_4 eerste divisie schedule'),
+    ('sbE_4_vencedor_anterior_fica', '0xfe); // sbE_4: an earlier winner is out', '0xff); // mutation: an earlier winner stays in', 'sbE_4 eerste divisie period stage'),
+    ('sbE_4_vencedor_fora_da_repescagem', 'row.set_status(1); // sbE_4: the period winner goes to the play-off', 'row.set_status(0xff); // mutation: the period winner stays undecided', 'sbE_4 eerste divisie period winner'),
+    ('rx12_18_sem_segunda', '            let against_second = a7 == read_u32(KEY_CLUB_COMP_BELGIAN_SECOND_DIVISION); // rx12_18: a play-off with a Second Division club', '            let against_second = false; // mutation', 'rx12_18 belgian third play-off fate'),
+    ('rx12_18_contagem', '    *n = 0x20; // rx12_18: the count of the two groups', '    *n = 0x10; // mutation', 'rx12_18 belgian third clubs'),
+]
