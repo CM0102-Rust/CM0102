@@ -2178,3 +2178,5 @@ pub const FN_HOST_COUNTRY_COMPARE_ENTRIES: usize = 0x5fb3f0; // host_country_com
 pub const FN_SWECUP_CREATE_MAIN_DRAW_STAGE: usize = 0x88e060; // SweCup::create_main_draw_stage
 pub const FN_HOLCUP_CREATE_GROUP_STAGE: usize = 0x5f4220; // HolCup::create_group_stage
 pub const FN_HOLFIRST_ADD_PERIOD_WINNER_NEWS: usize = 0x5f7330; // HolFirst::add_period_winner_news
+pub const FN_ENGPRM_CREATE_TABLE: usize = 0x574a20; // EngPrm::create_table
+pub const FN_FRIENDLY_SEND_TOURNAMENT_INVITATIONS: usize = 0x5c5310; // Friendly::send_tournament_invitations

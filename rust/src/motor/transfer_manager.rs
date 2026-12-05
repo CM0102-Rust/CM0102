@@ -16445,8 +16445,8 @@ pub(crate) fn offer_collapsed_headline(loan: bool, b: i32, p: i32) -> usize {
 /// 250,000 and 1.5 × the fee (the x87 comparison: on a tie the 1.5 × side), truncated.
 pub(crate) unsafe fn config_transfer_release_fee(fee: i32) -> i32 {
     let plus = fee.wrapping_add(250_000) as f64;
-    let times = fee as f64 * read_f64(rdata::F64_1_5);
-    ftol(if plus <= times { times } else { plus })
+    let teams = fee as f64 * read_f64(rdata::F64_1_5);
+    ftol(if plus <= teams { teams } else { plus })
 }
 
 /// The free transfer test of `add_config_future_transfer`, with the original's two contract lookups (both kept in

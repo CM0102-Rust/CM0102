@@ -1,0 +1,18 @@
++ cd /d/Sistemas/CM0102/copias/bancada5/engenharia-reversa
++ python -u simular.py --ate 2002-01-01 --motor sim --modo comparar --limite 5400
+    pool nao paginado 1.57 -> 1.59 GB, paginado 2.05 -> 2.10 GB
+execucao 1: parou em 2002-000, 1398140343 sorteios, impressao e0c1260a7c16311d, partidas 10262/4ec47e153e61b125, banco 0afe6dd8b7e14d10, 3484 s
+    date: 1000000000 comparacoes, 0 divergencias
+    engine: 10000000000 comparacoes, 0 divergencias
+    random: 1000000000 comparacoes, 0 divergencias
+game.cfg restaurado; auto_setup.cfg removido
++ grep -aE 'DIVERG|EXCECAO|EXCEPTION' ../jogo_testes/ddraw.log
++ head -5
++ cut -c1-300
++ grep -aE 'comparacoes|comparisons' ../jogo_testes/ddraw.log
++ tail -3
+random: 1000000000 comparisons, 0 divergences
+engine: 10000000000 comparisons, 0 divergences
+date: 1000000000 comparisons, 0 divergences
++ grep -a sonda_lixo ../jogo_testes/ddraw.log
++ tail -1

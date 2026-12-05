@@ -8,19 +8,19 @@ Gerado por `python engenharia-reversa/legibilidade.py`. O que ainda atrapalha qu
 
 | Medida | Quantidade |
 |---|---:|
-| deslocamentos crus | 5531 |
-| chaves fixas cruas | 1153 |
+| deslocamentos crus | 5533 |
+| chaves fixas cruas | 1154 |
 | chamadas por endereço | 0 |
 | cópias de acesso à memória | 0 |
 | rotinas sem cabeçalho | 0 |
 | locais/parâmetros em português | 222 |
-| linhas | 525472 |
+| linhas | 525974 |
 
 ## Por arquivo (os 40 piores, pelos deslocamentos crus)
 
 | Arquivo | deslocamentos crus | chaves fixas cruas | chamadas por endereço | cópias de acesso à memória | rotinas sem cabeçalho | locais/parâmetros em português | linhas |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| `motor.rs` | 1202 | 0 | 0 | 0 | 0 | 72 | 26236 |
+| `motor.rs` | 1202 | 0 | 0 | 0 | 0 | 72 | 26246 |
 | `motor/comp_screens.rs` | 339 | 11 | 0 | 0 | 0 | 0 | 9539 |
 | `motor/club_screens.rs` | 325 | 2 | 0 | 0 | 0 | 0 | 13967 |
 | `motor/news.rs` | 170 | 0 | 0 | 0 | 0 | 0 | 4304 |
@@ -55,8 +55,8 @@ Gerado por `python engenharia-reversa/legibilidade.py`. O que ainda atrapalha qu
 | `motor/training_manager.rs` | 34 | 0 | 0 | 0 | 0 | 1 | 1772 |
 | `motor/comp/intercomp/goldcup.rs` | 34 | 5 | 0 | 0 | 0 | 2 | 3447 |
 | `motor/tactics_screens.rs` | 32 | 0 | 0 | 0 | 0 | 0 | 5668 |
+| `motor/comp/friendly.rs` | 32 | 3 | 0 | 0 | 0 | 1 | 4917 |
 | `motor/comp/eurocomp/european_cup.rs` | 32 | 1 | 0 | 0 | 0 | 1 | 2940 |
 | `motor/printouts.rs` | 31 | 0 | 0 | 0 | 0 | 0 | 2137 |
 | `motor/transfer_screens.rs` | 31 | 0 | 0 | 0 | 0 | 0 | 5641 |
-| `motor/comp/friendly.rs` | 31 | 3 | 0 | 0 | 0 | 1 | 4799 |
 | `motor/display.rs` | 30 | 0 | 0 | 0 | 0 | 0 | 2326 |

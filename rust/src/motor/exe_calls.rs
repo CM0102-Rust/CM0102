@@ -2615,6 +2615,11 @@ pub(crate) mod exe {
         f(a0.addr())
     }
     #[inline(always)]
+    pub(crate) unsafe fn engprm_create_table(a0: impl Addr) -> u32 {
+        let f: unsafe extern "thiscall" fn(usize) -> u32 = core::mem::transmute(FN_ENGPRM_CREATE_TABLE);
+        f(a0.addr())
+    }
+    #[inline(always)]
     pub(crate) unsafe fn eurochampqual_get_group_team_count(a0: impl Addr, a1: u32) -> i16 {
         let f: unsafe extern "thiscall" fn(usize, u32) -> i16 = core::mem::transmute(FN_EUROCHAMPQUAL_GET_GROUP_TEAM_COUNT);
         f(a0.addr(), a1)
@@ -3462,6 +3467,11 @@ pub(crate) mod exe {
     #[inline(always)]
     pub(crate) unsafe fn friendly_send_friendly_request(a0: impl Addr, a1: impl Addr) {
         let f: unsafe extern "thiscall" fn(usize, usize) = core::mem::transmute(FN_FRIENDLY_SEND_FRIENDLY_REQUEST);
+        f(a0.addr(), a1.addr())
+    }
+    #[inline(always)]
+    pub(crate) unsafe fn friendly_send_tournament_invitations(a0: impl Addr, a1: impl Addr) {
+        let f: unsafe extern "thiscall" fn(usize, usize) = core::mem::transmute(FN_FRIENDLY_SEND_TOURNAMENT_INVITATIONS);
         f(a0.addr(), a1.addr())
     }
     #[inline(always)]

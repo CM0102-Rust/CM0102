@@ -1,0 +1,25 @@
+# 371ª leva — o torneio amistoso da IA; as sedes das finais europeias e a ordem da tabela de sedes; a virada inglesa e a cadeia de acesso e rebaixamento da Football League; os prêmios europeus: o objeto, os seus quatro prêmios e o dia dos prêmios; os prêmios internacionais: o objeto e os seus seis prêmios
+
+**Rotinas:**
+- `friendly_create_ai_tournament()` = 0x5c3be0 (friendly.cpp, thiscall, ret 0xc): regra: um torneio de pré-temporada da IA para um grupo de clubes começa no último dia da janela de amistosos comum aos clubes que ainda deixa espaço para o torneio (uma copa amistosa leva 2 dias, uma liga amistosa 3), recuado até o sábado [inferência: dia da semana 5] quando a janela passa de uma semana; sem espaço, não há torneio. O anfitrião é o primeiro clube; o torneio se chama "Friendly Cup" (tipo 1) ou "Friendly League", os convites saem, e cada clube ganha os dias do torneio nas suas datas e 2 (copa) ou 3 (liga) amistosos a mais;
+- `pick_european_final_hosts()` = 0x5fad20 (host_country.cpp, thiscall, ret 0): regra: as sedes das finais da Liga dos Campeões, da Copa da UEFA e da Recopa saem ao acaso entre as nações europeias desenvolvidas, de liga forte (padrão acima de 7) e com estádio nacional de mais de 40 mil lugares; com menos de três candidatas, a caixa de erro;
+- `host_country_compare_entries()` = 0x5fb3f0 (host_country.cpp, cdecl): a ordem da tabela de sedes: pelo ano da edição e, no mesmo ano, pelo dia da decisão;
+- `eng_prm_start_new_season()` = 0x574c10 (eng_prm.cpp, thiscall, ret 0): a virada inglesa, puxada pela Premier: a cadeia de acesso e rebaixamento, a troca com a Conference, a Premier remontada (ano seguinte, regras, tabela, calendário, ordem e posições previstas), o teto de divisão dos clubes da Third e da Conference, e as viradas da First, da Second, da Third e da Conference; as expectativas da diretoria e os árbitros;
+- `eng_prm_process_promotion_relegation_chain()` = 0x5752e0 (eng_prm.cpp, thiscall, ret 4): a cadeia da Football League: as posições finais das quatro divisões, as trocas Premier–First, First–Second e Second–Third; com a Conference carregada, o campeão dela só sobe se o estádio servir à Third, senão o último da Third fica;
+- `european_awards_construct()` = 0x583400 (award/european_awards.cpp, thiscall, ret 4): regra: os prêmios europeus não são de nenhuma nação; de um jogo salvo são lidos, senão criados;
+- `european_awards_init()` = 0x583480 (award/european_awards.cpp, thiscall, ret 4): regra: a Europa tem quatro prêmios do ano: goleiro, defensor, meio-campista e atacante do ano, cada um com reputação nacional 8000 e mundial 7000, para jogadores, sem competição de clubes;
+- `european_awards_daily_update()` = 0x5836a0 (award/european_awards.cpp, thiscall, ret 4): regra: em 16 de junho de cada temporada, menos 2001, os três melhores jogadores europeus do ano por posição (goleiros, defensores, meio-campistas e atacantes), pelas notas mundiais do ano; uma lista só para os quatro;
+- `international_awards_construct()` = 0x632ac0 (award/international_awards.cpp, thiscall, ret 4): regra: os prêmios internacionais não são de nenhuma nação; de um jogo salvo são lidos, senão criados;
+- `international_awards_init()` = 0x632b30 (award/international_awards.cpp, thiscall, ret 4): regra: os seis prêmios internacionais do ano são o jogador do mundo da FIFA (com lista de indicados), o futebolista do mundo, os futebolistas africano, europeu e sul-americano e o jogador da Oceania do ano, para jogadores, sem competição de clubes; reputações 9000/8000 (FIFA, mundo, Europa), 7000/5250 (África), 7000/6000 (América do Sul) e 5000/3000 (Oceania);
+
+**Como foi comparada:** comparação de verdade em cada rotina (o original e o Rust a partir do mesmo estado, com as regiões que a rotina toca).
+
+**Resultado** (`cadeia.txt`):
+- **Mutações (9):** 8 acusadas. `cx05_18_sede_da_proxima` escapou: LACUNA MEDIDA. HostCountry::pick_european_final_hosts (0x5fad20, "cx05_18 european finals hosts" 1) da as sedes padrao das tres finais europeias (Liga dos Campeoes, Copa da UEFA, Recopa) na ordem 3, 2, 1 dos tres candidatos sorteados em vez de 1, 2, 3: as mesmas tres nacoes, trocadas entre a primeira e a terceira final. O comparador (compare_pick_european_final_hosts) so roda a original, porque a rotina sorteia, e confere o plano (tres nacoes europeias distintas), que a troca mantem. A sede padrao (host_entry::HOST) so e lida quando a final daquela edicao e marcada, e as finais de 2001/02 ja tem sede pelos dados [inferencia]; a carreira ate 2002-08-01 (parada em 2002-212), a comparacao ate 2001-08-20 e a carga em portugues nao viram diferenca. (lacuna em `PENDENCIAS.md`)
+- **Jogo real comparando até 2002-01-01:** 0 divergências (e0c1260a).
+- **Carreiras Rust ×2 e original até 2002-06-01:** Rust ×2 517ce4b0, original 969d2628 (registrada; não barra a leva desde 31/10/2026). Detector de lixo: igual.
+
+**Refazer**, sobre o commit da 370ª:
+1. `python integrar.py`
+2. `cargo build --release` e copiar a DLL para `jogo_testes/`
+3. `bash engenharia-reversa/cadeia.sh 371`

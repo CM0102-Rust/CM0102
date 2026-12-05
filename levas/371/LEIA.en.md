@@ -1,0 +1,25 @@
+# Batch 371 — the AI friendly tournament; the European finals' hosts and the host table order; the English turnover and the Football League promotion and relegation chain; the European awards: the object, its four awards and the award day; the international awards: the object and its six awards
+
+**Routines:**
+- `friendly_create_ai_tournament()` = 0x5c3be0 (friendly.cpp, thiscall, ret 0xc): rule: an AI preseason tournament for a group of clubs starts on the last day of the clubs' common friendly window that still leaves room for it (a friendly cup takes 2 days, a friendly league 3), moved back to a Saturday [inference: weekday 5] when the window is wider than a week; no room, no tournament. The host is the first club; it is named "Friendly Cup" (kind 1) or "Friendly League", the invitations go out, and every club gets the tournament days in its dates and 2 (cup) or 3 (league) more friendlies;
+- `pick_european_final_hosts()` = 0x5fad20 (host_country.cpp, thiscall, ret 0): rule: the hosts of the Champions League, UEFA Cup and Cup Winners' Cup finals are drawn at random among the developed European nations with a strong league (standard above 7) and a national stadium of more than 40,000 seats; with fewer than three candidates, the error box;
+- `host_country_compare_entries()` = 0x5fb3f0 (host_country.cpp, cdecl): the host table order: by the edition year and, in the same year, by the decision day;
+- `eng_prm_start_new_season()` = 0x574c10 (eng_prm.cpp, thiscall, ret 0): the English turnover, led by the Premier: the promotion and relegation chain, the Conference exchange, the Premier rebuilt (next year, rules, table, fixtures, order and predicted positions), the division tier cap of the Third Division and Conference clubs, and the First, Second, Third and Conference turnovers; the board expectations and the referees;
+- `eng_prm_process_promotion_relegation_chain()` = 0x5752e0 (eng_prm.cpp, thiscall, ret 4): the Football League chain: the final positions of the four divisions, the Premier–First, First–Second and Second–Third exchanges; with the Conference loaded, its champion only goes up if its ground suits the Third Division, otherwise the Third Division bottom club stays;
+- `european_awards_construct()` = 0x583400 (award/european_awards.cpp, thiscall, ret 4): rule: the European awards object belongs to no nation; from a saved game it loads its awards, otherwise it creates them;
+- `european_awards_init()` = 0x583480 (award/european_awards.cpp, thiscall, ret 4): rule: Europe has four awards of the year, the goalkeeper, the defender, the midfielder and the striker of the year, each with national reputation 8000 and world reputation 7000, for players, with no club competition;
+- `european_awards_daily_update()` = 0x5836a0 (award/european_awards.cpp, thiscall, ret 4): rule: on 16 June of every season but 2001, the best three European players of the year by position (goalkeepers, defenders, midfielders and strikers) from the world year ratings; one list for the four;
+- `international_awards_construct()` = 0x632ac0 (award/international_awards.cpp, thiscall, ret 4): rule: the international awards object belongs to no nation; from a saved game it loads its awards, otherwise it creates them;
+- `international_awards_init()` = 0x632b30 (award/international_awards.cpp, thiscall, ret 4): rule: the six international awards of the year are the FIFA world player (with a shortlist), the world footballer, the African, European and South American footballers and the Oceania player of the year, for players, with no club competition; reputations 9000/8000 (FIFA, world, Europe), 7000/5250 (Africa), 7000/6000 (South America) and 5000/3000 (Oceania);
+
+**How it was compared:** real comparison on every routine (original and Rust from the same state, with the regions the routine touches).
+
+**Result** (`cadeia.txt`):
+- **Mutations (9):** 8 caught. `cx05_18_sede_da_proxima` escaped: MEASURED GAP. HostCountry::pick_european_final_hosts (0x5fad20, "cx05_18 european finals hosts" 1) gives the default hosts of the three European finals (Champions League, UEFA Cup, Cup Winners' Cup) in the order 3, 2, 1 of the three drawn candidates instead of 1, 2, 3: the same three nations, the first and third finals swapped. The comparer (compare_pick_european_final_hosts) only runs the original, since the routine draws, and checks the plan (three distinct European nations), which the swap keeps. The default host (host_entry::HOST) is only read when that edition's final is set, and the 2001/02 finals already have hosts from the data [inference]; the career to 2002-08-01 (stopped at 2002-212), the comparison to 2001-08-20 and the Portuguese load saw no difference. (gap in `PENDENCIAS.en.md`)
+- **Real game comparing to 2002-01-01:** 0 divergences (e0c1260a).
+- **Rust ×2 and original careers to 2002-06-01:** Rust ×2 517ce4b0, original 969d2628 (recorded; does not block the batch since 31/10/2026). Garbage detector: equal.
+
+**Redo**, on top of batch 370's commit:
+1. `python integrar.py`
+2. `cargo build --release` and copy the DLL to `jogo_testes/`
+3. `bash engenharia-reversa/cadeia.sh 371`

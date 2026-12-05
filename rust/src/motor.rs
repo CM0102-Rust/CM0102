@@ -6503,8 +6503,18 @@ routines! {
     Prologue { address: 0x7a3a10, bytes: &[0x6a, 0xff, 0x68, 0x34, 0xf1, 0x95, 0x00] } => player_setup_apply_line, compare_player_setup_apply_line;
     Prologue { address: 0x7a30c0, bytes: &[0x81, 0xec, 0xe8, 0x03, 0x00, 0x00] } => player_setup_cfg_load, compare_player_setup_cfg_load;
     Prologue { address: 0x8bf060, bytes: &[0x6a, 0xff, 0x68, 0x16, 0x3b, 0x96, 0x00] } => add_config_future_transfer, compare_add_config_future_transfer;
+    Prologue { address: 0x5c3be0, bytes: &[0x6a, 0xff, 0x68, 0x5f, 0x9f, 0x95, 0x00] } => friendly_create_ai_tournament, compare_friendly_create_ai_tournament;
+    Prologue { address: 0x5fad20, bytes: &[0x81, 0xec, 0x04, 0x02, 0x00, 0x00] } => pick_european_final_hosts, compare_pick_european_final_hosts;
+    Prologue { address: 0x5fb3f0, bytes: &[0x8b, 0x54, 0x24, 0x04, 0x56] } => host_country_compare_entries, compare_host_country_compare_entries;
+    Prologue { address: 0x574c10, bytes: &[0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => eng_prm_start_new_season, compare_eng_prm_start_new_season;
+    Prologue { address: 0x5752e0, bytes: &[0xa1, 0xfc, 0xad, 0xad, 0x00] } => eng_prm_process_promotion_relegation_chain, compare_eng_prm_process_promotion_relegation_chain;
+    Prologue { address: 0x583400, bytes: &[0x6a, 0xff, 0x68, 0xd8, 0x89, 0x95, 0x00] } => european_awards_construct, compare_european_awards_construct;
+    Prologue { address: 0x583480, bytes: &[0x64, 0xa1, 0x00, 0x00, 0x00, 0x00] } => european_awards_init, compare_european_awards_init;
+    Prologue { address: 0x5836a0, bytes: &[0x64, 0xa1, 0x00, 0x00, 0x00, 0x00] } => european_awards_daily_update, compare_european_awards_daily_update;
+    Prologue { address: 0x632ac0, bytes: &[0x6a, 0xff, 0x68, 0x58, 0xb2, 0x95, 0x00] } => international_awards_construct, compare_international_awards_construct;
+    Prologue { address: 0x632b30, bytes: &[0x6a, 0xff, 0x68, 0xc4, 0xb2, 0x95, 0x00] } => international_awards_init, compare_international_awards_init;
 }
-const N: usize = 6345;
+const N: usize = 6355;
 include!(concat!(env!("OUT_DIR"), "/indices.rs")); // IDX_<NAME>: the position of each routine (build.rs)
 
 /// Size of the engine object (the game allocates it with new(0xf63b)): side 1's block (+0xf5f2, 0x36
