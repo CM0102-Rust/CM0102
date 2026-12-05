@@ -1,0 +1,23 @@
+# Mutações da 367a leva (itens sx19_11, sx19_12, sx19_13, cx03_8, cx03_9, cx03_10, cx13_8, cx13_9, rx13_12). Uso: python mutacoes.py mutacoes\leva367.py --carreira 2002-06-01
+MUTACOES = [
+    ('sx19_11_sete_dias', 'ban_start_in(0xe) }; // sx19_11: two weeks without a red card', 'ban_start_in(7) }; // mutation: one week', 'sx19_11 scottish points ban'),
+    ('sx19_11_amarelo_mais_um', 'add_points(scotland_offence_points(offence)); // sx19_11: the points of a Scottish booking', 'add_points(scotland_offence_points(offence) + 1); // mutation: one point more', 'sx19_11 scottish booking'),
+    ('sx19_12_copa_tres', 'if count > 1 { // sx19_12: a Scottish cup ban per two bookings', 'if count > 2 { // mutation: from three bookings', 'sx19_12 scottish cup booking ban'),
+    ('sx19_12_virada_esquece', 'write_u8(e + SCOTLAND_PAST_BANS, ((past >> 3) & 7) | ((season & 7) << 3) | (past & 0xc0)); // sx19_12: the bans move back a season', 'write_u8(e + SCOTLAND_PAST_BANS, ((past >> 3) & 7) | (past & 0xc0)); // mutation: this season forgotten', 'sx19_12 scottish new season'),
+    ('sx19_13_escala', 'rule_set: 0x28, scale: 8,', 'rule_set: 0x28, scale: 0xa, // mutation\n   ', 'sx19_13 welsh body built'),
+    ('sx19_13_terceiro_amarelo', 'stepped_card_verdict(this, row, fixture, entry, &WALES_RULING_BODY, 5) // sx19_13: every fifth Welsh booking', 'stepped_card_verdict(this, row, fixture, entry, &WALES_RULING_BODY, 3) // mutation: every third', 'sx19_13 welsh cards'),
+    ('cx03_8_premio_challenge_cup', '    set_up_prize_rounds(Cup(this), 200_000)', '    set_up_prize_rounds(Cup(this), 300_000) // mutation'),
+    ('cx03_8_copa_de_gales_sem_premio', '    set_up_prize_rounds(Cup(this), 50_000)', '    set_up_prize_rounds(Cup(this), 0) // mutation'),
+    ('cx03_8_premier_com_classe_da_terceira', 'true, |c| c.last_position().wrapping_add(0x14));', 'true, |c| c.last_position().wrapping_add(0x50)); // mutation'),
+    ('cx03_9_liga_galesa_mata_mata_na_fase_4', 'news, text, 5, 0x9a7e9c, "cx03_9 welsh league cup through to quarter finals")', 'news, text, 4, 0x9a7e9c, "cx03_9 welsh league cup through to quarter finals") // mutation'),
+    ('cx03_9_premier_galesa_texto_das_semifinais', 'news, text, 1, 0x9a7e9c, "cx03_9 welsh premier cup through to quarter finals")', 'news, text, 1, 0x9a7dac, "cx03_9 welsh premier cup through to quarter finals") // mutation'),
+    ('cx03_9_terceiro_lugar_vale_cinco', '            1 | 2 => 1,\n            3 => 9,\n            _ => code,', '            1 | 2 => 1,\n            3 => 5, // mutation\n            _ => code,'),
+    ('cx03_10_premier_galesa_terceiro_vale_treze', '            1 | 2 => 5,\n            3 => 9,\n            _ => 0xd,', '            1 | 2 => 5,\n            3 => 0xd, // mutation\n            _ => 0xd,'),
+    ('cx03_10_liga_galesa_terceiro_segundo', '    write_usize(teams + 0x1c, read_usize(ranking.table() + league_table_row::SIZE));', '    write_usize(teams + 0x1c, read_usize(ranking.table() + 2 * league_table_row::SIZE)); // mutation'),
+    ('cx03_10_premier_galesa_sem_sementes', '    let seeds: [u8; 8] = [2, 1, 2, 1, 2, 1, 2, 1];', '    let seeds: [u8; 8] = [1, 1, 1, 1, 1, 1, 1, 1]; // mutation'),
+    ('cx13_8_texto_do_clube_seguinte', 'return championship_group_text(League(this), club_id, news); // cx13_8: the split text', 'return championship_group_text(League(this), club_id + 1, news); // mutation: the next club', 'cx13_8 scottish championship group text'),
+    ('cx13_8_codigo_atual_mais_um', 'e.set_current_position(current as u8); // cx13_8: the current code', 'e.set_current_position(current as u8 + 1); // mutation: one more', 'cx13_8 scottish progress'),
+    ('cx13_9_split_a_partir_do_oitavo', "if read_u8(read_usize(row as usize + league_table_row::POSITION_HISTORY) + 0x20) as i8 >= 6 { 2 } else { 1 }; // cx13_9: the split's bottom six", 'if read_u8(read_usize(row as usize + league_table_row::POSITION_HISTORY) + 0x20) as i8 >= 7 { 2 } else { 1 }; // mutation: from 8th', 'cx13_9 scottish split order'),
+    ('rx13_12_ordem_girada', 'Some(10000), None, 0, "rx13_12 league of wales table") // rx13_12: 18 clubs', 'Some(10000), None, 1, "rx13_12 league of wales table") // mutation: rotated', 'rx13_12 league of wales table'),
+    ('rx13_12_sem_fundo', 'KEY_CLUB_COMP_WELSH_PREMIER_DIVISION, Some(10000), None, 0,', 'KEY_CLUB_COMP_WELSH_PREMIER_DIVISION, None, None, 0, // mutation: no prize fund\n       ', 'rx13_12 league of wales table'),
+]

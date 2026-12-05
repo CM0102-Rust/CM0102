@@ -165,3 +165,15 @@ pub(crate) unsafe extern "thiscall" fn delete_wel_cup(this: usize, flags: u32) -
 pub(crate) unsafe extern "thiscall" fn compare_delete_wel_cup(this: usize, flags: u32) -> usize {
     original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_WEL_CUP)(this, flags)
 }
+
+/// The rounds of the Welsh Cup: a prize fund of 50,000 and the round table (`set_up_prize_rounds`). Returns 1.
+/// Original: `WelCup::set_up_rounds` (0x924e00, wel_cup.cpp, thiscall, ret 0).
+pub(crate) unsafe extern "thiscall" fn wel_cup_set_up_rounds(this: usize) -> i32 {
+    covered!("cx03_8 welsh cup rounds");
+    set_up_prize_rounds(Cup(this), 50_000)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_wel_cup_set_up_rounds(this: usize) -> i32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> i32>(IDX_WEL_CUP_SET_UP_ROUNDS);
+    compare_set_up_prize_rounds("wel_cup_set_up_rounds", Cup(this), || o(this), || wel_cup_set_up_rounds(this))
+}

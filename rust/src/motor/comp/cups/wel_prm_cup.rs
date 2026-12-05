@@ -449,3 +449,83 @@ pub(crate) unsafe extern "thiscall" fn delete_wel_prm_cup(this: usize, flags: u3
 pub(crate) unsafe extern "thiscall" fn compare_delete_wel_prm_cup(this: usize, flags: u32) -> usize {
     original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_WEL_PRM_CUP)(this, flags)
 }
+
+/// rule: the Welsh Premier Cup news of a club's fate: as the Welsh League Cup's, with the knockout at stage 1
+/// (`write_group_cup_fate_news`, "{club} through to quarter finals").
+/// Original: `WelPrmCup::build_fate_news_text` (0x927f40, wel_prm_cup.cpp, thiscall, ret 0x28).
+#[allow(clippy::too_many_arguments)]
+pub(crate) unsafe extern "thiscall" fn wel_prm_cup_build_fate_news_text(this: usize, club_id: u32, outcome: u32, stage: u32, a4: u32, a5: u32, a6: u32, _a7: u32, a8: u32, news: u32, text: usize) {
+    write_group_cup_fate_news(this, club_id, outcome, stage, a4, a5, a6, a8, news, text, 1, 0x9a7e9c, "cx03_9 welsh premier cup through to quarter finals") // cx03_9: the Welsh Premier Cup knockout
+}
+
+#[allow(clippy::too_many_arguments)]
+pub(crate) unsafe extern "thiscall" fn compare_wel_prm_cup_build_fate_news_text(this: usize, club_id: u32, outcome: u32, stage: u32, a4: u32, a5: u32, a6: u32, a7: u32, a8: u32, news: u32, text: usize) {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, u32, u32, u32, u32, u32, u32, u32, u32, usize)>(IDX_WEL_PRM_CUP_BUILD_FATE_NEWS_TEXT);
+    compare_group_cup_fate_news("wel_prm_cup_build_fate_news_text", 1, club_id, outcome, stage, news, text, || o(this, club_id, outcome, stage, a4, a5, a6, a7, a8, news, text),
+        |t| wel_prm_cup_build_fate_news_text(this, club_id, outcome, stage, a4, a5, a6, a7, a8, news, t));
+}
+
+/// rule: in the Welsh Premier Cup groups (stages below 1) the group places become cup progress codes: places 1 to 3
+/// give 1 and anything else 9 for the current and best codes; for the worst, places 1 and 2 give 5, place 3 gives 9 and
+/// anything else 13; from the knockout on the codes stay as they come.
+///
+/// `set_club_progress(club, stage, current, best, worst)` (virtual `comp_vtable::SET_CLUB_PROGRESS`, ret 0x14), the
+/// codes are bytes (`store_club_progress`).
+/// Original: `WelPrmCup::set_club_progress` (0x9290b0, wel_prm_cup.cpp, thiscall, ret 0x14).
+pub(crate) unsafe extern "thiscall" fn wel_prm_cup_set_club_progress(this: usize, club: usize, stage: u32, current: u32, best: u32, worst: u32) {
+    let (mut current, mut best, mut worst) = (current as u8, best as u8, worst as u8);
+    if (stage as u8 as i8) < 1 {
+        covered!("cx03_10 welsh premier cup group progress");
+        let place = |code: u8| if (1..=3).contains(&code) { 1 } else { 9 };
+        current = place(current);
+        best = place(best);
+        worst = match worst {
+            1 | 2 => 5,
+            3 => 9,
+            _ => 0xd,
+        };
+    }
+    store_club_progress(this, club, current, best, worst);
+}
+
+/// rule: the Welsh Premier Cup knockout (stage 1) has eight clubs: the top two of the two groups (the cup's own table
+/// and stage 0) and the four clubs that enter there (entrants 8 to 11), seeded alternately 2 and 1 [inference: the
+/// group clubs in pot 2, the entering clubs in pot 1], then draws the quarter-finals.
+///
+/// The club vector (`exe::crt_malloc`(0x20); out of memory, the box of line 0x27c): the first row of the cup's own table,
+/// entrant 8 (`ita_cup_fields::ENTRANT_CLUBS`), the first row of stage 0, entrant 9, the second row of stage 0, entrant
+/// 10, the second row of the own table, entrant 11 (`exe::league_get_table_row`); then stage 1 (`create_knockout_stage`:
+/// 8 clubs, the seeds 2, 1, 2, 1, 2, 1, 2, 1, the box of line 0x297).
+/// Original: `WelPrmCup::create_knockout_stage` (0x928650, wel_prm_cup.cpp, thiscall, ret 0).
+pub(crate) unsafe extern "thiscall" fn wel_prm_cup_create_knockout_stage(this: usize) {
+    let this = League(this);
+    let seeds: [u8; 8] = [2, 1, 2, 1, 2, 1, 2, 1];
+    let teams = exe::crt_malloc(0x20);
+    if teams == 0 {
+        return show_error_at(0xad572c, 0x27c);
+    }
+    covered!("cx03_10 welsh premier cup knockout");
+    let entrant = |k: usize| read_usize(ItaCupFields(this.addr()).entrant_clubs() + k * 4);
+    let first_group = read_usize(this.stages());
+    write_usize(teams, read_usize(this.table()));
+    write_usize(teams + 4, entrant(8));
+    write_usize(teams + 8, read_usize(exe::league_get_table_row(first_group, 0)));
+    write_usize(teams + 0xc, entrant(9));
+    write_usize(teams + 0x10, read_usize(exe::league_get_table_row(first_group, 1)));
+    write_usize(teams + 0x14, entrant(10));
+    write_usize(teams + 0x18, read_usize(this.table() + league_table_row::SIZE)); // the cup's own runner-up
+    write_usize(teams + 0x1c, entrant(11));
+    create_knockout_stage(this, 8, teams, 1, seeds.as_ptr(), 0xad572c, 0x297);
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_wel_prm_cup_set_club_progress(this: usize, club: usize, stage: u32, current: u32, best: u32, worst: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, u32, u32, u32)>(IDX_WEL_PRM_CUP_SET_CLUB_PROGRESS);
+    compare_club_progress("wel_prm_cup_set_club_progress", this, club, stage, || o(this, club, stage, current, best, worst),
+        || wel_prm_cup_set_club_progress(this, club, stage, current, best, worst));
+}
+
+/// Comparer for `wel_prm_cup_create_knockout_stage` (original only; the stage in slot 1).
+pub(crate) unsafe extern "thiscall" fn compare_wel_prm_cup_create_knockout_stage(this: usize) {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_WEL_PRM_CUP_CREATE_KNOCKOUT_STAGE);
+    ita_cup_compare_knockout_stage("wel_prm_cup_create_knockout_stage", League(this), 1, 0, || o(this));
+}

@@ -2,7 +2,7 @@
 
 Gerado por `python engenharia-reversa/placar_arquivos.py` com as fronteiras e os arquivos-fonte do mapa de [maxevans60](https://github.com/maxevans60/cm0102-function-map) (CC BY 4.0). Uma função conta quando o início dela é desviado para Rust (`Prologue` em `rust/src/motor.rs`). O placar do motor de partidas, pelas nossas fronteiras, fica em `PLACAR.md`.
 
-**Exe inteiro:** 6256 de 6709 funções, 5177.9 de 5528.0 KB (**93.67%**) · 393 de 393 arquivos com rotinas em Rust
+**Exe inteiro:** 6280 de 6709 funções, 5185.5 de 5528.0 KB (**93.80%**) · 393 de 393 arquivos com rotinas em Rust
 
 | Arquivo | Funções | KB | Progresso |
 |---|---|---|---|
@@ -204,6 +204,8 @@ Gerado por `python engenharia-reversa/placar_arquivos.py` com as fronteiras e os
 | `rb_poland.cpp` | 4/4 | 1.1/1.1 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩 **100.0%** |
 | `rb_portugal.cpp` | 4/4 | 0.9/0.9 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩 **100.0%** |
 | `rb_russia.cpp` | 4/4 | 0.9/0.9 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩 **100.0%** |
+| `rb_scotland_cup.cpp` | 4/4 | 0.7/0.7 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩 **100.0%** |
+| `rb_scotland_league.cpp` | 6/6 | 1.4/1.4 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩 **100.0%** |
 | `rb_south_america.cpp` | 3/3 | 0.6/0.6 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩 **100.0%** |
 | `rb_spain_cup.cpp` | 3/3 | 0.8/0.8 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩 **100.0%** |
 | `rb_spain_league.cpp` | 3/3 | 0.8/0.8 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩 **100.0%** |
@@ -212,10 +214,14 @@ Gerado por `python engenharia-reversa/placar_arquivos.py` com as fronteiras e os
 | `rb_turkey_cup.cpp` | 3/3 | 0.8/0.8 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩 **100.0%** |
 | `rb_turkey_league.cpp` | 4/4 | 0.9/0.9 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩 **100.0%** |
 | `rb_usa.cpp` | 4/4 | 0.7/0.7 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩 **100.0%** |
+| `rb_wales.cpp` | 4/4 | 0.9/0.9 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩 **100.0%** |
 | `rus_cup.cpp` | 7/7 | 3.3/3.3 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩 **100.0%** |
 | `rus_first.cpp` | 7/7 | 2.8/2.8 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩 **100.0%** |
 | `rus_prm.cpp` | 13/13 | 5.9/5.9 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩 **100.0%** |
+| `sco_chal_cup.cpp` | 7/7 | 2.4/2.4 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩 **100.0%** |
 | `sco_fa_cup.cpp` | 6/6 | 3.2/3.2 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩 **100.0%** |
+| `sco_lge_cup.cpp` | 8/8 | 4.4/4.4 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩 **100.0%** |
+| `sco_prm.cpp` | 13/13 | 9.7/9.7 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩 **100.0%** |
 | `sco_second.cpp` | 7/7 | 3.9/3.9 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩 **100.0%** |
 | `sco_third.cpp` | 7/7 | 3.9/3.9 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩 **100.0%** |
 | `scrman.cpp` | 69/69 | 29.7/29.7 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩 **100.0%** |
@@ -263,6 +269,10 @@ Gerado por `python engenharia-reversa/placar_arquivos.py` com as fronteiras e os
 | `wc_asia_league.cpp` | 23/23 | 11.5/11.5 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩 **100.0%** |
 | `wc_oceania_league.cpp` | 21/21 | 8.8/8.8 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩 **100.0%** |
 | `weather.cpp` | 16/16 | 7.3/7.3 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩 **100.0%** |
+| `wel_cup.cpp` | 7/7 | 2.5/2.5 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩 **100.0%** |
+| `wel_first.cpp` | 7/7 | 4.1/4.1 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩 **100.0%** |
+| `wel_lge_cup.cpp` | 17/17 | 6.3/6.3 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩 **100.0%** |
+| `wel_prm_cup.cpp` | 16/16 | 6.3/6.3 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩 **100.0%** |
 | `world_club_cup.cpp` | 6/6 | 2.7/2.7 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩 **100.0%** |
 | `world_cup.cpp` | 26/26 | 15.2/15.2 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩 **100.0%** |
 | `world_cup_awards.cpp` | 3/3 | 0.6/0.6 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩 **100.0%** |
@@ -299,9 +309,7 @@ Gerado por `python engenharia-reversa/placar_arquivos.py` com as fronteiras e os
 | `nir_prm.cpp` | 7/8 | 3.9/3.9 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟨 **98.4%** |
 | `ire_chal_cup.cpp` | 6/7 | 2.9/2.9 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟨 **98.4%** |
 | `nir_cup.cpp` | 6/7 | 2.5/2.6 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟨 **98.2%** |
-| `wel_cup.cpp` | 6/7 | 2.5/2.5 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟨 **98.1%** |
 | `den_cup.cpp` | 6/7 | 3.2/3.3 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟨 **98.1%** |
-| `sco_chal_cup.cpp` | 6/7 | 2.3/2.4 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟨 **98.0%** |
 | `Langlib.cpp` | 12/13 | 76.9/78.6 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟨 **97.8%** |
 | `ger_lge_cup.cpp` | 6/7 | 2.7/2.7 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟨 **97.7%** |
 | `spa_super.cpp` | 6/7 | 1.9/2.0 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟨 **97.6%** |
@@ -314,10 +322,8 @@ Gerado por `python engenharia-reversa/placar_arquivos.py` com as fronteiras e os
 | `goldcup.cpp` | 56/57 | 31.0/32.6 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟨 **95.3%** |
 | `ita_ser_a.cpp` | 16/18 | 19.3/20.3 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟨 **95.2%** |
 | `asia_super_cup.cpp` | 6/7 | 2.0/2.1 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟨 **94.7%** |
-| `sco_prm.cpp` | 9/13 | 9.1/9.7 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟨 **94.2%** |
 | `ita_ser_b.cpp` | 10/14 | 19.3/20.6 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟨 **93.7%** |
 | `ire_prm.cpp` | 9/12 | 4.0/4.3 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟨 **93.4%** |
-| `wel_first.cpp` | 6/7 | 3.8/4.1 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟨 **93.1%** |
 | `display.cpp` | 32/36 | 34.8/37.5 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟨 **92.8%** |
 | `fra_cup.cpp` | 7/9 | 3.8/4.0 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟨 **92.7%** |
 | `ita_c_cup.cpp` | 15/17 | 6.6/7.2 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟨 **92.4%** |
@@ -338,11 +344,11 @@ Gerado por `python engenharia-reversa/placar_arquivos.py` com as fronteiras e os
 | `transfer_manager.cpp` | 183/199 | 146.0/167.1 | 🟩🟩🟩🟩🟩🟩🟩🟩🟨⬜ **87.4%** |
 | `russia_awards.cpp` | 4/5 | 1.2/1.3 | 🟩🟩🟩🟩🟩🟩🟩🟩🟨⬜ **87.2%** |
 | `player_regen.cpp` | 49/51 | 39.0/44.7 | 🟩🟩🟩🟩🟩🟩🟩🟩🟨⬜ **87.1%** |
+| `sco_first.cpp` | 10/12 | 5.7/6.5 | 🟩🟩🟩🟩🟩🟩🟩🟩🟨⬜ **87.1%** |
 | `gre_cup.cpp` | 15/19 | 5.9/6.9 | 🟩🟩🟩🟩🟩🟩🟩🟩🟨⬜ **86.6%** |
 | `asia_cup_winner.cpp` | 13/17 | 6.2/7.2 | 🟩🟩🟩🟩🟩🟩🟩🟩🟨⬜ **86.3%** |
 | `spa_first.cpp` | 14/15 | 10.1/11.7 | 🟩🟩🟩🟩🟩🟩🟩🟩🟨⬜ **85.8%** |
 | `award_manager.cpp` | 18/22 | 6.0/7.0 | 🟩🟩🟩🟩🟩🟩🟩🟩🟨⬜ **85.6%** |
-| `wel_prm_cup.cpp` | 13/16 | 5.4/6.3 | 🟩🟩🟩🟩🟩🟩🟩🟩🟨⬜ **85.2%** |
 | `euro_champ_qual.cpp` | 20/32 | 21.0/25.1 | 🟩🟩🟩🟩🟩🟩🟩🟩🟨⬜ **83.6%** |
 | `wc_concacaf_cup.cpp` | 20/21 | 11.7/14.0 | 🟩🟩🟩🟩🟩🟩🟩🟩🟨⬜ **83.6%** |
 | `ireland_rules.cpp` | 4/6 | 0.8/1.0 | 🟩🟩🟩🟩🟩🟩🟩🟩🟨⬜ **83.6%** |
@@ -352,7 +358,6 @@ Gerado por `python engenharia-reversa/placar_arquivos.py` com as fronteiras e os
 | `greece_rules.cpp` | 2/4 | 0.4/0.4 | 🟩🟩🟩🟩🟩🟩🟩🟩🟨⬜ **82.1%** |
 | `korea_rules.cpp` | 1/3 | 0.3/0.3 | 🟩🟩🟩🟩🟩🟩🟩🟩🟨⬜ **81.8%** |
 | `scotland_awards.cpp` | 4/5 | 3.7/4.5 | 🟩🟩🟩🟩🟩🟩🟩🟩🟨⬜ **81.7%** |
-| `wel_lge_cup.cpp` | 14/17 | 5.2/6.3 | 🟩🟩🟩🟩🟩🟩🟩🟩🟨⬜ **81.3%** |
 | `nor_first.cpp` | 9/12 | 4.8/5.9 | 🟩🟩🟩🟩🟩🟩🟩🟩🟨⬜ **81.1%** |
 | `eng_prm.cpp` | 7/11 | 6.7/8.3 | 🟩🟩🟩🟩🟩🟩🟩🟩🟨⬜ **80.9%** |
 | `bel_first.cpp` | 7/10 | 3.8/4.7 | 🟩🟩🟩🟩🟩🟩🟩🟩🟨⬜ **80.9%** |
@@ -368,10 +373,8 @@ Gerado por `python engenharia-reversa/placar_arquivos.py` com as fronteiras e os
 | `scotland_rules.cpp` | 3/5 | 0.7/0.9 | 🟩🟩🟩🟩🟩🟩🟩🟨⬜⬜ **74.1%** |
 | `hol_cup.cpp` | 15/19 | 5.9/8.1 | 🟩🟩🟩🟩🟩🟩🟩🟨⬜⬜ **73.1%** |
 | `swe_second.cpp` | 13/18 | 5.9/8.0 | 🟩🟩🟩🟩🟩🟩🟩🟨⬜⬜ **73.0%** |
-| `sco_first.cpp` | 8/12 | 4.7/6.5 | 🟩🟩🟩🟩🟩🟩🟩🟨⬜⬜ **71.5%** |
 | `oceania_nations.cpp` | 10/16 | 5.1/7.1 | 🟩🟩🟩🟩🟩🟩🟩🟨⬜⬜ **71.5%** |
 | `por_prm.cpp` | 9/12 | 6.1/8.5 | 🟩🟩🟩🟩🟩🟩🟩🟨⬜⬜ **71.1%** |
-| `sco_lge_cup.cpp` | 7/8 | 3.1/4.4 | 🟩🟩🟩🟩🟩🟩🟩🟨⬜⬜ **70.6%** |
 | `wc_african_cup.cpp` | 17/20 | 7.4/10.5 | 🟩🟩🟩🟩🟩🟩🟩🟨⬜⬜ **70.3%** |
 | `main.cpp` | 13/16 | 2.1/3.0 | 🟩🟩🟩🟩🟩🟩🟩🟨⬜⬜ **70.3%** |
 | `record_utils.cpp` | 28/32 | 8.3/12.0 | 🟩🟩🟩🟩🟩🟩🟨⬜⬜⬜ **69.1%** |
@@ -388,13 +391,10 @@ Gerado por `python engenharia-reversa/placar_arquivos.py` com as fronteiras e os
 | `rb_northern_ireland.cpp` | 2/5 | 0.3/1.0 | 🟩🟩🟩🟨⬜⬜⬜⬜⬜⬜ **34.4%** |
 | `international_awards.cpp` | 1/3 | 0.4/1.2 | 🟩🟩🟩🟨⬜⬜⬜⬜⬜⬜ **31.6%** |
 | `library_without_asserts` | 230/243 | 64.3/205.5 | 🟩🟩🟩🟨⬜⬜⬜⬜⬜⬜ **31.3%** |
-| `rb_scotland_cup.cpp` | 2/4 | 0.2/0.7 | 🟩🟩🟨⬜⬜⬜⬜⬜⬜⬜ **28.9%** |
 | `european_awards.cpp` | 3/7 | 0.4/1.3 | 🟩🟩🟨⬜⬜⬜⬜⬜⬜⬜ **28.6%** |
-| `rb_wales.cpp` | 2/4 | 0.2/0.9 | 🟩🟩🟨⬜⬜⬜⬜⬜⬜⬜ **28.1%** |
 | `world_club_champ.cpp` | 4/18 | 2.1/8.9 | 🟩🟩🟨⬜⬜⬜⬜⬜⬜⬜ **24.2%** |
 | `portugal_rules.cpp` | 2/5 | 0.4/1.6 | 🟩🟩🟨⬜⬜⬜⬜⬜⬜⬜ **22.1%** |
 | `rb_ireland.cpp` | 2/4 | 0.3/1.2 | 🟩🟩🟨⬜⬜⬜⬜⬜⬜⬜ **21.8%** |
-| `rb_scotland_league.cpp` | 2/6 | 0.2/1.4 | 🟩🟨⬜⬜⬜⬜⬜⬜⬜⬜ **17.2%** |
 | `eng_fa_trophy.cpp` | 3/7 | 0.3/2.6 | 🟩🟨⬜⬜⬜⬜⬜⬜⬜⬜ **10.7%** |
 | `eng_conf.cpp` | 2/7 | 0.2/5.2 | 🟨⬜⬜⬜⬜⬜⬜⬜⬜⬜ **4.2%** |
 | `por_second_b.cpp` | 2/10 | 0.2/5.3 | 🟨⬜⬜⬜⬜⬜⬜⬜⬜⬜ **4.1%** |

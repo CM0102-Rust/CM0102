@@ -1,0 +1,14 @@
+pool nao paginado 1.41 GB, paginado 1.83 GB, RAM livre 10.1 GB, comprometida 46.4/63.1 GB
+=== CARREIRA
+    pool nao paginado 1.42 -> 1.43 GB, paginado 1.83 -> 1.88 GB
+execucao 1: parou em 2002-212, 3439563339 sorteios, impressao 325e6801aaece651, partidas 22111/2b7c7fe374216f3b, banco 52ac8d4604175409, 441 s
+    pool nao paginado 1.43 -> 1.47 GB, paginado 1.88 -> 1.86 GB
+execucao 2: parou em 2002-212, 3439563339 sorteios, impressao 325e6801aaece651, partidas 22111/2b7c7fe374216f3b, banco 52ac8d4604175409, 449 s
+detector: parou em 2002-212, 3439563339 sorteios, impressao 325e6801aaece651, partidas 22111/2b7c7fe374216f3b, banco 52ac8d4604175409, 445 s
+detector de lixo: igual
+game.cfg restaurado; auto_setup.cfg removido
+determinismo: OK, todas as execucoes iguais
+    pool nao paginado 1.47 -> 1.47 GB, paginado 1.85 -> 1.85 GB
+execucao 1: parou em 2002-212, 3343495636 sorteios, impressao 0b16bc67be12ee7e, partidas 21928/77823784fd8e9e1f, banco 95865802d6cacf0e, 272 s
+game.cfg restaurado; auto_setup.cfg removido
+pool nao paginado 1.47 GB, paginado 1.85 GB, RAM livre 9.0 GB, comprometida 48.0/63.1 GB

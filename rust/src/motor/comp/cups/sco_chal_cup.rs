@@ -134,3 +134,16 @@ pub(crate) unsafe extern "thiscall" fn delete_sco_chal_cup(this: usize, flags: u
 pub(crate) unsafe extern "thiscall" fn compare_delete_sco_chal_cup(this: usize, flags: u32) -> usize {
     original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_SCO_CHAL_CUP)(this, flags)
 }
+
+/// The rounds of the Scottish Challenge Cup and of the two other cups that share the virtual (vtables 0x96a360 and
+/// 0x96cd30): a prize fund of 200,000 and the round table (`set_up_prize_rounds`). Returns 1.
+/// Original: `ScoChalCup::set_up_rounds` (0x7ed2e0, sco_chal_cup.cpp, thiscall, ret 0).
+pub(crate) unsafe extern "thiscall" fn sco_chal_cup_set_up_rounds(this: usize) -> i32 {
+    covered!("cx03_8 cup rounds with a 200,000 prize fund");
+    set_up_prize_rounds(Cup(this), 200_000)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_sco_chal_cup_set_up_rounds(this: usize) -> i32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> i32>(IDX_SCO_CHAL_CUP_SET_UP_ROUNDS);
+    compare_set_up_prize_rounds("sco_chal_cup_set_up_rounds", Cup(this), || o(this), || sco_chal_cup_set_up_rounds(this))
+}
