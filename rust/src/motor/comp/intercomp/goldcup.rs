@@ -1932,7 +1932,7 @@ pub(crate) unsafe extern "C" fn gui_load_rgn_picture(path: usize, reuse: usize) 
     crate::allocator::aside(|| load_rgn_picture(path, reuse)).unwrap_or_else(|| load_rgn_picture(path, reuse))
 }
 
-unsafe fn load_rgn_picture(path: usize, reuse: usize) -> usize {
+pub(crate) unsafe fn load_rgn_picture(path: usize, reuse: usize) -> usize {
     if read_u32(DISPLAY_OFF) != 0 || path == 0 {
         return 0;
     }

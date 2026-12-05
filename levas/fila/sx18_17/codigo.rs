@@ -35,7 +35,7 @@ pub(crate) unsafe fn northern_ireland_card_verdict(row: MatchRecordRow, entry: u
         }
     }
     let ban = (matches != 0).then(|| ImmediateBan { matches, reason, amount, rules: [NORTHERN_IRELAND_RULING_BODY.rule_set, 0xff, 0xff, 0xff],
-        start: date_on_weekday(ban_start_today(), 0) });
+        start: date_moved_to_weekday(ban_start_today(), 0) });
     CardVerdict { pending: Vec::new(), ban }
 }
 

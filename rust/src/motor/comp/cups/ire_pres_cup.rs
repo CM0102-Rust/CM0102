@@ -154,3 +154,36 @@ pub(crate) unsafe extern "thiscall" fn delete_ire_pres_cup(this: usize, flags: u
 pub(crate) unsafe extern "thiscall" fn compare_delete_ire_pres_cup(this: usize, flags: u32) -> usize {
     original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_IRE_PRES_CUP)(this, flags)
 }
+
+/// Whether a club plays in Leinster, by its stadium's city name (+4 of the city record): a name starting with "Dubl"
+/// (strncmp of 4) or equal to Bray, Longford, Dundalk, Drogheda, Athlone or Kilkenny. No club, stadium or city: 0.
+/// Original: `ire_club_is_in_leinster` (0x6399c0, ire_pres_cup.cpp, cdecl).
+pub(crate) unsafe extern "C" fn ire_pres_cup_club_is_in_leinster(club: usize) -> u32 {
+    if club == 0 {
+        return 0;
+    }
+    let stadium = Club(club).stadium();
+    if stadium.is_null() || stadium.city() == 0 {
+        return 0;
+    }
+    let name = stadium.city() + 4; // the city's name
+    if (0..4).all(|k| read_u8(name + k) == b"Dubl"[k]) {
+        covered!("cx02_9 dublin club");
+        return 1;
+    }
+    let towns: [&[u8]; 6] = [b"Bray", b"Longford", b"Dundalk", b"Drogheda", b"Athlone", b"Kilkenny"];
+    towns.iter().any(|t| c_text_is(name, t)) as u32
+}
+
+/// Comparer for `ire_pres_cup_club_is_in_leinster`: the test only reads; the answers must match.
+pub(crate) unsafe extern "C" fn compare_ire_pres_cup_club_is_in_leinster(club: usize) -> u32 {
+    let r = original_fn::<unsafe extern "C" fn(usize) -> u32>(IDX_IRE_PRES_CUP_CLUB_IS_IN_LEINSTER)(club);
+    let c = ire_pres_cup_club_is_in_leinster(club);
+    SCOREBOARD.record(r == c, || format!("ire_pres_cup_club_is_in_leinster({:#x}) original {} copy {}", club, r, c));
+    r
+}
+
+/// Whether the zero-terminated text at `at` equals `text`.
+pub(crate) unsafe fn c_text_is(at: usize, text: &[u8]) -> bool {
+    text.iter().enumerate().all(|(k, &c)| read_u8(at + k) == c) && read_u8(at + text.len()) == 0
+}

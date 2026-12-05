@@ -6442,8 +6442,24 @@ routines! {
     Prologue { address: 0x7ef7c0, bytes: &[0x8b, 0x44, 0x24, 0x0c, 0x53] } => sco_first_build_fate_news_text, compare_sco_first_build_fate_news_text;
     Prologue { address: 0x7f3220, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x53] } => sco_prm_compare_split_half, compare_sco_prm_compare_split_half;
     Prologue { address: 0x925b30, bytes: &[0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => wel_first_create_table, compare_wel_first_create_table;
+    Prologue { address: 0x7df480, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x56] } => rb_ireland_construct, compare_rb_ireland_construct;
+    Prologue { address: 0x7df4d0, bytes: &[0x6a, 0xff, 0x68, 0x07, 0x02, 0x96, 0x00] } => rb_ireland_process_match_cards, compare_rb_ireland_process_match_cards;
+    Prologue { address: 0x7e0af0, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x56] } => rb_northern_ireland_construct, compare_rb_northern_ireland_construct;
+    Prologue { address: 0x7e0b40, bytes: &[0x6a, 0xff, 0x68, 0x40, 0x03, 0x96, 0x00] } => rb_northern_ireland_process_match_cards, compare_rb_northern_ireland_process_match_cards;
+    Prologue { address: 0x7e0ec0, bytes: &[0x8b, 0x51, 0x0b, 0x56, 0x8b, 0x71, 0x13] } => rb_northern_ireland_start_new_season, compare_rb_northern_ireland_start_new_season;
+    Prologue { address: 0x78afe0, bytes: &[0x56, 0x8b, 0xf1, 0x6a, 0x00] } => nir_cup_set_up_rounds, compare_nir_cup_set_up_rounds;
+    Prologue { address: 0x634c10, bytes: &[0x56, 0x8b, 0xf1, 0x6a, 0x00] } => ire_chal_cup_set_up_rounds, compare_ire_chal_cup_set_up_rounds;
+    Prologue { address: 0x6399c0, bytes: &[0x53, 0x56, 0x8b, 0x74, 0x24, 0x0c] } => ire_pres_cup_club_is_in_leinster, compare_ire_pres_cup_club_is_in_leinster;
+    Prologue { address: 0x6374a0, bytes: &[0x8a, 0x44, 0x24, 0x0c, 0x3c, 0x07] } => ire_lge_cup_build_fate_news_text, compare_ire_lge_cup_build_fate_news_text;
+    Prologue { address: 0x78ceb0, bytes: &[0x8a, 0x44, 0x24, 0x0c, 0x3c, 0x03] } => nir_lge_cup_build_fate_news_text, compare_nir_lge_cup_build_fate_news_text;
+    Prologue { address: 0x638690, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x8b, 0x49, 0x08] } => ire_lge_cup_set_club_progress, compare_ire_lge_cup_set_club_progress;
+    Prologue { address: 0x78df40, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x8b, 0x49, 0x08] } => nir_lge_cup_set_club_progress, compare_nir_lge_cup_set_club_progress;
+    Prologue { address: 0x78c300, bytes: &[0xa1, 0xfc, 0xad, 0xad, 0x00] } => nir_first_update_staff_records_for_status, compare_nir_first_update_staff_records_for_status;
+    Prologue { address: 0x78c4f0, bytes: &[0x53, 0x8b, 0x5c, 0x24, 0x28] } => nir_first_build_fate_news_text, compare_nir_first_build_fate_news_text;
+    Prologue { address: 0x78c670, bytes: &[0x8b, 0x49, 0x08, 0x53, 0x56] } => nir_first_set_club_progress, compare_nir_first_set_club_progress;
+    Prologue { address: 0x78efe0, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x8b, 0x49, 0x08] } => nir_prm_set_club_progress, compare_nir_prm_set_club_progress;
 }
-const N: usize = 6284;
+const N: usize = 6300;
 include!(concat!(env!("OUT_DIR"), "/indices.rs")); // IDX_<NAME>: the position of each routine (build.rs)
 
 /// Size of the engine object (the game allocates it with new(0xf63b)): side 1's block (+0xf5f2, 0x36
@@ -8198,6 +8214,23 @@ pub(crate) use self::zipdir::*;
 // ---------- 161st batch: watch list, position code and staff criterion ----------
 
 compare_value!(compare_staff_criterion, staff_criterion, IDX_STAFF_CRITERION, () -> u32);
+
+// ---------- cx02_10: the Irish and Northern Irish League Cups' fate news (ire_lge_cup.cpp, nir_lge_cup.cpp) ----------
+
+/// The original of a fate news routine, called with its ten arguments.
+pub(crate) type FateNewsText = unsafe extern "thiscall" fn(usize, u32, u32, u32, u32, u32, u32, u32, u32, u32, usize);
+
+// ---------- cx02_11: the Irish and Northern Irish League Cups' progress codes (ire_lge_cup.cpp, nir_lge_cup.cpp) ----------
+
+/// The group-stage progress tables of a cup built on a league with group stages: in the groups, a code k from 1 to
+/// the table's length becomes the table's entry k − 1 (the group place on the cup-wide scale), any other code stays.
+pub(crate) struct GroupCupProgress {
+    /// The stages below this one are groups.
+    pub(crate) knockout: i8,
+    pub(crate) current: &'static [u8],
+    pub(crate) best: &'static [u8],
+    pub(crate) worst: &'static [u8],
+}
 
 // ---------- sx19_11: the Scottish league ruling body: constructor, card rules (disciplinary points) and the points ban (ruling_body/rb_scotland_league.cpp) ----------
 

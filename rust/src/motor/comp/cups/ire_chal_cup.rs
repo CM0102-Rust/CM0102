@@ -310,3 +310,16 @@ pub(crate) unsafe extern "thiscall" fn delete_ire_chal_cup(this: usize, flags: u
 pub(crate) unsafe extern "thiscall" fn compare_delete_ire_chal_cup(this: usize, flags: u32) -> usize {
     original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_IRE_CHAL_CUP)(this, flags)
 }
+
+/// The rounds of the cups that share this virtual (the Irish Challenge Cup, the Leinster and Munster Cups and the
+/// Croatian Cup): a prize fund of 100,000 and the round table (`set_up_prize_rounds`). Returns 1.
+/// Original: `IreChalCup::set_up_rounds` (0x634c10, ire_chal_cup.cpp, thiscall, ret 0).
+pub(crate) unsafe extern "thiscall" fn ire_chal_cup_set_up_rounds(this: usize) -> i32 {
+    covered!("cx02_9 irish challenge cup rounds");
+    set_up_prize_rounds(Cup(this), 100_000)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_ire_chal_cup_set_up_rounds(this: usize) -> i32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> i32>(IDX_IRE_CHAL_CUP_SET_UP_ROUNDS);
+    compare_set_up_prize_rounds("ire_chal_cup_set_up_rounds", Cup(this), || o(this), || ire_chal_cup_set_up_rounds(this))
+}

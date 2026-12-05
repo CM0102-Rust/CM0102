@@ -1,8 +1,6 @@
 # ordem da fila (fila.py); um item por linha
 sx04c_13
 sx04c_15
-sx18_16
-sx18_17
 sx21_10
 sx21_11
 sx21_22
@@ -20,9 +18,6 @@ sbF_11
 cx02_6
 cx02_7
 cx02_8
-cx02_9
-cx02_10
-cx02_11
 cx02_12
 cx02_19
 cx02_20
@@ -41,8 +36,6 @@ cx10_10
 cx10_11
 cx10_12
 cx10_15
-cx12_9
-cx12_10
 cx12_11
 cx12_12
 cx16_2

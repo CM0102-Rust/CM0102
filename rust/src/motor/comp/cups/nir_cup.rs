@@ -186,3 +186,15 @@ pub(crate) unsafe extern "thiscall" fn delete_nir_cup(this: usize, flags: u32) -
 pub(crate) unsafe extern "thiscall" fn compare_delete_nir_cup(this: usize, flags: u32) -> usize {
     original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_NIR_CUP)(this, flags)
 }
+
+/// The Northern Irish Cup rounds: no prize fund (0) and the round table (`set_up_prize_rounds`). Returns 1.
+/// Original: `NirCup::set_up_rounds` (0x78afe0, nir_cup.cpp, thiscall, ret 0).
+pub(crate) unsafe extern "thiscall" fn nir_cup_set_up_rounds(this: usize) -> i32 {
+    covered!("cx02_9 northern irish cup rounds");
+    set_up_prize_rounds(Cup(this), 0)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_nir_cup_set_up_rounds(this: usize) -> i32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> i32>(IDX_NIR_CUP_SET_UP_ROUNDS);
+    compare_set_up_prize_rounds("nir_cup_set_up_rounds", Cup(this), || o(this), || nir_cup_set_up_rounds(this))
+}

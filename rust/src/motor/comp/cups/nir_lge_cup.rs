@@ -352,3 +352,34 @@ pub(crate) unsafe extern "thiscall" fn delete_nir_lge_cup(this: usize, flags: u3
 pub(crate) unsafe extern "thiscall" fn compare_delete_nir_lge_cup(this: usize, flags: u32) -> usize {
     original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_NIR_LGE_CUP)(this, flags)
 }
+
+/// The Northern Irish League Cup fate news: `group_cup_fate_news_text` with the knockout at stage 3 and "through to
+/// quarter finals" (0x9a7e9c).
+/// Original: `NirLgeCup::build_fate_news_text` (0x78ceb0, nir_lge_cup.cpp, thiscall, ret 0x28).
+#[allow(clippy::too_many_arguments)]
+pub(crate) unsafe extern "thiscall" fn nir_lge_cup_build_fate_news_text(this: usize, club_id: u32, outcome: u32, stage: u32, a4: u32, a5: u32, a6: u32, _a7: u32, a8: u32, news: u32, text: usize) {
+    group_cup_fate_news_text(this, club_id, outcome, stage, a4, a5, a6, a8, news, text, 3, 0x9a7e9c)
+}
+
+#[allow(clippy::too_many_arguments)]
+pub(crate) unsafe extern "thiscall" fn compare_nir_lge_cup_build_fate_news_text(this: usize, club_id: u32, outcome: u32, stage: u32, a4: u32, a5: u32, a6: u32, a7: u32, a8: u32, news: u32, text: usize) {
+    compare_group_cup_fate_news_text("nir_lge_cup_build_fate_news_text", original_fn::<FateNewsText>(IDX_NIR_LGE_CUP_BUILD_FATE_NEWS_TEXT), nir_lge_cup_build_fate_news_text,
+        this, club_id, outcome, stage, a4, a5, a6, a7, a8, news, text, 3)
+}
+
+/// The Northern Irish League Cup progress codes (`set_group_cup_club_progress` with
+/// `NORTHERN_IRISH_LEAGUE_CUP_PROGRESS`).
+/// Original: `NirLgeCup::set_club_progress` (0x78df40, nir_lge_cup.cpp, thiscall, ret 0x14).
+pub(crate) unsafe extern "thiscall" fn nir_lge_cup_set_club_progress(this: usize, club: usize, stage: u32, current: u32, best: u32, worst: u32) {
+    set_group_cup_club_progress(this, club, stage, current, best, worst, &NORTHERN_IRISH_LEAGUE_CUP_PROGRESS)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_nir_lge_cup_set_club_progress(this: usize, club: usize, stage: u32, current: u32, best: u32, worst: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, u32, u32, u32)>(IDX_NIR_LGE_CUP_SET_CLUB_PROGRESS);
+    compare_club_progress("nir_lge_cup_set_club_progress", this, club, stage, || o(this, club, stage, current, best, worst),
+        || nir_lge_cup_set_club_progress(this, club, stage, current, best, worst));
+}
+
+/// The Northern Irish League Cup: three groups (stages 0 to 2); the group places 1 to 5 become 1, 5, 9, 13 and 17 (the
+/// best place 2 and the worst place 1 become 1 and 5).
+pub(crate) const NORTHERN_IRISH_LEAGUE_CUP_PROGRESS: GroupCupProgress = GroupCupProgress { knockout: 3, current: &[1, 5, 9, 13, 17], best: &[1, 1, 9, 13, 17], worst: &[5, 5, 9, 13, 17] };

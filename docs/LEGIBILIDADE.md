@@ -8,19 +8,19 @@ Gerado por `python engenharia-reversa/legibilidade.py`. O que ainda atrapalha qu
 
 | Medida | Quantidade |
 |---|---:|
-| deslocamentos crus | 5515 |
+| deslocamentos crus | 5520 |
 | chaves fixas cruas | 1153 |
 | chamadas por endereço | 0 |
 | cópias de acesso à memória | 0 |
 | rotinas sem cabeçalho | 0 |
 | locais/parâmetros em português | 222 |
-| linhas | 520465 |
+| linhas | 521169 |
 
 ## Por arquivo (os 40 piores, pelos deslocamentos crus)
 
 | Arquivo | deslocamentos crus | chaves fixas cruas | chamadas por endereço | cópias de acesso à memória | rotinas sem cabeçalho | locais/parâmetros em português | linhas |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| `motor.rs` | 1202 | 0 | 0 | 0 | 0 | 72 | 26130 |
+| `motor.rs` | 1202 | 0 | 0 | 0 | 0 | 72 | 26163 |
 | `motor/comp_screens.rs` | 339 | 11 | 0 | 0 | 0 | 0 | 9539 |
 | `motor/club_screens.rs` | 325 | 2 | 0 | 0 | 0 | 0 | 13967 |
 | `motor/news.rs` | 170 | 0 | 0 | 0 | 0 | 0 | 4304 |
