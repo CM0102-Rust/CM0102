@@ -1171,3 +1171,535 @@ pub(crate) unsafe extern "thiscall" fn compare_construct_reserve_comp(this: usiz
 pub(crate) const RESERVE_COMP_B_INT: usize = 0xa3;
 
 pub(crate) const RESERVE_COMP_UNDER21_INT: usize = 0xa7;
+
+/// For the league fixtures of a date, adds the reserve matches two days later (when the date is weekday 4) or two days
+/// earlier: for the 35 key nations with a chosen league other than France, the three slices of the date, each league
+/// fixture whose two clubs can field reserve sides becomes a reserve fixture (`for_each_reserve_fixture`,
+/// `reserve_fixture_of`) added to the fixture manager (`FIXTURE_MANAGER::add_fixture`, clearing the retry count). The
+/// reserve match is played at the other club's ground (not in Turkey), at its reserve stadium when free, else at its
+/// stadium when free, else not at all. The original's three local lists (two never used) are left out.
+/// Original: `ReserveComp::schedule_reserve_fixtures` (0x7e6380, record_utils.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn schedule_reserve_fixtures(this: usize, date: usize) {
+    for_each_reserve_fixture(this, date, &mut |r| {
+        covered!("rx11b_1 reserve fixture added");
+        exe::fixture_manager_add_fixture(read_usize(G_FIXTURE_MANAGER), r.as_mut_ptr() as usize, 1);
+    });
+}
+
+/// Adds a linked B or Under 21 international the day before a match between two national teams
+/// (`linked_fixture_kind`).
+///
+/// A copy of the fixture on the day before, category 9, no stage, stage index, round name, prefix or number, the 0x400
+/// bit of the squad rules clear. A B international (`KEY_CLUB_COMP_B_INTERNATIONAL`) keeps the two teams, clears the side
+/// marks and sets the 0x100 bit (clearing 0x200) in its rules and in the stored senior fixture's (`stored_fixture`); an
+/// Under 21 one (`KEY_CLUB_COMP_UNDER_21_INTERNATIONAL`) takes both nations' Under 21 teams
+/// (`database_get_national_u21_team`, not checked for null, as in the original) and sets 0x200 (clearing 0x100). The
+/// ground: the home team's reserve stadium when free (`free_reserve_stadium`), else `Stadium::set_fixture_venue` (flag
+/// 0x20, the team's own country). With no stadium after that, the senior fixture loses both bits and nothing is added;
+/// otherwise the fixture goes to the fixture manager (`FIXTURE_MANAGER::add_fixture`, clearing the retry count).
+/// Original: `ReserveComp::add_b_or_under21_fixture` (0x7e6720, record_utils.cpp, thiscall, ret 4; this is not read).
+pub(crate) unsafe extern "thiscall" fn add_b_or_under21_fixture(_this: usize, game: usize) {
+    let game = Fixture(game);
+    let kind = linked_fixture_kind(game);
+    if kind == 0 {
+        return;
+    }
+    let mut r = [0u8; fixture::SIZE];
+    core::ptr::copy_nonoverlapping(game.addr() as *const u8, r.as_mut_ptr(), fixture::SIZE);
+    let f = Fixture(r.as_mut_ptr() as usize);
+    let (mut d, mut before) = ([0u8; 8], [0u8; 8]);
+    let p = exe::new_date(d.as_mut_ptr() as usize, game.day() as u32, game.year() as u32);
+    exe::date_sub_days(p, before.as_mut_ptr() as usize, 1);
+    f.set_squad_rules(f.squad_rules() & 0xfbff);
+    f.set_year(read_u16(before.as_ptr() as usize + 2));
+    f.set_day(read_u16(before.as_ptr() as usize));
+    f.set_stage(0xff);
+    f.set_category(9);
+    f.set_stage_index(0xff);
+    f.set_round_number(0);
+    f.set_round_prefix(0);
+    f.set_round_name(0);
+    let senior = stored_fixture(game.addr());
+    let (key, clear) = if kind == 0x100 {
+        covered!("rx11b_1 B international");
+        f.set_home_side_mark(0);
+        f.set_away_side_mark(0);
+        (KEY_CLUB_COMP_B_INTERNATIONAL, 0x200u16)
+    } else {
+        covered!("rx11b_1 Under 21 international");
+        let home = exe::database_get_national_u21_team(f.home_club().nation());
+        let away = exe::database_get_national_u21_team(f.away_club().nation());
+        f.set_home_club(Club(home));
+        f.set_away_club(Club(away));
+        f.set_home_club_id(read_usize(home));
+        f.set_away_club_id(read_usize(away));
+        (KEY_CLUB_COMP_UNDER_21_INTERNATIONAL, 0x100u16)
+    };
+    f.set_comp_id(read_i32(key));
+    f.set_squad_rules((f.squad_rules() & !clear) | kind);
+    f.set_competition(Competition(key_comp_record(key)));
+    senior.set_squad_rules((senior.squad_rules() & !clear) | kind); // rx11b_1: the senior fixture's linked fixture bit
+    let stadium = free_reserve_stadium(f.home_club(), read_u32(f.addr() + fixture::DAY), read_u32(f.addr() + fixture::YEAR));
+    if stadium != 0 {
+        f.set_stadium(stadium);
+        f.set_stadium_id(read_usize(stadium));
+    } else {
+        exe::stadium_set_fixture_venue(read_usize(G_STADIUM), 0x20usize, f, usize::MAX);
+    }
+    if f.stadium() == 0 {
+        senior.set_squad_rules(senior.squad_rules() & 0xfcff);
+        return;
+    }
+    exe::fixture_manager_add_fixture(read_usize(G_FIXTURE_MANAGER), f, 1);
+}
+
+/// Comparer for `schedule_reserve_fixtures`: the fixtures go into the calendar (and `add_fixture` may refuse or move
+/// one), so only the original runs. The plan first: the reserve fixtures the copy would add (their pairs of clubs); then
+/// every reserve fixture of the reserve date the original left that was not there before must be one of them, with the
+/// planned clubs.
+pub(crate) unsafe extern "thiscall" fn compare_schedule_reserve_fixtures(this: usize, date: usize) {
+    let mut planned = Vec::new();
+    for_each_reserve_fixture(this, date, &mut |r| {
+        let f = Fixture(r.as_ptr() as usize);
+        planned.push((f.home_club().addr(), f.away_club().addr()));
+    });
+    let when = reserve_match_date(date);
+    let mut before = reserve_pairs_on(&when);
+    original_fn::<unsafe extern "thiscall" fn(usize, usize)>(IDX_SCHEDULE_RESERVE_FIXTURES)(this, date);
+    let mut unplanned = Vec::new();
+    for pair in reserve_pairs_on(&when) {
+        if let Some(k) = before.iter().position(|p| *p == pair) {
+            before.swap_remove(k);
+        } else if let Some(k) = planned.iter().position(|p| *p == pair) {
+            planned.swap_remove(k);
+        } else {
+            unplanned.push(pair);
+        }
+    }
+    SCOREBOARD.record(unplanned.is_empty(), || format!("schedule_reserve_fixtures(date {:x?}): reserve fixtures the copy did not plan {:x?} (still planned {:x?})",
+        (read_u16(date), read_u16(date + 2)), unplanned, planned));
+}
+
+/// Comparer for `add_b_or_under21_fixture`: the linked fixture goes into the calendar, so only the original runs; the
+/// plan is the kind (`linked_fixture_kind`): with none the stored senior fixture's squad rules stay as they were; with one
+/// only its 0x300 bits may change, to the planned bit (or to none, when no ground was found).
+pub(crate) unsafe extern "thiscall" fn compare_add_b_or_under21_fixture(this: usize, game: usize) {
+    let kind = linked_fixture_kind(Fixture(game));
+    let senior = stored_fixture(game);
+    let before = senior.squad_rules();
+    original_fn::<unsafe extern "thiscall" fn(usize, usize)>(IDX_ADD_B_OR_UNDER21_FIXTURE)(this, game);
+    let after = senior.squad_rules();
+    let ok = if kind == 0 { after == before } else { after & !0x300 == before & !0x300 && (after & 0x300 == kind || after & 0x300 == 0) };
+    SCOREBOARD.record(ok, || format!("add_b_or_under21_fixture(fixture {:#x}): planned kind {:#x}, senior rules {:#x} -> {:#x}", game, kind, before, after));
+}
+
+/// Sends the result of a reserve match to the human managers of the two clubs (or of their linked teams):
+/// `reserve_result_news` and `News::send_to_club_manager` to the manager's club. National teams (the home club,
+/// `database_is_national_team`) get nothing. Returns 1.
+/// Original: `ReserveComp::add_result` (0x7e6f70, record_utils.cpp, thiscall, ret 8; slot 0x4 of the ReserveComp
+/// vtable 0x96ef54; the second argument is not read).
+pub(crate) unsafe extern "thiscall" fn reserve_comp_add_result(_this: usize, game: usize, _unused: u32) -> u32 {
+    let game = Fixture(game);
+    if exe::database_is_national_team(game.home_club()) != 0 {
+        return 1;
+    }
+    reserve_result_news(game, &mut |news, club| {
+        exe::news_send_to_club_manager(read_usize(G_NEWS), news, club);
+    });
+    1
+}
+
+/// The reserve match result's text: the headline ("<club> win", "draw" or "lose") or the body ("<club> have beaten
+/// <opponent> <score> at <stadium>.", "have drawn <score> with", "have lost <score> to"; without "at <stadium>" when the
+/// stadium slot is −1).
+///
+/// The news item: the match record (`read_match_record_from_news`, `BanMatch`), then the club's mark-clear slot (its
+/// name as the first team when set: `club_get_national_team_name`, the last two arguments 1, 1 in the headline and 1, 0
+/// in the body), the opponent's and the stadium id (`G_STADIUM_TABLE`, 0x4e bytes, its name at +4 and gender at +0x37).
+/// The score is the larger goal count first (0x9c116c). The links: the score when the match statistics still match
+/// (`Match_Stats::fixture_entry_matches`, 0x7d3), the club by its built name and the opponent by its short name (0x7d6
+/// for a first team, 0x7d5 otherwise). Genders sign-extended, twice each, in the original's order.
+/// Original: `reserve_result_news_text` (0x7e7280, record_utils.cpp, thiscall, ret 0xc; this is the reserve
+/// competition, not read).
+pub(crate) unsafe extern "thiscall" fn reserve_result_news_text(_this: usize, news: usize, full: u32, out: usize) {
+    let fmt = news_text_format();
+    let slot = |k: u8| exe::newsitem_get_slot(news, k as u32);
+    let mut k = 0u8;
+    let mut m = BanMatch([0u8; 0x20]);
+    m.0[..8].copy_from_slice(&BAN_DEFAULT_DATE);
+    exe::read_match_record_from_news(news, &mut k, m.0.as_mut_ptr());
+    let club = Club(m.club());
+    let (gf, ga) = m.goals();
+    let link = |first_team: u32| if first_team != 0 { 0x7d6 } else { 0x7d5 };
+    let mut name = [0u8; 0x12c];
+    let np = name.as_mut_ptr() as usize;
+    let cg = club.short_gender_name() as i8 as i32;
+    if full == 0 {
+        covered!("rx11b_2 reserve result headline");
+        let own = slot(k);
+        exe::club_get_national_team_name(club, own as usize, np, 0x12c, 1, 1);
+        let template = if gf > ga { 0xa7a49c } else if gf == ga { 0xa7a46c } else { 0xa7a43c }; // "<club> win/draw/lose"
+        fmt(NEWS_TEXT_BUFFER, template, cg, cg, np);
+        exe::text_set_string(out, NEWS_TEXT_BUFFER as *const u8);
+        exe::text_add_link(out, name.as_ptr(), link(own), club);
+        return;
+    }
+    covered!("rx11b_2 reserve result body");
+    let (own, other, stadium) = (slot(k), slot(k.wrapping_add(1)), slot(k.wrapping_add(2)));
+    let opponent = Club(m.opponent());
+    let mut opponent_name = [0u8; 0x12c];
+    let op = opponent_name.as_mut_ptr() as usize;
+    exe::club_get_national_team_name(club, own as usize, np, 0x12c, 1, 0);
+    exe::club_get_national_team_name(opponent, other as usize, op, 0x12c, 1, 0);
+    let og = opponent.short_gender_name() as i8 as i32;
+    let mut score = [0u8; 0xc];
+    let sp = score.as_mut_ptr() as usize;
+    fmt(sp, 0x9c116c, gf.max(ga) as i32, gf.min(ga) as i32); // "<more>-<fewer>"
+    if stadium != u32::MAX {
+        let st = read_usize(G_STADIUM_TABLE).wrapping_add((stadium as usize).wrapping_mul(0x4e));
+        let (sg, sn) = (read_i8(st + 0x37) as i32, st + 4); // the stadium's gender and name
+        if gf > ga {
+            fmt(NEWS_TEXT_BUFFER, 0xa7a7b0, cg, cg, og, og, sg, sg, np, op, sp, sn); // "have beaten .. at"
+        } else if gf == ga {
+            fmt(NEWS_TEXT_BUFFER, 0xa7a704, cg, cg, og, og, sg, sg, np, sp, op, sn); // "have drawn .. with .. at"
+        } else {
+            fmt(NEWS_TEXT_BUFFER, 0xa7a65c, cg, cg, og, og, sg, sg, np, sp, op, sn); // "have lost .. to .. at"
+        }
+    } else if gf > ga {
+        fmt(NEWS_TEXT_BUFFER, 0xa7a5d8, cg, cg, og, og, np, op, sp); // "have beaten"
+    } else {
+        let template = if gf == ga { 0xa7a550 } else { 0xa7a4cc }; // "have drawn .. with", "have lost .. to"
+        fmt(NEWS_TEXT_BUFFER, template, cg, cg, og, og, np, sp, op);
+    }
+    exe::text_set_string(out, NEWS_TEXT_BUFFER as *const u8);
+    if exe::match_stats_fixture_entry_matches(read_usize(G_MATCH_STATS), m.fixture() as i32, read_i32(m.at(0x11)),
+        read_i32(m.at(0x15)), read_i32(m.at(0)), read_i32(m.at(2))) != 0 {
+        exe::text_add_link(out, score.as_ptr(), 0x7d3, m.fixture() as usize);
+    }
+    exe::text_add_link(out, name.as_ptr(), link(own), club);
+    exe::text_add_link(out, (opponent.addr() + club::SHORT_NAME) as *const u8, link(other), opponent);
+}
+
+/// Comparer for `reserve_comp_add_result`: the news goes to the managers' inboxes, so only the original runs. The plan
+/// first: the items the copy would send (the manager's club and the item's type and slots). After the original, each
+/// planned item for a human manager (one of the last 16 people) must be among the newest of his inbox ring (News +8:
+/// start, next slot; 100 items of 0xdf bytes), with the same type and the same written slots; and the return is 1.
+pub(crate) unsafe extern "thiscall" fn compare_reserve_comp_add_result(this: usize, game: usize, unused: u32) -> u32 {
+    let mut planned: Vec<(usize, Vec<u8>)> = Vec::new();
+    if exe::database_is_national_team(Fixture(game).home_club()) == 0 {
+        reserve_result_news(Fixture(game), &mut |news, club| {
+            // the type (+0) and the slots the routine writes (the match record and three more, at most 20 slots)
+            let bytes = core::slice::from_raw_parts(news as *const u8, news_item::DATA + 4 * 20).to_vec();
+            planned.push((club.addr(), bytes));
+        });
+    }
+    let r = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32) -> u32>(IDX_RESERVE_COMP_ADD_RESULT)(this, game, unused);
+    let news_obj = read_usize(G_NEWS);
+    let mut missing = Vec::new();
+    let mut taken: Vec<usize> = Vec::new();
+    for (club, bytes) in &planned {
+        let manager = Club(*club).manager();
+        if manager.is_null() {
+            continue;
+        }
+        let idx = read_i32(manager.addr()).wrapping_sub(read_i32(G_STAFF_COUNT)).wrapping_add(0x10);
+        if idx < 0 {
+            continue; // not a human: nothing delivered
+        }
+        let e = read_usize(news_obj + news_fields::HUMAN_INBOXES) + idx as usize * 12;
+        let (start, next) = (read_i32(e), read_i32(e + 4));
+        let found = (1..=planned.len() as i32).any(|back| {
+            let mut s = next - back;
+            if s < start {
+                s += 0x64;
+            }
+            let item = read_usize(news_obj).wrapping_add((s as usize).wrapping_mul(NEWS_NEWS_RECORD_SIZE));
+            let stored = core::slice::from_raw_parts(item as *const u8, bytes.len());
+            if !taken.contains(&item) && stored[..4] == bytes[..4] && stored[news_item::DATA..] == bytes[news_item::DATA..] {
+                taken.push(item);
+                true
+            } else {
+                false
+            }
+        });
+        if !found {
+            missing.push(*club);
+        }
+    }
+    SCOREBOARD.record(r == 1 && missing.is_empty(), || format!("reserve_comp_add_result(fixture {:#x}): return {}, planned items not delivered to the clubs {:x?}",
+        game, r, missing));
+    r
+}
+
+/// Comparer for `reserve_result_news_text`: the original into the caller's Text, the copy into a local one
+/// (`compare_text_writer`).
+pub(crate) unsafe extern "thiscall" fn compare_reserve_result_news_text(this: usize, news: usize, full: u32, out: usize) {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, usize)>(IDX_RESERVE_RESULT_NEWS_TEXT);
+    compare_text_writer(out, || o(this, news, full, out), |t| reserve_result_news_text(this, news, full, t),
+        || format!("reserve_result_news_text(news {:#x}, full {})", news, full));
+}
+
+/// The stadium a reserve or youth fixture is played at when it is free: the home club's reserve stadium
+/// (`CLUB_RESERVE_STADIUM`) when it is set and `FIXTURE_MANAGER::is_stadium_in_use` says no for the day and year dwords
+/// given (all three slices); 0 otherwise.
+pub(crate) unsafe fn free_reserve_stadium(home: Club, day: u32, year: u32) -> usize {
+    let stadium = read_usize(home.addr() + CLUB_RESERVE_STADIUM);
+    if stadium != 0 && exe::fixture_manager_is_stadium_in_use(read_usize(G_FIXTURE_MANAGER), stadium, day, year, u32::MAX) == 0 {
+        return read_usize(home.addr() + CLUB_RESERVE_STADIUM);
+    }
+    0
+}
+
+/// The date of the reserve matches for the league matches of `date` (8 bytes): two days later when `date` is weekday 4
+/// (`Date::get_weekday`), two days earlier otherwise.
+pub(crate) unsafe fn reserve_match_date(date: usize) -> [u8; 8] {
+    let mut when = [0u8; 8];
+    exe::date_date_54a110(when.as_mut_ptr() as usize);
+    let mut t = [0u8; 8];
+    let r = if exe::date_get_weekday(date) as u16 == 4 {
+        exe::date_add_days(date, t.as_mut_ptr() as usize, 2)
+    } else {
+        exe::date_sub_days(date, t.as_mut_ptr() as usize, 2)
+    };
+    core::ptr::copy_nonoverlapping(r as *const u8, when.as_mut_ptr(), 8);
+    when
+}
+
+/// The reserve fixture of league fixture `game` on `when`, or None when neither club side has a free ground.
+///
+/// A copy of the fixture: outside Turkish competitions (`competition().nation()` = `KEY_NATION_TURKEY`) the clubs swap
+/// grounds (the ids follow); the reserve competition (`KEY_CLUB_COMP_RESERVE`, its record), the date `when`, category
+/// 1, no stage, stage index or side marks, no round name, prefix or number, no statistics slot, the 0x100/0x200 bits of
+/// the squad rules clear. The ground: the home club's reserve stadium when it is free on the day (`free_reserve_stadium`),
+/// else its stadium (`club::STADIUM`) when free; neither: None. In a Belgian competition (`KEY_NATION_BELGIUM`) the squad
+/// rules' low byte becomes 0x44 (four substitutes, four substitutions).
+pub(crate) unsafe fn reserve_fixture_of(game: Fixture, when: &[u8; 8]) -> Option<[u8; fixture::SIZE]> {
+    let mut r = [0u8; fixture::SIZE];
+    core::ptr::copy_nonoverlapping(game.addr() as *const u8, r.as_mut_ptr(), fixture::SIZE);
+    let f = Fixture(r.as_mut_ptr() as usize);
+    // the competition's nation is read without a null check, as in the original
+    if read_i32(game.competition().nation().addr()) != read_i32(KEY_NATION_TURKEY) { // rx11b_1: the reserves play at the other ground
+        let (home, away) = (f.home_club(), f.away_club());
+        f.set_home_club(away);
+        f.set_away_club(home);
+        f.set_home_club_id(read_usize(away.addr()));
+        f.set_away_club_id(read_usize(home.addr()));
+    }
+    let (day, year) = (read_u32(when.as_ptr() as usize), read_u32(when.as_ptr() as usize + 2));
+    f.set_squad_rules(f.squad_rules() & 0xfcff);
+    f.set_comp_id(read_i32(KEY_CLUB_COMP_RESERVE));
+    f.set_day(day as u16);
+    f.set_year(year as u16);
+    f.set_home_side_mark(0);
+    f.set_away_side_mark(0);
+    f.set_stage(0xff);
+    f.set_category(1);
+    f.set_stage_index(0xff);
+    f.set_round_number(0);
+    f.set_match_stats_slot(usize::MAX);
+    f.set_competition(Competition(key_comp_record(KEY_CLUB_COMP_RESERVE)));
+    f.set_round_prefix(0);
+    f.set_round_name(0);
+    let home = f.home_club();
+    let mut stadium = free_reserve_stadium(home, day, year);
+    if stadium == 0 {
+        let main = home.stadium().addr();
+        // the second check passes the fixture's own date dwords (+0x2a day, +0x28 year), the original's registers
+        if main == 0 || exe::fixture_manager_is_stadium_in_use(read_usize(G_FIXTURE_MANAGER), main, read_u32(f.addr() + fixture::DAY),
+            read_u32(f.addr() + fixture::YEAR), u32::MAX) != 0 {
+            return None;
+        }
+        stadium = home.stadium().addr();
+        if stadium == 0 {
+            return None;
+        }
+    }
+    f.set_stadium(stadium);
+    f.set_stadium_id(read_usize(stadium));
+    let nation = game.competition().nation();
+    if !nation.is_null() && read_i32(nation.addr()) == read_i32(KEY_NATION_BELGIUM) {
+        covered!("rx11b_1 Belgian reserve squad rules");
+        f.set_squad_rules((f.squad_rules() & 0xff00) | 0x44);
+    }
+    Some(r)
+}
+
+/// The reserve fixtures of `date` (`reserve_fixture_of`), handed to `add` in the original's order: for the 35 key
+/// nations of `G_LEAGUE_TABLE` (0x48 bytes each) with a nation whose league is chosen (`league_selected`) and that is not
+/// France (`KEY_NATION_FRANCE`), the three slices of the day; each league fixture (`comp_util_is_league_division` of its
+/// competition id) whose clubs can field reserve sides (`ReserveComp::can_clubs_field_reserve_sides` with the date
+/// checks). The list of the date is walked on a copy of its header, as the original does (the list's own cursor is not
+/// moved).
+pub(crate) unsafe fn for_each_reserve_fixture(this: usize, date: usize, add: &mut dyn FnMut(&mut [u8; fixture::SIZE])) {
+    let can_field: unsafe extern "thiscall" fn(usize, usize, u32) -> u32 = core::mem::transmute(FN_RESERVECOMP_CAN_CLUBS_FIELD_RESERVE_SIDES);
+    let when = reserve_match_date(date);
+    for k in 0..0x23usize {
+        let entry = G_LEAGUE_TABLE + k * 0x48;
+        let nation = Nation(read_usize(entry));
+        if nation.is_null() || nation.league_selected() == 0 || read_i32(nation.addr()) == read_i32(KEY_NATION_FRANCE) {
+            continue;
+        }
+        for slice in 0..3u32 {
+            // the list header (count, head, tail, cursor: 14 bytes) copied, the cursor at the head
+            let mut list = [0u8; 0xe];
+            let l = exe::fix_man_get_fixture_list_for_date(read_usize(G_FIXTURE_MANAGER), date, slice, read_u8(entry + key_nation_record::ACTIVE_INDEX) as u32);
+            if l != 0 {
+                core::ptr::copy_nonoverlapping(l as *const u8, list.as_mut_ptr(), 0xe);
+            }
+            let lp = list.as_mut_ptr() as usize;
+            write_u32(lp + llist::CURSOR, read_u32(lp + llist::HEAD));
+            loop {
+                let game = Fixture(exe::llist_get_next(lp));
+                if game.is_null() {
+                    break;
+                }
+                if exe::comp_util_is_league_division(read_i32(game.competition().addr())) == 0 || can_field(this, game.addr(), 1) == 0 {
+                    continue;
+                }
+                if let Some(mut r) = reserve_fixture_of(game, &when) {
+                    add(&mut r);
+                }
+            }
+        }
+    }
+}
+
+/// The linked fixture a national team fixture gets (`add_b_or_under21_fixture`): 0x100 a B international, 0x200 an
+/// Under 21 one, 0 none.
+///
+/// Both clubs need a reputation of 2500. A B international when the fixture's competition is a friendly
+/// (`Friendly::is_friendly_competition`), the day before it is in an even year and no later in its year than 20 May
+/// (day of year of 20 May 1998), both nations have 70 staff (`nation::NUMBER_STAFF`) and both clubs a reserve squad
+/// (`database_club_has_reserve_squad`). Otherwise an Under 21 one when the fixture has no round prefix or no round name
+/// and, in a year divisible by four, it is not between 1 February and 1 August (days of year of 2000).
+pub(crate) unsafe fn linked_fixture_kind(game: Fixture) -> u16 {
+    let (home, away) = (game.home_club(), game.away_club());
+    if (home.reputation() as i16) < 0x9c4 || (away.reputation() as i16) < 0x9c4 {
+        return 0;
+    }
+    let mut d = [0u8; 8];
+    let mut before = [0u8; 8];
+    let p = exe::new_date(d.as_mut_ptr() as usize, game.day() as u32, game.year() as u32);
+    exe::date_sub_days(p, before.as_mut_ptr() as usize, 1);
+    let (day_before, year_before) = (read_i16(before.as_ptr() as usize), read_u16(before.as_ptr() as usize + 2));
+    if exe::friendly_is_friendly_competition(read_usize(G_FRIENDLY), game.competition()) != 0 && year_before % 2 == 0 {
+        let mut may20 = [0u16; 4];
+        let m = exe::date_date_549f70(&mut may20, 0x14, 5, 0x7ce, u32::MAX);
+        if day_before <= read_i16(m) && home.nation().number_staff() >= 0x46 && away.nation().number_staff() >= 0x46
+            && exe::database_club_has_reserve_squad(home) != 0 && exe::database_club_has_reserve_squad(away) != 0 {
+            return 0x100;
+        }
+    }
+    if game.round_prefix() != 0 && game.round_name() != 0 {
+        return 0;
+    }
+    if game.year() % 4 == 0 {
+        let mut t = [0u16; 4];
+        let feb1 = read_i16(exe::date_date_549f70(&mut t, 1, 2, 0x7d0, u32::MAX)) as i32;
+        if game.day() as i32 > feb1 {
+            let aug1 = read_i16(exe::date_date_549f70(&mut t, 1, 8, 0x7d0, u32::MAX)) as i32;
+            if (game.day() as i32) < aug1 {
+                return 0;
+            }
+        }
+    }
+    0x200
+}
+
+/// The fixture the manager keeps for `game` (`FIXTURE_MANAGER::find_stored_fixture`), or `game` itself.
+pub(crate) unsafe fn stored_fixture(game: usize) -> Fixture {
+    let stored = exe::fixture_manager_find_stored_fixture(read_usize(G_FIXTURE_MANAGER), game);
+    Fixture(if stored != 0 { stored } else { game })
+}
+
+/// The (home club, away club) pairs of the reserve competition's fixtures on `when`, over every active key nation's
+/// list and the three slices (a copy of each list's header).
+pub(crate) unsafe fn reserve_pairs_on(when: &[u8; 8]) -> Vec<(usize, usize)> {
+    let record = key_comp_record(KEY_CLUB_COMP_RESERVE);
+    let mut v = Vec::new();
+    for k in 0..read_i8(G_KEY_NATION_ACTIVE_COUNT).max(0) as u32 {
+        for slice in 0..3u32 {
+            let l = exe::fix_man_get_fixture_list_for_date(read_usize(G_FIXTURE_MANAGER), when.as_ptr() as usize, slice, k);
+            if l == 0 {
+                continue;
+            }
+            let mut list = [0u8; 0xe];
+            core::ptr::copy_nonoverlapping(l as *const u8, list.as_mut_ptr(), 0xe);
+            let lp = list.as_mut_ptr() as usize;
+            write_u32(lp + llist::CURSOR, read_u32(lp + llist::HEAD));
+            loop {
+                let f = Fixture(exe::llist_get_next(lp));
+                if f.is_null() {
+                    break;
+                }
+                if f.competition().addr() == record {
+                    v.push((f.home_club().addr(), f.away_club().addr()));
+                }
+            }
+        }
+    }
+    v
+}
+
+/// The reserve result news items of a fixture, handed to `send` (the item, the manager's club) home side first.
+///
+/// For each side (`reserve_result_manager`): a news item of type `RESERVE_RESULT_NEWS` with the side's match record
+/// (`fill_match_record_from_fixture`, `write_match_record_to_news`), then three slots: the side's mark clear, the other
+/// side's mark clear and the stadium id (`fixture::STADIUM`, −1 none).
+pub(crate) unsafe fn reserve_result_news(game: Fixture, send: &mut dyn FnMut(usize, Club)) {
+    let sides = [(game.home_club(), game.home_side_mark(), game.away_side_mark() as u8),
+                 (game.away_club(), game.away_side_mark() as u8, game.home_side_mark())];
+    for (club, own, other) in sides {
+        let Some(manager) = reserve_result_manager(club, own != 0) else { continue };
+        covered!("rx11b_2 reserve result news");
+        let mut item = [0u32; 0x38]; // the local news item (0xe0 bytes)
+        let news = item.as_mut_ptr() as usize;
+        exe::new_newsitem(news, RESERVE_RESULT_NEWS, 0);
+        let mut record = [0u8; 0x20];
+        exe::fill_match_record_from_fixture(game, club, record.as_mut_ptr() as usize);
+        let mut k = 0u8;
+        exe::write_match_record_to_news(record.as_ptr() as usize, news, &mut k);
+        exe::newsitem_set_slot(news, k as i8, (own == 0) as u32);
+        exe::newsitem_set_slot(news, k.wrapping_add(1) as i8, (other == 0) as u32); // rx11b_2: the other side's mark
+        let stadium = game.stadium();
+        exe::newsitem_set_slot(news, k.wrapping_add(2) as i8, if stadium != 0 { read_u32(stadium) } else { u32::MAX });
+        send(news, manager.club_job());
+    }
+}
+
+/// The manager who gets one side's reserve result (`reserve_result_news`), or None.
+///
+/// A side with its side mark set (`fixture::HOME_SIDE_MARK`/`AWAY_SIDE_MARK`, `marked`) needs a linked team
+/// (`club_get_linked_b_team` with the output) whose output is 0. The manager: the club's own when it has a human manager
+/// (`news_club_has_human_manager`), else the human manager of its linked team (`club_get_linked_b_team` without the
+/// output); none: None. A marked side is skipped when that manager controls the reserve team
+/// (`HUMAN_MANAGER::controls_reserve_team`).
+pub(crate) unsafe fn reserve_result_manager(club: Club, marked: bool) -> Option<Staff> {
+    if marked {
+        let mut linked = 0u32;
+        if exe::club_get_linked_b_team(club, &mut linked, 1) == 0 || linked != 0 {
+            return None;
+        }
+    }
+    let manager = if exe::news_club_has_human_manager(read_usize(G_NEWS), club) != 0 {
+        club.manager()
+    } else {
+        let linked = exe::club_get_linked_b_team(club, core::ptr::null_mut(), 1);
+        if linked == 0 || exe::news_club_has_human_manager(read_usize(G_NEWS), linked) == 0 {
+            return None;
+        }
+        Club(linked).manager()
+    };
+    if marked && exe::human_manager_controls_reserve_team(read_usize(G_HUMAN_MANAGER), manager) != 0 {
+        return None;
+    }
+    Some(manager)
+}
+
+/// A club's reserve stadium (`Club` +0x6e, ReserveStadium in docs/FORMATOS.md; no name in `fields.rs` yet).
+pub(crate) const CLUB_RESERVE_STADIUM: usize = 0x6e;
+
+pub(crate) const FN_RESERVECOMP_CAN_CLUBS_FIELD_RESERVE_SIDES: usize = 0x7e6ba0;
+
+/// The news type of a reserve match result.
+pub(crate) const RESERVE_RESULT_NEWS: u32 = 0x25;

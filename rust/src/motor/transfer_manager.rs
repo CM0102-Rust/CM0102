@@ -15133,3 +15133,1359 @@ pub(crate) enum TransferLoadFailure {
     /// "Load Game Error", but the load still returns 1 (the original's own exit, see the routine's header).
     CorruptedButLoaded(u32, usize),
 }
+
+/// Writes the headline or the body of the news that a club gets a percentage of a player's transfer fee by a
+/// sell-on clause.
+///
+/// `write_sale_percentage_news_text(news, full, out)`: the person of slot 0 (name from slots 1-3 into 400 bytes; mode 1
+/// in the body, 5 in the headline), the percentage in slot 4 (signed byte), the club of slot 5. The headline: "<club>
+/// get <percentage>% of <name>'s transfer fee" (0xa9721c) and the links to the club (0x7d5) and the person (0x7d7).
+/// The body: "<club> have been given <money> because of a <percentage>% sell-on clause for <name>'s transfer from
+/// <club 2> to <club 3>." (0xa97290; the money of slot 7, `news_text_money`; club 2 of slot 6, club 3 of slot 9) and
+/// the links to the three clubs and the person.
+///
+/// Defect of the original: the body passes the grammar markers as club 1, club 1, club 2, club 2, 0x64, club 3,
+/// club 3, while the template asks club 1, club 1, the name's 0x64, club 2, club 2: the name's possessive takes club
+/// 2's gender and club 2's second mark takes 0x64. The copy keeps it.
+/// Original: `TRANSFER_MANAGER::write_sale_percentage_news_text` (0x8db580, transfer_manager.cpp, thiscall, ret 0xc).
+pub(crate) unsafe extern "thiscall" fn write_sale_percentage_news_text(_this: usize, news: usize, full: u32, out: usize) {
+    let slot = |k: u32| exe::newsitem_get_slot(news, k);
+    let fmt = news_text_format();
+    let mut name = [0u8; 0x190];
+    let np = name.as_ptr() as usize;
+    let (person, ids) = (slot(0), (slot(1), slot(2), slot(3)));
+    let percentage = slot(4) as u8 as i8 as i32;
+    let s5 = slot(5);
+    let (c1, g1) = news_text_club(s5);
+    if full == 0 {
+        news_text_name_n(ids, &mut name, 5, person);
+        fmt(NEWS_TEXT_BUFFER, 0xa9721c, g1, g1, 0x64, c1, percentage, np); // "<club> get <n>% of <name>'s transfer fee"
+        exe::text_set_string(out, NEWS_TEXT_BUFFER as *const u8);
+        news_text_link_club(out, s5);
+    } else {
+        let (s6, s9) = (slot(6), slot(9));
+        let mut money = [0u8; 0x34];
+        news_text_money(slot(7), &mut money);
+        news_text_name_n(ids, &mut name, 1, person);
+        let ((c2, g2), (c3, g3)) = (news_text_club(s6), news_text_club(s9));
+        covered!("rxs1_1 sale percentage body");
+        fmt(NEWS_TEXT_BUFFER, 0xa97290, g1, g1, g2, g2, 0x64, g3, g3, c1, money.as_ptr() as usize, percentage, np, c2, c3); // rxs1_1: sell-on clause
+        exe::text_set_string(out, NEWS_TEXT_BUFFER as *const u8);
+        news_text_link_club(out, s5);
+        news_text_link_club(out, s6);
+        news_text_link_club(out, s9);
+    }
+    news_text_link_name_n(out, &name, person, ids);
+}
+
+/// Comparer for `write_sale_percentage_news_text`: the text side by side (`compare_text_writer`).
+pub(crate) unsafe extern "thiscall" fn compare_write_sale_percentage_news_text(this: usize, news: usize, full: u32, out: usize) {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, usize)>(IDX_WRITE_SALE_PERCENTAGE_NEWS_TEXT);
+    compare_text_writer(out, || o(this, news, full, out), |t| write_sale_percentage_news_text(this, news, full, t), || format!("write_sale_percentage_news_text(news {:#x}, full {})", news, full));
+}
+
+/// Writes the headline or the body of the news that a club paid another club money after a player's league or
+/// international appearances.
+///
+/// `write_appearance_money_news_text(news, full, out)`: the person of slot 0 (name from slots 1-3 into 400 bytes; mode
+/// 1 in the body, 5 in the headline), the money of slot 4 (`news_text_money`), the receiving club of slot 6. The
+/// headline: "<club> receive <money> from <name>'s transfer deal" (0xa973b4) and the links to the club (0x7d5) and the
+/// person (0x7d7). The body: "<payer> have paid <club> <money> as part of the <name>'s transfer deal." with the paying
+/// club of slot 8 and, by the kind (slot 7 as a byte: 2 league games, otherwise international games) and the count
+/// (slot 5: 1 "his first ... game", otherwise "<count> ... games"), the second sentence naming the payer again:
+/// 0xa977b4 / 0xa97690 (league) or 0xa97564 / 0xa9742c (international); the links to the payer, the club and the
+/// person.
+/// Original: `TRANSFER_MANAGER::write_appearance_money_news_text` (0x8dba80, transfer_manager.cpp, thiscall, ret 0xc).
+pub(crate) unsafe extern "thiscall" fn write_appearance_money_news_text(_this: usize, news: usize, full: u32, out: usize) {
+    let slot = |k: u32| exe::newsitem_get_slot(news, k);
+    let fmt = news_text_format();
+    let mut name = [0u8; 0x190];
+    let np = name.as_ptr() as usize;
+    let mut money = [0u8; 0x34];
+    let mp = money.as_ptr() as usize;
+    let (person, ids) = (slot(0), (slot(1), slot(2), slot(3)));
+    let (cash, s6) = (slot(4), slot(6));
+    let (club, gc) = news_text_club(s6);
+    if full == 0 {
+        news_text_name_n(ids, &mut name, 5, person);
+        news_text_money(cash, &mut money);
+        fmt(NEWS_TEXT_BUFFER, 0xa973b4, gc, gc, 0x64, club, mp, np); // "<club> receive <money> from <name>'s transfer deal"
+        exe::text_set_string(out, NEWS_TEXT_BUFFER as *const u8);
+        news_text_link_club(out, s6);
+    } else {
+        let (count, kind, s8) = (slot(5), slot(7) as u8, slot(8));
+        news_text_name_n(ids, &mut name, 1, person);
+        news_text_money(cash, &mut money);
+        let (payer, gp) = news_text_club(s8);
+        if count == 1 {
+            let t = if kind == 2 { 0xa977b4 } else { 0xa97564 }; // "... his first league / international game ..."
+            fmt(NEWS_TEXT_BUFFER, t, gp, gp, gc, gc, 0x64, gp, gp, payer, club, mp, np, payer);
+        } else {
+            covered!("rxs1_1 appearance money with a count");
+            let t = if kind == 2 { 0xa97690 } else { 0xa9742c }; // "... <count> league / international games ..."
+            fmt(NEWS_TEXT_BUFFER, t, gp, gp, gc, gc, 0x64, gp, gp, payer, club, mp, np, count, payer); // rxs1_1: appearance count
+        }
+        exe::text_set_string(out, NEWS_TEXT_BUFFER as *const u8);
+        news_text_link_club(out, s8);
+        news_text_link_club(out, s6);
+    }
+    news_text_link_name_n(out, &name, person, ids);
+}
+
+/// Comparer for `write_appearance_money_news_text`: the text side by side (`compare_text_writer`).
+pub(crate) unsafe extern "thiscall" fn compare_write_appearance_money_news_text(this: usize, news: usize, full: u32, out: usize) {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, usize)>(IDX_WRITE_APPEARANCE_MONEY_NEWS_TEXT);
+    compare_text_writer(out, || o(this, news, full, out), |t| write_appearance_money_news_text(this, news, full, t), || format!("write_appearance_money_news_text(news {:#x}, full {})", news, full));
+}
+
+/// Writes the headline or the body of the news that a club would like to delay a player's transfer by a week, and
+/// whether the delay was accepted.
+///
+/// `write_transfer_delay_request_news_text(news, full, out)`: the person of slot 2 (name from slots 3-5 into 300
+/// bytes; mode 1 in the body, 5 in the headline). The headline: "<name> transfer delayed" (0xa98f64) and the person's
+/// link (0x7d7). The body: clubs of slots 0 and 1; in an exchange deal (slot 6 = 0x11) the asking club is slot 0 and
+/// the other slot 1, otherwise the reverse; "<asking club> would like to delay <name>'s transfer to/from <other> by a
+/// week" with the reason of slot 10 (`transfer_delay_template`); a reason without a template sets the text buffer as
+/// it was. With an answer (slot 7 ≠ 0), "<club> have accepted the delay." (slot 8 ≠ 0, 0xa98f98) or "<club> have
+/// cancelled the transfer." (0xa96bb4) is appended, the club being slot 1 in an exchange deal and slot 0 otherwise.
+/// Then the links to the person, the club of slot 1 and the club of slot 0.
+///
+/// Defect of the original: an exchange deal with a reason outside 0, 5 and 0x23 (and a plain deal outside 0, 3, 4 and
+/// 0x22) writes no body and sets the text to whatever the shared text buffer held before. The copy keeps it.
+/// Original: `TRANSFER_MANAGER::write_transfer_delay_request_news_text` (0x8ddc70, transfer_manager.cpp, thiscall, ret 0xc).
+pub(crate) unsafe extern "thiscall" fn write_transfer_delay_request_news_text(_this: usize, news: usize, full: u32, out: usize) {
+    let slot = |k: u32| exe::newsitem_get_slot(news, k);
+    let fmt = news_text_format();
+    let mut name = [0u8; 0x12c];
+    let np = name.as_ptr() as usize;
+    let (person, ids) = (slot(2), (slot(3), slot(4), slot(5)));
+    if full == 0 {
+        news_text_name_n(ids, &mut name, 5, person);
+        fmt(NEWS_TEXT_BUFFER, 0xa98f64, 0x64, np); // "<name> transfer delayed"
+        exe::text_set_string(out, NEWS_TEXT_BUFFER as *const u8);
+        news_text_link_name_n(out, &name, person, ids);
+        return;
+    }
+    let (s0, s1) = (slot(0), slot(1));
+    let exchange = slot(6) as u8 == 0x11;
+    let answered = slot(7) as u8 != 0;
+    let accepted = slot(8) as u8 != 0;
+    let reason = slot(10) as u8;
+    news_text_name_n(ids, &mut name, 1, person);
+    let (asking, other) = if exchange { (s0, s1) } else { (s1, s0) };
+    if let Some(t) = transfer_delay_template(exchange, reason) {
+        let ((ca, ga), (co, go)) = (news_text_club(asking), news_text_club(other));
+        covered!("rxs1_1 delay request body");
+        fmt(NEWS_TEXT_BUFFER, t, ga, ga, 0x64, go, go, ca, np, co); // rxs1_1: the delay request
+    }
+    exe::text_set_string(out, NEWS_TEXT_BUFFER as *const u8);
+    if answered {
+        let (c, g) = news_text_club(if exchange { s1 } else { s0 });
+        let t = if accepted { 0xa98f98 } else { 0xa96bb4 }; // "<club> have accepted the delay." / "... cancelled the transfer."
+        fmt(NEWS_TEXT_BUFFER, t, g, g, c);
+        exe::text_append_string(out, NEWS_TEXT_BUFFER);
+    }
+    news_text_link_name_n(out, &name, person, ids);
+    news_text_link_club(out, s1);
+    news_text_link_club(out, s0);
+}
+
+/// Comparer for `write_transfer_delay_request_news_text`: the text side by side (`compare_text_writer`).
+pub(crate) unsafe extern "thiscall" fn compare_write_transfer_delay_request_news_text(this: usize, news: usize, full: u32, out: usize) {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, usize)>(IDX_WRITE_TRANSFER_DELAY_REQUEST_NEWS_TEXT);
+    compare_text_writer(out, || o(this, news, full, out), |t| write_transfer_delay_request_news_text(this, news, full, t), || format!("write_transfer_delay_request_news_text(news {:#x}, full {})", news, full));
+}
+
+/// Writes the headline or the body of the news that a club removed, or no longer wants, a player in a part exchange
+/// deal.
+///
+/// `write_exchange_player_removed_news_text(news, full, out)`: the exchange player of slot 6 (name from slots 7-9 into
+/// 300 bytes; mode 1 in the body, 5 in the headline). The headline: "<name> removed from transfer deal" (0xa94fc0) and
+/// his link (0x7d7). The body: the clubs of slots 0 and 1, the target of slot 2 (name from slots 3-5), the fees of
+/// slots 10 and 11 and the reason of slot 12 (a word). When slot 11 is below slot 10, slot 10 is written as money
+/// (100 bytes) and the template adds "The transfer fee will be adjusted to <money>.". Reason 0x16: "<club 0> have
+/// removed <exchange player> from <club 1>'s part exchange deal for <target> as they cannot afford the player's
+/// wages." (0xa997fc / 0xa9971c); otherwise "<club 0> have decided that they do not want <exchange player> in part
+/// exchange for <club 1>'s <target>." (0xa99608 / 0xa99540). Then the links to the two clubs (0x7d5), the target and
+/// the exchange player (0x7d7).
+/// Original: `TRANSFER_MANAGER::write_exchange_player_removed_news_text` (0x8de320, transfer_manager.cpp, thiscall, ret 0xc).
+pub(crate) unsafe extern "thiscall" fn write_exchange_player_removed_news_text(_this: usize, news: usize, full: u32, out: usize) {
+    let slot = |k: u32| exe::newsitem_get_slot(news, k);
+    let fmt = news_text_format();
+    let mut name = [0u8; 0x12c];
+    let np = name.as_ptr() as usize;
+    let (person, ids) = (slot(6), (slot(7), slot(8), slot(9)));
+    if full == 0 {
+        news_text_name_n(ids, &mut name, 5, person);
+        fmt(NEWS_TEXT_BUFFER, 0xa94fc0, np); // "<name> removed from transfer deal"
+        exe::text_set_string(out, NEWS_TEXT_BUFFER as *const u8);
+        news_text_link_name_n(out, &name, person, ids);
+        return;
+    }
+    let (s0, s1, target, target_ids) = (slot(0), slot(1), slot(2), (slot(3), slot(4), slot(5)));
+    let (fee, old_fee, reason) = (slot(10) as i32, slot(11) as i32, slot(12) as u16);
+    let mut target_name = [0u8; 0x12c];
+    news_text_name_n(target_ids, &mut target_name, 1, target);
+    news_text_name_n(ids, &mut name, 1, person);
+    let mut money = [0u8; 0x64];
+    let adjusted = old_fee < fee;
+    if adjusted {
+        news_text_money_100(fee as u32, &mut money);
+    }
+    let ((c0, g0), (c1, g1)) = (news_text_club(s0), news_text_club(s1));
+    let tp = target_name.as_ptr() as usize;
+    let t = match (reason == 0x16, adjusted) {
+        (true, true) => 0xa997fc, // "... cannot afford the player's wages. ... adjusted to <money>."
+        (true, false) => 0xa9971c,
+        (false, true) => 0xa99608, // "... do not want <player> in part exchange ... adjusted to <money>."
+        (false, false) => 0xa99540,
+    };
+    if adjusted {
+        covered!("rxs1_2 exchange player removed with the fee adjusted");
+        fmt(NEWS_TEXT_BUFFER, t, g0, g0, g1, g1, c0, np, c1, tp, money.as_ptr() as usize); // rxs1_2: exchange player removed
+    } else {
+        fmt(NEWS_TEXT_BUFFER, t, g0, g0, g1, g1, c0, np, c1, tp);
+    }
+    exe::text_set_string(out, NEWS_TEXT_BUFFER as *const u8);
+    news_text_link_club(out, s0);
+    news_text_link_club(out, s1);
+    news_text_link_name_n(out, &target_name, target, target_ids);
+    news_text_link_name_n(out, &name, person, ids);
+}
+
+/// Comparer for `write_exchange_player_removed_news_text`: the text side by side (`compare_text_writer`).
+pub(crate) unsafe extern "thiscall" fn compare_write_exchange_player_removed_news_text(this: usize, news: usize, full: u32, out: usize) {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, usize)>(IDX_WRITE_EXCHANGE_PLAYER_REMOVED_NEWS_TEXT);
+    compare_text_writer(out, || o(this, news, full, out), |t| write_exchange_player_removed_news_text(this, news, full, t), || format!("write_exchange_player_removed_news_text(news {:#x}, full {})", news, full));
+}
+
+/// Writes the headline or the body of the news that a proposed transfer cannot proceed because of a nation's
+/// transfer deadline.
+///
+/// `write_offer_on_hold_news_text(news, full, out)`: the person of slot 0 (name from slots 1-3 into 300 bytes; mode 1
+/// in the body, 5 in the headline), the buying club of slot 4, the state in slot 10. With state 1 (not known yet) the
+/// offer is looked up (`news_offer_at` with slot 11; slot 12 its serial): none gives 4; one with that serial keeps
+/// state 1 in status 1 and takes its status otherwise; one for the same player (`.target_staff_id()`) and buyer
+/// (`.buyer_club_id()`) gives 0, anything else 4; a new state is stored in slot 10 (`news_store_item_slot`). The
+/// headline: "<name> transfer to <buyer> put on hold" (0xa9c180), the links to the person (0x7d7) and the buyer
+/// (0x7d5). The body: the nationality adjective of the nation of slot 9 (100 bytes,
+/// `exe::nation_get_nationality_adjective` with 10); with no selling club (slot 5 = −1) "<name>'s proposed transfer to
+/// <buyer> cannot proceed at the current time due to the <adjective> transfer deadline." (0xa9c218), otherwise "...
+/// from <seller> to <buyer> ..." (0xa9c2e0); then the links to the person, the buyer and the seller (when there is
+/// one).
+///
+/// Defect of the original: in states 0 and 3 it formats "A new offer was made by <buyer>" (0xa9c1dc) into the text
+/// buffer but never appends it, so the news never shows it. The copy keeps it.
+/// Original: `TRANSFER_MANAGER::write_offer_on_hold_news_text` (0x8e1370, transfer_manager.cpp, thiscall, ret 0xc).
+pub(crate) unsafe extern "thiscall" fn write_offer_on_hold_news_text(_this: usize, news: usize, full: u32, out: usize) {
+    let slot = |k: u32| exe::newsitem_get_slot(news, k);
+    let fmt = news_text_format();
+    let (person, ids) = (slot(0), (slot(1), slot(2), slot(3)));
+    let s4 = slot(4);
+    let mut state = slot(10) as u8;
+    if state == 1 {
+        let (index, serial) = (slot(11) as i32, slot(12));
+        let o = news_offer_at(index);
+        let found = if o.is_null() {
+            Some(4)
+        } else if o.serial() as u32 == serial {
+            if o.status() == 1 { None } else { Some(o.status()) }
+        } else if o.target_staff_id() as u32 == person && o.buyer_club_id() as u32 == s4 {
+            Some(0)
+        } else {
+            Some(4)
+        };
+        if let Some(v) = found {
+            state = v;
+            news_store_item_slot(news, 10, v as i8 as i32 as u32, 0);
+        }
+    }
+    let mut name = [0u8; 0x12c];
+    let np = name.as_ptr() as usize;
+    let (buyer, gb) = news_text_club(s4);
+    if full == 0 {
+        news_text_name_n(ids, &mut name, 5, person);
+        fmt(NEWS_TEXT_BUFFER, 0xa9c180, 0x64, gb, gb, np, buyer); // "<name> transfer to <buyer> put on hold"
+        exe::text_set_string(out, NEWS_TEXT_BUFFER as *const u8);
+        news_text_link_name_n(out, &name, person, ids);
+        news_text_link_club(out, s4);
+        return;
+    }
+    let (s5, s9) = (slot(5), slot(9));
+    news_text_name_n(ids, &mut name, 1, person);
+    let mut adjective = [0u8; 0x64];
+    let ap = adjective.as_mut_ptr() as usize;
+    exe::nation_get_nationality_adjective(nation_by_id(s9 as usize), ap, 0x64, 10);
+    if s5 == u32::MAX {
+        covered!("rxs1_2 offer on hold without a seller");
+        fmt(NEWS_TEXT_BUFFER, 0xa9c218, 0x64, gb, gb, 0x64, 0x64, np, buyer, ap); // rxs1_2: on hold, no seller
+    } else {
+        let (seller, gs) = news_text_club(s5);
+        fmt(NEWS_TEXT_BUFFER, 0xa9c2e0, 0x64, gs, gs, gb, gb, 0x64, 0x64, np, seller, buyer, ap);
+    }
+    exe::text_set_string(out, NEWS_TEXT_BUFFER as *const u8);
+    if state == 0 || state == 3 {
+        fmt(NEWS_TEXT_BUFFER, 0xa9c1dc, gb, gb, buyer); // "A new offer was made by <buyer>", never appended
+    }
+    news_text_link_name_n(out, &name, person, ids);
+    news_text_link_club(out, s4);
+    if s5 != u32::MAX {
+        news_text_link_club(out, s5);
+    }
+}
+
+/// Comparer for `write_offer_on_hold_news_text`: the text side by side (`compare_text_writer`).
+pub(crate) unsafe extern "thiscall" fn compare_write_offer_on_hold_news_text(this: usize, news: usize, full: u32, out: usize) {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, usize)>(IDX_WRITE_OFFER_ON_HOLD_NEWS_TEXT);
+    compare_text_writer(out, || o(this, news, full, out), |t| write_offer_on_hold_news_text(this, news, full, t), || format!("write_offer_on_hold_news_text(news {:#x}, full {})", news, full));
+}
+
+/// Writes the headline or the body of the news that a club offered to loan a player until a date, and the parent
+/// club's answer.
+///
+/// `write_loan_offer_news_text(news, full, out)`: the answer in slot 9; with none yet (0) the offer is looked up
+/// (`news_offer_at` with slot 6; slot 7 its serial), and an offer with that serial and a status stores the status in
+/// slot 9 (`news_store_item_slot`, the news item itself as the last argument). The person of slot 0 (name from slots
+/// 1-3 into 300 bytes; mode 1 in the body, 5 in the headline), the bidding club of slot 4. The headline: "<bidder> loan
+/// offer for <name>" (0xa9c3d4), the links to the bidder (0x7d5) and the person (0x7d7). The body: the parent club of
+/// slot 5, the wage of slot 8 (a local `STAFF_CONTRACT` and `exe::staff_contract_format_wage_text` with 2, 2), the
+/// date of slots 10 (day) and 11 (year) as a long date (200 bytes). When the parent club's `.manager()` is not the
+/// current human manager (or there is none): "<bidder> have made an offer to loan <parent>'s <name> until <date>."
+/// (0xa9c550), otherwise "<bidder> have made an offer to loan <name> until <date>." (0xa9c4c0). When the manager is the
+/// human (by equality alone) and the wage is above 0: "They will take over this player's wages for that period."
+/// (0xa9c484) when it equals slot 12, otherwise "They will pay <wage> towards the player's wages for that period."
+/// (0xa9c42c), appended. The answer: 0xf or 8 "<parent> have accepted the offer." (0xa8f660), 2 "... rejected ..."
+/// (0xa8f620), 1 "... decided to negotiate ..." (0xa8f6a0, the parent's long name and gender), appended when not empty;
+/// any other empties the text buffer. Then the links to the bidder, the parent and the person.
+/// Original: `TRANSFER_MANAGER::write_loan_offer_news_text` (0x8e19c0, transfer_manager.cpp, thiscall, ret 0xc).
+pub(crate) unsafe extern "thiscall" fn write_loan_offer_news_text(_this: usize, news: usize, full: u32, out: usize) {
+    let slot = |k: u32| exe::newsitem_get_slot(news, k);
+    let fmt = news_text_format();
+    let mut answer = slot(9) as u8;
+    if answer == 0 {
+        let (index, serial) = (slot(6) as i32, slot(7));
+        let o = news_offer_at(index);
+        if !o.is_null() && o.serial() as u32 == serial && o.status() != 0 {
+            answer = o.status();
+            news_store_item_slot(news, 9, answer as i8 as i32 as u32, news as u32);
+        }
+    }
+    let mut name = [0u8; 0x12c];
+    let np = name.as_ptr() as usize;
+    let (person, ids) = (slot(0), (slot(1), slot(2), slot(3)));
+    let s4 = slot(4);
+    let (bidder, gb) = news_text_club(s4);
+    if full == 0 {
+        news_text_name_n(ids, &mut name, 5, person);
+        fmt(NEWS_TEXT_BUFFER, 0xa9c3d4, gb, gb, bidder, np); // "<bidder> loan offer for <name>"
+        exe::text_set_string(out, NEWS_TEXT_BUFFER as *const u8);
+        news_text_link_club(out, s4);
+        news_text_link_name_n(out, &name, person, ids);
+        return;
+    }
+    let (s5, wage, day, year, s12) = (slot(5), slot(8) as i32, slot(10), slot(11), slot(12) as i32);
+    let parent = club_at(s5 as i32 as isize);
+    let human = scout_manager_current_human_manager();
+    let manager = parent.manager().addr();
+    news_text_name_n(ids, &mut name, 1, person);
+    let mut contract = [0u32; 0x14]; // a local STAFF_CONTRACT (0x50 bytes)
+    let cp = contract.as_mut_ptr() as usize;
+    exe::new_staff_contract(cp);
+    write_u32(cp + 0x10, wage as u32); // the contract's wage
+    let mut wage_text = [0u8; 0x64];
+    exe::staff_contract_format_wage_text(cp, wage_text.as_mut_ptr() as usize, 2, 2);
+    let mut date = [0u8; 8];
+    exe::new_date(date.as_mut_ptr() as usize, day, year);
+    let mut until = [0u8; 0xc8];
+    let up = until.as_mut_ptr() as usize;
+    exe::date_get_long_date_string(date.as_ptr() as usize, up, 0xc8, 0xff);
+    if manager == 0 || manager != human {
+        let gp = parent.short_gender_name() as i8 as i32;
+        covered!("rxs1_2 loan offer for another club's player");
+        fmt(NEWS_TEXT_BUFFER, 0xa9c550, gb, gb, gp, gp, 0x64, bidder, parent.addr() + club::SHORT_NAME, np, up); // rxs1_2: loan offer
+    } else {
+        fmt(NEWS_TEXT_BUFFER, 0xa9c4c0, gb, gb, 0x64, bidder, np, up);
+    }
+    exe::text_set_string(out, NEWS_TEXT_BUFFER as *const u8);
+    if manager == human && wage > 0 {
+        if wage == s12 {
+            fmt(NEWS_TEXT_BUFFER, 0xa9c484); // "They will take over this player's wages for that period."
+        } else {
+            fmt(NEWS_TEXT_BUFFER, 0xa9c42c, wage_text.as_ptr() as usize); // "They will pay <wage> towards ..."
+        }
+        news_text_append(out, NEWS_TEXT_BUFFER);
+    }
+    let reply = match answer {
+        0xf | 8 => Some((0xa8f660, parent.short_gender_name(), club::SHORT_NAME)), // "... have accepted the offer."
+        2 => Some((0xa8f620, parent.short_gender_name(), club::SHORT_NAME)), // "... have rejected the offer."
+        1 => Some((0xa8f6a0, (parent.gender_name() as u8), club::NAME)), // "... decided to negotiate ..."
+        _ => None,
+    };
+    match reply {
+        Some((t, g, field)) => {
+            let g = g as i8 as i32;
+            fmt(NEWS_TEXT_BUFFER, t, g, g, parent.addr() + field);
+            if read_u8(NEWS_TEXT_BUFFER) != 0 {
+                news_text_append(out, NEWS_TEXT_BUFFER);
+            }
+        }
+        None => write_u8(NEWS_TEXT_BUFFER, 0),
+    }
+    news_text_link_club(out, s4);
+    news_text_link_club(out, s5);
+    news_text_link_name_n(out, &name, person, ids);
+}
+
+/// Comparer for `write_loan_offer_news_text`: the text side by side (`compare_text_writer`).
+pub(crate) unsafe extern "thiscall" fn compare_write_loan_offer_news_text(this: usize, news: usize, full: u32, out: usize) {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, usize)>(IDX_WRITE_LOAN_OFFER_NEWS_TEXT);
+    compare_text_writer(out, || o(this, news, full, out), |t| write_loan_offer_news_text(this, news, full, t), || format!("write_loan_offer_news_text(news {:#x}, full {})", news, full));
+}
+
+/// Writes the headline or the body of the news that a proposed loan move was cancelled, with the reason.
+///
+/// `write_loan_cancelled_news_text(news, full, out)`: the person of slot 0 (name from slots 1-3 into 300 bytes; mode 1
+/// in the body, 5 in the headline). The headline: "<name> loan cancelled" (0xa9c790) and the person's link (0x7d7).
+/// The body: the loan club of slot 4, the player's club of slot 5, the reason of slot 6 (`loan_cancelled_template`;
+/// "other" when the player's club `.manager()` is none or not the current human manager), the competition of slot 7
+/// (reason 0x1d). The arguments follow the original: the genders are always the clubs' short-name genders, while the
+/// names are the long names (`club::NAME`), except the loan club's short name in the "other" templates. A reason
+/// without a template sets the text to whatever the shared text buffer held. Then the links to the loan club and the
+/// player's club (their long names, 0x7d5) and the person.
+///
+/// Defects of the original (the copy keeps them): the long club names go with the short names' genders; a reason
+/// without a template shows the text buffer's previous contents.
+/// Original: `TRANSFER_MANAGER::write_loan_cancelled_news_text` (0x8e2570, transfer_manager.cpp, thiscall, ret 0xc).
+pub(crate) unsafe extern "thiscall" fn write_loan_cancelled_news_text(_this: usize, news: usize, full: u32, out: usize) {
+    let slot = |k: u32| exe::newsitem_get_slot(news, k);
+    let fmt = news_text_format();
+    let mut name = [0u8; 0x12c];
+    let np = name.as_ptr() as usize;
+    let (person, ids) = (slot(0), (slot(1), slot(2), slot(3)));
+    if full == 0 {
+        news_text_name_n(ids, &mut name, 5, person);
+        fmt(NEWS_TEXT_BUFFER, 0xa9c790, np); // "<name> loan cancelled"
+        exe::text_set_string(out, NEWS_TEXT_BUFFER as *const u8);
+        news_text_link_name_n(out, &name, person, ids);
+        return;
+    }
+    let (s4, s5, reason, s7) = (slot(4), slot(5), slot(6) as u8, slot(7));
+    let (to, from) = (club_at(s4 as i32 as isize), club_at(s5 as i32 as isize));
+    let manager = from.manager().addr();
+    let other = manager == 0 || manager != scout_manager_current_human_manager();
+    news_text_name_n(ids, &mut name, 1, person);
+    if let Some(t) = loan_cancelled_template(reason, other) {
+        let (g4, g5) = (to.short_gender_name() as i8 as i32, from.short_gender_name() as i8 as i32);
+        let (long4, short4, long5) = (to.addr() + club::NAME, to.addr() + club::SHORT_NAME, from.addr() + club::NAME);
+        match t {
+            0xa9cdc4 => fmt(NEWS_TEXT_BUFFER, t, g5, g5, 0x64, g4, g4, g4, g4, long5, np, short4, short4),
+            0xa9cc44 => fmt(NEWS_TEXT_BUFFER, t, g5, g5, 0x64, g4, g4, long5, np, short4),
+            0xa9cbac => fmt(NEWS_TEXT_BUFFER, t, 0x64, g4, g4, np, long4),
+            0xa9c888 => {
+                let comp = Competition(read_usize(G_CLUB_COMP_TABLE).wrapping_add((s7 as usize).wrapping_mul(0x6b)));
+                let gc = comp.gender_name() as i8 as i32;
+                fmt(NEWS_TEXT_BUFFER, t, 0x64, g4, g4, gc, np, long4, comp.name_addr())
+            }
+            0xa9c7c8 => fmt(NEWS_TEXT_BUFFER, t, 0x64, g4, g4, g5, g5, np, long4, long5),
+            _ => {
+                covered!("rxs1_3 loan cancelled for the loan club's reason");
+                fmt(NEWS_TEXT_BUFFER, t, 0x64, g4, g4, g4, g4, np, long4, long4) // rxs1_3: loan cancelled
+            }
+        };
+    }
+    exe::text_set_string(out, NEWS_TEXT_BUFFER as *const u8);
+    news_text_link_club_field(out, to, club::NAME);
+    news_text_link_club_field(out, from, club::NAME);
+    news_text_link_name_n(out, &name, person, ids);
+}
+
+/// Comparer for `write_loan_cancelled_news_text`: the text side by side (`compare_text_writer`).
+pub(crate) unsafe extern "thiscall" fn compare_write_loan_cancelled_news_text(this: usize, news: usize, full: u32, out: usize) {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, usize)>(IDX_WRITE_LOAN_CANCELLED_NEWS_TEXT);
+    compare_text_writer(out, || o(this, news, full, out), |t| write_loan_cancelled_news_text(this, news, full, t), || format!("write_loan_cancelled_news_text(news {:#x}, full {})", news, full));
+}
+
+/// Writes the headline or the body of the news that a proposed transfer is delayed for a few weeks awaiting one or
+/// more work permit decisions.
+///
+/// `write_work_permit_delay_news_text(news, full, out)`: the person of slot 0 (name from slots 1-3 into 300 bytes;
+/// mode 1 in the body, 5 in the headline). The headline: "<name> transfer delayed due to work permit" (0xa9ceac) and
+/// the person's link (0x7d7). The body: the buying club of slot 4, the selling club of slot 5 (−1 none), slot 6, the
+/// kind of slot 7 (a byte). Kind 0, one permit: "The proposed transfer of <name> from <seller> to <buyer> has been
+/// delayed ... awaiting a decision to grant a work permit." (0xa9d17c), without "from <seller>" when there is none
+/// (0xa9d0cc). Another kind names a second person (slot 8, names from slots 9-11, 300 bytes, mode 1): kind 1 with slot
+/// 6 = 0 "... a work permit for <second person>." (0xa9d25c, with the seller even when there is none); otherwise
+/// "... decisions to grant work permits for players involved in the transfer." (0xa9cfc8, or 0xa9cef4 without a
+/// seller). The short names and their genders. Then the links to the buyer, the seller (when there is one), the person
+/// and, with another kind, the second person.
+///
+/// Defect of the original: kind 1 with slot 6 = 0 reads the selling club even when slot 5 is −1 (the record before the
+/// club table). The copy keeps it.
+/// Original: `TRANSFER_MANAGER::write_work_permit_delay_news_text` (0x8e2cd0, transfer_manager.cpp, thiscall, ret 0xc).
+pub(crate) unsafe extern "thiscall" fn write_work_permit_delay_news_text(_this: usize, news: usize, full: u32, out: usize) {
+    let slot = |k: u32| exe::newsitem_get_slot(news, k);
+    let fmt = news_text_format();
+    let mut name = [0u8; 0x12c];
+    let np = name.as_ptr() as usize;
+    let (person, ids) = (slot(0), (slot(1), slot(2), slot(3)));
+    if full == 0 {
+        news_text_name_n(ids, &mut name, 5, person);
+        fmt(NEWS_TEXT_BUFFER, 0xa9ceac, 0x64, np); // "<name> transfer delayed due to work permit"
+        exe::text_set_string(out, NEWS_TEXT_BUFFER as *const u8);
+        news_text_link_name_n(out, &name, person, ids);
+        return;
+    }
+    let (s4, s5, s6, kind) = (slot(4), slot(5), slot(6), slot(7) as u8);
+    news_text_name_n(ids, &mut name, 1, person);
+    let (buyer, gb) = news_text_club(s4);
+    let has_seller = s5 != u32::MAX;
+    let mut second = [0u8; 0x12c];
+    let (mut second_id, mut second_ids) = (0, (0, 0, 0));
+    if kind == 0 {
+        if has_seller {
+            let (seller, gs) = news_text_club(s5);
+            fmt(NEWS_TEXT_BUFFER, 0xa9d17c, 0x64, gs, gs, gb, gb, np, seller, buyer); // "... from <seller> to <buyer> ..."
+        } else {
+            fmt(NEWS_TEXT_BUFFER, 0xa9d0cc, 0x64, gb, gb, np, buyer); // "... to <buyer> ..."
+        }
+    } else {
+        second_id = slot(8);
+        second_ids = (slot(9), slot(10), slot(11));
+        news_text_name_n(second_ids, &mut second, 1, second_id);
+        if kind == 1 && s6 == 0 {
+            covered!("rxs1_3 work permit delay for a second person");
+            let (seller, gs) = news_text_club(s5);
+            fmt(NEWS_TEXT_BUFFER, 0xa9d25c, 0x64, gs, gs, gb, gb, np, seller, buyer, second.as_ptr() as usize); // rxs1_3: second person
+        } else if has_seller {
+            let (seller, gs) = news_text_club(s5);
+            fmt(NEWS_TEXT_BUFFER, 0xa9cfc8, 0x64, gs, gs, gb, gb, np, seller, buyer); // "... work permits for players involved ..."
+        } else {
+            fmt(NEWS_TEXT_BUFFER, 0xa9cef4, 0x64, gb, gb, np, buyer);
+        }
+    }
+    exe::text_set_string(out, NEWS_TEXT_BUFFER as *const u8);
+    news_text_link_club(out, s4);
+    if has_seller {
+        news_text_link_club(out, s5);
+    }
+    news_text_link_name_n(out, &name, person, ids);
+    if kind != 0 {
+        news_text_link_name_n(out, &second, second_id, second_ids);
+    }
+}
+
+/// Comparer for `write_work_permit_delay_news_text`: the text side by side (`compare_text_writer`).
+pub(crate) unsafe extern "thiscall" fn compare_write_work_permit_delay_news_text(this: usize, news: usize, full: u32, out: usize) {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, usize)>(IDX_WRITE_WORK_PERMIT_DELAY_NEWS_TEXT);
+    compare_text_writer(out, || o(this, news, full, out), |t| write_work_permit_delay_news_text(this, news, full, t), || format!("write_work_permit_delay_news_text(news {:#x}, full {})", news, full));
+}
+
+/// Writes the headline or the body of the news that a player rejected a loan or a move to a club, with his reasons.
+///
+/// `write_player_rejects_move_news_text(news, full, out)`: the person of slot 0 (name from slots 1-3 into 300 bytes;
+/// mode 1 in the body, 5 in the headline), the bidding club of slot 5. The headline: "<name> rejects move to
+/// <bidder>" (0xa94cc4), the links to the person (0x7d7) and the bidder (0x7d5). The body: the player's club of slot 4
+/// (−1 none), the loan flag of slot 6 (a byte), the reasons from `refusal_reasons_text` (slot 4, slot 5, slots 8 and
+/// 9, the flags of slot 7, no interest; 400 bytes, empty first). Without a club: "<name> has rejected the move to
+/// <bidder>." (0xa94d20) or "... because he <reasons>." (0xa94d84). Otherwise, a loan: "<club>'s <name> has rejected
+/// the loan offer from <bidder>." (0xa94f30); a move: "<club>'s <name> has rejected the move to <bidder>." (0xa94e04)
+/// or "... because he <reasons>." (0xa94e8c). The short names and their genders. Then the links to the player's club
+/// (when its id is not negative), the bidder and the person.
+/// Original: `TRANSFER_MANAGER::write_player_rejects_move_news_text` (0x8d84e0, transfer_manager.cpp, thiscall, ret 0xc).
+pub(crate) unsafe extern "thiscall" fn write_player_rejects_move_news_text(_this: usize, news: usize, full: u32, out: usize) {
+    let slot = |k: u32| exe::newsitem_get_slot(news, k);
+    let fmt = news_text_format();
+    let mut name = [0u8; 0x12c];
+    let np = name.as_ptr() as usize;
+    let (person, ids) = (slot(0), (slot(1), slot(2), slot(3)));
+    let (s5, loan, flags, s8, s9) = (slot(5), slot(6) as u8 == 1, slot(7), slot(8), slot(9));
+    let (bidder, gb) = news_text_club(s5);
+    if full == 0 {
+        news_text_name_n(ids, &mut name, 5, person);
+        fmt(NEWS_TEXT_BUFFER, 0xa94cc4, gb, gb, np, bidder); // "<name> rejects move to <bidder>"
+        exe::text_set_string(out, NEWS_TEXT_BUFFER as *const u8);
+        news_text_link_name_n(out, &name, person, ids);
+        news_text_link_club(out, s5);
+        return;
+    }
+    let s4 = slot(4);
+    news_text_name_n(ids, &mut name, 1, person);
+    let mut reasons = [0u8; 0x190];
+    let rp = reasons.as_mut_ptr() as usize;
+    let count = refusal_reasons_text(s4, s5, s8, s9, flags, 0.0, rp);
+    if s4 == u32::MAX {
+        if count == 0 {
+            fmt(NEWS_TEXT_BUFFER, 0xa94d20, gb, gb, np, bidder); // "<name> has rejected the move to <bidder>."
+        } else {
+            fmt(NEWS_TEXT_BUFFER, 0xa94d84, gb, gb, np, bidder, rp); // "... because he <reasons>."
+        }
+    } else {
+        let (club, gc) = news_text_club(s4);
+        if loan {
+            fmt(NEWS_TEXT_BUFFER, 0xa94f30, gc, gc, gb, gb, club, np, bidder); // "... rejected the loan offer from <bidder>."
+        } else if count == 0 {
+            fmt(NEWS_TEXT_BUFFER, 0xa94e04, gc, gc, gb, gb, club, np, bidder);
+        } else {
+            covered!("rxs1_3 player rejects move with reasons");
+            fmt(NEWS_TEXT_BUFFER, 0xa94e8c, gc, gc, gb, gb, club, np, bidder, rp); // rxs1_3: rejects with reasons
+        }
+    }
+    exe::text_set_string(out, NEWS_TEXT_BUFFER as *const u8);
+    if (s4 as i32) >= 0 {
+        news_text_link_club(out, s4);
+    }
+    news_text_link_club(out, s5);
+    news_text_link_name_n(out, &name, person, ids);
+}
+
+/// Comparer for `write_player_rejects_move_news_text`: the text side by side (`compare_text_writer`).
+pub(crate) unsafe extern "thiscall" fn compare_write_player_rejects_move_news_text(this: usize, news: usize, full: u32, out: usize) {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, usize)>(IDX_WRITE_PLAYER_REJECTS_MOVE_NEWS_TEXT);
+    compare_text_writer(out, || o(this, news, full, out), |t| write_player_rejects_move_news_text(this, news, full, t), || format!("write_player_rejects_move_news_text(news {:#x}, full {})", news, full));
+}
+
+/// Writes the headline or the body of the news that a player offered in a swap rejected the move and left the deal.
+///
+/// `write_swap_player_rejects_news_text(news, full, out)`: the exchange player of slot 6 (name from slots 7-9 into 300
+/// bytes; mode 1 in the body, 5 in the headline). The headline: "<name> removed from transfer deal" (0xa94fc0) and
+/// his link (0x7d7). The body: the clubs of slots 0 (his club) and 1 (the other club), the target of slot 2 (name
+/// from slots 3-5), the fees of slots 10 and 11. "<club 1>'s <exchange player> has rejected a possible move to
+/// <club 0> as part of a swap deal for <target>." (0xa95000) and, when slot 11 is below slot 10, "The transfer fee
+/// will be adjusted to <slot 10>." (0xa950d4, the money in 100 bytes). Then the links to the clubs of slots 0 and 1
+/// (0x7d5), the target and the exchange player (0x7d7).
+/// Original: `TRANSFER_MANAGER::write_swap_player_rejects_news_text` (0x8d8af0, transfer_manager.cpp, thiscall, ret 0xc).
+pub(crate) unsafe extern "thiscall" fn write_swap_player_rejects_news_text(_this: usize, news: usize, full: u32, out: usize) {
+    let slot = |k: u32| exe::newsitem_get_slot(news, k);
+    let fmt = news_text_format();
+    let mut name = [0u8; 0x12c];
+    let np = name.as_ptr() as usize;
+    let (person, ids) = (slot(6), (slot(7), slot(8), slot(9)));
+    if full == 0 {
+        news_text_name_n(ids, &mut name, 5, person);
+        fmt(NEWS_TEXT_BUFFER, 0xa94fc0, np); // "<name> removed from transfer deal"
+        exe::text_set_string(out, NEWS_TEXT_BUFFER as *const u8);
+        news_text_link_name_n(out, &name, person, ids);
+        return;
+    }
+    let (s0, s1, target, target_ids) = (slot(0), slot(1), slot(2), (slot(3), slot(4), slot(5)));
+    let (fee, old_fee) = (slot(10) as i32, slot(11) as i32);
+    let mut target_name = [0u8; 0x12c];
+    let tp = target_name.as_ptr() as usize;
+    news_text_name_n(target_ids, &mut target_name, 1, target);
+    news_text_name_n(ids, &mut name, 1, person);
+    let ((c0, g0), (c1, g1)) = (news_text_club(s0), news_text_club(s1));
+    if old_fee < fee {
+        let mut money = [0u8; 0x64];
+        news_text_money_100(fee as u32, &mut money);
+        covered!("rxs1_4 swap player rejects with the fee adjusted");
+        fmt(NEWS_TEXT_BUFFER, 0xa950d4, g1, g1, g0, g0, c1, np, c0, tp, money.as_ptr() as usize); // rxs1_4: swap rejected
+    } else {
+        fmt(NEWS_TEXT_BUFFER, 0xa95000, g1, g1, g0, g0, c1, np, c0, tp);
+    }
+    exe::text_set_string(out, NEWS_TEXT_BUFFER as *const u8);
+    news_text_link_club(out, s0);
+    news_text_link_club(out, s1);
+    news_text_link_name_n(out, &target_name, target, target_ids);
+    news_text_link_name_n(out, &name, person, ids);
+}
+
+/// Comparer for `write_swap_player_rejects_news_text`: the text side by side (`compare_text_writer`).
+pub(crate) unsafe extern "thiscall" fn compare_write_swap_player_rejects_news_text(this: usize, news: usize, full: u32, out: usize) {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, usize)>(IDX_WRITE_SWAP_PLAYER_REJECTS_NEWS_TEXT);
+    compare_text_writer(out, || o(this, news, full, out), |t| write_swap_player_rejects_news_text(this, news, full, t), || format!("write_swap_player_rejects_news_text(news {:#x}, full {})", news, full));
+}
+
+/// Writes the headline or the body of the news that a player was released on a free transfer, and that a bid or a
+/// part exchange deal for him ended.
+///
+/// `write_player_released_news_text(news, full, out)`: the person of slot 0. The headline: "<name> given free
+/// transfer" (0xa9b79c; the name from slots 1-3 into 500 bytes, mode 5) and his link (0x7d7). The body names him by
+/// his record (`exe::database_format_staff_name`, 500 bytes, mode 1) and goes by the kind in slot 12 (a byte):
+/// - 0: "<name> has been released on a free tranfer by <club 5>. <club 4>'s transfer bid for the player has thus been
+///   cancelled." (0xa9bad0, the original's spelling); the links to the person, club 5 and club 4.
+/// - 1: the second person of slot 8 (by his record; names in slots 9-11), the fees of slots 6 and 7: "<name> has been
+///   released on a free transfer by <club 5>. He has been removed from <club 5>'s part exchange transfer bid for
+///   <club 4>'s <second person>." (0xa9b844) and, when slot 7 is above slot 6, "The transfer fee has been increased
+///   to <slot 7>." (0xa9b964, `news_text_money`); the links to the two people, club 5 and club 4.
+/// - otherwise: "<name> has been released on a free transfer by <club 5>." (0xa9b7d0); the links to the person and
+///   club 5.
+/// Original: `TRANSFER_MANAGER::write_player_released_news_text` (0x8dffe0, transfer_manager.cpp, thiscall, ret 0xc).
+pub(crate) unsafe extern "thiscall" fn write_player_released_news_text(_this: usize, news: usize, full: u32, out: usize) {
+    let slot = |k: u32| exe::newsitem_get_slot(news, k);
+    let fmt = news_text_format();
+    let mut name = [0u8; 0x1f4];
+    let np = name.as_ptr() as usize;
+    let (person, ids) = (slot(0), (slot(1), slot(2), slot(3)));
+    if full == 0 {
+        news_text_name_n(ids, &mut name, 5, person);
+        fmt(NEWS_TEXT_BUFFER, 0xa9b79c, np); // "<name> given free transfer"
+        exe::text_set_string(out, NEWS_TEXT_BUFFER as *const u8);
+        news_text_link_name_n(out, &name, person, ids);
+        return;
+    }
+    match slot(12) as u8 {
+        0 => {
+            let (s4, s5) = (slot(4), slot(5));
+            exe::database_format_staff_name(staff_at(person as i32 as isize), name.as_mut_ptr() as usize, 0x1f4, 1);
+            let ((c4, g4), (c5, g5)) = (news_text_club(s4), news_text_club(s5));
+            fmt(NEWS_TEXT_BUFFER, 0xa9bad0, g5, g5, g4, g4, np, c5, c4); // "... released ... <club 4>'s transfer bid ... cancelled."
+            exe::text_set_string(out, NEWS_TEXT_BUFFER as *const u8);
+            news_text_link_name_n(out, &name, person, ids);
+            news_text_link_club(out, s5);
+            news_text_link_club(out, s4);
+        }
+        1 => {
+            let (s4, s5, s6, s7) = (slot(4), slot(5), slot(6) as i32, slot(7) as i32);
+            let (second, second_ids) = (slot(8), (slot(9), slot(10), slot(11)));
+            exe::database_format_staff_name(staff_at(person as i32 as isize), name.as_mut_ptr() as usize, 0x1f4, 1);
+            let mut second_name = [0u8; 0x1f4];
+            let sp = second_name.as_mut_ptr() as usize;
+            exe::database_format_staff_name(staff_at(second as i32 as isize), sp, 0x1f4, 1);
+            let ((c4, g4), (c5, g5)) = (news_text_club(s4), news_text_club(s5));
+            if s6 < s7 {
+                let mut money = [0u8; 0x34];
+                news_text_money(s7 as u32, &mut money);
+                covered!("rxs1_4 released exchange player with the fee increased");
+                fmt(NEWS_TEXT_BUFFER, 0xa9b964, g5, g5, g5, g5, g4, g4, np, c5, c5, c4, sp, money.as_ptr() as usize); // rxs1_4: released from the exchange
+            } else {
+                fmt(NEWS_TEXT_BUFFER, 0xa9b844, g5, g5, g5, g5, g4, g4, np, c5, c5, c4, sp);
+            }
+            exe::text_set_string(out, NEWS_TEXT_BUFFER as *const u8);
+            news_text_link_name_n(out, &name, person, ids);
+            news_text_link_name_n(out, &second_name, second, second_ids);
+            news_text_link_club(out, s5);
+            news_text_link_club(out, s4);
+        }
+        _ => {
+            let s5 = slot(5);
+            exe::database_format_staff_name(staff_at(person as i32 as isize), name.as_mut_ptr() as usize, 0x1f4, 1);
+            let (c5, g5) = news_text_club(s5);
+            fmt(NEWS_TEXT_BUFFER, 0xa9b7d0, g5, g5, np, c5); // "<name> has been released on a free transfer by <club>."
+            exe::text_set_string(out, NEWS_TEXT_BUFFER as *const u8);
+            news_text_link_name_n(out, &name, person, ids);
+            news_text_link_club(out, s5);
+        }
+    }
+}
+
+/// Comparer for `write_player_released_news_text`: the text side by side (`compare_text_writer`).
+pub(crate) unsafe extern "thiscall" fn compare_write_player_released_news_text(this: usize, news: usize, full: u32, out: usize) {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, usize)>(IDX_WRITE_PLAYER_RELEASED_NEWS_TEXT);
+    compare_text_writer(out, || o(this, news, full, out), |t| write_player_released_news_text(this, news, full, t), || format!("write_player_released_news_text(news {:#x}, full {})", news, full));
+}
+
+/// Writes the headline or the body of transfer negotiation news: the selling club's demand, and whether the bidder
+/// cancelled or made a new bid.
+///
+/// `write_offer_negotiation_news_text(news, full, out)`: the person of slot 0 (name from slots 1-3 into 300 bytes; mode
+/// 1 in the body, 5 in the headline), the bidding club of slot 4, the state in slot 11. With state 1 (not known yet)
+/// the offer is looked up (`news_offer_at` with slot 6; slot 7 its serial) as in `write_offer_on_hold_news_text` and a
+/// new state is stored in slot 11 (`news_store_item_slot`). The headline: "<club 5> negotiation over <name>"
+/// (0xa94304), the links to the bidder (0x7d5, not club 5) and the person (0x7d7). The body: the selling club of slot
+/// 5, the exchange players of slots 13 (count) and 14 on (`NewsPlayerList`), the fees of slots 10 and 12. When slot 10
+/// is below slot 12: "<seller> will settle for a deal worth <slot 12> for <name>." (0xa94690) or "... want a deal worth
+/// <slot 12> plus <players> for <name>." (0xa945dc). Otherwise, with the money of slot 10: no players, "<seller> want
+/// nothing for <name>." (0xa94518, slot 10 below 1) or "... want <money> for <name>." (0xa94570); with players, "...
+/// want <players> in exchange for <name>." (0xa943dc, slot 10 below 1) or "... want <money> plus <players> for
+/// <name>." (0xa94470). State 3 appends "<bidder> have cancelled the deal." (0xa9439c), state 0 "<bidder> have made a
+/// new bid." (0xa94360); any other state empties `NEWS_TEXT_BUFFER`. Then the links to the bidder, the seller, the
+/// person and the named exchange players.
+/// Original: `TRANSFER_MANAGER::write_offer_negotiation_news_text` (0x8d6e80, transfer_manager.cpp, thiscall, ret 0xc).
+pub(crate) unsafe extern "thiscall" fn write_offer_negotiation_news_text(_this: usize, news: usize, full: u32, out: usize) {
+    let slot = |k: u32| exe::newsitem_get_slot(news, k);
+    let fmt = news_text_format();
+    let (person, s4) = (slot(0), slot(4));
+    let mut state = slot(11) as u8;
+    if state == 1 {
+        let (index, serial) = (slot(6) as i32, slot(7));
+        let o = news_offer_at(index);
+        let found = if o.is_null() {
+            Some(4)
+        } else if o.serial() as u32 == serial {
+            if o.status() == 1 { None } else { Some(o.status()) }
+        } else if o.target_staff_id() as u32 == person && o.buyer_club_id() as u32 == s4 {
+            Some(0)
+        } else {
+            Some(4)
+        };
+        if let Some(v) = found {
+            state = v;
+            news_store_item_slot(news, 0xb, v as i8 as i32 as u32, 0);
+        }
+    }
+    let mut name = [0u8; 0x12c];
+    let np = name.as_ptr() as usize;
+    let ids = (slot(1), slot(2), slot(3));
+    let s5 = slot(5);
+    let (seller, gs) = news_text_club(s5);
+    if full == 0 {
+        news_text_name_n(ids, &mut name, 5, person);
+        fmt(NEWS_TEXT_BUFFER, 0xa94304, gs, gs, seller, np); // "<club> negotiation over <name>"
+        exe::text_set_string(out, NEWS_TEXT_BUFFER as *const u8);
+        news_text_link_club(out, s4);
+        news_text_link_name_n(out, &name, person, ids);
+        return;
+    }
+    let (fee, asked) = (slot(10) as i32, slot(12) as i32);
+    let players = NewsPlayerList::read(news, 0xe, slot(0xd) as i8);
+    let lp = players.text.as_ptr() as usize;
+    news_text_name_n(ids, &mut name, 1, person);
+    let mut money = [0u8; 0x34];
+    let mp = money.as_ptr() as usize;
+    if fee < asked {
+        news_text_money(asked as u32, &mut money);
+        if players.count == 0 {
+            fmt(NEWS_TEXT_BUFFER, 0xa94690, gs, gs, seller, mp, np); // "<seller> will settle for a deal worth <money> ..."
+        } else {
+            fmt(NEWS_TEXT_BUFFER, 0xa945dc, gs, gs, seller, mp, lp, np); // "... a deal worth <money> plus <players> ..."
+        }
+    } else {
+        news_text_money(fee as u32, &mut money);
+        match (players.count == 0, fee < 1) {
+            (true, true) => fmt(NEWS_TEXT_BUFFER, 0xa94518, gs, gs, seller, np), // "<seller> want nothing for <name>."
+            (true, false) => fmt(NEWS_TEXT_BUFFER, 0xa94570, gs, gs, seller, mp, np), // rxs1_4: want money
+            (false, true) => fmt(NEWS_TEXT_BUFFER, 0xa943dc, gs, gs, seller, lp, np), // "... want <players> in exchange ..."
+            (false, false) => {
+                covered!("rxs1_4 negotiation for money and players");
+                fmt(NEWS_TEXT_BUFFER, 0xa94470, gs, gs, seller, mp, lp, np) // rxs1_4: money and players
+            }
+        };
+    }
+    exe::text_set_string(out, NEWS_TEXT_BUFFER as *const u8);
+    let (bidder, gb) = news_text_club(s4);
+    let t = match state {
+        3 => Some(0xa9439c), // "<bidder> have cancelled the deal."
+        0 => Some(0xa94360), // "<bidder> have made a new bid."
+        _ => None,
+    };
+    match t {
+        Some(t) => {
+            fmt(NEWS_TEXT_BUFFER, t, gb, gb, bidder);
+            if read_u8(NEWS_TEXT_BUFFER) != 0 {
+                news_text_append(out, NEWS_TEXT_BUFFER);
+            }
+        }
+        None => write_u8(NEWS_TEXT_BUFFER, 0),
+    }
+    news_text_link_club(out, s4);
+    news_text_link_club(out, s5);
+    news_text_link_name_n(out, &name, person, ids);
+    players.link(out);
+}
+
+/// Comparer for `write_offer_negotiation_news_text`: the text side by side (`compare_text_writer`).
+pub(crate) unsafe extern "thiscall" fn compare_write_offer_negotiation_news_text(this: usize, news: usize, full: u32, out: usize) {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, usize)>(IDX_WRITE_OFFER_NEGOTIATION_NEWS_TEXT);
+    compare_text_writer(out, || o(this, news, full, out), |t| write_offer_negotiation_news_text(this, news, full, t), || format!("write_offer_negotiation_news_text(news {:#x}, full {})", news, full));
+}
+
+/// Writes the headline or the body of the news that a proposed transfer or loan collapsed, was vetoed by the board or
+/// was cancelled, with the reason.
+///
+/// `write_offer_collapsed_news_text(news, full, out)`: the buyer of slot 1, the person of slot 2 (name from slots 3-5
+/// into 300 bytes; mode 1 in the body, 5 in the headline), the loan flag of slot 8. The headline by
+/// `offer_collapsed_headline`; the ones naming the buyer take its short name and gender after the grammar marker, the
+/// "going nowhere" one only the name. The body: the seller of slot 0 (−1 none), the third club of slot 6, the reason of
+/// slot 7 (a word), the template and arguments by `offer_collapsed_template`; reason 0xd adds the nationality
+/// adjective of the buyer's `.nation()` (100 bytes, `exe::nation_get_nationality_adjective` with 2). Then the links to
+/// the person (0x7d7), the buyer and, in the body, the seller when there is one (0x7d5).
+///
+/// Defect of the original: reasons 0xc, 0xd and 0x10 name the seller even when slot 0 is −1 (the record before the club
+/// table). The copy keeps it.
+/// Original: `TRANSFER_MANAGER::write_offer_collapsed_news_text` (0x8de980, transfer_manager.cpp, thiscall, ret 0xc).
+pub(crate) unsafe extern "thiscall" fn write_offer_collapsed_news_text(_this: usize, news: usize, full: u32, out: usize) {
+    let slot = |k: u32| exe::newsitem_get_slot(news, k);
+    let fmt = news_text_format();
+    let mut name = [0u8; 0x12c];
+    let np = name.as_ptr() as usize;
+    let (b, person, ids) = (slot(1), slot(2), (slot(3), slot(4), slot(5)));
+    let loan = slot(8) as u8 != 0;
+    let (cb, gb) = news_text_club(b);
+    if full == 0 {
+        news_text_name_n(ids, &mut name, 5, person);
+        let t = offer_collapsed_headline(loan, b as i32, person as i32);
+        match t {
+            0xa99928 | 0xa99980 => fmt(NEWS_TEXT_BUFFER, t, 0x64, gb, gb, np, cb), // "<name> loan to / move to <buyer> cancelled"
+            0xa999d8 => fmt(NEWS_TEXT_BUFFER, t, np), // "<name> going nowhere"
+            _ => fmt(NEWS_TEXT_BUFFER, t, 0x64, np), // "<name> deal vetoed / falls through"
+        };
+        exe::text_set_string(out, NEWS_TEXT_BUFFER as *const u8);
+        news_text_link_name_n(out, &name, person, ids);
+        news_text_link_club(out, b);
+        return;
+    }
+    let (s, n, reason) = (slot(0), slot(6), slot(7) as i16);
+    news_text_name_n(ids, &mut name, 1, person);
+    let has_seller = s != u32::MAX;
+    let (t, args) = offer_collapsed_template(reason, loan, has_seller, n == b);
+    // the seller and the third club are read only by the templates that name them, as the original does
+    let seller = || news_text_club(s);
+    let third = || news_text_club(n);
+    use CollapsedArgs::*;
+    match args {
+        B => fmt(NEWS_TEXT_BUFFER, t, 0x64, gb, gb, np, cb),
+        BB => fmt(NEWS_TEXT_BUFFER, t, 0x64, gb, gb, gb, gb, np, cb, cb),
+        BN => {
+            let (cn, gn) = third();
+            fmt(NEWS_TEXT_BUFFER, t, 0x64, gb, gb, gn, gn, np, cb, cn)
+        }
+        SB => {
+            let (cs, gs) = seller();
+            fmt(NEWS_TEXT_BUFFER, t, 0x64, gs, gs, gb, gb, np, cs, cb)
+        }
+        SBB => {
+            let (cs, gs) = seller();
+            fmt(NEWS_TEXT_BUFFER, t, 0x64, gs, gs, gb, gb, gb, gb, np, cs, cb, cb)
+        }
+        SBS => {
+            let (cs, gs) = seller();
+            fmt(NEWS_TEXT_BUFFER, t, 0x64, gs, gs, gb, gb, gs, gs, np, cs, cb, cs)
+        }
+        SBN => {
+            let ((cs, gs), (cn, gn)) = (seller(), third());
+            covered!("rxs1_5 collapsed transfer naming three clubs");
+            fmt(NEWS_TEXT_BUFFER, t, 0x64, gs, gs, gb, gb, gn, gn, np, cs, cb, cn) // rxs1_5: three clubs
+        }
+        SBNNation => {
+            let mut adjective = [0u8; 0x64];
+            let ap = adjective.as_mut_ptr() as usize;
+            exe::nation_get_nationality_adjective(club_at(b as i32 as isize).nation(), ap, 0x64, 2);
+            let ((cs, gs), (cn, gn)) = (seller(), third());
+            fmt(NEWS_TEXT_BUFFER, t, 0x64, gs, gs, gb, gb, gn, gn, 0x64, 0x64, np, cs, cb, cn, ap)
+        }
+        N => {
+            let (cn, gn) = third();
+            fmt(NEWS_TEXT_BUFFER, t, gn, gn, 0x64, cn, np)
+        }
+        NS => {
+            let ((cs, gs), (cn, gn)) = (seller(), third());
+            fmt(NEWS_TEXT_BUFFER, t, gn, gn, 0x64, gs, gs, cn, np, cs)
+        }
+        NB => {
+            let (cn, gn) = third();
+            fmt(NEWS_TEXT_BUFFER, t, gn, gn, 0x64, gb, gb, cn, np, cb)
+        }
+    };
+    exe::text_set_string(out, NEWS_TEXT_BUFFER as *const u8);
+    news_text_link_name_n(out, &name, person, ids);
+    news_text_link_club(out, b);
+    if has_seller {
+        news_text_link_club(out, s);
+    }
+}
+
+/// Comparer for `write_offer_collapsed_news_text`: the text side by side (`compare_text_writer`).
+pub(crate) unsafe extern "thiscall" fn compare_write_offer_collapsed_news_text(this: usize, news: usize, full: u32, out: usize) {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, usize)>(IDX_WRITE_OFFER_COLLAPSED_NEWS_TEXT);
+    compare_text_writer(out, || o(this, news, full, out), |t| write_offer_collapsed_news_text(this, news, full, t), || format!("write_offer_collapsed_news_text(news {:#x}, full {})", news, full));
+}
+
+/// Writes up to two reasons why a player refuses a move into `out` from the reason flags, joined with "and", and
+/// returns how many it wrote.
+///
+/// `transfer_manager_build_refusal_reasons_text(seller, buyer, _, _, flags, interest, out)`: the clubs by id (−1 none);
+/// "same nation" when both exist and their `.nation()` are equal. Flag 0x80000000 alone: "wants to wait until the end
+/// of the current season before deciding his future" (0xa9e17c) straight into `out`, 1. Otherwise, in order, while
+/// fewer than two: one of 8 "revealed that he would find it very difficult to leave <seller>" (0xa9e124), 0x20 "is not
+/// prepared to leave <seller> for a rival club" (0xa9e0d8), 0x400 "is currently very happy at <seller>" (0xa9e09c),
+/// 0x1000 "is currently very happy with his..." (0xa9e050), 0x100000 "has only recently joined current club <seller>"
+/// (0xa9e008) (all with a seller), or 1 with `interest` ≥ 2.75 "is not yet ready to come to a decision regarding his
+/// future" (0xa9dfcc); 0x400000 with a seller in a continental competition (`club::CONTINENTAL_COMP_ID`, or its
+/// `G_CLUB_STATE_TABLE` entry) "does not want to lose the opportunity of playing in the <competition>" (0xa9df68);
+/// 0x80000 outside the same nation "is not prepared to move abroad to play in the reserves" (0xa9df30), or 0x8000
+/// "doesn't want to drop down to a lower division without the guarantee of first team football" (0xa9ded4, both
+/// divisions in the same nation and the seller's division `.reputation()` above the buyer's) or "is not prepared to
+/// move unless he is guaranteed first team football" (0xa9de90); 0x1000000 outside the same nation, with the buyer's
+/// nation, "is unwilling to move to a club in <nation>" (0xa9de4c), or 0x2000000 with the buyer's nation's continent
+/// "... in <continent>" (0xa9de08), or 0x10000 outside the same nation "is concerned about the difference in language
+/// and lifestyle" (0xa9ddcc); 0x20000000 "is unsure whether the move would benefit him in the long term" (0xa9dd8c).
+/// One reason is copied (`FN_CRT_SPRINTF` with "%s"), two are joined by 0x9a9f28; none leaves `out` as it was.
+/// Original: `transfer_manager_build_refusal_reasons_text` (0x8e4ae0, transfer_manager.cpp, stdcall, ret 0x20).
+pub(crate) unsafe extern "stdcall" fn transfer_manager_build_refusal_reasons_text(seller: i32, buyer: i32, _a: u32, _b: u32, flags: u32, interest: f64, out: usize) -> u8 {
+    let fmt = news_text_format();
+    let mut reasons = [[0u8; 0xfa]; 5];
+    let mut n = 0usize;
+    let club = |id: i32| club_at(id as isize);
+    let same_nation = buyer > -1 && seller > -1 && club(seller).nation().addr() == club(buyer).nation().addr();
+    if flags & 0x80000000 != 0 {
+        fmt(out, 0xa9e17c); // "wants to wait until the end of the current season before deciding his future"
+        return 1;
+    }
+    let bit = |b: u32| flags & b != 0;
+    let seller_template = if seller < 0 {
+        None
+    } else if bit(8) {
+        Some(0xa9e124) // "revealed that he would find it very difficult to leave <club>"
+    } else if bit(0x20) {
+        Some(0xa9e0d8) // "is not prepared to leave <club> for a rival club"
+    } else if bit(0x400) {
+        Some(0xa9e09c) // "is currently very happy at <club>"
+    } else if bit(0x1000) {
+        Some(0xa9e050) // "is currently very happy with his ..."
+    } else if bit(0x100000) {
+        Some(0xa9e008) // "has only recently joined current club <club>"
+    } else {
+        None
+    };
+    if let Some(t) = seller_template {
+        let s = club(seller);
+        let g = s.short_gender_name() as i8 as i32;
+        fmt(reasons[0].as_mut_ptr() as usize, t, g, g, s.addr() + club::SHORT_NAME);
+        n = 1;
+    } else if bit(1) && interest >= read_f64(rdata::F64_2_75) {
+        fmt(reasons[0].as_mut_ptr() as usize, 0xa9dfcc); // "is not yet ready to come to a decision regarding his future"
+        n = 1;
+    }
+    if bit(0x400000) && seller > -1 {
+        let mut comp = read_i32(club(seller).addr() + club::CONTINENTAL_COMP_ID);
+        if comp <= -1 {
+            comp = read_i32(read_usize(G_CLUB_STATE_TABLE) + seller as usize * 6);
+        }
+        if comp > -1 {
+            let c = Competition(read_usize(G_CLUB_COMP_TABLE).wrapping_add((comp as usize).wrapping_mul(0x6b)));
+            let g = c.gender_name() as i8 as i32;
+            covered!("rxs1_7 refusal for the continental competition");
+            fmt(reasons[n].as_mut_ptr() as usize, 0xa9df68, g, g, c.name_addr()); // rxs1_7: continental competition
+            n += 1;
+        }
+    }
+    if n < 2 {
+        let t = if !same_nation && bit(0x80000) {
+            Some(0xa9df30) // "is not prepared to move abroad to play in the reserves"
+        } else if bit(0x8000) {
+            let lower = buyer > -1 && seller > -1 && {
+                let (from, to) = (club(seller).division(), club(buyer).division());
+                !from.is_null() && !to.is_null() && read_u32(to.addr() + competition::NATION) == read_u32(from.addr() + competition::NATION)
+                    && read_i16(from.addr() + competition::REPUTATION) > read_i16(to.addr() + competition::REPUTATION)
+            };
+            Some(if lower { 0xa9ded4 } else { 0xa9de90 }) // a lower division / first team football
+        } else {
+            None
+        };
+        if let Some(t) = t {
+            fmt(reasons[n].as_mut_ptr() as usize, t);
+            n += 1;
+        }
+    }
+    if n < 2 {
+        let buyer_nation = if buyer > -1 { club(buyer).nation() } else { Nation(0) };
+        if !same_nation && bit(0x1000000) && !buyer_nation.is_null() {
+            let g = (buyer_nation.gender_name() as i8) as i32;
+            fmt(reasons[n].as_mut_ptr() as usize, 0xa9de4c, g, g, buyer_nation.addr() + 4); // "... a club in <nation>"
+            n += 1;
+        } else if bit(0x2000000) && !buyer_nation.is_null() && buyer_nation.continent() != 0 {
+            let continent = buyer_nation.continent();
+            let g = read_i8(continent + 0x1e) as i32; // the continent name's gender
+            fmt(reasons[n].as_mut_ptr() as usize, 0xa9de08, g, g, continent + 4); // "... a club in <continent>"
+            n += 1;
+        } else if !same_nation && bit(0x10000) {
+            fmt(reasons[n].as_mut_ptr() as usize, 0xa9ddcc); // "is concerned about the difference in language and lifestyle"
+            n += 1;
+        }
+    }
+    if n < 2 && bit(0x20000000) {
+        fmt(reasons[n].as_mut_ptr() as usize, 0xa9dd8c); // "is unsure whether the move would benefit him in the long term"
+        n += 1;
+    }
+    match n {
+        1 => {
+            let crt_format: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF);
+            crt_format(out, 0x991944, reasons[0].as_ptr() as usize); // "%s"
+        }
+        2 => {
+            fmt(out, 0x9a9f28, reasons[0].as_ptr() as usize, reasons[1].as_ptr() as usize); // "<1> and <2>"
+        }
+        _ => {}
+    }
+    n as u8
+}
+
+/// Comparer for `transfer_manager_build_refusal_reasons_text`: side by side over the string and the count (the copy
+/// writes into a local buffer that starts as a copy of the caller's string, the original into `out`).
+pub(crate) unsafe extern "stdcall" fn compare_transfer_manager_build_refusal_reasons_text(seller: i32, buyer: i32, a: u32, b: u32, flags: u32, interest: f64, out: usize) -> u8 {
+    let o = original_fn::<unsafe extern "stdcall" fn(i32, i32, u32, u32, u32, f64, usize) -> u8>(IDX_TRANSFER_MANAGER_BUILD_REFUSAL_REASONS_TEXT);
+    let c_string = |p: usize| core::slice::from_raw_parts(p as *const u8, (0..0x400).find(|&k| read_u8(p + k) == 0).unwrap_or(0x3ff)).to_vec();
+    let mut mine = [0u8; 0x400];
+    let before = c_string(out);
+    mine[..before.len()].copy_from_slice(&before);
+    let r = o(seller, buyer, a, b, flags, interest, out);
+    let rr = transfer_manager_build_refusal_reasons_text(seller, buyer, a, b, flags, interest, mine.as_mut_ptr() as usize);
+    let (theirs, ours) = (c_string(out), c_string(mine.as_ptr() as usize));
+    SCOREBOARD.record(r == rr && theirs == ours, || {
+        format!("transfer_manager_build_refusal_reasons_text(flags {:#x}): original {} {:?} rust {} {:?}", flags, r,
+            String::from_utf8_lossy(&theirs), rr, String::from_utf8_lossy(&ours))
+    });
+    r
+}
+
+/// Sets up a future transfer the player configuration file arranges (a FUTURE_TRANSFER line of `player_setup.cfg`,
+/// applied on game creation): the bid, the contract offer and the future transfer record, and with a free transfer the
+/// player's current contract ends the day before.
+///
+/// `TRANSFER_MANAGER::add_config_future_transfer(p, club, date, fee, wage, years)`, from `player_setup_apply_line`
+/// (0x7a3a10). A local TRANSFER_OFFER (`exe::new_transfer_offer`, destroyed at the end) and a local STAFF_CONTRACT
+/// (`exe::new_staff_contract`). A fee of −1 becomes the player's `.value()`. The player's current contract
+/// (`exe::contract_manager_get_contract`, kept for the end) is read first. A player who already has an offer
+/// (`exe::transfer_manager_get_offers_for_player`) gets two "Error" boxes (transfer_manager.cpp lines 0x6ce and 0x6d0,
+/// with his name formatted in between into the 0xde1f64 buffer, which nothing reads) and nothing else.
+///
+/// Otherwise: the bid (`exe::transfer_offer_build_bid` with the fee, and "free" when the fee is 0), the completion timing's
+/// low nibble 3 (`offer::COMPLETION_TIMING`: (b & 0xf3) | 3), the fee in `offer::FEE`, job 11 (`offer::JOB_TYPE`), and
+/// the offer goes in (`exe::transfer_manager_add_transfer_offer`). The desired contract
+/// (`exe::staff_contract_set_to_desired_contract` with the offer's slot, 2, job 11): a wage of −1 keeps its wage within
+/// the club's cap (`exe::finance_get_max_wage` with −1), any other wage replaces it; a contract with a release fee gets
+/// `config_transfer_release_fee`; years below 1 become random(4) + 2; it starts on the date and ends 365 × years days
+/// later (`exe::date_add_days`). The contract offer goes to the contract manager (`exe::contract_manager_add_contract_offer`
+/// with the offer's slot and serial, job 11, 0, 0, 1) and the offer becomes a future transfer on the date
+/// (`exe::transfer_manager_add_future_transfer`).
+///
+/// A free transfer (fee 0) of a player under contract (looked up twice, kept in `G_CONTRACT_LOOKUP_RESULT`) at a club
+/// whose nation allows free transfers (`exe::nation_allows_free_transfers`): the contract read first is marked
+/// `contract::LEAVING_ON_BOSMAN` = 1, loses bit 3 of `contract::TRANSFER_STATUS`, and ends the day before the date
+/// (`exe::date_sub_days` 1).
+/// Original: `TRANSFER_MANAGER::add_config_future_transfer` (0x8bf060, transfer_manager.cpp, thiscall, ret 0x18).
+pub(crate) unsafe extern "thiscall" fn add_config_future_transfer(this: usize, p: usize, club: usize, date: usize, fee: i32, wage: i32, years: i32) {
+    let p = Staff(p);
+    let club = Club(club);
+    let mut offer_buf = [0u8; 0x44]; // the local TRANSFER_OFFER
+    let mut contract_buf = [0u8; 0x50]; // the local STAFF_CONTRACT
+    let offer = Offer(offer_buf.as_mut_ptr() as usize);
+    let terms = Contract(contract_buf.as_mut_ptr() as usize);
+    exe::new_transfer_offer(offer);
+    exe::new_staff_contract(terms);
+    let fee = if fee == -1 { p.value() as i32 } else { fee };
+    let current = Contract(exe::contract_manager_get_contract(read_usize(G_CONTRACT_MANAGER), p));
+    if exe::transfer_manager_get_offers_for_player(this, p, 0usize, 0) != 0 {
+        covered!("r7_08_1 player already has an offer");
+        show_error_box(0xa8d514, 0x6ce);
+        exe::database_format_staff_name(p, 0xde1f64usize, 0x7d0, 1);
+        show_error_box(0xa8d514, 0x6d0);
+        exe::drop_transfer_offer(offer);
+        return;
+    }
+    exe::transfer_offer_build_bid(offer, p, club, 0usize, fee as u32, (fee == 0) as u32, core::ptr::null_mut());
+    offer.set_completion_timing((offer.completion_timing() & 0xf3) | 3);
+    offer.set_fee(fee as usize);
+    offer.set_job_type(0xb);
+    exe::transfer_manager_add_transfer_offer(this, offer.addr() as *mut u8, core::ptr::null_mut());
+    exe::staff_contract_set_to_desired_contract(terms, p, club, offer.slot_index() as i32, 2, 0xb, 0, 0);
+    if wage == -1 {
+        let finance = exe::financetable_get_club_finance(read_usize(G_FINANCE_TABLE), club);
+        let cap = exe::finance_get_max_wage(finance, p, u32::MAX);
+        if terms.wage() > cap {
+            terms.set_wage(cap); // r7_08_1: the wage within the club's cap
+        }
+    } else {
+        terms.set_wage(wage);
+    }
+    if terms.release_fee() != 0 {
+        terms.set_release_fee(config_transfer_release_fee(fee) as usize);
+    }
+    let years = if (years as i8) < 1 { (exe::utils_random(4) as u8).wrapping_add(2) as i8 } else { years as i8 }; // r7_08_1: 2 to 5 years
+    transfer_manager_assign_date(terms.addr() + contract::DATE_STARTED, date);
+    let mut t = [0u32; 2];
+    let end = exe::date_add_days(date, t.as_mut_ptr() as usize, (years as i16).wrapping_mul(365) as u16 as u32);
+    transfer_manager_assign_date(terms.addr() + contract::CONTRACT_EXPIRES, end);
+    exe::contract_manager_add_contract_offer(read_usize(G_CONTRACT_MANAGER), terms.addr() as *mut u8, offer.slot_index(), offer.serial(), 0xb, 0, 0, 1);
+    let placed = read_usize(read_usize(this).wrapping_add(offer.slot_index().wrapping_mul(4)));
+    exe::transfer_manager_add_future_transfer(this, placed, date as *mut [u32; 2]);
+    covered!("r7_08_1 future transfer added");
+    if fee == 0 && free_transfer_allowed(p) {
+        covered!("r7_08_1 free transfer: the contract ends the day before");
+        current.set_leaving_on_bosman(1);
+        current.set_transfer_status(current.transfer_status() & 0xf7);
+        let mut t = [0u32; 2];
+        let day_before = exe::date_sub_days(date, t.as_mut_ptr() as usize, 1);
+        transfer_manager_assign_date(current.addr() + contract::CONTRACT_EXPIRES, day_before);
+    }
+    exe::drop_transfer_offer(offer);
+}
+
+/// Comparer for `add_config_future_transfer`: the original only (it adds an offer, a contract offer and a future
+/// transfer: it cannot run twice); the plan is checked on exit: a player without offers has one afterwards, one with
+/// offers keeps the same count.
+pub(crate) unsafe extern "thiscall" fn compare_add_config_future_transfer(this: usize, p: usize, club: usize, date: usize, fee: i32, wage: i32, years: i32) {
+    let before = exe::transfer_manager_get_offers_for_player(this, p, 0usize, 0);
+    original_fn::<unsafe extern "thiscall" fn(usize, usize, usize, usize, i32, i32, i32)>(IDX_ADD_CONFIG_FUTURE_TRANSFER)(this, p, club, date, fee, wage, years);
+    let after = exe::transfer_manager_get_offers_for_player(this, p, 0usize, 0);
+    let same = if before == 0 { after != 0 } else { after == before };
+    SCOREBOARD.record(same, || format!("add_config_future_transfer(person {:#x}, club {:#x}) offers before={} after={}", read_usize(p), read_usize(club), before, after));
+}
+
+/// The person's name from a news item's name ids into `buf` (`exe::database_format_name_from_ids`, the size of `buf`,
+/// mode `mode`: 1 in a body, 5 in a headline).
+pub(crate) unsafe fn news_text_name_n<const N: usize>(ids: (u32, u32, u32), buf: &mut [u8; N], mode: u32, id: u32) {
+    exe::database_format_name_from_ids(ids.0, ids.1, ids.2, buf.as_mut_ptr(), N as u32, mode, id);
+}
+
+/// Links the person's name in `buf` to the person (0x7d7) when the news item's names still match him
+/// (`exe::database_staff_matches_names`).
+pub(crate) unsafe fn news_text_link_name_n<const N: usize>(out: usize, buf: &[u8; N], id: u32, ids: (u32, u32, u32)) {
+    let p = staff_at(id as i32 as isize);
+    if exe::database_staff_matches_names(p, ids.0, ids.1, ids.2, 0usize) != 0 {
+        exe::text_add_link(out, buf.as_ptr(), 0x7d7, p);
+    }
+}
+
+/// The club of a news slot with its short name's address and gender (signed, as the templates take it).
+pub(crate) unsafe fn news_text_club(id: u32) -> (usize, i32) {
+    let c = club_at(id as i32 as isize);
+    (c.addr() + club::SHORT_NAME, c.short_gender_name() as i8 as i32)
+}
+
+/// The template of the transfer delay request by the reason (slot 10 as a byte), for an exchange deal (slot 6 = 0x11,
+/// "transfer to") or a plain one ("transfer from"); `None` leaves the text buffer as it was.
+pub(crate) fn transfer_delay_template(exchange: bool, reason: u8) -> Option<usize> {
+    if exchange {
+        match reason {
+            0 => Some(0xa994a4), // "... by a week."
+            r if r & 5 != 0 => Some(0xa993b8), // "... no space in their squad for the exchanged player(s)."
+            r if r & 0x23 != 0 => Some(0xa992ec), // "... too many staff employed."
+            _ => None,
+        }
+    } else {
+        match reason {
+            0 => Some(0xa9924c), // "... by a week."
+            3 => Some(0xa9917c), // "... cannot afford the transfer fee."
+            4 => Some(0xa990a4), // "... not have enough space in their squad."
+            0x22 => Some(0xa98fd8), // "... too many staff employed."
+            _ => None,
+        }
+    }
+}
+
+/// The transfer manager's offer a news item points to: the offer at `index` in its offer array (the first one when
+/// the index is not below the count); null when that place is empty.
+pub(crate) unsafe fn news_offer_at(index: i32) -> Offer {
+    let tm = read_usize(G_TRANSFER_MANAGER);
+    let offers = read_usize(tm);
+    let at = if index < read_i32(tm + 4) { offers.wrapping_add((index as usize).wrapping_mul(4)) } else { offers };
+    Offer(read_usize(at))
+}
+
+/// Stores `value` in slot `k` of the news item for the current human manager (`exe::news_set_item_slot`, with the
+/// news item's id at +0xd6 and the last argument `last`).
+pub(crate) unsafe fn news_store_item_slot(news: usize, k: u32, value: u32, last: u32) {
+    let human = scout_manager_current_human_manager();
+    exe::news_set_item_slot(read_usize(G_NEWS), human, read_usize(news + 0xd6), k, value, last);
+}
+
+/// The cash amount `value` as display text (unit 6) into a 100-byte buffer.
+pub(crate) unsafe fn news_text_money_100(value: u32, buf: &mut [u8; 0x64]) {
+    let amount = exe::cash_get_display_amount(&value, 6);
+    exe::cash_format_money(buf.as_mut_ptr() as usize, 0x64, amount, 6);
+}
+
+/// The body template of a cancelled loan move by the reason (slot 6 as a byte) and whether the player's club is
+/// managed by someone other than the current human (`other`); `None` leaves the text buffer as it was.
+pub(crate) fn loan_cancelled_template(reason: u8, other: bool) -> Option<usize> {
+    Some(match reason {
+        4 if other => 0xa9cdc4, // "<club>'s <name> proposed loan move to <club 2> ... <club 3> do not have any space in their squad."
+        4 => 0xa9cd04, // "<name> proposed loan move to <club 1> ... <club 2> do not have any space in their squad."
+        9 if other => 0xa9cc44, // "<club>'s <name> proposed loan move to <club 2> ... the transfer deadline has passed."
+        9 => 0xa9cbac, // "<name> proposed loan move to <club 1> ... the transfer deadline has passed."
+        0x26 => 0xa9cae0, // "... cannot loan more than two players at one time."
+        0x1e => 0xa9ca18, // "... has already loaned five players this season."
+        0x25 => 0xa9c958, // "... have four players already on loan."
+        0x1d => 0xa9c888, // "... loans between <competition> clubs are not allowed."
+        0x1f => 0xa9c7c8, // "... he has played at least 5 games for <club 3>."
+        _ => return None,
+    })
+}
+
+/// The body template of a collapsed transfer by the reason (slot 7 as a word), the loan flag (slot 8 ≠ 0, reason 0xb
+/// only), whether there is a seller (slot 0 ≠ −1) and whether the third club is the buyer (reasons 0x17 and 0x18).
+pub(crate) fn offer_collapsed_template(reason: i16, loan: bool, seller: bool, third_is_buyer: bool) -> (usize, CollapsedArgs) {
+    use CollapsedArgs::*;
+    let pick = |with: (usize, CollapsedArgs), without: (usize, CollapsedArgs)| if seller { with } else { without };
+    match reason {
+        0xb if loan => pick((0xa9b52c, SBN), (0xa9b47c, BN)),
+        0xb => pick((0xa9b6bc, SBN), (0xa9b608, BN)),
+        0x24 => pick((0xa9b3bc, NS), (0xa9b328, N)),
+        0x17 if third_is_buyer => pick((0xa9b25c, NS), (0xa9b1b8, N)),
+        0x17 => (0xa9b0f0, NB),
+        0x18 if third_is_buyer => pick((0xa9b020, NS), (0xa9af78, N)),
+        0x18 => (0xa9aeac, NB),
+        0x13 => pick((0xa9ade8, SB), (0xa9ad4c, B)),
+        0xe => pick((0xa9ac44, SBN), (0xa9ab68, BN)),
+        0x14 => pick((0xa9aa70, SBN), (0xa9a9a4, BN)),
+        0x15 => pick((0xa9a8ac, SBN), (0xa9a7e0, BN)),
+        0xc => (0xa9a6d8, SBN),
+        0xd => (0xa9a5b4, SBNNation),
+        0xf => (0xa9a4d0, BN),
+        0x10 => (0xa9a3d4, SBN),
+        0x11 => pick((0xa9a2e4, SBN), (0xa9a220, BN)),
+        3 => pick((0xa9a138, SBB), (0xa99a70, B)),
+        4 => pick((0xa9a028, SBB), (0xa99f44, BB)),
+        0x22 => pick((0xa99e54, SBB), (0xa99d8c, BB)),
+        5 | 0x23 => pick((if reason == 5 { 0xa99c7c } else { 0xa99b88 }, SBS), (0xa99a70, B)),
+        _ => pick((0xa99ae8, SB), (0xa99a70, B)),
+    }
+}
+
+/// The headline template of a collapsed transfer: a loan (slot 8 ≠ 0) "<name> loan to <buyer> cancelled"
+/// (0xa99928); otherwise one of four by the buyer's id `b` and the person's id `p` (signed remainders, as the
+/// original): b % 3 = p % 4 "<name> deal vetoed" (0xa99a40), b % 4 = p % 2 "<name> deal falls through" (0xa99a08),
+/// b % 3 ≠ p % 2 "<name> move to <buyer> cancelled" (0xa99980), otherwise "<name> going nowhere" (0xa999d8).
+pub(crate) fn offer_collapsed_headline(loan: bool, b: i32, p: i32) -> usize {
+    if loan {
+        0xa99928
+    } else if b % 3 == p % 4 {
+        0xa99a40
+    } else if b % 4 == p % 2 {
+        0xa99a08
+    } else if b % 3 != p % 2 {
+        0xa99980
+    } else {
+        0xa999d8
+    }
+}
+
+/// The release fee a configured future transfer writes when the desired contract has one: the larger of the fee +
+/// 250,000 and 1.5 × the fee (the x87 comparison: on a tie the 1.5 × side), truncated.
+pub(crate) unsafe fn config_transfer_release_fee(fee: i32) -> i32 {
+    let plus = fee.wrapping_add(250_000) as f64;
+    let times = fee as f64 * read_f64(rdata::F64_1_5);
+    ftol(if plus <= times { times } else { plus })
+}
+
+/// The free transfer test of `add_config_future_transfer`, with the original's two contract lookups (both kept in
+/// `G_CONTRACT_LOOKUP_RESULT`): a contract, its club, and the club's nation allows free transfers.
+pub(crate) unsafe fn free_transfer_allowed(p: Staff) -> bool {
+    let c = Contract(contract_of_staff_cached(p));
+    if c.is_null() || transfer_manager_club_by_id(c.club()).is_null() {
+        return false;
+    }
+    let c = Contract(contract_of_staff_cached(p));
+    let club = if c.is_null() { Club(0) } else { transfer_manager_club_by_id(c.club()) };
+    exe::nation_allows_free_transfers(club.nation().addr()) != 0
+}
+
+/// The argument pattern of a collapsed transfer template, by the clubs it names: the buyer `B` (slot 1), the seller
+/// `S` (slot 0) and the third club `N` (slot 6), each as its short-name gender twice and its short name, with the
+/// grammar marker 0x64 for the name. `SBN` with `Nation` adds two more markers and the buyer's nationality adjective.
+#[derive(Clone, Copy)]
+pub(crate) enum CollapsedArgs {
+    /// 0x64, B, the name, B.
+    B,
+    /// 0x64, B, B, the name, B, B.
+    BB,
+    /// 0x64, B, N, the name, B, N.
+    BN,
+    /// 0x64, S, B, the name, S, B.
+    SB,
+    /// 0x64, S, B, B, the name, S, B, B.
+    SBB,
+    /// 0x64, S, B, S, the name, S, B, S.
+    SBS,
+    /// 0x64, S, B, N, the name, S, B, N.
+    SBN,
+    /// 0x64, S, B, N, 0x64, 0x64, the name, S, B, N, the adjective.
+    SBNNation,
+    /// N, 0x64, N, the name.
+    N,
+    /// N, 0x64, S, N, the name, S.
+    NS,
+    /// N, 0x64, B, N, the name, B.
+    NB,
+}

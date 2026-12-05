@@ -6476,8 +6476,35 @@ routines! {
     Prologue { address: 0x5f6d20, bytes: &[0x83, 0xec, 0x08, 0x53, 0x55] } => hol_first_update_positions_and_status, compare_hol_first_update_positions_and_status;
     Prologue { address: 0x423310, bytes: &[0x53, 0x8b, 0x5c, 0x24, 0x10] } => bel_third_build_fate_news_text, compare_bel_third_build_fate_news_text;
     Prologue { address: 0x423f00, bytes: &[0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => bel_third_get_club_array, compare_bel_third_get_club_array;
+    Prologue { address: 0x8db580, bytes: &[0x6a, 0xff, 0x68, 0xfb, 0x44, 0x96, 0x00] } => write_sale_percentage_news_text, compare_write_sale_percentage_news_text;
+    Prologue { address: 0x8dba80, bytes: &[0x6a, 0xff, 0x68, 0x46, 0x45, 0x96, 0x00] } => write_appearance_money_news_text, compare_write_appearance_money_news_text;
+    Prologue { address: 0x8ddc70, bytes: &[0x81, 0xec, 0x3c, 0x01, 0x00, 0x00] } => write_transfer_delay_request_news_text, compare_write_transfer_delay_request_news_text;
+    Prologue { address: 0x8de320, bytes: &[0x6a, 0xff, 0x68, 0xfb, 0x45, 0x96, 0x00] } => write_exchange_player_removed_news_text, compare_write_exchange_player_removed_news_text;
+    Prologue { address: 0x8e1370, bytes: &[0x81, 0xec, 0xa4, 0x01, 0x00, 0x00] } => write_offer_on_hold_news_text, compare_write_offer_on_hold_news_text;
+    Prologue { address: 0x8e19c0, bytes: &[0x6a, 0xff, 0x68, 0x36, 0x47, 0x96, 0x00] } => write_loan_offer_news_text, compare_write_loan_offer_news_text;
+    Prologue { address: 0x8e2570, bytes: &[0x8b, 0x44, 0x24, 0x08, 0x81, 0xec, 0x40, 0x01, 0x00, 0x00] } => write_loan_cancelled_news_text, compare_write_loan_cancelled_news_text;
+    Prologue { address: 0x8e2cd0, bytes: &[0x8b, 0x44, 0x24, 0x08, 0x81, 0xec, 0x80, 0x02, 0x00, 0x00] } => write_work_permit_delay_news_text, compare_write_work_permit_delay_news_text;
+    Prologue { address: 0x8d84e0, bytes: &[0x81, 0xec, 0xd8, 0x02, 0x00, 0x00] } => write_player_rejects_move_news_text, compare_write_player_rejects_move_news_text;
+    Prologue { address: 0x8d8af0, bytes: &[0x6a, 0xff, 0x68, 0x2b, 0x44, 0x96, 0x00] } => write_swap_player_rejects_news_text, compare_write_swap_player_rejects_news_text;
+    Prologue { address: 0x8dffe0, bytes: &[0x6a, 0xff, 0x68, 0x7b, 0x46, 0x96, 0x00] } => write_player_released_news_text, compare_write_player_released_news_text;
+    Prologue { address: 0x8d6e80, bytes: &[0x6a, 0xff, 0x68, 0x96, 0x43, 0x96, 0x00] } => write_offer_negotiation_news_text, compare_write_offer_negotiation_news_text;
+    Prologue { address: 0x8de980, bytes: &[0x81, 0xec, 0xb0, 0x01, 0x00, 0x00] } => write_offer_collapsed_news_text, compare_write_offer_collapsed_news_text;
+    Prologue { address: 0x4d7770, bytes: &[0x6a, 0xff, 0x68, 0x2b, 0x6f, 0x95, 0x00] } => write_transfer_listed_news_text, compare_write_transfer_listed_news_text;
+    Prologue { address: 0x4d8990, bytes: &[0x81, 0xec, 0x6c, 0x0b, 0x00, 0x00] } => write_transfer_request_news_text, compare_write_transfer_request_news_text;
+    Prologue { address: 0x8e4ae0, bytes: &[0x81, 0xec, 0xe8, 0x04, 0x00, 0x00] } => transfer_manager_build_refusal_reasons_text, compare_transfer_manager_build_refusal_reasons_text;
+    Prologue { address: 0x5335f0, bytes: &[0x83, 0xec, 0x08, 0x56, 0x57] } => staff_assign, compare_staff_assign;
+    Prologue { address: 0x7e6380, bytes: &[0x6a, 0xff, 0x68, 0x8c, 0x07, 0x96, 0x00] } => schedule_reserve_fixtures, compare_schedule_reserve_fixtures;
+    Prologue { address: 0x7e6720, bytes: &[0x64, 0xa1, 0x00, 0x00, 0x00, 0x00] } => add_b_or_under21_fixture, compare_add_b_or_under21_fixture;
+    Prologue { address: 0x7e6f70, bytes: &[0x6a, 0xff, 0x68, 0x21, 0x08, 0x96, 0x00] } => reserve_comp_add_result, compare_reserve_comp_add_result;
+    Prologue { address: 0x7e7280, bytes: &[0x6a, 0xff, 0x68, 0x3b, 0x08, 0x96, 0x00] } => reserve_result_news_text, compare_reserve_result_news_text;
+    Prologue { address: 0x412ef0, bytes: &[0xc7, 0x01, 0x64, 0x78, 0x96, 0x00] } => award_destruct, compare_award_destruct;
+    Prologue { address: 0x412ed0, bytes: &[0x8a, 0x44, 0x24, 0x04, 0x56] } => award_scalar_destruct, compare_award_scalar_destruct;
+    Prologue { address: 0x414420, bytes: &[0x6a, 0xff, 0x68, 0x6b, 0x3d, 0x95, 0x00] } => write_shortlist_news, compare_write_shortlist_news;
+    Prologue { address: 0x7a3a10, bytes: &[0x6a, 0xff, 0x68, 0x34, 0xf1, 0x95, 0x00] } => player_setup_apply_line, compare_player_setup_apply_line;
+    Prologue { address: 0x7a30c0, bytes: &[0x81, 0xec, 0xe8, 0x03, 0x00, 0x00] } => player_setup_cfg_load, compare_player_setup_cfg_load;
+    Prologue { address: 0x8bf060, bytes: &[0x6a, 0xff, 0x68, 0x16, 0x3b, 0x96, 0x00] } => add_config_future_transfer, compare_add_config_future_transfer;
 }
-const N: usize = 6318;
+const N: usize = 6345;
 include!(concat!(env!("OUT_DIR"), "/indices.rs")); // IDX_<NAME>: the position of each routine (build.rs)
 
 /// Size of the engine object (the game allocates it with new(0xf63b)): side 1's block (+0xf5f2, 0x36
@@ -8232,6 +8259,12 @@ pub(crate) use self::zipdir::*;
 // ---------- 161st batch: watch list, position code and staff criterion ----------
 
 compare_value!(compare_staff_criterion, staff_criterion, IDX_STAFF_CRITERION, () -> u32);
+
+// ---------- batch 370: the award shortlist news text (award_manager.cpp) ----------
+
+// --- r7_07_1: the player_setup.cfg lines applied on game creation (player_regen.cpp, 0x7a30c0 and 0x7a3a10) ---
+
+// --- r7_08_1: a pre-arranged future transfer from the player configuration file (transfer_manager.cpp) ---
 
 // ---------- cx02_8: the Danish Cup and German League Cup rounds and the German Cup home advantage (den_cup.cpp, ger_lge_cup.cpp, ger_cup.cpp) ----------
 
