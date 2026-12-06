@@ -10,10 +10,10 @@ Cada item fica em levas/fila/<nome>/:
                prova do save carrega o FeriasTesteSave com e sem as rotinas (a impressão tem de bater)
                EXE = {endereco: '1080' | 'original'} (opcional): entrada de um exe só (checar: a do 1080 confere o
                prólogo contra o cm0102-1080.exe; nenhuma das duas é acusada de "alterada no 1080")
-               LIGAS = 'ENG ESP ...' (opcional): item de competições de outras nações; só se junta a itens com as mesmas
-               ligas, a leva ganha levas/N/LIGAS e a cadeia compara e muta com elas até 2002-06-01 (03/11/2026)
+               LIGAS = 'ENG ESP ...' (opcional): item de competições de outras nações; só se junta a itens com LIGAS (desde
+               06/12/2026 a leva roda a união das ligas, até MAX_LIGAS), a leva ganha levas/N/LIGAS e a cadeia compara e muta com elas até 2002-06-01 (03/11/2026)
                ATE = 'AAAA-MM-DD' (opcional, 12/11/2026): a data final da cadeia (mutações, jogo real e carreiras);
-               só se junta a itens com a mesma; com ela o jogo real roda na cadeia (não fica para a auditoria)
+               desde 06/12/2026 a leva fica com a mais distante dos itens; com ela o jogo real roda na cadeia (não fica para a auditoria)
                DOCS = (titulo pt, titulo en, [(nome, nome_en, endereco, arquivo, convencao, o que faz pt, en)])
   mutacoes.py  MUTACOES = [(nome, trecho, troca)]  (mesmo formato de mutacoes/levaN.py)
 A ordem está em levas/fila/ordem.txt (um nome por linha).
@@ -73,6 +73,21 @@ def ordem():
 # 29/10/2026: o Lucas aprovou levas de 13 itens (39 rotinas) a partir da 251ª. Para voltar às de 20: ITENS_POR_LEVA = 7.
 # 26/11/2026: o Lucas pediu o ritmo de 22/11; levas de 26 itens a partir da 341a. Para voltar às de 13: ITENS_POR_LEVA = 13.
 ITENS_POR_LEVA = int(os.environ.get('FILA_ITENS', 26))  # 26/11/2026: FILA_ITENS=N for one larger batch (the night round)
+# 06/12/2026: the most leagues one batch's career loads when it joins items of different leagues (batch 373 ran 8)
+MAX_LIGAS = int(os.environ.get('FILA_LIGAS', 10))
+
+
+def une_carreira(nomes):
+    """The career of a batch of items (06/12/2026, Lucas): the union of their leagues (ENG first, then in queue order),
+    the latest ATE and the one BASE asked for (do_lote only joins items with at most one)."""
+    rots = [runpy.run_path(os.path.join(FILA, x, 'rotinas.py')) for x in nomes]
+    ligas = []
+    for r in rots:
+        ligas += [l for l in r.get('LIGAS', '').split() if l not in ligas]
+    ligas.sort(key=lambda l: l != 'ENG')
+    ates = [r['ATE'] for r in rots if r.get('ATE')]
+    bases = [r['BASE'] for r in rots if r.get('BASE')]
+    return ' '.join(ligas), max(ates) if ates else '', bases[0] if bases else ''
 
 
 def do_lote_maior(ordem_, janela=60):
@@ -83,7 +98,7 @@ def do_lote_maior(ordem_, janela=60):
     melhor, vistos = None, set()
     for i, nome in enumerate(ordem_[:janela]):
         rot = runpy.run_path(os.path.join(FILA, nome, 'rotinas.py'))
-        chave = (bool(rot.get('TELAS')), bool(rot.get('MOTOR')), bool(rot.get('SAVE')), rot.get('LIGAS', ''), rot.get('ATE', ''), rot.get('BASE', ''))
+        chave = (bool(rot.get('TELAS')), bool(rot.get('MOTOR')), bool(rot.get('SAVE')), bool(rot.get('LIGAS')), rot.get('LIGAS', ''))
         if chave in vistos or (chave[0] and i > 0):
             continue
         vistos.add(chave)
@@ -104,8 +119,16 @@ def do_lote(ordem_, inicio=0):
     def tipo(nome):
         rot = runpy.run_path(os.path.join(FILA, nome, 'rotinas.py'))
         if rot.get('TELAS'):  # the screens batch is one type whatever MOTOR/SAVE the items carry (21/11/2026)
-            return False, False, '', '', True, ''
-        return bool(rot.get('MOTOR')), bool(rot.get('SAVE')), rot.get('LIGAS', ''), rot.get('ATE', ''), bool(rot.get('TELAS')), rot.get('BASE', '')
+            return False, False, False, True
+        # 06/12/2026 (Lucas): the leagues, the end date and the database no longer split batches: the batch runs the
+        # union of its items' leagues (up to MAX_LIGAS), the latest ATE and the BASE some item asks for (une_carreira);
+        # an item of other nations' competitions (LIGAS) still only joins others of that kind
+        return bool(rot.get('MOTOR')), bool(rot.get('SAVE')), bool(rot.get('LIGAS')), False
+
+    def cabe(nome):
+        ligas = set().union(*(set(runpy.run_path(os.path.join(FILA, x, 'rotinas.py')).get('LIGAS', '').split()) for x in lote + [nome]))
+        bases = {runpy.run_path(os.path.join(FILA, x, 'rotinas.py')).get('BASE') for x in lote + [nome]} - {None, ''}
+        return len(ligas) <= MAX_LIGAS and len(bases) <= 1
     # 24/11/2026: an item never jumps ahead of a skipped one (another type) that defines a name it uses, or that its
     # INTEGRAR_ANTES.txt names: batch 332 took sx05b_1..4 without sx05b_5 and cx16_1 without cx06_4 (45 build errors)
     definidos_no_motor = set(DEF.findall(sem_comentarios(texto_do_motor(R))))
@@ -126,9 +149,9 @@ def do_lote(ordem_, inicio=0):
     lote = [ordem_[inicio]]
     for nome in ordem_[inicio + 1:]:
         # 21/11/2026 (Lucas): as telas entram todas numa leva só, provada por ele jogando comparando
-        if len(lote) == ITENS_POR_LEVA and not tipo(lote[0])[4]:
+        if len(lote) == ITENS_POR_LEVA and not tipo(lote[0])[3]:
             break
-        if tipo(nome) == tipo(lote[0]) and not depende_de_pulado(nome):
+        if tipo(nome) == tipo(lote[0]) and cabe(nome) and not depende_de_pulado(nome):
             lote.append(nome)
         else:
             pular(nome)
@@ -313,13 +336,11 @@ def materializar(nomes, n, base, antes):
         open(os.path.join(destino, 'CARGA'), 'w', encoding='utf-8').write('leva de carregar: a prova do save carrega o save de ferias\n')
     if runpy.run_path(os.path.join(FILA, nomes[0], 'rotinas.py')).get('TELAS'):
         open(os.path.join(destino, 'TELAS'), 'w', encoding='utf-8').write('leva das telas: sem mutacoes na cadeia; a prova e o Lucas jogando comparando\n')
-    ligas = runpy.run_path(os.path.join(FILA, nomes[0], 'rotinas.py')).get('LIGAS')
+    ligas, ate, base_dados = une_carreira(nomes)
     if ligas:  # leva de competições: a cadeia compara e muta com essas ligas até 2002-06-01 (ver cadeia.sh)
         open(os.path.join(destino, 'LIGAS'), 'w', encoding='utf-8').write(ligas + '\n')
-    ate = runpy.run_path(os.path.join(FILA, nomes[0], 'rotinas.py')).get('ATE')
     if ate:  # 12/11/2026: a data final da cadeia (ex.: 2002-08-01, depois da virada); com ela o jogo real roda na cadeia
         open(os.path.join(destino, 'ATE'), 'w', encoding='utf-8').write(ate + '\n')
-    base_dados = runpy.run_path(os.path.join(FILA, nomes[0], 'rotinas.py')).get('BASE')
     if base_dados:  # 24/11/2026 (Lucas): divisions that only exist with a bigger database; the chain creates the game with it
         open(os.path.join(destino, 'BASE'), 'w', encoding='utf-8').write(base_dados + '\n')
     open(os.path.join(destino, 'integrar.py'), 'w', encoding='utf-8').write(INTEGRAR.format(n=n, rotinas=rotinas, base=base))
