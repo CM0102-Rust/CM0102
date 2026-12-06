@@ -169,24 +169,32 @@ pub(crate) unsafe fn run_entry_card_rules(this: usize, row: usize, fixture: usiz
 /// Comparer of the card rules on the player's entry: the bans cannot be handed out twice, so the copy's verdict is taken
 /// first on a copy of the entry (found or created as the original does first), then only the original runs. Checked
 /// afterwards: the entry's bookings, red cards, points and history bytes (+4, +5, +8 to +0xd); the verdict's pending
-/// bans more on the body's list; and, when the player had no ban in the body before, the new ban the entry
-/// points to (matches, days, start, rules, reason, amount and flag bit 2).
+/// bans more on the body's list; and the ban: the one the player already held under one of its rules, extended
+/// (`add_ban_plan`), or the new one the entry points to (matches, days, start, rules, reason, amount and flag bit 2).
 pub(crate) unsafe fn compare_entry_card_rules(this: usize, row: usize, original: impl FnOnce(), verdict: impl FnOnce(usize) -> CardVerdict, name: &str) {
     let row = MatchRecordRow(row);
     let id = row.staff_id() as u32;
     let e = exe::rulingbody_find_or_add_discipline_entry(this, id, 1);
     let mut local = [0u8; 0xe];
     core::ptr::copy_nonoverlapping(e as *const u8, local.as_mut_ptr(), 0xe);
-    let had_ban = read_i16(e + ruling_body_entry::BAN_INDEX) > -1;
     let list = read_usize(this + RULING_BODY_LIST);
     let queued = read_u16(list + llist::COUNT);
     let v = verdict(local.as_mut_ptr() as usize);
+    // add_ban (0x556940) extends the first ban the player already holds under any of the new ban's rules (a straight
+    // German cup red card also carries the league rule; batch 374), so the plan is taken before the original hands it out
+    let plan = v.ban.as_ref().map(|b| {
+        let r = immediate_ban_record(b, row);
+        add_ban_plan(read_usize(G_DISCIPLINE), id, r.as_ptr() as usize)
+    });
     original();
     let e = ruling_body_entry(this, id);
     let counts = |p: usize| [read_u16(p + ruling_body_entry::YELLOW_CARDS), read_u16(p + 8), read_u16(p + 0xa), read_u16(p + 0xc)];
     let (got, expected) = (if e != 0 { counts(e) } else { [0; 4] }, counts(local.as_ptr() as usize));
     let mut ok = e != 0 && got == expected && read_u16(list + llist::COUNT) == queued.wrapping_add(v.pending.len() as u16);
-    if let (Some(b), false, true) = (&v.ban, had_ban, ok) {
+    if let (Some(SuspensionPlan::Estender { s, games, days }), true) = (&plan, ok) {
+        covered!("card rules ban extended");
+        ok = read_u8(*s) == *games && read_i16(*s + ban_record::DAYS) == *days && read_u8(*s + ban_record::FLAGS) & 1 == 1;
+    } else if let (Some(b), true) = (&v.ban, ok) {
         let s = read_i16(e + ruling_body_entry::BAN_INDEX);
         let r = immediate_ban_record(b, row);
         let p = r.as_ptr() as usize;
