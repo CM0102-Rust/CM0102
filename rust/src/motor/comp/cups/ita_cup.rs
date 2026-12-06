@@ -1360,3 +1360,19 @@ pub(crate) unsafe extern "thiscall" fn delete_ita_cup(this: usize, flags: u32) -
 pub(crate) unsafe extern "thiscall" fn compare_delete_ita_cup(this: usize, flags: u32) -> usize {
     original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_ITA_CUP)(this, flags)
 }
+
+/// The Coppa Italia progress codes (`set_group_cup_club_progress` with `COPPA_ITALIA_PROGRESS`).
+/// Original: `ItaCup::set_club_progress` (0x640480, ita_cup.cpp, thiscall, ret 0x14).
+pub(crate) unsafe extern "thiscall" fn ita_cup_set_club_progress(this: usize, club: usize, stage: u32, current: u32, best: u32, worst: u32) {
+    set_group_cup_club_progress(this, club, stage, current, best, worst, &COPPA_ITALIA_PROGRESS)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_ita_cup_set_club_progress(this: usize, club: usize, stage: u32, current: u32, best: u32, worst: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, u32, u32, u32)>(IDX_ITA_CUP_SET_CLUB_PROGRESS);
+    compare_club_progress("ita_cup_set_club_progress", this, club, stage, || o(this, club, stage, current, best, worst),
+        || ita_cup_set_club_progress(this, club, stage, current, best, worst));
+}
+
+/// The Coppa Italia: seven groups (stages 0 to 6); the group places 1 to 4 become 1, 25, 33 and 41 (the worst place 1
+/// becomes 17).
+pub(crate) const COPPA_ITALIA_PROGRESS: GroupCupProgress = GroupCupProgress { knockout: 7, current: &[1, 25, 33, 41], best: &[1, 25, 33, 41], worst: &[17, 25, 33, 41] };

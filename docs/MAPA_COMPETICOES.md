@@ -2,14 +2,14 @@
 
 Gerado por `python engenharia-reversa/competicoes.py` (o mapa de funções de maxevans60, CC BY 4.0, e a cobertura de uma carreira com as 8 ligas `ENG ESP ITA FRA BRA JPN AUS USA` até 2002-06-01, `levas/competicoes/`; as rotinas já em Rust não levam contador). "falta" = chamada ao menos uma vez nessa carreira e ainda não está em Rust (a lista para `candidatos.py --competicoes` fica em `docs/cobertura_competicoes.txt`).
 
-**Total:** 2695 funções, 1475.7 KB; em Rust 2463 (93.2% dos bytes); faltam 5 (6.3 KB).
+**Total:** 2695 funções, 1475.7 KB; em Rust 2475 (93.4% dos bytes); faltam 5 (6.3 KB).
 
 | Grupo | Funções | KB | Rust | Falta (KB) | Progresso |
 |---|---|---|---|---|---|
 | Base: Liga, Copa, comp, calendário, sorteios | 396 | 272.6 | 379 | 0 (0.0) | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟨 **99.8%** |
 | Ligas nacionais (formato de cada divisão) | 1048 | 647.8 | 988 | 0 (0.0) | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟨 **95.1%** |
-| Copas nacionais | 526 | 228.3 | 502 | 0 (0.0) | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟨 **97.2%** |
-| Competições europeias | 221 | 98.2 | 193 | 0 (0.0) | 🟩🟩🟩🟩🟩🟩🟩🟩🟨⬜ **89.5%** |
+| Copas nacionais | 526 | 228.3 | 505 | 0 (0.0) | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟨 **97.5%** |
+| Competições europeias | 221 | 98.2 | 202 | 0 (0.0) | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟨 **91.8%** |
 | Continentais fora da Europa | 203 | 105.2 | 132 | 0 (0.0) | 🟩🟩🟩🟩🟩🟩🟩🟨⬜⬜ **73.9%** |
 | Copa do Mundo e eliminatórias | 158 | 92.4 | 149 | 5 (6.3) | 🟩🟩🟩🟩🟩🟩🟩🟨⬜⬜ **78.1%** |
 | Torneios amistosos | 17 | 4.5 | 17 | 0 (0.0) | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩 **100.0%** |
@@ -85,8 +85,8 @@ Só os arquivos com alguma rotina que falta; ordem: grupo, depois o que falta.
 | `gre_cup.cpp` | cups | 19 | 15 | 0 (0.0) |
 | `ire_lge_cup.cpp` | cups | 17 | 17 | 0 (0.0) |
 | `ita_c1_super.cpp` | cups | 6 | 6 | 0 (0.0) |
-| `ita_c_cup.cpp` | cups | 17 | 15 | 0 (0.0) |
-| `ita_cup.cpp` | cups | 17 | 15 | 0 (0.0) |
+| `ita_c_cup.cpp` | cups | 17 | 17 | 0 (0.0) |
+| `ita_cup.cpp` | cups | 17 | 16 | 0 (0.0) |
 | `ita_super.cpp` | cups | 6 | 6 | 0 (0.0) |
 | `jap_emp_cup.cpp` | cups | 7 | 6 | 0 (0.0) |
 | `jap_j_cup.cpp` | cups | 6 | 6 | 0 (0.0) |
@@ -95,13 +95,13 @@ Só os arquivos com alguma rotina que falta; ordem: grupo, depois o que falta.
 | `spa_super.cpp` | cups | 7 | 6 | 0 (0.0) |
 | `usa_mls_all_stars.cpp` | cups | 8 | 8 | 0 (0.0) |
 | `usa_open_cup.cpp` | cups | 6 | 6 | 0 (0.0) |
-| `asia_club_champ.cpp` | eurocomp | 15 | 13 | 0 (0.0) |
-| `asia_cup_winner.cpp` | eurocomp | 17 | 13 | 0 (0.0) |
+| `asia_club_champ.cpp` | eurocomp | 15 | 14 | 0 (0.0) |
+| `asia_cup_winner.cpp` | eurocomp | 17 | 15 | 0 (0.0) |
 | `asia_super_cup.cpp` | eurocomp | 7 | 6 | 0 (0.0) |
 | `con_champ.cpp` | eurocomp | 8 | 8 | 0 (0.0) |
-| `con_merc_cup.cpp` | eurocomp | 16 | 14 | 0 (0.0) |
-| `conmebol_liber.cpp` | eurocomp | 16 | 14 | 0 (0.0) |
-| `conmebol_merc.cpp` | eurocomp | 16 | 14 | 0 (0.0) |
+| `con_merc_cup.cpp` | eurocomp | 16 | 16 | 0 (0.0) |
+| `conmebol_liber.cpp` | eurocomp | 16 | 16 | 0 (0.0) |
+| `conmebol_merc.cpp` | eurocomp | 16 | 16 | 0 (0.0) |
 | `eur_super_cup.cpp` | eurocomp | 6 | 6 | 0 (0.0) |
 | `european_cup.cpp` | eurocomp | 50 | 49 | 0 (0.0) |
 | `inter_amer_cup.cpp` | eurocomp | 6 | 6 | 0 (0.0) |

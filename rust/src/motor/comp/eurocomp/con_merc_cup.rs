@@ -723,3 +723,32 @@ pub(crate) unsafe extern "thiscall" fn delete_con_merc_cup(this: usize, flags: u
 pub(crate) unsafe extern "thiscall" fn compare_delete_con_merc_cup(this: usize, flags: u32) -> usize {
     original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_CON_MERC_CUP)(this, flags)
 }
+
+/// rule: the Copa Merconorte news of a club's fate: in the groups (stages below 3) qualification and elimination
+/// through the generic group sentence, or "{club} through to semi finals" for a club going through with no news object;
+/// in the knockout (stage 3) the tie result (`write_group_cup_fate_news`).
+/// Original: `ConMercCup::build_fate_news_text` (0x4c1cc0, con_merc_cup.cpp, thiscall, ret 0x28).
+#[allow(clippy::too_many_arguments)]
+pub(crate) unsafe extern "thiscall" fn con_merc_cup_build_fate_news_text(this: usize, club_id: u32, outcome: u32, stage: u32, a4: u32, a5: u32, a6: u32, _a7: u32, a8: u32, news: u32, text: usize) {
+    write_group_cup_fate_news(this, club_id, outcome, stage, a4, a5, a6, a8, news, text, 3, 0x9a7dac, "cx03_14 merconorte through to semi finals") // cx03_14: the knockout at stage 3
+}
+
+#[allow(clippy::too_many_arguments)]
+pub(crate) unsafe extern "thiscall" fn compare_con_merc_cup_build_fate_news_text(this: usize, club_id: u32, outcome: u32, stage: u32, a4: u32, a5: u32, a6: u32, a7: u32, a8: u32, news: u32, text: usize) {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, u32, u32, u32, u32, u32, u32, u32, u32, usize)>(IDX_CON_MERC_CUP_BUILD_FATE_NEWS_TEXT);
+    compare_group_cup_fate_news("con_merc_cup_build_fate_news_text", 3, club_id, outcome, stage, news, text, || o(this, club_id, outcome, stage, a4, a5, a6, a7, a8, news, text),
+        |t| con_merc_cup_build_fate_news_text(this, club_id, outcome, stage, a4, a5, a6, a7, a8, news, t));
+}
+
+/// rule: in the Copa Merconorte groups (stages below 3) the group places 1 to 4 become the cup places 1, 5, 9 and 13 for
+/// the current and best codes, and 3, 5, 9 and 13 for the worst; from the knockout on the codes stay as they come.
+/// Original: `ConMercCup::set_club_progress` (0x4c2e40, con_merc_cup.cpp, thiscall, ret 0x14).
+pub(crate) unsafe extern "thiscall" fn con_merc_cup_set_club_progress(this: usize, club: usize, stage: u32, current: u32, best: u32, worst: u32) {
+    conmebol_group_cup_club_progress(this, club, stage, current, best, worst, 3, ([1, 5, 9, 0xd], [1, 5, 9, 0xd], [3, 5, 9, 0xd]), "cx03_15 merconorte group progress")
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_con_merc_cup_set_club_progress(this: usize, club: usize, stage: u32, current: u32, best: u32, worst: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, u32, u32, u32)>(IDX_CON_MERC_CUP_SET_CLUB_PROGRESS);
+    compare_club_progress("con_merc_cup_set_club_progress", this, club, stage, || o(this, club, stage, current, best, worst),
+        || con_merc_cup_set_club_progress(this, club, stage, current, best, worst));
+}

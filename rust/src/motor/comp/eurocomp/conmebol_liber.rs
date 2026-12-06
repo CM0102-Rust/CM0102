@@ -704,3 +704,48 @@ pub(crate) unsafe extern "thiscall" fn delete_conmebol_liber(this: usize, flags:
 pub(crate) unsafe extern "thiscall" fn compare_delete_conmebol_liber(this: usize, flags: u32) -> usize {
     original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_CONMEBOL_LIBER)(this, flags)
 }
+
+/// rule: the Copa Libertadores news of a club's fate: in the groups (stages below 7) as the Merconorte's,
+/// with "{club} through to second round"; in the knockout (stage 7) the tie result (`write_group_cup_fate_news`).
+/// Original: `ConmebolLiber::build_fate_news_text` (0x4c3680, conmebol_liber.cpp, thiscall, ret 0x28).
+#[allow(clippy::too_many_arguments)]
+pub(crate) unsafe extern "thiscall" fn conmebol_liber_build_fate_news_text(this: usize, club_id: u32, outcome: u32, stage: u32, a4: u32, a5: u32, a6: u32, _a7: u32, a8: u32, news: u32, text: usize) {
+    write_group_cup_fate_news(this, club_id, outcome, stage, a4, a5, a6, a8, news, text, 7, 0x9a7e24, "cx03_14 libertadores through to second round") // cx03_14: the knockout at stage 7
+}
+
+#[allow(clippy::too_many_arguments)]
+pub(crate) unsafe extern "thiscall" fn compare_conmebol_liber_build_fate_news_text(this: usize, club_id: u32, outcome: u32, stage: u32, a4: u32, a5: u32, a6: u32, a7: u32, a8: u32, news: u32, text: usize) {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, u32, u32, u32, u32, u32, u32, u32, u32, usize)>(IDX_CONMEBOL_LIBER_BUILD_FATE_NEWS_TEXT);
+    compare_group_cup_fate_news("conmebol_liber_build_fate_news_text", 7, club_id, outcome, stage, news, text, || o(this, club_id, outcome, stage, a4, a5, a6, a7, a8, news, text),
+        |t| conmebol_liber_build_fate_news_text(this, club_id, outcome, stage, a4, a5, a6, a7, a8, news, t));
+}
+
+/// rule: in the Copa Libertadores groups (stages below 7) places 1 to 3 become the cup place 17 and place 4 the place 25
+/// for the current and best codes; for the worst places 1 and 2 give 9, place 3 gives 17 and place 4 gives 25; from the
+/// knockout on the codes stay as they come.
+/// Original: `ConmebolLiber::set_club_progress` (0x4c4610, conmebol_liber.cpp, thiscall, ret 0x14).
+pub(crate) unsafe extern "thiscall" fn conmebol_liber_set_club_progress(this: usize, club: usize, stage: u32, current: u32, best: u32, worst: u32) {
+    conmebol_group_cup_club_progress(this, club, stage, current, best, worst, 7, ([0x11, 0x11, 0x11, 0x19], [0x11, 0x11, 0x11, 0x19], [9, 9, 0x11, 0x19]), "cx03_15 libertadores group progress")
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_conmebol_liber_set_club_progress(this: usize, club: usize, stage: u32, current: u32, best: u32, worst: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, u32, u32, u32)>(IDX_CONMEBOL_LIBER_SET_CLUB_PROGRESS);
+    compare_club_progress("conmebol_liber_set_club_progress", this, club, stage, || o(this, club, stage, current, best, worst),
+        || conmebol_liber_set_club_progress(this, club, stage, current, best, worst));
+}
+
+/// The body of the South American cups' `set_club_progress(club, stage, current, best, worst)` (virtual
+/// `comp_vtable::SET_CLUB_PROGRESS`, ret 0x14): in the groups (stages, a signed byte, below `knockout`) each code goes
+/// through its table (`remap_group_code`); in the knockout as they come; then `store_club_progress`.
+#[allow(clippy::too_many_arguments)]
+pub(crate) unsafe fn conmebol_group_cup_club_progress(this: usize, club: usize, stage: u32, current: u32, best: u32, worst: u32, knockout: i8,
+    to: ([u8; 4], [u8; 4], [u8; 4]), branch: &'static str) {
+    let (mut current, mut best, mut worst) = (current as u8, best as u8, worst as u8);
+    if (stage as u8 as i8) < knockout {
+        covered!(branch);
+        current = remap_group_code(current, to.0);
+        best = remap_group_code(best, to.1);
+        worst = remap_group_code(worst, to.2);
+    }
+    store_club_progress(this, club, current, best, worst);
+}

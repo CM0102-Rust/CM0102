@@ -6522,8 +6522,20 @@ routines! {
     Prologue { address: 0x5de2a0, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x8b, 0x49, 0x08] } => ger_regional_set_club_progress, compare_ger_regional_set_club_progress;
     Prologue { address: 0x5f73d0, bytes: &[0x53, 0x55, 0x56, 0x57, 0x8b, 0x7c, 0x24, 0x14] } => hol_first_set_club_progress, compare_hol_first_set_club_progress;
     Prologue { address: 0x5f7330, bytes: &[0x6a, 0xff, 0x68, 0xbb, 0xad, 0x95, 0x00] } => hol_first_add_period_winner_news, compare_hol_first_add_period_winner_news;
+    Prologue { address: 0x63d4c0, bytes: &[0x8a, 0x44, 0x24, 0x0c, 0x3c, 0x0f] } => ita_c_cup_build_fate_news_text, compare_ita_c_cup_build_fate_news_text;
+    Prologue { address: 0x63e7f0, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x8b, 0x49, 0x08] } => ita_c_cup_set_club_progress, compare_ita_c_cup_set_club_progress;
+    Prologue { address: 0x640480, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x8b, 0x49, 0x08] } => ita_cup_set_club_progress, compare_ita_cup_set_club_progress;
+    Prologue { address: 0x4c1cc0, bytes: &[0x8a, 0x44, 0x24, 0x0c, 0x3c, 0x03] } => con_merc_cup_build_fate_news_text, compare_con_merc_cup_build_fate_news_text;
+    Prologue { address: 0x4c3680, bytes: &[0x8a, 0x44, 0x24, 0x0c, 0x3c, 0x07] } => conmebol_liber_build_fate_news_text, compare_conmebol_liber_build_fate_news_text;
+    Prologue { address: 0x4c4d40, bytes: &[0x8a, 0x44, 0x24, 0x0c, 0x3c, 0x04] } => conmebol_merc_build_fate_news_text, compare_conmebol_merc_build_fate_news_text;
+    Prologue { address: 0x4c2e40, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x8b, 0x49, 0x08] } => con_merc_cup_set_club_progress, compare_con_merc_cup_set_club_progress;
+    Prologue { address: 0x4c4610, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x8b, 0x49, 0x08] } => conmebol_liber_set_club_progress, compare_conmebol_liber_set_club_progress;
+    Prologue { address: 0x4c5ee0, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x8b, 0x49, 0x08] } => conmebol_merc_set_club_progress, compare_conmebol_merc_set_club_progress;
+    Prologue { address: 0x40ca20, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x8b, 0x49, 0x08] } => asia_club_champ_set_club_progress, compare_asia_club_champ_set_club_progress;
+    Prologue { address: 0x40e6b0, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x8b, 0x49, 0x08] } => asia_cup_winner_set_club_progress, compare_asia_cup_winner_set_club_progress;
+    Prologue { address: 0x40d460, bytes: &[0x8b, 0x44, 0x24, 0x0c, 0x3c, 0x01] } => asia_cup_winner_build_fate_news_text, compare_asia_cup_winner_build_fate_news_text;
 }
-const N: usize = 6364;
+const N: usize = 6376;
 include!(concat!(env!("OUT_DIR"), "/indices.rs")); // IDX_<NAME>: the position of each routine (build.rs)
 
 /// Size of the engine object (the game allocates it with new(0xf63b)): side 1's block (+0xf5f2, 0x36

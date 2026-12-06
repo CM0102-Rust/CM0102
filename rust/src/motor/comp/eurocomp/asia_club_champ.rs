@@ -1074,3 +1074,48 @@ pub(crate) unsafe extern "thiscall" fn delete_asia_club_champ(this: usize, flags
 pub(crate) unsafe extern "thiscall" fn compare_delete_asia_club_champ(this: usize, flags: u32) -> usize {
     original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_ASIA_CLUB_CHAMP)(this, flags)
 }
+
+/// rule: the Asian Club Championship progress codes: in the zone rounds (stages below 1) places 1, 2 and 3 become the
+/// cup places 1, 9 and 17 for the current and best codes, and 7, 9 and 17 for the worst; in the two groups (stages 1
+/// and 2) the best code gives 1 for places 1 and 2, 5 for 3 and 7 for 4, the worst 4, 9 and 17 for places 1 to 3, the
+/// current 1, 9 and 17; a 4th place in the worst or the current code keeps that code and makes the best 7; from the
+/// semi-finals on the codes stay as they come. Other codes stay.
+///
+/// `set_club_progress(club, stage, current, best, worst)` (virtual `comp_vtable::SET_CLUB_PROGRESS`, ret 0x14; the
+/// jump tables 0x40cb64, 0x40cb74 and 0x40cb84 read); the codes are bytes (`store_club_progress`).
+/// Original: `AsiaClubChamp::set_club_progress` (0x40ca20, asia_club_champ.cpp, thiscall, ret 0x14).
+pub(crate) unsafe extern "thiscall" fn asia_club_champ_set_club_progress(this: usize, club: usize, stage: u32, current: u32, best: u32, worst: u32) {
+    let (mut current, mut best, mut worst) = (current as u8, best as u8, worst as u8);
+    let stage = stage as u8 as i8;
+    if stage < 1 {
+        covered!("cx03_16 asian club championship zone progress");
+        best = remap_group_code(best, [1, 9, 0x11, 4]);
+        worst = remap_group_code(worst, [7, 9, 0x11, 4]);
+        current = remap_group_code(current, [1, 9, 0x11, 4]);
+    } else if stage < 3 {
+        covered!("cx03_16 asian club championship group progress");
+        best = remap_group_code(best, [1, 1, 5, 7]);
+        if worst == 4 {
+            best = 7;
+        } else {
+            worst = remap_group_code(worst, [4, 9, 0x11, 4]);
+        }
+        if current == 4 {
+            best = 7;
+        } else {
+            current = remap_group_code(current, [1, 9, 0x11, 4]);
+        }
+    }
+    store_club_progress(this, club, current, best, worst);
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_asia_club_champ_set_club_progress(this: usize, club: usize, stage: u32, current: u32, best: u32, worst: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, u32, u32, u32)>(IDX_ASIA_CLUB_CHAMP_SET_CLUB_PROGRESS);
+    compare_club_progress("asia_club_champ_set_club_progress", this, club, stage, || o(this, club, stage, current, best, worst),
+        || asia_club_champ_set_club_progress(this, club, stage, current, best, worst));
+}
+
+/// A group progress code 1 to 4 turned into its place in the whole cup (`to[code − 1]`); any other code as it comes.
+pub(crate) fn remap_group_code(code: u8, to: [u8; 4]) -> u8 {
+    if (1..=4).contains(&code) { to[code as usize - 1] } else { code }
+}
