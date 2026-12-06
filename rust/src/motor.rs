@@ -6513,8 +6513,17 @@ routines! {
     Prologue { address: 0x5836a0, bytes: &[0x64, 0xa1, 0x00, 0x00, 0x00, 0x00] } => european_awards_daily_update, compare_european_awards_daily_update;
     Prologue { address: 0x632ac0, bytes: &[0x6a, 0xff, 0x68, 0x58, 0xb2, 0x95, 0x00] } => international_awards_construct, compare_international_awards_construct;
     Prologue { address: 0x632b30, bytes: &[0x6a, 0xff, 0x68, 0xc4, 0xb2, 0x95, 0x00] } => international_awards_init, compare_international_awards_init;
+    Prologue { address: 0x424f80, bytes: &[0x8b, 0x54, 0x24, 0x08, 0x57] } => belgium_rules_fill_squad_restrictions, compare_belgium_rules_fill_squad_restrictions;
+    Prologue { address: 0x5e02d0, bytes: &[0x8b, 0x54, 0x24, 0x08, 0x57] } => germany_rules_fill_squad_restrictions, compare_germany_rules_fill_squad_restrictions;
+    Prologue { address: 0x5e00e0, bytes: &[0x51, 0x53, 0x8b, 0x5c, 0x24, 0x18] } => germany_rules_can_sign_player, compare_germany_rules_can_sign_player;
+    Prologue { address: 0x424d30, bytes: &[0x51, 0x53, 0x56, 0x57, 0x8b, 0x7c, 0x24, 0x20] } => belgium_rules_can_sign_player, compare_belgium_rules_can_sign_player;
+    Prologue { address: 0x424eb0, bytes: &[0x53, 0x8b, 0x5c, 0x24, 0x08] } => belgium_rules_can_make_offer, compare_belgium_rules_can_make_offer;
+    Prologue { address: 0x5f87e0, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x8b, 0x49, 0x08] } => hol_prm_set_club_progress, compare_hol_prm_set_club_progress;
+    Prologue { address: 0x5de2a0, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x8b, 0x49, 0x08] } => ger_regional_set_club_progress, compare_ger_regional_set_club_progress;
+    Prologue { address: 0x5f73d0, bytes: &[0x53, 0x55, 0x56, 0x57, 0x8b, 0x7c, 0x24, 0x14] } => hol_first_set_club_progress, compare_hol_first_set_club_progress;
+    Prologue { address: 0x5f7330, bytes: &[0x6a, 0xff, 0x68, 0xbb, 0xad, 0x95, 0x00] } => hol_first_add_period_winner_news, compare_hol_first_add_period_winner_news;
 }
-const N: usize = 6355;
+const N: usize = 6364;
 include!(concat!(env!("OUT_DIR"), "/indices.rs")); // IDX_<NAME>: the position of each routine (build.rs)
 
 /// Size of the engine object (the game allocates it with new(0xf63b)): side 1's block (+0xf5f2, 0x36

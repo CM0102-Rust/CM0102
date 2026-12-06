@@ -170,3 +170,27 @@ pub(crate) unsafe extern "thiscall" fn compare_drop_hol_prm(this: usize) {
 pub(crate) unsafe extern "thiscall" fn compare_delete_hol_prm(this: usize, flags: u32) -> usize {
     original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_HOL_PRM)(this, flags)
 }
+
+/// Stores a club's three progress codes in its statistics entry (`store_club_progress`), the play-off codes 16 and 17
+/// becoming 15 in the best code and 18 in the worst code; the current code stays.
+///
+/// `set_club_progress(club, stage, current, best, worst)` (virtual `comp_vtable::SET_CLUB_PROGRESS`, ret 0x14), the
+/// codes are bytes; the stage is not read.
+/// Original: `HolPrm::set_club_progress` (0x5f87e0, hol_prm.cpp, thiscall, ret 0x14).
+pub(crate) unsafe extern "thiscall" fn hol_prm_set_club_progress(this: usize, club: usize, _stage: u32, current: u32, best: u32, worst: u32) {
+    let (mut best, mut worst) = (best as u8, worst as u8);
+    if (0x10..=0x11).contains(&best) {
+        covered!("cx10_10 dutch play-off best code");
+        best = 0xf;
+    }
+    if (0x10..=0x11).contains(&worst) {
+        worst = 0x12;
+    }
+    store_club_progress(this, club, current as u8, best, worst);
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_hol_prm_set_club_progress(this: usize, club: usize, stage: u32, current: u32, best: u32, worst: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, u32, u32, u32)>(IDX_HOL_PRM_SET_CLUB_PROGRESS);
+    compare_club_progress("hol_prm_set_club_progress", this, club, stage, || o(this, club, stage, current, best, worst),
+        || hol_prm_set_club_progress(this, club, stage, current, best, worst));
+}
