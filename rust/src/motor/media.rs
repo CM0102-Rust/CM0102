@@ -3993,7 +3993,15 @@ pub(crate) unsafe extern "thiscall" fn compare_post_team_media_story(this: usize
     let boxes = if news != 0 { read_usize(news + 8) } else { 0 };
     let boxes_before: Vec<(i32, i32)> = if boxes != 0 { (0..0x10).map(|k| (read_i32(boxes + 12 * k), read_i32(boxes + 12 * k + 4))).collect() } else { Vec::new() };
     let log_before = read_i32(this + media_fields::STORY_LOG_COUNT);
-    let before = crate::comparison::MemorySnapshot::read(&crate::rng::STATE_REGIONS);
+    // 0x4afd80 (the latest placed club) re-sorts the competition history with the CRT's unstable qsort on every call:
+    // the rehearsal's call leaves another order of tied rows for the original's (batches 365 and 374: the "latest
+    // placed" slot, 0x20 with a game, 0x15 without), so the history goes back with the generator's state
+    let mut regions = crate::rng::STATE_REGIONS.to_vec();
+    let history = read_usize(G_CLUB_COMP_HISTORY_TABLE);
+    if history != 0 {
+        regions.push((history, read_i32(G_CLUB_COMP_HISTORY_COUNT).max(0) as usize * 0x1a));
+    }
+    let before = crate::comparison::MemorySnapshot::read(&regions);
     TEAM_STORY_DRY_RUN.store(true, Relaxed);
     TEAM_STORY_DELIVERIES.store(0, Relaxed);
     TEAM_STORY_LOGGED.store(false, Relaxed);
@@ -4033,8 +4041,8 @@ pub(crate) unsafe extern "thiscall" fn compare_post_team_media_story(this: usize
     }
     let log_same = if logged { found && log_after > log_before } else { log_after == log_before };
     // the item the original sent must be the copy's; what changes in an inbox after the send (other routines) only goes
-    // into the message (batch 365: one byte of slot 0x14, the match day, differed in the inbox). Without the capture (a
-    // nested story) the inbox item is compared, as before
+    // into the message (compared at the send since batch 365; the byte that differed there was slot 0x20, the latest
+    // placed club: see the history snapshot above). Without the capture (a nested story) the inbox item is compared
     let (mut delivered, mut news_same) = (0, true);
     let mut diffs: Vec<(usize, u8, u8)> = Vec::new(); // (offset, original, built): sent (or inbox) x copy
     let mut later: Vec<(usize, u8, u8)> = Vec::new(); // (offset, inbox, sent): changed in the inbox after the send
