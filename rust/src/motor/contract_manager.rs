@@ -8450,7 +8450,7 @@ pub(crate) unsafe extern "thiscall" fn write_transfer_listed_news_text(_this: us
     let (flags, squad) = (slot(9), slot(10) as i32);
     let mut position = [0u8; 0x78];
     let pp = position.as_mut_ptr() as usize;
-    let gp = exe::formation_get_position_name(slot(11), pp, 0x78, 1) as u8 as i8 as i32;
+    let gp = exe::write_position_name(slot(11), pp, 0x78, 1) as i8 as i32; // write_position_name (0x5461b0), as the original
     let (draw, fee, count) = (slot(12) as i32, slot(13), slot(14) as i32);
     let (places, off_list) = transfer_listed_clubs(news, fee, count);
     let (mut name1, mut name5, mut boss1, mut boss5) = ([0u8; 0x78], [0u8; 0x78], [0u8; 0x78], [0u8; 0x78]);
