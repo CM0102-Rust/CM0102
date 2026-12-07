@@ -985,7 +985,8 @@ pub(crate) unsafe extern "thiscall" fn comp_send_promotion_relegation_override_n
 /// name (0x99be0c), linked. Kind 2, a promotion refused: the body has the club and this competition's long name
 /// (0x99be70), linked; the headline only the club (0x99bddc), linked. Any other kind writes nothing. The lines go to
 /// the global text buffer 0xde1f64 (`FN_LANGLIB_SPRINTF`) with the genders first, then `exe::text_set_string`.
-/// Defect of the original: in the kind 1 body this competition's long name goes with its short name's gender (+0x52).
+/// Defects of the original: in the kind 1 body this competition's long name goes with its short name's gender (+0x52),
+/// and the other competition's link carries the competition record at the parent club's index as its data.
 /// Original: `Comp::write_promotion_relegation_override_news_text` (0x48ee40, comp.cpp, thiscall, ret 0xc).
 pub(crate) unsafe extern "thiscall" fn comp_write_promotion_relegation_override_news_text(this: usize, news: usize, body: u32, out: usize) {
     let lang_sprintf: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF);
@@ -1008,7 +1009,9 @@ pub(crate) unsafe extern "thiscall" fn comp_write_promotion_relegation_override_
         exe::text_add_link(out, team as *const u8, 0x7d5, c);
         exe::text_add_link(out, rival as *const u8, 0x7d5, parent);
         exe::text_add_link(out, comp.name_addr() as *const u8, 0x7d0, comp);
-        exe::text_add_link(out, other.short_name_addr() as *const u8, 0x7d0, other);
+        // the defect: the other competition's link carries as its data the competition record at the parent CLUB's
+        // index (slot 2 × 0x6b in the competition table), not the other competition's (0x48ee40)
+        exe::text_add_link(out, other.short_name_addr() as *const u8, 0x7d0, competition_record(exe::newsitem_get_slot(news, 2)));
         return;
     }
     let team = c.addr() + club::SHORT_NAME;
