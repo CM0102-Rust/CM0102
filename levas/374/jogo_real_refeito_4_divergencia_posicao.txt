@@ -1,0 +1,11 @@
+    pool nao paginado 1.26 -> 1.26 GB, paginado 1.70 -> 1.77 GB
+execucao 1: parou em 2002-212, 6648156025 sorteios, impressao 9d9996be11690d89, partidas 60104/340cf509554fd692, banco 94986d7d83bdc5cf, 15085 s
+    date: 10000000000 comparacoes, 0 divergencias
+    engine: 100000000000 comparacoes, 2 divergencias
+    random: 10000000000 comparacoes, 0 divergencias
+game.cfg restaurado; auto_setup.cfg removido
+engine: DIVERGENCE write_transfer_listed_news_text(news 0xffff268, full 1): original "Michael Owen, avan�ado do Liverpool, foi declarado negoci�vel a seu pr�prio pedido, depois de se ter reunido hoje com o seu treinador G�rard Houllier.\n\nOwen justificou-se declarando que exige garantias de
+engine: DIVERGENCE write_transfer_listed_news_text(news 0xffff268, full 1): original "Michael Owen, avan�ado do Liverpool, foi declarado negoci�vel a seu pr�prio pedido, depois de se ter reunido hoje com o seu treinador G�rard Houllier.\n\nOwen justificou-se declarando que exige garantias de
+random: 10000000000 comparisons, 0 divergences
+engine: 100000000000 comparisons, 2 divergences
+date: 10000000000 comparisons, 0 divergences

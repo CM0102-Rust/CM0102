@@ -2,7 +2,7 @@
 
 Gerado por `python engenharia-reversa/placar_arquivos.py` com as fronteiras e os arquivos-fonte do mapa de [maxevans60](https://github.com/maxevans60/cm0102-function-map) (CC BY 4.0). Uma função conta quando o início dela é desviado para Rust (`Prologue` em `rust/src/motor.rs`). O placar do motor de partidas, pelas nossas fronteiras, fica em `PLACAR.md`.
 
-**Exe inteiro:** 6372 de 6709 funções, 5248.0 de 5528.0 KB (**94.94%**) · 393 de 393 arquivos com rotinas em Rust
+**Exe inteiro:** 6382 de 6709 funções, 5254.5 de 5528.0 KB (**95.05%**) · 393 de 393 arquivos com rotinas em Rust
 
 | Arquivo | Funções | KB | Progresso |
 |---|---|---|---|
@@ -93,6 +93,7 @@ Gerado por `python engenharia-reversa/placar_arquivos.py` com as fronteiras e os
 | `france_rules.cpp` | 10/10 | 2.5/2.5 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩 **100.0%** |
 | `game_config.cpp` | 13/13 | 6.3/6.3 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩 **100.0%** |
 | `ger_cup.cpp` | 7/7 | 3.4/3.4 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩 **100.0%** |
+| `ger_first.cpp` | 12/12 | 9.8/9.8 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩 **100.0%** |
 | `ger_lge_cup.cpp` | 7/7 | 2.7/2.7 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩 **100.0%** |
 | `ger_second.cpp` | 7/7 | 4.9/4.9 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩 **100.0%** |
 | `germany_awards.cpp` | 4/4 | 2.3/2.3 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩 **100.0%** |
@@ -323,6 +324,7 @@ Gerado por `python engenharia-reversa/placar_arquivos.py` com as fronteiras e os
 | `ruling_body.cpp` | 18/19 | 6.7/6.7 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟨 **99.8%** |
 | `virtual_staff.cpp` | 11/12 | 6.4/6.4 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟨 **99.8%** |
 | `club_records.cpp` | 53/56 | 61.5/61.6 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟨 **99.7%** |
+| `ger_regional.cpp` | 11/12 | 5.8/5.8 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟨 **99.7%** |
 | `aus_nsl.cpp` | 15/16 | 5.7/5.7 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟨 **99.7%** |
 | `transfer_manager.cpp` | 198/199 | 166.2/167.1 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟨 **99.5%** |
 | `network.h` | 22/24 | 6.6/6.6 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟨 **99.3%** |
@@ -356,7 +358,6 @@ Gerado por `python engenharia-reversa/placar_arquivos.py` com as fronteiras e os
 | `asia_cup_winner.cpp` | 15/17 | 6.6/7.2 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟨 **91.3%** |
 | `russia_rules.cpp` | 3/4 | 0.5/0.5 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟨 **90.9%** |
 | `poland_rules.cpp` | 1/2 | 0.3/0.3 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟨 **90.5%** |
-| `ger_first.cpp` | 10/12 | 8.8/9.8 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟨 **90.1%** |
 | `croatia_rules.cpp` | 1/2 | 0.3/0.3 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩⬜ **90.0%** |
 | `game.cpp` | 26/34 | 38.7/43.1 | 🟩🟩🟩🟩🟩🟩🟩🟩🟨⬜ **89.8%** |
 | `eng_prm.cpp` | 9/11 | 7.3/8.3 | 🟩🟩🟩🟩🟩🟩🟩🟩🟨⬜ **88.1%** |
@@ -396,7 +397,6 @@ Gerado por `python engenharia-reversa/placar_arquivos.py` com as fronteiras e os
 | `world_club_champ.cpp` | 4/18 | 2.1/8.9 | 🟩🟩🟨⬜⬜⬜⬜⬜⬜⬜ **24.2%** |
 | `portugal_rules.cpp` | 2/5 | 0.4/1.6 | 🟩🟩🟨⬜⬜⬜⬜⬜⬜⬜ **22.1%** |
 | `eng_fa_trophy.cpp` | 3/7 | 0.3/2.6 | 🟩🟨⬜⬜⬜⬜⬜⬜⬜⬜ **10.7%** |
-| `ger_regional.cpp` | 3/12 | 0.3/5.8 | 🟨⬜⬜⬜⬜⬜⬜⬜⬜⬜ **4.9%** |
 | `eng_conf.cpp` | 2/7 | 0.2/5.2 | 🟨⬜⬜⬜⬜⬜⬜⬜⬜⬜ **4.2%** |
 | `por_second_b.cpp` | 2/10 | 0.2/5.3 | 🟨⬜⬜⬜⬜⬜⬜⬜⬜⬜ **4.1%** |
 

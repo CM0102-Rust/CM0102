@@ -6534,8 +6534,18 @@ routines! {
     Prologue { address: 0x40ca20, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x8b, 0x49, 0x08] } => asia_club_champ_set_club_progress, compare_asia_club_champ_set_club_progress;
     Prologue { address: 0x40e6b0, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x8b, 0x49, 0x08] } => asia_cup_winner_set_club_progress, compare_asia_cup_winner_set_club_progress;
     Prologue { address: 0x40d460, bytes: &[0x8b, 0x44, 0x24, 0x0c, 0x3c, 0x01] } => asia_cup_winner_build_fate_news_text, compare_asia_cup_winner_build_fate_news_text;
+    Prologue { address: 0x5db980, bytes: &[0x81, 0xec, 0x30, 0x05, 0x00, 0x00] } => ger_first_exchange_regional_lower_division_clubs, compare_ger_first_exchange_regional_lower_division_clubs;
+    Prologue { address: 0x5dbf50, bytes: &[0x81, 0xec, 0x10, 0x02, 0x00, 0x00] } => ger_first_relegate_b_teams_of_relegated_clubs, compare_ger_first_relegate_b_teams_of_relegated_clubs;
+    Prologue { address: 0x5dcbd0, bytes: &[0x6a, 0xff, 0x68, 0x29, 0xa6, 0x95, 0x00] } => construct_ger_regional, compare_construct_ger_regional;
+    Prologue { address: 0x5dd9f0, bytes: &[0x56, 0x8b, 0xf1, 0xb8, 0x02, 0x00, 0x00, 0x00] } => ger_regional_set_up_rules, compare_ger_regional_set_up_rules;
+    Prologue { address: 0x5dd7f0, bytes: &[0x81, 0xec, 0x08, 0x02, 0x00, 0x00] } => ger_regional_create_table, compare_ger_regional_create_table;
+    Prologue { address: 0x5dcef0, bytes: &[0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => ger_regional_create_schedule, compare_ger_regional_create_schedule;
+    Prologue { address: 0x5ddc50, bytes: &[0x6a, 0xff, 0x68, 0x6e, 0xa6, 0x95, 0x00] } => ger_regional_create_south_stage, compare_ger_regional_create_south_stage;
+    Prologue { address: 0x5ddff0, bytes: &[0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => ger_regional_get_club_array, compare_ger_regional_get_club_array;
+    Prologue { address: 0x5de130, bytes: &[0x81, 0xec, 0x04, 0x02, 0x00, 0x00] } => ger_regional_set_predicted_positions, compare_ger_regional_set_predicted_positions;
+    Prologue { address: 0x5dda90, bytes: &[0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => ger_regional_start_new_season, compare_ger_regional_start_new_season;
 }
-const N: usize = 6376;
+const N: usize = 6386;
 include!(concat!(env!("OUT_DIR"), "/indices.rs")); // IDX_<NAME>: the position of each routine (build.rs)
 
 /// Size of the engine object (the game allocates it with new(0xf63b)): side 1's block (+0xf5f2, 0x36

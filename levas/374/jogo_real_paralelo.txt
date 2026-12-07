@@ -1,0 +1,11 @@
+    pool nao paginado 1.75 -> 1.61 GB, paginado 2.41 -> 2.02 GB
+execucao 1: parou em 2002-212, 6607183358 sorteios, impressao d967f81ba23f9ff2, partidas 60131/ccca41916877bcba, banco 0f30fb978f71e03d, 16160 s
+    date: 10000000000 comparacoes, 0 divergencias
+    engine: 100000000000 comparacoes, 0 divergencias
+    random: 10000000000 comparacoes, 0 divergencias
+game.cfg restaurado; auto_setup.cfg removido
+engine: DIVERGENCE post_team_media_story(club 0x1d4d95c4, kind 0x3d) draws original [(4, 3), (1500, 387), (100, 16), (2, 0), (3, 2), (20, 13), (20, 8), (250, 43), (100, 49), (250, 33), (100, 36), (250, 113), (100, 84), (4, 2), (4, 2), (12, 2), (250, 81), (100, 45), (4, 1), (4, 3), (17, 2), (148, 131
+engine: DIVERGENCE post_team_media_story(club 0x1d3aacdb, kind 0x5b) draws original [(3, 1), (1500, 321), (100, 24), (2, 0), (-100, -16), (250, 158), (100, 78), (4, 0), (4, 1), (246, 84), (100, 78), (4, 1), (4, 1), (250, 220), (100, 48), (4, 3), (4, 2), (21, 19), (2, 0), (250, 166), (100, 28), (4, 2
+random: 10000000000 comparisons, 0 divergences
+engine: 100000000000 comparisons, 0 divergences
+date: 10000000000 comparisons, 0 divergences

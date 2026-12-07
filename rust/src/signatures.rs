@@ -2,7 +2,7 @@
 //! mudar a tabela PROLOGOS do motor.rs. (início, tamanho até a próxima fronteira real, FNV-1a 64 no
 //! cm0102.exe original, FNV-1a 64 no cm0102-1080.exe). Ordenada pelo início (busca binária).
 
-pub const ASSINATURAS: [(usize, usize, u64, u64); 6376] = [
+pub const ASSINATURAS: [(usize, usize, u64, u64); 6386] = [
     (0x401000, 512, 0x4ec8088bdb8ea042, 0x4ec8088bdb8ea042),
     (0x401200, 32, 0xc9d1e6bdd7f16470, 0xc9d1e6bdd7f16470),
     (0x401220, 192, 0xb6647fcec9d347e2, 0xb6647fcec9d347e2),
@@ -2254,7 +2254,9 @@ pub const ASSINATURAS: [(usize, usize, u64, u64); 6376] = [
     (0x5db4a0, 544, 0x097dc4fecb63f423, 0x097dc4fecb63f423),
     (0x5db6c0, 240, 0x8962a78aa5ab4e48, 0x8962a78aa5ab4e48),
     (0x5db7b0, 464, 0xde261d2847a2762d, 0xde261d2847a2762d),
+    (0x5db980, 592, 0x69eb0aee775d979b, 0x69eb0aee775d979b),
     (0x5dbbd0, 896, 0xb329a8e094140e94, 0xb329a8e094140e94),
+    (0x5dbf50, 400, 0x2ec929d5971c00d8, 0x2ec929d5971c00d8),
     (0x5dc0e0, 464, 0x03243178a99b6edb, 0x03243178a99b6edb),
     (0x5dc2b0, 32, 0xdc4831e25b139649, 0xdc4831e25b139649),
     (0x5dc2d0, 208, 0xff274767531c32cc, 0xff274767531c32cc),
@@ -2262,8 +2264,16 @@ pub const ASSINATURAS: [(usize, usize, u64, u64); 6376] = [
     (0x5dc700, 736, 0x8721d3866768bf03, 0x8721d3866768bf03),
     (0x5dc9e0, 432, 0xcf5e72eaf5d6684c, 0xcf5e72eaf5d6684c),
     (0x5dcb90, 64, 0xbe7502ceaf755e6f, 0xbe7502ceaf755e6f),
+    (0x5dcbd0, 576, 0xd9f19a186def6ab7, 0xd9f19a186def6ab7),
     (0x5dce10, 32, 0xacaef711e72248a6, 0xacaef711e72248a6),
-    (0x5dce30, 2496, 0x995bdcf5eb18486c, 0x995bdcf5eb18486c),
+    (0x5dce30, 192, 0xe9a3837ced284cfe, 0xe9a3837ced284cfe),
+    (0x5dcef0, 2304, 0x3f5283edb23e9073, 0x3f5283edb23e9073),
+    (0x5dd7f0, 512, 0x39b1cff0bb9fc939, 0x39b1cff0bb9fc939),
+    (0x5dd9f0, 160, 0x94561716258cbe99, 0x94561716258cbe99),
+    (0x5dda90, 448, 0x586c120ca23155a6, 0x586c120ca23155a6),
+    (0x5ddc50, 928, 0xffa0a75b7a4e4d31, 0xffa0a75b7a4e4d31),
+    (0x5ddff0, 320, 0xf236fdd770159b1c, 0xf236fdd770159b1c),
+    (0x5de130, 368, 0x41a9f7bab05f3b39, 0x41a9f7bab05f3b39),
     (0x5de2a0, 64, 0xcd447622697a2e25, 0xcd447622697a2e25),
     (0x5de2e0, 528, 0xfa0dcf32235a2be8, 0xfa0dcf32235a2be8),
     (0x5de4f0, 32, 0xdecf353d8b6aeeb3, 0xdecf353d8b6aeeb3),

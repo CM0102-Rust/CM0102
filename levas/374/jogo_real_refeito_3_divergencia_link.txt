@@ -1,0 +1,13 @@
+    pool nao paginado 1.34 -> 1.25 GB, paginado 1.76 -> 1.69 GB
+execucao 1: parou em 2002-212, 6533711266 sorteios, impressao 53f571cb419fcb76, partidas 59985/2b479bf8bae8ed7f, banco 022a80bd794ebd56, 14726 s
+    date: 10000000000 comparacoes, 0 divergencias
+    engine: 100000000000 comparacoes, 0 divergencias
+    random: 10000000000 comparacoes, 0 divergencias
+game.cfg restaurado; auto_setup.cfg removido
+engine: DIVERGENCE comp_write_promotion_relegation_override_news_text(0x24abf680, news 0xffff720, body 1): original "Frankfurt (A) foi despromovido do Regional Alem�o porque o Frankfurt foi despromovido da 2� Divis�o." [("Frankfurt (A)", 7d5, 1d3e1b2a), ("Frankfurt", 7d5, 1d3e18e5), ("Regional
+engine: DIVERGENCE comp_write_promotion_relegation_override_news_text(0x24abf680, news 0xffff720, body 1): original "Frankfurt (A) foi despromovido do Regional Alem�o porque o Frankfurt foi despromovido da 2� Divis�o." [("Frankfurt (A)", 7d5, 1d3e1b2a), ("Frankfurt", 7d5, 1d3e18e5), ("Regional
+engine: DIVERGENCE comp_write_promotion_relegation_override_news_text(0x24abf680, news 0xffff720, body 1): original "Frankfurt (A) foi despromovido do Regional Alem�o porque o Frankfurt foi despromovido da 2� Divis�o." [("Frankfurt (A)", 7d5, 1d3e1b2a), ("Frankfurt", 7d5, 1d3e18e5), ("Regional
+engine: DIVERGENCE comp_write_promotion_relegation_override_news_text(0x24abf680, news 0xffff720, body 1): original "Frankfurt (A) foi despromovido do Regional Alem�o porque o Frankfurt foi despromovido da 2� Divis�o." [("Frankfurt (A)", 7d5, 1d3e1b2a), ("Frankfurt", 7d5, 1d3e18e5), ("Regional
+random: 10000000000 comparisons, 0 divergences
+engine: 100000000000 comparisons, 0 divergences
+date: 10000000000 comparisons, 0 divergences

@@ -9,18 +9,18 @@ Gerado por `python engenharia-reversa/legibilidade.py`. O que ainda atrapalha qu
 | Medida | Quantidade |
 |---|---:|
 | deslocamentos crus | 5534 |
-| chaves fixas cruas | 1154 |
+| chaves fixas cruas | 1160 |
 | chamadas por endereço | 0 |
 | cópias de acesso à memória | 0 |
 | rotinas sem cabeçalho | 0 |
 | locais/parâmetros em português | 222 |
-| linhas | 526599 |
+| linhas | 527524 |
 
 ## Por arquivo (os 40 piores, pelos deslocamentos crus)
 
 | Arquivo | deslocamentos crus | chaves fixas cruas | chamadas por endereço | cópias de acesso à memória | rotinas sem cabeçalho | locais/parâmetros em português | linhas |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| `motor.rs` | 1202 | 0 | 0 | 0 | 0 | 72 | 26267 |
+| `motor.rs` | 1202 | 0 | 0 | 0 | 0 | 72 | 26277 |
 | `motor/comp_screens.rs` | 339 | 11 | 0 | 0 | 0 | 0 | 9539 |
 | `motor/club_screens.rs` | 325 | 2 | 0 | 0 | 0 | 0 | 13967 |
 | `motor/news.rs` | 170 | 0 | 0 | 0 | 0 | 0 | 4304 |
@@ -33,7 +33,7 @@ Gerado por `python engenharia-reversa/legibilidade.py`. O que ainda atrapalha qu
 | `motor/match_screens.rs` | 92 | 0 | 0 | 0 | 0 | 6 | 6374 |
 | `motor/match_eng.rs` | 90 | 0 | 0 | 0 | 0 | 22 | 11092 |
 | `motor/database.rs` | 81 | 4 | 0 | 0 | 0 | 8 | 10302 |
-| `motor/media.rs` | 75 | 3 | 0 | 0 | 0 | 0 | 15672 |
+| `motor/media.rs` | 75 | 3 | 0 | 0 | 0 | 0 | 15680 |
 | `motor/comp/worldcup/wc_europe_league.rs` | 71 | 0 | 0 | 0 | 0 | 0 | 1745 |
 | `motor/manager_manager.rs` | 69 | 0 | 0 | 0 | 0 | 0 | 12175 |
 | `motor/transfer_manager.rs` | 67 | 0 | 0 | 0 | 0 | 3 | 16491 |
@@ -41,7 +41,7 @@ Gerado por `python engenharia-reversa/legibilidade.py`. O que ainda atrapalha qu
 | `motor/search_screens.rs` | 61 | 1 | 0 | 0 | 0 | 0 | 4877 |
 | `motor/national_teams.rs` | 57 | 1 | 0 | 0 | 0 | 2 | 5114 |
 | `motor/comp/intercomp/euro_champ_qual.rs` | 57 | 0 | 0 | 0 | 0 | 0 | 1399 |
-| `motor/fields.rs` | 51 | 0 | 0 | 0 | 0 | 0 | 3429 |
+| `motor/fields.rs` | 51 | 0 | 0 | 0 | 0 | 0 | 3430 |
 | `motor/comp/cup.rs` | 47 | 3 | 0 | 0 | 0 | 2 | 4676 |
 | `motor/scout_manager.rs` | 45 | 9 | 0 | 0 | 0 | 0 | 2497 |
 | `motor/contract_manager.rs` | 44 | 3 | 0 | 0 | 0 | 4 | 8837 |
