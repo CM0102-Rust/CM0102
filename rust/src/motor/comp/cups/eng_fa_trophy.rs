@@ -29,14 +29,19 @@ pub(crate) unsafe fn set_up_prize_rounds(this: Cup, prize: i32) -> i32 {
 pub(crate) unsafe fn compare_set_up_prize_rounds(name: &str, this: Cup, original: impl FnOnce() -> i32, copy: impl FnOnce() -> i32) -> i32 {
     let (to, tr) = (core::cell::Cell::new(0usize), core::cell::Cell::new(0usize));
     let before = this.round_table();
-    let regions = [(this.addr() + cup::PRIZE_FUND, 4usize), (this.addr() + cup::STAGE_LABEL, 4), (this.addr() + cup::SUBSTITUTES_NAMED, 2)];
+    // the generator too: FraSuper::create_round_table (0x5bf5d0) draws the venue (utils_random(6)) outside 2001, so both
+    // runs start from the same state and the game goes on with the original's (batch 376); and the round count, so the
+    // tables are compared over the original's
+    let g = crate::rng::STATE_REGIONS;
+    let regions = [(this.addr() + cup::PRIZE_FUND, 4usize), (this.addr() + cup::STAGE_LABEL, 4), (this.addr() + cup::SUBSTITUTES_NAMED, 2),
+        (this.addr() + cup::ROUND_COUNT, 2), g[0], g[1]];
     let (a, b, same, _, _) = crate::comparison::side_by_side(&regions, || {
         let r = original();
         to.set(this.round_table());
         this.set_round_table(before);
         r
     }, || {
-        let r = copy();
+        let r = crate::rng::without_counting(copy);
         tr.set(this.round_table());
         this.set_round_table(to.get());
         r
