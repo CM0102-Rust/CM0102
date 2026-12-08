@@ -179,3 +179,16 @@ pub(crate) unsafe extern "thiscall" fn delete_por_cup(this: usize, flags: u32) -
 pub(crate) unsafe extern "thiscall" fn compare_delete_por_cup(this: usize, flags: u32) -> usize {
     original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_POR_CUP)(this, flags)
 }
+
+/// The rounds of the Portuguese Cup and of the four other cups that share the virtual (the Belgian, Russian and Swedish
+/// Cups and vtable 0x96dd80): a prize fund of 800,000 and the round table (`set_up_prize_rounds`). Returns 1.
+/// Original: `PorCup::set_up_rounds` (0x7ce6f0, por_cup.cpp, thiscall, ret 0).
+pub(crate) unsafe extern "thiscall" fn por_cup_set_up_rounds(this: usize) -> i32 {
+    covered!("cx03_12 cup rounds with an 800,000 prize fund");
+    set_up_prize_rounds(Cup(this), 800_000)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_por_cup_set_up_rounds(this: usize) -> i32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> i32>(IDX_POR_CUP_SET_UP_ROUNDS);
+    compare_set_up_prize_rounds("por_cup_set_up_rounds", Cup(this), || o(this), || por_cup_set_up_rounds(this))
+}

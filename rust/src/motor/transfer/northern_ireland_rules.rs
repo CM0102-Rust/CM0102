@@ -69,3 +69,25 @@ pub(crate) unsafe extern "thiscall" fn compare_northern_ireland_rules_can_loan_p
     let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, usize, usize, *mut u16) -> u32>(IDX_NORTHERN_IRELAND_RULES_CAN_LOAN_PLAYER);
     england_rules_compare_can_loan(o, northern_ireland_rules_can_loan_player, "northern_ireland_rules_can_loan_player", this, club, player, msg, reason)
 }
+
+/// Why a player may not play a Northern Irish match, or 0: cup-tied in one of the three Northern Irish cups (1), else
+/// the base rules.
+///
+/// `NORTHERN_IRELAND_RULES::get_ineligibility_code(player, fixture)`, the vtable slot
+/// `transfer_rules_vtable::GET_INELIGIBILITY_CODE` of Northern Ireland: in `KEY_CLUB_COMP_NORTHERN_IRISH_CUP`,
+/// `KEY_CLUB_COMP_NORTHERN_IRISH_LEAGUE_CUP` or `KEY_CLUB_COMP_NORTHERN_IRISH_GOLD_CUP`, a player who already played that
+/// cup for another club (`cup_tied_entry`) gets 1; any other case, the base answer (`base_ineligibility_code`).
+/// Original: `NORTHERN_IRELAND_RULES::get_ineligibility_code` (0x7937f0, northern_ireland_rules.cpp, thiscall, ret 8, al).
+pub(crate) unsafe extern "thiscall" fn northern_ireland_rules_get_ineligibility_code(this: usize, player: usize, fixture: usize) -> u32 {
+    if cup_tied_entry(player, fixture, &[KEY_CLUB_COMP_NORTHERN_IRISH_CUP, KEY_CLUB_COMP_NORTHERN_IRISH_LEAGUE_CUP, KEY_CLUB_COMP_NORTHERN_IRISH_GOLD_CUP]) != 0 {
+        covered!("sx21_18 northern ireland cup-tied");
+        return 1; // sx21_18: cup-tied in Northern Ireland
+    }
+    base_ineligibility_code(this, player, fixture)
+}
+
+/// Comparer for `northern_ireland_rules_get_ineligibility_code` (`compare_ineligibility`).
+pub(crate) unsafe extern "thiscall" fn compare_northern_ireland_rules_get_ineligibility_code(this: usize, player: usize, fixture: usize) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, usize) -> u32>(IDX_NORTHERN_IRELAND_RULES_GET_INELIGIBILITY_CODE);
+    compare_ineligibility("northern_ireland_rules_get_ineligibility_code", o, northern_ireland_rules_get_ineligibility_code, this, player, fixture)
+}

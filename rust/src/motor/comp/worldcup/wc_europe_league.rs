@@ -1743,3 +1743,44 @@ pub(crate) unsafe fn wc_europe_league_rebuild_fixture(f: usize) -> Result<(), u3
     f.set_stadium(if stadium == -1 { 0 } else { read_usize(G_STADIUM_TABLE).wrapping_add((stadium as usize).wrapping_mul(stadium::SIZE)) });
     Ok(())
 }
+
+/// rule: the European World Cup qualifying groups play ten rounds from September of the draw year to September of the
+/// next (2 and 6 Sep, 7 and 11 Oct, 24 and 28 Mar, 6 Jun, 2 and 6 Sep, 7 Oct), the dates of the European Championship
+/// qualifiers; the play-off is one two-legged round drawn in October and played in November of the next year, with
+/// eight teams (four ties) when at most one nation is exempt, else six
+///
+/// The stage plan of `wc_europe_league_stage_plan` by the round-table machine (`build_phase_table`): the dates are calls
+/// of the original (0x68a160, 0x68a1c0, 0x521e60, 0x521eb0, cdecl) in the original's order; the outputs (`rounds`,
+/// `extra` always written, `league` only when not null), the table size and the error-box line when out of memory per
+/// stage; the runners-up stage and any stage past the play-off return 0 without writing anything.
+/// Original: `WcEuropeLeague::create_schedule` (0x9185c0, wc_europe_league.cpp, thiscall, ret 0x10).
+pub(crate) unsafe extern "thiscall" fn wc_europe_league_create_schedule(this: usize, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> usize {
+    covered!("cx16_2 european qualifying round table");
+    build_phase_table(League(this), wc_europe_league_stage_plan(this, stage), rounds, extra, league, wc_cup_turnover_consts::WC_EUROPE_LEAGUE_CPP)
+}
+
+/// Comparer for `wc_europe_league_create_schedule`: side by side (`compare_phase_table`).
+pub(crate) unsafe extern "thiscall" fn compare_wc_europe_league_create_schedule(this: usize, stage: u32, rounds: *mut i16, extra: *mut i16, league: *mut i32) -> usize {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, *mut i16, *mut i16, *mut i32) -> usize>(IDX_WC_EUROPE_LEAGUE_CREATE_SCHEDULE);
+    compare_phase_table("wc_europe_league_create_schedule", stage, wc_europe_league_stage_plan(this, stage), rounds, extra, league, || o(this, stage, rounds, extra, league),
+        |r, e, l| wc_europe_league_create_schedule(this, stage, r, e, l))
+}
+
+/// The European qualifying stage plan of `stage` (signed byte), on the tables of the European Championship qualifiers
+/// (the same dates): up to the last group stage (+0xff, signed byte) a group of 10 rounds over two years
+/// (`EURO_QUAL_GROUP_OPS`, label 0x3e9 + stage, box line 0xdb); the runners-up stage (+0x100) none; the play-off stage
+/// (+0x101) one cup round of two legs in November of the next year (`EURO_QUAL_PLAYOFF_OPS`, box line 0x115) of eight
+/// nations (four ties) with none or one exempt nation (`WC_EUROPE_EXEMPT`), else six; any other, none.
+pub(crate) unsafe fn wc_europe_league_stage_plan(this: usize, stage: u32) -> Option<GoldcupStagePlan> {
+    let f = stage as u8 as i8;
+    let name = "cx16_2 european qualifying round table";
+    if f <= read_u8(this + 0xff) as i8 {
+        let label = (f as i16).wrapping_add(0x3e9); // cx16_2: the European group label
+        return Some(GoldcupStagePlan { league: 1, rounds: 0xa, extra: label, extra_check: false, size: 0x28a, row: 0xdb, ops: &EURO_QUAL_GROUP_OPS, ops2: &[], name });
+    }
+    if f == read_u8(this + 0x100) as i8 || f != read_u8(this + 0x101) as i8 {
+        return None;
+    }
+    let teams: &'static [GoldcupScheduleOp] = if read_u8(this + WC_EUROPE_EXEMPT) <= 1 { &EURO_QUAL_PLAYOFF_EIGHT } else { &EURO_QUAL_PLAYOFF_SIX }; // cx16_2: eight play-off teams with at most one exempt
+    Some(GoldcupStagePlan { league: 0, rounds: 1, extra: 0, extra_check: false, size: 0x68, row: 0x115, ops: &EURO_QUAL_PLAYOFF_OPS, ops2: teams, name })
+}

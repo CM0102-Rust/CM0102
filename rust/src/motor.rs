@@ -6544,8 +6544,51 @@ routines! {
     Prologue { address: 0x5ddff0, bytes: &[0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => ger_regional_get_club_array, compare_ger_regional_get_club_array;
     Prologue { address: 0x5de130, bytes: &[0x81, 0xec, 0x04, 0x02, 0x00, 0x00] } => ger_regional_set_predicted_positions, compare_ger_regional_set_predicted_positions;
     Prologue { address: 0x5dda90, bytes: &[0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => ger_regional_start_new_season, compare_ger_regional_start_new_season;
+    Prologue { address: 0x794740, bytes: &[0x8b, 0x54, 0x24, 0x08, 0x57] } => norway_rules_fill_squad_restrictions, compare_norway_rules_fill_squad_restrictions;
+    Prologue { address: 0x7d43c0, bytes: &[0x8b, 0x54, 0x24, 0x08, 0x57] } => portugal_rules_fill_squad_restrictions, compare_portugal_rules_fill_squad_restrictions;
+    Prologue { address: 0x794610, bytes: &[0x64, 0xa1, 0x00, 0x00, 0x00, 0x00] } => norway_rules_get_ineligibility_code, compare_norway_rules_get_ineligibility_code;
+    Prologue { address: 0x7d3ef0, bytes: &[0x83, 0xec, 0x08, 0x53, 0x55] } => portugal_rules_can_sign_player, compare_portugal_rules_can_sign_player;
+    Prologue { address: 0x7d4040, bytes: &[0x83, 0xec, 0x14, 0x53, 0x55] } => portugal_rules_can_make_offer, compare_portugal_rules_can_make_offer;
+    Prologue { address: 0x7f64c0, bytes: &[0x8b, 0x54, 0x24, 0x08, 0x56] } => scotland_rules_fill_squad_restrictions, compare_scotland_rules_fill_squad_restrictions;
+    Prologue { address: 0x7f65d0, bytes: &[0x53, 0x56, 0x8b, 0x74, 0x24, 0x0c] } => scotland_rules_get_ineligibility_code, compare_scotland_rules_get_ineligibility_code;
+    Prologue { address: 0x63c330, bytes: &[0x57, 0x8b, 0x7c, 0x24, 0x0c] } => ireland_rules_fill_squad_restrictions, compare_ireland_rules_fill_squad_restrictions;
+    Prologue { address: 0x63c350, bytes: &[0x53, 0x8b, 0x5c, 0x24, 0x0c] } => ireland_rules_get_ineligibility_code, compare_ireland_rules_get_ineligibility_code;
+    Prologue { address: 0x7937f0, bytes: &[0x53, 0x8b, 0x5c, 0x24, 0x0c] } => northern_ireland_rules_get_ineligibility_code, compare_northern_ireland_rules_get_ineligibility_code;
+    Prologue { address: 0x7ce6f0, bytes: &[0x56, 0x8b, 0xf1, 0x6a, 0x00] } => por_cup_set_up_rounds, compare_por_cup_set_up_rounds;
+    Prologue { address: 0x88d8a0, bytes: &[0x83, 0xec, 0x10, 0x53, 0x8b, 0x5c, 0x24, 0x1c] } => swe_cup_update_for_date, compare_swe_cup_update_for_date;
+    Prologue { address: 0x88e580, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x8b, 0x49, 0x08] } => swe_cup_set_club_progress, compare_swe_cup_set_club_progress;
+    Prologue { address: 0x596020, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x8b, 0x49, 0x08] } => fin_prm_set_club_progress, compare_fin_prm_set_club_progress;
+    Prologue { address: 0x63ab60, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x8b, 0x49, 0x08] } => ire_prm_set_club_progress, compare_ire_prm_set_club_progress;
+    Prologue { address: 0x63aba0, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x56] } => ire_prm_get_fixed_draw_slot, compare_ire_prm_get_fixed_draw_slot;
+    Prologue { address: 0x63abe0, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x53] } => ire_prm_set_fixed_draw_slot, compare_ire_prm_set_fixed_draw_slot;
+    Prologue { address: 0x791080, bytes: &[0x8b, 0x15, 0xbc, 0xf6, 0x9c, 0x00] } => nor_first_update_staff_records_for_status, compare_nor_first_update_staff_records_for_status;
+    Prologue { address: 0x791270, bytes: &[0x53, 0x8b, 0x5c, 0x24, 0x28] } => nor_first_build_fate_news_text, compare_nor_first_build_fate_news_text;
+    Prologue { address: 0x7913f0, bytes: &[0x8b, 0x49, 0x08, 0x53, 0x56] } => nor_first_set_club_progress, compare_nor_first_set_club_progress;
+    Prologue { address: 0x792d40, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x8b, 0x49, 0x08] } => nor_prm_set_club_progress, compare_nor_prm_set_club_progress;
+    Prologue { address: 0x792960, bytes: &[0x81, 0xec, 0x08, 0x02, 0x00, 0x00] } => nor_prm_swap_first_and_second_division_clubs, compare_nor_prm_swap_first_and_second_division_clubs;
+    Prologue { address: 0x792b40, bytes: &[0x81, 0xec, 0x9c, 0x01, 0x00, 0x00] } => nor_prm_regroup_second_division_clubs, compare_nor_prm_regroup_second_division_clubs;
+    Prologue { address: 0x914de0, bytes: &[0x8a, 0x44, 0x24, 0x04, 0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => wc_concacaf_cup_create_round_table, compare_wc_concacaf_cup_create_round_table;
+    Prologue { address: 0x9185c0, bytes: &[0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => wc_europe_league_create_schedule, compare_wc_europe_league_create_schedule;
+    Prologue { address: 0x90f210, bytes: &[0x6a, 0xff, 0x68, 0x79, 0x56, 0x96, 0x00] } => construct_wc_african_cup, compare_construct_wc_african_cup;
+    Prologue { address: 0x90f600, bytes: &[0x81, 0xec, 0x04, 0x02, 0x00, 0x00] } => wc_african_cup_create_round_table, compare_wc_african_cup_create_round_table;
+    Prologue { address: 0x9111d0, bytes: &[0x81, 0xec, 0x04, 0x02, 0x00, 0x00] } => wc_african_cup_rank_teams, compare_wc_african_cup_rank_teams;
+    Prologue { address: 0x890c70, bytes: &[0x81, 0xec, 0x80, 0x02, 0x00, 0x00] } => swe_prm_assign_second_division_sections, compare_swe_prm_assign_second_division_sections;
+    Prologue { address: 0x891370, bytes: &[0x55, 0x8b, 0xec, 0x83, 0xe4, 0xf8] } => swe_prm_region_fit_score, compare_swe_prm_region_fit_score;
+    Prologue { address: 0x892670, bytes: &[0x6a, 0xff, 0x68, 0xfe, 0x31, 0x96, 0x00] } => swe_second_create_section_stage, compare_swe_second_create_section_stage;
+    Prologue { address: 0x892a10, bytes: &[0x64, 0xa1, 0x00, 0x00, 0x00, 0x00] } => swe_second_create_promotion_play_off_stage, compare_swe_second_create_promotion_play_off_stage;
+    Prologue { address: 0x892bb0, bytes: &[0x6a, 0xff, 0x68, 0x3e, 0x32, 0x96, 0x00] } => swe_second_create_relegation_play_off_stage, compare_swe_second_create_relegation_play_off_stage;
+    Prologue { address: 0x7d1920, bytes: &[0x6a, 0xff, 0x68, 0xc9, 0xfa, 0x95, 0x00] } => construct_por_second_b, compare_construct_por_second_b;
+    Prologue { address: 0x7d2610, bytes: &[0x53, 0x56, 0x8b, 0xf1, 0xb8, 0x02, 0x00, 0x00, 0x00] } => por_second_b_set_up_rules, compare_por_second_b_set_up_rules;
+    Prologue { address: 0x7d2400, bytes: &[0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => por_second_b_create_table, compare_por_second_b_create_table;
+    Prologue { address: 0x7d1c40, bytes: &[0x8a, 0x44, 0x24, 0x04, 0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => por_second_b_create_schedule, compare_por_second_b_create_schedule;
+    Prologue { address: 0x7d2870, bytes: &[0x6a, 0xff, 0x68, 0x0e, 0xfb, 0x95, 0x00] } => por_second_b_create_zone_stage, compare_por_second_b_create_zone_stage;
+    Prologue { address: 0x7d2b80, bytes: &[0x81, 0xec, 0x04, 0x02, 0x00, 0x00] } => por_second_b_get_club_array, compare_por_second_b_get_club_array;
+    Prologue { address: 0x7d2cd0, bytes: &[0x81, 0xec, 0x04, 0x02, 0x00, 0x00] } => por_second_b_set_predicted_positions, compare_por_second_b_set_predicted_positions;
+    Prologue { address: 0x7d26b0, bytes: &[0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => por_second_b_start_new_season, compare_por_second_b_start_new_season;
+    Prologue { address: 0x7cff70, bytes: &[0x81, 0xec, 0x14, 0x02, 0x00, 0x00] } => por_prm_exchange_second_b_with_lower, compare_por_prm_exchange_second_b_with_lower;
+    Prologue { address: 0x7d0210, bytes: &[0x81, 0xec, 0xf4, 0x00, 0x00, 0x00] } => por_prm_assign_second_b_zones, compare_por_prm_assign_second_b_zones;
 }
-const N: usize = 6386;
+const N: usize = 6429;
 include!(concat!(env!("OUT_DIR"), "/indices.rs")); // IDX_<NAME>: the position of each routine (build.rs)
 
 /// Size of the engine object (the game allocates it with new(0xf63b)): side 1's block (+0xf5f2, 0x36
