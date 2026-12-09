@@ -27,6 +27,12 @@ use crate::registro::linha;
 const HEADER: usize = 16;
 const SMALL: usize = 4096;
 const REGION: usize = 0x4000_0000; // 1 GB reserved and committed
+/// 09/12/2026: a career to late 2004 with 8 leagues ran out of the 1 GB even after merging the free blocks (batch
+/// 380, day 2004-170): a second fixed region serves what the first can no longer give. The careers that fit in 1 GB
+/// never touch it, so they do not change.
+/// The free gaps of a 32-bit game process between the system DLLs (mapped on 09/12/2026: 0x5ea2a000..0x65cb0000,
+/// 0x674ea000..0x6cf50000, 0x6cfd4000..0x74ea0000, 0x775f4000..0x7fea0000); each one reserved if free, used in order.
+const OVERFLOW: [(usize, usize); 4] = [(0x7760_0000, 0x0880_0000), (0x6d00_0000, 0x0780_0000), (0x5f00_0000, 0x0680_0000), (0x6760_0000, 0x0580_0000)];
 const BASES: [usize; 1] = [0x1800_0000];
 
 const HEAP_ZERO_MEMORY: u32 = 0x08;
@@ -38,6 +44,8 @@ pub struct Allocator {
     end: usize,
     free: [usize; CLASSES], // head of each class's free list (0 = empty)
     peak: usize,
+    overflow: [(usize, usize); 4], // (top, end) of each overflow region, (0, 0) without it
+    overflow_used: bool,
     /// (free, top) of the last `merge_free`, for the caller to log after releasing the lock (logging allocates, and the
     /// DLL's allocator cannot allocate with its own lock held: the Mutex is not reentrant)
     merged: Option<(usize, usize)>,
@@ -58,7 +66,7 @@ fn class_of(cap: usize) -> Option<usize> {
 
 impl Allocator {
     pub const fn new(start: usize, size: usize) -> Self {
-        Allocator { start, top: start, end: start + size, free: [0; CLASSES], peak: 0, merged: None }
+        Allocator { start, top: start, end: start + size, free: [0; CLASSES], peak: 0, overflow: [(0, 0); 4], overflow_used: false, merged: None }
     }
 
     /// Switches to the given region (without moving the structure, which is large for the stack).
@@ -106,7 +114,8 @@ impl Allocator {
     /// simplification: scans all lists on each exhaustion; if it gets slow, merge only after N bytes freed.
     unsafe fn alloc_merging(&mut self, n: usize, cap: usize, zero: bool) -> usize {
         let mut p = self.smallest_free(cap);
-        if p == 0 {
+        // with the overflow region in use, merging on every request would scan all the free lists each time
+        if p == 0 && !self.overflow_used {
             self.merge_free();
             if self.end - self.top >= HEADER + cap {
                 p = self.top + HEADER;
@@ -114,6 +123,14 @@ impl Allocator {
                 *((p - 16) as *mut usize) = cap;
             } else {
                 p = self.smallest_free(cap);
+            }
+        }
+        if p == 0 {
+            if let Some(o) = self.overflow.iter_mut().find(|o| o.1 - o.0 >= HEADER + cap) {
+                p = o.0 + HEADER;
+                o.0 += HEADER + cap;
+                *((p - 16) as *mut usize) = cap;
+                self.overflow_used = true;
             }
         }
         if p != 0 {
@@ -574,6 +591,7 @@ unsafe extern "system" fn global_free(p: usize) -> usize {
 /// Reserves the fixed region and swaps the exe's Heap* functions. Called when the DLL loads, before the game's CRT.
 pub unsafe fn instalar() {
     let start = reserve(&BASES, REGION);
+    let size = REGION;
     if start == 0 {
         linha("allocator: WARNING no free fixed region; Windows heap (simulation not reproducible)");
         return;
@@ -596,7 +614,14 @@ pub unsafe fn instalar() {
     } else {
         linha("allocator: WARNING the DLL region is taken; the rest of the DLL memory stays on the Windows heap");
     }
-    HEAP.lock().unwrap_or_else(|e| e.into_inner()).activate(start, REGION);
+    HEAP.lock().unwrap_or_else(|e| e.into_inner()).activate(start, size);
+    for (k, &(b, n)) in OVERFLOW.iter().enumerate() {
+        let o = crate::win::VirtualAlloc(b as *mut _, n, crate::win::MEM_RESERVE | crate::win::MEM_COMMIT, crate::win::PAGE_READWRITE) as usize;
+        if o == b {
+            HEAP.lock().unwrap_or_else(|e| e.into_inner()).overflow[k] = (o, o + n);
+            linha(&format!("allocator: overflow region {:#x}..{:#x}", o, o + n));
+        }
+    }
     HANDLE = start;
     let swaps: [(&str, usize); 6] = [
         ("HeapCreate", heap_create as *const () as usize),
