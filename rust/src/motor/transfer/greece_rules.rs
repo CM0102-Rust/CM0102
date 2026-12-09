@@ -58,3 +58,40 @@ pub(crate) unsafe extern "thiscall" fn compare_construct_greece_rules(this: usiz
     });
     r
 }
+
+/// Greece's squad limits of a match: five non-EU players (byte +5) in the Greek Premier Division, four elsewhere.
+///
+/// `GREECE_RULES::fill_squad_restrictions(fixture, out)`, the vtable slot
+/// `transfer_rules_vtable::FILL_SQUAD_RESTRICTIONS` of Greece: the 42-byte record at 0xff, then byte +5
+/// [inference: the non-EU limit] 5 when the fixture's `comp_id()` is `KEY_CLUB_COMP_GREEK_PREMIER_DIVISION`, else 4
+/// (also without a fixture).
+/// Original: `GREECE_RULES::fill_squad_restrictions` (0x5ed020, greece_rules.cpp, thiscall, ret 8).
+pub(crate) unsafe extern "thiscall" fn greece_rules_fill_squad_restrictions(_this: usize, fixture: usize, out: usize) {
+    covered!("sx21_10 greece squad limits");
+    let top = fixture != 0 && Fixture(fixture).comp_id() as u32 == read_u32(KEY_CLUB_COMP_GREEK_PREMIER_DIVISION);
+    fill_squad_restrictions_with(out, &[(5, if top { 5 } else { 4 })]); // sx21_10: five in the top flight, else four
+}
+
+/// Comparer for `greece_rules_fill_squad_restrictions`.
+pub(crate) unsafe extern "thiscall" fn compare_greece_rules_fill_squad_restrictions(this: usize, fixture: usize, out: usize) {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, usize)>(IDX_GREECE_RULES_FILL_SQUAD_RESTRICTIONS);
+    compare_squad_restrictions("greece_rules_fill_squad_restrictions", o, greece_rules_fill_squad_restrictions, this, fixture, out);
+}
+
+/// Greece's loan check: every loan is allowed.
+///
+/// `GREECE_RULES::can_loan_player(_club, _player, _msg, _reason)`, the vtable slot `transfer_rules_vtable::CAN_LOAN_PLAYER`
+/// shared by the Greek, Croatian and Polish rules: returns 1.
+/// Original: `GREECE_RULES::can_loan_player` (0x5ed060, greece_rules.cpp, thiscall, ret 0x10).
+pub(crate) unsafe extern "thiscall" fn greece_rules_can_loan_player(_this: usize, _club: usize, _player: usize, _msg: usize, _reason: *mut u16) -> u32 {
+    covered!("sx21_11 greece loan check");
+    1 // sx21_11: Greek loans are allowed
+}
+
+/// Comparer for `greece_rules_can_loan_player`: the value of both.
+pub(crate) unsafe extern "thiscall" fn compare_greece_rules_can_loan_player(this: usize, club: usize, player: usize, msg: usize, reason: *mut u16) -> u32 {
+    let r = original_fn::<unsafe extern "thiscall" fn(usize, usize, usize, usize, *mut u16) -> u32>(IDX_GREECE_RULES_CAN_LOAN_PLAYER)(this, club, player, msg, reason);
+    let c = greece_rules_can_loan_player(this, club, player, msg, reason);
+    SCOREBOARD.record(r == c, || format!("greece_rules_can_loan_player(club {:#x}, player {:#x}) original={} rust={}", club, player, r, c));
+    r
+}

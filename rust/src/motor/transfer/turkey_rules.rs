@@ -68,3 +68,34 @@ pub(crate) unsafe extern "thiscall" fn compare_turkey_rules_can_loan_player(this
     let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, usize, usize, *mut u16) -> u32>(IDX_TURKEY_RULES_CAN_LOAN_PLAYER);
     england_rules_compare_can_loan(o, turkey_rules_can_loan_player, "turkey_rules_can_loan_player", this, club, player, msg, reason)
 }
+
+/// Turkey's squad limits of a match: six foreign players (byte +2) in the Premier Division and the FA Cup, none in the
+/// division below, and an age rule in reserve matches.
+///
+/// `TURKEY_RULES::fill_squad_restrictions(fixture, out)`: the 42-byte record at 0xff; by the fixture's `comp_id()`:
+/// `KEY_CLUB_COMP_TURKISH_PREMIER_DIVISION` or `KEY_CLUB_COMP_TURKISH_FA_CUP`, byte +2 [inference: the foreign limit in
+/// the match squad] 6; `KEY_CLUB_COMP_TURKISH_UNMATCHED_A` (the division below), byte +2 0; otherwise, when the id of
+/// the fixture's `competition()` is `KEY_CLUB_COMP_RESERVE`: byte +0x16 21 and +0x17 0 [inference: an age limit and how
+/// many may be older] and the dword +0x26 that key's value [inference: the competition the rule belongs to].
+/// Original: `TURKEY_RULES::fill_squad_restrictions` (0x9021d0, turkey_rules.cpp, thiscall, ret 8).
+pub(crate) unsafe extern "thiscall" fn turkey_rules_fill_squad_restrictions(_this: usize, fixture: usize, out: usize) {
+    covered!("sx21_11 turkey squad limits");
+    fill_squad_restrictions_with(out, &[]);
+    let game = Fixture(fixture);
+    let id = game.comp_id() as u32;
+    if id == read_u32(KEY_CLUB_COMP_TURKISH_PREMIER_DIVISION) || id == read_u32(KEY_CLUB_COMP_TURKISH_FA_CUP) {
+        write_u8(out + 2, 6); // sx21_11: six foreign players in the Turkish top flight
+    } else if id == read_u32(KEY_CLUB_COMP_TURKISH_UNMATCHED_A) {
+        write_u8(out + 2, 0);
+    } else if read_u32(game.competition().addr()) == read_u32(KEY_CLUB_COMP_RESERVE) {
+        write_u8(out + 0x16, 0x15); // sx21_11: the reserve age rule
+        write_u8(out + 0x17, 0);
+        write_u32(out + 0x26, read_u32(KEY_CLUB_COMP_RESERVE));
+    }
+}
+
+/// Comparer for `turkey_rules_fill_squad_restrictions`.
+pub(crate) unsafe extern "thiscall" fn compare_turkey_rules_fill_squad_restrictions(this: usize, fixture: usize, out: usize) {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, usize)>(IDX_TURKEY_RULES_FILL_SQUAD_RESTRICTIONS);
+    compare_squad_restrictions("turkey_rules_fill_squad_restrictions", o, turkey_rules_fill_squad_restrictions, this, fixture, out);
+}

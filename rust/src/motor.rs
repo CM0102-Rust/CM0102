@@ -6620,8 +6620,20 @@ routines! {
     Prologue { address: 0x532e00, bytes: &[0x53, 0x55, 0x56, 0x57, 0xe8, 0x77, 0x02, 0x00, 0x00] } => database_apply_fake_players, compare_database_apply_fake_players;
     Prologue { address: 0x533080, bytes: &[0x6a, 0xff, 0x68, 0xff, 0x78, 0x95, 0x00] } => database_shuffle_player_records, compare_database_shuffle_player_records;
     Prologue { address: 0x533710, bytes: &[0x83, 0xec, 0x0c, 0xa1, 0x5c, 0x23, 0xae, 0x00] } => database_shuffle_squad_player_attributes, compare_database_shuffle_squad_player_attributes;
+    Prologue { address: 0x7ec6c0, bytes: &[0x56, 0x8b, 0xf1, 0x57, 0x8b, 0x4e, 0x0a] } => russia_awards_on_month_change, compare_russia_awards_on_month_change;
+    Prologue { address: 0x7f6010, bytes: &[0xa1, 0xdc, 0xf5, 0x9c, 0x00] } => scotland_awards_on_month_change, compare_scotland_awards_on_month_change;
+    Prologue { address: 0x5ed020, bytes: &[0x8b, 0x54, 0x24, 0x08, 0x57] } => greece_rules_fill_squad_restrictions, compare_greece_rules_fill_squad_restrictions;
+    Prologue { address: 0x518620, bytes: &[0x8b, 0x54, 0x24, 0x08, 0x57] } => croatia_rules_fill_squad_restrictions, compare_croatia_rules_fill_squad_restrictions;
+    Prologue { address: 0x7cd960, bytes: &[0x8b, 0x54, 0x24, 0x08, 0x57] } => poland_rules_fill_squad_restrictions, compare_poland_rules_fill_squad_restrictions;
+    Prologue { address: 0x7ec950, bytes: &[0x8b, 0x54, 0x24, 0x08, 0x57] } => russia_rules_fill_squad_restrictions, compare_russia_rules_fill_squad_restrictions;
+    Prologue { address: 0x9021d0, bytes: &[0x8b, 0x54, 0x24, 0x08, 0x57] } => turkey_rules_fill_squad_restrictions, compare_turkey_rules_fill_squad_restrictions;
+    Prologue { address: 0x5ed060, bytes: &[0xb8, 0x01, 0x00, 0x00, 0x00] } => greece_rules_can_loan_player, compare_greece_rules_can_loan_player;
+    Prologue { address: 0x5e9ca0, bytes: &[0x8a, 0x44, 0x24, 0x0c, 0x56] } => gre_cup_update_staff_records_for_status, compare_gre_cup_update_staff_records_for_status;
+    Prologue { address: 0x5ea2d0, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x8b, 0x49, 0x08] } => gre_cup_set_club_progress, compare_gre_cup_set_club_progress;
+    Prologue { address: 0x5ea3d0, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x66, 0x83, 0x78, 0x30, 0x0a] } => gre_cup_set_fixture_substitutes, compare_gre_cup_set_fixture_substitutes;
+    Prologue { address: 0x5e9140, bytes: &[0x8a, 0x44, 0x24, 0x0c, 0x3c, 0x0a] } => gre_cup_build_fate_news_text, compare_gre_cup_build_fate_news_text;
 }
-const N: usize = 6462;
+const N: usize = 6474;
 include!(concat!(env!("OUT_DIR"), "/indices.rs")); // IDX_<NAME>: the position of each routine (build.rs)
 
 /// Size of the engine object (the game allocates it with new(0xf63b)): side 1's block (+0xf5f2, 0x36

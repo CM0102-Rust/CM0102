@@ -66,3 +66,22 @@ pub(crate) unsafe extern "thiscall" fn compare_construct_russia_rules(this: usiz
     });
     r
 }
+
+/// Russia's squad limits of a match: three foreign players (byte +2) in the Russian First Division, no limit elsewhere.
+///
+/// `RUSSIA_RULES::fill_squad_restrictions(fixture, out)`: the 42-byte record at 0xff and, with a fixture whose
+/// `comp_id()` is `KEY_CLUB_COMP_RUSSIAN_FIRST_DIVISION`, byte +2 [inference: the foreign limit in the match squad] 3.
+/// Original: `RUSSIA_RULES::fill_squad_restrictions` (0x7ec950, russia_rules.cpp, thiscall, ret 8).
+pub(crate) unsafe extern "thiscall" fn russia_rules_fill_squad_restrictions(_this: usize, fixture: usize, out: usize) {
+    covered!("sx21_11 russia squad limits");
+    fill_squad_restrictions_with(out, &[]);
+    if fixture != 0 && Fixture(fixture).comp_id() as u32 == read_u32(KEY_CLUB_COMP_RUSSIAN_FIRST_DIVISION) {
+        write_u8(out + 2, 3); // sx21_11: three foreign players in the Russian top flight
+    }
+}
+
+/// Comparer for `russia_rules_fill_squad_restrictions`.
+pub(crate) unsafe extern "thiscall" fn compare_russia_rules_fill_squad_restrictions(this: usize, fixture: usize, out: usize) {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, usize)>(IDX_RUSSIA_RULES_FILL_SQUAD_RESTRICTIONS);
+    compare_squad_restrictions("russia_rules_fill_squad_restrictions", o, russia_rules_fill_squad_restrictions, this, fixture, out);
+}

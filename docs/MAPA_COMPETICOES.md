@@ -2,18 +2,18 @@
 
 Gerado por `python engenharia-reversa/competicoes.py` (o mapa de funções de maxevans60, CC BY 4.0, e a cobertura de uma carreira com as 8 ligas `ENG ESP ITA FRA BRA JPN AUS USA` até 2002-06-01, `levas/competicoes/`; as rotinas já em Rust não levam contador). "falta" = chamada ao menos uma vez nessa carreira e ainda não está em Rust (a lista para `candidatos.py --competicoes` fica em `docs/cobertura_competicoes.txt`).
 
-**Total:** 2695 funções, 1475.7 KB; em Rust 2558 (96.2% dos bytes); faltam 0 (0.0 KB).
+**Total:** 2695 funções, 1475.7 KB; em Rust 2568 (96.3% dos bytes); faltam 0 (0.0 KB).
 
 | Grupo | Funções | KB | Rust | Falta (KB) | Progresso |
 |---|---|---|---|---|---|
 | Base: Liga, Copa, comp, calendário, sorteios | 396 | 272.6 | 379 | 0 (0.0) | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟨 **99.8%** |
 | Ligas nacionais (formato de cada divisão) | 1048 | 647.8 | 1030 | 0 (0.0) | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟨 **99.2%** |
-| Copas nacionais | 526 | 228.3 | 522 | 0 (0.0) | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟨 **99.6%** |
+| Copas nacionais | 526 | 228.3 | 526 | 0 (0.0) | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩 **100.0%** |
 | Competições europeias | 221 | 98.2 | 204 | 0 (0.0) | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟨 **92.0%** |
 | Continentais fora da Europa | 203 | 105.2 | 132 | 0 (0.0) | 🟩🟩🟩🟩🟩🟩🟩🟨⬜⬜ **73.9%** |
 | Copa do Mundo e eliminatórias | 158 | 92.4 | 154 | 0 (0.0) | 🟩🟩🟩🟩🟩🟩🟩🟩🟨⬜ **85.0%** |
 | Torneios amistosos | 17 | 4.5 | 17 | 0 (0.0) | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩 **100.0%** |
-| Regras de transferência por nação (`transfer/*_rules.cpp`) | 126 | 26.7 | 120 | 0 (0.0) | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟨 **98.9%** |
+| Regras de transferência por nação (`transfer/*_rules.cpp`) | 126 | 26.7 | 126 | 0 (0.0) | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩 **100.0%** |
 
 ## Por arquivo
 
@@ -82,7 +82,7 @@ Só os arquivos com alguma rotina que falta; ordem: grupo, depois o que falta.
 | `fra_cup.cpp` | cups | 9 | 9 | 0 (0.0) |
 | `fra_lge_cup.cpp` | cups | 7 | 7 | 0 (0.0) |
 | `fra_super.cpp` | cups | 6 | 6 | 0 (0.0) |
-| `gre_cup.cpp` | cups | 19 | 15 | 0 (0.0) |
+| `gre_cup.cpp` | cups | 19 | 19 | 0 (0.0) |
 | `ire_lge_cup.cpp` | cups | 17 | 17 | 0 (0.0) |
 | `ita_c1_super.cpp` | cups | 6 | 6 | 0 (0.0) |
 | `ita_c_cup.cpp` | cups | 17 | 17 | 0 (0.0) |
@@ -129,24 +129,24 @@ Só os arquivos com alguma rotina que falta; ordem: grupo, depois o que falta.
 | `australia_rules.cpp` | rules | 3 | 3 | 0 (0.0) |
 | `belgium_rules.cpp` | rules | 10 | 10 | 0 (0.0) |
 | `brazil_rules.cpp` | rules | 3 | 3 | 0 (0.0) |
-| `croatia_rules.cpp` | rules | 2 | 1 | 0 (0.0) |
+| `croatia_rules.cpp` | rules | 2 | 2 | 0 (0.0) |
 | `england_rules.cpp` | rules | 7 | 7 | 0 (0.0) |
 | `finland_rules.cpp` | rules | 4 | 4 | 0 (0.0) |
 | `france_rules.cpp` | rules | 10 | 10 | 0 (0.0) |
 | `germany_rules.cpp` | rules | 7 | 7 | 0 (0.0) |
-| `greece_rules.cpp` | rules | 4 | 2 | 0 (0.0) |
+| `greece_rules.cpp` | rules | 4 | 4 | 0 (0.0) |
 | `holland_rules.cpp` | rules | 1 | 1 | 0 (0.0) |
 | `ireland_rules.cpp` | rules | 6 | 6 | 0 (0.0) |
 | `italy_rules.cpp` | rules | 9 | 9 | 0 (0.0) |
 | `korea_rules.cpp` | rules | 3 | 3 | 0 (0.0) |
 | `northern_ireland_rules.cpp` | rules | 4 | 4 | 0 (0.0) |
 | `norway_rules.cpp` | rules | 6 | 6 | 0 (0.0) |
-| `poland_rules.cpp` | rules | 2 | 1 | 0 (0.0) |
+| `poland_rules.cpp` | rules | 2 | 2 | 0 (0.0) |
 | `portugal_rules.cpp` | rules | 5 | 5 | 0 (0.0) |
-| `russia_rules.cpp` | rules | 4 | 3 | 0 (0.0) |
+| `russia_rules.cpp` | rules | 4 | 4 | 0 (0.0) |
 | `scotland_rules.cpp` | rules | 5 | 5 | 0 (0.0) |
 | `spain_rules.cpp` | rules | 7 | 7 | 0 (0.0) |
-| `turkey_rules.cpp` | rules | 3 | 2 | 0 (0.0) |
+| `turkey_rules.cpp` | rules | 3 | 3 | 0 (0.0) |
 | `usa_rules.cpp` | rules | 2 | 2 | 0 (0.0) |
 | `wales_rules.cpp` | rules | 2 | 2 | 0 (0.0) |
 

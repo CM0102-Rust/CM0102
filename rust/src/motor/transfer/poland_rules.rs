@@ -14,3 +14,19 @@ pub(crate) unsafe extern "thiscall" fn construct_poland_rules(this: usize, a1: u
     write_u8(this + transfer_rules::NON_EU_PLAYER_LIMIT, 5);
     this
 }
+
+/// Poland's squad limits of a match: five foreign players (byte +2) in every competition.
+///
+/// `POLAND_RULES::fill_squad_restrictions(fixture, out)`: the 42-byte record at 0xff and byte +2 [inference: the
+/// foreign limit in the match squad] 5. The fixture is not read.
+/// Original: `POLAND_RULES::fill_squad_restrictions` (0x7cd960, poland_rules.cpp, thiscall, ret 8).
+pub(crate) unsafe extern "thiscall" fn poland_rules_fill_squad_restrictions(_this: usize, _fixture: usize, out: usize) {
+    covered!("sx21_10 poland squad limits");
+    fill_squad_restrictions_with(out, &[(2, 5)]); // sx21_10: five foreign players in Poland
+}
+
+/// Comparer for `poland_rules_fill_squad_restrictions`.
+pub(crate) unsafe extern "thiscall" fn compare_poland_rules_fill_squad_restrictions(this: usize, fixture: usize, out: usize) {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, usize)>(IDX_POLAND_RULES_FILL_SQUAD_RESTRICTIONS);
+    compare_squad_restrictions("poland_rules_fill_squad_restrictions", o, poland_rules_fill_squad_restrictions, this, fixture, out);
+}
