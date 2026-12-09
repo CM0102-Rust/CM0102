@@ -1,0 +1,15 @@
+# Mutações da 377a leva (itens sbF_9, sbF_10, rx10_1, rx10_2, rx10_3, rx13_15, rxs1_9). Uso: python mutacoes.py mutacoes\leva377.py --carreira 2002-06-01
+MUTACOES = [
+    ('sbF_9_trofeu_semana_depois', 'cql10r((8, 10, 0, 6), (0x19, 10, 0, 5, 1, 0), 0x14, (0, 0, 2), 4, (0x20, 0x10, 0x20, 0), (2, 1, 0), (0, 0xffff_ffff, 0)), // sbF9: the FA Trophy 3rd round', 'cql10r((8, 10, 0, 6), (2, 11, 0, 5, 1, 0), 0x14, (0, 0, 2), 4, (0x20, 0x10, 0x20, 0), (2, 1, 0), (0, 0xffff_ffff, 0)), // mutation', 'sbF_9 fa trophy rounds'),
+    ('sbF_9_nove_de_baixo', '    for &c in &pool[..0xa] {', '    for &c in &pool[..9] { // mutation', 'sbF_9 fa trophy entrants'),
+    ('sbF_10_premio_200_mil', 'entrants: 0x5712b0, fails_when_negative: false, prize: Some(0x493e0), rank: true,', 'entrants: 0x5712b0, fails_when_negative: false, prize: Some(0x30d40), rank: true, // mutation\n   ', 'sbF_10 fa trophy new'),
+    ('rx10_1_disciplina_francesa', '    l.set_discipline_rule(discipline_rule::ENGLAND);\n    if exe::league_load_from_temp_file(l, 1) != 0 {\n        return this.addr();\n    }\n    covered!("rx10_1 new conference");', '    l.set_discipline_rule(discipline_rule::FRANCE); // mutation\n    if exe::league_load_from_temp_file(l, 1) != 0 {\n        return this.addr();\n    }\n    covered!("rx10_1 new conference");', 'rx10_1 new conference'),
+    ('rx10_1_um_turno', '    let mut v = vec![(0x3c, 2, 2), (0xc4, 1, 2), (0xc6, 1, 2), (0xc2, 1, 3), (0xc3, 1, 1), (0x42, 1, 1), (0xc5, 1, 1), (0xc7, 1, 3)];', '    let mut v = vec![(0x3c, 2, 1), (0xc4, 1, 2), (0xc6, 1, 2), (0xc2, 1, 3), (0xc3, 1, 1), (0x42, 1, 1), (0xc5, 1, 1), (0xc7, 1, 3)]; // mutation', 'rx10_1 conference rules'),
+    ('rx10_1_tv_dobrada', '|| eng_prm_pay_tv_rights(this, 0x186a0, 0)) // rx10_1: 22 clubs, 5,000 a place, 100,000 TV', '|| eng_prm_pay_tv_rights(this, 0x30d40, 0)) // mutation', 'rx10_1 conference table'),
+    ('rx10_2_rodada_semana_depois', '    (15, 7, 0, 5, 1, &[(5, 0, 2), (-1, -1, -1)]), // 0: 15 Aug', '    (8, 7, 0, 5, 1, &[(5, 0, 2), (-1, -1, -1)]), // mutation', 'rx10_2 conference calendar'),
+    ('rx13_15_sem_um_por_divisao', 'if d != 0 && feeders.contains(&d) {', 'if false && feeders.contains(&d) { // mutation', 'rx13_15 conference feeders'),
+    ('rx13_15_rebaixados_ficam', 'while i < conference.club_count() as i32 && taken < 3 {', 'while i < conference.club_count() as i32 && taken < 0 { // mutation', 'rx13_15 conference feeders'),
+    ('rxs1_9_jogos', 'caps = caps.wrapping_sub(random(caps as i32) as u8); // rxs1_9: fewer caps', 'caps = caps.wrapping_sub(random(caps as i32 + 1) as u8); // mutation', 'rxs1_9 fake player keeps fewer caps'),
+    ('rxs1_9_nascimento', 'let born = read_u64(a.addr() + staff::DATE_OF_BIRTH); // rxs1_9: the dates of birth stay', 'let born = read_u64(b.addr() + staff::DATE_OF_BIRTH); // mutation', 'rxs1_9 player records swapped'),
+    ('rxs1_9_habilidades', 'let (current, potential) = (pa.current_ability(), pa.potential_ability()); // rxs1_9: the abilities swapped', 'let (current, potential) = (pa.current_ability(), pb.potential_ability()); // mutation', 'rxs1_9 squad mates swap abilities'),
+]

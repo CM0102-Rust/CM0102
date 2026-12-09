@@ -2,13 +2,13 @@
 
 Gerado por `python engenharia-reversa/competicoes.py` (o mapa de funções de maxevans60, CC BY 4.0, e a cobertura de uma carreira com as 8 ligas `ENG ESP ITA FRA BRA JPN AUS USA` até 2002-06-01, `levas/competicoes/`; as rotinas já em Rust não levam contador). "falta" = chamada ao menos uma vez nessa carreira e ainda não está em Rust (a lista para `candidatos.py --competicoes` fica em `docs/cobertura_competicoes.txt`).
 
-**Total:** 2695 funções, 1475.7 KB; em Rust 2548 (95.6% dos bytes); faltam 0 (0.0 KB).
+**Total:** 2695 funções, 1475.7 KB; em Rust 2558 (96.2% dos bytes); faltam 0 (0.0 KB).
 
 | Grupo | Funções | KB | Rust | Falta (KB) | Progresso |
 |---|---|---|---|---|---|
 | Base: Liga, Copa, comp, calendário, sorteios | 396 | 272.6 | 379 | 0 (0.0) | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟨 **99.8%** |
-| Ligas nacionais (formato de cada divisão) | 1048 | 647.8 | 1024 | 0 (0.0) | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟨 **98.3%** |
-| Copas nacionais | 526 | 228.3 | 518 | 0 (0.0) | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟨 **98.6%** |
+| Ligas nacionais (formato de cada divisão) | 1048 | 647.8 | 1030 | 0 (0.0) | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟨 **99.2%** |
+| Copas nacionais | 526 | 228.3 | 522 | 0 (0.0) | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟨 **99.6%** |
 | Competições europeias | 221 | 98.2 | 204 | 0 (0.0) | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟨 **92.0%** |
 | Continentais fora da Europa | 203 | 105.2 | 132 | 0 (0.0) | 🟩🟩🟩🟩🟩🟩🟩🟨⬜⬜ **73.9%** |
 | Copa do Mundo e eliminatórias | 158 | 92.4 | 154 | 0 (0.0) | 🟩🟩🟩🟩🟩🟩🟩🟩🟨⬜ **85.0%** |
@@ -51,7 +51,7 @@ Só os arquivos com alguma rotina que falta; ordem: grupo, depois o que falta.
 | `bra_reg_santa.cpp` | leagues | 10 | 10 | 0 (0.0) |
 | `bra_reg_sp.cpp` | leagues | 10 | 10 | 0 (0.0) |
 | `eng_first.cpp` | leagues | 10 | 10 | 0 (0.0) |
-| `eng_prm.cpp` | leagues | 11 | 9 | 0 (0.0) |
+| `eng_prm.cpp` | leagues | 11 | 10 | 0 (0.0) |
 | `eng_second.cpp` | leagues | 10 | 10 | 0 (0.0) |
 | `eng_third.cpp` | leagues | 11 | 11 | 0 (0.0) |
 | `fra_cfa.cpp` | leagues | 8 | 6 | 0 (0.0) |

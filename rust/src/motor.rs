@@ -6607,8 +6607,21 @@ routines! {
     Prologue { address: 0x40d800, bytes: &[0x56, 0x8b, 0xf1, 0x6a, 0x00] } => asia_cup_winner_set_up_rounds, compare_asia_cup_winner_set_up_rounds;
     Prologue { address: 0x410e20, bytes: &[0x83, 0xec, 0x10, 0x53, 0x8b, 0x5c, 0x24, 0x1c] } => asia_super_cup_update_for_date, compare_asia_super_cup_update_for_date;
     Prologue { address: 0x850970, bytes: &[0x81, 0xec, 0x28, 0x04, 0x00, 0x00] } => spa_first_resolve_b_team_clashes, compare_spa_first_resolve_b_team_clashes;
+    Prologue { address: 0x570ec0, bytes: &[0x8a, 0x44, 0x24, 0x04, 0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => eng_fa_trophy_create_round_table, compare_eng_fa_trophy_create_round_table;
+    Prologue { address: 0x5712b0, bytes: &[0x81, 0xec, 0x90, 0x03, 0x00, 0x00] } => eng_fa_trophy_select_teams, compare_eng_fa_trophy_select_teams;
+    Prologue { address: 0x570c00, bytes: &[0x6a, 0xff, 0x68, 0x09, 0x83, 0x95, 0x00] } => construct_eng_fa_trophy, compare_construct_eng_fa_trophy;
+    Prologue { address: 0x5714a0, bytes: &[0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => eng_fa_trophy_start_new_season, compare_eng_fa_trophy_start_new_season;
+    Prologue { address: 0x56db60, bytes: &[0x6a, 0xff, 0x68, 0x49, 0x82, 0x95, 0x00] } => construct_eng_conf, compare_construct_eng_conf;
+    Prologue { address: 0x56ede0, bytes: &[0x53, 0x56, 0x8b, 0xf1, 0xb0, 0x03] } => eng_conf_set_up_rules, compare_eng_conf_set_up_rules;
+    Prologue { address: 0x56ecb0, bytes: &[0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => eng_conf_create_table, compare_eng_conf_create_table;
+    Prologue { address: 0x56de60, bytes: &[0x8a, 0x44, 0x24, 0x04, 0x81, 0xec, 0x08, 0x02, 0x00, 0x00] } => eng_conf_create_schedule, compare_eng_conf_create_schedule;
+    Prologue { address: 0x56ee80, bytes: &[0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => eng_conf_start_new_season, compare_eng_conf_start_new_season;
+    Prologue { address: 0x5750a0, bytes: &[0x81, 0xec, 0x1c, 0x02, 0x00, 0x00] } => eng_prm_exchange_conference_feeder_clubs, compare_eng_prm_exchange_conference_feeder_clubs;
+    Prologue { address: 0x532e00, bytes: &[0x53, 0x55, 0x56, 0x57, 0xe8, 0x77, 0x02, 0x00, 0x00] } => database_apply_fake_players, compare_database_apply_fake_players;
+    Prologue { address: 0x533080, bytes: &[0x6a, 0xff, 0x68, 0xff, 0x78, 0x95, 0x00] } => database_shuffle_player_records, compare_database_shuffle_player_records;
+    Prologue { address: 0x533710, bytes: &[0x83, 0xec, 0x0c, 0xa1, 0x5c, 0x23, 0xae, 0x00] } => database_shuffle_squad_player_attributes, compare_database_shuffle_squad_player_attributes;
 }
-const N: usize = 6449;
+const N: usize = 6462;
 include!(concat!(env!("OUT_DIR"), "/indices.rs")); // IDX_<NAME>: the position of each routine (build.rs)
 
 /// Size of the engine object (the game allocates it with new(0xf63b)): side 1's block (+0xf5f2, 0x36

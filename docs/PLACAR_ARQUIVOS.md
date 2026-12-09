@@ -2,7 +2,7 @@
 
 Gerado por `python engenharia-reversa/placar_arquivos.py` com as fronteiras e os arquivos-fonte do mapa de [maxevans60](https://github.com/maxevans60/cm0102-function-map) (CC BY 4.0). Uma função conta quando o início dela é desviado para Rust (`Prologue` em `rust/src/motor.rs`). O placar do motor de partidas, pelas nossas fronteiras, fica em `PLACAR.md`.
 
-**Exe inteiro:** 6445 de 6709 funções, 5281.1 de 5528.0 KB (**95.53%**) · 393 de 393 arquivos com rotinas em Rust
+**Exe inteiro:** 6458 de 6709 funções, 5291.6 de 5528.0 KB (**95.72%**) · 393 de 393 arquivos com rotinas em Rust
 
 | Arquivo | Funções | KB | Progresso |
 |---|---|---|---|
@@ -71,7 +71,9 @@ Gerado por `python engenharia-reversa/placar_arquivos.py` com as fronteiras e os
 | `eng_auto_cup.cpp` | 15/15 | 6.1/6.1 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩 **100.0%** |
 | `eng_cc_cup.cpp` | 8/8 | 4.2/4.2 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩 **100.0%** |
 | `eng_charity.cpp` | 6/6 | 2.0/2.0 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩 **100.0%** |
+| `eng_conf.cpp` | 7/7 | 5.2/5.2 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩 **100.0%** |
 | `eng_fa_cup.cpp` | 12/12 | 6.9/6.9 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩 **100.0%** |
+| `eng_fa_trophy.cpp` | 7/7 | 2.6/2.6 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩 **100.0%** |
 | `eng_first.cpp` | 10/10 | 7.2/7.2 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩 **100.0%** |
 | `eng_second.cpp` | 10/10 | 6.3/6.3 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩 **100.0%** |
 | `eng_third.cpp` | 11/11 | 6.4/6.4 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩 **100.0%** |
@@ -368,6 +370,7 @@ Gerado por `python engenharia-reversa/placar_arquivos.py` com as fronteiras e os
 | `goldcup.cpp` | 56/57 | 31.0/32.6 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟨 **95.3%** |
 | `ita_ser_a.cpp` | 16/18 | 19.3/20.3 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟨 **95.2%** |
 | `host_country.cpp` | 11/12 | 6.8/7.1 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟨 **94.9%** |
+| `eng_prm.cpp` | 10/11 | 7.9/8.3 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟨 **94.9%** |
 | `ita_ser_b.cpp` | 10/14 | 19.3/20.6 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟨 **93.7%** |
 | `asia_club_champ.cpp` | 14/15 | 7.6/8.2 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟨 **92.9%** |
 | `display.cpp` | 32/36 | 34.8/37.5 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟨 **92.8%** |
@@ -376,12 +379,11 @@ Gerado por `python engenharia-reversa/placar_arquivos.py` com as fronteiras e os
 | `poland_rules.cpp` | 1/2 | 0.3/0.3 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟨 **90.5%** |
 | `croatia_rules.cpp` | 1/2 | 0.3/0.3 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩⬜ **90.0%** |
 | `game.cpp` | 26/34 | 38.7/43.1 | 🟩🟩🟩🟩🟩🟩🟩🟩🟨⬜ **89.8%** |
-| `eng_prm.cpp` | 9/11 | 7.3/8.3 | 🟩🟩🟩🟩🟩🟩🟩🟩🟨⬜ **88.1%** |
 | `russia_awards.cpp` | 4/5 | 1.2/1.3 | 🟩🟩🟩🟩🟩🟩🟩🟩🟨⬜ **87.2%** |
 | `sco_first.cpp` | 10/12 | 5.7/6.5 | 🟩🟩🟩🟩🟩🟩🟩🟩🟨⬜ **87.1%** |
 | `gre_cup.cpp` | 15/19 | 5.9/6.9 | 🟩🟩🟩🟩🟩🟩🟩🟩🟨⬜ **86.6%** |
+| `Database.cpp` | 177/181 | 125.9/148.5 | 🟩🟩🟩🟩🟩🟩🟩🟩🟨⬜ **84.8%** |
 | `euro_champ_qual.cpp` | 20/32 | 21.0/25.1 | 🟩🟩🟩🟩🟩🟩🟩🟩🟨⬜ **83.6%** |
-| `Database.cpp` | 174/181 | 123.3/148.5 | 🟩🟩🟩🟩🟩🟩🟩🟩🟨⬜ **83.0%** |
 | `greece_rules.cpp` | 2/4 | 0.4/0.4 | 🟩🟩🟩🟩🟩🟩🟩🟩🟨⬜ **82.1%** |
 | `por_prm.cpp` | 11/12 | 7.0/8.5 | 🟩🟩🟩🟩🟩🟩🟩🟩🟨⬜ **81.9%** |
 | `scotland_awards.cpp` | 4/5 | 3.7/4.5 | 🟩🟩🟩🟩🟩🟩🟩🟩🟨⬜ **81.7%** |
@@ -397,7 +399,5 @@ Gerado por `python engenharia-reversa/placar_arquivos.py` com as fronteiras e os
 | `olympics.cpp` | 6/16 | 3.1/8.4 | 🟩🟩🟩🟨⬜⬜⬜⬜⬜⬜ **36.8%** |
 | `library_without_asserts` | 230/243 | 64.3/205.5 | 🟩🟩🟩🟨⬜⬜⬜⬜⬜⬜ **31.3%** |
 | `world_club_champ.cpp` | 4/18 | 2.1/8.9 | 🟩🟩🟨⬜⬜⬜⬜⬜⬜⬜ **24.2%** |
-| `eng_fa_trophy.cpp` | 3/7 | 0.3/2.6 | 🟩🟨⬜⬜⬜⬜⬜⬜⬜⬜ **10.7%** |
-| `eng_conf.cpp` | 2/7 | 0.2/5.2 | 🟨⬜⬜⬜⬜⬜⬜⬜⬜⬜ **4.2%** |
 
 Os outros 0 arquivos ainda não têm rotina em Rust.
