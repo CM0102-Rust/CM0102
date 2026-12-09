@@ -48,7 +48,11 @@ if [ -f "$RAIZ/levas/$N/LIGAS" ]; then LIGAS="$(head -1 "$RAIZ/levas/$N/LIGAS" |
 # 28/11/2026: with a far ATE the real game takes longer (batch 341, ENG to 2005-12-31: 27659 s): 30000 s per year after 2001
 if [ -n "$LIGAS" ] && [ -f "$RAIZ/levas/$N/ATE" ]; then ANOS=$(( ${FIM:0:4} - 2001 )); LIM_REAL=$(( 30000 * (ANOS + 1) )); fi  # batch 349 (8 leagues to 2002-08-01, loaded machine): 30000 s ran out in May
 LIM_CAR=2400; [ "$LIGAS" = MUNDO ] && LIM_CAR=20000
-L=(); M=(); [ -n "$LIGAS" ] && L=(--ligas "$LIGAS") && M=(--ligas "$LIGAS" --limite 3600)
+# 09/12/2026: a career past 2002 (ATE) needs more than the 1-year limits (batch 379, 8 leagues to 2004-11-01: the base
+# mutation career ran out at 3600 s); both limits grow with the years after 2001
+LIM_MUT=3600
+if [ -f "$RAIZ/levas/$N/ATE" ]; then ANOS=$(( ${FIM:0:4} - 2001 )); [ $ANOS -gt 1 ] && { LIM_MUT=$(( 4000 * (ANOS + 1) )); LIM_CAR=$(( 4000 * (ANOS + 1) )); }; fi
+L=(); M=(); [ -n "$LIGAS" ] && L=(--ligas "$LIGAS") && M=(--ligas "$LIGAS" --limite $LIM_MUT)
 PAR=""
 if [ -n "$COMPARAR_BANCADA" ] && { [ -z "$LIGAS" ] || [ "$LIGAS" = MUNDO ] || [ -f "$RAIZ/levas/$N/ATE" ] || [ "$COMPARAR_LIGAS" = 1 ]; }; then
   PAR="$RAIZ/levas/$N/jogo_real_paralelo.txt"
