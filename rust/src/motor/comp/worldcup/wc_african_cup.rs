@@ -1302,7 +1302,7 @@ pub(crate) unsafe extern "thiscall" fn wc_african_cup_rank_teams(this: usize) {
     if stats == 0 {
         return show_error_at(wt::WC_AFRICAN_CUP_CPP, 0x556);
     }
-    let n = read_u32(this.addr() + 0xb6); // the entrant count
+    let n = read_u32(this.addr() + league::NEXT_DRAW_DAY); // the entrant count
     let v = exe::crt_malloc(n << 2);
     if v == 0 {
         return show_error_at(wt::WC_AFRICAN_CUP_CPP, 0x55e);
@@ -1313,7 +1313,7 @@ pub(crate) unsafe extern "thiscall" fn wc_african_cup_rank_teams(this: usize) {
     exe::nationalteams_release_competitions_of_continent(national_teams, read_usize(G_CONTINENT_TABLE).wrapping_add(read_usize(KEY_CONTINENT_AFRICA).wrapping_mul(0xc6)), 0);
     covered!("sbG_2 african predicted positions");
     let mut k = 0i16;
-    while (k as i32) < read_i32(this.addr() + 0xb6) {
+    while (k as i32) < read_i32(this.addr() + league::NEXT_DRAW_DAY) {
         let team = Club(read_usize(v + k as usize * 4));
         for &place in african_predicted_places(k, read_u8(this.addr() + wt::AFRICAN_FORMAT)) {
             exe::comp_stats_set_club_final_position(stats, team, place);

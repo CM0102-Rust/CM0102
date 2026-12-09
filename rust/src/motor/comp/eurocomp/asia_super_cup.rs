@@ -212,3 +212,15 @@ pub(crate) unsafe extern "thiscall" fn delete_asia_super_cup(this: usize, flags:
 pub(crate) unsafe extern "thiscall" fn compare_delete_asia_super_cup(this: usize, flags: u32) -> usize {
     original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_ASIA_SUPER_CUP)(this, flags)
 }
+
+/// rule: the Asian Super Cup starts its next edition on 25 June (month 5 counted from 0) once the current one is over;
+/// then the cup's day (`update_cup_with_turnover_on`).
+/// Original: `AsiaSuperCup::update_for_date` (0x410e20, asia_super_cup.cpp, thiscall, ret 8).
+pub(crate) unsafe extern "thiscall" fn asia_super_cup_update_for_date(this: usize, today: usize, stage: u32) -> u32 {
+    update_cup_with_turnover_on(Cup(this), today, stage, 0x19, 5, "cx03_13 asian super cup next edition") // cx03_13: the Asian Super Cup on 25 June
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_asia_super_cup_update_for_date(this: usize, today: usize, stage: u32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32) -> u32>(IDX_ASIA_SUPER_CUP_UPDATE_FOR_DATE);
+    compare_update_cup_with_turnover_on("asia_super_cup_update_for_date", Cup(this), today, stage, 0x19, 5, || o(this, today, stage))
+}

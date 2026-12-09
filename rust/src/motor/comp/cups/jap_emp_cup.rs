@@ -144,3 +144,15 @@ pub(crate) unsafe extern "thiscall" fn delete_jap_emp_cup(this: usize, flags: u3
 pub(crate) unsafe extern "thiscall" fn compare_delete_jap_emp_cup(this: usize, flags: u32) -> usize {
     original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_JAP_EMP_CUP)(this, flags)
 }
+
+/// The Emperor's Cup rounds: a prize fund of 7,000,000 and the round table (`set_up_prize_rounds`). Returns 1.
+/// Original: `JapEmpCup::set_up_rounds` (0x662b00, jap_emp_cup.cpp, thiscall, ret 0).
+pub(crate) unsafe extern "thiscall" fn jap_emp_cup_set_up_rounds(this: usize) -> i32 {
+    covered!("cx02_7 emperor cup rounds");
+    set_up_prize_rounds(Cup(this), 7_000_000)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_jap_emp_cup_set_up_rounds(this: usize) -> i32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> i32>(IDX_JAP_EMP_CUP_SET_UP_ROUNDS);
+    compare_set_up_prize_rounds("jap_emp_cup_set_up_rounds", Cup(this), || o(this), || jap_emp_cup_set_up_rounds(this))
+}

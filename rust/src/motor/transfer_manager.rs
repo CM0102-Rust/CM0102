@@ -15489,9 +15489,9 @@ pub(crate) unsafe extern "thiscall" fn write_loan_offer_news_text(_this: usize, 
     let manager = parent.manager().addr();
     news_text_name_n(ids, &mut name, 1, person);
     let mut contract = [0u32; 0x14]; // a local STAFF_CONTRACT (0x50 bytes)
-    let cp = contract.as_mut_ptr() as usize;
+    let cp = Contract(contract.as_mut_ptr() as usize);
     exe::new_staff_contract(cp);
-    write_u32(cp + contract::WAGE, wage as u32); // the contract's wage (+0xc: 8e1b6f, after the push)
+    cp.set_wage((wage as u32) as i32); // the contract's wage (+0xc: 8e1b6f, after the push)
     let mut wage_text = [0u8; 0x64];
     exe::staff_contract_format_wage_text(cp, wage_text.as_mut_ptr() as usize, 2, 2);
     let mut date = [0u8; 8];

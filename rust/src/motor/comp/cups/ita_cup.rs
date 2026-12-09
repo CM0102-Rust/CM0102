@@ -1376,3 +1376,37 @@ pub(crate) unsafe extern "thiscall" fn compare_ita_cup_set_club_progress(this: u
 /// The Coppa Italia: seven groups (stages 0 to 6); the group places 1 to 4 become 1, 25, 33 and 41 (the worst place 1
 /// becomes 17).
 pub(crate) const COPPA_ITALIA_PROGRESS: GroupCupProgress = GroupCupProgress { knockout: 7, current: &[1, 25, 33, 41], best: &[1, 25, 33, 41], worst: &[17, 25, 33, 41] };
+
+/// qsort callback ordering the Coppa Italia entrants by seeding pot (`coppa_italia_seeding_pot`): pot of a − pot of b.
+/// Original: `compare_clubs_by_seeding_pot` (0x640590, ita_cup.cpp, cdecl).
+pub(crate) unsafe extern "C" fn compare_clubs_by_seeding_pot(a: *const usize, b: *const usize) -> i32 {
+    let (pa, pb) = (coppa_italia_seeding_pot(Club(*a)), coppa_italia_seeding_pot(Club(*b)));
+    if pa == 4 {
+        covered!("cx02_7 coppa italia pot 4");
+    }
+    pa as i32 - pb as i32
+}
+
+/// The Coppa Italia seeding pot of a club, from its last season (`club::LAST_DIVISION`, `club::LAST_POSITION` as a
+/// signed byte) and its division: 4 for 3rd to 6th in Serie B, or relegated from Serie A into Serie B; 3 for 7th to
+/// 14th in Serie B; 2 for 15th to 18th in Serie B, or a Serie B club that came from a division other than Serie B and
+/// Serie A (promoted); 1 otherwise (and without a last division).
+pub(crate) unsafe fn coppa_italia_seeding_pot(club: Club) -> i8 {
+    let last = club.last_division();
+    if last.is_null() {
+        return 1;
+    }
+    let (serie_a, serie_b) = (read_u32(KEY_CLUB_COMP_ITALIAN_SERIE_A), read_u32(KEY_CLUB_COMP_ITALIAN_SERIE_B));
+    let (id, position) = (read_u32(last.addr()), club.last_position() as i8);
+    let division = club.division();
+    if (id == serie_b && (3..=6).contains(&position)) || (id == serie_a && read_u32(division.addr()) == serie_b) {
+        return 4;
+    }
+    if id == serie_b && (7..=14).contains(&position) {
+        return 3;
+    }
+    if (id == serie_b && (15..=18).contains(&position)) || (read_u32(division.addr()) == serie_b && last != division && id != serie_a) {
+        return 2;
+    }
+    1
+}

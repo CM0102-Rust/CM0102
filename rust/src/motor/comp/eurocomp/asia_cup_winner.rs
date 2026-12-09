@@ -576,3 +576,16 @@ pub(crate) unsafe extern "thiscall" fn compare_asia_cup_winner_build_fate_news_t
     }
     o(this, club_id, outcome, stage, a4, a5, a6, a7, a8, news, text)
 }
+
+/// The rounds of the Asian Cup Winners' Cup and of the Asian Club Championship (the same virtual): a prize fund of
+/// 4,000,000 and the round table (`set_up_prize_rounds`). Returns 1.
+/// Original: `AsiaCupWinner::set_up_rounds` (0x40d800, asia_cup_winner.cpp, thiscall, ret 0).
+pub(crate) unsafe extern "thiscall" fn asia_cup_winner_set_up_rounds(this: usize) -> i32 {
+    covered!("cx03_13 asian club cup rounds");
+    set_up_prize_rounds(Cup(this), 4_000_000)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_asia_cup_winner_set_up_rounds(this: usize) -> i32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> i32>(IDX_ASIA_CUP_WINNER_SET_UP_ROUNDS);
+    compare_set_up_prize_rounds("asia_cup_winner_set_up_rounds", Cup(this), || o(this), || asia_cup_winner_set_up_rounds(this))
+}

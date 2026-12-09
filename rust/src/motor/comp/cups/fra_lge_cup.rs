@@ -132,3 +132,15 @@ pub(crate) unsafe extern "thiscall" fn delete_fra_lge_cup(this: usize, flags: u3
 pub(crate) unsafe extern "thiscall" fn compare_delete_fra_lge_cup(this: usize, flags: u32) -> usize {
     original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_FRA_LGE_CUP)(this, flags)
 }
+
+/// The French League Cup rounds: a prize fund of 500,000 and the round table (`set_up_prize_rounds`). Returns 1.
+/// Original: `FraLgeCup::set_up_rounds` (0x5bd5d0, fra_lge_cup.cpp, thiscall, ret 0).
+pub(crate) unsafe extern "thiscall" fn fra_lge_cup_set_up_rounds(this: usize) -> i32 {
+    covered!("cx02_6 french league cup rounds");
+    set_up_prize_rounds(Cup(this), 500_000)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_fra_lge_cup_set_up_rounds(this: usize) -> i32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> i32>(IDX_FRA_LGE_CUP_SET_UP_ROUNDS);
+    compare_set_up_prize_rounds("fra_lge_cup_set_up_rounds", Cup(this), || o(this), || fra_lge_cup_set_up_rounds(this))
+}

@@ -268,3 +268,17 @@ pub(crate) unsafe extern "thiscall" fn delete_spa_super(this: usize, flags: u32)
 pub(crate) unsafe extern "thiscall" fn compare_delete_spa_super(this: usize, flags: u32) -> usize {
     original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_SPA_SUPER)(this, flags)
 }
+
+/// The rounds of the Spanish Super Cup and of the 22 other cups that share the virtual (mostly the super cups): only the
+/// round table (`build_cup_round_table_by_vtable`, the prize fund left as it is). Returns 1.
+/// Original: `SpaSuper::set_up_rounds` (0x858e70, spa_super.cpp, thiscall, ret 0).
+pub(crate) unsafe extern "thiscall" fn spa_super_set_up_rounds(this: usize) -> i32 {
+    covered!("cx03_13 cup rounds without a prize fund");
+    build_cup_round_table_by_vtable(Cup(this));
+    1
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_spa_super_set_up_rounds(this: usize) -> i32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> i32>(IDX_SPA_SUPER_SET_UP_ROUNDS);
+    compare_set_up_prize_rounds("spa_super_set_up_rounds", Cup(this), || o(this), || spa_super_set_up_rounds(this))
+}

@@ -506,3 +506,79 @@ pub(crate) const KOREAN_LEAGUE_CUP_KNOCKOUT_ROUNDS: [EngCcCupCupRound; 2] = [
 /// The Korean League Cup group B: five clubs, the local tie-break 2, 2 as the 4th argument and 0x82 as the 18th of
 /// League_Stage::League_Stage, the boxes at lines 0x245 and 0x25b of kor_league_cup.cpp.
 pub(crate) const KOREAN_LEAGUE_CUP_GROUP_B: CupGroupStage = CupGroupStage { clubs: 5, tiebreak: 2, arg4: 2, arg18: 0x82, file: KOR_LEAGUE_CUP_FILE, rows: (0x245, 0x25b) };
+
+/// The points a club takes from a fixture in the J1, the J2 and the Korean League Cup (the shared virtual): the win
+/// points (`WIN_POINTS`) for a win in normal time, 0 for a defeat; level after normal time, with extra time
+/// (`MATCH_RULES` bit 2) and a winner there, 2 for the extra-time winner and 0 for the loser; still level, with
+/// penalties (bits 0x21) and a winner there, the draw points (`DRAW_POINTS`) for the shoot-out winner and 0 for the
+/// loser; otherwise the draw points. The goals are compared as signed bytes. Only al is written: the 3 high bytes of
+/// eax are the fixture's address.
+/// Original: `KorLeagueCup::points_for_result` (0x66d770, kor_league_cup.cpp, thiscall, ret 8).
+pub(crate) unsafe extern "thiscall" fn kor_league_cup_points_for_result(this: usize, club: usize, fixture: usize) -> u32 {
+    let (league, p) = (League(this), Fixture(fixture));
+    let (home, away) = (p.home_club(), p.away_club());
+    let won = |a: i8, b: i8| (club == home.addr() && a > b) || (club == away.addr() && a < b);
+    let rules = league.match_rules() as u8;
+    let v = if p.home_goals() != p.away_goals() {
+        if won(p.home_goals(), p.away_goals()) { league.win_points() } else { 0 }
+    } else if rules & 2 != 0 && p.home_goals_extra_time() != p.away_goals_extra_time() {
+        covered!("cx02_7 j league extra time");
+        if won(p.home_goals_extra_time(), p.away_goals_extra_time()) { 2 } else { 0 }
+    } else if rules & 0x21 != 0 && p.home_penalties() != p.away_penalties() {
+        if won(p.home_penalties(), p.away_penalties()) { league.draw_points() } else { 0 }
+    } else {
+        league.draw_points()
+    };
+    (fixture as u32 & 0xffff_ff00) | v as u32
+}
+
+/// Comparer for `kor_league_cup_points_for_result`: the query only reads; the returned byte (the caller reads al) must
+/// match.
+pub(crate) unsafe extern "thiscall" fn compare_kor_league_cup_points_for_result(this: usize, club: usize, fixture: usize) -> u32 {
+    let r = original_fn::<unsafe extern "thiscall" fn(usize, usize, usize) -> u32>(IDX_KOR_LEAGUE_CUP_POINTS_FOR_RESULT)(this, club, fixture);
+    let c = kor_league_cup_points_for_result(this, club, fixture);
+    SCOREBOARD.record(r as u8 == c as u8, || format!("kor_league_cup_points_for_result({:#x}, {:#x}) original {} copy {}", club, fixture, r as u8, c as u8));
+    r
+}
+
+/// The Korean League Cup predicted positions: `italian_cup_predicted_positions` with the knockout at stage 1, bands of
+/// 2 and the boxes at lines 0x38d and 0x395 of kor_league_cup.cpp (checked instruction by instruction against
+/// WelPrmCup::set_predicted_positions: only the file and the lines change).
+/// Original: `KorLeagueCup::set_predicted_positions` (0x66d3a0, kor_league_cup.cpp, thiscall, ret 0).
+pub(crate) unsafe extern "thiscall" fn kor_league_cup_set_predicted_positions(this: usize) {
+    italian_cup_predicted_positions(this, 0x9eb15c, (0x38d, 0x395), 1, 2, "cx02_23 korean league cup predicted")
+}
+
+/// The Korean League Cup progress codes (`set_group_cup_club_progress` with `KOREAN_LEAGUE_CUP_PROGRESS`).
+/// Original: `KorLeagueCup::set_club_progress` (0x66d650, kor_league_cup.cpp, thiscall, ret 0x14).
+pub(crate) unsafe extern "thiscall" fn kor_league_cup_set_club_progress(this: usize, club: usize, stage: u32, current: u32, best: u32, worst: u32) {
+    set_group_cup_club_progress(this, club, stage, current, best, worst, &KOREAN_LEAGUE_CUP_PROGRESS)
+}
+
+/// The Korean League Cup fate news: `group_cup_fate_news_text` with the knockout at stage 1 and "through to semi
+/// finals" (0x9a7dac).
+/// Original: `KorLeagueCup::build_fate_news_text` (0x66c650, kor_league_cup.cpp, thiscall, ret 0x28).
+#[allow(clippy::too_many_arguments)]
+pub(crate) unsafe extern "thiscall" fn kor_league_cup_build_fate_news_text(this: usize, club_id: u32, outcome: u32, stage: u32, a4: u32, a5: u32, a6: u32, _a7: u32, a8: u32, news: u32, text: usize) {
+    group_cup_fate_news_text(this, club_id, outcome, stage, a4, a5, a6, a8, news, text, 1, 0x9a7dac)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_kor_league_cup_set_predicted_positions(this: usize) {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_KOR_LEAGUE_CUP_SET_PREDICTED_POSITIONS);
+    compare_italian_cup_predicted("kor_league_cup_set_predicted_positions", this, kor_league_cup_set_predicted_positions, || o(this));
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_kor_league_cup_set_club_progress(this: usize, club: usize, stage: u32, current: u32, best: u32, worst: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, u32, u32, u32)>(IDX_KOR_LEAGUE_CUP_SET_CLUB_PROGRESS);
+    compare_club_progress("kor_league_cup_set_club_progress", this, club, stage, || o(this, club, stage, current, best, worst),
+        || kor_league_cup_set_club_progress(this, club, stage, current, best, worst));
+}
+
+#[allow(clippy::too_many_arguments)]
+pub(crate) unsafe extern "thiscall" fn compare_kor_league_cup_build_fate_news_text(this: usize, club_id: u32, outcome: u32, stage: u32, a4: u32, a5: u32, a6: u32, a7: u32, a8: u32, news: u32, text: usize) {
+    compare_group_cup_fate_news_text("kor_league_cup_build_fate_news_text", original_fn::<FateNewsText>(IDX_KOR_LEAGUE_CUP_BUILD_FATE_NEWS_TEXT), kor_league_cup_build_fate_news_text,
+        this, club_id, outcome, stage, a4, a5, a6, a7, a8, news, text, 1)
+}
+
+/// The Korean League Cup: two groups (stage 0); the group places 1 to 5 become 1, 1 (the worst, 3), 5, 7 and 9.
+pub(crate) const KOREAN_LEAGUE_CUP_PROGRESS: GroupCupProgress = GroupCupProgress { knockout: 1, current: &[1, 1, 5, 7, 9], best: &[1, 1, 5, 7, 9], worst: &[3, 3, 5, 7, 9] };

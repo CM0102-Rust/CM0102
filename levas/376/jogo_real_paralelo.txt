@@ -1,0 +1,10 @@
+    pool nao paginado 1.39 -> 1.41 GB, paginado 1.78 -> 1.83 GB
+execucao 1: parou em 2002-212, 12964506363 sorteios, impressao b4a429c3206d37b3, partidas 85426/f3e42aa13d62a7f3, banco 0eadee0cafc51273, 43253 s
+    date: 10000000000 comparacoes, 0 divergencias
+    engine: 100000000000 comparacoes, 0 divergencias
+    random: 10000000000 comparacoes, 0 divergencias
+game.cfg restaurado; auto_setup.cfg removido
+engine: DIVERGENCE spa_super_set_up_rounds(0x271fbf80) returned 1 x 1 memory true table false
+random: 10000000000 comparisons, 0 divergences
+engine: 100000000000 comparisons, 0 divergences
+date: 10000000000 comparisons, 0 divergences

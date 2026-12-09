@@ -6587,8 +6587,28 @@ routines! {
     Prologue { address: 0x7d26b0, bytes: &[0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => por_second_b_start_new_season, compare_por_second_b_start_new_season;
     Prologue { address: 0x7cff70, bytes: &[0x81, 0xec, 0x14, 0x02, 0x00, 0x00] } => por_prm_exchange_second_b_with_lower, compare_por_prm_exchange_second_b_with_lower;
     Prologue { address: 0x7d0210, bytes: &[0x81, 0xec, 0xf4, 0x00, 0x00, 0x00] } => por_prm_assign_second_b_zones, compare_por_prm_assign_second_b_zones;
+    Prologue { address: 0x40a710, bytes: &[0x6a, 0xff, 0x68, 0x28, 0x37, 0x95, 0x00] } => argentina_rules_daily_update, compare_argentina_rules_daily_update;
+    Prologue { address: 0x40a810, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x56] } => argentina_rules_record_transfer, compare_argentina_rules_record_transfer;
+    Prologue { address: 0x40a860, bytes: &[0x51, 0x56, 0x57, 0x8b, 0x7c, 0x24, 0x1c] } => argentina_rules_can_sign_player, compare_argentina_rules_can_sign_player;
+    Prologue { address: 0x40a900, bytes: &[0x51, 0x53, 0x55, 0x56, 0x57] } => argentina_rules_can_make_offer, compare_argentina_rules_can_make_offer;
+    Prologue { address: 0x66e750, bytes: &[0x8b, 0x54, 0x24, 0x08, 0x57] } => korea_rules_fill_squad_restrictions, compare_korea_rules_fill_squad_restrictions;
+    Prologue { address: 0x66e770, bytes: &[0x8b, 0x44, 0x24, 0x08, 0x8b, 0x54, 0x24, 0x04] } => korea_rules_get_ineligibility_code, compare_korea_rules_get_ineligibility_code;
+    Prologue { address: 0x40aa10, bytes: &[0x8b, 0x54, 0x24, 0x08, 0x57] } => argentina_rules_fill_squad_restrictions, compare_argentina_rules_fill_squad_restrictions;
+    Prologue { address: 0x5bb100, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x66, 0x81, 0x78, 0x30, 0x96, 0x00] } => fra_cup_set_fixture_substitutes, compare_fra_cup_set_fixture_substitutes;
+    Prologue { address: 0x5bb030, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x56] } => fra_cup_club_in_higher_division, compare_fra_cup_club_in_higher_division;
+    Prologue { address: 0x5bd5d0, bytes: &[0x56, 0x8b, 0xf1, 0x6a, 0x00] } => fra_lge_cup_set_up_rounds, compare_fra_lge_cup_set_up_rounds;
+    Prologue { address: 0x662b00, bytes: &[0x56, 0x8b, 0xf1, 0x6a, 0x00] } => jap_emp_cup_set_up_rounds, compare_jap_emp_cup_set_up_rounds;
+    Prologue { address: 0x66d770, bytes: &[0x8b, 0x44, 0x24, 0x08, 0x53] } => kor_league_cup_points_for_result, compare_kor_league_cup_points_for_result;
+    Prologue { address: 0x640590, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x8b, 0x4c, 0x24, 0x08] } => compare_clubs_by_seeding_pot, compare_compare_clubs_by_seeding_pot;
+    Prologue { address: 0x66d3a0, bytes: &[0x81, 0xec, 0x20, 0x02, 0x00, 0x00] } => kor_league_cup_set_predicted_positions, compare_kor_league_cup_set_predicted_positions;
+    Prologue { address: 0x66d650, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x8b, 0x49, 0x08] } => kor_league_cup_set_club_progress, compare_kor_league_cup_set_club_progress;
+    Prologue { address: 0x66c650, bytes: &[0x8a, 0x44, 0x24, 0x0c, 0x3c, 0x01] } => kor_league_cup_build_fate_news_text, compare_kor_league_cup_build_fate_news_text;
+    Prologue { address: 0x858e70, bytes: &[0x56, 0x8b, 0xf1, 0x6a, 0x00] } => spa_super_set_up_rounds, compare_spa_super_set_up_rounds;
+    Prologue { address: 0x40d800, bytes: &[0x56, 0x8b, 0xf1, 0x6a, 0x00] } => asia_cup_winner_set_up_rounds, compare_asia_cup_winner_set_up_rounds;
+    Prologue { address: 0x410e20, bytes: &[0x83, 0xec, 0x10, 0x53, 0x8b, 0x5c, 0x24, 0x1c] } => asia_super_cup_update_for_date, compare_asia_super_cup_update_for_date;
+    Prologue { address: 0x850970, bytes: &[0x81, 0xec, 0x28, 0x04, 0x00, 0x00] } => spa_first_resolve_b_team_clashes, compare_spa_first_resolve_b_team_clashes;
 }
-const N: usize = 6429;
+const N: usize = 6449;
 include!(concat!(env!("OUT_DIR"), "/indices.rs")); // IDX_<NAME>: the position of each routine (build.rs)
 
 /// Size of the engine object (the game allocates it with new(0xf63b)): side 1's block (+0xf5f2, 0x36
@@ -8343,6 +8363,14 @@ pub(crate) use self::zipdir::*;
 // ---------- 161st batch: watch list, position code and staff criterion ----------
 
 compare_value!(compare_staff_criterion, staff_criterion, IDX_STAFF_CRITERION, () -> u32);
+
+// ---------- cx02_6: the French cups' bench, home-advantage club and League Cup rounds (fra_cup.cpp, fra_lge_cup.cpp) ----------
+
+compare_value!(compare_fra_cup_club_in_higher_division, fra_cup_club_in_higher_division, IDX_FRA_CUP_CLUB_IN_HIGHER_DIVISION, (a: usize, b: usize) -> usize);
+
+// ---------- cx02_7: the Emperor's Cup rounds, the J. League points and the Coppa Italia seeding pots (jap_emp_cup.cpp, kor_league_cup.cpp, ita_cup.cpp) ----------
+
+compare_order!(compare_compare_clubs_by_seeding_pot, compare_clubs_by_seeding_pot, IDX_COMPARE_CLUBS_BY_SEEDING_POT);
 
 // ---------- batch 370: the award shortlist news text (award_manager.cpp) ----------
 
