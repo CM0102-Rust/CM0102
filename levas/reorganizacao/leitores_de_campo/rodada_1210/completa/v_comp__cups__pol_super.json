@@ -1,15 +1,15 @@
 [
- {
-  "line": 64,
-  "offset": "0x11",
-  "base": "t (cup round table)",
-  "module": "cup_round",
-  "verdict": "unknown",
-  "name": null,
-  "width": 2,
-  "rust_type": null,
-  "description": null,
-  "confidence": "inferred",
-  "evidence": "word +0x11 of the 0x68-byte round record written 0; meaning not known (same as kor_super_cup)"
- }
+{
+"line": 64,
+"offset": "0x11",
+"base": "t (cup round table)",
+"module": "cup_round",
+"verdict": "new",
+"name": "LATER_TIE_RULES",
+"width": 2,
+"rust_type": null,
+"description": null,
+"confidence": "read",
+"evidence": "Same as kor_super_cup: round word +0x11, read by Cup::process_fixture (0x51aa26 second replay, 0x51ae44 deciding match) as the tie rules of later matches. Written 0 here."
+}
 ]

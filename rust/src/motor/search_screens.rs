@@ -13,7 +13,7 @@ pub(crate) unsafe extern "thiscall" fn search_filter_record_init(this: usize) ->
     write_u32(this, 0x81);
     write_u32(this + search_view::SORT_DESCENDING, 0);
     write_u16(this + search_view::PAGE, 1);
-    write_u8(this + 0x10, 1);
+    write_u8(this + search_view::FILTERS_PAGE, 1);
     this
 }
 

@@ -5,7 +5,7 @@ use super::*;
 /// Original: `RbEngland::RbEngland` (0x7dcf90, rb_england.cpp, thiscall, ret 4).
 pub(crate) unsafe extern "thiscall" fn rb_england_construct(this: usize, file: usize) -> usize {
     construct_ruling_body(this, file);
-    exe::date_date_54a110(this + 0x23); // the English body's own date
+    exe::date_date_54a110(this + ruling_body::UNUSED_23); // the English body's own date
     covered!("sx18_1 english ruling body built");
     ruling_body_class_fields(this, &ENGLAND_RULING_BODY)
 }
@@ -39,7 +39,7 @@ pub(crate) unsafe fn ruling_body_class_fields(this: usize, class: &RulingBodyCla
     write_u8(this + ruling_body::LEAGUE_RULE_SET, class.league_rule); // the area's league ruling body
     write_u8(this + ruling_body::CUP_RULE_SET, class.cup_rule); // the area's cup ruling body
     write_u8(this + ruling_body::CONTINENTAL_RULE_SET, class.continental_rule); // the area's continental ruling body
-    write_u8(this + 0x22, 0); // a flag byte, cleared
+    write_u8(this + ruling_body::UNUSED_22, 0); // a flag byte, cleared
     this
 }
 

@@ -11027,7 +11027,7 @@ pub(crate) unsafe fn move_to_club_reputations(p: Staff, club: Club, offer: Offer
     if add > 100 {
         add = 100;
     }
-    let r = contract_manager_staff_state_record(read_usize(p.addr())) + staff_state::INJURY_COUNTER;
+    let r = contract_manager_staff_state_record(read_usize(p.addr())) + staff_state::UNREST_LEVEL;
     write_u8(r, read_u8(r).wrapping_add(add));
     // his reputations
     let a = if club.nation() == p.nation() {

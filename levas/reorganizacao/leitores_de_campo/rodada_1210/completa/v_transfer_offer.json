@@ -1,99 +1,101 @@
 [
- {
-  "line": 563,
-  "offset": "0x1c",
-  "base": "lc (loan contract, TContract)",
-  "module": "contract",
-  "verdict": "unknown",
-  "name": null,
-  "width": 1,
-  "description": "byte of the loan contract: 0 = the loan may only play in the club's leagues, friendlies and reserve games",
-  "evidence": "the loan contract is a 0x50-byte TContract (get_loan_contract 0x4cf6d0: contract array + idx*0x50) where +0x1c is NON_PROMOTION_RC by the community map; the loan use contradicts that name"
- },
- {
-  "line": 570,
-  "offset": "0x1d",
-  "base": "lc (loan contract, TContract)",
-  "module": "contract",
-  "verdict": "unknown",
-  "name": null,
-  "width": 1,
-  "description": "byte of the loan contract: nonzero = may play against his own (parent) club",
-  "evidence": "TContract +0x1d is MINIMUM_FEE_RC by the community map; the loan use contradicts that name"
- },
- {
-  "line": 1308,
-  "offset": "0xcf",
-  "base": "club",
-  "module": "club",
-  "verdict": "existing",
-  "name": "MANAGER",
-  "width": 4,
-  "rust_type": "usize",
-  "description": "the club's manager (staff pointer)",
-  "confidence": "verified",
-  "evidence": "club::MANAGER 0xcf; 0x840d95 mov edi,[esi+0xcf]"
- },
- {
-  "line": 1309,
-  "offset": "0xcf",
-  "base": "club",
-  "module": "club",
-  "verdict": "existing",
-  "name": "MANAGER",
-  "width": 4,
-  "rust_type": "usize",
-  "description": "the club's manager (staff pointer)",
-  "confidence": "verified",
-  "evidence": "club::MANAGER 0xcf"
- },
- {
-  "line": 1309,
-  "offset": "0x69",
-  "base": "[club + 0xcf] (manager staff record)",
-  "module": "staff",
-  "verdict": "existing",
-  "name": "NON_PLAYER",
-  "width": 4,
-  "rust_type": "usize",
-  "description": "the manager's non-player record pointer",
-  "confidence": "verified",
-  "evidence": "staff::NON_PLAYER 0x69; 0x840dc5..0x840dea: when null the valuation stores a random non-player record there"
- },
- {
-  "line": 1340,
-  "offset": "0xfa0",
-  "base": "random",
-  "verdict": "not_field",
-  "name": null,
-  "description": "random value plus 4000",
-  "evidence": "arithmetic on utils_random"
- },
- {
-  "line": 1600,
-  "offset": "0xa",
-  "base": "random",
-  "verdict": "not_field",
-  "name": null,
-  "description": "random value plus 10",
-  "evidence": "arithmetic on utils_random"
- },
- {
-  "line": 1946,
-  "offset": "0x19",
-  "base": "random",
-  "verdict": "not_field",
-  "name": null,
-  "description": "age threshold: random(4) + 25",
-  "evidence": "arithmetic on utils_random"
- },
- {
-  "line": 2050,
-  "offset": "0xa",
-  "base": "random",
-  "verdict": "not_field",
-  "name": null,
-  "description": "random value plus 10",
-  "evidence": "arithmetic on utils_random"
- }
+{
+"line": 563,
+"offset": "0x1c",
+"base": "lc (loan contract, TContract)",
+"module": "contract",
+"verdict": "new",
+"name": "LOAN_CUP_MATCHES",
+"width": 1,
+"description": "byte of the loan contract: 0 = the loan may only play in the club's leagues, friendlies and reserve games",
+"evidence": "on a loan contract the byte means 'may play in cup matches': staff contract tab 0x87d59d reads [esi+0x1c] of get_loan_contract and on 0 prints exe string 0xa865bc '  Cannot play in cup matches'; the loan offer screen draws 0xaa1214 'Player can play in cup matches' (screen param 0xe); here 0 gives co",
+"confidence": "verified"
+},
+{
+"line": 570,
+"offset": "0x1d",
+"base": "lc (loan contract, TContract)",
+"module": "contract",
+"verdict": "new",
+"name": "LOAN_AGAINST_PARENT",
+"width": 1,
+"description": "byte of the loan contract: nonzero = may play against his own (parent) club",
+"evidence": "staff contract tab 0x87d604 reads [esi+0x1d] of the loan contract and on 0 prints 0xa86574 '  Cannot play in matches against <club>'; loan offer screen string 0xaa11cc 'Player can play in matches against <club>' (screen param 0xf); here 0 gives code 11 against the owning club. Loan alias of MINIMUM_",
+"confidence": "verified"
+},
+{
+"line": 1308,
+"offset": "0xcf",
+"base": "club",
+"module": "club",
+"verdict": "existing",
+"name": "MANAGER",
+"width": 4,
+"rust_type": "usize",
+"description": "the club's manager (staff pointer)",
+"confidence": "verified",
+"evidence": "club::MANAGER 0xcf; 0x840d95 mov edi,[esi+0xcf]"
+},
+{
+"line": 1309,
+"offset": "0xcf",
+"base": "club",
+"module": "club",
+"verdict": "existing",
+"name": "MANAGER",
+"width": 4,
+"rust_type": "usize",
+"description": "the club's manager (staff pointer)",
+"confidence": "verified",
+"evidence": "club::MANAGER 0xcf"
+},
+{
+"line": 1309,
+"offset": "0x69",
+"base": "[club + 0xcf] (manager staff record)",
+"module": "staff",
+"verdict": "existing",
+"name": "NON_PLAYER",
+"width": 4,
+"rust_type": "usize",
+"description": "the manager's non-player record pointer",
+"confidence": "verified",
+"evidence": "staff::NON_PLAYER 0x69; 0x840dc5..0x840dea: when null the valuation stores a random non-player record there"
+},
+{
+"line": 1340,
+"offset": "0xfa0",
+"base": "random",
+"verdict": "not_field",
+"name": null,
+"description": "random value plus 4000",
+"evidence": "arithmetic on utils_random"
+},
+{
+"line": 1600,
+"offset": "0xa",
+"base": "random",
+"verdict": "not_field",
+"name": null,
+"description": "random value plus 10",
+"evidence": "arithmetic on utils_random"
+},
+{
+"line": 1946,
+"offset": "0x19",
+"base": "random",
+"verdict": "not_field",
+"name": null,
+"description": "age threshold: random(4) + 25",
+"evidence": "arithmetic on utils_random"
+},
+{
+"line": 2050,
+"offset": "0xa",
+"base": "random",
+"verdict": "not_field",
+"name": null,
+"description": "random value plus 10",
+"evidence": "arithmetic on utils_random"
+}
 ]

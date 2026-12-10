@@ -1372,7 +1372,7 @@ pub(crate) unsafe extern "thiscall" fn compare_construct_training_manager(this: 
 /// Original: `TRAINING_SCHEDULE::TRAINING_SCHEDULE` (0x8b4e10, training_manager.cpp, thiscall, ret 0).
 pub(crate) unsafe extern "thiscall" fn construct_training_schedule(this: usize) -> usize {
     let header: unsafe extern "thiscall" fn(usize) -> usize = core::mem::transmute(FN_TRAINING_FILE_HEADER_INIT);
-    header(this + 0x18);
+    header(this + training_schedule::SQUAD_VIEW);
     write_u8(this + training_schedule::FILE_NAME, 0);
     write_u16(this + training_schedule::POSITION_TRAINING_FLAGS, 0);
     write_u32(this + training_schedule::HAS_FILE, 0);

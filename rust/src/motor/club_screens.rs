@@ -36,8 +36,8 @@ pub(crate) unsafe extern "thiscall" fn squad_view_settings_construct(this: usize
     write_u8(this + squad_view_settings::STATS_CATEGORY, 6);
     // tel39_4: the default view word
     write_u32(this + 8, 0x154a21);
-    write_u8(this + 0xd, 0xff);
-    write_u8(this + 0xe, 0xff);
+    write_u8(this + squad_view_settings::SORT_STAT_FIELD, 0xff);
+    write_u8(this + squad_view_settings::SORT_ATTRIBUTE, 0xff);
     this
 }
 
@@ -697,8 +697,8 @@ pub(crate) unsafe extern "C" fn club_screen_draw_squad_tab(top: i32, bottom: i32
         write_u32(v + 4, t.sort);
         write_u8(v + squad_view_settings::STATS_CATEGORY, t.category);
         write_u32(v + 8, t.filter);
-        write_u8(v + 0xd, t.p19);
-        write_u8(v + 0xe, t.p1a);
+        write_u8(v + squad_view_settings::SORT_STAT_FIELD, t.p19);
+        write_u8(v + squad_view_settings::SORT_ATTRIBUTE, t.p1a);
         exe::human_manager_select_tactic_slot(read_usize(0xb63c98), t.reserves as i32, t.club, 0usize);
     }
     club_screen_squad_tab_menus(&mut t);
@@ -7078,7 +7078,7 @@ pub(crate) unsafe extern "C" fn open_club_squad_screen(club: usize, reserve: u32
         (0, club), (1, reserve as usize), (2, 0), (3, 0), (4, table(5, 1)), (5, 0), (6, 0), (7, read_usize(view)),
         (8, read_usize(view + 4)), (9, read_i8(view + squad_view_settings::STATS_CATEGORY) as i32 as usize), (0xa, 0), (0xb, 0), (0xc, year), (0xd, 0),
         (0xe, 0), (0xf, 1), (0x10, 0), (0x11, 0), (0x12, 1), (0x13, 0), (0x14, 0), (0x15, 0), (0x16, 0), (0x17, year),
-        (0x18, read_usize(view + 8)), (0x19, read_i8(view + 0xd) as i32 as usize), (0x1a, read_i8(view + 0xe) as i32 as usize),
+        (0x18, read_usize(view + 8)), (0x19, read_i8(view + squad_view_settings::SORT_STAT_FIELD) as i32 as usize), (0x1a, read_i8(view + squad_view_settings::SORT_ATTRIBUTE) as i32 as usize),
         (0x1b, table(2, 1)), (0x1c, 0), (0x1d, 0), (0x1e, 0), (0x1f, 0),
     ];
     for (k, v) in params {
@@ -7410,8 +7410,8 @@ pub(crate) unsafe fn open_manager_club_screen_plan(manager: Staff, squad_param: 
     p[0x12] = 1;
     p[0x17] = year;
     p[0x18] = read_u32(view + 8);
-    p[0x19] = read_i8(view + 0xd) as i32 as u32;
-    p[0x1a] = read_i8(view + 0xe) as i32 as u32;
+    p[0x19] = read_i8(view + squad_view_settings::SORT_STAT_FIELD) as i32 as u32;
+    p[0x1a] = read_i8(view + squad_view_settings::SORT_ATTRIBUTE) as i32 as u32;
     p[0x1b] = if open_table_5 != 0 { 2 } else { 1 };
     if restore_params != 0 {
         for k in [4usize, 7, 8, 9, 0x10, 0x11, 0x12, 0x18, 0x19, 0x1a, 0x1b] {

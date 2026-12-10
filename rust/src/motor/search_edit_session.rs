@@ -376,7 +376,7 @@ pub(crate) unsafe extern "thiscall" fn set_current_filters(this: usize, filters:
     change_current_search(this, true, || {
         let s = session_current_search(this);
         core::ptr::copy(filters as *const u8, (s + search_filters_fields::FILTERS) as *mut u8, 0x99); // sx19b_9: the filters (+0x1fa)
-        write_u32(s + 0x2a4, 0); // the cached count
+        write_u32(s + player_search_fields::UNUSED_2A4, 0); // the cached count
     });
 }
 

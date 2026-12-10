@@ -2748,7 +2748,7 @@ pub(crate) unsafe extern "thiscall" fn pick_ai_manager_response(this: usize, man
                     // the person’s 0x4f-byte record in [0xae2d0c] (+0xa, +0xb bit 7)
                     let reg = |o: usize| read_u8(read_usize(G_STAFF_STATE_TABLE).wrapping_add((read_i32(player.addr()) as usize).wrapping_mul(staff_state::SIZE)) + o);
                     let e = exe::utils_random((2 - (reg(staff_state::STATUS_FLAGS) >> 7) as i32) * 20);
-                    if exe::utils_random(reg(staff_state::INJURY_COUNTER) as i32) > e {
+                    if exe::utils_random(reg(staff_state::UNREST_LEVEL) as i32) > e {
                         arg = 1;
                     }
                 }
@@ -8935,7 +8935,7 @@ pub(crate) unsafe fn story_effects_member_morale(s: &StoryEffects, m: Staff, mem
             exe::staff_contract_apply_event_flags(member_contract, 8, 0);
         }
     }
-    if f & 0x40 != 0 && story_unrest(m).injury_counter() < 50 && rnd(m.professionalism() as i32) == 0 {
+    if f & 0x40 != 0 && story_unrest(m).unrest_level() < 50 && rnd(m.professionalism() as i32) == 0 {
         story_raise_unrest(m, 20);
     }
 }
@@ -8980,7 +8980,7 @@ pub(crate) unsafe fn story_effects_player_criticised(s: &StoryEffects, member_co
         if (w as i32) < rnd(30) {
             sheet.set_work_rate(w.wrapping_add(1).min(20));
         }
-        story_unrest(p).set_injury_counter(0);
+        story_unrest(p).set_unrest_level(0);
     }
     if s.above(read_f64(rdata::F64_0_5)) {
         covered!("sx01c_1 story effects player criticised above");
@@ -9140,15 +9140,15 @@ pub(crate) unsafe fn story_effects_player_backed(s: &StoryEffects, member_contra
         }
         story_raise_unrest(p, 15);
     } else if rnd(p.professionalism() as i32) > rnd(25) && rnd(p.player().work_rate() as i32) > rnd(40) {
-        if story_unrest(p).injury_counter() != 0 {
-            story_unrest(p).set_injury_counter(0);
+        if story_unrest(p).unrest_level() != 0 {
+            story_unrest(p).set_unrest_level(0);
         }
         let l = p.loyalty();
         if (l as i32) < rnd(30) {
             p.set_loyalty(l.wrapping_add(1).min(20));
         }
     }
-    let raise_ok = |extra: i32| story_unrest(p).injury_counter() < 50 && rnd(p.professionalism() as i32 + extra) == 0;
+    let raise_ok = |extra: i32| story_unrest(p).unrest_level() < 50 && rnd(p.professionalism() as i32 + extra) == 0;
     // the 0xa test never holds (defect of the original: story13 is 0 or 0x13), so the grievance 0x4000000 stays
     let thanks = |draw: i32, clear_0x4000000: bool| {
         if rnd(p.loyalty() as i32) > rnd(draw) {
@@ -10198,7 +10198,7 @@ pub(crate) unsafe fn team_text_reply_ignore(s: &mut TeamText, other: usize) {
     }
 }
 
-/// The byte of the person's 79-byte state record that media stories raise (`staff_state::INJURY_COUNTER`).
+/// The byte of the person's 79-byte state record that media stories raise (`staff_state::UNREST_LEVEL`).
 pub(crate) unsafe fn story_unrest(p: Staff) -> StaffState {
     StaffState(staff_state_entry(p))
 }
@@ -10206,7 +10206,7 @@ pub(crate) unsafe fn story_unrest(p: Staff) -> StaffState {
 /// Raises the person's state byte by draw(n) (8 bits, wrapping).
 pub(crate) unsafe fn story_raise_unrest(p: Staff, n: i32) {
     let s = story_unrest(p);
-    s.set_injury_counter(s.injury_counter().wrapping_add(exe::utils_random(n) as u8));
+    s.set_unrest_level(s.unrest_level().wrapping_add(exe::utils_random(n) as u8));
 }
 
 /// Whether the player already answered a story in the media's log (`story_log_entry::PERSON_A` with
@@ -10818,7 +10818,7 @@ pub(crate) unsafe extern "thiscall" fn create_player_outburst_story(this: usize,
     exe::new_newsitem(s.n, 0xbd9, 0);
     s.put_person(player);
     s.put(index as u32);
-    s.put(read_i8(story + 0xc) as i32 as u32);
+    s.put(read_i8(story + player_outburst::IS_CAPTAIN) as i32 as u32);
     s.put(kind as u16 as i16 as i32 as u32);
     s.put(exe::utils_random(2) as u32);
     s.put(read_i8(story + player_outburst::ASSISTANT_REPORT) as i32 as u32);

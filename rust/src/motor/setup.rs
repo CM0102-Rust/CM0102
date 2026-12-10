@@ -31,7 +31,7 @@ pub(crate) unsafe fn convert_staff_state(font: usize, size: usize, n: i32) {
         write_u32(d() + o, read_u32(font + f));
         let x = d() + o + staff_state::STATUS_FLAGS;
         write_u8(x, mesclar(read_u8(font + (f + staff_state::STATUS_FLAGS)), read_u8(x), 0x7f));
-        write_u8(d() + o + staff_state::INJURY_COUNTER, read_u8(font + (f + staff_state::INJURY_COUNTER)));
+        write_u8(d() + o + staff_state::UNREST_LEVEL, read_u8(font + (f + staff_state::UNREST_LEVEL)));
         write_u32(d() + o + 4, read_u32(font + f + 4));
         write_u8(d() + o + 9, read_u8(font + (f + 9)));
         write_u8(d() + o + 8, read_u8(font + (f + 8)));
@@ -6659,7 +6659,7 @@ pub(crate) unsafe fn create_game_find_cd() {
 /// For person `s`: the two ids −1, byte +8 = 0, `staff_state::STATUS_FLAGS` keeps only bit 7. A club join date after the
 /// game's start date (`G_GAME_START_DATE`; unsigned year, signed day) becomes that date (`Date::operator=`). With a
 /// player record (`staff::PLAYER`) and a club job, and fewer days at the club (`Date::days_since` from the game date)
-/// than 415 − 10 × adaptability (`staff::ADAPTABILITY`), the settling counter `staff_state::INJURY_COUNTER` [inference:
+/// than 415 − 10 × adaptability (`staff::ADAPTABILITY`), the settling counter `staff_state::UNREST_LEVEL` [inference:
 /// raised by injuries; here a settling-in value] = (26, or 21 from 215 days) − a − random(a), a = adaptability × 0.5
 /// (truncated); a person without a nation gets England's; below 275 days a foreigner
 /// (`database_is_staff_foreign`(s, nation, 1)) adds random(5) + 5; it is capped by the current ability
@@ -6688,23 +6688,23 @@ pub(crate) unsafe fn create_game_staff_states(states: usize) {
         let adaptability = s.adaptability() as i32;
         let player = s.player().addr();
         if player == 0 || s.club_job().addr() == 0 || days >= 0x19f - 10 * adaptability {
-            write_u8(st + staff_state::INJURY_COUNTER, 0);
+            write_u8(st + staff_state::UNREST_LEVEL, 0);
         } else {
             let a = ftol(adaptability as f64 * read_f64(rdata::F64_0_5)) as u8;
             let r = exe::utils_random(a as i8 as i32) as u8;
             let base: u8 = if days < 0xd7 { 0x1a } else { 0x15 };
-            write_u8(st + staff_state::INJURY_COUNTER, base.wrapping_sub(a).wrapping_sub(r));
+            write_u8(st + staff_state::UNREST_LEVEL, base.wrapping_sub(a).wrapping_sub(r));
             if s.nation().addr() == 0 {
                 write_usize(s.addr() + staff::NATION, read_usize(G_NATION_TABLE) + read_u32(KEY_NATION_ENGLAND) as usize * nation::SIZE);
             }
             if days < 0x113 && exe::database_is_staff_foreign(s, s.nation().addr(), 1) != 0 {
                 let extra = (exe::utils_random(5) as u8).wrapping_add(5);
-                write_u8(st + staff_state::INJURY_COUNTER, read_u8(st + staff_state::INJURY_COUNTER).wrapping_add(extra));
+                write_u8(st + staff_state::UNREST_LEVEL, read_u8(st + staff_state::UNREST_LEVEL).wrapping_add(extra));
             }
             let ability = read_i16(s.player().addr() + player_sheet::CURRENT_ABILITY) as i32;
             let cap = ftol(ability as f64 * read_f64(rdata::F64_0_15)) as i8;
-            if read_u8(st + staff_state::INJURY_COUNTER) as i32 > cap as i32 {
-                write_u8(st + staff_state::INJURY_COUNTER, cap as u8);
+            if read_u8(st + staff_state::UNREST_LEVEL) as i32 > cap as i32 {
+                write_u8(st + staff_state::UNREST_LEVEL, cap as u8);
             }
         }
         let nation_date = s.addr() + staff::DATE_JOINED_NATION;

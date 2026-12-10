@@ -678,7 +678,7 @@ pub(crate) unsafe fn return_to_training_days(kind: i8, days: i16) -> i16 {
 /// `non_player::PHYSIOTHERAPY`). Days = base (`G_INJURY_TYPE_BASE_DAYS`) + variable (`G_INJURY_TYPE_VARIABLE_DAYS`) ×
 /// (35 − best) / 20 (minus a random draw of them if random(best + 5) > random(20); 0 for type 0x51) + the remaining
 /// days of the old one (+ random draws by age and by proneness `injury_proneness()` of the player sheet, with base
-/// above 10). The `staff_state::INJURY_COUNTER` of the 79-byte record goes up 1 for each zero of random(5 ×
+/// above 10). The `staff_state::UNREST_LEVEL` of the 79-byte record goes up 1 for each zero of random(5 ×
 /// `natural_fitness()` + 12), per day, up to 100. A current injury (`retroativa` 0): of 100 days, outside the human
 /// club and outside the list, the club's flag 100 in the watch list (`shortlist_manager_fields::CLUB_SHORTLISTS`); days
 /// ≥ random(50) + 30, the clubs targeting the player suspend it
@@ -853,12 +853,12 @@ pub(crate) unsafe extern "thiscall" fn add_injury(this: usize, kind_arg: u32, re
     let n = days as i32;
     let mut i = 0;
     while i < n {
-        let g = read_usize(G_STAFF_STATE_TABLE).wrapping_add(read_usize(p.addr()).wrapping_mul(staff_state::SIZE)) + staff_state::INJURY_COUNTER;
+        let g = read_usize(G_STAFF_STATE_TABLE).wrapping_add(read_usize(p.addr()).wrapping_mul(staff_state::SIZE)) + staff_state::UNREST_LEVEL;
         if read_u8(g) >= 100 {
             break;
         }
         if friendly_random((p.player().natural_fitness() as i32) * 5 + 0xc) == 0 {
-            let g = read_usize(G_STAFF_STATE_TABLE).wrapping_add(read_usize(p.addr()).wrapping_mul(staff_state::SIZE)) + staff_state::INJURY_COUNTER;
+            let g = read_usize(G_STAFF_STATE_TABLE).wrapping_add(read_usize(p.addr()).wrapping_mul(staff_state::SIZE)) + staff_state::UNREST_LEVEL;
             write_u8(g, read_u8(g).wrapping_add(1));
         }
         i += 1;
@@ -2437,7 +2437,7 @@ pub(crate) unsafe extern "thiscall" fn set_training_load(injuries: usize, id: *c
 /// (`exe::national_teams_get_squad_slot`/`exe::nationalteams_get_squad_slot_record`) or at a club out of season
 /// (`exe::key_nation_club_in_season`, cached in `G_FITNESS_UPDATE_CACHED_CLUB`/`G_FITNESS_UPDATE_CACHED_SEASON_FLAG`
 /// with the dates `G_FITNESS_UPDATE_SEASON_START_DATE`/`G_FITNESS_UPDATE_SEASON_END_DATE`): holidays (byte
-/// `staff_state::INJURY_COUNTER` of the 79-byte record rises when random(`professionalism()` / 3 + 2) is zero, up to
+/// `staff_state::UNREST_LEVEL` of the 79-byte record rises when random(`professionalism()` / 3 + 2) is zero, up to
 /// 50) and the pre-season return (15 days, or the middle of a random(2) with form × condition below 80%). The fitness
 /// (+8): recovery of 1000 − 12 × (`proneness()` − natural (`natural_fitness()` of the player sheet), 0..100) per free
 /// day, loss of 66 per stopped day, capped by natural fitness, stretches above 7000/9000/9850 shrunk (0x96af30,
@@ -2533,7 +2533,7 @@ pub(crate) unsafe extern "thiscall" fn update_player_fitness(this: usize, person
                     l30 = lim;
                     l3c = t - lim;
                     for _ in 0..lim {
-                        let g = read_usize(G_STAFF_STATE_TABLE).wrapping_add((read_i32(person.addr()) as u32).wrapping_mul(staff_state::SIZE as u32) as usize) + staff_state::INJURY_COUNTER;
+                        let g = read_usize(G_STAFF_STATE_TABLE).wrapping_add((read_i32(person.addr()) as u32).wrapping_mul(staff_state::SIZE as u32) as usize) + staff_state::UNREST_LEVEL;
                         if read_u8(g) >= 0x32 {
                             break;
                         }

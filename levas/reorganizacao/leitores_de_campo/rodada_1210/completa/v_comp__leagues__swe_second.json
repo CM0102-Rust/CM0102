@@ -1,30 +1,30 @@
 [
- {
-  "line": 613,
-  "offset": "0xee",
-  "base": "this",
-  "module": "swe_second",
-  "verdict": "new",
-  "name": "PROMOTED_CLUB_IDS",
-  "width": 48,
-  "rust_type": "[u32; 12]",
-  "description": "ids of the twelve lower division clubs kept out of the relegation play-off (promoted at the turnover)",
-  "confidence": "inferred",
-  "evidence": "create_relegation_play_off_stage writes the first twelve shuffled lower division ids at +0xee + 4k; the Rust doc marks the promotion meaning [inference]",
-  "new_module": true,
-  "record": "SweSecond object (League subclass, Swedish Second Division): fields past the League body"
- },
- {
-  "line": 642,
-  "offset": "0xee",
-  "base": "this",
-  "module": "swe_second",
-  "verdict": "new",
-  "name": "PROMOTED_CLUB_IDS",
-  "width": 48,
-  "rust_type": "[u32; 12]",
-  "description": "ids of the twelve lower division clubs kept out of the relegation play-off",
-  "confidence": "inferred",
-  "evidence": "comparer reads the same twelve ids (line 613)"
- }
+{
+"line": 613,
+"offset": "0xee",
+"base": "this",
+"module": "swe_second",
+"verdict": "new",
+"name": "PROMOTED_CLUB_IDS",
+"width": 48,
+"rust_type": "[u32; 12]",
+"description": "ids of the twelve lower division clubs kept out of the relegation play-off (promoted at the turnover)",
+"confidence": "verified",
+"evidence": "The only reader in the exe is swe_prm_apply_second_division_moves 0x890b40 (community: 'adds the twelve stored clubs'). At 0x890c12..0x890c5a: esi = SweSecond+0xee, 12 times: club = [0xae23b4] + 0x245*[esi]. It calls League::move_club_to_division 0x6830b0(club, comp record of index [0x9cf7c8] = the ",
+"new_module": true,
+"record": "SweSecond object (League subclass, Swedish Second Division): fields past the League body"
+},
+{
+"line": 642,
+"offset": "0xee",
+"base": "this",
+"module": "swe_second",
+"verdict": "new",
+"name": "PROMOTED_CLUB_IDS",
+"width": 48,
+"rust_type": "[u32; 12]",
+"description": "ids of the twelve lower division clubs kept out of the relegation play-off",
+"confidence": "verified",
+"evidence": "Same field as line 613. Read at 0x890c12..0x890c51 by swe_prm_apply_second_division_moves: each of the 12 ids is moved into the Second Division (League::move_club_to_division 0x6830b0)."
+}
 ]

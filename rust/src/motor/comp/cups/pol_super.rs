@@ -61,7 +61,7 @@ pub(crate) unsafe extern "thiscall" fn compare_pol_super_select_teams(this: usiz
 pub(crate) unsafe fn super_cup_round_table(this: Cup, stage: u32, rounds: *mut i16, extra: *mut i16, out: *mut i32, table: &[FraSuperCupRound; 1], file: usize, row: u32, branch: &'static str) -> usize {
     let t = fra_super_create_single_stage_round_table(this, stage, rounds, extra, out, table, file, row, branch, |_| {});
     if t != 0 {
-        write_u16(t + 0x11, 0);
+        write_u16(t + cup_round::LATER_TIE_RULES, 0);
     }
     t
 }

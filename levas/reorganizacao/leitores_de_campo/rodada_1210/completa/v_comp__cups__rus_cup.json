@@ -1,28 +1,28 @@
 [
- {
-  "line": 186,
-  "offset": "0xc",
-  "base": "[this]",
-  "module": null,
-  "verdict": "not_field",
-  "name": null,
-  "width": null,
-  "rust_type": null,
-  "description": null,
-  "confidence": "read",
-  "evidence": "vtable slot +0xc (Comp::all_stages_complete) transmuted and called"
- },
- {
-  "line": 225,
-  "offset": "0xb2",
-  "base": "this",
-  "module": null,
-  "verdict": "unknown",
-  "name": null,
-  "width": 4,
-  "rust_type": null,
-  "description": null,
-  "confidence": "inferred",
-  "evidence": "shared destructor drop_cup_with_stages: +0xb2 is a club list of several Cup subclasses (Swedish Cup pool, asia_club_champ_fields::QUALIFIED_CLUBS, wc_cup_turnover_consts::CUP_ENTRANT_LIST); no single module"
- }
+{
+"line": 186,
+"offset": "0xc",
+"base": "[this]",
+"module": null,
+"verdict": "not_field",
+"name": null,
+"width": null,
+"rust_type": null,
+"description": null,
+"confidence": "read",
+"evidence": "vtable slot +0xc (Comp::all_stages_complete) transmuted and called"
+},
+{
+"line": 225,
+"offset": "0xb2",
+"base": "this",
+"module": null,
+"verdict": "unknown",
+"name": null,
+"width": 4,
+"rust_type": null,
+"description": null,
+"confidence": "inferred",
+"evidence": "shared destructor drop_cup_with_stages: +0xb2 is a club list of several Cup subclasses (Swedish Cup pool, asia_club_champ_fields::QUALIFIED_CLUBS, wc_cup_turnover_consts::CUP_ENTRANT_LIST); no single module"
+}
 ]

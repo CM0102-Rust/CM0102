@@ -17,7 +17,7 @@ pub(crate) unsafe extern "thiscall" fn construct_kor_super_cup(this: usize, year
 pub(crate) unsafe extern "thiscall" fn kor_super_cup_create_round_table(this: usize, stage: u32, rounds: *mut i16, extra: *mut i16, out: *mut i32) -> usize {
     let t = fra_super_create_single_stage_round_table(Cup(this), stage, rounds, extra, out, &KOREAN_SUPER_CUP_ROUNDS, KOR_SUPER_CUP_FILE, 0x96, "mwf_21 korean super cup rounds", |_| {});
     if t != 0 {
-        write_u16(t + 0x11, 0);
+        write_u16(t + cup_round::LATER_TIE_RULES, 0);
     }
     t
 }

@@ -3582,7 +3582,7 @@ pub(crate) unsafe extern "thiscall" fn get_departure_reason(this: usize, id: u32
     if season != 0 && read_u8(e + board_record::FLAGS) & board_record_flags::PROJECTED_BELOW_TARGET != 0 {
         return 7;
     }
-    if read_i16(e + 0x10) < -350 {
+    if read_i16(e + board_record::FINANCE_MOOD) < -350 {
         return 3;
     }
     if read_i16(e + board_record::TRANSFER_MOOD) < -750 {
@@ -8334,7 +8334,7 @@ pub(crate) unsafe fn man_conf_read(this: usize, z: usize) -> bool {
     }
     if !man_conf_read_list(z, read_usize(this + f::VACANCY_LIST), 0x26)
         || !man_conf_read_list(z, read_usize(this + f::DEPARTURE_LIST), 6)
-        || !man_conf_read_list(z, read_usize(this + 0xc), 0xe)
+        || !man_conf_read_list(z, read_usize(this + manager_manager_fields::UNUSED_LIST_0C), 0xe)
     {
         return false;
     }
@@ -8371,7 +8371,7 @@ pub(crate) unsafe fn man_conf_write(this: usize, z: usize) -> Result<(), u32> {
     }
     man_conf_write_list(z, read_usize(this + f::VACANCY_LIST), 0x26, (0x23d, 0x247, 0x24d))?;
     man_conf_write_list(z, read_usize(this + f::DEPARTURE_LIST), 6, (0x256, 0x260, 0x266))?;
-    man_conf_write_list(z, read_usize(this + 0xc), 0xe, (0x26f, 0x279, 0x27f))?;
+    man_conf_write_list(z, read_usize(this + manager_manager_fields::UNUSED_LIST_0C), 0xe, (0x26f, 0x279, 0x27f))?;
     man_conf_write_list(z, read_usize(this + f::ULTIMATUM_LIST), 4, (0x288, 0x292, 0x298))?;
     man_conf_write_list(z, read_usize(this + f::BAN_APPEAL_LIST), 0x19, (0x2a2, 0x2ac, 0x2b2))
 }

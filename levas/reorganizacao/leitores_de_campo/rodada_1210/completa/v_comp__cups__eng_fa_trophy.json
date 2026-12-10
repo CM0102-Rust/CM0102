@@ -1,28 +1,28 @@
 [
- {
-  "line": 106,
-  "offset": "0x11",
-  "base": "t + r*0x68 (round record r)",
-  "module": "cup_round",
-  "verdict": "unknown",
-  "name": null,
-  "width": 2,
-  "rust_type": "u16",
-  "description": "word +0x11 of a round record (between TWO_LEG_TIE_RULES +0xf and VENUE_VALUE +0x13)",
-  "confidence": "inferred",
-  "evidence": "the comparer reads the word +0x11 of rounds 0..3; meaning unknown (FA_TROPHY_ROUND_WORD_11 = 3, 'not named yet')"
- },
- {
-  "line": 208,
-  "offset": "0x11",
-  "base": "t + r*0x68 (round record r)",
-  "module": "cup_round",
-  "verdict": "unknown",
-  "name": null,
-  "width": 2,
-  "rust_type": "u16",
-  "description": "word +0x11 of a round record (between TWO_LEG_TIE_RULES +0xf and VENUE_VALUE +0x13)",
-  "confidence": "inferred",
-  "evidence": "written 3 in rounds 0..3 (FA_TROPHY_ROUND_WORD_11); no reader seen"
- }
+{
+"line": 106,
+"offset": "0x11",
+"base": "t + r*0x68 (round record r)",
+"module": "cup_round",
+"verdict": "new",
+"name": "LATER_TIE_RULES",
+"width": 2,
+"rust_type": "u16",
+"description": "word +0x11 of a round record (between TWO_LEG_TIE_RULES +0xf and VENUE_VALUE +0x13)",
+"confidence": "read",
+"evidence": "The word is read in Cup::process_fixture 0x51a150 at two places. At 0x51aa26, when the tie already had one replay (the first replay takes +0xf at 0x51a9f0 into the same slot [esp+0x6c]), it becomes the tie rules of the second replay. At 0x51ae44 it becomes the tie rules of the deciding match after t"
+},
+{
+"line": 208,
+"offset": "0x11",
+"base": "t + r*0x68 (round record r)",
+"module": "cup_round",
+"verdict": "new",
+"name": "LATER_TIE_RULES",
+"width": 2,
+"rust_type": "u16",
+"description": "word +0x11 of a round record (between TWO_LEG_TIE_RULES +0xf and VENUE_VALUE +0x13)",
+"confidence": "read",
+"evidence": "Same field as line 106: the round word +0x11 is copied into the fixture tie rules of the second replay (0x51aa26) and of the deciding match (0x51ae44) in Cup::process_fixture. It duplicates cup_fixture_fields::ROUND_LATER_TIE_RULES (0x11)."
+}
 ]

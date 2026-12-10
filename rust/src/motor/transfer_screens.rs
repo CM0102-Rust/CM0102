@@ -2642,12 +2642,12 @@ pub(crate) unsafe extern "C" fn transfer_screens_handle_shortlist_dialog(item: u
     let mut deal = [0u8; 0x10];
     let d = deal.as_mut_ptr() as usize;
     let first = exe::utils_random(0x4e20) as i16 as i32;
-    write_i32(d + 0xb, first);
+    write_i32(d + shortlist_slot::PRICE, first);
     let second = exe::utils_random(0x9c40) as i16 as i32;
     write_i32(d + 3, second);
     let budget = exe::finance_get_transfer_budget(fin, player.addr() as u32, 1, 0usize, 1, 0);
     if budget <= 0 || read_i64(fin) <= 0 {
-        write_i32(d + 0xb, -10000);
+        write_i32(d + shortlist_slot::PRICE, -10000);
     }
     let mut out: i32 = 0;
     let compensation = exe::shortlist_manager_is_compensation_deal(sm, d, contract, club, &mut out);

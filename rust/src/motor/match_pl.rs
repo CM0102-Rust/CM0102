@@ -9662,7 +9662,7 @@ pub(crate) unsafe extern "thiscall" fn match_player_setup(j: usize, engine: usiz
     j.set_injury_pending(0);
     j.set_substituted_off(0);
     j.set_shot_quality(0);
-    write_u8(j.addr() + 0x2f, 0); // byte between COMMENTARY_ID and DEBUT
+    write_u8(j.addr() + match_player::UNUSED_2F, 0); // byte between COMMENTARY_ID and DEBUT
     setup_record_for_commentary(j, engine, person, side as u8);
     let sheet = j.player();
     let (left, right) = (sheet.left_foot(), sheet.right_foot());

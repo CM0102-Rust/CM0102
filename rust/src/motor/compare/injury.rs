@@ -470,7 +470,7 @@ pub(crate) unsafe extern "thiscall" fn compare_update_player_fitness(this: usize
     let rec = read_usize(this).wrapping_add(id.wrapping_mul(31));
     let general = read_usize(G_STAFF_STATE_TABLE).wrapping_add(id.wrapping_mul(staff_state::SIZE));
     let e = crate::rng::STATE_REGIONS;
-    let reg = [(rec, 31), (general + staff_state::INJURY_COUNTER, 1), (G_FITNESS_UPDATE_CACHE_DATE, 0x2c), e[0], e[1]];
+    let reg = [(rec, 31), (general + staff_state::UNREST_LEVEL, 1), (G_FITNESS_UPDATE_CACHE_DATE, 0x2c), e[0], e[1]];
     END_INJURY_REACHED.store(false, Relaxed);
     let (_, _, igual, mo, mr) = crate::comparison::side_by_side_light(&reg, || o(this, person.addr()), || {
         END_INJURY_DRY_RUN.store(true, Relaxed);

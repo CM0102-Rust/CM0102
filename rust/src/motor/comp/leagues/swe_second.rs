@@ -610,7 +610,7 @@ pub(crate) unsafe extern "thiscall" fn swe_second_create_relegation_play_off_sta
     all[..lower.len()].copy_from_slice(&lower);
     exe::comp_util_sort_and_shuffle_top_clubs(all.as_mut_ptr() as usize, lower.len() as u32, 0x18);
     for k in 0..12 {
-        write_usize(this + 0xee + 4 * k, read_usize(all[k])); // +0xee: the twelve promoted club ids
+        write_usize(this + swe_second::PROMOTED_CLUB_IDS + 4 * k, read_usize(all[k])); // +0xee: the twelve promoted club ids
     }
     let mut list = [0usize; 0x12];
     list[..12].copy_from_slice(&all[12..24]); // rx09_9: the next twelve play the runners-up
@@ -639,7 +639,7 @@ pub(crate) unsafe extern "thiscall" fn compare_swe_second_create_relegation_play
     }
     let stage = read_usize(l.stages() + 4 * 6);
     let clubs = if stage == 0 { Vec::new() } else { league_cup_stage_clubs(stage) };
-    let ids: Vec<u32> = (0..12).map(|k| read_u32(this + 0xee + 4 * k)).collect();
+    let ids: Vec<u32> = (0..12).map(|k| read_u32(this + swe_second::PROMOTED_CLUB_IDS + 4 * k)).collect();
     let in_stage_lower = clubs.iter().filter(|c| lower.contains(c)).count();
     let promoted_ok = ids.iter().all(|&id| lower.iter().any(|&c| read_u32(c) == id) && !clubs.iter().any(|&c| read_u32(c) == id));
     let same = l.current_stage() == 6 && clubs.len() == 0x12 && runners_up.iter().all(|c| clubs.contains(c)) && in_stage_lower == 12 && promoted_ok;

@@ -183,7 +183,7 @@ pub(crate) unsafe extern "thiscall" fn init(
     write_i32_at(area, 0xbed, 0);
     write_i32_at(area, 0x200, 0);
     write_i32_at(area, 0xba6, 0);
-    write_i16(area + 0x210, -1);
+    write_i16(area + area_fields::UNUSED_210, -1);
     write_i32_at(area, 0xbe9, 1);
     write_i16(area + area_fields::FIRST_VISIBLE_ITEM, -1);
     write_u32(area + area_fields::FLAGS, marks);

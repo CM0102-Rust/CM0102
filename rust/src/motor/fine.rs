@@ -1319,7 +1319,7 @@ pub(crate) unsafe fn fine_effects(player: Staff, club: Club, contract: Contract,
                     effects |= 2;
                 }
             }
-            let row = read_usize(G_STAFF_STATE_TABLE).wrapping_add((read_u32(player.addr()) as usize).wrapping_mul(staff_state::SIZE)) + staff_state::INJURY_COUNTER;
+            let row = read_usize(G_STAFF_STATE_TABLE).wrapping_add((read_u32(player.addr()) as usize).wrapping_mul(staff_state::SIZE)) + staff_state::UNREST_LEVEL;
             let r = exe::utils_random(0x1e);
             if player.pressure() as i32 > r && read_u8(row) > 0xc {
                 write_u8(row, ftol(read_u8(row) as f64 * read_f64(rdata::F64_0_5)) as u8);

@@ -72,7 +72,7 @@ pub(crate) unsafe extern "thiscall" fn make_points_ban(this: usize, r: usize, j:
     exe::date_operator_3d(r + 4, today.as_mut_ptr() as usize, G_CURRENT_DATE);
     write_u8(r + ban_record::REASON, 3);
     write_u32(r + pending_ban::PERSON_ID, read_usize(j.addr()) as u32);
-    write_u8(r + 0x6f, (read_u8(j.addr() + 0x48) == 0) as u8);
+    write_u8(r + pending_ban::UNUSED_6F, (read_u8(j.addr() + 0x48) == 0) as u8);
     1 // cpu10: the punishment carried out
 }
 
@@ -646,7 +646,7 @@ pub(crate) unsafe extern "thiscall" fn ruling_body_daily_update(this: usize, dat
             let b = read_i16(e + ruling_body_entry::BAN_INDEX);
             if b == -1 {
                 write_u8(node + ban_record::FLAGS, read_u8(node + ban_record::FLAGS) & 0xfe);
-                write_u8(node + 0x6f, 1); // the pending ban's byte +0x6f
+                write_u8(node + pending_ban::UNUSED_6F, 1); // the pending ban's byte +0x6f
                 add_ban(d, id, node);
             } else {
                 covered!("sx19_19 pending ban merged");

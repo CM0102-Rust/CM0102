@@ -560,14 +560,14 @@ pub(crate) unsafe extern "thiscall" fn transfer_rules_get_ineligibility_code(thi
     if club != game.home_club() && club != game.away_club() {
         return 0;
     }
-    if read_u8(lc + 0x1c) == 0 { // the loan may not play in other competitions [inference]
+    if read_u8(lc + contract::NON_PROMOTION_RC) == 0 { // the loan may not play in other competitions [inference]
         let c = comp();
         if c != club.division().addr() && c != club.last_division().addr() && !friendly(c) && !reserve(comp()) {
             covered!("sx21_2 loan outside the club's leagues");
             return 0xa;
         }
     }
-    if read_u8(lc + 0x1d) != 0 { // the loan may play against his own club [inference]
+    if read_u8(lc + contract::MINIMUM_FEE_RC) != 0 { // the loan may play against his own club [inference]
         return 0;
     }
     if game.home_club().addr() == game_club_of_contract(game_get_contract_and_store(player)).addr()

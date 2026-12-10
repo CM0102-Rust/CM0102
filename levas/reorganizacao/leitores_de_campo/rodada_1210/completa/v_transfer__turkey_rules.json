@@ -1,41 +1,41 @@
 [
- {
-  "line": 91,
-  "offset": "0x16",
-  "base": "out (42-byte squad restrictions)",
-  "module": "squad_restrictions",
-  "verdict": "unknown",
-  "name": null,
-  "width": 1,
-  "rust_type": null,
-  "description": "byte written 21 for reserves (age limit?)",
-  "confidence": "inferred",
-  "evidence": "42-byte squad restriction record filled by fill_squad_restrictions; only the first six bytes have a known reader (get_player_status_code: foreign limits); the docs mark +0x16/+0x17/+0x26 as inference"
- },
- {
-  "line": 92,
-  "offset": "0x17",
-  "base": "out (42-byte squad restrictions)",
-  "module": "squad_restrictions",
-  "verdict": "unknown",
-  "name": null,
-  "width": 1,
-  "rust_type": null,
-  "description": "byte written 0",
-  "confidence": "inferred",
-  "evidence": "42-byte squad restriction record filled by fill_squad_restrictions; only the first six bytes have a known reader (get_player_status_code: foreign limits); the docs mark +0x16/+0x17/+0x26 as inference"
- },
- {
-  "line": 93,
-  "offset": "0x26",
-  "base": "out (42-byte squad restrictions)",
-  "module": "squad_restrictions",
-  "verdict": "unknown",
-  "name": null,
-  "width": 4,
-  "rust_type": null,
-  "description": "dword written with a competition key value",
-  "confidence": "inferred",
-  "evidence": "42-byte squad restriction record filled by fill_squad_restrictions; only the first six bytes have a known reader (get_player_status_code: foreign limits); the docs mark +0x16/+0x17/+0x26 as inference"
- }
+{
+"line": 91,
+"offset": "0x16",
+"base": "out (42-byte squad restrictions)",
+"module": "squad_restrictions",
+"verdict": "new",
+"name": "OVER_AGE_LIMIT",
+"width": 1,
+"rust_type": null,
+"description": "byte written 21 for reserves (age limit?)",
+"confidence": "verified",
+"evidence": "same field as scotland line 132: get_selection_limit 0x8cf7e0 type 3 age; check_matchday_squad_limit 0x8cf880 compares age() > it; string 0x98f4dc 'players over <%d - age> yrs'"
+},
+{
+"line": 92,
+"offset": "0x17",
+"base": "out (42-byte squad restrictions)",
+"module": "squad_restrictions",
+"verdict": "new",
+"name": "MAX_OVER_AGE_PLAYERS",
+"width": 1,
+"rust_type": null,
+"description": "byte written 0",
+"confidence": "verified",
+"evidence": "same field as scotland line 133 (here 0: no player over 21 in Turkish reserve matches); read by get_selection_limit 0x8cf7e0 as the type-3 limit"
+},
+{
+"line": 93,
+"offset": "0x26",
+"base": "out (42-byte squad restrictions)",
+"module": "squad_restrictions",
+"verdict": "new",
+"name": "UNUSED_26",
+"width": 4,
+"rust_type": null,
+"description": "never read by the exe (second reading)",
+"confidence": "verified",
+"evidence": "same as scotland line 134: wiped by the so_main path of 0x8cf6b0 (only callers 0x484ade, 0x8cf7fe push 1); never read"
+}
 ]

@@ -1064,7 +1064,7 @@ pub(crate) unsafe fn read_old_tactic_slot(z: usize, buffer: usize, slot: usize, 
     exe::zread(old, OLD_TACTIC_SLOT_SIZE as u32, 1, z);
     core::ptr::copy(old as *const u8, slot as *mut u8, 0x188b);
     for j in 0..11usize {
-        let legacy = read_u32(slot + 0x588 + 4 * which);
+        let legacy = read_u32(slot + formation_fields::LEGACY_POSITION_MARKS + 4 * which);
         write_u32(slot + formation_fields::PLAYER_INSTRUCTIONS + 8 * j, legacy);
         write_u32(slot + formation_fields::PLAYER_INSTRUCTIONS + 4 + 8 * j, 0);
         exe::formation_set_player_instruction(slot, j as i8, 8u64 << 32);

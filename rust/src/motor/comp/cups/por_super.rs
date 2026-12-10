@@ -145,7 +145,7 @@ pub(crate) unsafe extern "thiscall" fn compare_por_super_start_new_season(this: 
 pub(crate) unsafe fn write_portuguese_super_cup_round(this: Cup, t: usize) {
     let r = if this.year() as u16 == 0x7d0 { &PORTUGUESE_SUPER_CUP_2000 } else { &PORTUGUESE_SUPER_CUP };
     eng_cc_cup_write_cup_round(t, 0, r, this.year() as i32 as u32);
-    write_u16(t + 0x11, 3);
+    write_u16(t + cup_round::LATER_TIE_RULES, 3);
 }
 
 /// The body of `por_super_select_teams`; also returns the number of clubs written (2, or 0 after a box).

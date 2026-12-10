@@ -561,6 +561,7 @@ pub(crate) mod player_search_fields {
     pub(crate) const RESULT_COUNT: usize = 0x1f6; // 4 byte(s): Number of search results
     pub(crate) const SEARCH_FILTERS: usize = 0x1fa; // 153 byte(s): the SearchFilters record of the list (0x99 bytes)
     pub(crate) const FILTER_RECORD: usize = 0x293; // 17 byte(s): the second, 0x11-byte search filter record
+    pub(crate) const UNUSED_2A4: usize = 0x2a4; // 4 byte(s): never read by the exe (second reading)
     pub(crate) const HAS_PASSWORD: usize = 0x2a8; // 4 byte(s): 1 when the search carries a password (+0x139 not empty)
     pub(crate) const FILE_LINKED: usize = 0x2ac; // 4 byte(s): set to 1 after the search was saved to or loaded from a file; 0 when built [inference]
 }
@@ -726,6 +727,7 @@ pub(crate) mod player_sheet {
 /// Fields of the match `engine` object, named from how the engine uses them. [pt] Campos do objeto `engine` do motor.
 #[allow(dead_code)]
 pub(crate) mod engine {
+    pub(crate) const BOX_UNDER_PRESSURE: usize = 0x6; // 2 byte(s): per-side flag (+6 + side): 1 when the opponents crowd the six rows nearest the side goal (weighted sum > random(15) + 30)
     pub(crate) const POSSESSION_WINDOW_LOW: usize = 0xa; // 55 byte(s): ring of the last 55 possession ticks: 1 when the ball was in rows 0..3 at that tick (indexed by POSSESSION_WINDOW_INDEX)
     pub(crate) const POSSESSION_WINDOW_MIDDLE: usize = 0x41; // 55 byte(s): ring of the last 55 possession ticks: 1 when the ball was in rows 4..7 at that tick
     pub(crate) const POSSESSION_WINDOW_HIGH: usize = 0x78; // 55 byte(s): ring of the last 55 possession ticks: 1 when the ball was in rows 8..11 at that tick
@@ -968,6 +970,7 @@ pub(crate) mod match_player {
     pub(crate) const PREFERRED_FOOT: usize = 0x2c; // 1 byte(s): foot used when the angle needs no particular one (0 left, 1 right) [inference]
     pub(crate) const WEAK_FOOT_DEFICIT: usize = 0x2d; // 1 byte(s): 20 minus the rating of his weaker foot (set in setup with PREFERRED_FOOT); penalises actions with the other foot [verified: MATCH_PLAYER::setup 0x6eaea0 at 0x6eb41a: if player LEFT_FOOT(+0x30) > RIGHT_FOOT(+0x3b) then +0x2c=0 and +0x2d=20-right, else +0x2c=1 and +0x2d=20-left; choose]
     pub(crate) const COMMENTARY_ID: usize = 0x2e; // 1 byte(s): player identifier passed to the commentary events (with SIDE)
+    pub(crate) const UNUSED_2F: usize = 0x2f; // 1 byte(s): never read by the exe (second reading)
     pub(crate) const DEBUT: usize = 0x30; // 1 byte(s): 1 = this match is his debut (no caps for the national side / no appearances for the club); selects the debut-goal commentaries
     pub(crate) const MATCH_TEMPER: usize = 0x31; // 2 byte(s): temper/discipline word: 0 at setup, +10 if his club favours him, -20 if it dislikes him, -10 against a rival club; drops with each foul he commits (-3..-200 by severity) and -10 when he injures someone; random(v) < -10 triggers the agitation comments and confidence swings; feeds the moment attributes in update_attributes [inference]
     pub(crate) const OWN_CLUB_FEELING: usize = 0x33; // 2 byte(s): Motivation from his own club: 10, +30 if the club favours him, -10 if it dislikes him, +5 if his club is one of the opponent's rivals
@@ -1324,6 +1327,7 @@ pub(crate) mod board_record {
     pub(crate) const STAFF_CONFIDENCE: usize = 0xa; // 2 byte(s): the staff's confidence in the manager (+0.5 x the match adjustment); departure reason 8, 'poor relationship with his staff' (0xa07540) [inference]
     pub(crate) const CONFIDENCE_4: usize = 0xc; // 2 byte(s): fourth confidence value (+0.2 x the match adjustment)
     pub(crate) const EXPECTATION_FLAGS: usize = 0xe; // 2 byte(s): season expectation flags (title, European places, top half, avoid relegation...)
+    pub(crate) const FINANCE_MOOD: usize = 0x10; // 2 byte(s): 
     pub(crate) const LEAGUE_CONFIDENCE: usize = 0x12; // 2 byte(s): season change of the board's league confidence (signed; banded by get_league_confidence_band)
     pub(crate) const TRANSFER_MOOD: usize = 0x14; // 2 byte(s): board mood changed by the transfer deal reasons (signed) [inference]
     pub(crate) const FAVOURITES_MOOD: usize = 0x16; // 2 byte(s): board mood changed by sales of favoured or rejected players and media stories, floor -10000; below -750 is departure reason 4, 'overwhelming supporter pressure' (0xa0764c) [inference]
@@ -1492,6 +1496,7 @@ pub(crate) mod count_record {
 /// Fields of the `cup_round` object, named from how the routines use them. [pt] Campos do objeto `cup_round`.
 #[allow(dead_code)]
 pub(crate) mod cup_round {
+    pub(crate) const LATER_TIE_RULES: usize = 0x11; // 2 byte(s): word +0x11 of a round record (between TWO_LEG_TIE_RULES +0xf and VENUE_VALUE +0x13)
     pub(crate) const ROUND_REACHED_PRIZE: usize = 0x5c; // 4 byte(s): prize money paid for reaching the round (the first of the three prize dwords before WINNER_PRIZE/LOSER_PRIZE) [inference]
     pub(crate) const SIZE: usize = 0x68; // the round record size (104 bytes)
     pub(crate) const DAY: usize = 0x3; // 2 byte(s): day of year of the round date (0x68-byte round records of the cup ROUND_TABLE)
@@ -1931,6 +1936,7 @@ pub(crate) mod manager_manager_fields {
     pub(crate) const BOARD_RECORDS: usize = 0x0; // 4 byte(s): array of 0x49-byte board records, one per club id (board_record)
     pub(crate) const DEPARTURE_LIST: usize = 0x4; // 4 byte(s): LLIST of pending manager departures (6-byte items: type, reason, club id)
     pub(crate) const VACANCY_LIST: usize = 0x8; // 4 byte(s): LLIST of job vacancies (0x26-byte items, club id at +0xe)
+    pub(crate) const UNUSED_LIST_0C: usize = 0xc; // 4 byte(s): never read by the exe (second reading)
     pub(crate) const ULTIMATUM_LIST: usize = 0x10; // 4 byte(s): LLIST of club ids under a board ultimatum
     pub(crate) const BAN_APPEAL_LIST: usize = 0x14; // 4 byte(s): LLIST of pending ban appeals (ban_appeal items)
 }
@@ -2576,6 +2582,8 @@ pub(crate) mod ruling_body {
     pub(crate) const LEAGUE_RULE_SET: usize = 0x1f; // 1 byte(s): rule set index of the area's league ruling body (0xff none) [verified: all 43 RulingBodyClass constructors (e.g. RbEngland 0x7dcf90: +0x1f = own rule set 9, +0x20 = 0xff, +0x21 = 1); cup/league pairs write the same two values (Belg]
     pub(crate) const CUP_RULE_SET: usize = 0x20; // 1 byte(s): rule set index of the area's cup ruling body (0xff none) [verified: all 43 RulingBodyClass constructors write +0x1f league / +0x20 cup / +0x21 continental rule sets (v_ruling_body__rb_asia); here compared with 0xff]
     pub(crate) const CONTINENTAL_RULE_SET: usize = 0x21; // 1 byte(s): rule set index of the area's continental ruling body (0xff none) [verified: all 43 RulingBodyClass constructors (e.g. RbEngland 0x7dcf90: +0x1f = own rule set 9, +0x20 = 0xff, +0x21 = 1); cup/league pairs write the same two values (Belg]
+    pub(crate) const UNUSED_22: usize = 0x22; // 1 byte(s): never read by the exe (second reading)
+    pub(crate) const UNUSED_23: usize = 0x23; // 8 byte(s): never read by the exe (second reading)
 }
 
 /// Fields of the `ruling_body_entry` object, named from how the routines use them. [pt] Campos do objeto `ruling_body_entry`.
@@ -2693,7 +2701,7 @@ pub(crate) mod staff_records_fields {
 #[allow(dead_code)]
 pub(crate) mod staff_state {
     pub(crate) const SIZE: usize = 0x4f; // the record size (79 bytes)
-    pub(crate) const INJURY_COUNTER: usize = 0xa; // 1 byte(s): byte of the 79-byte general.dat record raised by injuries up to 100 [inference]
+    pub(crate) const UNREST_LEVEL: usize = 0xa; // 1 byte(s): unrest level of the person, 0..100: rises per injury day (by natural fitness), on holiday (by professionalism, up to 50) and with media stories; fines bite above 12, progress news only below 10 [inference: a sampled 2001-02 career saw it move weekly for ~6,800 players, mostly 0..20, rising in pre-season, never with a transfer]
     pub(crate) const STATUS_FLAGS: usize = 0xb; // 1 byte(s): bit 0x40 regen mark, bits 0x30 retirement state (0x10 announced, 0x20 retired)
     pub(crate) const EXTRA_FLAGS: usize = 0xc; // 1 byte(s): flag byte of the 79-byte staff state record after STATUS_FLAGS: bit 0x1 cleared when the physical record is created and after the holiday recovery news; bit 0x2 blocks a foreign player's call-up by his second nation
     pub(crate) const B_INTERNATIONAL_PLAYED: usize = 0xd; // 1 byte(s): set to 1 for each player who played a B international
@@ -3221,6 +3229,7 @@ pub(crate) mod area_fields {
     pub(crate) const ITEMS: usize = 0x208; // 4 byte(s): pointer to the Display's item (widget) table, 0x18c bytes per item
     pub(crate) const COLOUR: usize = 0x20c; // 2 byte(s): panel colour of the area (RGB555/565) [verified: community Area::convert_colour_to_pixel_format decodes the area colour at +0x20c; passed to gui_draw_panel]
     pub(crate) const OWNER_ITEM: usize = 0x20e; // 2 byte(s): item index the popup area opens on top of (-1 for ordinary areas)
+    pub(crate) const UNUSED_210: usize = 0x210; // 2 byte(s): never read by the exe (second reading)
     pub(crate) const ITEM_LIST: usize = 0x212; // 2400 byte(s): indices of the area's items in ITEMS, sorted by row (up to 1200) [verified: community Area::add_widget: sorted widget index list up to 1200; area_list_item reads i16 at +0x212 + 2i]
 
     pub(crate) const AREA_INDEX: usize = 0xb72; // 2 byte(s): index of this area in the Display's area table
@@ -3500,6 +3509,7 @@ pub(crate) mod pending_ban {
     pub(crate) const PERSON_ID: usize = 0x1c; // 4 byte(s): staff id of the banned person [verified: written from the row's staff id (+0); docs/MAPA_DISCIPLINA: remove_pending_bans 0x7e91d0 drops nodes with [node+0x1c] == staff id]
 
     pub(crate) const FIXTURE: usize = 0x20; // 79 byte(s): copy of the fixture's first 0x4f bytes, the match for the ban news
+    pub(crate) const UNUSED_6F: usize = 0x6f; // 1 byte(s): never read by the exe (second reading)
 }
 
 /// MONTH_RATINGS object (month ratings table): +0 pointer to 12-byte month_rating_entry records, +4 count, +8 capacity, +0xc month (u8), +0xd year (i16)
@@ -3658,12 +3668,17 @@ pub(crate) mod glyph_hinter {
     pub(crate) const Y_STEM_WIDTHS: usize = 0x3a2; // 2 byte(s): the 12 y stem widths in font units
     pub(crate) const X_SCALED: usize = 0x3c8; // 4 byte(s): original x scaled to 26.6 (i32 array)
     pub(crate) const Y_SCALED: usize = 0x3cc; // 4 byte(s): original y scaled to 26.6 (i32 array)
+    pub(crate) const UNUSED_3F8: usize = 0x3f8; // 2 byte(s): never read by the exe (second reading)
+    pub(crate) const UNUSED_3FA: usize = 0x3fa; // 2 byte(s): never read by the exe (second reading)
+    pub(crate) const UNUSED_3FC: usize = 0x3fc; // 2 byte(s): never read by the exe (second reading)
     pub(crate) const SCALE_UPPER: usize = 0x41e; // 4 byte(s): scale search upper bound
     pub(crate) const SCALE_LOWER: usize = 0x422; // 4 byte(s): scale search lower bound
     pub(crate) const SCALE_FACTOR: usize = 0x426; // 4 byte(s): scale search factor (0x1000 = 1.0)
     pub(crate) const SCALE_STEPS: usize = 0x42a; // 4 byte(s): scale search step count
     pub(crate) const SCALE_LAST_MISS: usize = 0x42e; // 4 byte(s): last miss of the scale search (hinted - rounded)
     pub(crate) const SCALE_SEARCHING: usize = 0x432; // 4 byte(s): 1 while the scale search is running
+    pub(crate) const UNUSED_43E: usize = 0x43e; // 2 byte(s): never read by the exe (second reading)
+    pub(crate) const UNUSED_440: usize = 0x440; // 2 byte(s): never read by the exe (second reading)
     pub(crate) const ZONES_SCALED: usize = 0x442; // 1 byte(s): set once the zones were scaled for a size [inference]
     pub(crate) const PARAMS_SET: usize = 0x443; // 1 byte(s): set when font hint parameters were stored [inference]
     pub(crate) const MEM: usize = 0x444; // 4 byte(s): the T2K memory handler the hinter allocates from
@@ -3999,6 +4014,8 @@ pub(crate) mod team_award_record {
 pub(crate) mod squad_view_settings {
     pub(crate) const STATS_CATEGORY: usize = 0xc; // 1 byte(s): statistics category of the squad view (screen param 9; default 6)
 
+    pub(crate) const SORT_STAT_FIELD: usize = 0xd; // 1 byte(s): byte copied to/from squad screen param 0x19 (default 0xff)
+    pub(crate) const SORT_ATTRIBUTE: usize = 0xe; // 1 byte(s): byte copied to/from squad screen param 0x1a (default 0xff)
 }
 
 /// Tab of a GUI tab bar (gui_add_tab_bar, 0xd4 bytes each; club screen CLUB_TAB_SIZE): +2 colour, +4 text, +0xcc link id, +0xd0 link data
@@ -4391,6 +4408,7 @@ pub(crate) mod nation_menu_split {
 /// Player outburst story record (0x17 bytes, built on the stack and passed to Media::create_player_outburst_story 0x733a60): +0 player staff id, +4 club index, +0xc signed byte, +0xe assistant report flag, +0xf other person staff id (-1 none), +0x13 story kind (word)
 #[allow(dead_code)]
 pub(crate) mod player_outburst {
+    pub(crate) const IS_CAPTAIN: usize = 0xc; // 1 byte(s): signed byte copied into news slot 2
     pub(crate) const ASSISTANT_REPORT: usize = 0xe; // 1 byte(s): nonzero: the assistant manager's report on the player instead of a public outburst
     pub(crate) const OTHER_PERSON_ID: usize = 0xf; // 4 byte(s): staff id of the other person (-1 none)
 
@@ -4443,6 +4461,7 @@ pub(crate) mod search_view {
     pub(crate) const SORT_ATTRIBUTE_COLUMN: usize = 0x9; // 1 byte(s): attribute column index of an attribute sort (sort bit 0x800)
     pub(crate) const SORT_DESCENDING: usize = 0xa; // 4 byte(s): sort direction: nonzero = descending
     pub(crate) const PAGE: usize = 0xe; // 2 byte(s): current result page (1-based)
+    pub(crate) const FILTERS_PAGE: usize = 0x10; // 1 byte(s): byte set to 1 by the ctor; no reader found [verified: view+0x10 = PLAYER_SEARCH+0x2a3 = session+0x2a4 (+k*0x2b0). open_filters_screen 0x813343 reads that byte (mov cl,[eax+ebp+0x2a4]) as screen param 2. handle_filt]
 }
 
 /// ShortlistOldSlot (0x24 bytes, shortlist slot of saves older than SHORTLIST_OLD_RECORDS_GONE; converted by Shortlist_Manager::load 0x83a9d0): the shortlist_slot layout shifted down one byte (+0 position, +2 valuation, +6 max price, +0xa price, +0xe target, +0x12 replacement, +0x16 offer, +0x1a date, +0x22 index, +0x23 flags)
@@ -4512,5 +4531,12 @@ pub(crate) mod training_squad_view {
     pub(crate) const REVERSED: usize = 0x5; // 4 byte(s): nonzero: the list is shown from the end
     pub(crate) const SCROLL_ROW: usize = 0x9; // 4 byte(s): scroll row of the squad list, restored on redraw [inference]
     pub(crate) const FILTER: usize = 0xd; // 4 byte(s): position/side filter bits of the squad list (default 0x21: all positions, all sides) [verified: 0x8bba24 mov dword [eax+0xd],0x21; motor const TRAINING_VIEW_FILTER = 0xd; filter menu (training_edit_and_filter) toggles 1..0x10 positions and 0x20..0x100 side]
+
+}
+
+/// SearchFilters record (search_filters.cpp, SEARCH_FILTERS_SIZE 0x80): +0/+4 the 64-bit option mask, +8..+0x17 remembered option pairs, single-value filters (SEARCH_* consts in search_filters.rs), two attribute range tables, the free text at +0x7f
+#[allow(dead_code)]
+pub(crate) mod search_filters_block {
+    pub(crate) const NATIONALITY_OPTION: usize = 0x8; // 4 byte(s): remembered nationality option low dword (default 0x10)
 
 }

@@ -18586,11 +18586,11 @@ pub(crate) unsafe extern "C" fn glyph_hint_fit_outline_both_axes(g: HintGlyph, h
     let last = h.contour_end(h.contour_count() as i32 - 1);
     let capacity = last * 2 + 0x12;
     // the scale search's state of the fitting (+0x3f8..+0x3fc, +0x43e, +0x440)
-    write_i16(h.0 + 0x3fc, 0);
-    write_i16(h.0 + 0x3fa, 0);
-    write_i16(h.0 + 0x3f8, 0);
-    write_i16(h.0 + 0x43e, 1);
-    write_i16(h.0 + 0x440, 0);
+    write_i16(h.0 + glyph_hinter::UNUSED_3FC, 0);
+    write_i16(h.0 + glyph_hinter::UNUSED_3FA, 0);
+    write_i16(h.0 + glyph_hinter::UNUSED_3F8, 0);
+    write_i16(h.0 + glyph_hinter::UNUSED_43E, 1);
+    write_i16(h.0 + glyph_hinter::UNUSED_440, 0);
     let mem = read_usize(h.0 + glyph_hinter::MEM);
     let records = lib_mem_alloc(mem, capacity.wrapping_mul(FIT_EDGE_SIZE));
     let edges = FitEdges(lib_mem_alloc(mem, capacity.wrapping_mul(4)));

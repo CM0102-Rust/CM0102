@@ -20243,14 +20243,14 @@ impl StaffState {
     pub(crate) fn size_addr(self) -> usize {
         self.0 + staff_state::SIZE
     }
-    /// `staff_state::INJURY_COUNTER` (+0xa). Name: inferred.
+    /// `staff_state::UNREST_LEVEL` (+0xa). Name: inferred.
     #[inline(always)]
-    pub(crate) unsafe fn injury_counter(self) -> u8 {
-        read_u8(self.0 + staff_state::INJURY_COUNTER)
+    pub(crate) unsafe fn unrest_level(self) -> u8 {
+        read_u8(self.0 + staff_state::UNREST_LEVEL)
     }
     #[inline(always)]
-    pub(crate) unsafe fn set_injury_counter(self, v: u8) {
-        write_u8(self.0 + staff_state::INJURY_COUNTER, v)
+    pub(crate) unsafe fn set_unrest_level(self, v: u8) {
+        write_u8(self.0 + staff_state::UNREST_LEVEL, v)
     }
     /// `staff_state::STATUS_FLAGS` (+0xb). Name: read.
     #[inline(always)]

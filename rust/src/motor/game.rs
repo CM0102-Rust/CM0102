@@ -3300,7 +3300,7 @@ pub(crate) unsafe fn development_praise(d: &Development, before: i16) {
         return;
     }
     if exe::news_club_has_human_manager(read_usize(G_NEWS), club) == 0
-        || read_u8(read_usize(G_STAFF_STATE_TABLE) + (read_u32(p) as usize).wrapping_mul(staff_state::SIZE) + staff_state::INJURY_COUNTER) >= 10
+        || read_u8(read_usize(G_STAFF_STATE_TABLE) + (read_u32(p) as usize).wrapping_mul(staff_state::SIZE) + staff_state::UNREST_LEVEL) >= 10
         || read_usize(club + club::ASSISTANT_MANAGER) == 0
         || read_usize(G_INJURY) == 0
         || exe::injury_get_player_injury(read_usize(G_INJURY), p) != 0
@@ -3584,7 +3584,7 @@ pub(crate) unsafe fn sd_club_reputation_for_staff(club: usize, p: usize) -> u32 
 
 /// The person's state record byte +0xa: the day's unrest counter [inference: named injury counter in the fields].
 pub(crate) unsafe fn sd_unrest(d: &StaffDay) -> usize {
-    read_usize(G_STAFF_STATE_TABLE) + d.state_off + staff_state::INJURY_COUNTER
+    read_usize(G_STAFF_STATE_TABLE) + d.state_off + staff_state::UNREST_LEVEL
 }
 
 /// Adds `n` to the unrest counter (8 bits, wrapping).

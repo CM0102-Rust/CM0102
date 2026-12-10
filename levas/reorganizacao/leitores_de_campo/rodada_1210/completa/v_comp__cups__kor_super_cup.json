@@ -1,15 +1,15 @@
 [
- {
-  "line": 20,
-  "offset": "0x11",
-  "base": "t (cup round table)",
-  "module": "cup_round",
-  "verdict": "unknown",
-  "name": null,
-  "width": 2,
-  "rust_type": null,
-  "description": null,
-  "confidence": "inferred",
-  "evidence": "word +0x11 of the 0x68-byte round record written 0; meaning not known (eng_fa_trophy writes 3, 'not named yet')"
- }
+{
+"line": 20,
+"offset": "0x11",
+"base": "t (cup round table)",
+"module": "cup_round",
+"verdict": "new",
+"name": "LATER_TIE_RULES",
+"width": 2,
+"rust_type": null,
+"description": null,
+"confidence": "read",
+"evidence": "The cup round record word +0x11 is read by Cup::process_fixture 0x51aa26 (second replay) and 0x51ae44 (deciding match) as the new fixture's tie rules. Here it is written 0: no extra rules for later matches. It duplicates cup_fixture_fields::ROUND_LATER_TIE_RULES."
+}
 ]

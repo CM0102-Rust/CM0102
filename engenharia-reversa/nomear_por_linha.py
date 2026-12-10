@@ -113,6 +113,12 @@ def main():
                     not re.search(r'\bmod %s \{[^}]*const %s: (?:usize|u32|i32)' % (e['module'], base), locais):
                 print('existente não achado:', e['module'], nome)
                 continue
+            # the existing name must have this very value (a reader may name the field and give another offset)
+            achado = re.search(r'\bmod %s \{[^}]*const %s: \w+ = (0x[0-9a-fA-F]+|\d+)' % (e['module'], base), s + '\n' + locais)
+            k_mais = nome.split('+')[1].strip() if '+' in nome else '0'
+            if achado and int(achado.group(1), 0) + int(k_mais, 0) != off:
+                print('existente com outro valor, pulado:', e['module'], nome, hex(off))
+                continue
             troca[k] = '%s::%s' % (e['module'], nome)
             continue
         if not re.fullmatch(r'[A-Z][A-Z0-9_]*', nome):
@@ -158,7 +164,10 @@ def main():
         pat = r'(\+\s*)' + re.escape(off) + r'(?![0-9a-fA-Fx])(?!\s*\*)'
         # only outside string literals (a log message that prints "+0x3e" keeps its text)
         partes = re.split(r'("(?:[^"\\]|\\.)*")', cod)
-        novo = ''.join(p if p.startswith('"') else re.sub(pat, lambda m: m.group(1) + nome, p) for p in partes)
+        # never after a named field (`A::X + 0x10` is an offset inside X: naming the 0x10 would double X, 10/12/2026)
+        def trocar(p):
+            return re.sub(pat, lambda m: m.group(0) if re.search(r'::[A-Z][A-Z0-9_]*\s*$', p[:m.start()]) else m.group(1) + nome, p)
+        novo = ''.join(p if p.startswith('"') else trocar(p) for p in partes)
         if novo == cod:
             print('linha %d: `+ %s` não achado' % (ln, off))
             continue
