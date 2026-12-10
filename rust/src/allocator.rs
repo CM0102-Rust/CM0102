@@ -113,6 +113,21 @@ impl Allocator {
     /// old copies were never reused (27/10/2026).
     /// simplification: scans all lists on each exhaustion; if it gets slow, merge only after N bytes freed.
     unsafe fn alloc_merging(&mut self, n: usize, cap: usize, zero: bool) -> usize {
+        // 09/12/2026: the overflow regions come first. Merging and splitting reuse memory the exact classes never gave
+        // back, and a career to late 2004 then fell over on a free list pointer of 7 (batch 380, day 2004-170): a
+        // write into a block after it was freed, harmless while big freed blocks were never reused. Bumping in the
+        // overflow keeps the reuse as before; merging stays the last resort
+        if let Some(o) = self.overflow.iter_mut().find(|o| o.1 - o.0 >= HEADER + cap) {
+            let p = o.0 + HEADER;
+            o.0 += HEADER + cap;
+            *((p - 16) as *mut usize) = cap;
+            *((p - 12) as *mut usize) = n;
+            if zero {
+                core::ptr::write_bytes(p as *mut u8, 0, n);
+            }
+            self.overflow_used = true;
+            return p;
+        }
         let mut p = self.smallest_free(cap);
         // with the overflow region in use, merging on every request would scan all the free lists each time
         if p == 0 && !self.overflow_used {
