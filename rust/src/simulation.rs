@@ -480,10 +480,12 @@ pub unsafe extern "system" fn record_exception(info: *const [usize; 2]) -> i32 {
             static __ImageBase: u8;
         }
         let dll = core::ptr::addr_of!(__ImageBase) as usize;
+        // access violation: the data address read (0) or written (1)
+        let data = if code == 0xc0000005 { format!(" data {}:{:#x}", *((reg + 0x14) as *const usize), *((reg + 0x18) as *const usize)) } else { String::new() };
         let location = if address >= dll && address - dll < 0x0100_0000 { format!(" (ddraw.dll+{:#x})", address - dll) } else { String::new() };
         linha(&format!(
-            "EXCEPTION {:#x} at {:#x}{} (date {:?}) eax={:x} ebx={:x} ecx={:x} edx={:x} esi={:x} edi={:x} ebp={:x} esp={:x} stack: {}",
-            code, address, location, *CURRENT_DATE, r(0xb0), r(0xa4), r(0xac), r(0xa8), r(0xa0), r(0x9c), r(0xb4), esp, stack.join(" ")
+            "EXCEPTION {:#x} at {:#x}{}{} (date {:?}) eax={:x} ebx={:x} ecx={:x} edx={:x} esi={:x} edi={:x} ebp={:x} esp={:x} stack: {}",
+            code, address, location, data, *CURRENT_DATE, r(0xb0), r(0xa4), r(0xac), r(0xa8), r(0xa0), r(0x9c), r(0xb4), esp, stack.join(" ")
         ));
     }
     0 // EXCEPTION_CONTINUE_SEARCH
