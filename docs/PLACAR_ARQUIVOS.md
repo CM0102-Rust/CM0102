@@ -2,7 +2,7 @@
 
 Gerado por `python engenharia-reversa/placar_arquivos.py` com as fronteiras e os arquivos-fonte do mapa de [maxevans60](https://github.com/maxevans60/cm0102-function-map) (CC BY 4.0). Uma função conta quando o início dela é desviado para Rust (`Prologue` em `rust/src/motor.rs`). O placar do motor de partidas, pelas nossas fronteiras, fica em `PLACAR.md`.
 
-**Exe inteiro:** 6471 de 6709 funções, 5295.4 de 5528.0 KB (**95.79%**) · 393 de 393 arquivos com rotinas em Rust
+**Exe inteiro:** 6472 de 6709 funções, 5297.1 de 5528.0 KB (**95.82%**) · 393 de 393 arquivos com rotinas em Rust
 
 | Arquivo | Funções | KB | Progresso |
 |---|---|---|---|
@@ -161,6 +161,7 @@ Gerado por `python engenharia-reversa/placar_arquivos.py` com as fronteiras e os
 | `kor_super_cup.cpp` | 6/6 | 2.0/2.0 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩 **100.0%** |
 | `korea_awards.cpp` | 4/4 | 1.5/1.5 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩 **100.0%** |
 | `korea_rules.cpp` | 3/3 | 0.3/0.3 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩 **100.0%** |
+| `Langlib.cpp` | 13/13 | 78.6/78.6 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩 **100.0%** |
 | `league.cpp` | 61/61 | 35.8/35.8 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩 **100.0%** |
 | `league_stage.cpp` | 6/6 | 7.7/7.7 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩 **100.0%** |
 | `manager_manager.cpp` | 98/98 | 129.4/129.4 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩 **100.0%** |
@@ -372,7 +373,6 @@ Gerado por `python engenharia-reversa/placar_arquivos.py` com as fronteiras e os
 | `player_stats.cpp` | 33/34 | 28.2/28.6 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟨 **98.7%** |
 | `award_shortlist.cpp` | 12/13 | 3.9/4.0 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟨 **98.4%** |
 | `comp.cpp` | 34/46 | 11.6/11.8 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟨 **98.4%** |
-| `Langlib.cpp` | 12/13 | 76.9/78.6 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟨 **97.8%** |
 | `training_edit_session.cpp` | 10/11 | 1.2/1.2 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟨 **97.4%** |
 | `utils.cpp` | 21/23 | 5.4/5.7 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟨 **95.9%** |
 | `african_nations.cpp` | 15/20 | 6.4/6.7 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟨 **95.6%** |

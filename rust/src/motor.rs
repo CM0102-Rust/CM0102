@@ -6633,8 +6633,9 @@ routines! {
     Prologue { address: 0x5ea3d0, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x66, 0x83, 0x78, 0x30, 0x0a] } => gre_cup_set_fixture_substitutes, compare_gre_cup_set_fixture_substitutes;
     Prologue { address: 0x5e9140, bytes: &[0x8a, 0x44, 0x24, 0x0c, 0x3c, 0x0a] } => gre_cup_build_fate_news_text, compare_gre_cup_build_fate_news_text;
     Prologue { address: 0x7d0320, bytes: &[0x81, 0xec, 0x20, 0x04, 0x00, 0x00] } => por_prm_apply_b_team_promotion_limits, compare_por_prm_apply_b_team_promotion_limits;
+    Prologue { address: 0x66f4e0, bytes: &[0x6a, 0xff, 0x68, 0xdb, 0xc8, 0x95, 0x00] } => langlib_sprintf, compare_langlib_sprintf;
 }
-const N: usize = 6475;
+const N: usize = 6476;
 include!(concat!(env!("OUT_DIR"), "/indices.rs")); // IDX_<NAME>: the position of each routine (build.rs)
 
 /// Size of the engine object (the game allocates it with new(0xf63b)): side 1's block (+0xf5f2, 0x36
@@ -8389,6 +8390,8 @@ pub(crate) use self::zipdir::*;
 // ---------- 161st batch: watch list, position code and staff criterion ----------
 
 compare_value!(compare_staff_criterion, staff_criterion, IDX_STAFF_CRITERION, () -> u32);
+
+// rx04_2: langlib_sprintf, the game's text formatter (Langlib.cpp).
 
 // ---------- cx02_6: the French cups' bench, home-advantage club and League Cup rounds (fra_cup.cpp, fra_lge_cup.cpp) ----------
 

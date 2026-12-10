@@ -1,0 +1,9 @@
+    pool nao paginado 1.30 -> 1.26 GB, paginado 1.67 -> 1.62 GB
+execucao 1: parou em 2002-000, 1360021393 sorteios, impressao 4141937e4b4539e6, partidas 10292/85ce08cdc1827ed6, banco 79b3eecccecfb146, 3349 s
+    date: 1000000000 comparacoes, 0 divergencias
+    engine: 10000000000 comparacoes, 0 divergencias
+    random: 1000000000 comparacoes, 0 divergencias
+game.cfg restaurado; auto_setup.cfg removido
+random: 1000000000 comparisons, 0 divergences
+engine: 10000000000 comparisons, 0 divergences
+date: 1000000000 comparisons, 0 divergences
