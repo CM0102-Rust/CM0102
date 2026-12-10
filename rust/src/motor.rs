@@ -6632,8 +6632,9 @@ routines! {
     Prologue { address: 0x5ea2d0, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x8b, 0x49, 0x08] } => gre_cup_set_club_progress, compare_gre_cup_set_club_progress;
     Prologue { address: 0x5ea3d0, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x66, 0x83, 0x78, 0x30, 0x0a] } => gre_cup_set_fixture_substitutes, compare_gre_cup_set_fixture_substitutes;
     Prologue { address: 0x5e9140, bytes: &[0x8a, 0x44, 0x24, 0x0c, 0x3c, 0x0a] } => gre_cup_build_fate_news_text, compare_gre_cup_build_fate_news_text;
+    Prologue { address: 0x7d0320, bytes: &[0x81, 0xec, 0x20, 0x04, 0x00, 0x00] } => por_prm_apply_b_team_promotion_limits, compare_por_prm_apply_b_team_promotion_limits;
 }
-const N: usize = 6474;
+const N: usize = 6475;
 include!(concat!(env!("OUT_DIR"), "/indices.rs")); // IDX_<NAME>: the position of each routine (build.rs)
 
 /// Size of the engine object (the game allocates it with new(0xf63b)): side 1's block (+0xf5f2, 0x36

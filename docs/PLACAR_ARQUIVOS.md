@@ -2,7 +2,7 @@
 
 Gerado por `python engenharia-reversa/placar_arquivos.py` com as fronteiras e os arquivos-fonte do mapa de [maxevans60](https://github.com/maxevans60/cm0102-function-map) (CC BY 4.0). Uma função conta quando o início dela é desviado para Rust (`Prologue` em `rust/src/motor.rs`). O placar do motor de partidas, pelas nossas fronteiras, fica em `PLACAR.md`.
 
-**Exe inteiro:** 6470 de 6709 funções, 5293.8 de 5528.0 KB (**95.76%**) · 393 de 393 arquivos com rotinas em Rust
+**Exe inteiro:** 6471 de 6709 funções, 5295.4 de 5528.0 KB (**95.79%**) · 393 de 393 arquivos com rotinas em Rust
 
 | Arquivo | Funções | KB | Progresso |
 |---|---|---|---|
@@ -216,6 +216,7 @@ Gerado por `python engenharia-reversa/placar_arquivos.py` com as fronteiras e os
 | `poland_awards.cpp` | 5/5 | 1.8/1.8 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩 **100.0%** |
 | `poland_rules.cpp` | 2/2 | 0.3/0.3 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩 **100.0%** |
 | `por_cup.cpp` | 7/7 | 3.4/3.4 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩 **100.0%** |
+| `por_prm.cpp` | 12/12 | 8.5/8.5 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩 **100.0%** |
 | `por_second.cpp` | 7/7 | 4.0/4.0 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩 **100.0%** |
 | `por_second_b.cpp` | 10/10 | 5.3/5.3 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩 **100.0%** |
 | `por_super.cpp` | 6/6 | 2.0/2.0 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩 **100.0%** |
@@ -387,7 +388,6 @@ Gerado por `python engenharia-reversa/placar_arquivos.py` com as fronteiras e os
 | `sco_first.cpp` | 10/12 | 5.7/6.5 | 🟩🟩🟩🟩🟩🟩🟩🟩🟨⬜ **87.1%** |
 | `Database.cpp` | 177/181 | 125.9/148.5 | 🟩🟩🟩🟩🟩🟩🟩🟩🟨⬜ **84.8%** |
 | `euro_champ_qual.cpp` | 20/32 | 21.0/25.1 | 🟩🟩🟩🟩🟩🟩🟩🟩🟨⬜ **83.6%** |
-| `por_prm.cpp` | 11/12 | 7.0/8.5 | 🟩🟩🟩🟩🟩🟩🟩🟩🟨⬜ **81.9%** |
 | `Date.cpp` | 21/36 | 11.0/13.6 | 🟩🟩🟩🟩🟩🟩🟩🟩🟨⬜ **80.3%** |
 | `oceania_nations.cpp` | 10/16 | 5.1/7.1 | 🟩🟩🟩🟩🟩🟩🟩🟨⬜⬜ **71.5%** |
 | `main.cpp` | 13/16 | 2.1/3.0 | 🟩🟩🟩🟩🟩🟩🟩🟨⬜⬜ **70.3%** |
