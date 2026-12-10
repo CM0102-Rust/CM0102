@@ -188,6 +188,21 @@ impl Allocator {
             self.free[c] = 0;
         }
         free.sort_unstable();
+        // 09/12/2026 (batch 380, day 2004-170): a block freed twice or whose header was overwritten made the merge
+        // build blocks past the top, and the next request read a free list pointer from unmapped memory. Only sane
+        // blocks are merged: inside the region, below the top, each once; the others are dropped (leaked)
+        let (start, top) = (self.start, self.top);
+        let mut m = 0;
+        for i in 0..n {
+            let p = free[i];
+            let c = if p >= start + HEADER && p < top { *((p - 16) as *const usize) } else { 0 };
+            if c == 0 || c > top - p || (m > 0 && free[m - 1] == p) {
+                continue;
+            }
+            free[m] = p;
+            m += 1;
+        }
+        let n = m;
         // neighbours merged in place: the first of each run gets the summed capacity
         let mut k = 0;
         for i in 0..n {
