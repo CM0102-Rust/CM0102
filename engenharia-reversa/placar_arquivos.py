@@ -28,7 +28,21 @@ def mapa():
     return list(csv.DictReader(open(os.path.join(R, 'referencias', 'cm0102-function-map', 'map', 'functions.tsv'), encoding='utf-8'), delimiter='\t'))
 
 
+FORA = os.path.join(R, 'levas', 'fila', 'fora_do_desvio.txt')
+DESCONTADAS = [0, 0]  # funções e bytes fora do desvio (levas/fila/fora_do_desvio.txt), fora da conta
+
+
+def fora_do_desvio():
+    """Functions that are not ported by detour (10/12/2026, Lucas): static constructors, unwind code, linker jump thunks,
+    fragments, the main loop. They go to the standalone exe or are not routines, so the scoreboard leaves them out."""
+    if not os.path.exists(FORA):
+        return set()
+    return {int(l.split('\t')[0], 16) for l in open(FORA, encoding='utf-8') if l.startswith('0x')}
+
+
 def calcular():
+    fora = fora_do_desvio()
+    DESCONTADAS[:] = [0, 0]
     feitas = {int(x, 16) for x in re.findall(r'Prologue \{ address: (0x[0-9a-f]+)', open(os.path.join(R, 'rust', 'src', 'motor.rs'), encoding='utf-8').read())}
     por = collections.defaultdict(lambda: [0, 0, 0, 0])  # funções, portadas, bytes, bytes portados
     linhas = mapa()
@@ -41,6 +55,10 @@ def calcular():
             continue
         a = int(r['address'], 16)
         n = fim[a] - a
+        if a in fora and a not in feitas:
+            DESCONTADAS[0] += 1
+            DESCONTADAS[1] += n
+            continue
         arq = r['doc'] or '(biblioteca)'
         t = por[arq]
         t[0] += 1
@@ -71,6 +89,12 @@ def main():
               f'(**{100 * total[3] / total[2]:.2f}%**) · {len(com)} de {len(por)} arquivos com rotinas em Rust') if pt else
              (f'**Whole exe:** {total[1]} of {total[0]} functions, {total[3] / 1024:.1f} of {total[2] / 1024:.1f} KB '
               f'(**{100 * total[3] / total[2]:.2f}%**) · {len(com)} of {len(por)} files with routines in Rust'),
+             (f'Fora da conta: {DESCONTADAS[0]} funções ({DESCONTADAS[1] / 1024:.1f} KB) que não se migram por desvio '
+              '(construtores estáticos, tratamento de exceção, trampolins do vinculador, fragmentos, o laço principal): '
+              '[levas/fila/fora_do_desvio.txt](../levas/fila/fora_do_desvio.txt); entram no exe independente ou não são rotina.') if pt else
+             (f'Out of the count: {DESCONTADAS[0]} functions ({DESCONTADAS[1] / 1024:.1f} KB) that are not ported by detour '
+              '(static constructors, unwind code, linker jump thunks, fragments, the main loop): '
+              '[levas/fila/fora_do_desvio.txt](../levas/fila/fora_do_desvio.txt); they go to the standalone exe or are not routines.'),
              '',
              '| Arquivo | Funções | KB | Progresso |' if pt else '| File | Functions | KB | Progress |', '|---|---|---|---|']
         for a, t in com:
