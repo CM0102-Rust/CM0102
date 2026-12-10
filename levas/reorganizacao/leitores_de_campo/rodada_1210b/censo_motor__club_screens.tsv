@@ -1,0 +1,2 @@
+4305	0xb	while (k as i32) < ((read_u8(fixture + fixture::SQUAD_RULES) & 0xf) as i32 + 0xb) {
+11008	0xb	if slot < 0 || slot as i32 >= (read_u8(s.fixture + fixture::SQUAD_RULES) & 0xf) as i32 + 0xb || squad_numbers_number(p.addr(), club) < 0 {

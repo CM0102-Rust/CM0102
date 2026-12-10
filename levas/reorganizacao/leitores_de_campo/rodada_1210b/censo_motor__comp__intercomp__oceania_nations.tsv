@@ -1,0 +1,3 @@
+128	0xc	write_u32(teams + i * 4, read_u32(read_usize(this.addr() + oceania_nations::DRAWN_CLUBS) + 0xc + i * 4));
+291	0xc	write_usize(read_usize(this + oceania_nations::DRAWN_CLUBS) + 0xc, exe::database_get_national_team(new_zealand));
+293	0xc	write_usize(read_usize(this + oceania_nations::DRAWN_CLUBS) + 0xc, exe::database_get_national_team(australia));

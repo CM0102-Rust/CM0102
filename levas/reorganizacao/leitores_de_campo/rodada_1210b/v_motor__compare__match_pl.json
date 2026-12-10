@@ -1,0 +1,80 @@
+[
+ {
+  "line": 395,
+  "offset": "0xef",
+  "base": "m",
+  "module": "engine",
+  "verdict": "existing",
+  "name": "PENDING_INCIDENTS + 0xef",
+  "width": 48,
+  "rust_type": "usize",
+  "description": "start of the compared engine region 0x1a0..0x1d0 (last pending incident entry +8 onward)",
+  "confidence": "read",
+  "evidence": "engine PENDING_INCIDENTS 0xb1 (22 entries of 11 bytes up to PENDING_INCIDENT_COUNT 0x1a3); 0x1a0 = +0xef: start of a 0x30-byte compared region; as rodada_1210 v_compare__match_pl"
+ },
+ {
+  "line": 414,
+  "offset": "0xef",
+  "base": "m",
+  "module": "engine",
+  "verdict": "existing",
+  "name": "PENDING_INCIDENTS + 0xef",
+  "width": 48,
+  "rust_type": "usize",
+  "description": "start of the compared engine region 0x1a0..0x1d0 (last pending incident entry +8 onward)",
+  "confidence": "read",
+  "evidence": "engine PENDING_INCIDENTS 0xb1 (22 entries of 11 bytes up to PENDING_INCIDENT_COUNT 0x1a3); 0x1a0 = +0xef: start of a 0x30-byte compared region; as rodada_1210 v_compare__match_pl"
+ },
+ {
+  "line": 441,
+  "offset": "0xef",
+  "base": "m",
+  "module": "engine",
+  "verdict": "existing",
+  "name": "PENDING_INCIDENTS + 0xef",
+  "width": 48,
+  "rust_type": "usize",
+  "description": "start of the compared engine region 0x1a0..0x1d0 (last pending incident entry +8 onward)",
+  "confidence": "read",
+  "evidence": "engine PENDING_INCIDENTS 0xb1 (22 entries of 11 bytes up to PENDING_INCIDENT_COUNT 0x1a3); 0x1a0 = +0xef: start of a 0x30-byte compared region; as rodada_1210 v_compare__match_pl"
+ },
+ {
+  "line": 470,
+  "offset": "0xef",
+  "base": "m",
+  "module": "engine",
+  "verdict": "existing",
+  "name": "PENDING_INCIDENTS + 0xef",
+  "width": 48,
+  "rust_type": "usize",
+  "description": "start of the compared engine region 0x1a0..0x1d0 (last pending incident entry +8 onward)",
+  "confidence": "read",
+  "evidence": "engine PENDING_INCIDENTS 0xb1 (22 entries of 11 bytes up to PENDING_INCIDENT_COUNT 0x1a3); 0x1a0 = +0xef: start of a 0x30-byte compared region; as rodada_1210 v_compare__match_pl"
+ },
+ {
+  "line": 492,
+  "offset": "0xef",
+  "base": "m",
+  "module": "engine",
+  "verdict": "existing",
+  "name": "PENDING_INCIDENTS + 0xef",
+  "width": 48,
+  "rust_type": "usize",
+  "description": "start of the compared engine region 0x1a0..0x1d0 (last pending incident entry +8 onward)",
+  "confidence": "read",
+  "evidence": "engine PENDING_INCIDENTS 0xb1 (22 entries of 11 bytes up to PENDING_INCIDENT_COUNT 0x1a3); 0x1a0 = +0xef: start of a 0x30-byte compared region; as rodada_1210 v_compare__match_pl"
+ },
+ {
+  "line": 526,
+  "offset": "0xef",
+  "base": "m",
+  "module": "engine",
+  "verdict": "existing",
+  "name": "PENDING_INCIDENTS + 0xef",
+  "width": 48,
+  "rust_type": "usize",
+  "description": "start of the compared engine region 0x1a0..0x1d0 (last pending incident entry +8 onward)",
+  "confidence": "read",
+  "evidence": "engine PENDING_INCIDENTS 0xb1 (22 entries of 11 bytes up to PENDING_INCIDENT_COUNT 0x1a3); 0x1a0 = +0xef: start of a 0x30-byte compared region; as rodada_1210 v_compare__match_pl"
+ }
+]

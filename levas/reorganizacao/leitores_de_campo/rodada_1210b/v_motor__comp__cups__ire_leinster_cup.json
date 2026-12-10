@@ -1,0 +1,15 @@
+[
+ {
+  "line": 100,
+  "offset": "0x12",
+  "base": "team_table + slot",
+  "module": "cup_team_entry",
+  "verdict": "existing",
+  "name": "STATUS + 0x12",
+  "width": 1,
+  "rust_type": "u8",
+  "description": "status of the entrant three 6-byte entries further (0x17 = 3*6 + 5)",
+  "confidence": "read",
+  "evidence": "written 0 next to CLUB + 0x12 of the same entry; as rodada_1210"
+ }
+]

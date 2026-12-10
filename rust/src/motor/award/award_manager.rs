@@ -274,7 +274,7 @@ pub(crate) unsafe extern "thiscall" fn award_manager_process_date(this: usize, t
     if read_u32(this + 0xdc) != 0 {
         covered!("sx03_1 past award block cleared");
         for k in 0..0x30usize {
-            write_u32(this + 0x1c + k * 4, 0);
+            write_u32(this + award_manager_fields::VOTE_SLOTS + k * 4, 0);
         }
         write_u32(this + 0xdc, 0);
     }

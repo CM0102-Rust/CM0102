@@ -385,7 +385,7 @@ pub(crate) unsafe extern "thiscall" fn compare_set_current_filters(this: usize, 
     original_fn::<unsafe extern "thiscall" fn(usize, usize)>(IDX_SET_CURRENT_FILTERS)(this, filters);
     compare_current_search_change(this, 1, true, "set_current_filters");
     let s = session_current_search(this);
-    let same = (0..0x99).all(|k| read_u8(s + search_filters_fields::FILTERS + k) == read_u8(filters + k)) && read_u32(s + 0x2a4) == 0;
+    let same = (0..0x99).all(|k| read_u8(s + search_filters_fields::FILTERS + k) == read_u8(filters + k)) && read_u32(s + player_search_fields::UNUSED_2A4) == 0;
     SCOREBOARD.record(same, || "SearchEditSession::set_current_filters (search filter screen): the filters differ from the block".to_string());
 }
 

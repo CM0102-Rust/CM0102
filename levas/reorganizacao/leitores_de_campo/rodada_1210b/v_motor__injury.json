@@ -1,0 +1,29 @@
+[
+ {
+  "line": 271,
+  "offset": "0x9d4",
+  "base": "m (engine)",
+  "module": "engine",
+  "verdict": "existing",
+  "name": "HIGHLIGHTS_GIVEN + 0x9d4",
+  "width": 4,
+  "rust_type": "u32",
+  "description": "highlight-given dword of code 0x21b5 (side 0; + 4000 x side)",
+  "confidence": "read",
+  "evidence": "HIGHLIGHTS_GIVEN 0x21e holds one dword per code from 0x1f40; 0x9d4 = 4*(0x21b5-0x1f40); same as rodada_1210 completa/v_injury",
+  "field_offset": "0x21e"
+ },
+ {
+  "line": 1542,
+  "offset": "0x21",
+  "base": "constant",
+  "module": null,
+  "verdict": "not_field",
+  "name": null,
+  "width": null,
+  "rust_type": null,
+  "description": null,
+  "confidence": "read",
+  "evidence": "arithmetic: age threshold 33 + random(3)"
+ }
+]

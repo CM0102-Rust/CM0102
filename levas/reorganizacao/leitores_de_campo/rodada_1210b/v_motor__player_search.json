@@ -1,0 +1,41 @@
+[
+ {
+  "line": 1158,
+  "offset": "0x10",
+  "base": "this",
+  "module": "player_search_fields",
+  "verdict": "existing",
+  "name": "SCOUT_NAME_REF + 0x10",
+  "width": 8,
+  "rust_type": "usize",
+  "description": "date of the scout reference (+0x184)",
+  "confidence": "verified",
+  "evidence": "fields.rs SCOUT_NAME_REF (+0x174 ids, +0x180 staff index, +0x184 date); 5th argument of database_staff_matches_names; as rodada_1210"
+ },
+ {
+  "line": 5057,
+  "offset": "0x10",
+  "base": "s",
+  "module": "player_search_fields",
+  "verdict": "existing",
+  "name": "SCOUT_NAME_REF + 0x10",
+  "width": 8,
+  "rust_type": "usize",
+  "description": "date of the scout reference (+0x184)",
+  "confidence": "verified",
+  "evidence": "fields.rs SCOUT_NAME_REF (+0x174 ids, +0x180 staff index, +0x184 date); 5th argument of database_staff_matches_names; as rodada_1210"
+ },
+ {
+  "line": 5730,
+  "offset": "0x10",
+  "base": "s",
+  "module": "player_search_fields",
+  "verdict": "existing",
+  "name": "SCOUT_NAME_REF + 0x10",
+  "width": 8,
+  "rust_type": "usize",
+  "description": "date of the scout reference (+0x184)",
+  "confidence": "verified",
+  "evidence": "fields.rs SCOUT_NAME_REF (+0x174 ids, +0x180 staff index, +0x184 date); 5th argument of database_staff_matches_names; as rodada_1210"
+ }
+]

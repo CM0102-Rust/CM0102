@@ -1,0 +1,15 @@
+[
+ {
+  "line": 1040,
+  "offset": "0x76c",
+  "base": "constant",
+  "module": null,
+  "verdict": "not_field",
+  "name": null,
+  "width": null,
+  "rust_type": null,
+  "description": null,
+  "confidence": "read",
+  "evidence": "arithmetic: 1900 added to tm_year (crt_tm::YEAR comment)"
+ }
+]

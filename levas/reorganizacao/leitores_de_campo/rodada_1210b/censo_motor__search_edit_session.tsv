@@ -1,0 +1,1 @@
+388	0x2a4	let same = (0..0x99).all(|k| read_u8(s + search_filters_fields::FILTERS + k) == read_u8(filters + k)) && read_u32(s + 0x2a4) == 0;

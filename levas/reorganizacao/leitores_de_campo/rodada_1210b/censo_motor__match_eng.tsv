@@ -1,0 +1,9 @@
+502	0x2379	let base = this + 0x2379 - (5 - row) as usize * 0x5a;
+509	0x23d2	let base = this + 0x23d2 + (row - 6) as usize * 0x5a;
+2185	0x36	let (g0, g1) = (m.side_stats() as i32, *((m.addr() + engine::SIDE_STATS + 0x36) as *mut u8) as i32);
+2191	0x36	narrate(call, event::WIN_THE_SHOOTOUT, u32::MAX, (m.side_stats() <= *((m.addr() + engine::SIDE_STATS + 0x36) as *mut u8)) as u32);
+2194	0x36	game.set_away_penalties((*((m.addr() + engine::SIDE_STATS + 0x36) as *mut u8)) as i8);
+4690	0xf5d2	if (read_u8(k + engine::SHOTS) as u32) > 4 && (read_u8(k + 0xf5d2) as u32) > 0x41 && (read_u8(k + 0xf5d1) as u32) > 0x37 {
+4690	0xf5d1	if (read_u8(k + engine::SHOTS) as u32) > 4 && (read_u8(k + 0xf5d2) as u32) > 0x41 && (read_u8(k + 0xf5d1) as u32) > 0x37 {
+5858	0x8d50	write_u8(m + 0x8d50, kit(away, home, 0));
+11042	0xf5c9	let mut reg = vec![(j, 0x40), (kind as usize, 1), (weight as usize, 4), ((engine as isize + 0xf5c9 + 54 * side_of_player(MatchPlayer(j)) as isize) as usize, 1)];

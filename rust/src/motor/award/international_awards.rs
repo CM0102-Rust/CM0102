@@ -24,7 +24,7 @@ pub(crate) unsafe extern "thiscall" fn international_awards_daily_update(this: u
     }
     if awards_day_is(today, 0x10, 5) {
         let top_three: unsafe extern "thiscall" fn(usize, usize, usize, usize, u32, u32, u32, u32) = core::mem::transmute(FN_NATION_AWARDS_AWARD_TOP_THREE_FROM_RATINGS);
-        let ratings = read_usize(read_usize(G_AWARD_MANAGER) + 0x10);
+        let ratings = read_usize(read_usize(G_AWARD_MANAGER) + award_manager_fields::WORLD_YEAR_RATINGS);
         for (k, continent) in [KEY_CONTINENT_AFRICA, KEY_CONTINENT_EUROPE, KEY_CONTINENT_SOUTH_AMERICA, KEY_CONTINENT_OCEANIA].iter().enumerate() {
             top_three(this, today, nation_award(this, 2 + k), ratings, read_u32(*continent), 0, 1, 0);
         }
@@ -44,7 +44,7 @@ pub(crate) unsafe fn awards_day_is(today: usize, day: u32, month: u32) -> bool {
 /// The player of the year from the award manager's world year ratings, with the award's position filter (2 or 3).
 pub(crate) unsafe fn award_world_player_from_ratings(this: usize, today: usize, award: usize, filter: i32) {
     let f: unsafe extern "thiscall" fn(usize, usize, usize, usize, i32, i32, i32, i32, i32, i32, i32) = core::mem::transmute(FN_NATION_AWARDS_AWARD_PLAYER_OF_YEAR_FROM_RATINGS);
-    let ratings = read_usize(read_usize(G_AWARD_MANAGER) + 0x10); // the world year ratings
+    let ratings = read_usize(read_usize(G_AWARD_MANAGER) + award_manager_fields::WORLD_YEAR_RATINGS); // the world year ratings
     f(this, today, award, ratings, -1, -1, -1, -1, -1, filter, -1)
 }
 

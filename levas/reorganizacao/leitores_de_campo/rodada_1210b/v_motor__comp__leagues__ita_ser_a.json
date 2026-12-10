@@ -1,0 +1,41 @@
+[
+ {
+  "line": 356,
+  "offset": "0x3b",
+  "base": "l",
+  "module": "league_table_row",
+  "verdict": "existing",
+  "name": "POINTS + 0x3b",
+  "width": 2,
+  "rust_type": "i16",
+  "description": "points of the next table row (row i+1; 0x3b = row size)",
+  "confidence": "read",
+  "evidence": "0x54 = SIZE 0x3b + POINTS 0x19; compared with row i's points; as rodada_1210"
+ },
+ {
+  "line": 454,
+  "offset": "0x3b",
+  "base": "t2 + i*0x3b",
+  "module": "league_table_row",
+  "verdict": "existing",
+  "name": "POSITION + 0x3b",
+  "width": 1,
+  "rust_type": "u8",
+  "description": "position byte of the next table row",
+  "confidence": "read",
+  "evidence": "0x3f = 0x3b + POSITION 4, written i+1 after the swap; as rodada_1210"
+ },
+ {
+  "line": 456,
+  "offset": "0x3b",
+  "base": "table + i*SIZE",
+  "module": "league_table_row",
+  "verdict": "existing",
+  "name": "STATUS + 0x3b",
+  "width": 1,
+  "rust_type": "u8",
+  "description": "status of the next table row (0xff undecided)",
+  "confidence": "read",
+  "evidence": "0x72 = 0x3b + STATUS 0x37 = 0xff; as rodada_1210"
+ }
+]

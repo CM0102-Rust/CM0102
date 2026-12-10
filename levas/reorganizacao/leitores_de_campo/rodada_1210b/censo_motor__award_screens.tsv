@@ -1,0 +1,1 @@
+384	0x1fe	if read_u16(rec + 0x1fe) == read_u16(rec + team_award_record::PERIOD_START + 2) && read_u16(rec + team_award_record::PERIOD_END) == read_u16(rec + team_award_record::PERIOD_START) {

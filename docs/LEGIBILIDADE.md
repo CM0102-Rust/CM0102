@@ -8,55 +8,55 @@ Gerado por `python engenharia-reversa/legibilidade.py`. O que ainda atrapalha qu
 
 | Medida | Quantidade |
 |---|---:|
-| deslocamentos crus | 2048 |
+| deslocamentos crus | 216 |
 | chaves fixas cruas | 222 |
 | chamadas por endereço | 0 |
 | cópias de acesso à memória | 0 |
 | rotinas sem cabeçalho | 0 |
 | locais/parâmetros em português | 128 |
-| linhas | 534187 |
+| linhas | 534286 |
 
 ## Por arquivo (os 40 piores, pelos deslocamentos crus)
 
 | Arquivo | deslocamentos crus | chaves fixas cruas | chamadas por endereço | cópias de acesso à memória | rotinas sem cabeçalho | locais/parâmetros em português | linhas |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| `motor.rs` | 212 | 0 | 0 | 0 | 0 | 50 | 26386 |
-| `motor/match_pl.rs` | 127 | 0 | 0 | 0 | 0 | 2 | 10522 |
-| `motor/match_man.rs` | 122 | 1 | 0 | 0 | 0 | 0 | 4329 |
-| `motor/comp_screens.rs` | 118 | 11 | 0 | 0 | 0 | 0 | 9539 |
-| `motor/news.rs` | 110 | 0 | 0 | 0 | 0 | 0 | 4304 |
-| `motor/club_screens.rs` | 83 | 1 | 0 | 0 | 0 | 0 | 13967 |
-| `motor/match_screens.rs` | 83 | 0 | 0 | 0 | 0 | 1 | 6374 |
-| `motor/fields.rs` | 71 | 0 | 0 | 0 | 0 | 0 | 4542 |
-| `motor/match_eng.rs` | 60 | 0 | 0 | 0 | 0 | 10 | 11092 |
-| `motor/manager_manager.rs` | 45 | 0 | 0 | 0 | 0 | 0 | 12175 |
-| `motor/database.rs` | 38 | 4 | 0 | 0 | 0 | 3 | 11716 |
-| `motor/tactics.rs` | 36 | 0 | 0 | 0 | 0 | 1 | 2007 |
-| `motor/staff_screens.rs` | 30 | 1 | 0 | 0 | 0 | 0 | 7899 |
-| `motor/national_teams.rs` | 28 | 1 | 0 | 0 | 0 | 1 | 5114 |
-| `motor/display.rs` | 26 | 0 | 0 | 0 | 0 | 0 | 2326 |
-| `motor/media.rs` | 26 | 2 | 0 | 0 | 0 | 0 | 15680 |
-| `motor/comp/cup.rs` | 23 | 3 | 0 | 0 | 0 | 1 | 4676 |
-| `motor/setup.rs` | 21 | 0 | 0 | 0 | 0 | 0 | 8257 |
-| `motor/injury.rs` | 20 | 0 | 0 | 0 | 0 | 2 | 3537 |
-| `motor/award_screens.rs` | 19 | 0 | 0 | 0 | 0 | 0 | 1110 |
-| `motor/transfer_manager.rs` | 19 | 0 | 0 | 0 | 0 | 1 | 16491 |
-| `motor/network.rs` | 18 | 0 | 0 | 0 | 0 | 0 | 2787 |
-| `motor/player_regen.rs` | 18 | 1 | 0 | 0 | 0 | 2 | 4662 |
-| `motor/scout_manager.rs` | 18 | 9 | 0 | 0 | 0 | 0 | 2497 |
-| `motor/find_screens.rs` | 17 | 0 | 0 | 0 | 0 | 0 | 1315 |
-| `motor/shortlist_manager.rs` | 16 | 2 | 0 | 0 | 0 | 0 | 7759 |
-| `motor/comp/friendly.rs` | 16 | 3 | 0 | 0 | 0 | 1 | 4917 |
-| `motor/tactics_screens.rs` | 15 | 0 | 0 | 0 | 0 | 0 | 5668 |
-| `motor/contract_screens.rs` | 14 | 0 | 0 | 0 | 0 | 0 | 5140 |
-| `motor/human_manager.rs` | 14 | 15 | 0 | 0 | 0 | 0 | 2360 |
-| `motor/player_search.rs` | 14 | 0 | 0 | 0 | 0 | 0 | 6325 |
-| `motor/search_screens.rs` | 14 | 1 | 0 | 0 | 0 | 0 | 4877 |
-| `motor/comp/eurocomp/european_cup.rs` | 14 | 1 | 0 | 0 | 0 | 0 | 2940 |
-| `motor/contract_manager.rs` | 13 | 3 | 0 | 0 | 0 | 1 | 8837 |
-| `motor/formation.rs` | 13 | 0 | 0 | 0 | 0 | 0 | 2117 |
-| `motor/history.rs` | 13 | 0 | 0 | 0 | 0 | 0 | 1085 |
-| `motor/training_manager.rs` | 13 | 0 | 0 | 0 | 0 | 0 | 1772 |
-| `motor/file_screens.rs` | 12 | 0 | 0 | 0 | 0 | 0 | 1142 |
-| `motor/officials_manager.rs` | 12 | 0 | 0 | 0 | 0 | 0 | 1449 |
-| `motor/comp/league.rs` | 12 | 0 | 0 | 0 | 0 | 4 | 4724 |
+| `motor/display.rs` | 25 | 0 | 0 | 0 | 0 | 0 | 2326 |
+| `motor.rs` | 21 | 0 | 0 | 0 | 0 | 50 | 26470 |
+| `motor/tactics.rs` | 16 | 0 | 0 | 0 | 0 | 1 | 2007 |
+| `motor/staff_screens.rs` | 13 | 1 | 0 | 0 | 0 | 0 | 7899 |
+| `motor/comp_screens.rs` | 10 | 11 | 0 | 0 | 0 | 0 | 9539 |
+| `motor/match_screens.rs` | 9 | 0 | 0 | 0 | 0 | 1 | 6374 |
+| `motor/player_stats.rs` | 9 | 0 | 0 | 0 | 0 | 1 | 2661 |
+| `motor/scout_manager.rs` | 9 | 9 | 0 | 0 | 0 | 0 | 2497 |
+| `motor/officials_manager.rs` | 7 | 0 | 0 | 0 | 0 | 0 | 1449 |
+| `motor/formation.rs` | 6 | 0 | 0 | 0 | 0 | 0 | 2117 |
+| `motor/media.rs` | 6 | 2 | 0 | 0 | 0 | 0 | 15680 |
+| `motor/club_screens.rs` | 5 | 1 | 0 | 0 | 0 | 0 | 13967 |
+| `motor/manager_manager.rs` | 5 | 0 | 0 | 0 | 0 | 0 | 12175 |
+| `motor/shortlist_manager.rs` | 5 | 2 | 0 | 0 | 0 | 0 | 7759 |
+| `motor/contract_manager.rs` | 4 | 3 | 0 | 0 | 0 | 1 | 8837 |
+| `motor/transfer/scotland_rules.rs` | 4 | 0 | 0 | 0 | 0 | 0 | 173 |
+| `motor/club_records.rs` | 3 | 3 | 0 | 0 | 0 | 0 | 3862 |
+| `motor/match_day.rs` | 3 | 0 | 0 | 0 | 0 | 0 | 1781 |
+| `motor/national_teams.rs` | 3 | 1 | 0 | 0 | 0 | 1 | 5114 |
+| `motor/player_search.rs` | 3 | 0 | 0 | 0 | 0 | 0 | 6325 |
+| `motor/staff_records.rs` | 3 | 0 | 0 | 0 | 0 | 0 | 2823 |
+| `motor/comp/league.rs` | 3 | 0 | 0 | 0 | 0 | 4 | 4724 |
+| `motor/transfer/turkey_rules.rs` | 3 | 0 | 0 | 0 | 0 | 0 | 101 |
+| `motor/area.rs` | 2 | 0 | 0 | 0 | 0 | 0 | 979 |
+| `motor/file_screens.rs` | 2 | 0 | 0 | 0 | 0 | 0 | 1142 |
+| `motor/gui_utils.rs` | 2 | 0 | 0 | 0 | 0 | 0 | 574 |
+| `motor/human_manager.rs` | 2 | 15 | 0 | 0 | 0 | 0 | 2360 |
+| `motor/match_eng.rs` | 2 | 0 | 0 | 0 | 0 | 10 | 11092 |
+| `motor/network.rs` | 2 | 0 | 0 | 0 | 0 | 0 | 2787 |
+| `motor/award/award_manager.rs` | 2 | 0 | 0 | 0 | 0 | 0 | 946 |
+| `motor/award/award_shortlist.rs` | 2 | 0 | 0 | 0 | 0 | 0 | 542 |
+| `motor/award/year_award.rs` | 2 | 0 | 0 | 0 | 0 | 0 | 561 |
+| `motor/comp/friendly.rs` | 2 | 3 | 0 | 0 | 0 | 1 | 4917 |
+| `motor/comp/stadium.rs` | 2 | 0 | 0 | 0 | 0 | 2 | 1497 |
+| `motor/comp/leagues/bra_nat_third.rs` | 2 | 0 | 0 | 0 | 0 | 0 | 863 |
+| `motor/compare/staff_records.rs` | 2 | 0 | 0 | 0 | 0 | 0 | 423 |
+| `motor/compare/comp/leagues/bra_nat_third.rs` | 2 | 0 | 0 | 0 | 0 | 0 | 220 |
+| `motor/discipline.rs` | 1 | 0 | 0 | 0 | 0 | 4 | 2939 |
+| `motor/match_pl.rs` | 1 | 0 | 0 | 0 | 0 | 2 | 10522 |
+| `motor/news.rs` | 1 | 0 | 0 | 0 | 0 | 0 | 4304 |

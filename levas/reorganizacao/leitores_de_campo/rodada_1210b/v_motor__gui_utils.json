@@ -1,0 +1,16 @@
+[
+ {
+  "line": 259,
+  "offset": "0x12f54d",
+  "base": "d (Display)",
+  "module": "display_life",
+  "verdict": "existing",
+  "name": "AREA_OVERFLOW",
+  "width": 4,
+  "rust_type": "u32",
+  "description": "an area did not fit (Display::add_area)",
+  "confidence": "read",
+  "evidence": "motor.rs display_life::AREA_OVERFLOW = 0x12f54d; the comparer accepts it instead of a new area (as rodada_1210 gui_utils)",
+  "module_in": "motor.rs"
+ }
+]

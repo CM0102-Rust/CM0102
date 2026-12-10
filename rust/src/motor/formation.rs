@@ -620,7 +620,7 @@ pub(crate) unsafe extern "thiscall" fn build_position_lookup(this: usize) -> u32
                         let row = read_i16(this + i * 4 + formation_fields::SLOT_COORDINATES + 2) as i32;
                         let d = ((row * 12 / 36) as u8) << 4;
                         *p = (c & 0xf) | d;
-                        let q = (this as isize + (formation_fields::POSITION_LOOKUP as isize) + (formation_fields::POSITION_LOOKUP as isize) + 0x9b3 + ((9 * k - y) * 12 - x) as isize) as *mut u8;
+                        let q = (this as isize + (formation_fields::POSITION_LOOKUP as isize) + 0x9b3 + ((9 * k - y) * 12 - x) as isize) as *mut u8;
                         *q = 0xb0u8.wrapping_sub(d) ^ (0xf8u8.wrapping_sub(c) & 0xf); // espelho
                     }
                 }

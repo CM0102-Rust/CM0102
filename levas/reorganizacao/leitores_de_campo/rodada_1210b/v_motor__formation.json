@@ -1,0 +1,15 @@
+[
+ {
+  "line": 623,
+  "offset": "0x9b3",
+  "base": "this",
+  "module": "formation_fields",
+  "verdict": "existing",
+  "name": "POSITION_LOOKUP + 0x9b3",
+  "width": 1,
+  "rust_type": "u8",
+  "description": "mirrored half of the position lookup table (+0xf9e)",
+  "confidence": "verified",
+  "evidence": "disasm 0x5b72d1 lea esi,[eax+ebp+0xf9e] = 0x5eb + 0x9b3; BUT the Rust line adds POSITION_LOOKUP twice (0x1589): porting defect"
+ }
+]

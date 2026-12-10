@@ -1,0 +1,16 @@
+[
+ {
+  "line": 651,
+  "offset": "0x2c",
+  "base": "area (display_area_at)",
+  "module": "area_fields",
+  "verdict": "existing",
+  "name": "SCROLLBAR + 0x2c",
+  "width": 4,
+  "rust_type": "usize",
+  "description": "image saved by the scrollbar (area_scroll::BAR_IMAGE, 0xba6)",
+  "confidence": "verified",
+  "evidence": "0xb7a + 0x2c = 0xba6 = area_scroll::BAR_IMAGE (motor.rs); Area::draw_scrollbar 0x403cfe tests [esi+0xba6] and stores the saved bar image; tested beside SAVED_IMAGE; same as rodada_1210 completa/v_network",
+  "field_offset": "0xb7a"
+ }
+]

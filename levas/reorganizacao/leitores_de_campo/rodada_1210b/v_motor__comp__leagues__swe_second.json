@@ -1,0 +1,28 @@
+[
+ {
+  "line": 716,
+  "offset": "0xee",
+  "base": "this (SweSecond)",
+  "module": "swe_second",
+  "verdict": "existing",
+  "name": "PROMOTED_CLUB_IDS",
+  "width": 48,
+  "rust_type": "[u32; 12]",
+  "description": "the twelve promoted club ids read from the saved game",
+  "confidence": "verified",
+  "evidence": "disasm 0x8936e4/0x893704 add ecx,0xee then fread/fwrite(.,4,0xc,file); fields.rs swe_second::PROMOTED_CLUB_IDS = 0xee"
+ },
+ {
+  "line": 732,
+  "offset": "0xee",
+  "base": "this (SweSecond)",
+  "module": "swe_second",
+  "verdict": "existing",
+  "name": "PROMOTED_CLUB_IDS",
+  "width": 48,
+  "rust_type": "[u32; 12]",
+  "description": "the twelve promoted club ids written to the saved game",
+  "confidence": "verified",
+  "evidence": "disasm 0x8936e4/0x893704 add ecx,0xee then fread/fwrite(.,4,0xc,file); fields.rs swe_second::PROMOTED_CLUB_IDS = 0xee"
+ }
+]

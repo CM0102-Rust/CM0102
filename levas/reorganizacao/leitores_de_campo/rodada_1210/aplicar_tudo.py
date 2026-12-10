@@ -19,6 +19,8 @@ CAMINHO = {'wc_europe_league': 'comp/worldcup/wc_europe_league', 'euro_champ_qua
 def origem(vf):
     """(frozen copy, current file relative to rust/src) of a verdict file."""
     d, b = os.path.split(vf); k = b[2:-5]
+    if d.endswith('rodada_1210b'):
+        return os.path.join(d, k + '.rs'), 'motor.rs' if k == 'motor' else k.replace('__', '/') + '.rs'
     if k.startswith('motor_') and d.endswith('completa'):
         return os.path.join(d, 'motor.rs'), 'motor.rs'
     rel = k.replace('__', '/') if d.endswith('completa') else CAMINHO.get(k, k)
@@ -26,7 +28,7 @@ def origem(vf):
 
 
 mapas, por_arq, perdidos = {}, {}, 0
-for vf in sorted(glob.glob(os.path.join(H, 'v_*.json')) + glob.glob(os.path.join(H, 'completa', 'v_*.json'))):
+for vf in sorted(glob.glob(os.path.join(H, 'v_*.json')) + glob.glob(os.path.join(H, 'completa', 'v_*.json')) + glob.glob(os.path.join(H, '..', 'rodada_1210b', 'v_*.json'))):
     fr, cur = origem(vf)
     if (fr, cur) not in mapas:
         a = open(fr, encoding='utf-8').read().split('\n')

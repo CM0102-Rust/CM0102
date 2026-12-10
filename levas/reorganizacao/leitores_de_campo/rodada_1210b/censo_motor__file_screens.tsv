@@ -1,0 +1,1 @@
+1040	0x76c	let year = read_i32(tm + crt_tm::YEAR) + 0x76c;

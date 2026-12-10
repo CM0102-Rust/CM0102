@@ -1,0 +1,15 @@
+[
+ {
+  "line": 384,
+  "offset": "0x1fe",
+  "base": "rec",
+  "module": "team_award_record",
+  "verdict": "existing",
+  "name": "PERIOD_END + 2",
+  "width": 2,
+  "rust_type": "u16",
+  "description": "year word of the period end date",
+  "confidence": "read",
+  "evidence": "PERIOD_END 0x1fc + 2 (date year word) compared with PERIOD_START + 2; as rodada_1210 v_award_screens 384"
+ }
+]

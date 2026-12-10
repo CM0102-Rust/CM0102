@@ -1,0 +1,3 @@
+27	0x103	write_u8(this + config_offsets::DATA_FOLDER + 0x103, 0); // the data folder's last byte
+29	0xff	write_u8(this + config::SAVE_NAME + 0xff, 0); // the save name's last byte
+33	0xff	write_u8(this + config_offsets::FONT_NAME + 0xff, 0); // the font name's last byte

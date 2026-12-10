@@ -17,6 +17,8 @@ def valores(src):
 vo, vn = valores(fontes(old)), valores(fontes(new))
 def seq(l, vals):
     l = l.split('//')[0]
+    # `(A::X as isize)`: the cast the type fixes add (a doubled field hid behind it, 10/12/2026)
+    l = re.sub(r'\((\w+)::([A-Z][A-Z0-9_]*) as \w+\)', lambda m: hex(vals[m.group(1)][m.group(2)]) if m.group(2) in vals.get(m.group(1), {}) else m.group(0), l)
     l = re.sub(r'\b(\w+)::([A-Z][A-Z0-9_]*)\b', lambda m: hex(vals[m.group(1)][m.group(2)]) if m.group(2) in vals.get(m.group(1), {}) else m.group(0), l)
     prev = None
     while prev != l:

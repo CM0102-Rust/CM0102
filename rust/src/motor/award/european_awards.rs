@@ -158,7 +158,7 @@ pub(crate) unsafe extern "thiscall" fn european_awards_daily_update(this: usize,
     let list = list.as_mut_ptr() as usize;
     exe::new_llist(list);
     let top_three: unsafe extern "thiscall" fn(usize, usize, usize, usize, u32, i32, u32, usize) = core::mem::transmute(FN_NATION_AWARDS_AWARD_TOP_THREE_FROM_RATINGS);
-    let ratings = read_usize(read_usize(G_AWARD_MANAGER) + 0x10); // the world year ratings
+    let ratings = read_usize(read_usize(G_AWARD_MANAGER) + award_manager_fields::WORLD_YEAR_RATINGS); // the world year ratings
     for (k, &(_, mask)) in EUROPEAN_YEAR_AWARDS.iter().enumerate() {
         top_three(this, today, nation_award(this, k), ratings, read_u32(KEY_CONTINENT_EUROPE), mask, 1, list); // rx13_1: one shared list
     }

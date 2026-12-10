@@ -1,0 +1,1 @@
+103	0x60	write_u8(this.team_table() + taken + cup_team_entry::STATUS + 0x60, 0);

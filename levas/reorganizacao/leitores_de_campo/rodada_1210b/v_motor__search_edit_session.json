@@ -1,0 +1,15 @@
+[
+ {
+  "line": 388,
+  "offset": "0x2a4",
+  "base": "s",
+  "module": "player_search_fields",
+  "verdict": "existing",
+  "name": "UNUSED_2A4",
+  "width": 4,
+  "rust_type": "u32",
+  "description": "dword never read by the exe (written 1 at construct/save/load, 0 on every edit)",
+  "confidence": "read",
+  "evidence": "player_search_fields::UNUSED_2A4 in fields.rs; s = session_current_search (a PLAYER_SEARCH); as rodada_1210 v_search_edit_session 388"
+ }
+]

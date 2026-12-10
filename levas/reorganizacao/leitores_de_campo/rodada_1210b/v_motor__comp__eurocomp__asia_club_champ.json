@@ -1,0 +1,15 @@
+[
+ {
+  "line": 866,
+  "offset": "0x40",
+  "base": "read_usize(this + QUALIFIED_CLUBS)",
+  "module": null,
+  "verdict": "not_field",
+  "name": null,
+  "width": 4,
+  "rust_type": "usize",
+  "description": "element 16 (0x40 = 16 x 4) of the heap array of qualified clubs: first place of the west zone",
+  "confidence": "read",
+  "evidence": "heap array index of QUALIFIED_CLUBS (+ i*4), not a record field; as rodada_1210"
+ }
+]

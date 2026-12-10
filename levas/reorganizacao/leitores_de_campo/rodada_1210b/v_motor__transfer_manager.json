@@ -1,0 +1,43 @@
+[
+ {
+  "line": 10562,
+  "offset": "0x2ee",
+  "base": "arithmetic",
+  "module": null,
+  "verdict": "not_field",
+  "name": null,
+  "width": null,
+  "rust_type": null,
+  "description": "constant 750 added to resources + ambition before multiplying by reputation",
+  "confidence": "read",
+  "evidence": "arithmetic term of the fee threshold, not an address"
+ },
+ {
+  "line": 10690,
+  "offset": "0x14",
+  "base": "r (staff state record)",
+  "module": "staff_state",
+  "verdict": "existing",
+  "name": "FORMER_CLUB_ID + 0x14",
+  "width": 4,
+  "rust_type": "u32",
+  "description": "club id of the fifth (last) former-club slot",
+  "confidence": "read",
+  "evidence": "five 5-byte slots from +0xe; the loop shifts slots 1..4 down, then the current club goes in slot 4 (0x14 = 4*5)",
+  "field_offset": "0xe"
+ },
+ {
+  "line": 10691,
+  "offset": "0x14",
+  "base": "r (staff state record)",
+  "module": "staff_state",
+  "verdict": "existing",
+  "name": "FORMER_CLUB_WEIGHT + 0x14",
+  "width": 1,
+  "rust_type": "u8",
+  "description": "weight of the fifth former-club slot (years at the club, low byte)",
+  "confidence": "read",
+  "evidence": "slot 4's weight byte (+0x12 + 0x14); written with the current year minus DATE_JOINED_CLUB year",
+  "field_offset": "0x12"
+ }
+]

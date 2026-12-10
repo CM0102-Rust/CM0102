@@ -10654,7 +10654,9 @@ pub(crate) unsafe extern "C" fn load_database(source: usize, shared: u32, from_s
 /// compared, the pointers by the table and offset they point to. The original's database stays.
 pub(crate) unsafe extern "C" fn compare_load_database(source: usize, shared: u32, from_save: u32) -> u32 {
     let o = original_fn::<unsafe extern "C" fn(usize, u32, u32) -> u32>(IDX_LOAD_DATABASE);
-    let before = crate::comparison::MemorySnapshot::read(&[(0xde1f5c, 8), (0xad6c30, 4), (G_EMPTY_COMMON_NAME_INDEX, 4)]);
+    // the fixed keys too: the copy ends with set_key_ids, which points them at its own tables; the original must start
+    // from the keys it would have seen (batch 381: a club's reserve check read a freed key)
+    let before = crate::comparison::MemorySnapshot::read(&[(0xde1f5c, 8), (0xad6c30, 4), (G_EMPTY_COMMON_NAME_INDEX, 4), (KEY_COLOUR_BLACK, 0xe88)]);
     let n = crate::rng::pause_trace(|| load_database(source, shared, from_save));
     let rust = load_db_photo();
     before.write_back();
@@ -10688,7 +10690,7 @@ pub(crate) unsafe fn load_db_language_files(source: usize, zip: bool, temp: &[u8
         exe::crt_makepath(path.as_mut_ptr(), 0usize, source, LOAD_DB_LNG_PATTERN, 0usize);
         let mut r = exe::file_find_first(path.as_ptr() as usize, found.as_mut_ptr() as usize, 0);
         while r == 0 {
-            let name = found.as_ptr() as usize + 0x10;
+            let name = found.as_ptr() as usize + file_find_state::FILE_NAME;
             exe::crt_makepath(path.as_mut_ptr(), 0usize, source, name, 0usize);
             copy_text(target.as_mut_ptr(), exe::utils_build_file_path(LOAD_DB_TEMP_KEY, name) as *const u8);
             copy(path.as_ptr() as usize, target.as_ptr() as usize);
@@ -10932,9 +10934,9 @@ pub(crate) unsafe fn load_db_fill_linked_rows(extension: u8, spare: i32) {
         write_i32(c, row);
         write_u8(c + competition::NAME, 0);
         write_u8(c + competition::SHORT_NAME, 0);
-        write_u8(c + 0x53, 0); // a byte the original zeroes
-        write_u8(c + 0x57, 0); // two bytes the original zeroes
-        write_u8(c + 0x58, 0);
+        write_u8(c + competition::THREE_LETTER_NAME, 0); // a byte the original zeroes
+        write_u8(c + competition::CLUB_COMP_SCOPE, 0); // two bytes the original zeroes
+        write_u8(c + competition::CLUB_COMP_SELECTED, 0);
         for o in [competition::CONTINENT, competition::NATION, competition::FOREGROUND_COLOUR, competition::BACKGROUND_COLOUR] {
             write_i32(c + o, -1);
         }
@@ -11039,15 +11041,15 @@ pub(crate) unsafe fn load_db_convert_staff_v1() {
         copy(p.addr() + staff::DATE_EXPIRES_CLUB, v + staff::DATE_EXPIRES_CLUB, 8);
         copy(p.addr() + staff::NATIONAL_JOB, v + staff::NATIONAL_JOB, 5);
         copy(p.addr() + staff::DATE_JOINED_NATION, v + staff::DATE_JOINED_NATION, 8);
-        copy(p.addr() + 0x31, v + 0x31, 8); // the date the nation job ends
+        copy(p.addr() + staff::DATE_EXPIRES_NATION, v + staff::DATE_EXPIRES_NATION, 8); // the date the nation job ends
         copy(p.addr() + staff::WAGE, v + staff::WAGE, 0x12); // wage, value and the ten personality bytes
-        write_i32(p.addr() + staff::PLAYER, read_i32(v + 0x91));
+        write_i32(p.addr() + staff::PLAYER, read_i32(v + staff_v1::PLAYER));
         p.set_staff_preferences((k as i32) as usize);
-        write_i32(p.addr() + staff::NON_PLAYER, read_i32(v + 0x99));
+        write_i32(p.addr() + staff::NON_PLAYER, read_i32(v + staff_v1::NON_PLAYER));
         write_u8(p.addr() + staff::CLASSIFICATION + 1, read_u8(v + staff::CLASSIFICATION + 1));
         let q = read_usize(G_PREFERENCES_TABLE) + k * 0x34;
         write_i32(q, k as i32);
-        copy(q + preferences::STAFF_FAVOURITE_CLUBS1, v + 0x61, 0x30);
+        copy(q + preferences::STAFF_FAVOURITE_CLUBS1, v + staff_v1::PREFERENCES, 0x30);
     }
     for i in 1..=read_i32(LOAD_DB_RESERVE_MANAGER_ROWS) {
         let row = read_i32(LOAD_DB_PREFERENCES_COUNT) - i;
@@ -11295,7 +11297,7 @@ pub(crate) unsafe fn load_db_blank_person(row: i32, names: [i32; 3], preferences
     write_i32(p.addr() + staff::NATIONAL_JOB, -1);
     p.set_job_for_nation(0);
     exe::date_date_54a110(p.addr() + staff::DATE_JOINED_NATION);
-    exe::date_date_54a110(p.addr() + 0x31); // the date the nation job ends
+    exe::date_date_54a110(p.addr() + staff::DATE_EXPIRES_NATION); // the date the nation job ends
     write_i32(p.addr() + staff::CLUB_JOB, -1);
     p.set_job_for_club(0);
     exe::date_date_54a110(p.addr() + staff::DATE_JOINED_CLUB);

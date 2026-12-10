@@ -1,0 +1,1 @@
+1073	0x188b	core::ptr::copy((old + 0x188b) as *const u8, (slot + human_tactic_slot::ZONE_SELECTION) as *mut u8, 0x642);

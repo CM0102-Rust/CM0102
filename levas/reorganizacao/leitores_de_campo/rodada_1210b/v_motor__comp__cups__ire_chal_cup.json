@@ -1,0 +1,16 @@
+[
+ {
+  "line": 105,
+  "offset": "0x72",
+  "base": "this.team_table() + slot",
+  "module": "cup_team_entry",
+  "verdict": "existing",
+  "name": "STATUS + 0x72",
+  "width": 1,
+  "rust_type": "u8",
+  "description": "status of a later 6-byte team table entry (entry 19 + slot/6)",
+  "confidence": "read",
+  "evidence": "0x72 = 19*6; paired with CLUB + 0x72 on the line above (League of Ireland clubs from entry 20); same as rodada_1210 completa",
+  "field_offset": "0x5"
+ }
+]

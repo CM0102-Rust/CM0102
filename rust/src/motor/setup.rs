@@ -2966,7 +2966,7 @@ pub(crate) unsafe extern "C" fn compare_setup_build_setup_game_screen() {
         for k in 0..read_i16(d + display_list::ITEM_COUNT) {
             let item = display_item_at(d, k);
             if (1..=9).contains(&read_u16(item + 8)) {
-                write_u32(item + 0x48, 0);
+                write_u32(item + display_item::VALUE, 0);
             }
         }
     };

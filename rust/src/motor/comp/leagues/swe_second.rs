@@ -713,7 +713,7 @@ pub(crate) const SWEDISH_RELEGATION_PLAY_OFF_SEEDS: [u8; 18] = [2, 2, 2, 2, 2, 2
 /// Original: `SweSecond::load_extra_data` (0x8936e0, swe_second.cpp, thiscall, ret 4).
 pub(crate) unsafe extern "thiscall" fn swe_second_load_extra_data(this: usize, file: usize) -> u32 {
     covered!("rx09_12 swedish second data loaded");
-    exe::crt_fread(this + 0xee, 4, 0xc, file); // rx09_12: the twelve promoted club ids
+    exe::crt_fread(this + swe_second::PROMOTED_CLUB_IDS, 4, 0xc, file); // rx09_12: the twelve promoted club ids
     1
 }
 
@@ -729,7 +729,7 @@ pub(crate) unsafe extern "thiscall" fn compare_swe_second_load_extra_data(this: 
 /// Original: `SweSecond::save_extra_data` (0x893700, swe_second.cpp, thiscall, ret 4).
 pub(crate) unsafe extern "thiscall" fn swe_second_save_extra_data(this: usize, file: usize) -> u32 {
     covered!("rx09_12 swedish second data saved");
-    exe::crt_fwrite(this + 0xee, 4, 0xc, file) // rx09_12: the twelve promoted club ids written
+    exe::crt_fwrite(this + swe_second::PROMOTED_CLUB_IDS, 4, 0xc, file) // rx09_12: the twelve promoted club ids written
 }
 
 /// Comparer for `swe_second_save_extra_data`: it writes the saved game (it cannot run twice), so only the original runs;

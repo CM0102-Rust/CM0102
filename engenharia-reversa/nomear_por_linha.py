@@ -68,6 +68,28 @@ def inserir(s, e, off, nome):
     return s[:m.end()] + '\n'.join(linhas) + ('\n' if not corpo else '') + s[fim:], nome
 
 
+def bloco_local(texto, mod):
+    """(start, end) of the body of a local `mod X {` in motor.rs, or None."""
+    m = re.search(r'^([ \t]*)(?:pub(?:\([^)]*\))? )?mod %s \{\r?\n' % mod, texto, re.M)
+    if not m:
+        return None
+    f = re.compile(r'\r?\n%s\}' % re.escape(m.group(1))).search(texto, m.end() - 2)
+    return m.end(), f.start()
+
+
+def inserir_local(texto, mod, off, nome, e):
+    """A new field in a local module of motor.rs, in the style of the block (its visibility and indent)."""
+    a, b = bloco_local(texto, mod)
+    corpo = texto[a:b]
+    vis = re.search(r'(pub\([^)]*\) |pub )?const \w+:', corpo)
+    vis = vis.group(1) or '' if vis else 'pub(super) '
+    ind = re.match(r'[ \t]*', corpo).group(0) or '    '
+    desc = re.sub(r'\s+', ' ', e.get('description') or '').strip().rstrip('.')
+    linha = '%s%sconst %s: usize = %s; // %s byte(s): %s%s\n' % (ind, vis, nome, hex(off), e.get('width') or '?', desc, marca(e))
+    nl = '\r\n' if '\r\n' in texto[a:b] else '\n'
+    return texto[:b] + nl + linha.rstrip('\n') + texto[b:]
+
+
 def main():
     args = [a for a in sys.argv[1:] if not a.startswith('--')]
     alvo, jsons = args[0], args[1:]
@@ -88,6 +110,8 @@ def main():
     locais = open(os.path.join(R, 'rust', 'src', alvo), encoding='utf-8').read() + '\n' + \
         open(os.path.join(R, 'rust', 'src', 'motor.rs'), encoding='utf-8').read()
     troca, novos = {}, 0
+    motor_rs = open(os.path.join(R, 'rust', 'src', 'motor.rs'), encoding='utf-8', newline='').read()
+    locais_novos = []
     # the base is inside the record (`x = row + 0x1c; x + 0x1a`): the reader gives the field's own offset; the field
     # is defined, the line stays as it is
     for e in [e for e in usar if e.get('field_offset')]:
@@ -128,6 +152,20 @@ def main():
             continue
         antes = s
         s, r = inserir(s, e, off, nome)
+        if r.startswith('módulo') and bloco_local(motor_rs, e['module']):
+            # a record whose module lives only in motor.rs (10/12/2026): the field goes there
+            a, b = bloco_local(motor_rs, e['module'])
+            corpo = motor_rs[a:b]
+            ja = re.search(r'const (\w+): usize = %s\b' % hex(off), corpo)
+            if ja:
+                r = ja.group(1)
+            elif re.search(r'const %s:' % nome, corpo) or any(x[0] == e['module'] and x[2] == nome for x in locais_novos):
+                print('pulado:', e['module'], hex(off), 'nome %s já usado no módulo local' % nome)
+                continue
+            else:
+                locais_novos.append((e['module'], off, nome, e)); r = nome; novos += 1
+            troca[k] = '%s::%s' % (e['module'], r)
+            continue
         if not re.fullmatch(r'[A-Z][A-Z0-9_]*', r):
             print('pulado:', e['module'], hex(off), r)
             continue
@@ -176,7 +214,19 @@ def main():
     print('%d campos novos; %d deslocamentos com nome; %d linhas trocadas' % (novos, len(troca), feitas))
     if grava:
         open(FIELDS, 'w', encoding='utf-8').write(s)
-        open(p, 'w', encoding='utf-8', newline='').write('\n'.join(linhas))
+        final = '\n'.join(linhas)
+        mrs = os.path.join(R, 'rust', 'src', 'motor.rs')
+        if os.path.abspath(p) == os.path.abspath(mrs):
+            for mod, off, nome, e in sorted(locais_novos, key=lambda x: x[1]):
+                final = inserir_local(final, mod, off, nome, e)
+            open(p, 'w', encoding='utf-8', newline='').write(final)
+        else:
+            open(p, 'w', encoding='utf-8', newline='').write(final)
+            if locais_novos:
+                m = open(mrs, encoding='utf-8', newline='').read()
+                for mod, off, nome, e in sorted(locais_novos, key=lambda x: x[1]):
+                    m = inserir_local(m, mod, off, nome, e)
+                open(mrs, 'w', encoding='utf-8', newline='').write(m)
 
 
 if __name__ == '__main__':

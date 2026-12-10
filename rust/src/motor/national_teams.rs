@@ -1102,7 +1102,7 @@ pub(crate) unsafe extern "thiscall" fn get_international_duty_club(this: usize, 
                 if opponent != 0 && read_usize(e + 4) != read_usize(opponent) {
                     continue;
                 }
-                let (day, year) = (read_u16(e + 8) as i16, read_u16(e + 0xa));
+                let (day, year) = (read_u16(e + 8) as i16, read_u16(e + call_up_entry::DUTY_START_DATE + 2));
                 let today = read_u16(data + 2);
                 if year < today || (year == today && day < read_u16(data) as i16) {
                     if comentario != 0 {

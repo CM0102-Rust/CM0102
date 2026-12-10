@@ -1,0 +1,43 @@
+[
+ {
+  "line": 58,
+  "offset": "0xa",
+  "base": "list (calloc 0x20 x 5 draw list)",
+  "module": null,
+  "verdict": "not_field",
+  "name": null,
+  "width": null,
+  "rust_type": null,
+  "description": "index 2 of the local 5-byte draw list (2*5)",
+  "confidence": "read",
+  "evidence": "list is a calloc'd array of 5-byte entries (club, group byte at +4); +0xa/+0xe = entry 2's club/group"
+ },
+ {
+  "line": 75,
+  "offset": "0x28",
+  "base": "this (WorldCup)",
+  "module": "world_cup_fields",
+  "verdict": "existing",
+  "name": "DRAW_SLOT_CLUB + 0x28",
+  "width": 4,
+  "rust_type": "usize",
+  "description": "club id of draw slot 8 (first of the 24 non-seeded slots)",
+  "confidence": "read",
+  "evidence": "slots are 5 bytes from +0xee; 0x28 = 8*5, the loop copies 0x18 slots stepping 5",
+  "field_offset": "0xee"
+ },
+ {
+  "line": 579,
+  "offset": "0x28",
+  "base": "this (WorldCup)",
+  "module": "world_cup_fields",
+  "verdict": "existing",
+  "name": "DRAW_SLOT_CLUB + 0x28",
+  "width": 4,
+  "rust_type": "usize",
+  "description": "draw slot 8: start of the 24 slots qsorted (count 0x18, size 5)",
+  "confidence": "read",
+  "evidence": "crt_qsort(this+0xee+0x28, 0x18, 5): slots 8..31 of the 5-byte draw slot array",
+  "field_offset": "0xee"
+ }
+]

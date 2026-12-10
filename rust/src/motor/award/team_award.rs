@@ -29,7 +29,7 @@ pub(crate) unsafe extern "thiscall" fn team_award_add_candidate(this: usize, per
     let slots = 0..n.max(0) as usize;
     let place = |k: usize| {
         team_award_place(t, k, person, club, rating, number);
-        write_u8(this + 0x252, read_u8(this + 0x252).wrapping_add(1));
+        write_u8(this + team_award_obj::FILLED, read_u8(this + team_award_obj::FILLED).wrapping_add(1));
         t.complete() as u32
     };
     if let Some(k) = slots.clone().find(|&k| t.slot_id(k) == -1 && t.fits(k, mask)) {
@@ -59,7 +59,7 @@ pub(crate) unsafe extern "thiscall" fn team_award_clear_selection(this: usize) {
         }
         write_u32(t.slot(k) + team_award_slot::RATING, 0);
     }
-    write_u8(this + 0x252, 0);
+    write_u8(this + team_award_obj::FILLED, 0);
 }
 
 /// Sets the position mask of each slot: the eleven by the formation mode (0, 1 and 2 their own, any other the
@@ -68,7 +68,7 @@ pub(crate) unsafe extern "thiscall" fn team_award_clear_selection(this: usize) {
 pub(crate) unsafe extern "thiscall" fn team_award_init_slot_positions(this: usize) {
     let eleven = &TEAM_AWARD_ELEVENS[(read_u8(this + team_award_obj::FORMATION_MODE) as usize).min(3)];
     for (k, &m) in eleven.iter().chain(TEAM_AWARD_SUBSTITUTES.iter()).enumerate() {
-        write_u16(this + 0x26 + 2 * k, m);
+        write_u16(this + team_award_obj::SLOT_MASKS + 2 * k, m);
     }
 }
 
@@ -89,7 +89,7 @@ pub(crate) unsafe extern "thiscall" fn compare_team_award_clear_selection(this: 
 
 pub(crate) unsafe extern "thiscall" fn compare_team_award_init_slot_positions(this: usize) {
     let o = original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_TEAM_AWARD_INIT_SLOT_POSITIONS);
-    let (_, _, equal, a, b) = crate::comparison::side_by_side(&[(this + 0x26, 2 * 20)], || o(this), || team_award_init_slot_positions(this));
+    let (_, _, equal, a, b) = crate::comparison::side_by_side(&[(this + team_award_obj::SLOT_MASKS, 2 * 20)], || o(this), || team_award_init_slot_positions(this));
     SCOREBOARD.record(equal, || format!("team_award_init_slot_positions(mode {}) {:?}", read_u8(this + team_award_obj::FORMATION_MODE), first_differences(&a, &b)));
 }
 
@@ -140,13 +140,13 @@ impl TeamAward {
         (read_u8(self.0 + team_award_obj::SUBSTITUTES) as i8).wrapping_add(11)
     }
     pub(crate) unsafe fn filled(self) -> i8 {
-        read_i8(self.0 + 0x252)
+        read_i8(self.0 + team_award_obj::FILLED)
     }
     pub(crate) fn slot(self, k: usize) -> usize {
         self.0 + team_award_obj::RECORD + k * TEAM_AWARD_SLOT_SIZE
     }
     pub(crate) unsafe fn slot_mask(self, k: usize) -> u16 {
-        read_u16(self.0 + 0x26 + 2 * k)
+        read_u16(self.0 + team_award_obj::SLOT_MASKS + 2 * k)
     }
     pub(crate) unsafe fn slot_id(self, k: usize) -> i32 {
         read_i32(self.slot(k))

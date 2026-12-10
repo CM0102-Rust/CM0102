@@ -1,0 +1,5 @@
+1446	0x19	let m = RecordMatch(r + club_match_records::GOALS_IN_MATCH + 0x19);
+1590	0x19	mtch(this + club_match_records::GOALS_IN_MATCH + 0x19);
+3207	0x19	match_record_assign(this + club_match_records::GOALS_IN_MATCH + 0x19, source + club_match_records::GOALS_IN_MATCH + 0x19);
+3207	0x19	match_record_assign(this + club_match_records::GOALS_IN_MATCH + 0x19, source + club_match_records::GOALS_IN_MATCH + 0x19);
+3697	0x19	let s = ScreenMatch::read(r + club_match_records::GOALS_IN_MATCH + 0x19, true);

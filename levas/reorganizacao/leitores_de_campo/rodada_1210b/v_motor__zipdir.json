@@ -1,0 +1,15 @@
+[
+ {
+  "line": 267,
+  "offset": "0x10c",
+  "base": "h (zip header)",
+  "module": null,
+  "verdict": "not_field",
+  "name": null,
+  "width": null,
+  "rust_type": null,
+  "description": "stride of the 0x10c-byte central directory entries (index multiplier)",
+  "confidence": "read",
+  "evidence": "0x10c * i: entry size of zip_header::CENTRAL_DIRECTORY, not an offset"
+ }
+]

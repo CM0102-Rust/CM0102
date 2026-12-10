@@ -1,0 +1,1 @@
+866	0x40	write_usize(teams + i * 4, read_usize(read_usize(this + asia_club_champ_fields::QUALIFIED_CLUBS) + 0x40 + i * 4)); // cqu11: team i of the west zone

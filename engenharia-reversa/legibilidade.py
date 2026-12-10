@@ -53,12 +53,41 @@ def portadas():
     return set(tabela_motor.nomes_rust(s))
 
 
+NAO_CAMPOS = None
+
+
+def crus(f, t):
+    """Raw offsets that still want a name (10/12/2026): only in code (not comments or strings), not an offset inside
+    a named field (`A::X + 0x10`), and not one the field readers judged not a field (levas/reorganizacao/nao_campos.tsv)."""
+    global NAO_CAMPOS
+    if NAO_CAMPOS is None:
+        NAO_CAMPOS = set()
+        a = os.path.join(os.path.dirname(SRC), '..', 'levas', 'reorganizacao', 'nao_campos.tsv')
+        if os.path.exists(a):
+            for l in open(a, encoding='utf-8'):
+                if not l.startswith('#') and l.count('\t') == 2:
+                    NAO_CAMPOS.add(tuple(l.rstrip('\n').split('\t')))
+    rel = os.path.relpath(f, SRC).replace('\\', '/')
+    n = 0
+    for l in t.split('\n'):
+        cod = l.split('//')[0]
+        for m in re.finditer(r'\+ (0x[0-9a-f]+)\b', cod):
+            antes = cod[:m.start()]
+            if antes.count('"') % 2 or re.search(r'::[A-Z][A-Z0-9_]*\s*$', antes):
+                continue
+            if (rel, l.strip(), m.group(1)) in NAO_CAMPOS:
+                continue
+            n += 1
+    return n
+
+
 def medir():
     nomes = portadas()
     linhas = []
     for f in arquivos():
         t = open(f, encoding='utf-8').read()
         m = {k: len(re.findall(rx, t, re.M)) for k, rx, _, _ in MEDIDAS}
+        m['desloc'] = crus(f, t)
         if f.endswith('keys.rs'):
             m['chaves'] = 0  # the names' own definitions, not raw keys
         sem = 0

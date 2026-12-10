@@ -1,0 +1,28 @@
+[
+ {
+  "line": 137,
+  "offset": "0x10",
+  "base": "e",
+  "module": "host_entry",
+  "verdict": "existing",
+  "name": "CO_HOST + 0x10",
+  "width": 4,
+  "rust_type": "u32",
+  "description": "co-host nation of the third bid (-1 none)",
+  "confidence": "read",
+  "evidence": "bids of 8 bytes from +6 (host +6, co-host +0xa): 0x1a = CO_HOST + 0x10, co-host of bid 2; checked and reset to -1 when the entry is not a fixed default; as rodada_1210 v_comp__host_country"
+ },
+ {
+  "line": 140,
+  "offset": "0x10",
+  "base": "read_usize(this) + o",
+  "module": "host_entry",
+  "verdict": "existing",
+  "name": "CO_HOST + 0x10",
+  "width": 4,
+  "rust_type": "u32",
+  "description": "co-host nation of the third bid (-1 none)",
+  "confidence": "read",
+  "evidence": "bids of 8 bytes from +6 (host +6, co-host +0xa): 0x1a = CO_HOST + 0x10, co-host of bid 2; checked and reset to -1 when the entry is not a fixed default; as rodada_1210 v_comp__host_country"
+ }
+]

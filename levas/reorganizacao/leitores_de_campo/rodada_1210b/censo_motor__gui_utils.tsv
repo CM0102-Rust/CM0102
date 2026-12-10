@@ -1,0 +1,1 @@
+259	0x12f54d	let (after, full) = (read_i16(d + display_life::AREA_COUNT), read_u32(d + 0x12f54d));

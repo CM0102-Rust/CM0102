@@ -1,0 +1,2 @@
+716	0xee	exe::crt_fread(this + 0xee, 4, 0xc, file); // rx09_12: the twelve promoted club ids
+732	0xee	exe::crt_fwrite(this + 0xee, 4, 0xc, file) // rx09_12: the twelve promoted club ids written

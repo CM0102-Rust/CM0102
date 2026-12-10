@@ -1,0 +1,16 @@
+[
+ {
+  "line": 210,
+  "offset": "0x68",
+  "base": "Cup(this).round_table() + round*0x68",
+  "module": "cup_round",
+  "verdict": "existing",
+  "name": "ROUND_CODE + 0x68",
+  "width": 2,
+  "rust_type": "u16",
+  "description": "round code of the round after the fixture's",
+  "confidence": "read",
+  "evidence": "0x68 = cup_round::SIZE: ROUND_CODE of round r+1, the round the qualified club reaches (as rodada_1210 eng_auto_cup)",
+  "field_offset": "0x7"
+ }
+]

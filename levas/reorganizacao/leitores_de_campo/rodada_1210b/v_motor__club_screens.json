@@ -1,0 +1,28 @@
+[
+ {
+  "line": 4305,
+  "offset": "0xb",
+  "base": "constant",
+  "module": null,
+  "verdict": "not_field",
+  "name": null,
+  "width": null,
+  "rust_type": null,
+  "description": null,
+  "confidence": "read",
+  "evidence": "arithmetic: 11 players plus the substitute count (SQUAD_RULES & 0xf)"
+ },
+ {
+  "line": 11008,
+  "offset": "0xb",
+  "base": "constant",
+  "module": null,
+  "verdict": "not_field",
+  "name": null,
+  "width": null,
+  "rust_type": null,
+  "description": null,
+  "confidence": "read",
+  "evidence": "arithmetic: 11 players plus the substitute count (SQUAD_RULES & 0xf)"
+ }
+]

@@ -1,0 +1,26 @@
+10976	0x2dc	let (h0, h1, h2, h3) = (read_i16(h.0 + glyph_hinter::MAIN_HEIGHTS) as i32, read_i16(h.0 + 0x2dc) as i32, read_i16(h.0 + 0x2de) as i32, read_i16(h.0 + 0x2e0) as i32);
+10976	0x2de	let (h0, h1, h2, h3) = (read_i16(h.0 + glyph_hinter::MAIN_HEIGHTS) as i32, read_i16(h.0 + 0x2dc) as i32, read_i16(h.0 + 0x2de) as i32, read_i16(h.0 + 0x2e0) as i32);
+10976	0x2e0	let (h0, h1, h2, h3) = (read_i16(h.0 + glyph_hinter::MAIN_HEIGHTS) as i32, read_i16(h.0 + 0x2dc) as i32, read_i16(h.0 + 0x2de) as i32, read_i16(h.0 + 0x2e0) as i32);
+15473	0x120	write_u32(e + 0x120, read_u32(glyph + t2k_glyph::X));
+15474	0x124	write_u32(e + 0x124, read_u32(glyph + t2k_glyph::Y));
+15477	0x130	write_u32(e + 0x130, read_u32(glyph + t2k_glyph::OOX));
+15478	0x134	write_u32(e + 0x134, read_u32(glyph + t2k_glyph::OOY));
+15479	0x138	write_u32(e + 0x138, read_u32(glyph + t2k_glyph::ON_CURVE));
+15480	0x13c	write_u16(e + 0x13c, read_u16(glyph + t2k_glyph::CONTOURS));
+15482	0x140	write_u32(e + 0x140, read_u32(glyph + t2k_glyph::STARTS));
+15483	0x144	write_u32(e + 0x144, read_u32(glyph + t2k_glyph::ENDS));
+17606	0xc	write_i32(t + t2k_scaler::HEIGHT, read_i32(sc + 0xc).wrapping_sub(read_i32(sc + 8)));
+17607	0x10	write_i32(t + t2k_scaler::TOP, read_i32(sc + 0x10));
+17608	0x14	write_i32(t + t2k_scaler::HORIZONTAL_LEFT, read_i32(sc + 0x14));
+17610	0x14	write_i32(t + t2k_scaler::LEFT, read_i32(sc + 0x14));
+17611	0x18	write_i32(t + t2k_scaler::ROW_BYTES, read_i32(sc + 0x18));
+24403	0x10	*((m + engine::MATCH) as *mut usize) = if (h3 >> 18) & 1 == 0 { &mut alvo as *mut i32 as usize } else { m + 0x10 };
+24881	0x4e	*((j + match_player::MOVE_SKILL + 0x4e) as *mut i16) = ((h36 >> 13) % 1200) as i16 - 100;
+24882	0x50	*((j + match_player::MOVE_SKILL + 0x50) as *mut i16) = ((h36 >> 24) % 1200) as i16 - 100;
+25000	0x69	let jg = jogos.as_mut_ptr() as usize + 0x69 * k + day_match::HOME_CLUB;
+26075	0xd0	let antes66 = (*(G_TACTICS as *const usize), *((m + engine::SIDE0_MANAGER) as *const usize), *((m + engine::SIDE0_MANAGER + 0xd0) as *const usize),
+26076	0xd0	*((m + engine::SIDE0_MANAGER_TACTIC_SLOT) as *const u8), *((m + engine::SIDE0_MANAGER_TACTIC_SLOT + 0xd0) as *const u8));
+26087	0xd0	*((m + engine::SIDE0_MANAGER + 0xd0) as *mut usize) = tec66[1 - ta].as_ptr() as usize;
+26090	0xd0	*((m + engine::SIDE0_MANAGER_TACTIC_SLOT + 0xd0) as *mut u8) = 0;
+26094	0xd0	*((m + engine::SIDE0_MANAGER + 0xd0) as *mut usize) = antes66.2;
+26096	0xd0	*((m + engine::SIDE0_MANAGER_TACTIC_SLOT + 0xd0) as *mut u8) = antes66.4;

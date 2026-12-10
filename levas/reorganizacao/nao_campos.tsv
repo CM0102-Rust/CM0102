@@ -1,0 +1,929 @@
+# file	line text	offset: raw offsets the field readers judged not to be fields (arithmetic, index, coordinate, vtable slot); legibilidade.py does not count them
+motor.rs	*((m + 0x4792) as *mut usize) = if (h3 >> 18) & 1 == 0 { &mut alvo as *mut i32 as usize } else { m + 0x10 };	0x10
+motor.rs	*((m + engine::MATCH) as *mut usize) = if (h3 >> 18) & 1 == 0 { &mut alvo as *mut i32 as usize } else { m + 0x10 };	0x10
+motor.rs	*((m + engine::SIDE0_MANAGER + 0xd0) as *mut usize) = antes66.2;	0xd0
+motor.rs	*((m + engine::SIDE0_MANAGER + 0xd0) as *mut usize) = tec66[1 - ta].as_ptr() as usize;	0xd0
+motor.rs	*((m + engine::SIDE0_MANAGER_TACTIC_SLOT + 0xd0) as *mut u8) = 0;	0xd0
+motor.rs	*((m + engine::SIDE0_MANAGER_TACTIC_SLOT + 0xd0) as *mut u8) = antes66.4;	0xd0
+motor.rs	*((m + engine::SIDE0_MANAGER_TACTIC_SLOT) as *const u8), *((m + engine::SIDE0_MANAGER_TACTIC_SLOT + 0xd0) as *const u8));	0xd0
+motor.rs	TABELA65[0x91 * l..0x91 * l + 0x91].copy_from_slice(&copia68[n]);	0x91
+motor.rs	c.copy_from_slice(&TABELA65[0x91 * l..0x91 * l + 0x91]);	0x91
+motor.rs	let antes66 = (*(G_TACTICS as *const usize), *((m + engine::SIDE0_MANAGER) as *const usize), *((m + engine::SIDE0_MANAGER + 0xd0) as *const usize),	0xd0
+motor.rs	let b = ((((v + 1) >> 1) as u8).wrapping_sub(((v + 0xf) >> 5) as u8).wrapping_sub(((v + 4) >> 3) as u8)).wrapping_sub(c);	0xf
+motor.rs	let capacity = last * 2 + 0x12;	0x12
+motor.rs	let cod = [0x1f40u32 - 1, 0x1f40, 0x1f40 + 0x2a4, 0x1f40 + 0x2a5, 0x1f40 + ((h18 >> 52) % 0x2a5) as u32, (h18 >> 20) as u32][((h18 >> 61) % 6) as usize];	0x2a4
+motor.rs	let cod = [0x1f40u32 - 1, 0x1f40, 0x1f40 + 0x2a4, 0x1f40 + 0x2a5, 0x1f40 + ((h18 >> 52) % 0x2a5) as u32, (h18 >> 20) as u32][((h18 >> 61) % 6) as usize];	0x2a5
+motor.rs	let jg = jogos.as_mut_ptr() as usize + 0x69 * k + 0x20;	0x69
+motor.rs	let jg = jogos.as_mut_ptr() as usize + 0x69 * k + day_match::HOME_CLUB;	0x69
+motor.rs	let mut end = table + 0xc;	0xc
+motor.rs	let mut jogos = vec![0u8; 0x69 * 12 + 0x80];	0x80
+motor.rs	let mut marcas82 = vec![0u8; 110 * 12 + 0x100];	0x100
+motor.rs	let obj82 = [0usize, marcas82.as_mut_ptr() as usize + 0x40];	0x40
+motor.rs	let oox = ys + 0x10 + 4 * nn;	0x10
+motor.rs	let square = |v: i16| ((v as i32 * v as i32 + 0x2000) >> 14) as i16;	0x2000
+motor.rs	let term = |a: i16, b: i16| (a as i32 * b as i32 + 0x2000) >> 14;	0x2000
+motor.rs	let ys = block + 0x10 + 4 * nn;	0x10
+motor.rs	let ys = xs + 0x10 + 4 * nn;	0x10
+motor.rs	write_usize(g + t2k_glyph::ON_CURVE, block + 0x30);	0x30
+motor.rs	write_usize(g + t2k_glyph::OOX, block + 0x20);	0x20
+motor.rs	write_usize(g + t2k_glyph::OOY, block + 0x28);	0x28
+motor.rs	write_usize(g + t2k_glyph::Y, block + 0x10);	0x10
+motor/award/award_manager.rs	let slot_manager = || read_usize(G_SCREEN_RECORDS_MANAGER + 0x300 * read_i16(G_SCREEN_MANAGER_CURRENT_SLOT) as isize as usize);	0x300
+motor/award/award_manager.rs	let write: unsafe extern "thiscall" fn(usize, usize, usize, u32) -> u32 = core::mem::transmute(read_usize(read_usize(object) + 0xc));	0xc
+motor/award/brazil_awards.rs	specs.push(year(i + 2, goalkeeper + 0xc, 4500, 1000, comp, 1));	0xc
+motor/award/nation_awards.rs	let get_clubs: unsafe extern "thiscall" fn(usize, *mut usize, *mut u32) = core::mem::transmute(read_usize(read_usize(league.addr()) + 0xa0));	0xa0
+motor/award_screens.rs	comp_text_item([0x6e, *py as u32, 0x1d6, (*py + 0x23) as u32, 2, 0, 0xc, 3, job_colour(JOB_COLOUR_BDE8), JOB_TEXT as u32, 1]);	0x23
+motor/award_screens.rs	comp_text_item([0x6e, *py as u32, 0x30c, (*py + 0x23) as u32, 2, 0, 0xc, 3, job_colour(JOB_COLOUR_BDE8), JOB_TEXT as u32, 1]);	0x23
+motor/award_screens.rs	if read_usize(read_usize(group) + 0x10) != NATION_AWARDS_NOOP_REFRESH {	0x10
+motor/award_screens.rs	let button = tel26_add_button([0x6e, y as u32, 0xeb, (y + 0x14) as u32, 0x30, job_colour(JOB_COLOUR_317E), 0xc, 1,	0x14
+motor/award_screens.rs	let height = exe::font_get_height(3) * 3 + 0x10;	0x10
+motor/award_screens.rs	let mut formation = vec![0u8; formation_fields::SIZE + 0x10];	0x10
+motor/award_screens.rs	let rect = [(x - 0x23) as u32, (y + 6) as u32, (x + 0x23) as u32, (y + 0x10) as u32];	0x10
+motor/award_screens.rs	let rect = [(x - 0x23) as u32, (y + 6) as u32, (x + 0x23) as u32, (y + 0x10) as u32];	0x23
+motor/award_screens.rs	let refresh: unsafe extern "thiscall" fn(usize, usize) = core::mem::transmute(read_usize(read_usize(group) + 0x10));	0x10
+motor/award_screens.rs	tel26_add_button([0x28f, y as u32, 0x30c, (y + 0x14) as u32, 0x30, job_colour(JOB_COLOUR_317E), 0xc, 1,	0x14
+motor/award_screens.rs	tel26_add_item(current_human_display(), [1, (x - 0xd) as u32, (y - 0x12) as u32, (x + 0xd) as u32, (y + 8) as u32, 0, 0, 0x10030,	0xd
+motor/award_screens.rs	while (k as i32) < read_i8(award + TEAM_AWARD_SUBSTITUTES) as i32 + 0xb {	0xb
+motor/awol.rs	let days = if kind as u8 == 4 { exe::utils_random(0x1f) + 2 } else { exe::utils_random(0x96) + 0x15 };	0x15
+motor/awol.rs	let manager = Staff(read_usize(G_SCREEN_RECORDS_MANAGER + 0x300 * read_i16(G_SCREEN_MANAGER_CURRENT_SLOT) as isize as usize));	0x300
+motor/club_history.rs	let is_league: unsafe extern "thiscall" fn(usize) -> u8 = core::mem::transmute(read_usize(read_usize(comp.addr()) + 0xc));	0xc
+motor/club_history.rs	let over: unsafe extern "thiscall" fn(usize, u32, u32) -> u8 = core::mem::transmute(read_usize(read_usize(league) + 0x10));	0x10
+motor/club_screens.rs	action = read_u16(G_SCREEN_MANAGER + 0x26278e);	0x26278e
+motor/club_screens.rs	button_item(G_SCREEN_MANAGER, 0x6e, y as usize, 0x30c, (y + 0x23) as usize, 2, 0, 0xc, 3, colour_word(G_GUI_COLOUR_YELLOW), heading.as_ptr() as usize, 0x7d0, history_tab_comp(view as usize));	0x23
+motor/club_screens.rs	button_item(sm, 0x6e, y as usize, 0x30c, (y + 0x23) as usize, 2, 0, 0xc, 3, yellow, BUF, 0x7d5, opponent);	0x23
+motor/club_screens.rs	exe::text_draw_wrapped(at(0x20), (table) as usize as u32, (width * 3 - 0x150) / 8 + 0x71, width, (at(0x14)) as usize as *mut i32, 2, (yellow) as usize as u32, 2, 0);	0x71
+motor/club_screens.rs	exe::text_draw_wrapped(at(0x20), (table) as usize as u32, (width - 0x70) * c0 / (c0 + c1) + 0x71, width, (at(0x14)) as usize as *mut i32, 2, (yellow) as usize as u32, 2, 0);	0x71
+motor/club_screens.rs	f.y = y + 0x28;	0x28
+motor/club_screens.rs	heading(sm, 0x6e, y as usize, 0x30c, (y + 0x23) as usize, 2, 0, 0xc, 3, c(G_GUI_COLOUR_YELLOW), title, 1);	0x23
+motor/club_screens.rs	history_tab_heading(top + 0x19, heading.as_ptr() as usize);	0x19
+motor/club_screens.rs	id = read_u16(G_SCREEN_MANAGER + 0x26278e);	0x26278e
+motor/club_screens.rs	if slot < 0 || slot as i32 >= (read_u8(s.fixture + 0x4d) & 0xf) as i32 + 0xb || squad_numbers_number(p.addr(), club) < 0 {	0xb
+motor/club_screens.rs	if slot < 0 || slot as i32 >= (read_u8(s.fixture + fixture::SQUAD_RULES) & 0xf) as i32 + 0xb || squad_numbers_number(p.addr(), club) < 0 {	0xb
+motor/club_screens.rs	if slot >= 0 && (slot as i32) < ((fixture.squad_rules() as u8) & 0xf) as i32 + 0xb && squad_numbers_number(p, club.addr()) >= 0 {	0xb
+motor/club_screens.rs	let a = area(current_human_display(), 0x212, top as usize, 0x30c, (top + 0x14) as usize, 2, 0, 1, 0, 1, 0, usize::MAX);	0x14
+motor/club_screens.rs	let a = t.add_area([0x6e, t.top as u32, 0x30c, (t.top + 0x14) as u32, 0x14, 0, 1, 0, 1, 0, u32::MAX]);	0x14
+motor/club_screens.rs	let a = t.add_area([0x6e, t.top as u32, 0x30c, (t.top + 0x14) as u32, 0x19, 0, 1, 0, 1, 0, u32::MAX]);	0x14
+motor/club_screens.rs	let arrows = add_area(current_human_display(), 0x6e, top as usize, 0x168, (top + 0x14) as usize, 2, 0, 1, 0, 1, 0, MAX);	0x14
+motor/club_screens.rs	let arrows = add_area(screens_current_display(sm), 0x6e, top as u32, 0x168, (top + 0x14) as u32, 2, 0, 1, 0, 1, 0, u32::MAX);	0x14
+motor/club_screens.rs	let b = button(sm, 0x28f, top as usize, 0x30c, (top + 0x14) as usize, 0x30, w(0xae317e), 0xc, 1, w(0xae3184), 0xde1f64, 0, 0);	0x14
+motor/club_screens.rs	let b = button(sm, 0x6e, top as usize, 0xeb, (top + 0x14) as usize, 0x30, c(G_GUI_COLOUR_GREY), 0xc, 1, c(G_GUI_COLOUR_PALE_GREY), INFO_TAB_TEXT, 0, 0);	0x14
+motor/club_screens.rs	let b = button_item(G_SCREEN_MANAGER, 0x6e, top as usize, 0xeb, (top + 0x14) as usize, 0x30, colour_word(G_GUI_COLOUR_GREY), 0xc, 1, colour_word(G_GUI_COLOUR_PALE_GREY), HISTORY_TAB_TEXT, 0, 0);	0x14
+motor/club_screens.rs	let b = button_item(G_SCREEN_MANAGER, 0x6e, top as usize, 0xeb, (top + 0x14) as usize, 0x30, grey, 0xc, 1, pale, HISTORY_TEXT, 0, 0);	0x14
+motor/club_screens.rs	let filter_area = t.add_area([0x212, t.top as u32, 0x30c, (t.top + 0x14) as u32, 2, 0, 1, 0, 1, 0, u32::MAX]);	0x14
+motor/club_screens.rs	let head = |s: &PartExchange, weights: *const u8| s.add_area([0x6e, 0xda, x2, (row_h + 0xd9) as u32, 0xd, weights as u32, 1, 0, 1, 0, u32::MAX]);	0xd9
+motor/club_screens.rs	let header = area(current_human_display(), 0x6e, top as usize, 0x168, (top + 0x14) as usize, 2, 0, 1, 0, 1, 0, usize::MAX);	0x14
+motor/club_screens.rs	let links = add_area(current_human_display(), 0x212, top as usize, 0x30c, (top + 0x14) as usize, 2, 0, 1, 0, 1, 0, MAX);	0x14
+motor/club_screens.rs	let method: unsafe extern "thiscall" fn(usize, usize, u32, u32, u32, u32, usize) = core::mem::transmute(read_usize(read_usize(object) + 0x38));	0x38
+motor/club_screens.rs	let mut y = top + 0x19;	0x19
+motor/club_screens.rs	let pic = area(current_human_display(), 0x27e, y as usize, 0x30c, (y + 0x8e) as usize, 1, 0, 1, 0, 1, 0, usize::MAX);	0x8e
+motor/club_screens.rs	let table = area(current_human_display(), 0x6e, y as usize, 0x30c, (y + 0x8e) as usize, 2, f.columns.as_mut_ptr().add(2) as usize, 6, 0, 2, 0, usize::MAX);	0x8e
+motor/club_screens.rs	let table_area = club_pages_area([0x6e, 0xaa, 0x30c, (h3 * 3 + 0xba) as u32, 0xb, table_weights.as_ptr() as u32, 3, 0, 2, 0, u32::MAX]);	0xba
+motor/club_screens.rs	let top = h3 * 3 + 0xbf;	0xbf
+motor/club_screens.rs	let w = exe::font_text_width(3usize, t as *const u8) + 0x73;	0x73
+motor/club_screens.rs	let x1 = (weights[0] as i32 * 648) / (weights[0] as i32 + weights[1] as i32) + 0x6e;	0x6e
+motor/club_screens.rs	let x1 = (x2 * 3 - 0x14a) / 23 + 0x6e;	0x6e
+motor/club_screens.rs	let y = top + 0x19;	0x19
+motor/club_screens.rs	let y = top + 0x41;	0x41
+motor/club_screens.rs	let y = y + 0x28;	0x28
+motor/club_screens.rs	let y2 = f.y + 0x93;	0x93
+motor/club_screens.rs	manager_text(sm, 0x6e, ebp as usize, 0x30c, (ebp + 0x23) as usize, 2, 0, 0xc, 3, w(0xaebdec), 0xde1f64, 1);	0x23
+motor/club_screens.rs	manager_text(sm, 0x6e, t.top as usize, 0x30c, (t.top + 0x23) as usize, 2, 0, 0xc, 3, squad_colour(0xaebdec) as usize, t.title.as_ptr() as usize, 1);	0x23
+motor/club_screens.rs	reg.push((block + 0xb8, 0x200 - 0xb8));	0xb8
+motor/club_screens.rs	round_right = exe::font_text_width((3) as u32 as usize, (BUF) as usize as *const u8) + 0x73;	0x73
+motor/club_screens.rs	s.add_area([0x6e, (row_h + 0xda) as u32, 0x30c, 0x20f, 0xd, weights as u32, (last & 0xffff_ff00) | rows.wrapping_sub(1) as u32, 0, 1, 0, u32::MAX])	0xda
+motor/club_screens.rs	sm + SCRMAN_SOUND_PLAYING + 0x28 * c	0x28
+motor/club_screens.rs	t.bar = t.add_area([0x6e, t.top as u32, 0x168, (t.top + 0x14) as u32, 2, 0, 1, 0, 1, 0, u32::MAX]);	0x14
+motor/club_screens.rs	t.button(area, col + 0xc, row, 0x30, squad_colour(0xae3192), 0xc, 1, squad_colour(0xae3184), 0xde1f64, 0xf, player.addr());	0xc
+motor/club_screens.rs	t.text(area, col + 0xc, row, 0x30, squad_colour(0xae3192), 0xc, 1, squad_colour(0xae3184), 0xde1f64);	0xc
+motor/club_screens.rs	tel26_area_button([area, col + 0xc, row, 0x30, c3192, 0xc, 1, c3184, 0xde1f64, 0xa, player as u32]);	0xc
+motor/club_screens.rs	tel26_area_button([area, col + 0xc, row, 0x30, c3192, 0xc, 1, c3184, 0xde1f64, 0xd, p.addr() as u32]);	0xc
+motor/club_screens.rs	tel26_area_text([area, col + 0xc, row, 0x30, c3192, 0xc, 1, c3184, 0xde1f64]);	0xc
+motor/club_screens.rs	text_item(G_SCREEN_MANAGER, 0x6e, y as usize, 0x30c, (y + 0x23) as usize, 2, 0, 0xc, 3, colour_word(G_GUI_COLOUR_YELLOW), heading, 1);	0x23
+motor/club_screens.rs	text_item(G_SCREEN_MANAGER, 0x6e, y as usize, 0x30c, (y + 0x23) as usize, 2, 0, 0xc, 3, yellow, heading.as_ptr() as usize, 1);	0x23
+motor/club_screens.rs	text_item(sm, 0x6e, y as usize, 0x30c, (y + 0x23) as usize, 2, 0, 0xc, 3, c(G_GUI_COLOUR_YELLOW), FIXTURES_TEXT, 1);	0x23
+motor/club_screens.rs	while (k as i32) < ((fixture.squad_rules() as u8) & 0xf) as i32 + 0xb {	0xb
+motor/club_screens.rs	while (k as i32) < ((read_u8(fixture + 0x4d) & 0xf) as i32 + 0xb) {	0xb
+motor/club_screens.rs	while (k as i32) < ((read_u8(fixture + fixture::SQUAD_RULES) & 0xf) as i32 + 0xb) {	0xb
+motor/club_screens.rs	y1 = top + 0x19;	0x19
+motor/coach.rs	ids.wrapping_rem(0x23) + base + 0x1e	0x1e
+motor/coach.rs	let settle_days = (0x15 - player.adaptability() as i32) * 5 + 0x5a;	0x5a
+motor/coach.rs	np != 0 && read_i16(np + non_player::CURRENT_ABILITY) as i32 > read_i32(player.addr()).wrapping_rem(0x28) + 0x50	0x50
+motor/comp/comp_util.rs	write_u8(state + file_find_state::FILE_NAME + 0xff, 0);	0xff
+motor/comp/conmebol_seeding.rs	let e = this + 0xa * k as usize;	0xa
+motor/comp/cup.rs	if (s as i16 as i32) < read_i16(comp_cup_round(this, r) + cup_round::TIES + 0x68) as i32 - 1 {	0x68
+motor/comp/cup.rs	if (t as i16 as i32) < read_i16(comp_cup_round(this, r) + cup_round::TIES + 0xd0) as i32 - 1 {	0xd0
+motor/comp/cup.rs	if read_i16(rr + cup_round::TIE_RULES + 0x68) as u16 & 0x200 != 0 {	0x68
+motor/comp/cup.rs	if read_i16(rr + cup_round::TIE_RULES + 0x68) as u16 & 0x400 != 0 {	0x68
+motor/comp/cup.rs	if s as i16 >= read_i16(rr + cup_round::TIES + 0x68) {	0x68
+motor/comp/cup.rs	let class_data: unsafe extern "thiscall" fn(usize, usize) = core::mem::transmute(read_usize(read_usize(this.addr()) + 0x20));	0x20
+motor/comp/cup.rs	let class_data: unsafe extern "thiscall" fn(usize, usize) = core::mem::transmute(read_usize(read_usize(this.addr()) + 0x24));	0x24
+motor/comp/cup.rs	let mut t = exe::utils_random(read_i16(comp_cup_round(this, r) + cup_round::TIES + 0xd0) as i32);	0xd0
+motor/comp/cup.rs	let next = read_i16(comp_cup_round(this, r) + cup_round::TIES + 0x68) as i32;	0x68
+motor/comp/cup.rs	let v = read_i16(cup.round_table().wrapping_add((k as usize).wrapping_mul(cup_round::SIZE)) + cup_round::ROUND_CODE + 0x68);	0x68
+motor/comp/cup.rs	let w = read_u16(e.addr() + cup_round::ROUND_CODE + 0x68);	0x68
+motor/comp/cup.rs	p.set_next_round_day(read_i16(e + cup_round::DAY + 0x68) as u16);	0x68
+motor/comp/cup.rs	p.set_next_round_year((read_u8(e + cup_round::YEAR_OFFSET + 0x68) as i8 as i16).wrapping_add(this.year()) as u16);	0x68
+motor/comp/cup.rs	s = exe::utils_random(read_i16(rr + cup_round::TIES + 0x68) as i32);	0x68
+motor/comp/cup.rs	v.extend(bytes(st + 0x1c, 0x53 - 0x1c));	0x1c
+motor/comp/cups/eng_cc_cup.rs	let c = read_usize(read_usize(this.addr() + eng_auto_cup::SELECTED_CLUBS) + 0x70 + k as usize * 4); // cqm10: the k-th of the second half	0x70
+motor/comp/cups/eng_fa_cup.rs	let club_list: unsafe extern "thiscall" fn(usize, *mut usize, u32) -> i32 = core::mem::transmute(read_usize(read_usize(found) + 0x58));	0x58
+motor/comp/cups/hol_cup.rs	exe::comp_util_shuffle_pointer_array(list + 0x120, (n - 0x48) as u32);	0x120
+motor/comp/cups/hol_cup.rs	exe::comp_util_shuffle_pointer_array(list + 0x20 * pot, 8); // sbF7: the pots of eight	0x20
+motor/comp/cups/hol_cup.rs	let mut b = (exe::utils_random(0x14) + 0x14) as i16;	0x14
+motor/comp/cups/ire_lge_cup.rs	exe::comp_util_shuffle_pointer_array(v + 0x18, 6);	0x18
+motor/comp/cups/ire_lge_cup.rs	exe::comp_util_shuffle_pointer_array(v + 0x30, 6);	0x30
+motor/comp/cups/ire_lge_cup.rs	let round = read_i16(knockout.round_table().wrapping_add((r as isize * (cup_round::SIZE as isize)) as usize) + cup_round::ROUND_CODE + 0x68) as u16 as u32;	0x68
+motor/comp/cups/ita_cup.rs	let of = group_table(this, i) + 0x3b;	0x3b
+motor/comp/cups/ita_cup.rs	let table: unsafe extern "thiscall" fn(usize, u32, usize, usize, u32) -> usize = core::mem::transmute(read_usize(vt + 0x3c));	0x3c
+motor/comp/cups/ita_cup.rs	write_usize(teams + 0x40 + (l / 0x3b) * 4, c); // cqr9: os 6 melhores segundos	0x40
+motor/comp/cups/jap_j_cup.rs	sort_entrants(this.team_table() + 0x42, 0x10);	0x42
+motor/comp/cups/kor_league_cup.rs	write_usize(teams + 0xc, read_usize(group_b));	0xc
+motor/comp/cups/rus_cup.rs	let complete: unsafe extern "thiscall" fn(usize) -> u8 = core::mem::transmute(read_usize(read_usize(this.addr()) + 0xc)); // Comp::all_stages_complete	0xc
+motor/comp/cups/swe_cup.rs	let mut r = exe::utils_random(0xc) + 0xe8; // one of the last 12 of the pool	0xe8
+motor/comp/cups/swe_cup.rs	r = exe::utils_random(0xc) + 0xe8;	0xe8
+motor/comp/cups/wel_lge_cup.rs	exe::comp_util_shuffle_pointer_array(read_usize(t + ita_cup_fields::ENTRANT_CLUBS) + 0xc * b, 3);	0xc
+motor/comp/cups/wel_lge_cup.rs	write_usize(teams + 0x18, read_usize(ranking.table()));	0x18
+motor/comp/cups/wel_lge_cup.rs	write_usize(teams + 0x1c, read_usize(ranking.table() + league_table_row::SIZE));	0x1c
+motor/comp/cups/wel_prm_cup.rs	exe::comp_util_shuffle_pointer_array(read_usize(t + ita_cup_fields::ENTRANT_CLUBS) + 0x20, 4);	0x20
+motor/comp/cups/wel_prm_cup.rs	write_usize(teams + 0x10, read_usize(exe::league_get_table_row(first_group, 1)));	0x10
+motor/comp/cups/wel_prm_cup.rs	write_usize(teams + 0x14, entrant(10));	0x14
+motor/comp/cups/wel_prm_cup.rs	write_usize(teams + 0x18, read_usize(this.table() + league_table_row::SIZE)); // the cup's own runner-up	0x18
+motor/comp/cups/wel_prm_cup.rs	write_usize(teams + 0x1c, entrant(11));	0x1c
+motor/comp/cups/wel_prm_cup.rs	write_usize(teams + 0xc, entrant(9));	0xc
+motor/comp/eurocomp/asia_club_champ.rs	if c == read_usize(list) || c == read_usize(list + 0x40) {	0x40
+motor/comp/eurocomp/asia_club_champ.rs	if continent != 0 && read_usize(continent) == asia && (n as i16) < 0x4b0 && c != read_usize(list) && c != read_usize(list + 0x40) {	0x40
+motor/comp/eurocomp/asia_club_champ.rs	let f = read_usize(this.stages() + 0xc);	0xc
+motor/comp/eurocomp/asia_club_champ.rs	let mut plan: Vec<usize> = (0..n).map(|i| read_usize(list + 0x40 + i * 4)).collect();	0x40
+motor/comp/eurocomp/asia_club_champ.rs	write_usize(list + 0x40, holder);	0x40
+motor/comp/eurocomp/asia_club_champ.rs	write_usize(teams + i * 4, read_usize(read_usize(this + 0xb2) + 0x40 + i * 4)); // cqu11: team i of the west zone	0x40
+motor/comp/eurocomp/asia_club_champ.rs	write_usize(teams + i * 4, read_usize(read_usize(this + asia_club_champ_fields::QUALIFIED_CLUBS) + 0x40 + i * 4)); // cqu11: team i of the west zone	0x40
+motor/comp/eurocomp/asia_club_champ.rs	write_usize(this.stages() + 0xc, stage);	0xc
+motor/comp/eurocomp/asia_cup_winner.rs	if c != read_usize(list) && c != read_usize(list + 0x40) && !asia_cup_winner_in_champions_league(c) {	0x40
+motor/comp/eurocomp/asia_cup_winner.rs	if c == read_usize(list) || c == read_usize(list + 0x40) || asia_cup_winner_in_champions_league(c) || c == 0 {	0x40
+motor/comp/eurocomp/asia_cup_winner.rs	if continent != 0 && read_usize(continent) == asia && (n as i16) < 0x4b0 && c != read_usize(list) && c != read_usize(list + 0x40) {	0x40
+motor/comp/eurocomp/asia_cup_winner.rs	let f = read_usize(this.stages() + 0xc);	0xc
+motor/comp/eurocomp/asia_cup_winner.rs	write_usize(list + 0x40, holder);	0x40
+motor/comp/eurocomp/asia_cup_winner.rs	write_usize(this.stages() + 0xc, stage);	0xc
+motor/comp/eurocomp/con_merc_cup.rs	let knockout = read_usize(read_usize(this + cup::STAGES) + 0xc);	0xc
+motor/comp/eurocomp/conmebol_liber.rs	let knockout = Cup(read_usize(this.stages() + 0x1c));	0x1c
+motor/comp/eurocomp/conmebol_liber.rs	let table: unsafe extern "thiscall" fn(usize, u32, usize, usize, u32) -> usize = core::mem::transmute(core::ptr::read_unaligned((vt + 0x3c) as *const usize));	0x3c
+motor/comp/eurocomp/conmebol_merc.rs	let f = read_usize(this.stages() + 0x10);	0x10
+motor/comp/eurocomp/conmebol_merc.rs	let knockout = read_usize(read_usize(this + cup::STAGES) + 0x10);	0x10
+motor/comp/eurocomp/conmebol_merc.rs	write_usize(this.stages() + 0x10, quarter_finals);	0x10
+motor/comp/eurocomp/european_cup.rs	Club(read_usize(exe::league_get_table_row(read_usize(this.stages() + 0x20 + 4 * (g as i32 as usize)), (k) as i32)))	0x20
+motor/comp/eurocomp/european_cup.rs	european_cup_write_entrant(t + 0x13e + o4, c, 0); // cpy5: band 4 enters in round 0	0x13e
+motor/comp/eurocomp/european_cup.rs	european_cup_write_entrant(t + 0x60 + o2, c, 8); // cpy5: band 2 enters in round 8	0x60
+motor/comp/eurocomp/european_cup.rs	european_cup_write_entrant(t + 0xcc + o3, c, 0xd); // cpy5: band 3 enters in round 0xd	0xcc
+motor/comp/eurocomp/european_cup.rs	let knockout = Cup(read_usize(this.stages() + 0x30));	0x30
+motor/comp/eurocomp/european_cup.rs	let round = (this.stages() as u32 & 0xffff_0000) | read_i16(rounds.wrapping_add((r as usize).wrapping_mul(cup_round::SIZE)) + cup_round::ROUND_CODE + 0x68) as u16 as u32;	0x68
+motor/comp/eurocomp/european_cup.rs	let round = read_i16(this.round_table() + cup_round::ROUND_CODE + 0x68) as u16 as u32;	0x68
+motor/comp/eurocomp/european_cup.rs	let stage = read_usize(this.stages() + 0x30);	0x30
+motor/comp/eurocomp/european_cup.rs	write_usize(this.stages() + 0x30, stage);	0x30
+motor/comp/eurocomp/intertoto_cup.rs	u[1].teams.3 = (m + 0x52) as u16;	0x52
+motor/comp/eurocomp/intertoto_cup.rs	u[3].teams.3 = (m + 0x89) as u16;	0x89
+motor/comp/fifa_rankings.rs	let a = read_f64(read_u32(G_NATION_TABLE) as usize + 0x122 * k as usize + nation::FIFA_COEFFICIENT) * c1;	0x122
+motor/comp/fifa_rankings.rs	let r = t + 0x2c * k as usize;	0x2c
+motor/comp/friendly.rs	(0..0x7fusize).map(|i| this + 0x69 * i + friendly::TOURNAMENT_SLOTS).find(|&t| read_usize(t) == 0).unwrap_or(0)	0x69
+motor/comp/friendly.rs	let id = (*array + 8 + 0x14 * i as usize) as *mut u32;	0x14
+motor/comp/friendly.rs	let t = this + 0x69 * i + friendly::TOURNAMENT_SLOTS;	0x69
+motor/comp/friendly.rs	write_u8(TS_TEXT + 0x18, 0);	0x18
+motor/comp/intercomp/african_nations.rs	let round = read_i16(knockout.round_table().wrapping_add((r as isize * (cup_round::SIZE as isize)) as usize) + cup_round::ROUND_CODE + 0x68) as u16 as u32;	0x68
+motor/comp/intercomp/african_nations.rs	let stage = read_usize(this.stages() + 0xc);	0xc
+motor/comp/intercomp/goldcup.rs	if read_u16(DARKEN_TABLE + 0xffff * 2) == 0 {	0xffff
+motor/comp/intercomp/goldcup.rs	let blt: unsafe extern "system" fn(usize, *const [i32; 4], usize, *const [i32; 4], u32, usize) -> i32 = core::mem::transmute(read_usize(read_usize(primary) + 0x14));	0x14
+motor/comp/intercomp/goldcup.rs	let blt: unsafe extern "system" fn(usize, *const [i32; 4], usize, usize, u32, *const u8) -> i32 = core::mem::transmute(read_usize(read_usize(back) + 0x14));	0x14
+motor/comp/intercomp/goldcup.rs	let blt_fast: unsafe extern "system" fn(usize, i32, i32, usize, *const [i32; 4], u32) -> i32 = core::mem::transmute(read_usize(read_usize(primary) + 0x1c));	0x1c
+motor/comp/intercomp/goldcup.rs	let end = step.wrapping_mul(0x1f0) / total + 0x110;	0x110
+motor/comp/intercomp/goldcup.rs	let lock: unsafe extern "system" fn(usize, *const [i32; 4], *mut u8, u32, usize) -> i32 = core::mem::transmute(read_usize(read_usize(back) + 0x64));	0x64
+motor/comp/intercomp/goldcup.rs	let unlock: unsafe extern "system" fn(usize, usize) -> i32 = core::mem::transmute(read_usize(read_usize(back) + 0x80));	0x80
+motor/comp/intercomp/goldcup.rs	rect_overlap_area(mx - 5, my - 5, mx + 0xf, my + 0xf, x0, y0, x1, y1) != 0	0xf
+motor/comp/intercomp/oceania_nations.rs	let mut a = [read_usize(list), read_usize(list + 0xc)];	0xc
+motor/comp/intercomp/oceania_nations.rs	write_u32(teams + i * 4, read_u32(read_usize(this.addr() + 0xee) + 0xc + i * 4));	0xc
+motor/comp/intercomp/oceania_nations.rs	write_u32(teams + i * 4, read_u32(read_usize(this.addr() + oceania_nations::DRAWN_CLUBS) + 0xc + i * 4));	0xc
+motor/comp/intercomp/oceania_nations.rs	write_usize(read_usize(this + 0xee) + 0xc, exe::database_get_national_team(australia));	0xc
+motor/comp/intercomp/oceania_nations.rs	write_usize(read_usize(this + 0xee) + 0xc, exe::database_get_national_team(new_zealand));	0xc
+motor/comp/intercomp/oceania_nations.rs	write_usize(read_usize(this + oceania_nations::DRAWN_CLUBS) + 0xc, exe::database_get_national_team(australia));	0xc
+motor/comp/intercomp/oceania_nations.rs	write_usize(read_usize(this + oceania_nations::DRAWN_CLUBS) + 0xc, exe::database_get_national_team(new_zealand));	0xc
+motor/comp/league.rs	league_load_club_from_id(read_usize(row(k) + league_table_row::H2H_ENTRIES) + 0xe * j as usize); // gra29: the opponent of a head-to-head entry	0xe
+motor/comp/league.rs	let class_data: unsafe extern "thiscall" fn(usize, usize) = core::mem::transmute(read_usize(read_usize(this.addr()) + 0x20));	0x20
+motor/comp/league.rs	let class_data: unsafe extern "thiscall" fn(usize, usize) = core::mem::transmute(read_usize(read_usize(this.addr()) + 0x24));	0x24
+motor/comp/league.rs	let slot_of: unsafe extern "thiscall" fn(usize, usize) -> u8 = core::mem::transmute(read_usize(vt + 0xa8));	0xa8
+motor/comp/league.rs	let write: unsafe extern "thiscall" fn(usize, usize, i32) = core::mem::transmute(read_usize(vt + 0xac));	0xac
+motor/comp/league.rs	s = exe::utils_random(read_i16(read_usize(f + fixture::AWAY_CLUB) + club::REPUTATION) as i32 + 0x5dc); // cqc6: the away side with the bonus	0x5dc
+motor/comp/league.rs	v.extend(bytes(r, 5).chain(bytes(r + 0xd, league_table_row::SIZE - 0xd)));	0xd
+motor/comp/league.rs	v.extend(bytes(st + 0x1c, 0x53 - 0x1c));	0x1c
+motor/comp/leagues/arg_second.rs	ctor(p, this.addr(), 8, list + 0x20 * g as usize, 2, this.competition().addr(), table, rounds as u16 as u32, this.win_points() as u32,	0x20
+motor/comp/leagues/arg_second.rs	write_usize(list + 0x20 * g + 4 * k, read_usize(this.table() + r * league_table_row::SIZE));	0x20
+motor/comp/leagues/aus_nsl.rs	let f: unsafe extern "thiscall" fn(usize) -> u32 = core::mem::transmute(read_usize(vt + 0x30));	0x30
+motor/comp/leagues/aus_nsl.rs	let f: unsafe extern "thiscall" fn(usize, i32, usize, usize, usize) -> usize = core::mem::transmute(read_usize(vt + 0x3c));	0x3c
+motor/comp/leagues/bel_first.rs	let (group_b, playoff) = (League(read_usize(third.stages())), Cup(read_usize(third.stages() + 0x24)));	0x24
+motor/comp/leagues/bel_second.rs	if read_usize(this.stages() + 0xc) == 0 {	0xc
+motor/comp/leagues/bel_second.rs	let s = read_usize(League(this).stages() + 0xc);	0xc
+motor/comp/leagues/bel_second.rs	write_usize(this.stages() + 0xc, s);	0xc
+motor/comp/leagues/bra_nat_first.rs	let f: unsafe extern "thiscall" fn(usize, i32, usize, usize, usize) -> usize = core::mem::transmute(read_usize(vt + 0x3c));	0x3c
+motor/comp/leagues/bra_nat_third.rs	if read_usize(this.stages() + 0x1c) == 0 {	0x1c
+motor/comp/leagues/bra_nat_third.rs	if read_usize(this.stages() + 0x28) == 0 {	0x28
+motor/comp/leagues/bra_nat_third.rs	let second = Cup(read_usize(this.stages() + 0x1c));	0x1c
+motor/comp/leagues/bra_nat_third.rs	write_usize(this.stages() + 0x1c, stage);	0x1c
+motor/comp/leagues/bra_nat_third.rs	write_usize(this.stages() + 0x28, stage);	0x28
+motor/comp/leagues/bra_reg_rio.rs	let e = CompStatsClub(t + 0x76 * i as usize);	0x76
+motor/comp/leagues/fin_prm.rs	di = if default { (rep as i32 - 0x186a) / 25 + 0x73 } else { di + 5 };	0x73
+motor/comp/leagues/fin_prm.rs	di = if rep <= 0x128e { di + 10 } else if default { (rep as i32 - 0x128e) / 25 + 0x5f } else { di + 0xf };	0x5f
+motor/comp/leagues/fin_prm.rs	di = if rep <= 0x128e { di + 10 } else if default { (rep as i32 - 0x128e) / 25 + 0x5f } else { di + 0xf };	0xf
+motor/comp/leagues/fin_prm.rs	di = if rep <= 0x1482 { di + 5 } else if default { (rep as i32 - 0x1482) / 25 + 0x69 } else { di + 10 };	0x69
+motor/comp/leagues/fin_prm.rs	if age <= 0x17 { 0x1388 } else { 0x1388 + 0x9c4 }	0x9c4
+motor/comp/leagues/fin_prm.rs	if presence != 0 && read_usize(presence + staff::NON_PLAYER) != 0 && (club.reputation() as i32) < person.player().current_reputation() as i32 + 0x4e2 {	0x4e2
+motor/comp/leagues/fin_prm.rs	let new = (r + 0x5f).wrapping_mul(b) / 100;	0x5f
+motor/comp/leagues/fin_prm.rs	let v = ftol((r + 0x5f).wrapping_mul(base) as f64 * read_f64(rdata::F64_0_01));	0x5f
+motor/comp/leagues/hol_first.rs	ctor(p, this.addr(), 4, list + 0x10 * g, 2, l.competition().addr(), tables[g], rounds as u16 as u32, l.win_points() as u32, l.draw_points() as u32,	0x10
+motor/comp/leagues/hol_first.rs	if read_usize(l.stages() + 0x10) != 0 && read_usize(l.stages() + 0x14) != 0 {	0x10
+motor/comp/leagues/hol_first.rs	if read_usize(l.stages() + 0x10) != 0 && read_usize(l.stages() + 0x14) != 0 {	0x14
+motor/comp/leagues/hol_first.rs	let (a, b) = (read_usize(l.stages() + 0x10), read_usize(l.stages() + 0x14));	0x10
+motor/comp/leagues/hol_first.rs	let (a, b) = (read_usize(l.stages() + 0x10), read_usize(l.stages() + 0x14));	0x14
+motor/comp/leagues/hol_first.rs	let (first, last) = (read_usize(list), read_usize(list + 0x1c));	0x1c
+motor/comp/leagues/hol_first.rs	write_usize(list + 0x1c, first);	0x1c
+motor/comp/leagues/ita_ser_a.rs	l.points() == read_i16(l.addr() + 0x3b + league_table_row::POINTS) && z[i.min(63)] != z[(i + 1).min(63)]	0x3b
+motor/comp/leagues/ita_ser_a.rs	let below = read_usize(l + 0x3b);	0x3b
+motor/comp/leagues/league_stage.rs	league_load_club_from_id(read_usize(row(k) + league_table_row::H2H_ENTRIES) + 0xe * j as usize);	0xe
+motor/comp/leagues/league_stage.rs	to_id(read_usize(row(k) + league_table_row::H2H_ENTRIES) + 0xe * j as usize);	0xe
+motor/comp/leagues/pol_first.rs	&& (0..n).all(|k| rows.iter().filter(|&&c| c == read_usize(list + 0x20 + 4 * k)).count() == 1);	0x20
+motor/comp/leagues/pol_first.rs	(0..n).map(|k| read_usize(list + 0x20 + 4 * k)).collect::<Vec<_>>()));	0x20
+motor/comp/leagues/pol_first.rs	1 | 2 => p + 0xe,	0xe
+motor/comp/leagues/pol_first.rs	polish_final_group_pass(l, list + 0x20);	0x20
+motor/comp/leagues/pol_first.rs	write_usize(list + 4 * k as usize, read_usize(read_usize(this.addr() + POL_FIRST_CLUB_LIST) + 0x20 + 4 * k as usize)); // sbE_10: the second eight	0x20
+motor/comp/leagues/sco_prm.rs	let half = |row: *const usize| if read_u8(read_usize(row as usize + league_table_row::POSITION_HISTORY) + 0x20) as i8 >= 6 { 2 } else { 1 }; // cx13_9: the split's bottom six	0x20
+motor/comp/leagues/swe_prm.rs	let play_off = read_usize(second.stages() + 0x18); // stage 6: the promotion play-off	0x18
+motor/comp/leagues/usa_mls.rs	let stage = read_usize(this.stages() + 0xc);	0xc
+motor/comp/leagues/usa_mls.rs	write_usize(this.stages() + 0xc, stage);	0xc
+motor/comp/squad_manager.rs	let clubs: unsafe extern "thiscall" fn(usize, *mut usize, u32) -> u16 = core::mem::transmute(read_u32(read_u32(league) as usize + 0x58) as usize);	0x58
+motor/comp/squad_manager.rs	let metodo: unsafe extern "thiscall" fn(usize, *mut usize, u32) -> u16 = core::mem::transmute(read_u32(read_u32(comp) as usize + 0x58) as usize);	0x58
+motor/comp/squad_manager.rs	let total = reservas as i8 as i32 + 0xb;	0xb
+motor/comp/stadium.rs	*lista = exe::crt_realloc(*lista, ((*cap + 0x1e) << 4) as u32);	0x1e
+motor/comp/stadium.rs	let after: Vec<usize> = (0..n).map(|k| read_usize(venues + 0x10 * k + stadium_venue::STADIUM)).collect();	0x10
+motor/comp/stadium.rs	let before: Vec<usize> = (0..n).map(|k| read_usize(venues + 0x10 * k + stadium_venue::STADIUM)).collect();	0x10
+motor/comp/stadium.rs	let e = Stadium(read_u32(G_STADIUM_TABLE) as usize + 0x4e * k as usize);	0x4e
+motor/comp/stadium.rs	let p = read_usize(this + 0xc) + 0x10 * i as usize + 0xc;	0x10
+motor/comp/stadium.rs	let venue = |k: i32| read_usize(this + stadium_obj::VENUES) + 0x10 * k as usize + stadium_venue::STADIUM;	0x10
+motor/comp/stadium.rs	total = random_below(0x96) + 0x2d;	0x2d
+motor/comp/uefa_seeding.rs	let e = this + 0x12 * k as usize;	0x12
+motor/comp/uefa_seeding.rs	} else if v as i32 + 0x1e < level as i32 {	0x1e
+motor/comp/worldcup/wc_concacaf_cup.rs	exe::crt_qsort(list + 0x64, others as u32, 4, 0x4b0810); // cx16_3: the Central and North American part sorted	0x64
+motor/comp/worldcup/wc_concacaf_cup.rs	write_usize(list + 0x64 + others as usize * 4, team);	0x64
+motor/comp/worldcup/wc_concacaf_cup.rs	write_usize(teams + 0xc, concacaf_semi_final_fourth(this, g));	0xc
+motor/comp/worldcup/wc_europe_league.rs	let table: unsafe extern "thiscall" fn(usize, u32, usize, usize, u32) -> usize = core::mem::transmute(read_usize(vt + 0x3c));	0x3c
+motor/comp/worldcup/world_cup.rs	exe::crt_qsort(this.entrant_book() + 0x30, 0x18, 6, 0x92f660);	0x30
+motor/comp/worldcup/world_cup.rs	let mut dst = list + 0x28;	0x28
+motor/comp/worldcup/world_cup.rs	write_u8(list + 0xe, 3);	0xe
+motor/comp/worldcup/world_cup.rs	write_u8(read_usize(this + league::ENTRANT_BOOK) + 0x4c, 1);	0x4c
+motor/comp/worldcup/world_cup.rs	write_u8(read_usize(this + league::ENTRANT_BOOK) + 0xac, 1);	0xac
+motor/comp/worldcup/world_cup.rs	write_usize(list + 0xa, read_usize(this + 0xf3));	0xa
+motor/comp/worldcup/world_cup.rs	write_usize(list + 0xa, read_usize(this + world_cup_fields::DRAW_SLOT_CLUB + 5));	0xa
+motor/comp/worldcup/world_cup.rs	write_usize(this.entrant_book() + 0xc, world_cup_team_of_key(KEY_NATION_CHINA));	0xc
+motor/comp/worldcup/world_cup.rs	write_usize(this.entrant_book() + 0xc, world_cup_team_of_key(KEY_NATION_HUNGARY));	0xc
+motor/comp_screens.rs	area_bottom = y + exe::font_get_height(3) * r as i32 + 0x10;	0x10
+motor/comp_screens.rs	comp_screens_add_stage_menu_item(&mut menu as *mut i32 as *mut i16, 0x28f, top, 0x30c, top + 0x14, group_text, stage_id(exe::comp_get_stage(comp, i)), 0, i, 0);	0x14
+motor/comp_screens.rs	comp_screens_add_stage_menu_item(&mut menu as *mut i32 as *mut i16, 0x28f, top, 0x30c, top + 0x14, stage_text, parent, 0, k, 0);	0x14
+motor/comp_screens.rs	comp_screens_add_stage_menu_item(&mut menu as *mut i32 as *mut i16, 0x28f, top, 0x30c, top + 0x14, stage_text, stage_id(s), 0, k, 0);	0x14
+motor/comp_screens.rs	comp_screens_add_stage_menu_item(&mut menu as *mut i32 as *mut i16, 0x28f, top, 0x30c, top + 0x14, stage_text, stage_id(s), first_code, k, 0);	0x14
+motor/comp_screens.rs	comp_screens_add_stage_menu_item(&mut sub as *mut i32 as *mut i16, 0x210, top, 0x28d, top + 0x14, group_text, stage_id(exe::comp_get_stage(comp, i)), 0, i, 0);	0x14
+motor/comp_screens.rs	comp_screens_add_stage_menu_item(area as *mut i16, x1, top, x2, top + 0x14, text, code, 0x8c, stage, rounds - 1);	0x14
+motor/comp_screens.rs	comp_screens_add_stage_menu_item(area as *mut i16, x1, top, x2, top + 0x14, text, code, round_code, stage, r);	0x14
+motor/comp_screens.rs	comp_text_item([0x6e, top as u32, 0x30c, (top + 0x23) as u32, 2, 0, 0xc, 3, job_colour(G_GUI_COLOUR_YELLOW), JOB_TEXT as u32, 1]);	0x23
+motor/comp_screens.rs	comp_text_item([0x6e, top as u32, 0x30c, (top + 0x23) as u32, 2, 0, 0xc, 3, job_colour(G_GUI_COLOUR_YELLOW), heading.as_ptr() as u32, 1]);	0x23
+motor/comp_screens.rs	comp_text_item([0x6e, y as u32, 0x30c, (y + 0x23) as u32, 2, 0, 0xc, 3, yellow, JOB_TEXT as u32, 1]);	0x23
+motor/comp_screens.rs	comp_text_item([0x6e, y as u32, 0x30c, (y + 0x23) as u32, 2, 0, 0xc, 3, yellow, heading.as_ptr() as u32, 1]);	0x23
+motor/comp_screens.rs	comp_text_item([0x6e, y as u32, 0x30c, (y + 0x23) as u32, 2, 0, 0xc, 3, yellow, lb as u32, 1]);	0x23
+motor/comp_screens.rs	if drawn && round + 1 < read_i16(cup_ + c::ROUND_COUNT) as i32 && read_u16(rounds.wrapping_add(rec) + 0x68 + cup_round::ROUND_CODE) != 0x8c {	0x68
+motor/comp_screens.rs	if table_type == 0 { read_i8(r + row::PLAYED) as i32 + 0xe } else { read_i8(r + block + row::PLAYED) as i32 + 7 }	0xe
+motor/comp_screens.rs	let area = tel26_add_area(current_human_display(), [0x6e, top as u32, 0x168, (top + 0x14) as u32, 2, 0, 1, 0, 1, 0, u32::MAX]);	0x14
+motor/comp_screens.rs	let arrows = comp_add_area([0x6e, top as u32, 0x168, (top + 0x14) as u32, 2, 0, 1, 0, 1, 0, u32::MAX]);	0x14
+motor/comp_screens.rs	let button = tel26_add_button([0x28f, top as u32, 0x30c, (top + 0x14) as u32, 0x30, grey, 0xc, 1, pale, JOB_TEXT as u32, 0, 0]);	0x14
+motor/comp_screens.rs	let button = tel26_add_button([0x6e, top as u32, 0xeb, (top + 0x14) as u32, 0x30, grey, 0xc, 1, pale, JOB_TEXT as u32, 0, 0]);	0x14
+motor/comp_screens.rs	let button = tel26_add_button([0x6e, top as u32, 0xeb, (top + 0x14) as u32, 0x30, job_colour(G_GUI_COLOUR_GREY), 0xc, 1,	0x14
+motor/comp_screens.rs	let button = tel26_add_button([0x6e, top as u32, 0xeb, (top + 0x14) as u32, 0x30, job_colour(G_GUI_COLOUR_GREY), 0xc, 1, pale, JOB_TEXT as u32, 0, 0]);	0x14
+motor/comp_screens.rs	let button = tel26_add_button([0x6e, y as u32, 0xeb, (y + 0x14) as u32, 0x30, grey, 0xc, 1, pale, JOB_TEXT as u32, 0, 0]);	0x14
+motor/comp_screens.rs	let has_hosts: unsafe extern "thiscall" fn(usize) -> u32 = core::mem::transmute(read_usize(vt + 0x88));	0x88
+motor/comp_screens.rs	let history_count: unsafe extern "thiscall" fn(usize) -> i8 = core::mem::transmute(read_usize(read_usize(object) + 0x50));	0x50
+motor/comp_screens.rs	let kind_of: unsafe extern "thiscall" fn(usize) -> i8 = core::mem::transmute(read_usize(vt + 0x50));	0x50
+motor/comp_screens.rs	let rounds: unsafe extern "thiscall" fn(usize, usize, *mut u32, *mut u32, *mut u32) -> usize = core::mem::transmute(read_usize(read_usize(comp) + 0x3c));	0x3c
+motor/comp_screens.rs	let top = top + 0x19;	0x19
+motor/comp_screens.rs	let top = top + 0x28;	0x28
+motor/comp_screens.rs	let update: unsafe extern "thiscall" fn(usize, u32) = core::mem::transmute(read_usize(read_usize(comp) + 0x34));	0x34
+motor/comp_screens.rs	let x = w1 * 0x288 / (w1 + w2) + 0x6e;	0x6e
+motor/comp_screens.rs	let x2 = (exe::font_text_width(3usize, JOB_TEXT as *const u8) + 0x73) as u32;	0x73
+motor/comp_screens.rs	let x2 = (exe::font_text_width(3usize, JOB_TEXT as *const u8) + 0x73).min(0x2f1);	0x73
+motor/comp_screens.rs	let x2 = (exe::font_text_width(3usize, JOB_TEXT as *const u8) + 0x73).min(0x2f1); // tel22_1 the round heading's width	0x73
+motor/comp_screens.rs	let x2 = exe::font_text_width(2usize, JOB_TEXT as *const u8) + 0xb4;	0xb4
+motor/comp_screens.rs	let y = top + 0x19;	0x19
+motor/comp_screens.rs	let y = y + 0x28;	0x28
+motor/comp_screens.rs	menu_item(&mut menu_state, 0x28f, top, 0x30c, top + 0x14, 0x99c518, read_i16(o + 0x3a) as i32, 0, i as i32, 0); // "Stage"	0x14
+motor/comp_screens.rs	menu_item(&mut menu_state, 0x28f, top, 0x30c, top + 0x14, 0x99c518, read_i16(o + league::STAGE_ID) as i32, 0, i as i32, 0); // "Stage"	0x14
+motor/comp_screens.rs	pub(crate) const ATTENDANCE_RECORD_SIZE: usize = 4 + 0x1f;	0x1f
+motor/comp_screens.rs	tel26_add_area(display, [0x6e, y as u32, 0x30c, (y + 0x14) as u32, 4, 0, 1, 0, 1, 0, u32::MAX])	0x14
+motor/comp_screens.rs	tel26_add_area(display, [0x6e, y as u32, 0x30c, (y + 0x14) as u32, 5, draw_weights.as_ptr() as u32, 1, 0, 1, 0, u32::MAX])	0x14
+motor/comp_screens.rs	y = top + 0x19;	0x19
+motor/compare/area.rs	let reg = [(area, 0xbcb + 0xff)];	0xff
+motor/compare/comp/cup.rs	(read_u8(e.addr() + cup_round::YEAR_OFFSET + 0x68) as i8 as i32 + this.year() as i32, read_i16(e.addr() + cup_round::DAY + 0x68) as i32)	0x68
+motor/compare/comp/eurocomp/asia_club_champ.rs	let stage = Cup(read_usize(this.stages() + 0xc));	0xc
+motor/compare/comp/eurocomp/asia_cup_winner.rs	let stage = Cup(read_usize(this.stages() + 0xc));	0xc
+motor/compare/comp/eurocomp/european_cup.rs	let stage = Cup(read_usize(this.stages() + 0x30));	0x30
+motor/compare/comp/friendly.rs	let reg = candidate_regions((0..(n as i32).max(0) as usize).map(|i| list + 0x16 * i));	0x16
+motor/compare/comp/league.rs	let (lt, lc) = (table + 0x3b * i, c + 0x3b * i);	0x3b
+motor/compare/comp/leagues/bra_nat_third.rs	let (a, b) = (read_usize(this.stages() + 0x20), read_usize(this.stages() + 0x24));	0x20
+motor/compare/comp/leagues/bra_nat_third.rs	let (a, b) = (read_usize(this.stages() + 0x20), read_usize(this.stages() + 0x24));	0x24
+motor/compare/comp/leagues/bra_nat_third.rs	let second = Cup(read_usize(this.stages() + 0x1c));	0x1c
+motor/compare/comp/leagues/bra_nat_third.rs	let stage = Cup(read_usize(this.stages() + 0x1c));	0x1c
+motor/compare/comp/leagues/bra_nat_third.rs	let stage = Cup(read_usize(this.stages() + 0x28));	0x28
+motor/compare/comp/leagues/usa_mls.rs	let stage = Cup(read_usize(this.stages() + 0xc));	0xc
+motor/compare/comp/squad_manager.rs	let clubs: unsafe extern "thiscall" fn(usize, *mut usize, u32) -> u16 = core::mem::transmute(read_u32(read_u32(league) as usize + 0x58) as usize);	0x58
+motor/compare/human_manager.rs	let t = if manager != 0 { manager } else { read_usize(G_SCREEN_RECORDS_MANAGER + 0x300 * (read_i16(G_SCREEN_MANAGER_CURRENT_SLOT) as isize as usize)) };	0x300
+motor/compare/injury.rs	let slot = fixture.addr() + match_record::ROW_MINUTE_OFF + match_record::SIDE_SIZE * lado + 0x49 * k;	0x49
+motor/compare/match_screens.rs	reg.push((block + 0xb8, 0x200 - 0xb8));	0xb8
+motor/compare/national_teams.rs	let rec = recs + 0x6e * i;	0x6e
+motor/compare/news.rs	k = read_i32(e) + 0x63;	0x63
+motor/compare/news.rs	let p = if atual + 1 == inicio + 0x64 { inicio } else { atual + 1 };	0x64
+motor/compare/news.rs	previous = inicio + 0x63;	0x63
+motor/compare/player_search.rs	let regions = [(this, 4 + 0x32 * 0x1a2), (0xae24d0, 0x100), (G_MOUSE_LEFT_BUTTON_DOWN, 4)];	0x32
+motor/compare/ruling_body/ruling_body.rs	let e = base + 0xe * k;	0xe
+motor/compare/training_manager.rs	let f = PlayerSheet(read_usize(G_PLAYER_DATA_TABLE) + 0x46 * k);	0x46
+motor/contract_manager.rs	days = days + 7 * contract.happiness() as i32 + 0xc8;	0xc8
+motor/contract_manager.rs	if end(c) as i32 > (year as i32 - k as i32) + 0x22 {	0x22
+motor/contract_manager.rs	if k == start_now + 0x64 {	0x64
+motor/contract_manager.rs	let hm = read_usize(G_SCREEN_RECORDS_MANAGER + 0x300 * read_i16(G_SCREEN_MANAGER_CURRENT_SLOT) as isize as usize);	0x300
+motor/contract_manager.rs	let manager = read_usize(G_SCREEN_RECORDS_MANAGER + 0x300 * read_i16(G_SCREEN_MANAGER_CURRENT_SLOT) as isize as usize);	0x300
+motor/contract_manager.rs	let y = (r + 0x5dc) as f64;	0x5dc
+motor/contract_screens.rs	age >= 0x18 || staff.player().addr() == 0 || player_rep() + (ambition + professionalism * 2 + 0x4b) * 10 >= reputation	0x4b
+motor/contract_screens.rs	age >= 0x18 || staff.player().addr() == 0 || player_rep() + (ambition + professionalism * 2 + 0x7d) * 10 >= reputation	0x7d
+motor/contract_screens.rs	let b = exe::utils_random(loyalty as i32 * 20 + morale as i32 + 0x32);	0x32
+motor/contract_screens.rs	let minus = get_screen_param(kind as i32 as u32 + 0x12) as u32;	0x12
+motor/contract_screens.rs	let threshold = (staff.loyalty() as i32 + staff.ambition() as i32 + 0x2a	0x2a
+motor/contract_screens.rs	let veteran = (professionalism + 0x46) * 25 + sheet.current_reputation() as i32 + ambition * 10 >= reputation;	0x46
+motor/contract_screens.rs	set_screen_param(k + 0x12, minus as i16 as i32 as usize);	0x12
+motor/contract_screens.rs	|| ((staff.age() as i8) < 0x18 && wage < threshold as i32 + 0xcb2));	0xcb2
+motor/contract_screens.rs	|| club.reputation() as i32 >= player.current_reputation() as i32 + 0x2ee	0x2ee
+motor/database.rs	(G_PLAYER_DATA_TABLE, exe::crt_realloc(read_usize(G_PLAYER_DATA_TABLE), (count(G_PLAYER_DATA_COUNT) + 0x52d).wrapping_mul(0x46))),	0x52d
+motor/database.rs	(G_STAFF_TABLE, exe::crt_realloc(read_usize(G_STAFF_TABLE), (count(G_STAFF_COUNT) + 0x52d).wrapping_mul(staff::SIZE as u32))),	0x52d
+motor/database.rs	if ((random(0x5dc) + 0x1d4c) as f64) < f as f64 {	0x1d4c
+motor/database.rs	if age < person % 3 + 0x12 && p.int_apps() == 0 {	0x12
+motor/database.rs	if q & 1 == 0 && age > person % 3 + 0x21 {	0x21
+motor/database.rs	if r1 < random(x + 0x32) {	0x32
+motor/database.rs	if v > gi(G_STAFF_COUNT) + 0x52d {	0x52d
+motor/database.rs	if virtual_staff + kept + 0x52d > old_count {	0x52d
+motor/database.rs	let cut = (ability as i32 / 2 - f(t, 0x969528) + 0x37) / 2;	0x37
+motor/database.rs	let r1 = random((a * b as i32 * c as i32 + 0x14) * 100);	0x14
+motor/database.rs	let year = exe::utils_random(0x1a) + 0x794; // 1940 + up to 25	0x794
+motor/database.rs	let year: u32 = if a18 > 0x76c && a18 < 0x7af { a18 as u16 as u32 } else { (exe::utils_random(0x1a) + 0x794) as u32 };	0x794
+motor/database.rs	virtual_staff = old_count + kept + 0x52d;	0x52d
+motor/discipline.rs	if k == start_now + 0x64 {	0x64
+motor/discipline.rs	let f: unsafe extern "thiscall" fn(usize, usize, i32, u32) -> u32 = core::mem::transmute(read_usize(read_usize(body(s)) + 0x10)); // vtable +0x10: the rule's scope text	0x10
+motor/display.rs	reg.push((display_area_at(d, count), display_list::AREA_SIZE + 0xd9));	0xd9
+motor/file_screens.rs	let club_txt = summary.add(0x820 + 0x78 * i as usize);	0x78
+motor/file_screens.rs	let year = read_i32(tm + 0x14) + 0x76c;	0x76c
+motor/file_screens.rs	let year = read_i32(tm + crt_tm::YEAR) + 0x76c;	0x76c
+motor/file_screens.rs	write_u8(accepted + 0x103, 0);	0x103
+motor/file_screens.rs	write_u8(directory + 0x103, 0);	0x103
+motor/file_screens.rs	write_u8(file_name + 0xff, 0);	0xff
+motor/find_screens.rs	let button = tel26_add_button([0x6e, top as u32, 0xeb, (top + 0x14) as u32, 0x30, job_colour(JOB_COLOUR_317E), 0xc, 1, job_colour(JOB_COLOUR_3184), JOB_TEXT as u32, 0, 0]);	0x14
+motor/find_screens.rs	let y = top + 0x19;	0x19
+motor/find_screens.rs	let y = y + 0x28;	0x28
+motor/find_screens.rs	tel28_text_item([0x6e, y as u32, 0x30c, (y + 0x23) as u32, 2, 0, 0xc, 3, job_colour(JOB_COLOUR_BDEC), JOB_TEXT as u32, 1]);	0x23
+motor/fine.rs	if (q.player().current_reputation() as i16 as i32) + 0x4e2 < own as i32 {	0x4e2
+motor/fine.rs	let limit = period + 0xe;	0xe
+motor/formation.rs	*((0xb74c26 + 0x300 * *(0xb77c7a as *const i16) as isize) as *const usize)	0x300
+motor/formation.rs	read_u32((this as isize + (formation_fields::SLOT_COORDINATES + 0x30 * phase) as isize + 4 * index) as usize)	0x30
+motor/game.rs	let base = (150 * loyalty + 0x898) as f64 - read_i16(d.pd + player_sheet::CURRENT_REPUTATION) as f64 * read_f64(rdata::F64_0_1333333333);	0x898
+motor/game.rs	write_u16(read_usize(G_PLAYER_ABILITY_VALUES_SORTED) + 2 * i as usize, read_u16(table + 0x46 * i as usize + 5));	0x46
+motor/game.rs	write_usize(read_usize(G_PLAYER_DATA_PTRS_BY_ABILITY) + 4 * i as usize, table + 0x46 * i as usize);	0x46
+motor/gui_utils.rs	(display_item_at(d, count), items * display_list::ITEM_SIZE), (display_area_at(d, area_count), areas * display_list::AREA_SIZE + 0xd9),	0xd9
+motor/gui_utils.rs	button(SCREEN_MANAGER, right - 0x14, y, right, y + 0x14, 0x30, read_u16(G_GUI_COLOUR_DARK_BLUE) as u32, 0xc, style,	0x14
+motor/gui_utils.rs	text_item(SCREEN_MANAGER, left, y, x, y + 0x14, 2, 0, 0xc, 2, read_u16(G_GUI_COLOUR_YELLOW) as u32, GUI_SCRATCH_TEXT, 1);	0x14
+motor/guio.rs	let width = (exe::font_text_width(font as usize, (item + d::TEXT) as *const u8) + 0xf).max(0x7d);	0xf
+motor/hall_of_fame.rs	let (r, n, equal, mo, mr) = crate::comparison::side_by_side_light(&[(HALL_OF_FAME_LEAGUE_ORDER_FORM, 4 + 0x1c)], || o(form),	0x1c
+motor/history.rs	let (left, right, top) = (x1 + 0xa, x2 - 0xa, y1 + 0xa);	0xa
+motor/history.rs	let area = tel26_add_area(current_human_display(), [(x + 0xa) as u32, (y + 0xa) as u32, right as u32, (y2 - 0x3c) as u32, 1, 0, 0xf, 0, 1,	0xa
+motor/history.rs	let button = tel26_add_button([(x + 5) as u32, (y + 5) as u32, (x + 0x14) as u32, (y + 0x19) as u32, 0x20, black, 0xc, 2, yellow,	0x14
+motor/history.rs	let button = tel26_add_button([(x + 5) as u32, (y + 5) as u32, (x + 0x14) as u32, (y + 0x19) as u32, 0x20, black, 0xc, 2, yellow,	0x19
+motor/history.rs	let mut y = top + 0x37;	0x37
+motor/history.rs	let pic_x2 = get_screen_param(0x14) as i32 + x1 + 0xc;	0xc
+motor/history.rs	let picture_item = tel26_add_item(current_human_display(), [0x400, (x1 + 0xc) as u32, (y + 2) as u32, pic_x2 as u32, pic_y2 as u32, 0, 0, 1,	0xc
+motor/history.rs	tel35_text_item([left as u32, top as u32, right as u32, (top + 0x2d) as u32, 0x30, black, 0xc, 4, pale, get_screen_param(1) as u32, 1]);	0x2d
+motor/history.rs	tel35_text_item([x as u32, y as u32, right as u32, (y + 0x22) as u32, 0x32, colour, 0xc, 3, yellow, (record + 8) as u32, 1]);	0x22
+motor/history.rs	write_u8(entry + 0x103, 0);	0x103
+motor/history.rs	write_u8(entry + 0x104 + 0x12b, 0);	0x12b
+motor/human_manager.rs	*((0xb74c26 + 0x300 * *(0xb77c7a as *const i16) as isize) as *const usize)	0x300
+motor/human_manager.rs	core::ptr::copy((old + 0x188b) as *const u8, (slot + 0x18e3) as *mut u8, 0x642);	0x188b
+motor/human_manager.rs	core::ptr::copy((old + 0x188b) as *const u8, (slot + human_tactic_slot::ZONE_SELECTION) as *mut u8, 0x642);	0x188b
+motor/human_manager.rs	core::ptr::write_bytes((record + at + 0x104) as *mut u8, 0, 0x410); // no recent files	0x104
+motor/human_manager.rs	exe::zread(record + 0x3d9a, 0x1ecd, 3, z); // sx12b_4: the last three tactic slots	0x3d9a
+motor/human_manager.rs	read_old_tactic_slot(z, m, record + 0x3d9a + m * 0x1ecd, m);	0x3d9a
+motor/human_manager.rs	t = read_usize(G_SCREEN_RECORDS_MANAGER + 0x300 * (read_i16(G_SCREEN_MANAGER_CURRENT_SLOT) as isize as usize));	0x300
+motor/human_manager.rs	write_u8(record + at + 0x103, 0);	0x103
+motor/injury.rs	&& in_field > random(0x32) + 0x1e	0x1e
+motor/injury.rs	&& p.player().defender() as i32 > random(4) + 0xf	0xf
+motor/injury.rs	0x219f => performance >= random(0x7d0) + 0x1b58 && algum(0, 0x1d, &d7),	0x1b58
+motor/injury.rs	0x21b0 => performance > random(1000) + 0x1f40 && search(0x34, &d7),	0x1f40
+motor/injury.rs	0x21b3 => performance > random(1000) + 0x1f40 && search(0x33, &d30),	0x1f40
+motor/injury.rs	0x21b4 => performance >= random(0x7d0) + 0x1b58 && algum(0x28, 0x3b, &d7),	0x1b58
+motor/injury.rs	0x21b5 => performance > random(1000) + 0x1f40 && b(match_player::DEBUT) != 0,	0x1f40
+motor/injury.rs	if (x as i32) + 0x3c < days as i32 { days.wrapping_sub(0x3c) } else { x }	0x3c
+motor/injury.rs	if exe::date_days_since(today, *((sheet.addr() + player_sheet::TACKLING) as *const u32), *((sheet.addr() + player_sheet::VERSATILITY) as *const u32)) < 0x5a || performance <= random(0x7d0) + 0x1b58 {	0x1b58
+motor/injury.rs	if friendly_random((p.player().natural_fitness() as i32) * 5 + 0xc) == 0 {	0xc
+motor/injury.rs	if n >= s + 0x1e && read_usize(G_TRANSFER_MANAGER) != 0 && read_usize(read_usize(G_TRANSFER_MANAGER) + transfer_manager_fields::SHORTLIST_MANAGER) != 0 {	0x1e
+motor/injury.rs	let limit = |t: i32| (t * 33 + 0xfa0).min(0x1964);	0xfa0
+motor/injury.rs	let m = n * 16 / 20 + 0x54;	0x54
+motor/injury.rs	let r = random(0x19) + 0x32;	0x32
+motor/injury.rs	let slot = base + 0x49 * k as usize;	0x49
+motor/injury.rs	let v = c.morale() as i32 + 0xf; // cqf9: a felicidade sobe 15	0xf
+motor/injury.rs	let yes = performance > random(0x7d0) + 0x1c52 && b(match_player::GOALS) == 1 && in_field > 0x41 && b(match_player::DEBUT) != 0;	0x1c52
+motor/injury.rs	} else if read_i8(person + staff::AGE) as i32 > exe::utils_random(3) + 0x21 {	0x21
+motor/injury.rs	} else if read_i8(pessoa + staff::AGE) as i32 > exe::utils_random(3) + 0x21 {	0x21
+motor/langlib.rs	exe::crt_fseek(file, read_i32(G_LANGLIB_FILE_LANGUAGE_COUNT) * 4 + 0xc, 0);	0xc
+motor/langlib.rs	let mut mine = vec![0u8; input.len() + 0x100];	0x100
+motor/manager_manager.rs	&& (club.reputation() as i32) < player.current_reputation() as i32 + 0x2ee	0x2ee
+motor/manager_manager.rs	(club_rep + 0x1f4).wrapping_mul(100)	0x1f4
+motor/manager_manager.rs	(r + 0x1f4).wrapping_mul(100)	0x1f4
+motor/manager_manager.rs	(random(0x2ee) + 0xfa) as f64	0xfa
+motor/manager_manager.rs	club.reputation() as i32 > r + 0x1194	0x1194
+motor/manager_manager.rs	core::ptr::write_bytes((club + club::COACHES) as *mut u8, 0, 0x14 + 0x1c + 12); // +0x19f..+0x1db	0x1c
+motor/manager_manager.rs	current = (random(0x3e8) + 0x1f4) as f32;	0x1f4
+motor/manager_manager.rs	f = (friendly_random(0x3e8) + 0x1f4) as f32;	0x1f4
+motor/manager_manager.rs	g = (friendly_random(0x2ee) + 0xfa) as f64;	0xfa
+motor/manager_manager.rs	if !pl.is_null() && (club.reputation() as i32) < pl.current_reputation() as i32 + 0x2ee {	0x2ee
+motor/manager_manager.rs	if (friendly_random(0x3a98) + 0xea6) as i16 >= injury_word_0c() {	0xea6
+motor/manager_manager.rs	if d > random(0x7d0) + 0x3e8 {	0x3e8
+motor/manager_manager.rs	if days <= 0x2da && friendly_random(0x3a98) + 0x4e2 >= injury_word_0c() as i32 {	0x4e2
+motor/manager_manager.rs	if n < 9 && n != 0 && ln.best_position() == 1 && (aj as i16 as i32) > (n as i32 * n as i32) / 2 + 0x32 {	0x32
+motor/manager_manager.rs	if r < 0x1e46 && (r as i32 + 0x2ee) < rep(club.addr()) as i32 {	0x2ee
+motor/manager_manager.rs	l.set_confidence((friendly_random(0x2ee) + 0x1676) as i16);	0x1676
+motor/manager_manager.rs	l.set_supporters_confidence((friendly_random(0x1f4) + 0x1676) as i16);	0x1676
+motor/manager_manager.rs	let bar = (random(draw) + 0x9c4) as i16;	0x9c4
+motor/manager_manager.rs	let ceiling = (read_u8_volatile(person.addr() + staff::LOYALTY) as i8 as i16).wrapping_mul(25) as i32 + dele as i32 + 0xfa;	0xfa
+motor/manager_manager.rs	let current = read_usize(G_SCREEN_RECORDS_MANAGER + 0x300 * read_i16(G_SCREEN_MANAGER_CURRENT_SLOT) as isize as usize);	0x300
+motor/manager_manager.rs	let f: unsafe extern "thiscall" fn(usize) -> u32 = core::mem::transmute(read_u32(read_u32(comp) as usize + 0x9c) as usize);	0x9c
+motor/manager_manager.rs	let f: unsafe extern "thiscall" fn(usize) -> usize = core::mem::transmute(read_usize(read_usize(object) + 0x78));	0x78
+motor/manager_manager.rs	let granted = on_duty > 2 || ((on_duty > 1 || injured as i8 > 4) && club.reputation() > (exe::utils_random(0x4e2) + 0x128e) as i16);	0x128e
+motor/manager_manager.rs	let limit = |p: Staff| (read_u8_volatile(p.addr() + staff::LOYALTY) as i8 as i32 + 0x15) * 10;	0x15
+motor/manager_manager.rs	let public = reputation > 0x1a5e || reputation > random(0x1a5e) + 0x7d0; // rx08b_4: the rumour	0x7d0
+motor/manager_manager.rs	r * 2 + 0x4e2	0x4e2
+motor/manager_manager.rs	r * 2 + 0x9c4	0x9c4
+motor/manager_manager.rs	r * 3 + 0x2710	0x2710
+motor/manager_manager.rs	r * 5 + 0x9c4	0x9c4
+motor/manager_manager.rs	r * 7 + 0x1388	0x1388
+motor/manager_manager.rs	rep < floor || ((read_i16(board + board_record::CONFIDENCE) as i32) < floor && rep < club_rep + offset + 0x2ee)	0x2ee
+motor/manager_manager.rs	ultimatum_facilities_end(club, manager, board, (0x1482, lean + 0x2ee), 0x1d4c)	0x2ee
+motor/manager_manager.rs	write_i16(board_row_by_id(this, id) + board_record::CONFIDENCE, (random(0x4e2) + 0x186a) as i16);	0x186a
+motor/manager_manager.rs	write_i16(board_row_by_id(this, id) + board_record::CONFIDENCE_4, (random(0xfa) + 0x1676) as i16);	0x1676
+motor/manager_manager.rs	write_i16(board_row_by_id(this, id) + board_record::STAFF_CONFIDENCE, (random(0xfa) + 0x1482) as i16);	0x1482
+motor/manager_manager.rs	write_i16(board_row_by_id(this, id) + board_record::SUPPORTERS_CONFIDENCE, (random(0x4e2) + 0x186a) as i16);	0x186a
+motor/manager_manager.rs	write_i16(c, (friendly_random(0xfa) + 0x157c) as i16);	0x157c
+motor/manager_manager.rs	} else if pr > 0x1194 && pr > rep - 0x2ee && pr < rep + 0x2ee && age < 0x23 {	0x2ee
+motor/manager_screens.rs	list = exe::crt_realloc(list, (count as usize * MANAGER_STATS_RECORD_SIZE + 0x2904) as u32);	0x2904
+motor/match_day.rs	let game = base + 0x69 * k;	0x69
+motor/match_eng.rs	-2 if minute > random(10) + 0x46 => table(comp_stats_club::WINNING_RUN, 0x41),	0x46
+motor/match_eng.rs	clear(e + 0x11, e + 0x35);	0x11
+motor/match_eng.rs	clear(e + 0x11, e + 0x35);	0x35
+motor/match_eng.rs	clear(e - 1, e + 0x10);	0x10
+motor/match_eng.rs	clear(engine::GRID, engine::GRID + 0x97e * 4);	0x97e
+motor/match_eng.rs	exe::cm3_match_engine_remove_player_from_pitch(m, j, if read_i8(m.addr() + (0x9049 + 0xd0 * lu)) != 0 { -1 } else { -2 });	0xd0
+motor/match_eng.rs	if l1b as i32 > random(0xf) + 0x19 {	0x19
+motor/match_eng.rs	if random(b5c() * 200 + fx * 1500 + 0xfa) == 0 {	0xfa
+motor/match_eng.rs	if random(read_i8(g + match_player::MATCH_FORM) as i32 * 20 + 0x32) == 0 {	0x32
+motor/match_eng.rs	if random(read_i8(p + match_player::MATCH_FORM) as i32 * 20 + 0x32) == 0 {	0x32
+motor/match_eng.rs	if read_i8(read_usize(g + match_player::PLAYER) + player_sheet::AGGRESSION) >= 0xa || read_i8(read_usize(g + match_player::STAFF) + staff::AMBITION) as i32 >= (read_u8(g + match_player::GOALS_CONCEDED) as u32) as i32 + 0xa {	0xa
+motor/match_eng.rs	let base = Engine(m.addr() + 0xd0 * lu);	0xd0
+motor/match_eng.rs	let block = Engine((this.addr() as isize + 0xd0 * side as isize) as usize);	0xd0
+motor/match_eng.rs	let c = engine.addr() + engine::SIDE_SUMMARY + 0x36 * lado_b;	0x36
+motor/match_eng.rs	let e = 0xf5bd + 0x36 * l;	0x36
+motor/match_eng.rs	let lim = ((leitura + 5) * p.yellow_cards() as i32 + fx * leitura * 14 + leitura * arr * 20) * 25 + 0x14;	0x14
+motor/match_eng.rs	let limit = random(0xf) + 0x1e;	0x1e
+motor/match_eng.rs	let mut e = (c.shots_on_target() as i32 + c.shots() as i32 + 0x14) * 10;	0x14
+motor/match_eng.rs	let mut e = (read_u8(q + match_player::SHOTS_ON_TARGET) as i32 + read_u8(q + match_player::SHOTS) as i32 + 0xa) * 10;	0xa
+motor/match_eng.rs	let mut reg = vec![(this.addr() + engine::PLAYERS, 40 * 0x1be), (this.addr() + 0xf5b0, 0x90)];	0xf5b0
+motor/match_eng.rs	let n = ((fixture.squad_rules() as i8) & 0xf) + 0xb;	0xb
+motor/match_eng.rs	let r = random(*(&a6 as *const u32 as *const i16) as i32 + 0xbb8);	0xbb8
+motor/match_eng.rs	let r = random(200) + 0x32;	0x32
+motor/match_eng.rs	let reg = [(this, 0x230), (this + 0x8d40, 0x260)];	0x8d40
+motor/match_eng.rs	let skips = atacante.match_rating() as i32 <= random(1000) + 0x1d4c && {	0x1d4c
+motor/match_eng.rs	let strength = if l == 0 { nota_w + 0x11 } else { nota_w - nota_l };	0x11
+motor/match_eng.rs	write_i16(q + match_player::MATCH_RATING, read_i16(q + match_player::MATCH_RATING).wrapping_add((read_i16(p + match_player::SPACE_ON_BALL) as i32 / 3 + 0xe1) as i16));	0xe1
+motor/match_events.rs	if read_usize(s + 0x110 * j + event_variant::LIVE_TEXT) == 0 {	0x110
+motor/match_events.rs	let s = (sons(e) + 0x110 * j) as *mut i16;	0x110
+motor/match_events.rs	let s = new + 0x110 * how_many(e) as usize;	0x110
+motor/match_man.rs	*((f + 0x12) as *mut u8) = (*((f + 0x12) as *mut u8)).wrapping_add(1);	0x12
+motor/match_man.rs	*((f + 0x12) as *mut u8) = 0;	0x12
+motor/match_man.rs	*((f + 0x12) as *mut u8) = strong as u8;	0x12
+motor/match_man.rs	*((f + 0x13) as *mut u8) = (*((u(m, engine::MATCH) + fixture::SQUAD_RULES) as *const u8) & 0xf).wrapping_add(0xb);	0x13
+motor/match_man.rs	*((f + 0x18) as *mut u8) = (c + 1) as u8;	0x18
+motor/match_man.rs	*((f + 0x18) as *mut u8) = 0;	0x18
+motor/match_man.rs	*((f + 0x20) as *mut u8) = (*((f + 0x20) as *mut u8)).wrapping_add(1);	0x20
+motor/match_man.rs	*((f + 0x20) as *mut u8) = 0;	0x20
+motor/match_man.rs	*((f + 0x24) as *mut u8) = (k + 1) as u8;	0x24
+motor/match_man.rs	*((f + 0x24) as *mut u8) = 0;	0x24
+motor/match_man.rs	*((f + 0x2e) as *mut u8) = (*((f + 0x2e) as *mut u8)).wrapping_add(1);	0x2e
+motor/match_man.rs	*((f + 0x2e) as *mut u8) = 0;	0x2e
+motor/match_man.rs	*((f + 0x2e) as *mut u8) = 1;	0x2e
+motor/match_man.rs	*((f + 0x2f) as *mut u8) = 1;	0x2f
+motor/match_man.rs	*((f + 0x30) as *mut u8) = 0xe;	0x30
+motor/match_man.rs	*((f + 0x30) as *mut u8) = 2;	0x30
+motor/match_man.rs	*((f + 0x30) as *mut u8) = 7;	0x30
+motor/match_man.rs	*((f + 0x37) as *mut u8) = (*((f + 0x37) as *mut u8)).wrapping_add(1);	0x37
+motor/match_man.rs	*((f + 0x37) as *mut u8) as i8	0x37
+motor/match_man.rs	*((f + 0x40) as *mut u8) = (*((f + 0x40) as *mut u8)).wrapping_add(1);	0x40
+motor/match_man.rs	*((f + 0x40) as *mut u8) = 0;	0x40
+motor/match_man.rs	*((f + 0x90 + v as usize) as *mut u8) = 1;	0x90
+motor/match_man.rs	*((f + 0xb4 + c) as *mut u8) = 0;	0xb4
+motor/match_man.rs	*((f + 0xb4 + c) as *mut u8) = exe::formation_get_marking_type(tat(), (k as u32) as i8);	0xb4
+motor/match_man.rs	*((f + 0xb4 + k) as *mut u8) = 0;	0xb4
+motor/match_man.rs	*((f + 0xb4 + k) as *mut u8) = exe::formation_get_marking_type(tat(), (k as u32) as i8);	0xb4
+motor/match_man.rs	*((w + 4 * *((f + 0x20) as *mut u8) as i8 as usize) as *mut u32) = p;	0x20
+motor/match_man.rs	*slots = (((game.squad_rules() as u8) & 0xf) + 0xb) as i8;	0xb
+motor/match_man.rs	core::ptr::copy((f + 0x14c) as *mut u8 , (f + 0x340) as *mut u8 , 44);	0x14c
+motor/match_man.rs	core::ptr::copy((f + 0x14c) as *mut u8 , (f + 0x340) as *mut u8 , 44);	0x340
+motor/match_man.rs	core::ptr::copy((f + 0x178) as *mut u8 , v as *mut u8, 4 * k as usize);	0x178
+motor/match_man.rs	core::ptr::copy((f + 0x36c) as *mut u8 , (f + 0x14c) as *mut u8 , 4 * rd(0x30) as usize);	0x14c
+motor/match_man.rs	core::ptr::copy((f + 0x36c) as *mut u8 , (f + 0x14c) as *mut u8 , 4 * rd(0x30) as usize);	0x36c
+motor/match_man.rs	exe::date_add_days(G_CURRENT_DATE, f + 0x40, 7);	0x40
+motor/match_man.rs	exe::date_add_days(G_CURRENT_DATE, f + 0xa4, 1);	0xa4
+motor/match_man.rs	exe::date_add_days(G_CURRENT_DATE, f + 0xac, 2);	0xac
+motor/match_man.rs	exe::date_date_54a110(f + 0x38);	0x38
+motor/match_man.rs	exe::date_operator_3d(f + 0x38, f + 0x18, d);	0x18
+motor/match_man.rs	exe::date_operator_3d(f + 0x38, f + 0x18, d);	0x38
+motor/match_man.rs	exe::drop_llist(f + 0x80);	0x80
+motor/match_man.rs	exe::match_man_apply_squad_restriction(club, u(t.addr(), match_manager::MANAGER), f + 0x78, rd(0x14), 0xb, nb.wrapping_sub(0xb) as u32, rd(0x20), f + 0x340, v, w, f + 0x14c, f + 0xe8, f + 0x214, f + 0x5bc, f + 0xb4, 0);	0x14c
+motor/match_man.rs	exe::match_man_apply_squad_restriction(club, u(t.addr(), match_manager::MANAGER), f + 0x78, rd(0x14), 0xb, nb.wrapping_sub(0xb) as u32, rd(0x20), f + 0x340, v, w, f + 0x14c, f + 0xe8, f + 0x214, f + 0x5bc, f + 0xb4, 0);	0x214
+motor/match_man.rs	exe::match_man_apply_squad_restriction(club, u(t.addr(), match_manager::MANAGER), f + 0x78, rd(0x14), 0xb, nb.wrapping_sub(0xb) as u32, rd(0x20), f + 0x340, v, w, f + 0x14c, f + 0xe8, f + 0x214, f + 0x5bc, f + 0xb4, 0);	0x340
+motor/match_man.rs	exe::match_man_apply_squad_restriction(club, u(t.addr(), match_manager::MANAGER), f + 0x78, rd(0x14), 0xb, nb.wrapping_sub(0xb) as u32, rd(0x20), f + 0x340, v, w, f + 0x14c, f + 0xe8, f + 0x214, f + 0x5bc, f + 0xb4, 0);	0x5bc
+motor/match_man.rs	exe::match_man_apply_squad_restriction(club, u(t.addr(), match_manager::MANAGER), f + 0x78, rd(0x14), 0xb, nb.wrapping_sub(0xb) as u32, rd(0x20), f + 0x340, v, w, f + 0x14c, f + 0xe8, f + 0x214, f + 0x5bc, f + 0xb4, 0);	0x78
+motor/match_man.rs	exe::match_man_apply_squad_restriction(club, u(t.addr(), match_manager::MANAGER), f + 0x78, rd(0x14), 0xb, nb.wrapping_sub(0xb) as u32, rd(0x20), f + 0x340, v, w, f + 0x14c, f + 0xe8, f + 0x214, f + 0x5bc, f + 0xb4, 0);	0xb4
+motor/match_man.rs	exe::match_man_apply_squad_restriction(club, u(t.addr(), match_manager::MANAGER), f + 0x78, rd(0x14), 0xb, nb.wrapping_sub(0xb) as u32, rd(0x20), f + 0x340, v, w, f + 0x14c, f + 0xe8, f + 0x214, f + 0x5bc, f + 0xb4, 0);	0xe8
+motor/match_man.rs	exe::match_man_choose_computer_tactic(t, f + 0x278, rd(0x18), rd(0x14), mode);	0x278
+motor/match_man.rs	exe::new_llist(f + 0x80);	0x80
+motor/match_man.rs	for c in 0..(*((f + 0x18) as *mut u8) as i8).max(0) as usize {	0x18
+motor/match_man.rs	if *((f + 0x18) as *mut u8) != 0 && bl == 2 {	0x18
+motor/match_man.rs	if *((f + 0x18) as *mut u8) != 0 {	0x18
+motor/match_man.rs	if *((f + 0x90 + k) as *mut u8) != 0 {	0x90
+motor/match_man.rs	if age as i32 > fb_p / 10 + 0x22 && x as f64 > ratio() {	0x22
+motor/match_man.rs	if bl == 1 && *((f + 0x2e) as *mut u8) == 0 {	0x2e
+motor/match_man.rs	if exe::transfer_manager_get_ineligibility_code(u(G_TRANSFER_MANAGER, 0), p, x) != 0 || exe::nationalteams_get_international_duty_club(u(G_NATIONAL_TEAMS, 0), p, f + 0x38, club, 0, 0) != 0 {	0x38
+motor/match_man.rs	if goalkeeper > 1 { e + 0xdac } else { e.max(-2000) }	0xdac
+motor/match_man.rs	if k == 12 && *((f + 0x2f) as *mut u8) == 0 && (*((f + 0x13) as *mut u8) as i8 > 14 || exe::utils_random(first) == 0) {	0x13
+motor/match_man.rs	if k == 12 && *((f + 0x2f) as *mut u8) == 0 && (*((f + 0x13) as *mut u8) as i8 > 14 || exe::utils_random(first) == 0) {	0x2f
+motor/match_man.rs	if v > -1 && v < *((f + 0x13) as *mut u8) as i8 {	0x13
+motor/match_man.rs	let c = *((f + 0x12) as *mut u8) as i8 as usize;	0x12
+motor/match_man.rs	let c = *((f + 0x18) as *mut u8) as usize;	0x18
+motor/match_man.rs	let cap = exe::match_man_choose_captain(t, f + 0x14c, 0xb);	0x14c
+motor/match_man.rs	let d = exe::new_date(f + 0x24, *((x + fixture::DAY) as *const u16) as u32, *((x + fixture::YEAR) as *const u16) as u32);	0x24
+motor/match_man.rs	let day = if *(game.addr() as *const u32) == *(KEY_CLUB_COMP_RESERVE as *const u32) { f + 0xac } else { G_CURRENT_DATE };	0xac
+motor/match_man.rs	let f = read_usize((tat()) + 0) + 0x28 * idx as usize;	0x28
+motor/match_man.rs	let limit = ((comp.squad_rules() as u8) & 0xf) as i32 + 0xb;	0xb
+motor/match_man.rs	let mut mode: u32 = if exe::database_is_national_team(club) != 0 { 0x1ffffd2 + 0x8a0cb } else { 0x8a0cb };	0x8a0cb
+motor/match_man.rs	let mut p = c.players() + 0x132a;	0x132a
+motor/match_man.rs	let mut r = exe::transfer_manager_check_matchday_squad_limit(u(G_TRANSFER_MANAGER, 0), club, game, 0, f + 0x14c, 2, f + 0x78);	0x14c
+motor/match_man.rs	let mut r = exe::transfer_manager_check_matchday_squad_limit(u(G_TRANSFER_MANAGER, 0), club, game, 0, f + 0x14c, 2, f + 0x78);	0x78
+motor/match_man.rs	let n = *((f + 0x13) as *mut u8) as i8 as i32;	0x13
+motor/match_man.rs	let nb = *((f + 0x13) as *mut u8);	0x13
+motor/match_man.rs	let nn = *((f + 0x13) as *mut u8) as i8;	0x13
+motor/match_man.rs	let p = exe::date_add_days(G_CURRENT_DATE, f + 0x48, k as u32 + 1);	0x48
+motor/match_man.rs	let p = if *((f + 0x90 + k) as *mut u8) != 0 {	0x90
+motor/match_man.rs	let r = exe::fixture_manager_find_fixtures(u(G_FIXTURE_MANAGER, 0), rd(0xa4), rd(0xa6), rd(0x40), rd(0x42), *(club as *const u32), f + 0x80, u32::MAX, 0xffff_fffe, 1) as u32;	0x80
+motor/match_man.rs	let r = exe::match_man_choose_captain(t, f + 0x278, rd(0x18));	0x278
+motor/match_man.rs	let r = random(0xbb8) + 0xbb8;	0xbb8
+motor/match_man.rs	let total = ((game.squad_rules() as u8) & 0xf) + 0xb;	0xb
+motor/match_man.rs	let w = if *((f + 0x18) as *mut u8) as i8 > nb as i8 {	0x18
+motor/match_man.rs	let x = exe::llist_get_next(f + 0x80);	0x80
+motor/match_man.rs	pick(f + 0x278, rd(0x18), f + 0x50, rd(0x30), 0, f + 0x56c, a7, club, t.addr(), u(t.addr(), match_manager::MANAGER) as u32, 0, 0, 0, 0, 0);	0x278
+motor/match_man.rs	pick(f + 0x278, rd(0x18), f + 0x50, rd(0x30), 0, f + 0x56c, a7, club, t.addr(), u(t.addr(), match_manager::MANAGER) as u32, 0, 0, 0, 0, 0);	0x50
+motor/match_man.rs	pick(f + 0x278, rd(0x18), f + 0x50, rd(0x30), 0, f + 0x56c, a7, club, t.addr(), u(t.addr(), match_manager::MANAGER) as u32, 0, 0, 0, 0, 0);	0x56c
+motor/match_man.rs	pick(f + 0x278, rd(0x18), f + 0xe8, rd(0x20), rd(0x40), f + 0x14c, rd(0x14), club, t.addr(), u(t.addr(), match_manager::MANAGER) as u32, 0, f + 0x5bc, f + 0xb4, *((u(t.addr(), match_manager::TACTICS) + formation_fields::FLAGS) as *const u32), f + 0x214);	0x14c
+motor/match_man.rs	pick(f + 0x278, rd(0x18), f + 0xe8, rd(0x20), rd(0x40), f + 0x14c, rd(0x14), club, t.addr(), u(t.addr(), match_manager::MANAGER) as u32, 0, f + 0x5bc, f + 0xb4, *((u(t.addr(), match_manager::TACTICS) + formation_fields::FLAGS) as *const u32), f + 0x214);	0x214
+motor/match_man.rs	pick(f + 0x278, rd(0x18), f + 0xe8, rd(0x20), rd(0x40), f + 0x14c, rd(0x14), club, t.addr(), u(t.addr(), match_manager::MANAGER) as u32, 0, f + 0x5bc, f + 0xb4, *((u(t.addr(), match_manager::TACTICS) + formation_fields::FLAGS) as *const u32), f + 0x214);	0x278
+motor/match_man.rs	pick(f + 0x278, rd(0x18), f + 0xe8, rd(0x20), rd(0x40), f + 0x14c, rd(0x14), club, t.addr(), u(t.addr(), match_manager::MANAGER) as u32, 0, f + 0x5bc, f + 0xb4, *((u(t.addr(), match_manager::TACTICS) + formation_fields::FLAGS) as *const u32), f + 0x214);	0x5bc
+motor/match_man.rs	pick(f + 0x278, rd(0x18), f + 0xe8, rd(0x20), rd(0x40), f + 0x14c, rd(0x14), club, t.addr(), u(t.addr(), match_manager::MANAGER) as u32, 0, f + 0x5bc, f + 0xb4, *((u(t.addr(), match_manager::TACTICS) + formation_fields::FLAGS) as *const u32), f + 0x214);	0xb4
+motor/match_man.rs	pick(f + 0x278, rd(0x18), f + 0xe8, rd(0x20), rd(0x40), f + 0x14c, rd(0x14), club, t.addr(), u(t.addr(), match_manager::MANAGER) as u32, 0, f + 0x5bc, f + 0xb4, *((u(t.addr(), match_manager::TACTICS) + formation_fields::FLAGS) as *const u32), f + 0x214);	0xe8
+motor/match_man.rs	r = exe::transfer_manager_check_matchday_squad_limit(u(G_TRANSFER_MANAGER, 0), club, game, 0, f + 0x14c, 2, f + 0x78);	0x14c
+motor/match_man.rs	r = exe::transfer_manager_check_matchday_squad_limit(u(G_TRANSFER_MANAGER, 0), club, game, 0, f + 0x14c, 2, f + 0x78);	0x78
+motor/match_man.rs	v = (v + 0x5dc).min(0x2710);	0x5dc
+motor/match_man.rs	while c < *((f + 0x18) as *mut u8) as i8 {	0x18
+motor/match_man.rs	while j < *((f + 0x30) as *mut u8) as i8 {	0x30
+motor/match_man.rs	while r != 0 && *((f + 0x2e) as *mut u8) != 2 {	0x2e
+motor/match_man.rs	ww(0x214 + 2 * (*((f + 0x12) as *mut u8) as i8 as usize), 0);	0x12
+motor/match_official.rs	if arb != 0 && random(read_i8(arb + official::REFEREEING) as i32 + 0xf) == 0 {	0xf
+motor/match_official.rs	if person != 0 && random(read_i8(person + official::REFEREEING) as i32 + 0xf) == 0 {	0xf
+motor/match_official.rs	if person != 0 && random(read_i8(person + official::RUNNING_LINE) as i32 + 0x19) == 0 {	0x19
+motor/match_pl.rs	*q39 = (base + r2 + 0xd2) as u16;	0xd2
+motor/match_pl.rs	*w35 = ((b + 0x14) * 300).max(*w35 as i32) as i16;	0x14
+motor/match_pl.rs	*w35 = ((b + 0xe) * 500).min(*w35 as i32) as i16;	0xe
+motor/match_pl.rs	*w35 = (375 * (dc + d10) + 0x1964).max(*w35 as i32) as i16;	0x1964
+motor/match_pl.rs	*w35 = (425 * d10 + 0x1770).max(*w35 as i32) as i16;	0x1770
+motor/match_pl.rs	0x16 => if angle_closed { 0x1fb0 } else { 0x1f86 + 0x1c * fl },	0x1c
+motor/match_pl.rs	0x17 => if angle_closed { 0x1fbb } else { 0x1f99 + 0x14 * fl },	0x14
+motor/match_pl.rs	0x18 => if angle_closed { 0x1fb9 } else { 0x1f93 + 0x18 * fl },	0x18
+motor/match_pl.rs	0x19 => if angle_closed { 0x1fba } else { 0x1f96 + 0x16 * fl },	0x16
+motor/match_pl.rs	0x1a => if angle_closed { 0x1fb1 } else { 0x1f89 + 0x1a * fl },	0x1a
+motor/match_pl.rs	0x1b => if angle_closed { 0x1fb3 } else { 0x1f8b + 0x1a * fl },	0x1a
+motor/match_pl.rs	0x1c => if angle_closed { 0x1fb5 } else { 0x1f8d + 0x1a * fl },	0x1a
+motor/match_pl.rs	0x1d => if angle_closed { 0x1fb6 } else { 0x1f8e + 0x1a * fl },	0x1a
+motor/match_pl.rs	0x39 => if angle_closed { 0x1fbc } else { 0x1f9c + 0x12 * fl },	0x12
+motor/match_pl.rs	3 => if angle_closed { 0x1fb8 } else { 0x1f92 + 0x18 * fl },	0x18
+motor/match_pl.rs	5 => if angle_closed { 0x1fb7 } else { 0x1f91 + 0x18 * fl },	0x18
+motor/match_pl.rs	Some(ritmo * 12 + 0x145)	0x145
+motor/match_pl.rs	if (*w35 as i32) < c * 500 + 0x1a5e {	0x1a5e
+motor/match_pl.rs	if (*w35 as i32) <= (byte_side(engine.addr()) + 0x19) * 0xfa {	0x19
+motor/match_pl.rs	if a * b <= random(900) + 0x32 {	0x32
+motor/match_pl.rs	if edi > random(0x5dc) + 0x203a {	0x203a
+motor/match_pl.rs	if l68 == 0 && l30 < 3000 && mode != 4 && (m.clock() as i32 / 11) > random(0x14) + 0x46 && !is_in_attacked_box(side, x0(), y0()) && p.moment_decisions() != 0 && m.ball_height() < 3 {	0x46
+motor/match_pl.rs	if prod <= random(0x384) + 0x32 {	0x32
+motor/match_pl.rs	if random(e.match_form() as i32 * 0x1e + 0x32) == 0 {	0x32
+motor/match_pl.rs	if random(g.match_form() as i32 * 20 + 0x32) == 0 {	0x32
+motor/match_pl.rs	if random(p.staff().pressure() as i32 * 0x1e + 0x14) == 0 {	0x14
+motor/match_pl.rs	if random(read_i8(e + match_player::MATCH_FORM) as i32 * 30 + 0x46) == 0 {	0x46
+motor/match_pl.rs	if random(v * 30 + 0x14) == 0 {	0x14
+motor/match_pl.rs	let closed = read_u32(engine.addr() + 0xaa5d + 0x18e3 * o) & 0x1000_0000 != 0 || read_i8(engine.addr() + o + engine::SIDE_OUT_OF_POSITION) > 1;	0x18e3
+motor/match_pl.rs	let dy = if near { ball_y + ny as i32 } else { ball_y + ny as i32 + 0xb };	0xb
+motor/match_pl.rs	let k = ritmo * 12 + 0x55;	0x55
+motor/match_pl.rs	let lim = (if (b as u8) < 2 { b } else { 2 } + 0x1c) * 0xfa;	0x1c
+motor/match_pl.rs	let limit_rating = (nota as i32 + 0x32).max(0xfa);	0x32
+motor/match_pl.rs	let mut cx = (*w35 as i32).max((a1 + 20 * this.key_passes() as i32 + 0x113) * 20) as i16;	0x113
+motor/match_pl.rs	let r = random(2000) + 0x1194;	0x1194
+motor/match_pl.rs	let r1 = random(j.yellow_cards() as i32 * 80 + in_own as i32 * 1500 + 0x46);	0x46
+motor/match_pl.rs	let r3 = random(0x96) + 0x1e;	0x1e
+motor/match_pl.rs	return (random(w(match_player::MOVE_SKILL + 0x66) as i32 * 5) + 0x96) as u16;	0x96
+motor/match_pl.rs	write_i16(q + match_player::MATCH_RATING, read_i16(q + match_player::MATCH_RATING).wrapping_add((p.space_on_ball() as i32 / 3 + 0x113) as i16));	0x113
+motor/match_screens.rs	alto = exe::font_get_height(3) * n as i32 + 0x10;	0x10
+motor/match_screens.rs	caixa(sm, 0x91, t, 0x280, t + 0x2d, 1, 0, 0xc, 6, colour(G_GUI_COLOUR_YELLOW), 0, 0x7d0, comp.addr());	0x2d
+motor/match_screens.rs	caixa(sm, 0x9b, t, 0x276, t + 0x23, 1, 0, 0xc, 3, colour(G_GUI_COLOUR_YELLOW), 0, 0x7d0, comp.addr());	0x23
+motor/match_screens.rs	caixa(sm, largura - 0x19, t + 5, largura - 5, t + 0x19, 1, colour(G_GUI_COLOUR_DARK_BLUE), 0xc, mark, colour(G_GUI_COLOUR_PALE_GREY), 0, 8, 0);	0x19
+motor/match_screens.rs	caixa(sm, largura - 0x66, t + 5, largura - 0x1b, t + 0x19, 1, 0, 0xc, 2, colour(G_GUI_COLOUR_YELLOW), 0, 7, 0);	0x19
+motor/match_screens.rs	caixa(sm, largura - 0x7c, t + 5, largura - 0x68, t + 0x19, 1, colour(G_GUI_COLOUR_DARK_BLUE), 0xc, mark, colour(G_GUI_COLOUR_PALE_GREY), 0, 6, 0);	0x19
+motor/match_screens.rs	caixa(sm, z(0x30c - x), z(t), 0x30c, z(t + 0x14), 2, 0, 0xc, 1, colour_with_high_bits(key as usize, 0xaebde8), BUF, 0x7e5, key as usize);	0x14
+motor/match_screens.rs	core::ptr::copy_nonoverlapping(G_CURRENT_DATE as *const u8, (s + 0x38) as *mut u8, 8);	0x38
+motor/match_screens.rs	exe::date_get_long_date_string(s + 0x30, s + 0x3d0, 0x7d0, 0xff);	0x30
+motor/match_screens.rs	exe::date_get_long_date_string(s + 0x30, s + 0x3d0, 0x7d0, 0xff);	0x3d0
+motor/match_screens.rs	exe::drop_league(s + 0x1d0);	0x1d0
+motor/match_screens.rs	exe::league_copy_for_display(local, s + 0x1d0, league);	0x1d0
+motor/match_screens.rs	exe::new_date(s + 0x30, sorteio as u32, (league.next_draw_year_offset() as u16).wrapping_add(league.year() as u16) as u32);	0x30
+motor/match_screens.rs	exe::utils_number_to_words((bench() + 0xb) as i32, maximo.as_mut_ptr(), 0xc8, 1);	0xb
+motor/match_screens.rs	gravar8(s + 0x1c + k, v);	0x1c
+motor/match_screens.rs	gravar8(s + 0x3d0, 0);	0x3d0
+motor/match_screens.rs	if hoje < dia || (hoje == dia && (w16(s + 0x38) as i16) < (w16(s + 0x30) as i16)) {	0x30
+motor/match_screens.rs	if hoje < dia || (hoje == dia && (w16(s + 0x38) as i16) < (w16(s + 0x30) as i16)) {	0x38
+motor/match_screens.rs	if v >= bench() + 0xb {	0xb
+motor/match_screens.rs	let (hoje, dia) = (w16(s + 0x3a), w16(s + 0x32));	0x32
+motor/match_screens.rs	let (hoje, dia) = (w16(s + 0x3a), w16(s + 0x32));	0x3a
+motor/match_screens.rs	let a = s + 0x180;	0x180
+motor/match_screens.rs	let a = s + 0x40;	0x40
+motor/match_screens.rs	let c = caixa(sm, 0x6e, t, 0xeb, t + 0x14, 0x30, colour_word(G_GUI_COLOUR_GREY), 0xc, 1, colour_word(G_GUI_COLOUR_PALE_GREY), BUF, 0, 0);	0x14
+motor/match_screens.rs	let cabeca = caixa(sm, esquerda + 5, t + 5, esquerda + 0x14, t + 0x19, 0x30, colour(G_GUI_COLOUR_BLACK), 0xc, 1, colour(G_GUI_COLOUR_PALE_GREY), 0, 0, 0);	0x14
+motor/match_screens.rs	let cabeca = caixa(sm, esquerda + 5, t + 5, esquerda + 0x14, t + 0x19, 0x30, colour(G_GUI_COLOUR_BLACK), 0xc, 1, colour(G_GUI_COLOUR_PALE_GREY), 0, 0, 0);	0x19
+motor/match_screens.rs	let d = exe::date_get_weekday(s + 0x30) as u32;	0x30
+motor/match_screens.rs	let f = m.addr() + 0x18e3 * t;	0x18e3
+motor/match_screens.rs	let g = Engine(m.addr() + 0xd0 * t);	0xd0
+motor/match_screens.rs	let local = League(s + 0x90);	0x90
+motor/match_screens.rs	let lst = list(current_human_display(), 0x6e, z(y), 0x30c, z(alto + y), 0xb, s + 0x1c, n as usize, 0, 2, 0, MAX);	0x1c
+motor/match_screens.rs	let mut w = exe::font_text_width(1, (BUF) as *const u8) + 0xf;	0xf
+motor/match_screens.rs	let mut w = exe::font_text_width(3, (BUF) as *const u8) + 0x73;	0x73
+motor/match_screens.rs	let mut width = exe::font_text_width(3, BUF as *const u8) + 0x73;	0x73
+motor/match_screens.rs	let mut x = exe::font_text_width(1, (BUF) as *const u8) + 0xf;	0xf
+motor/match_screens.rs	let mut x = exe::font_text_width(3, (BUF) as *const u8) + 0x7d;	0x7d
+motor/match_screens.rs	let r = txt(sm, 0x8c, z(y), 0x2ee, z(y + 0x46), 1, 0, 0x10c, 5, 0, 0, 1);	0x46
+motor/match_screens.rs	let starters = (read_u8(partida + fixture::SQUAD_RULES) & 0xf) as usize + 0xb;	0xb
+motor/match_screens.rs	let title = s + 0xba0;	0xba0
+motor/match_screens.rs	let w = (p * 0x1d2 / 100) as i32 + 0xd4;	0xd4
+motor/match_screens.rs	let x = p * 0x1b4 / 100 + 0x115;	0x115
+motor/match_screens.rs	let x = tm + match_record_team::ROWS + 0x1c + 0x49 * k;	0x49
+motor/match_screens.rs	let x = u(s + 0x38);	0x38
+motor/match_screens.rs	let y = top + 0x28;	0x28
+motor/match_screens.rs	row(current_human_display(), 1, 0x70, 0, x2, 0, 0, queue, 0x6400, u(s + 0x14), 0, 0, 0, 0, 0, 0, 0, 0, lst);	0x14
+motor/match_screens.rs	text(BUF, 0x99c2e8, g as u8 as i8 as i32, s + 0x3d0);	0x3d0
+motor/match_screens.rs	title(sm, 0x64, t, 0x316, t + 0x2d, 2, 0, 0xc, 6, colour(G_GUI_COLOUR_YELLOW), BUF, 1);	0x2d
+motor/match_screens.rs	title(sm, 0x6e, t, 0x30c, t + 0x23, 2, 0, 0xc, 3, colour(G_GUI_COLOUR_YELLOW), BUF, 1);	0x23
+motor/match_screens.rs	txt(sm, 0x6e, z(t), 0x30c, z(t + 0x23), 2, 0, 0xc, 3, colour_word(G_GUI_COLOUR_YELLOW), BUF, 1);	0x23
+motor/match_screens.rs	txt(sm, 0x6e, z(t), z(w + 0x6e), z(t + 0x14), 2, 0, 0xc, 1, colour_word(0xaebde8), BUF, 1);	0x14
+motor/match_screens.rs	txt(sm, 0x6e, z(t), z(w + 0x6e), z(t + 0x14), 2, 0, 0xc, 1, colour_word(0xaebde8), BUF, 1);	0x6e
+motor/match_screens.rs	txt(sm, 0x6e, z(top), 0x30c, z(top + 0x23), 2, 0, 0xc, 3, colour_word(G_GUI_COLOUR_YELLOW), BUF, 1);	0x23
+motor/match_screens.rs	txt(sm, 0x6e, z(top), 0x30c, z(top + 0x23), 2, 0, 0xc, 3, colour_word(G_GUI_COLOUR_YELLOW), title, 1);	0x23
+motor/match_screens.rs	txt(sm, 0x8c, z(y), 0x2ee, z(y + 0x46), 0x30, colour_word(G_GUI_COLOUR_BLACK), 0xc, 3, colour_word(G_GUI_COLOUR_PALE_GREY), BUF, 1);	0x46
+motor/match_screens.rs	txt(sm, u(x0 + third + 10), u(y0 + 5), u(x0 + two - 10), u(y0 + 0x19), 2, 0, 0xc, 2, colour_word(G_GUI_COLOUR_PALE_GREY), title.as_ptr() as usize, 1);	0x19
+motor/match_screens.rs	txt(sm, u(x0 + two + 10), u(y0 + 5), u(x1 - 10), u(y0 + 0x19), 1, 0, 0xc, 1, colour_word(G_GUI_COLOUR_YELLOW), 0, 1);	0x19
+motor/match_screens.rs	txt(sm, z(0x30c - x), z(t), 0x30c, z(t + 0x14), 2, 0, 0xc, 1, colour_word(0xaebde8), BUF, 1);	0x14
+motor/match_screens.rs	write_u16(s + 0x14, read_u16(a));	0x14
+motor/match_screens.rs	write_usize(s + 0x14, pe);	0x14
+motor/match_screens.rs	write_usize(s + 0x38, x);	0x38
+motor/match_screens.rs	y = top + 0x28;	0x28
+motor/match_screens.rs	} else if v < bench() + 0xb {	0xb
+motor/media.rs	&& (player.age() as i8 as i32) < exe::utils_random(2) + 0x12	0x12
+motor/media.rs	&& club_reputation > exe::utils_random(2000) + 0x1964	0x1964
+motor/media.rs	&& club_reputation > exe::utils_random(2000) + 0x1d4c	0x1d4c
+motor/media.rs	&& sheet.current_ability() as i32 > exe::utils_random(0x14) + 0x9b	0x9b
+motor/media.rs	&& sheet.current_ability() as i32 > exe::utils_random(0x14) + 0xaf	0xaf
+motor/media.rs	&& sheet.current_reputation() as i32 + 0x2ee > new.reputation() as i32	0x2ee
+motor/media.rs	&& sheet.current_reputation() as i32 + 0x2ee > old.reputation() as i32	0x2ee
+motor/media.rs	(s + 0x28) as u32	0x28
+motor/media.rs	if (club.reputation() as i32) > exe::utils_random(0xbb8) + 0x1f40 - bonus {	0x1f40
+motor/media.rs	if days(G_CURRENT_DATE, read_usize(m + staff::DATE_JOINED_CLUB) as u32, read_usize(m + staff::DATE_JOINED_CLUB_LEAP_YEAR) as u32) <= read_i8_as_i32(m + staff::PRESSURE) + 0xf {	0xf
+motor/media.rs	if happy > s + 0x28 && friendly_random(0x1e) == 0 {	0x28
+motor/media.rs	if injury_word_0c(club) + 0x2ee >= injury_word_0c(r) {	0x2ee
+motor/media.rs	if player.player().current_reputation() as i32 <= club.reputation() as i32 + 0x1f4 {	0x1f4
+motor/media.rs	if rp as i32 + 0x2ee > new.reputation() as i32 || rp > 0x222e {	0x2ee
+motor/media.rs	let days = exe::utils_random(0x96) + 0x1e;	0x1e
+motor/media.rs	let tone: u32 = if (club.reputation() as i32) > exe::utils_random(0x5dc) + 0x1194 || national() {	0x1194
+motor/media.rs	let y = exe::utils_random(base + 0xf);	0xf
+motor/media.rs	p == q || (at >= areas && at < areas + 0xf9 * 0xbf1 && (0xbad..0xbe9).contains(&((at - areas) % 0xbf1)))	0xf9
+motor/national_teams.rs	if v != -1 && *((read_usize(this + national_teams_fields::NATION_RECORDS) + 0x6e * i as usize + 4) as *const i32) == -1 {	0x6e
+motor/national_teams.rs	let base = reg + national_squad_record::RESERVE_GROUPS + 0x15 * k;	0x15
+motor/national_teams.rs	let current = read_usize(this + national_teams_fields::NATION_RECORDS) + 0x6e * i as usize + 4;	0x6e
+motor/national_teams.rs	let r = read_usize(this + national_teams_fields::NATION_RECORDS) + 0x6e * i as usize + 4 * k;	0x6e
+motor/national_teams.rs	write_i32(read_usize(this + national_teams_fields::NATION_RECORDS) + 0x6e * i as usize + 4, v);	0x6e
+motor/national_teams_screens.rs	send(this, p, (n + 0x64) as u32, NETWORK_PORT, 0, 0, 0); // tel40_2: the goodbye datagram	0x64
+motor/national_teams_screens.rs	send(this, p, (n + 0x64) as u32, NETWORK_PORT, to, a, b);	0x64
+motor/news.rs	core::mem::transmute(read_usize(read_usize(coach) + 0x48));	0x48
+motor/news.rs	exe::date_get_long_date_string(dp, dtp + 0x32 * k, 0x32, 0xff);	0x32
+motor/news.rs	f(gp + 0x3d * k, if home { 0xa68078 } else { 0xa6804c }, g, g, o + club::SHORT_NAME);	0x3d
+motor/news.rs	gp + 0x3d, gp + 0x7a, dtp, dtp + 0x32, dtp + 0x64);	0x32
+motor/news.rs	gp + 0x3d, gp + 0x7a, dtp, dtp + 0x32, dtp + 0x64);	0x3d
+motor/news.rs	gp + 0x3d, gp + 0x7a, dtp, dtp + 0x32, dtp + 0x64);	0x64
+motor/news.rs	gp + 0x3d, gp + 0x7a, dtp, dtp + 0x32, dtp + 0x64);	0x7a
+motor/news.rs	if k < start { start + 0x63 } else { k }	0x63
+motor/news.rs	k = read_i32(e) + 0x63;	0x63
+motor/news.rs	let of_team = read_usize(G_SCREEN_RECORDS_MANAGER + 0x300 * read_i16(G_SCREEN_MANAGER_CURRENT_SLOT) as isize as usize);	0x300
+motor/news.rs	previous = read_i32(e) + 0x63;	0x63
+motor/news.rs	read_usize(read_usize(G_SCREEN_RECORDS_MANAGER + 0x300 * read_i16(G_SCREEN_MANAGER_CURRENT_SLOT) as isize as usize) + 0x39)	0x300
+motor/news.rs	read_usize(read_usize(G_SCREEN_RECORDS_MANAGER + 0x300 * read_i16(G_SCREEN_MANAGER_CURRENT_SLOT) as isize as usize) + staff::CLUB_JOB)	0x300
+motor/news_screens.rs	let area = tel26_add_area(current_human_display(), [0x6e, top as u32, 0x30c, (top + 0x5a) as u32, 2, weights[2..].as_ptr() as u32, rows, 0, 1, 0, u32::MAX]);	0x5a
+motor/news_screens.rs	let filter_area = tel26_add_area(current_human_display(), [0x195, y2 as u32, 0x28f, (y2 + 0x14) as u32, 2, weights, 1, 0, 2, 0, u32::MAX]);	0x14
+motor/news_screens.rs	let subject = tel26_add_area(current_human_display(), [0x6e, y3 as u32, 0x30c, (y3 + 0x23) as u32, 1, 0, 1, 0, 2, 0, u32::MAX]);	0x23
+motor/news_screens.rs	let y2 = top + 0x5f;	0x5f
+motor/news_screens.rs	let y3 = y2 + 0x19;	0x19
+motor/news_screens.rs	let y4 = y3 + 0x28;	0x28
+motor/news_screens.rs	tel26_add_button([0x28f, y2 as u32, 0x30c, (y2 + 0x14) as u32, 0x30, job_colour(JOB_COLOUR_317E), 0xc, 1, job_colour(JOB_COLOUR_3184), JOB_TEXT as u32, 5, 0]);	0x14
+motor/news_screens.rs	tel26_add_button([0x6e, y2 as u32, 0xeb, (y2 + 0x14) as u32, 0x30, job_colour(JOB_COLOUR_317E), 0xc, 1, job_colour(JOB_COLOUR_3184), JOB_TEXT as u32, 3, *data]);	0x14
+motor/news_screens.rs	tel26_add_item(current_human_display(), [style, 0x6e, y2 as u32, 0xeb, (y2 + 0x14) as u32, 0, 0, 0x30, job_colour(JOB_COLOUR_317E), job_colour(JOB_COLOUR_317E),	0x14
+motor/news_screens.rs	tel28_text_item([0x28f, y2 as u32, 0x30c, (y2 + 0x14) as u32, 0x30, job_colour(JOB_COLOUR_317E), 0x2c, 1, job_colour(JOB_COLOUR_3184), JOB_TEXT as u32, 1]);	0x14
+motor/news_screens.rs	tel28_text_item([0x6e, y2 as u32, 0xeb, (y2 + 0x14) as u32, 0x30, job_colour(JOB_COLOUR_317E), 0x2c, 1, job_colour(JOB_COLOUR_3184), JOB_TEXT as u32, 1]);	0x14
+motor/notes.rs	write_u8(buf + 0xfe, 0);	0xfe
+motor/notes.rs	write_u8(out + 0xfe, 0);	0xfe
+motor/officials_manager.rs	add_text_item(G_SCREEN_MANAGER, 0x6e, top as u32, 0x30c, (top + 0x23) as u32, 2, 0, 0xc, 3, job_colour(JOB_COLOUR_BDEC), JOB_TEXT, 1);	0x23
+motor/officials_manager.rs	let request = read_i16(read_usize(read_usize(G_COMP_OBJECT_TABLE) + 4 * k as usize) + league::CLUB_COUNT) as i32 / 2 + 0xa; // cqg9: the slot request	0xa
+motor/officials_manager.rs	let start = top + 0x28;	0x28
+motor/physio.rs	*flags |= if judgement > proneness * 2 + 0x50 || reputation > 0x109a { PHYSIO_PRONE_STRONG } else { PHYSIO_PRONE };	0x50
+motor/physio.rs	if judgement > read_i32(player.addr()) % 0x28 - sheet.injury_proneness() as i32 + 0x4b	0x4b
+motor/physio.rs	read_i32(physio).wrapping_add(read_i32(player)) % 0x23 + base + 0x1e	0x1e
+motor/physio.rs	} else if days >= (0x15 - player.adaptability() as i32) * 5 + 0x5a {	0x5a
+motor/physio.rs	} else if fitness < 6 && (judgement > fitness * 2 + 0x50 || (reputation > 0x128e && fitness < 4)) {	0x50
+motor/player_regen.rs	exe::player_regen_remove_retirement(this, base + 0x1a * i);	0x1a
+motor/player_regen.rs	exe::regen_queue_entry_assign(e, e + 0xc);	0xc
+motor/player_regen.rs	if let Some(i) = (0..n as usize).find(|&i| read_i32(base + 0x1a * i) == id) {	0x1a
+motor/player_regen.rs	if read_usize(read_usize(this + player_regen_fields::RETIREMENTS) + 0x1a * i as usize) == id {	0x1a
+motor/player_regen.rs	if sheet.potential_ability() as i32 > exe::utils_random(0x14) + 0x64 {	0x64
+motor/player_regen.rs	if sheet.potential_ability() as i32 > exe::utils_random(0x4b) + 0x64 {	0x64
+motor/player_regen.rs	let high = rep / 50 + 0x4b;	0x4b
+motor/player_regen.rs	let human = read_usize(G_SCREEN_RECORDS_MANAGER + 0x300 * read_i16(G_SCREEN_MANAGER_CURRENT_SLOT) as isize as usize);	0x300
+motor/player_regen.rs	let p = base + 0x6e * i as usize;	0x6e
+motor/player_regen.rs	let v = if f.potential_ability() as i32 > r + 0x64 {	0x64
+motor/player_regen.rs	s = s.wrapping_add(rep / 2 + (juniores as i32 + 0x64) * 50);	0x64
+motor/player_regen.rs	s = s.wrapping_add(rep / 2 + 0x1b58);	0x1b58
+motor/player_regen.rs	} else if a as i32 > rep / 100 + 0x32 {	0x32
+motor/player_regen.rs	} else if b as i32 > rep / 100 + 0x32 {	0x32
+motor/player_search.rs	(exe::utils_random(50) + 0x4b).wrapping_mul(count()) / (days * 100) // gra_26 how many today	0x4b
+motor/player_search.rs	if slot == start + 0x64 {	0x64
+motor/player_stats.rs	let add = (3u32.wrapping_mul(games as u32 + 0x1e)).wrapping_sub(read_u16(G_CURRENT_DATE_YEAR) as u32).wrapping_add(year as u32).wrapping_mul(2);	0x1e
+motor/player_stats.rs	let mut a = e + 0x102;	0x102
+motor/plot.rs	let (left, right) = (x0.min(x1) + 0x14, x0.max(x1));	0x14
+motor/plot.rs	let (top, bottom) = (y0.min(y1) + 0x14, y0.max(y1) - 0x1e);	0x14
+motor/plot.rs	plot_label(centre - 10, y1, centre + 10, y1 + 0x14, 0xc, text); // tel38_8: an x number	0x14
+motor/plot.rs	plot_label(left, y1, right, y1 + 0x14, 0xc, text);	0x14
+motor/plot.rs	plot_label(x0, y1 + 0x14, x1, y1 + 0x1e, 0xc, x_title);	0x14
+motor/plot.rs	plot_label(x0, y1 + 0x14, x1, y1 + 0x1e, 0xc, x_title);	0x1e
+motor/printouts.rs	write_u8(r + PUNDIT_NAME + 0x63, 0);	0x63
+motor/ruling_body/rb_denmark.rs	threshold = if threshold == 0xf { 0x1e } else { threshold + 0xe };	0xe
+motor/ruling_body/rb_denmark.rs	threshold = if threshold == 0xf { 0x1e } else { threshold + 0xe }; // sx18_15: the Danish points thresholds	0xe
+motor/ruling_body/rb_scotland_cup.rs	let check: unsafe extern "thiscall" fn(usize, u32, usize) -> u32 = core::mem::transmute(read_usize(read_usize(league) + 0xc)); // slot 0xc: check_points_ban	0xc
+motor/ruling_body/rb_scotland_league.rs	let wrong = (0..n).find(|&k| got[k * 0xe..k * 0xe + 0xe] != copy[k * 0xe..k * 0xe + 0xe]);	0xe
+motor/ruling_body/ruling_body.rs	let away: unsafe extern "thiscall" fn(usize, usize, *mut i8, *mut i8, u32) -> u32 = core::mem::transmute(read_usize(read_usize(this) + 0x14));	0x14
+motor/ruling_body/ruling_body.rs	let f: unsafe extern "thiscall" fn(usize, usize, u32, u32) = core::mem::transmute(read_usize(read_usize(this) + 0x10));	0x10
+motor/ruling_body/ruling_body.rs	let question: unsafe extern "thiscall" fn(usize, usize, usize, usize, u32) -> u32 = core::mem::transmute(read_usize(read_usize(this) + 0x14)); // slot 0x14	0x14
+motor/scout_manager.rs	let human = Staff(read_ptr(G_SCREEN_RECORDS_MANAGER + 0x300 * (read_i16(G_SCREEN_MANAGER_CURRENT_SLOT) as isize as usize)));	0x300
+motor/scout_manager.rs	read_usize((0xb74c26isize + 0x300 * k) as usize)	0x300
+motor/search_screens.rs	exe::screenmanager_add_text_item(G_SCREEN_MANAGER, 0x286, y1 as u32, 0x303, (y1 + 0x14) as u32, 0x30, c(JOB_COLOUR_317E), 0x2c, 1, c(JOB_COLOUR_3184), FILTERS_TEXT as u32, 0);	0x14
+motor/search_screens.rs	exe::screenmanager_add_text_item(G_SCREEN_MANAGER, 0x75, y1 as u32, 0x303, (y1 + 0x2d) as u32, 0x30, c(JOB_COLOUR_BDEA), 0xc, 4, c(JOB_COLOUR_3184), FILTERS_TEXT as u32, 0);	0x2d
+motor/search_screens.rs	finder_text_item([0x6e, b.top as u32, 0x30c, (b.top + 0x23) as u32, 2, 0, 0xc, 3, job_colour(JOB_COLOUR_BDEC), JOB_TEXT as u32, 0]);	0x23
+motor/search_screens.rs	finder_text_item([0x6e, b.top as u32, 0xd2, (b.top + 0x14) as u32, 1, 0, 0xd, 1, job_colour(JOB_COLOUR_BDEC), JOB_TEXT as u32, 0]);	0x14
+motor/search_screens.rs	finder_text_item([0x6e, self.top as u32, self.right(), (self.top + 0x14) as u32, 2, 0, 0xc, 1, job_colour(JOB_COLOUR_BDE8), JOB_TEXT as u32, 0]);	0x14
+motor/search_screens.rs	let area = finder_area([0x6e, b.top as u32, 0x1e5, (b.top + 0x14) as u32, 3, 0, 1, 0, 1, 0, u32::MAX]);	0x14
+motor/search_screens.rs	let area = finder_area([0x6e, b.top as u32, right, (b.top + 0x14) as u32, 1, 0, 1, 0, 2, 0, u32::MAX]);	0x14
+motor/search_screens.rs	let bar = finder_area([0x212, b.top as u32, 0x30c, (b.top + 0x14) as u32, 2, 0, 1, 0, 1, 0, u32::MAX]);	0x14
+motor/search_screens.rs	let toggle = filters_area([0x75, y1 as u32, 0x16f, (y1 + 0x14) as u32, 2, 0, 1, 0, 1, 0, u32::MAX]);	0x14
+motor/search_screens.rs	tel26_add_button([0x286, y1 as u32, 0x303, (y1 + 0x14) as u32, 0x30, c(JOB_COLOUR_317E), 0xc, 1, c(JOB_COLOUR_3184), FILTERS_TEXT as u32, 2, 0]);	0x14
+motor/search_screens.rs	tel26_add_button([0x6e, self.top as u32, self.right(), (self.top + 0x14) as u32, 2, 0, 0xc, 1, job_colour(JOB_COLOUR_BDE8), JOB_TEXT as u32, 0x7d7, scout as u32]);	0x14
+motor/setup.rs	(exe::screenmanager_add_text_item(SCREEN_MANAGER, (0x9b) as i32 as u32, (y) as i32 as u32, (0x2de) as i32 as u32, (y + 0x2d) as i32 as u32, 0x30, (black) as usize as u32, 0xc, 4, (pale) as usize as u32, (SETUP_TEXT) as usize as u32, 1) as usize);	0x2d
+motor/setup.rs	(exe::screenmanager_add_text_item(SCREEN_MANAGER, (0xa5) as i32 as u32, (y) as i32 as u32, (0x22b) as i32 as u32, (y + 0x14) as i32 as u32, 1, (0) as usize as u32, 1, 1, (silver) as usize as u32, (SETUP_TEXT) as usize as u32, 1) as usize);	0x14
+motor/setup.rs	Staff(read_usize((G_SCREEN_RECORDS_MANAGER as isize + 0x300 * read_i16(G_SCREEN_MANAGER_CURRENT_SLOT) as isize) as usize))	0x300
+motor/setup.rs	exe::screenmanager_add_button_item(SCREEN_MANAGER, 0x261, y, 0x2de, y + 0x14, 0x30, grey, 0xc, 1, pale, SETUP_TEXT, 0x27, 0);	0x14
+motor/setup.rs	format(drive.as_mut_ptr() as usize, 0x99ec1c, getdrive() + 0x40); // "%c"	0x40
+motor/setup.rs	let (list_top, list_bottom) = ((y + 0x23) as usize, (low - 0x37) as usize);	0x23
+motor/setup.rs	let a = area(current_human_display(), 0x96, top, 0x2e4, top + 0x3c, 3, columns.as_mut_ptr() as usize, 1, 0, 0x22, dark_blue, usize::MAX);	0x3c
+motor/setup.rs	let r = row + 0xb;	0xb
+motor/setup.rs	let r = row + 0xc;	0xc
+motor/setup.rs	let r = row + 0xd;	0xd
+motor/setup.rs	let y = top + 0xa;	0xa
+motor/setup.rs	let y = y + 0x37;	0x37
+motor/setup.rs	np.set_current_reputation((reputation / 10 + 0xbb8) as i16);	0xbb8
+motor/setup.rs	np.set_home_reputation((reputation / 10 + 0xbb8) as i16);	0xbb8
+motor/setup.rs	pitch(0xa5, y + 0x1e, 0x2d4, low - 0x32, &mut left, &mut upper, &mut right, &mut lower, 1, bottom_area, 0x40800000);	0x1e
+motor/setup.rs	screen_text(sm, 0x6e, 0x91, (w + 0x7e) as usize, 0xa5, 2, 0, 0xc, 2, yellow, SETUP_TEXT, 1);	0x7e
+motor/setup.rs	write_u32(d() + o + c + 0x14 * j, 0xffffffff);	0x14
+motor/setup.rs	write_u32(st + c + 0x14 * j, 0xffffffff);	0x14
+motor/shared.rs	let foul_strong = strength as i32 > random(0x96) + 0xc8;	0xc8
+motor/shared.rs	let pattern = line.as_ptr() as usize + 0xb;	0xb
+motor/shortlist_manager.rs	&& r1 + p1.ambition() as i32 * 20 < (p1.loyalty() as i32 + 0xaa) * 25 + s	0xaa
+motor/shortlist_manager.rs	1 => ftol(max_f64(r as f64 * 1.25, (r as i32 + 0x2ee) as f64)) as i16,	0x2ee
+motor/shortlist_manager.rs	2 => ftol(max_f64(r as f64 * 1.5, (r as i32 + 0x5dc) as f64)) as i16,	0x5dc
+motor/shortlist_manager.rs	core::ptr::write_unaligned(target, (club.attendance() / 10 + 0x1194) as i16);	0x1194
+motor/shortlist_manager.rs	if days < id % 0x23 + 0x14	0x14
+motor/shortlist_manager.rs	let lim = p1.loyalty() as i32 * 10 + 0x465;	0x465
+motor/shortlist_manager.rs	let q = (e as i32 + 0x1388) as f64;	0x1388
+motor/shortlist_manager.rs	let q = (s as i32 + 0x1388) as f64;	0x1388
+motor/shortlist_manager.rs	let r = exe::date_sub_days(G_CURRENT_DATE, (&mut buf) as *mut [u8; 8] as usize, (exe::utils_random(100) + 0x1e) as u32);	0x1e
+motor/staff_records.rs	let id = read_i32(lineup + 0x49 * j);	0x49
+motor/staff_records.rs	let s = v as i32 + 0x4b;	0x4b
+motor/staff_screens.rs	&& club.reputation() as i32 + 0x2ee < club_at(read_i32(read_usize(slot) + offer::BUYER_CLUB_ID) as isize).reputation() as i32	0x2ee
+motor/staff_screens.rs	&& pl.current_ability() as i32 + p.ambition() as i32 > p.professionalism() as i32 + 0x5a	0x5a
+motor/staff_screens.rs	&& pl.current_reputation() as i32 > club.reputation() as i32 + 0x2ee	0x2ee
+motor/staff_screens.rs	&& pl.current_reputation() as i32 > club.reputation() as i32 + 0xfa	0xfa
+motor/staff_screens.rs	&& st.days_to_expiry() < p.pressure() as i32 + 0x1e	0x1e
+motor/staff_screens.rs	add_text(G_SCREEN_MANAGER, 0x6e, top + 0x19, 0x30c, top + 0x37, 2, 0, 0xc, 3, job_colour(G_GUI_COLOUR_YELLOW), title.as_ptr() as usize, 1);	0x19
+motor/staff_screens.rs	add_text(G_SCREEN_MANAGER, 0x6e, top + 0x19, 0x30c, top + 0x37, 2, 0, 0xc, 3, job_colour(G_GUI_COLOUR_YELLOW), title.as_ptr() as usize, 1);	0x37
+motor/staff_screens.rs	all.push((block + 0xb8, 0x200 - 0xb8));	0xb8
+motor/staff_screens.rs	if read_i32(t + 0x38) < 0 && k >= 2 {	0x38
+motor/staff_screens.rs	let a = t + 0x3c + 2 * w;	0x3c
+motor/staff_screens.rs	let top = top + 0x3c;	0x3c
+motor/staff_screens.rs	let view_area = tel26_add_area(current_human_display(), [0x6e, top as u32, 0x168, (top + 0x14) as u32, 2, 0, 1, 0, 1, 0, u32::MAX]);	0x14
+motor/staff_screens.rs	let x1 = (width * 8 - 0x370) / 0x17 + 0x6e;	0x6e
+motor/staff_screens.rs	} else if c.morale() > 0x19 && c.grievances() == 2 && st.days_to_expiry() < p.loyalty() as i32 * 10 + 0x7d {	0x7d
+motor/staff_screens.rs	} else if pl.current_reputation() as i32 > club.reputation() as i32 + 0x4e2 && p.ambition() > 10 && p.professionalism() < 10 {	0x4e2
+motor/tactics.rs	if us + 0x2d > random((7 - local_28 as i32 * 3) * word(engine::TEAM_STRENGTH + 0xc, other)) {	0x2d
+motor/tactics.rs	if us + 0xa5 > random(0x172) + (0x168 - l24 as i32) {	0xa5
+motor/tactics.rs	let a = this + tactics_fields::UNDO_SLOTS + 0x5c * e;	0x5c
+motor/tactics.rs	let e = t + tactics_fields::UNDO_SLOTS + 0x5c * k;	0x5c
+motor/tactics.rs	let n = (ftol((*q as i32 + 0x1770) as f64 * read_f64(rdata::F64_0_0004) + read_f64(rdata::F64_1_83)) as i8).clamp(1, 10);	0x1770
+motor/tactics.rs	let s = if r0 > r1 { Some(0) } else if r0 + 0xfa < r1 { Some(1) } else { None };	0xfa
+motor/tactics.rs	v.extend_from_slice(&read_u32(t + tactics_fields::UNDO_SLOTS + 8 + 0x5c * k).to_le_bytes());	0x5c
+motor/tactics.rs	write_u32(this + tactics_fields::UNDO_SLOTS + 8 + 0x5c * k, 0);	0x5c
+motor/tactics_screens.rs	if read_u32(ts + t::HAS_MATCH_RECORD) != 0 && k >= ((read_u8(ts + t::BENCH_SIZE) & 0xf) + 0xb) as i8 {	0xb
+motor/tactics_screens.rs	if read_u32(ts + t::HAS_MATCH_RECORD) != 0 && r >= ((read_u8(ts + t::BENCH_SIZE) & 0xf) + 0xb) as i8 {	0xb
+motor/tactics_screens.rs	let (top, bottom) = if overview { (cy - 0x12, cy + 8) } else { (cy - 0xd, cy + 0xd) };	0xd
+motor/tactics_screens.rs	tactics_dialog_text_item([0xb4, top as u32, 0x2c5, (top + 0x2d) as u32, 0x30, c(JOB_COLOUR_BDEA), 0xc, 4, c(JOB_COLOUR_3184), JOB_TEXT as u32, 1]);	0x2d
+motor/tactics_screens.rs	tactics_item([0x346, (cx - 0xd) as u32, top as u32, (cx + 0xd) as u32, bottom as u32, 0, 0, 0x10020, line, line, 0, 1, back,	0xd
+motor/tactics_screens.rs	tactics_item([1, (cx - 0x2d) as u32, (cy + 6) as u32, (cx + 0x2d) as u32, (cy + 0x10) as u32, 0, 0, 1, 0, 0, 0xc, 1, name_colour,	0x10
+motor/tactics_screens.rs	tactics_item([1, (cx - 0x2d) as u32, (cy + 6) as u32, (cx + 0x2d) as u32, (cy + 0x10) as u32, 0, 0, 1, 0, 0, 0xc, 1, name_colour,	0x2d
+motor/tactics_screens.rs	tactics_item([1, (cx - 0xe) as u32, top as u32, (cx + 0xe) as u32, bottom as u32, 0, 0, 0x10020, 0, 0, 0, 1, back, 0, 0, 0, 0, u32::MAX]);	0xe
+motor/tactics_screens.rs	tactics_item([flags, (cx - 0xd) as u32, top as u32, (cx + 0xd) as u32, bottom as u32, 0, 0, 0x10030, line, line, 0, 1, back,	0xd
+motor/tactics_screens.rs	tactics_slot_customised_mark(cx, cy - 0xe, cy + 0xe, back & 0xffff);	0xe
+motor/training_manager.rs	0 => (non_player_attribute_rating(f, 0x10) - b(non_player::COACHING_TECHNIQUE) + 0x15) / 2, // cqf7: the goalkeeping rating	0x15
+motor/training_manager.rs	exe::training_schedule_set_type(this + 0x9b * k as usize, k, k);	0x9b
+motor/training_manager.rs	exe::training_schedule_set_type(this + 0x9b, 1, 1); // cpu8: the general computer programme	0x9b
+motor/training_manager.rs	if friendly_random((v as i32).abs() * 2 + 0xe) < 10 {	0xe
+motor/training_manager.rs	if friendly_random(weight as i32 + 0x3c) >= 0x14 || v <= -7 || v <= floor {	0x3c
+motor/training_manager.rs	return this.wrapping_add(0x4d8 + 0x60e * k as usize);	0x60e
+motor/training_manager.rs	this + training_manager_fields::HUMAN_SCHEDULES + 0x9b * slot + 0x60e * v as usize	0x60e
+motor/training_manager.rs	this + training_manager_fields::HUMAN_SCHEDULES + 0x9b * slot + 0x60e * v as usize	0x9b
+motor/training_screens.rs	comp_text_item([0x6e, y as u32, 0x30c, (y + 0x23) as u32, 2, 0, 0xc, 3, job_colour(G_GUI_COLOUR_YELLOW), TRAINING_TEXT_BUFFER as u32, 1]);	0x23
+motor/training_screens.rs	let area = tel26_add_area(current_human_display(), [0x212, top as u32, 0x30c, (top + 0x14) as u32, 2, 0, 1, 0, 1, 0, u32::MAX]);	0x14
+motor/training_screens.rs	let mut area = tel26_add_area(current_human_display(), [0x6e, y as u32, 0x30c, (y + 0x14) as u32, 9, 0, 1, 0, 1, 0, u32::MAX]);	0x14
+motor/training_screens.rs	let owner = tel26_add_button([0x28f, top as u32, 0x30c, (top + 0x14) as u32, 0x30, job_colour(G_GUI_COLOUR_GREY), 0xc, 1,	0x14
+motor/training_screens.rs	let top_area = tel26_add_area(current_human_display(), [0x6e, top as u32, 0x1e5, (top + 0x14) as u32, 3, 0, 1, 0, 1, 0, u32::MAX]);	0x14
+motor/training_screens.rs	write_u8(TRAINING_TEXT_BUFFER + 0x7cf, 0);	0x7cf
+motor/transfer/france_rules.rs	let d = exe::transfer_window_get_date(read_usize(this + 4) + 0xc, open.as_mut_ptr() as usize, read_u16(date + 2) as u32);	0xc
+motor/transfer/germany_rules.rs	if exe::transfer_window_contains_date(this, date, read_usize(this + 4) + 0xc) == 0 {	0xc
+motor/transfer/italy_rules.rs	if exe::transfer_window_contains_date(this, G_CURRENT_DATE, read_usize(this + 4)) == 0 && exe::transfer_window_contains_date(this, G_CURRENT_DATE, read_usize(this + 4) + 0xc) == 0 {	0xc
+motor/transfer/italy_rules.rs	if exe::transfer_window_contains_date(this, date, read_usize(this + 4)) != 0 || exe::transfer_window_contains_date(this, date, read_usize(this + 4) + 0xc) != 0 {	0xc
+motor/transfer_manager.rs	&& (read_i8(np + 0x20) as i32 + chairman.ambition() as i32 + 0x2ee).wrapping_mul(club.reputation() as i32) < paid	0x2ee
+motor/transfer_manager.rs	&& (read_i8(np + non_player::RESOURCES) as i32 + chairman.ambition() as i32 + 0x2ee).wrapping_mul(club.reputation() as i32) < paid	0x2ee
+motor/transfer_manager.rs	exe::future_transfer_assign(r, r + 0xc);	0xc
+motor/transfer_manager.rs	if world > cap(bonus + 0x23f0) {	0x23f0
+motor/transfer_manager.rs	let hm = read_usize(G_SCREEN_RECORDS_MANAGER + 0x300 * read_i16(G_SCREEN_MANAGER_CURRENT_SLOT) as isize as usize);	0x300
+motor/transfer_manager.rs	let hm2 = read_usize(G_SCREEN_RECORDS_MANAGER + 0x300 * read_i16(G_SCREEN_MANAGER_CURRENT_SLOT) as isize as usize);	0x300
+motor/transfer_manager.rs	let human = read_usize(G_SCREEN_RECORDS_MANAGER + 0x300 * read_i16(G_SCREEN_MANAGER_CURRENT_SLOT) as isize as usize);	0x300
+motor/transfer_manager.rs	let n = exe::transfer_manager_collect_offer_news_recipients(this, o, (o.status() != offer_status::REJECTED) as u32 + 0x2d, list.as_mut_ptr(), 0x1e) as i8;	0x2d
+motor/transfer_manager.rs	let national = cap(bonus + 0x1c20);	0x1c20
+motor/transfer_manager.rs	let s = exe::utils_random(status as i32 / 10 + 0xc) as i8;	0xc
+motor/transfer_manager.rs	} else if world > cap(bonus + 0x206c) {	0x206c
+motor/transfer_offer.rs	if p.age() as i8 as i32 >= exe::utils_random(4) + 0x19 {	0x19
+motor/transfer_offer.rs	let mark = exe::utils_random(0xbb8) + 0xfa0;	0xfa0
+motor/transfer_offer.rs	let r = exe::utils_random(0xb) + 0xa;	0xa
+motor/transfer_offer.rs	r = exe::utils_random(0xb) + 0xa;	0xa
+motor/transfer_screens.rs	let r = exe::utils_random(0x7d0) + 0x1388;	0x1388
+motor/utils.rs	exe::at_9466d0(out + 0xf7, (path + n - 8) as *const u8, 8);	0xf7
+motor/utils.rs	write_u8(out + 0xff, 0);	0xff
+motor/virtual_staff.rs	(slot as i32 + 0x24).wrapping_mul(25)	0x24
+motor/weather.rs	4 => (x % 7 + 0x16) as i8,	0x16
+motor/weather.rs	5 => (x % 6 + 0x1d) as i8,	0x1d
+motor/weather.rs	6 => (x % 6 + 0x23) as i8,	0x23
+motor/zipdir.rs	if zf_read_i32(z, 4) == 1 && zf_read_i32(z, 0x29 + 0x10c * zf_read_i32(z, 0xc) as usize) != 0 {	0x10c
+motor/zipdir.rs	let item = 0x29 + 0x10c * zf_read_i32(z, 0xc) as usize;	0x10c
+motor/zipdir.rs	let item = h + zip_header::CENTRAL_DIRECTORY + 0x10c * i as usize;	0x10c
+motor/zipdir.rs	let name = nomes + 0x104 * i;	0x104
+motor/zipdir.rs	let size_of_item = zf_read_i32(z, 0x29 + 0x10c * zf_read_i32(z, 0xc) as usize);	0x10c
+motor/zipdir.rs	let source = if (i as i32) < read_i32(h + 8) { h + 0x14 + 0x10c * i } else { 0xad6ad8 };	0x10c
+motor/zipdir.rs	let source = if (i as i32) < read_i32(h + 8) { h + zip_header::CENTRAL_DIRECTORY + 8 + 0x10c * i } else { 0xad6ad8 };	0x10c
+motor/zipdir.rs	zipdir_c_strcpy((nomes + 0x104 * i) as *mut u8, source as *const u8);	0x104

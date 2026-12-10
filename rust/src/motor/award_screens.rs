@@ -381,7 +381,7 @@ pub(crate) unsafe extern "C" fn award_screen_draw_team_award(py: *mut i32, py2: 
         award_season_text(read_u16(rec + team_award_record::PERIOD_START + 2) as u32, read_i8(award + TEAM_AWARD_SEASON_SPAN));
         0x988098
     } else {
-        if read_u16(rec + 0x1fe) == read_u16(rec + team_award_record::PERIOD_START + 2) && read_u16(rec + team_award_record::PERIOD_END) == read_u16(rec + team_award_record::PERIOD_START) {
+        if read_u16(rec + team_award_record::PERIOD_END + 2) == read_u16(rec + team_award_record::PERIOD_START + 2) && read_u16(rec + team_award_record::PERIOD_END) == read_u16(rec + team_award_record::PERIOD_START) {
             exe::date_get_long_date_string(rec + team_award_record::PERIOD_START, JOB_TEXT, 0x7d0, 0xff);
         } else {
             let (mut from, mut to) = ([0u8; 0xc8], [0u8; 0xc8]);
@@ -967,7 +967,7 @@ pub(crate) unsafe fn award_year_place(award: usize, place: usize, area: u32, row
         tel26_area_text([area, 2, row, 2, 0, 1, 2, job_colour(JOB_COLOUR_BDEC), STR_EMPTY as u32]);
     }
     if read_u8(award + YEAR_AWARD_SHOW_VALUE) != 0 {
-        comp_crt_format()(JOB_TEXT, 0x98806c, read_i32(place + 0x10));
+        comp_crt_format()(JOB_TEXT, 0x98806c, read_i32(place + year_record::SCORE));
     } else {
         write_u8(JOB_TEXT, 0);
     }

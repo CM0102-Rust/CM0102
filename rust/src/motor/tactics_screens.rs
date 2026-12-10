@@ -583,7 +583,7 @@ pub(crate) unsafe extern "thiscall" fn apply_changes(ts: usize) -> u32 {
         exe::match_events_add_event(read_usize(m + engine::COMMENTATOR), event, (m) as usize as u32, u32::MAX, side, u32::MAX, u32::MAX, 0);
         let mut k = 0i8;
         while k < read_i8(ts + t::SUBS_MADE) {
-            tactics_screen_calls::call2(0x8ac3d0, ts, read_u8(ts + 0x4a0d + k as usize) as u32, read_u8(ts + 0x4a16 + k as usize) as u32);
+            tactics_screen_calls::call2(0x8ac3d0, ts, read_u8(ts + tactics_screen::SUB_ON_ROWS + k as usize) as u32, read_u8(ts + tactics_screen::SUB_OFF_ROWS + k as usize) as u32);
             k += 1;
         }
     }
@@ -2144,7 +2144,7 @@ pub(crate) unsafe extern "thiscall" fn queue_substitution(ts: usize, on: u32, of
         return 0;
     }
     tactics_save_undo(ts);
-    let (ons, offs) = (ts + 0x4a0d, ts + 0x4a16);
+    let (ons, offs) = (ts + tactics_screen::SUB_ON_ROWS, ts + tactics_screen::SUB_OFF_ROWS);
     let made = read_i8(ts + tactics_screen::SUBS_MADE);
     let queued = (0..made.max(0)).find(|&k| read_i8(ons + k as usize) == off);
     match queued {

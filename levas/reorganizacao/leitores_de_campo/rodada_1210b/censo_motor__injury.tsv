@@ -1,0 +1,2 @@
+271	0x9d4	*((m.addr() + engine::HIGHLIGHTS_GIVEN + 0x9d4 + side as usize * 4000) as *mut u32) = 1;
+1542	0x21	} else if read_i8(person + staff::AGE) as i32 > exe::utils_random(3) + 0x21 {

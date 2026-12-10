@@ -336,7 +336,7 @@ pub(crate) unsafe extern "thiscall" fn wc_african_cup_create_group_stages(this: 
     covered!("rx11_3 african groups");
     place_first_round_winners(this);
     let list = read_usize(this + wc_cup_turnover_consts::CUP_ENTRANT_LIST);
-    exe::crt_qsort(list, read_u32(this + 0xb6), 4, 0x4b07d0);
+    exe::crt_qsort(list, read_u32(this + wc_cup_turnover_consts::AFRICAN_PLACES), 4, 0x4b07d0);
     let tiebreaks: [u8; 4] = [1, 2, 3, 0];
     let places: [u8; 4] = [1, 0, 0, 0];
     #[allow(clippy::type_complexity)]
@@ -659,7 +659,7 @@ pub(crate) fn african_playoff_size(format: u8) -> usize {
 pub(crate) unsafe fn place_first_round_winners(this: usize) {
     let cup = Cup(this);
     let list = read_usize(this + wc_cup_turnover_consts::CUP_ENTRANT_LIST);
-    let places = read_i32(this + 0xb6); // the entrant list's slot count
+    let places = read_i32(this + wc_cup_turnover_consts::AFRICAN_PLACES); // the entrant list's slot count
     let mut k = 0i32;
     for i in 0..cup.team_count().max(0) as usize {
         let row = cup.team_table() + i * 6;

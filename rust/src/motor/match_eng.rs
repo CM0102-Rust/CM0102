@@ -499,14 +499,14 @@ pub(crate) unsafe extern "thiscall" fn pressure_in_box(this: usize, side_b: i8) 
     let cell = |base: usize, column: usize| read_i8(base + column * 0x438) as i16 as i32;
     if side_b == 0 {
         for row in (0..=5i32).rev() {
-            let base = this + 0x2379 - (5 - row) as usize * 0x5a;
+            let base = this + engine::GRID + 0x21b - (5 - row) as usize * 0x5a;
             for c in 0..9 {
                 sum = sum.wrapping_add((cell(base, c) * (6 - row)) as i16 as i32);
             }
         }
     } else {
         for row in 6..12i32 {
-            let base = this + 0x23d2 + (row - 6) as usize * 0x5a;
+            let base = this + engine::GRID + 0x274 + (row - 6) as usize * 0x5a;
             for c in 0..9 {
                 sum = sum.wrapping_add((cell(base, c) * (row - 5)) as i16 as i32);
             }
@@ -4687,7 +4687,7 @@ pub(crate) unsafe fn narrate_goal_with(c: &mut ShotLocals, call: &mut dyn FnMut(
             n7(call, event::MARKER_TOO_SLOW, read_u8(p + match_player::COMMENTARY_ID) as u32 , lp, mk.commentary_id() as u32 , (mk.side() as u8) as u32);
         } else if minute > 0x3c && opponent_state(p) == 0 && side_state(p) == 1 {
             let k = m + (lado as isize * 0x36) as usize;
-            if (read_u8(k + engine::SHOTS) as u32) > 4 && (read_u8(k + 0xf5d2) as u32) > 0x41 && (read_u8(k + 0xf5d1) as u32) > 0x37 {
+            if (read_u8(k + engine::SHOTS) as u32) > 4 && (read_u8(k + engine::POSSESSION_PERCENT_WINDOW) as u32) > 0x41 && (read_u8(k + engine::POSSESSION_PERCENT_MATCH) as u32) > 0x37 {
                 n7(call, event::PRESSURE_PAYS_OFF, read_u8(p + match_player::COMMENTARY_ID) as u32 , lp, read_u8(p + match_player::COMMENTARY_ID) as u32 , lp);
             }
         }
@@ -5855,7 +5855,7 @@ pub(crate) unsafe fn prepare_match_with(m: usize, game: usize, fast: u8, comment
     write_u8(m + engine::LIVE_MATCH, ao_vivo);
     let (home, away) = (read_usize(game + fixture::HOME_CLUB), read_usize(game + fixture::AWAY_CLUB));
     write_u8(m + engine::SIDE_KIT, kit(home, away, 1));
-    write_u8(m + 0x8d50, kit(away, home, 0));
+    write_u8(m + engine::SIDE_KIT + 1, kit(away, home, 0));
     let x2e = read_i16(game + fixture::REFEREE);
     let referee = if read_u32(G_OFFICIALS_MANAGER) != 0 && *(game as *const i32) != -2 && x2e > -1 {
         read_u32(G_OFFICIAL_TABLE).wrapping_add((x2e as i32 * 0x2b) as u32) as usize
@@ -11039,7 +11039,7 @@ pub(crate) unsafe fn table_by_position(this: usize, player: MatchPlayer, field: 
 }
 
 pub(crate) unsafe fn card_regions(engine: usize, j: usize, kind: *mut u8, weight: *mut f32) -> Vec<(usize, usize)> {
-    let mut reg = vec![(j, 0x40), (kind as usize, 1), (weight as usize, 4), ((engine as isize + 0xf5c9 + 54 * side_of_player(MatchPlayer(j)) as isize) as usize, 1)];
+    let mut reg = vec![(j, 0x40), (kind as usize, 1), (weight as usize, 4), ((engine as isize + (engine::SIDE_FOUL_TALLY as isize) + 54 * side_of_player(MatchPlayer(j)) as isize) as usize, 1)];
     reg.extend(crate::rng::STATE_REGIONS);
     reg
 }

@@ -1,0 +1,16 @@
+[
+ {
+  "line": 1217,
+  "offset": "0x68",
+  "base": "knockout ROUND_TABLE + r*SIZE",
+  "module": "cup_round",
+  "verdict": "existing",
+  "name": "ROUND_CODE + 0x68",
+  "width": 2,
+  "rust_type": "u16",
+  "description": "round code of the following round (record r + 1)",
+  "confidence": "read",
+  "evidence": "0x68 = cup_round::SIZE: next round record + 7 (ROUND_CODE); same as rodada_1210 completa",
+  "field_offset": "0x7"
+ }
+]

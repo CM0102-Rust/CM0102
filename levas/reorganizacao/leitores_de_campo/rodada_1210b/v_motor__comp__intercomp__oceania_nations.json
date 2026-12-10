@@ -1,0 +1,41 @@
+[
+ {
+  "line": 128,
+  "offset": "0xc",
+  "base": "DRAWN_CLUBS list",
+  "module": null,
+  "verdict": "not_field",
+  "name": null,
+  "width": null,
+  "rust_type": null,
+  "description": null,
+  "confidence": "read",
+  "evidence": "index 3 of the 4-byte national team list DRAWN_CLUBS (entries 3..5 = second group)"
+ },
+ {
+  "line": 291,
+  "offset": "0xc",
+  "base": "DRAWN_CLUBS list",
+  "module": null,
+  "verdict": "not_field",
+  "name": null,
+  "width": null,
+  "rust_type": null,
+  "description": null,
+  "confidence": "read",
+  "evidence": "index 3 of the 4-byte national team list DRAWN_CLUBS (slot 3 gets New Zealand)"
+ },
+ {
+  "line": 293,
+  "offset": "0xc",
+  "base": "DRAWN_CLUBS list",
+  "module": null,
+  "verdict": "not_field",
+  "name": null,
+  "width": null,
+  "rust_type": null,
+  "description": null,
+  "confidence": "read",
+  "evidence": "index 3 of the 4-byte national team list DRAWN_CLUBS (slot 3 gets Australia)"
+ }
+]

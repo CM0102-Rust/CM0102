@@ -1,0 +1,1 @@
+623	0x9b3	let q = (this as isize + (formation_fields::POSITION_LOOKUP as isize) + (formation_fields::POSITION_LOOKUP as isize) + 0x9b3 + ((9 * k - y) * 12 - x) as isize) as *mut u8;

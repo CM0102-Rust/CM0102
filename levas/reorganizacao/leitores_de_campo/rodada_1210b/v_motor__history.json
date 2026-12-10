@@ -1,0 +1,16 @@
+[
+ {
+  "line": 775,
+  "offset": "0x12b",
+  "base": "entry (history file list)",
+  "module": "history_file_entry",
+  "verdict": "existing",
+  "name": "TITLE + 0x12b",
+  "width": 1,
+  "rust_type": "u8",
+  "description": "last byte (terminator) of the 300-byte title",
+  "confidence": "read",
+  "evidence": "strncpy of 0x12c bytes into TITLE then +0x12b zeroed; TITLE is 300 bytes",
+  "field_offset": "0x104"
+ }
+]

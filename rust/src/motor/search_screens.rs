@@ -358,7 +358,7 @@ pub(crate) unsafe extern "C" fn search_screens_handle_player_search_input(item: 
             FINDER_OPENED
         }
         0x1c => {
-            if read_u32(s + 0x1b09) != 0 {
+            if read_u32(s + search_edit_session::ANY_CHANGED) != 0 {
                 lang(JOB_TEXT, 0xa7e874usize); // "Changes have been made to the player search. Cancel all changes ?"
                 return st.confirm(finder_text::PLAYER_SEARCH, finder_text::CHANGES_MADE, 1, 0x25);
             }

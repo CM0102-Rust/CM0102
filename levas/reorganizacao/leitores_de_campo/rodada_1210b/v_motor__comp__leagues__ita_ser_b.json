@@ -1,0 +1,16 @@
+[
+ {
+  "line": 33,
+  "offset": "0x3b",
+  "base": "l (league table row i)",
+  "module": "league_table_row",
+  "verdict": "existing",
+  "name": "POINTS + 0x3b",
+  "width": 2,
+  "rust_type": "i16",
+  "description": "points of the next table row (i+1)",
+  "confidence": "read",
+  "evidence": "0x3b = league_table_row::SIZE; compared with row i's points for the tie at the zone boundary",
+  "field_offset": "0x19"
+ }
+]

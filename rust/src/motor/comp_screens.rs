@@ -47,13 +47,13 @@ pub(crate) unsafe extern "thiscall" fn comp_stats_save(stats: usize, file: usize
         // tel41_5: the player entries
         comp_stats_write(read_usize(stats + comp_stats_obj::PLAYERS), comp_stats_obj::PLAYER_ENTRY_SIZE as u32, read_u32(stats + comp_stats_obj::PLAYER_COUNT), file, 0x1852);
     }
-    comp_stats_write(stats + 0x56a, 0x64, 1, file, 0x185f);
+    comp_stats_write(stats + comp_stats_obj::MATCH_PLAYER_TOTALS, 0x64, 1, file, 0x185f);
     comp_stats_write(stats + comp_stats_obj::ALL_TIME_RECORDS, comp_stats_obj::SEASON_RECORDS_SIZE as u32, 1, file, 0x1866);
     comp_stats_write(stats + comp_stats_obj::SEASON_RECORDS, comp_stats_obj::SEASON_RECORDS_SIZE as u32, 1, file, 0x186d); // tel41_5: the season records
     comp_stats_write(stats + comp_stats_obj::ARCHIVE_KEY1, 4, 1, file, 0x1874);
     comp_stats_write(stats + comp_stats_obj::ARCHIVE_KEY2, 4, 1, file, 0x187b);
     comp_stats_write(stats + comp_stats_season_end::SEASONS_ENDED, 2, 1, file, 0x1882);
-    comp_stats_write(stats + 0x506, 0x5c, 1, file, 0x1889);
+    comp_stats_write(stats + comp_stats_obj::RECORD_FLAGS_BLOCK, 0x5c, 1, file, 0x1889);
     comp_stats_write(stats + comp_stats_season_end::ANY_RECORD_FLAG, 4, 1, file, 0x1890);
     if read_u32(stats + comp_stats_runs::SAVED_COUNT) == 0 && read_usize(stats + comp_stats_runs::SAVED) != 0 {
         covered!("tel41_5 empty saved runs freed");
@@ -129,14 +129,14 @@ pub(crate) unsafe extern "thiscall" fn comp_stats_load(stats: usize, file: usize
         }
     }
     if read_i32(G_GAME_DATA_VERSION).wrapping_abs() > COMP_STATS_LATE_BLOCK_VERSION {
-        comp_stats_read(stats + 0x56a, 0x64, 1, file, 0x17b7);
+        comp_stats_read(stats + comp_stats_obj::MATCH_PLAYER_TOTALS, 0x64, 1, file, 0x17b7);
     }
     comp_stats_read(stats + comp_stats_obj::ALL_TIME_RECORDS, comp_stats_obj::SEASON_RECORDS_SIZE as u32, 1, file, 0x17bf);
     comp_stats_read(stats + comp_stats_obj::SEASON_RECORDS, comp_stats_obj::SEASON_RECORDS_SIZE as u32, 1, file, 0x17c6); // tel41_6: the season records
     comp_stats_read(stats + comp_stats_obj::ARCHIVE_KEY1, 4, 1, file, 0x17cd);
     comp_stats_read(stats + comp_stats_obj::ARCHIVE_KEY2, 4, 1, file, 0x17d4);
     comp_stats_read(stats + comp_stats_season_end::SEASONS_ENDED, 2, 1, file, 0x17db);
-    comp_stats_read(stats + 0x506, 0x5c, 1, file, 0x17e2);
+    comp_stats_read(stats + comp_stats_obj::RECORD_FLAGS_BLOCK, 0x5c, 1, file, 0x17e2);
     comp_stats_read(stats + comp_stats_season_end::ANY_RECORD_FLAG, 4, 1, file, 0x17e9);
     comp_stats_read(stats + comp_stats_runs::SAVED_CAPACITY, 4, 1, file, 0x17f0);
     comp_stats_read(stats + comp_stats_runs::SAVED_COUNT, 4, 1, file, 0x17f7);
@@ -4716,7 +4716,7 @@ pub(crate) unsafe extern "thiscall" fn comp_stats_accumulate_match_player_totals
         return 0;
     }
     let add = |at: usize, v: u8| write_u32(this + at, read_u32(this + at).wrapping_add(v as u32));
-    write_u32(this + 0x5ca, read_u32(this + 0x5ca).wrapping_add(1));
+    write_u32(this + comp_stats_obj::MATCHES_COUNTED, read_u32(this + comp_stats_obj::MATCHES_COUNTED).wrapping_add(1));
     for side in 0..2usize {
         for k in 0..0x14usize {
             let row = fixture + match_record::ROW_STAFF_ID + side * 0x625 + k * 0x49;
@@ -4928,7 +4928,7 @@ pub(crate) unsafe extern "thiscall" fn compare_comp_stats_accumulate_match_playe
     if fixture == 0 {
         return o(this, fixture);
     }
-    let (r, n, same, mo, mr) = crate::comparison::side_by_side(&[(this + 0x56a, 0x64)], || o(this, fixture),
+    let (r, n, same, mo, mr) = crate::comparison::side_by_side(&[(this + comp_stats_obj::MATCH_PLAYER_TOTALS, 0x64)], || o(this, fixture),
         || comp_stats_accumulate_match_player_totals(this, fixture));
     SCOREBOARD.record(same && r == n, || format!("Comp_Stats::accumulate_match_player_totals: original={} rust={} differences {:?}", r, n, first_differences(&mo, &mr)));
     r
@@ -5167,7 +5167,7 @@ pub(crate) unsafe extern "thiscall" fn comp_stats_get_record_text(this: usize, v
     let rec = this + if view as u8 == 1 { COMP_STATS_ALL_TIME_RECORDS } else { COMP_STATS_SEASON_RECORDS };
     if view as u8 != 1 {
         if kind as u8 == 8 {
-            if read_i32(rec + 0x6b) == -1 && read_usize(this + r::TEAMS) != 0 {
+            if read_i32(rec + comp_records::AVERAGE_ATTENDANCE) == -1 && read_usize(this + r::TEAMS) != 0 {
                 covered!("tel30_12 season attendance record filled");
                 if read_u8(this + comp_stats_obj::CLUB_SORT) != 2 {
                     write_u8(this + comp_stats_obj::CLUB_SORT, 2);
@@ -5175,12 +5175,12 @@ pub(crate) unsafe extern "thiscall" fn comp_stats_get_record_text(this: usize, v
                     exe::crt_qsort(read_usize(this + r::TEAMS), read_u32(this + r::TEAM_COUNT), r::TEAM_SIZE as u32, 0x4ad1a0usize);
                 }
                 let first = read_usize(this + r::TEAMS);
-                write_i32(rec + 0x6b, ftol(comp_stats_get_team_entry_value(first, 2)));
-                write_u32(rec + 0x6f, read_u32(first));
-                write_u16(rec + 0x73, 0);
+                write_i32(rec + comp_records::AVERAGE_ATTENDANCE, ftol(comp_stats_get_team_entry_value(first, 2)));
+                write_u32(rec + comp_records::AVERAGE_ATTENDANCE_CLUB, read_u32(first));
+                write_u16(rec + comp_records::AVERAGE_ATTENDANCE_YEAR, 0);
             }
         } else if kind as u8 == 0x12 {
-            let rating = read_f32(rec + 0x189) as f64;
+            let rating = read_f32(rec + comp_records::AVERAGE_RATING) as f64;
             // x87 fcomp with test ah, 0x40: equal or unordered
             if rating == read_f64(rdata::F64_NEG_1) || rating.is_nan() {
                 let update: unsafe extern "thiscall" fn(usize) -> u32 = core::mem::transmute(FN_COMP_STATS_UPDATE_SEASON_RATING_RECORD); // update_season_rating_record
@@ -5287,7 +5287,7 @@ pub(crate) unsafe extern "thiscall" fn comp_season_records_assign(this: usize, s
     d(0x183);
     w(0x187);
     d(0x189);
-    record_holder_assign(this + 0x18d, source + 0x18d);
+    record_holder_assign(this + comp_records::AVERAGE_RATING_HOLDER, source + comp_records::AVERAGE_RATING_HOLDER);
     b(0x1a5);
     d(0x1a6);
     w(0x1aa);
@@ -5587,7 +5587,7 @@ pub(crate) unsafe extern "C" fn comp_season_records_clear(records: usize) -> u32
         show_error_box(COMP_STATS_CPP, 0x1a84);
         return 0;
     }
-    write_u32(records + 0x189, 0xbf800000);
+    write_u32(records + comp_records::AVERAGE_RATING, 0xbf800000);
     for o in [1, 0x25, 0x48, 0x6b, 0x7d, 0x9c, 0xb3, 0xcb, 0xe3, 0xfb, 0x213, 0x252] {
         write_u32(records + o, u32::MAX);
     }
@@ -5810,15 +5810,15 @@ pub(crate) unsafe extern "thiscall" fn comp_stats_format_record_text(stats: usiz
         }
         6 if read_i32(rec + comp_records::HIGHEST_ATTENDANCE) > -1 => record_attendance(text, rec, 0x25),
         7 if read_i32(rec + comp_records::LOWEST_ATTENDANCE) > -1 => record_attendance(text, rec, 0x48),
-        8 if read_i32(rec + 0x6b) > -1 => {
+        8 if read_i32(rec + comp_records::AVERAGE_ATTENDANCE) > -1 => {
             let mut out = [0u8; 0x200];
             let mut name = [0u8; 0xc8];
             let mut season = [0u8; 0x14];
             let club = record_club(rec, 0x6f);
             record_club_name(club, &mut name);
             let gender = record_gender(club);
-            let year = read_u16(rec + 0x73);
-            let average = read_i32(rec + 0x6b);
+            let year = read_u16(rec + comp_records::AVERAGE_ATTENDANCE_YEAR);
+            let average = read_i32(rec + comp_records::AVERAGE_ATTENDANCE);
             if year > 0 {
                 record_season(stats, year, &mut season);
             }
@@ -5865,21 +5865,21 @@ pub(crate) unsafe extern "thiscall" fn comp_stats_format_record_text(stats: usiz
         16 if read_i8(rec + comp_records::GOALS_IN_A_MATCH) > -1 => record_player_match(text, rec + comp_records::GOALS_IN_A_MATCH + 1, rec + comp_records::GOALS_IN_A_MATCH + 0x19, RecordLead::Goals(read_i8(rec + comp_records::GOALS_IN_A_MATCH) as i32)),
         17 if read_i8(rec + comp_records::ASSISTS) > -1 => record_player_count(stats, text, rec, 0x16a, false, (0x99d0cc, 0x99d098)),
         18 => {
-            let rating = read_f32(rec + 0x189);
+            let rating = read_f32(rec + comp_records::AVERAGE_RATING);
             if rating > -1.0 {
-                let holder = rec + 0x18d;
+                let holder = rec + comp_records::AVERAGE_RATING_HOLDER;
                 let mut out = [0u8; 0x200];
                 let (mut name, mut team) = ([0u8; 0xc8], [0u8; 0xc8]);
                 let mut season = [0u8; 0x14];
                 record_holder_name(holder, &mut name, 1);
                 record_club_name(record_club(rec, 0x1a6), &mut team);
-                let year = read_u16(rec + 0x1aa);
-                let games = read_i8(rec + 0x1a5) as i32;
+                let year = read_u16(rec + comp_records::AVERAGE_RATING_YEAR);
+                let games = read_i8(rec + comp_records::AVERAGE_RATING_GAMES) as i32;
                 if year > 0 {
                     record_season(stats, year, &mut season);
-                    f(out.as_mut_ptr(), 0x99d024, read_f32(rec + 0x189) as f64, name.as_ptr(), team.as_ptr(), games, season.as_ptr());
+                    f(out.as_mut_ptr(), 0x99d024, read_f32(rec + comp_records::AVERAGE_RATING) as f64, name.as_ptr(), team.as_ptr(), games, season.as_ptr());
                 } else {
-                    f(out.as_mut_ptr(), 0x99cfcc, read_f32(rec + 0x189) as f64, name.as_ptr(), team.as_ptr(), games);
+                    f(out.as_mut_ptr(), 0x99cfcc, read_f32(rec + comp_records::AVERAGE_RATING) as f64, name.as_ptr(), team.as_ptr(), games);
                 }
                 exe::text_set_string(text, out.as_ptr());
                 exe::text_add_link(text, team.as_ptr(), LINK_CLUB, record_club(rec, 0x1a6));
@@ -5993,7 +5993,7 @@ pub(crate) unsafe extern "C" fn comp_stats_write_record_to_news(first: u32, rec:
             matched(&mut slot, 0x14b);
         }
         18 => {
-            let rating = ftol(read_f32(rec + 0x189) as f64 * read_f32(rdata::F32_100) as f64);
+            let rating = ftol(read_f32(rec + comp_records::AVERAGE_RATING) as f64 * read_f32(rdata::F32_100) as f64);
             put(&mut slot, rating as u32);
             named(&mut slot, 0x18d);
             put(&mut slot, b(0x1a5));
@@ -7721,7 +7721,7 @@ pub(crate) unsafe fn record_player_count(stats: usize, text: usize, rec: usize, 
     record_holder_name(holder, &mut name, 1);
     let club = record_club(holder, 0x18);
     record_club_name(club, &mut team);
-    let year = read_u16(holder + 0x1c);
+    let year = read_u16(holder + comp_records::HOLDER_YEAR);
     let f: RecordSprintf = core::mem::transmute(FN_LANGLIB_SPRINTF);
     let (a, b) = (read_i8(r) as i32, read_i8(r + 1) as i32);
     if year > 0 {
@@ -8459,7 +8459,7 @@ pub(crate) unsafe fn comp_record_team_text(stats: usize, out: usize, r: usize, k
             t
         }
         _ => {
-            let average = read_i32(r + 0x6b);
+            let average = read_i32(r + comp_records::AVERAGE_ATTENDANCE);
             if average <= -1 {
                 return false;
             }
@@ -8568,7 +8568,7 @@ pub(crate) unsafe fn comp_record_player_text(out: usize, r: usize, kind: i8, tp:
     };
     // 15, 17, 19: the count byte just before the holder; 20: the yellow cards
     let count = read_i8(r + holder - 1);
-    let rating = read_f32(r + 0x189);
+    let rating = read_f32(r + comp_records::AVERAGE_RATING);
     let holds = match kind {
         18 => rating as f64 > read_f64(rdata::F64_NEG_1),
         20 => read_i8(r + comp_records::PLAYER_CARDS) > -1,
@@ -8585,7 +8585,7 @@ pub(crate) unsafe fn comp_record_player_text(out: usize, r: usize, kind: i8, tp:
     match kind {
         15 => f(tp as *mut u8, 0x99e110, g, g, 0x64, count as i32, t.name(), p),
         17 => f(tp as *mut u8, 0x99dd40, g, g, 0x64, count as i32, t.name(), p),
-        18 => f(tp as *mut u8, 0x99dcb0, g, g, 0x64, rating as f64, t.name(), p, read_i8(r + 0x1a5) as i32),
+        18 => f(tp as *mut u8, 0x99dcb0, g, g, 0x64, rating as f64, t.name(), p, read_i8(r + comp_records::AVERAGE_RATING_GAMES) as i32),
         19 => f(tp as *mut u8, 0x99dc3c, g, g, count as i32, t.name(), p),
         _ => f(tp as *mut u8, 0x99dbb4, g, g, read_i8(r + comp_records::PLAYER_CARDS) as i32, read_i8(r + comp_records::PLAYER_CARDS + 1) as i32, t.name(), p),
     };

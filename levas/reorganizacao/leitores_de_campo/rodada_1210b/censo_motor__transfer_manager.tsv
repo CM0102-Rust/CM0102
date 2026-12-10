@@ -1,0 +1,3 @@
+10562	0x2ee	&& (read_i8(np + non_player::RESOURCES) as i32 + chairman.ambition() as i32 + 0x2ee).wrapping_mul(club.reputation() as i32) < paid
+10690	0x14	write_u32(r + staff_state::FORMER_CLUB_ID + 0x14, read_u32(now.addr()));
+10691	0x14	write_u8(r + staff_state::FORMER_CLUB_WEIGHT + 0x14, read_u8(G_CURRENT_DATE + 2).wrapping_sub(read_u8(p.addr() + staff::DATE_JOINED_CLUB + 2)));

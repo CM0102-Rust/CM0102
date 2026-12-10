@@ -1,0 +1,16 @@
+[
+ {
+  "line": 103,
+  "offset": "0x60",
+  "base": "this.team_table() + taken (taken += 6)",
+  "module": "cup_team_entry",
+  "verdict": "existing",
+  "name": "STATUS + 0x60",
+  "width": 1,
+  "rust_type": "u8",
+  "description": "status of a later 6-byte team table entry",
+  "confidence": "read",
+  "evidence": "0x60 = 16*6: status of entry 16 + taken/6, zeroed with its club (as rodada_1210 ire_munster_cup)",
+  "field_offset": "0x5"
+ }
+]

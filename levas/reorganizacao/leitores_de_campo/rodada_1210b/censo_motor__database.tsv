@@ -1,0 +1,12 @@
+8714	0x19	write_u8(rec + competition::SHORT_NAME + 0x19, 0); // the short name's last byte
+8867	0x19	write_u8(c.addr() + club::SHORT_NAME + 0x19, 0); // the short name's last byte
+10691	0x10	let name = found.as_ptr() as usize + 0x10;
+10935	0x53	write_u8(c + 0x53, 0); // a byte the original zeroes
+10936	0x57	write_u8(c + 0x57, 0); // two bytes the original zeroes
+10937	0x58	write_u8(c + 0x58, 0);
+11042	0x31	copy(p.addr() + 0x31, v + 0x31, 8); // the date the nation job ends
+11042	0x31	copy(p.addr() + 0x31, v + 0x31, 8); // the date the nation job ends
+11044	0x91	write_i32(p.addr() + staff::PLAYER, read_i32(v + 0x91));
+11046	0x99	write_i32(p.addr() + staff::NON_PLAYER, read_i32(v + 0x99));
+11050	0x61	copy(q + preferences::STAFF_FAVOURITE_CLUBS1, v + 0x61, 0x30);
+11298	0x31	exe::date_date_54a110(p.addr() + 0x31); // the date the nation job ends

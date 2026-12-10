@@ -10973,7 +10973,7 @@ pub(crate) unsafe extern "C" fn glyph_hint_run_pass(h: GlyphHinter, g: HintGlyph
 /// Mode 3 of `glyph_hint_run_pass`: every original y (with the phantom points) through the scale (+0x31e) and offset
 /// (+0x30a) of its height band, by the zone heights at +0x2da..+0x2e0.
 unsafe fn scale_vertically(h: GlyphHinter, g: HintGlyph) {
-    let (h0, h1, h2, h3) = (read_i16(h.0 + glyph_hinter::MAIN_HEIGHTS) as i32, read_i16(h.0 + 0x2dc) as i32, read_i16(h.0 + 0x2de) as i32, read_i16(h.0 + 0x2e0) as i32);
+    let (h0, h1, h2, h3) = (read_i16(h.0 + glyph_hinter::MAIN_HEIGHTS) as i32, read_i16(h.0 + glyph_hinter::MAIN_HEIGHTS + 0x2) as i32, read_i16(h.0 + glyph_hinter::MAIN_HEIGHTS + 0x4) as i32, read_i16(h.0 + glyph_hinter::MAIN_HEIGHTS + 0x6) as i32);
     let (oo, out) = (g.ooy(), g.y());
     for p in 0..g.point_count() as i32 + 4 {
         let v = at_i16(oo, p) as i32;
@@ -14777,6 +14777,10 @@ pub(crate) mod tt_font {
     pub(crate) const STYLE_PARAMS: usize = 0x44;
     pub(crate) const STREAM: usize = 0x54;
     pub(crate) const MEM: usize = 0x5c;
+    pub(crate) const HINTER_FONT_PARAMS: usize = 0x38; // 4 byte(s): hinter font parameters block (27 dwords, 0x6c bytes), filled once
+    pub(crate) const STYLE_OUTLINE_FN: usize = 0x3c; // 4 byte(s): style function applied to each loaded outline (bold); 0 without style
+    pub(crate) const UNUSED_60: usize = 0x60; // 4 byte(s): never read by the exe (second reading)
+    pub(crate) const GLYPH_COUNT: usize = 0x64; // 4 byte(s): number of glyphs (load bound)
 }
 
 /// The TrueType table tags, read as big-endian integers.
@@ -15129,6 +15133,27 @@ pub(crate) mod tt_exec {
     pub(crate) const PREP_LENGTH: usize = 0xe8;
     pub(crate) const FPGM_LENGTH: usize = 0xec;
     pub(crate) const TWILIGHT_ARRAYS: usize = 0xf4;
+    pub(crate) const TWILIGHT_CONTOUR_START: usize = 0xf0; // 2 byte(s): the twilight zone single contour start point (0); TWILIGHT_CONTOUR_STARTS points here
+    pub(crate) const TWILIGHT_CONTOUR_END: usize = 0xf2; // 2 byte(s): the twilight zone single contour end point (0); TWILIGHT_CONTOUR_ENDS points here
+    pub(crate) const TWILIGHT_OOX: usize = 0x104; // 4 byte(s): twilight zone font unit x array (i16; zone +0x10)
+    pub(crate) const TWILIGHT_OOY: usize = 0x108; // 4 byte(s): twilight zone font unit y array (i16; zone +0x14)
+    pub(crate) const TWILIGHT_ON_CURVE: usize = 0x10c; // 4 byte(s): twilight zone on-curve array (u8; zone +0x18)
+    pub(crate) const TWILIGHT_CONTOUR_COUNT: usize = 0x110; // 2 byte(s): twilight zone contour count (1; zone +0x1c)
+    pub(crate) const UNUSED_112: usize = 0x112; // 2 byte(s): never read by the exe (second reading)
+    pub(crate) const TWILIGHT_CONTOUR_STARTS: usize = 0x114; // 4 byte(s): twilight zone contour start array (zone +0x20)
+    pub(crate) const TWILIGHT_CONTOUR_ENDS: usize = 0x118; // 4 byte(s): twilight zone contour end array (zone +0x24)
+    pub(crate) const TWILIGHT_FLAGS: usize = 0x11c; // 4 byte(s): twilight zone touch flags array (u8; zone +0x28, TtZone::flags)
+    pub(crate) const GLYPH_X: usize = 0x120; // 4 byte(s): current x coordinates of the glyph zone (pointer to i32 array)
+    pub(crate) const GLYPH_Y: usize = 0x124; // 4 byte(s): current y coordinates of the glyph zone (pointer to i32 array)
+    pub(crate) const GLYPH_OX: usize = 0x128; // 4 byte(s): glyph zone original x coordinates (work buffer copy)
+    pub(crate) const GLYPH_OY: usize = 0x12c; // 4 byte(s): glyph zone original y coordinates (work buffer + 4n)
+    pub(crate) const GLYPH_OOX: usize = 0x130; // 4 byte(s): original x in font units of the glyph zone (pointer)
+    pub(crate) const GLYPH_OOY: usize = 0x134; // 4 byte(s): original y in font units of the glyph zone (pointer)
+    pub(crate) const GLYPH_ON_CURVE: usize = 0x138; // 4 byte(s): on-curve flags of the glyph zone (pointer to u8 array)
+    pub(crate) const GLYPH_CONTOUR_COUNT: usize = 0x13c; // 2 byte(s): contour count of the glyph zone
+    pub(crate) const GLYPH_CONTOUR_STARTS: usize = 0x140; // 4 byte(s): contour start points of the glyph zone (pointer to i16 array)
+    pub(crate) const GLYPH_CONTOUR_ENDS: usize = 0x144; // 4 byte(s): contour end points of the glyph zone (pointer to i16 array)
+    pub(crate) const GLYPH_FLAGS: usize = 0x148; // 4 byte(s): glyph zone: per-point touch flags (u8 array)
 }
 
 /// The scale record that `tt_compute_scale_factor` fills (0x12 bytes): +0 the multiplier (i16), +2 the shift (i16),
@@ -15342,17 +15367,17 @@ unsafe fn init_twilight_zone(e: usize, mem: usize, n: i16) {
     write_u16(e + tt_exec::TWILIGHT_POINTS, n as u16);
     let mut at = lib_ctx_alloc(mem, n.wrapping_mul(0x16) as u32);
     let (wide, narrow) = ((n as usize).wrapping_mul(4), (n as usize).wrapping_mul(2));
-    write_u16(e + 0xf0, 0);
-    write_u16(e + 0xf2, 0);
+    write_u16(e + tt_exec::TWILIGHT_CONTOUR_START, 0);
+    write_u16(e + tt_exec::TWILIGHT_CONTOUR_END, 0);
     for (field, step) in [(0xf4, wide), (0xf8, wide), (0xfc, wide), (0x100, wide), (0x104, narrow), (0x108, narrow), (0x10c, n as usize)] {
         write_usize(e + field, at);
         at = at.wrapping_add(step);
     }
-    write_u16(e + 0x110, 1);
-    write_usize(e + 0x11c, at);
-    write_u16(e + 0x112, 0);
-    write_usize(e + 0x114, e + 0xf0);
-    write_usize(e + 0x118, e + 0xf2);
+    write_u16(e + tt_exec::TWILIGHT_CONTOUR_COUNT, 1);
+    write_usize(e + tt_exec::TWILIGHT_FLAGS, at);
+    write_u16(e + tt_exec::UNUSED_112, 0);
+    write_usize(e + tt_exec::TWILIGHT_CONTOUR_STARTS, e + tt_exec::TWILIGHT_CONTOUR_START);
+    write_usize(e + tt_exec::TWILIGHT_CONTOUR_ENDS, e + tt_exec::TWILIGHT_CONTOUR_END);
 }
 
 /// Sets the pixel sizes of a hinting context (nothing for null or unchanged sizes): the stretch ratios of the smaller
@@ -15450,10 +15475,10 @@ unsafe fn clear_twilight_zone(e: usize) {
         for field in [0xf4, 0xf8, 0xfc, 0x100] {
             write_u32(read_usize(e + field) + 4 * k, 0);
         }
-        write_u16(read_usize(e + 0x104) + 2 * k, 0);
-        write_u16(read_usize(e + 0x108) + 2 * k, 0);
-        write_u8(read_usize(e + 0x10c) + k, 0);
-        write_u8(read_usize(e + 0x11c) + k, 0);
+        write_u16(read_usize(e + tt_exec::TWILIGHT_OOX) + 2 * k, 0);
+        write_u16(read_usize(e + tt_exec::TWILIGHT_OOY) + 2 * k, 0);
+        write_u8(read_usize(e + tt_exec::TWILIGHT_ON_CURVE) + k, 0);
+        write_u8(read_usize(e + tt_exec::TWILIGHT_FLAGS) + k, 0);
     }
 }
 
@@ -15470,18 +15495,18 @@ pub(crate) unsafe extern "C" fn tt_exec_hint_glyph(e: usize, glyph: usize) {
     let n = read_i16(glyph + t2k_glyph::POINTS) as i32 + 4;
     let work = read_usize(e + tt_exec::WORK);
     let (old_x, old_y, flags) = (work, work + 4 * n as usize, work + 8 * n as usize);
-    write_u32(e + 0x120, read_u32(glyph + t2k_glyph::X));
-    write_u32(e + 0x124, read_u32(glyph + t2k_glyph::Y));
-    write_usize(e + 0x128, old_x);
-    write_usize(e + 0x12c, old_y);
-    write_u32(e + 0x130, read_u32(glyph + t2k_glyph::OOX));
-    write_u32(e + 0x134, read_u32(glyph + t2k_glyph::OOY));
-    write_u32(e + 0x138, read_u32(glyph + t2k_glyph::ON_CURVE));
-    write_u16(e + 0x13c, read_u16(glyph + t2k_glyph::CONTOURS));
+    write_u32(e + tt_exec::GLYPH_X, read_u32(glyph + t2k_glyph::X));
+    write_u32(e + tt_exec::GLYPH_Y, read_u32(glyph + t2k_glyph::Y));
+    write_usize(e + tt_exec::GLYPH_OX, old_x);
+    write_usize(e + tt_exec::GLYPH_OY, old_y);
+    write_u32(e + tt_exec::GLYPH_OOX, read_u32(glyph + t2k_glyph::OOX));
+    write_u32(e + tt_exec::GLYPH_OOY, read_u32(glyph + t2k_glyph::OOY));
+    write_u32(e + tt_exec::GLYPH_ON_CURVE, read_u32(glyph + t2k_glyph::ON_CURVE));
+    write_u16(e + tt_exec::GLYPH_CONTOUR_COUNT, read_u16(glyph + t2k_glyph::CONTOURS));
     write_u16(e + 0x13e, 0);
-    write_u32(e + 0x140, read_u32(glyph + t2k_glyph::STARTS));
-    write_u32(e + 0x144, read_u32(glyph + t2k_glyph::ENDS));
-    write_usize(e + 0x148, flags);
+    write_u32(e + tt_exec::GLYPH_CONTOUR_STARTS, read_u32(glyph + t2k_glyph::STARTS));
+    write_u32(e + tt_exec::GLYPH_CONTOUR_ENDS, read_u32(glyph + t2k_glyph::ENDS));
+    write_usize(e + tt_exec::GLYPH_FLAGS, flags);
     for k in 0..n.max(0) as usize {
         write_u32(old_x + 4 * k, read_u32(read_usize(glyph + t2k_glyph::X) + 4 * k));
         write_u8(flags + k, 0);
@@ -15489,8 +15514,8 @@ pub(crate) unsafe extern "C" fn tt_exec_hint_glyph(e: usize, glyph: usize) {
     for k in 0..n.max(0) as usize {
         write_u32(old_y + 4 * k, read_u32(read_usize(glyph + t2k_glyph::Y) + 4 * k));
     }
-    stretch_originals(read_usize(e + 0x134), read_i32(e + tt_exec::GLOBAL + 0xbc), n);
-    stretch_originals(read_usize(e + 0x130), read_i32(e + tt_exec::GLOBAL + 0xb8), n);
+    stretch_originals(read_usize(e + tt_exec::GLYPH_OOY), read_i32(e + tt_exec::GLOBAL + 0xbc), n);
+    stretch_originals(read_usize(e + tt_exec::GLYPH_OOX), read_i32(e + tt_exec::GLOBAL + 0xb8), n);
     let last = read_i16(glyph + t2k_glyph::POINTS) as usize;
     round_phantom_pair(read_usize(glyph + t2k_glyph::X) + 4 * last);
     round_phantom_pair(read_usize(glyph + t2k_glyph::Y) + 4 * last + 8);
@@ -15740,7 +15765,7 @@ pub(crate) unsafe extern "C" fn tt_font_load_glyph(font: usize, index: i32, read
     let mem = read_usize(font + tt_font::MEM);
     let glyf = tt_find_table_by_tag(font, TAG_GLYF);
     let (loca, hmtx, vmtx) = (read_usize(font + tt_font::LOCA), read_usize(font + tt_font::HMTX), read_usize(font + tt_font::VMTX));
-    if glyf == 0 || loca == 0 || (hmtx == 0 && vmtx == 0) || index < 0 || index >= read_i32(font + 0x64) {
+    if glyf == 0 || loca == 0 || (hmtx == 0 && vmtx == 0) || index < 0 || index >= read_i32(font + tt_font::GLYPH_COUNT) {
         let g = glyph_outline_new_empty(mem, 0, 0, 0, 0);
         write_i16(g + t2k_glyph::INDEX, index as i16);
         return g;
@@ -15766,12 +15791,12 @@ pub(crate) unsafe extern "C" fn tt_font_load_glyph(font: usize, index: i32, read
     let g = if to > from {
         let s = t2k_stream_open_scratch(mem, read_usize(font + tt_font::STREAM), read_u32(glyf + tt_table_entry::OFFSET).wrapping_add(from), to - from);
         let g = if read_i16(read_usize(font + tt_font::HEAD) + tt_head::GLYPH_DATA_FORMAT) == GLYPH_FORMAT_T2K {
-            glyph_outline_read_from_stream(mem, s, read_hints, bearing as i32, advance as i32, top as i32, height as i32, read_usize(font + 0x60))
+            glyph_outline_read_from_stream(mem, s, read_hints, bearing as i32, advance as i32, top as i32, height as i32, read_usize(font + tt_font::UNUSED_60))
         } else {
             tt_glyph_decode_outline(mem, s, read_hints, bearing as i32, advance as i32, top as i32, height as i32)
         };
         t2k_stream_close(s);
-        let style = read_usize(font + 0x3c);
+        let style = read_usize(font + tt_font::STYLE_OUTLINE_FN);
         if style != 0 {
             let f: unsafe extern "C" fn(usize, usize, u32, usize) = core::mem::transmute(style);
             f(g, mem, tt_font_get_units_per_em(font), font + tt_font::STYLE_PARAMS);
@@ -16267,6 +16292,9 @@ pub(crate) mod t2k_glyph {
     pub(crate) const Y_MAX: usize = 0x6e;
     pub(crate) const INDEX: usize = 0x71;
     pub(crate) const SIZE: u32 = 0x73;
+    pub(crate) const COLOR_PLANE_COUNT: usize = 0xa; // 4 byte(s): color plane count (0 = plain outline, scan converted) [inference]
+    pub(crate) const COLOR_PLANE_COUNT_MAX: usize = 0xe; // 4 byte(s): color plane capacity [inference]
+    pub(crate) const DROPOUT_CONTROL: usize = 0x70; // 1 byte(s): 1 when dropout control applies at this size (TrueType SCANCTRL threshold not exceeded)
 }
 
 /// A composite glyph's component records: 0x400 words first (a 0x800-byte block), grown by half when within 10 words
@@ -16378,8 +16406,8 @@ unsafe fn glyph_clear_header(g: usize, mem: usize) {
     for field in [t2k_glyph::ENDS, t2k_glyph::STARTS, t2k_glyph::COMPONENTS, t2k_glyph::Y, t2k_glyph::X] {
         write_u32(g + field, 0);
     }
-    write_u32(g + 0xa, 0);
-    write_u32(g + 0xe, 0);
+    write_u32(g + t2k_glyph::COLOR_PLANE_COUNT, 0);
+    write_u32(g + t2k_glyph::COLOR_PLANE_COUNT_MAX, 0);
     write_i16(g + t2k_glyph::CURVE_ORDER, 2);
     write_i16(g + t2k_glyph::ARRAY_CONTOURS, 0);
     write_u32(g + t2k_glyph::ARRAY_POINTS, 0);
@@ -16951,6 +16979,26 @@ pub(crate) mod t2k_scaler {
     pub(crate) const UNITS_PER_EM: usize = 0x137;
     pub(crate) const FONT: usize = 0x139;
     pub(crate) const HINTER: usize = 0x13d;
+    pub(crate) const MATRIX_XX: usize = 0x8; // 4 byte(s): matrix t00: x scale (16.16)
+    pub(crate) const MATRIX_XY: usize = 0xc; // 4 byte(s): matrix t01: x' = xx*x + xy*y (16.16)
+    pub(crate) const MATRIX_YX: usize = 0x10; // 4 byte(s): matrix t10: y' = yx*x + yy*y (16.16)
+    pub(crate) const MATRIX_YY: usize = 0x14; // 4 byte(s): matrix t11: y scale (16.16)
+    pub(crate) const DROPOUT_CACHE: usize = 0x18; // 4 byte(s): 0x18-byte block: +0 mem, +4/+8 the ppem it is valid for, +0xc bitset bytes, +0x10/+0x14 row/column bitsets of glyphs needing no dropout
+    pub(crate) const IS_IDENTITY: usize = 0x1c; // 4 byte(s): 1 when the 2x2 matrix is the identity
+    pub(crate) const ADVANCE_Y: usize = 0x98; // 4 byte(s): hinted y advance, 16.16 (phantom points 1 - 0)
+    pub(crate) const X_LINEAR_ADVANCE: usize = 0x9c; // 4 byte(s): unhinted (linear) x advance, 16.16 pixels
+    pub(crate) const Y_LINEAR_ADVANCE: usize = 0xa0; // 4 byte(s): unhinted (linear) y advance, 16.16 (matrix yx * x linear advance)
+    pub(crate) const VERT_ADVANCE_X: usize = 0xb0; // 4 byte(s): hinted vertical-layout x advance, 16.16 (phantom points 2 - 3)
+    pub(crate) const VERT_ADVANCE_Y: usize = 0xb4; // 4 byte(s): hinted vertical-layout y advance, 16.16 (phantom points 2 - 3)
+    pub(crate) const VERT_X_LINEAR_ADVANCE: usize = 0xb8; // 4 byte(s): unhinted vertical-layout x advance, 16.16 (matrix xy * vertical advance)
+    pub(crate) const VERT_Y_LINEAR_ADVANCE: usize = 0xbc; // 4 byte(s): unhinted vertical-layout y advance, 16.16 pixels
+    pub(crate) const VERT_TOP: usize = 0xc0; // 4 byte(s): vertical-layout bitmap top, 26.6
+    pub(crate) const GLYPH_INDEX: usize = 0xcc; // 2 byte(s): glyph index of the rendered glyph (u16)
+    pub(crate) const X_UNIT_SCALE: usize = 0xf6; // 4 byte(s): 16.16 pixels per font unit in x (scales the linear advance)
+    pub(crate) const Y_UNIT_SCALE: usize = 0xfa; // 4 byte(s): 16.16 pixels per font unit in y (scales the vertical linear advance)
+    pub(crate) const X_SCALE_RECORD: usize = 0xfe; // 18 byte(s): x scale record (font units to 26.6), passed to t2k_scale_coordinates
+    pub(crate) const Y_SCALE_RECORD: usize = 0x110; // 18 byte(s): y scale record (font units to 26.6), passed to t2k_scale_coordinates
+    pub(crate) const FLATNESS: usize = 0x122; // 4 byte(s): curve flatness passed to the scan converter
 }
 
 /// The automatic hinter's routines of the exe (rx01 and rx02; the detours lead to the Rust copies).
@@ -16979,11 +17027,11 @@ pub(crate) unsafe extern "C" fn t2k_set_up_hinting_for_size(t: usize) {
         }
         let mode = (tt_font_get_glyph_count(font) > 999) as u32 + 1;
         write_u32(t + t2k_scaler::HINT_MODE, mode);
-        if read_u32(font + 0x38) == 0 {
+        if read_u32(font + tt_font::HINTER_FONT_PARAMS) == 0 {
             load_hinter_font_params(t, font);
         }
         let set: unsafe extern "C" fn(usize, usize, u32) -> i32 = core::mem::transmute(FN_GLYPH_HINT_SET_FONT_PARAMS);
-        let err = set(read_usize(t + t2k_scaler::HINTER), read_usize(read_usize(t + t2k_scaler::FONT) + 0x38), read_u32(t + t2k_scaler::HINT_MODE));
+        let err = set(read_usize(t + t2k_scaler::HINTER), read_usize(read_usize(t + t2k_scaler::FONT) + tt_font::HINTER_FONT_PARAMS), read_u32(t + t2k_scaler::HINT_MODE));
         if err != 0 {
             lib_ctx_longjmp_error(read_usize(t + t2k_scaler::MEM), err);
         }
@@ -17008,7 +17056,7 @@ pub(crate) unsafe extern "C" fn t2k_set_up_hinting_for_size(t: usize) {
 /// The hinter's font parameters (27 dwords) read from the T2KG table or measured, then kept in a block of the font.
 unsafe fn load_hinter_font_params(t: usize, font: usize) {
     let mut params = [0u32; 27];
-    let table = if read_u32(font + 0x3c) == 0 { tt_open_table_stream(font, TAG_T2KG) } else { 0 };
+    let table = if read_u32(font + tt_font::STYLE_OUTLINE_FN) == 0 { tt_open_table_stream(font, TAG_T2KG) } else { 0 };
     if table != 0 {
         let read: unsafe extern "C" fn(usize, usize) = core::mem::transmute(FN_GLYPH_HINT_READ_FONT_PARAMS);
         read(params.as_mut_ptr() as usize, table);
@@ -17019,9 +17067,9 @@ unsafe fn load_hinter_font_params(t: usize, font: usize) {
             (read_u32(t + t2k_scaler::HINT_MODE) == 2) as i32);
     }
     let block = lib_ctx_alloc(read_usize(t + t2k_scaler::MEM), 0x6c);
-    write_usize(read_usize(t + t2k_scaler::FONT) + 0x38, block);
+    write_usize(read_usize(t + t2k_scaler::FONT) + tt_font::HINTER_FONT_PARAMS, block);
     for (k, v) in params.iter().enumerate() {
-        write_u32(read_usize(read_usize(t + t2k_scaler::FONT) + 0x38) + 4 * k, *v);
+        write_u32(read_usize(read_usize(t + t2k_scaler::FONT) + tt_font::HINTER_FONT_PARAMS) + 4 * k, *v);
     }
 }
 
@@ -17244,13 +17292,13 @@ pub(crate) unsafe extern "C" fn t2k_render_glyph_internal(t: usize, code: i32, d
         g = tt_font_load_glyph(font, code, tt_hint as i32, awp, ahp);
         digit = tt_font_is_digit_glyph(font, code);
         if depth == 0 {
-            write_u16(t + 0xcc, code as u16);
+            write_u16(t + t2k_scaler::GLYPH_INDEX, code as u16);
         }
     } else {
         let index = tt_font_cmap_lookup(font, code as u32);
         g = tt_font_load_glyph(read_usize(t + t2k_scaler::FONT), index as i32, tt_hint as i32, awp, ahp);
         if depth == 0 {
-            write_u16(t + 0xcc, read_u16(g + t2k_glyph::INDEX));
+            write_u16(t + t2k_scaler::GLYPH_INDEX, read_u16(g + t2k_glyph::INDEX));
         }
         if (0x30..=0x39).contains(&code) {
             digit = 1;
@@ -17319,7 +17367,7 @@ unsafe fn render_components(t: usize, g: usize, depth: i32, dx: i32, dy: i32, cm
     write_u32(g + t2k_glyph::COMPONENTS, 0);
     write_u32(g + t2k_glyph::HINTS, 0);
     write_u32(g + t2k_glyph::HINT_LENGTH, 0);
-    let matrix = [read_i32(t + 8), read_i32(t + 0xc), read_i32(t + 0x10), read_i32(t + 0x14)];
+    let matrix = [read_i32(t + 8), read_i32(t + t2k_scaler::MATRIX_XY), read_i32(t + t2k_scaler::MATRIX_YX), read_i32(t + t2k_scaler::MATRIX_YY)];
     let (x_ppem, y_ppem) = (read_i32(t + t2k_scaler::X_PPEM), read_i32(t + t2k_scaler::Y_PPEM));
     let mut sub_cmd = ((cmd as u8 & 0x9d) | 0xc) as u32;
     if read_i32(t + t2k_scaler::HINT_MODE) == 2 || mode == 3 {
@@ -17408,7 +17456,7 @@ unsafe fn set_scaler_matrix(t: usize, m: [i32; 4]) {
     for (k, v) in m.iter().enumerate() {
         write_i32(t + 8 + 4 * k, *v);
     }
-    write_u32(t + 0x1c, (m[0] == 0x10000 && m[1] == 0 && m[2] == 0 && m[3] == m[0]) as u32);
+    write_u32(t + t2k_scaler::IS_IDENTITY, (m[0] == 0x10000 && m[1] == 0 && m[2] == 0 && m[3] == m[0]) as u32);
 }
 
 /// The automatic hinter on the glyph (`glyph_hint_outline_and_get_advance`, through a view of its arrays); more than
@@ -17438,8 +17486,8 @@ unsafe fn run_auto_hinter(t: usize, g: usize, n: i32, mode: i16, digit: i32, gre
 #[allow(clippy::too_many_arguments)]
 unsafe fn scale_simple_glyph(t: usize, g: usize, n: i32, tt_hint: u32, auto_hint: bool, cmd: u32, dx: i32, dy: i32, mode: i16, digit: i32, grey: i32) {
     let (xs, ys) = (read_usize(g + t2k_glyph::X), read_usize(g + t2k_glyph::Y));
-    let scale_x = || t2k_scale_coordinates(read_usize(g + t2k_glyph::OOX), xs, n + 4, t + 0xfe);
-    let scale_y = || t2k_scale_coordinates(read_usize(g + t2k_glyph::OOY), ys, n + 4, t + 0x110);
+    let scale_x = || t2k_scale_coordinates(read_usize(g + t2k_glyph::OOX), xs, n + 4, t + t2k_scaler::X_SCALE_RECORD);
+    let scale_y = || t2k_scale_coordinates(read_usize(g + t2k_glyph::OOY), ys, n + 4, t + t2k_scaler::Y_SCALE_RECORD);
     if (tt_hint == 0 && !auto_hint) || cmd & 0x10 != 0 || n < 1 {
         scale_x();
         scale_y();
@@ -17486,10 +17534,10 @@ unsafe fn finish_glyph(t: usize, g: usize, n: i32, depth: i32, cmd: u32, aw: u16
     let (xs, ys) = (read_usize(g + t2k_glyph::X), read_usize(g + t2k_glyph::Y));
     let x = |k: i32| xs.wrapping_add((k as usize).wrapping_mul(4));
     let y = |k: i32| ys.wrapping_add((k as usize).wrapping_mul(4));
-    write_i32(t + 0x9c, (aw as i32) << 16);
-    write_u32(t + 0xa0, 0);
-    write_u32(t + 0xb8, 0);
-    write_i32(t + 0xbc, (ah as i32) << 16);
+    write_i32(t + t2k_scaler::X_LINEAR_ADVANCE, (aw as i32) << 16);
+    write_u32(t + t2k_scaler::Y_LINEAR_ADVANCE, 0);
+    write_u32(t + t2k_scaler::VERT_X_LINEAR_ADVANCE, 0);
+    write_i32(t + t2k_scaler::VERT_Y_LINEAR_ADVANCE, (ah as i32) << 16);
     if depth == 0 {
         for base in [xs, ys] {
             let at = |k: i32| base.wrapping_add((k as usize).wrapping_mul(4));
@@ -17516,19 +17564,19 @@ unsafe fn finish_glyph(t: usize, g: usize, n: i32, depth: i32, cmd: u32, aw: u16
             }
         }
     }
-    write_i32(t + 0x9c, fixed_mul(read_i32(t + 0x9c), read_i32(t + 0xf6)));
-    write_i32(t + 0xbc, fixed_mul(read_i32(t + 0xbc), read_i32(t + 0xfa)));
+    write_i32(t + t2k_scaler::X_LINEAR_ADVANCE, fixed_mul(read_i32(t + t2k_scaler::X_LINEAR_ADVANCE), read_i32(t + t2k_scaler::X_UNIT_SCALE)));
+    write_i32(t + t2k_scaler::VERT_Y_LINEAR_ADVANCE, fixed_mul(read_i32(t + t2k_scaler::VERT_Y_LINEAR_ADVANCE), read_i32(t + t2k_scaler::Y_UNIT_SCALE)));
     for k in n..n + 4 {
         write_i32(x(k), read_i32(x(k)).wrapping_shl(10));
         write_i32(y(k), read_i32(y(k)).wrapping_shl(10));
     }
-    if read_u32(t + 0x1c) == 0 {
+    if read_u32(t + t2k_scaler::IS_IDENTITY) == 0 {
         transform_points(t, xs, ys, n);
     }
     write_i32(t + t2k_scaler::ADVANCE, read_i32(x(n + 1)).wrapping_sub(read_i32(x(n))));
-    write_i32(t + 0x98, read_i32(y(n + 1)).wrapping_sub(read_i32(y(n))));
-    write_i32(t + 0xb0, read_i32(x(n + 2)).wrapping_sub(read_i32(x(n + 3))));
-    write_i32(t + 0xb4, read_i32(y(n + 2)).wrapping_sub(read_i32(y(n + 3))));
+    write_i32(t + t2k_scaler::ADVANCE_Y, read_i32(y(n + 1)).wrapping_sub(read_i32(y(n))));
+    write_i32(t + t2k_scaler::VERT_ADVANCE_X, read_i32(x(n + 2)).wrapping_sub(read_i32(x(n + 3))));
+    write_i32(t + t2k_scaler::VERT_ADVANCE_Y, read_i32(y(n + 2)).wrapping_sub(read_i32(y(n + 3))));
     for k in n..n + 4 {
         write_i32(x(k), read_i32(x(k)) >> 10);
         write_i32(y(k), read_i32(y(k)) >> 10);
@@ -17536,8 +17584,8 @@ unsafe fn finish_glyph(t: usize, g: usize, n: i32, depth: i32, cmd: u32, aw: u16
     for field in [0xde, 0xda, 0xd6, 0xce, 0xd2, 0xa4, 0xa8, 0xc0, 0xc4] {
         write_u32(t + field, 0);
     }
-    write_u8(g + 0x70, 1);
-    if read_u32(t + 0x1c) != 0 {
+    write_u8(g + t2k_glyph::DROPOUT_CONTROL, 1);
+    if read_u32(t + t2k_scaler::IS_IDENTITY) != 0 {
         let mut limit = 0xffu32;
         if tt_hint != 0 {
             let v = read_u32(read_usize(read_usize(t + t2k_scaler::FONT) + tt_font::EXEC) + 0x7c) & 0xff;
@@ -17546,7 +17594,7 @@ unsafe fn finish_glyph(t: usize, g: usize, n: i32, depth: i32, cmd: u32, aw: u16
             }
         }
         if (limit as i32) < read_i32(t + t2k_scaler::X_PPEM) {
-            write_u8(g + 0x70, 0);
+            write_u8(g + t2k_glyph::DROPOUT_CONTROL, 0);
         }
     }
     if cmd & 2 != 0 && read_i16(g + t2k_glyph::POINTS) > 0 {
@@ -17559,7 +17607,7 @@ unsafe fn finish_glyph(t: usize, g: usize, n: i32, depth: i32, cmd: u32, aw: u16
 
 /// The scaler's matrix applied to every point and to the advances (a diagonal matrix scales x and y apart).
 unsafe fn transform_points(t: usize, xs: usize, ys: usize, n: i32) {
-    let (a, b, c, d) = (read_i32(t + 8), read_i32(t + 0xc), read_i32(t + 0x10), read_i32(t + 0x14));
+    let (a, b, c, d) = (read_i32(t + 8), read_i32(t + t2k_scaler::MATRIX_XY), read_i32(t + t2k_scaler::MATRIX_YX), read_i32(t + t2k_scaler::MATRIX_YY));
     for k in 0..(n + 4).max(0) as usize {
         let (xv, yv) = (read_i32(xs + 4 * k), read_i32(ys + 4 * k));
         if b == 0 && c == 0 {
@@ -17570,12 +17618,12 @@ unsafe fn transform_points(t: usize, xs: usize, ys: usize, n: i32) {
             write_i32(ys + 4 * k, fixed_mul(d, yv).wrapping_add(fixed_mul(c, xv)));
         }
     }
-    let advance = read_i32(t + 0x9c);
-    write_i32(t + 0x9c, fixed_mul(a, advance));
-    write_i32(t + 0xa0, fixed_mul(c, advance));
-    let vertical = read_i32(t + 0xbc);
-    write_i32(t + 0xb8, fixed_mul(b, vertical));
-    write_i32(t + 0xbc, fixed_mul(d, vertical));
+    let advance = read_i32(t + t2k_scaler::X_LINEAR_ADVANCE);
+    write_i32(t + t2k_scaler::X_LINEAR_ADVANCE, fixed_mul(a, advance));
+    write_i32(t + t2k_scaler::Y_LINEAR_ADVANCE, fixed_mul(c, advance));
+    let vertical = read_i32(t + t2k_scaler::VERT_Y_LINEAR_ADVANCE);
+    write_i32(t + t2k_scaler::VERT_X_LINEAR_ADVANCE, fixed_mul(b, vertical));
+    write_i32(t + t2k_scaler::VERT_Y_LINEAR_ADVANCE, fixed_mul(d, vertical));
 }
 
 /// The bitmap (command bit 2): the scan converter with the dropout flags (none at the glyph's size when the scaler's
@@ -17584,13 +17632,13 @@ unsafe fn render_bitmap(t: usize, g: usize, n: i32, cmd: u32, grey: i32) {
     let (xs, ys) = (read_usize(g + t2k_glyph::X), read_usize(g + t2k_glyph::Y));
     let mut sc = 0usize;
     let small = read_u8(t + t2k_scaler::SMALL) != 0 && cmd & 1 != 0 && read_i32(t + t2k_scaler::HINTED_X_PPEM) <= 0x18;
-    if read_i32(g + 0xa) < 1 {
-        let index = read_u16(t + 0xcc);
-        let bitset = |field: usize| read_usize(read_usize(t + 0x18) + field) + (index >> 3) as usize;
+    if read_i32(g + t2k_glyph::COLOR_PLANE_COUNT) < 1 {
+        let index = read_u16(t + t2k_scaler::GLYPH_INDEX);
+        let bitset = |field: usize| read_usize(read_usize(t + t2k_scaler::DROPOUT_CACHE) + field) + (index >> 3) as usize;
         let mask = 1u8 << (index & 7);
-        let mut column_dropout = read_u8(g + 0x70);
+        let mut column_dropout = read_u8(g + t2k_glyph::DROPOUT_CONTROL);
         let mut dropout = column_dropout;
-        if grey as u8 == 0 && read_u32(t + 0x1c) != 0 && column_dropout != 0 {
+        if grey as u8 == 0 && read_u32(t + t2k_scaler::IS_IDENTITY) != 0 && column_dropout != 0 {
             if index >= 0x800 || read_u8(bitset(0x10)) & mask != 0 {
                 dropout = 0;
             }
@@ -17600,16 +17648,16 @@ unsafe fn render_bitmap(t: usize, g: usize, n: i32, cmd: u32, grey: i32) {
         }
         sc = t2k_scan_converter_new(read_usize(t + t2k_scaler::MEM), read_i16(g + t2k_glyph::CONTOURS) as i32, read_usize(g + t2k_glyph::STARTS),
             read_usize(g + t2k_glyph::ENDS), xs, ys, read_usize(g + t2k_glyph::ON_CURVE), grey, read_i16(g + t2k_glyph::CURVE_ORDER) as i32,
-            dropout as i32, column_dropout as i32, read_i32(t + 0x122));
+            dropout as i32, column_dropout as i32, read_i32(t + t2k_scaler::FLATNESS));
         t2k_scan_convert_to_bitmap(sc, small as usize, (cmd & 0x20) as i32);
         write_i32(t + t2k_scaler::WIDTH, read_i32(sc + 4).wrapping_sub(read_i32(sc)));
-        write_i32(t + t2k_scaler::HEIGHT, read_i32(sc + 0xc).wrapping_sub(read_i32(sc + 8)));
-        write_i32(t + t2k_scaler::TOP, read_i32(sc + 0x10));
-        write_i32(t + t2k_scaler::HORIZONTAL_LEFT, read_i32(sc + 0x14));
-        write_i32(t + 0xc0, read_i32(sc + 0x10));
-        write_i32(t + t2k_scaler::LEFT, read_i32(sc + 0x14));
-        write_i32(t + t2k_scaler::ROW_BYTES, read_i32(sc + 0x18));
-        if grey as u8 == 0 && read_u32(t + 0x1c) != 0 {
+        write_i32(t + t2k_scaler::HEIGHT, read_i32(sc + t2k_scan::PIXEL_Y_MAX).wrapping_sub(read_i32(sc + 8)));
+        write_i32(t + t2k_scaler::TOP, read_i32(sc + t2k_scan::TOP));
+        write_i32(t + t2k_scaler::HORIZONTAL_LEFT, read_i32(sc + t2k_scan::LEFT));
+        write_i32(t + t2k_scaler::VERT_TOP, read_i32(sc + t2k_scan::TOP));
+        write_i32(t + t2k_scaler::LEFT, read_i32(sc + t2k_scan::LEFT));
+        write_i32(t + t2k_scaler::ROW_BYTES, read_i32(sc + t2k_scan::ROW_BYTES));
+        if grey as u8 == 0 && read_u32(t + t2k_scaler::IS_IDENTITY) != 0 {
             if read_u32(sc + t2k_scan::ROW_DROPOUT_USED) == 0 && index < 0x800 {
                 write_u8(bitset(0x10), read_u8(bitset(0x10)) | mask);
             }
@@ -17620,10 +17668,10 @@ unsafe fn render_bitmap(t: usize, g: usize, n: i32, cmd: u32, grey: i32) {
     }
     let at = |a: usize, k: i32| read_i32(a + 4 * k as usize);
     write_i32(t + t2k_scaler::LEFT, read_i32(t + t2k_scaler::LEFT).wrapping_sub(at(xs, n + 2)));
-    write_i32(t + 0xc0, read_i32(t + 0xc0).wrapping_sub(at(ys, n + 2)));
-    if read_i32(g + 0xa) < 1 {
-        write_u32(t + t2k_scaler::BITMAP, read_u32(sc + 0x1c));
-        write_u32(sc + 0x1c, 0);
+    write_i32(t + t2k_scaler::VERT_TOP, read_i32(t + t2k_scaler::VERT_TOP).wrapping_sub(at(ys, n + 2)));
+    if read_i32(g + t2k_glyph::COLOR_PLANE_COUNT) < 1 {
+        write_u32(t + t2k_scaler::BITMAP, read_u32(sc + t2k_scan::BITMAP));
+        write_u32(sc + t2k_scan::BITMAP, 0);
         write_u32(t + t2k_scaler::BITMAP_2, 0);
     }
     if at(xs, n) != 0 {
@@ -17695,6 +17743,15 @@ pub(crate) mod t2k_scan {
     pub(crate) const ON_CURVE: usize = 0x221e;
     pub(crate) const MEM: usize = 0x2222;
     pub(crate) const SIZE: u32 = 0x2226;
+    pub(crate) const PIXEL_Y_MAX: usize = 0xc; // 4 byte(s): bitmap y max in pixels (height = +0xc - +8)
+    pub(crate) const TOP: usize = 0x10; // 4 byte(s): bitmap top (y max + 1 pixel, 26.6) copied to the scaler's TOP
+    pub(crate) const LEFT: usize = 0x14; // 4 byte(s): bitmap left (x min, 26.6) copied to the scaler's left fields
+    pub(crate) const ROW_BYTES: usize = 0x18; // 4 byte(s): bytes per bitmap row
+    pub(crate) const BITMAP: usize = 0x1c; // 4 byte(s): the bitmap (scratch slot 5), handed over to the scaler
+    pub(crate) const BITMAP_X_MIN: usize = 0x24; // 4 byte(s): x min of the crossings, 26.6
+    pub(crate) const BITMAP_X_MAX: usize = 0x28; // 4 byte(s): x max of the crossings, 26.6
+    pub(crate) const BITMAP_Y_MIN: usize = 0x2c; // 4 byte(s): y min of the crossings, 26.6
+    pub(crate) const BITMAP_Y_MAX: usize = 0x30; // 4 byte(s): y max of the crossings, 26.6
 }
 
 /// The span limit of exact integer steps (outlines wider than this use `fixed_mul`/`fixed_div` steps).
@@ -17753,7 +17810,7 @@ pub(crate) unsafe extern "C" fn t2k_scan_converter_new(mem: usize, contours: i32
     init_crossing_lists(sc, mem);
     write_u32(sc + t2k_scan::CHUNK_CAPACITY, 0);
     t2k_scan_edge_pool_grow(sc);
-    write_u32(sc + 0x1c, 0);
+    write_u32(sc + t2k_scan::BITMAP, 0);
     if order as u8 != 3 {
         for c in 0..read_i16(sc + t2k_scan::CONTOURS) as i32 {
             feed_contour(sc, c as usize);
@@ -18046,30 +18103,30 @@ pub(crate) unsafe extern "C" fn t2k_scan_convert_to_bitmap(sc: usize, _unused: u
     if read_u32(sc + t2k_scan::BOUNDS_DONE) == 0 {
         find_bitmap_bounds(sc);
     }
-    let (x_lo, x_hi, y_lo, y_hi) = (read_i32(sc + 0x24), read_i32(sc + 0x28), read_i32(sc + 0x2c), read_i32(sc + 0x30));
-    write_i32(sc + 0x14, x_lo);
+    let (x_lo, x_hi, y_lo, y_hi) = (read_i32(sc + t2k_scan::BITMAP_X_MIN), read_i32(sc + t2k_scan::BITMAP_X_MAX), read_i32(sc + t2k_scan::BITMAP_Y_MIN), read_i32(sc + t2k_scan::BITMAP_Y_MAX));
+    write_i32(sc + t2k_scan::LEFT, x_lo);
     let x_max_px = x_hi.wrapping_add(0x40) >> 6;
     let x_min_px = x_lo >> 6;
     write_i32(sc + 4, x_max_px);
-    write_i32(sc + 0x10, y_hi.wrapping_add(0x40));
+    write_i32(sc + t2k_scan::TOP, y_hi.wrapping_add(0x40));
     let mut row_bytes = x_max_px.wrapping_sub(x_min_px);
     let y_max_px = y_hi.wrapping_add(0x40) >> 6;
     let y_min_px = y_lo >> 6;
-    write_i32(sc + 0xc, y_max_px);
+    write_i32(sc + t2k_scan::PIXEL_Y_MAX, y_max_px);
     let height = y_max_px.wrapping_sub(y_min_px);
     write_i32(sc, x_min_px);
     write_i32(sc + 8, y_min_px);
     if !grey {
         row_bytes = row_bytes.wrapping_add(7) / 8;
     }
-    write_i32(sc + 0x18, row_bytes);
-    write_u32(sc + 0x1c, 0);
+    write_i32(sc + t2k_scan::ROW_BYTES, row_bytes);
+    write_u32(sc + t2k_scan::BITMAP, 0);
     if no_bitmap as u8 != 0 {
         return;
     }
     let size = row_bytes.wrapping_mul(height);
     let bitmap = lib_ctx_acquire_scratch_buffer(read_usize(sc + t2k_scan::MEM), size as u32, 5);
-    write_usize(sc + 0x1c, bitmap);
+    write_usize(sc + t2k_scan::BITMAP, bitmap);
     if size > 0 {
         core::ptr::write_bytes(bitmap as *mut u8, 0, size as usize);
     }
@@ -18215,10 +18272,10 @@ unsafe fn find_bitmap_bounds(sc: usize) {
             }
         }
     }
-    write_i32(sc + 0x24, x_lo);
-    write_i32(sc + 0x28, x_hi);
-    write_i32(sc + 0x2c, y_lo);
-    write_i32(sc + 0x30, y_hi);
+    write_i32(sc + t2k_scan::BITMAP_X_MIN, x_lo);
+    write_i32(sc + t2k_scan::BITMAP_X_MAX, x_hi);
+    write_i32(sc + t2k_scan::BITMAP_Y_MIN, y_lo);
+    write_i32(sc + t2k_scan::BITMAP_Y_MAX, y_hi);
     write_u32(sc + t2k_scan::BOUNDS_DONE, 1);
 }
 
@@ -18436,7 +18493,7 @@ pub(crate) unsafe extern "C" fn t2k_scan_converter_delete(sc: usize) {
     if sc == 0 {
         return;
     }
-    let bitmap = read_usize(sc + 0x1c);
+    let bitmap = read_usize(sc + t2k_scan::BITMAP);
     if bitmap != 0 {
         let mem = read_usize(sc + t2k_scan::MEM);
         if bitmap == read_usize(mem + t2k_ctx::SCRATCH + 0x14) {
@@ -19518,6 +19575,7 @@ pub(crate) mod year_record {
     pub(crate) const ENTRY_SIZE: usize = 0x18;
     pub(crate) const STAFF_ID: usize = 0xc;
     pub(crate) const CLUB_ID: usize = 0x14;
+    pub(crate) const SCORE: usize = 0x10; // 4 byte(s): the winner's score/value shown when the award shows values
 }
 
 // ---------- gra_2c: the daily staff update (game.cpp): game_daily_staff_update, the whole routine ----------
@@ -19670,6 +19728,8 @@ pub(crate) mod team_award_obj {
     pub(crate) const HISTORY_FIRST: usize = 0x254;
     pub(crate) const HISTORY_LAST: usize = 0x258;
     pub(crate) const FORMATION_MODE: usize = 0x25c;
+    pub(crate) const SLOT_MASKS: usize = 0x26; // 2 byte(s): position mask word of slot k (20 words, +2*k)
+    pub(crate) const FILLED: usize = 0x252; // 1 byte(s): number of selection slots filled
 }
 
 /// A nation's awards object (`NationAwards`): the vtable, the award table (+4) and count (+8, i16), the month ratings
@@ -19865,6 +19925,14 @@ pub(crate) mod comp_records {
     pub(crate) const OLDEST: usize = 0x22a;
     pub(crate) const AGE_HOLDER: usize = 0x8;
     pub(crate) const AGE_GAME: usize = 0x20;
+    pub(crate) const HOLDER_YEAR: usize = 0x1c; // 2 byte(s): season year after the record holder (holder +0x18 club, +0x1c year); = TALLY_YEAR - 1 / PLAYER_CARDS_YEAR - 2
+    pub(crate) const AVERAGE_ATTENDANCE: usize = 0x6b; // 4 byte(s): highest average attendance of a team (kind 8; -1 unset) [verified: kind 8 text 0x99d58c "<%ld - average attendance> - team - season"; filled from team statistic 2 (home attendance / home games). Note: comp_stats_obj::SEASON_MOS]
+    pub(crate) const AVERAGE_ATTENDANCE_CLUB: usize = 0x6f; // 4 byte(s): club id of the average attendance record [verified: written with the first team entry id; kind 8 links the club read at +0x6f]
+    pub(crate) const AVERAGE_ATTENDANCE_YEAR: usize = 0x73; // 2 byte(s): season year of the average attendance record (0 current/all-time)
+    pub(crate) const AVERAGE_RATING: usize = 0x189; // 4 byte(s): highest average rating of a player (kind 18; -1.0 unset) [verified: kind 18 text 0x99d024 "<%4.2f - average rating> - player (team) (<%d - appearances> apps)"; cleared to -1.0 (0xbf800000); a comp_rating_record]
+    pub(crate) const AVERAGE_RATING_HOLDER: usize = 0x18d; // 24 byte(s): holder of the average rating record [verified: AVERAGE_RATING + 4; record_holder_name of the kind 18 text]
+    pub(crate) const AVERAGE_RATING_GAMES: usize = 0x1a5; // 1 byte(s): appearances of the average rating holder [verified: AVERAGE_RATING + 0x1c; "(<%d - appearances> apps)" of the kind 18 text]
+    pub(crate) const AVERAGE_RATING_YEAR: usize = 0x1aa; // 2 byte(s): season year of the average rating record
 }
 
 /// The record kinds (the flag of kind k is `comp_stats_record_flag(k)`).
@@ -20726,6 +20794,8 @@ pub(crate) mod tactics_screen {
     pub(crate) const CAN_UNDO: usize = 0xc4de;
     /// Inside a team data block: its 20 match players (0x1be bytes each).
     pub(crate) const TEAM_PLAYERS: usize = 0x18f1;
+    pub(crate) const SUB_ON_ROWS: usize = 0x4a0d; // 9 byte(s): rows of the substitutes coming on in the substitutions queued on the screen (SUBS_MADE entries)
+    pub(crate) const SUB_OFF_ROWS: usize = 0x4a16; // 9 byte(s): rows of the players going off in the substitutions queued on the screen (SUBS_MADE entries)
 }
 
 // simplification: allocates, opens a screen and writes its parameters: it does not run twice. Original only; the plan:
@@ -21306,6 +21376,7 @@ pub(crate) mod search_edit_session {
     pub(crate) const SEARCH_COUNT: u32 = 10;
     /// An LLIST [inference: the session's list of edited results].
     pub(crate) const LIST: usize = 0x361e;
+    pub(crate) const ANY_CHANGED: usize = 0x1b09; // 4 byte(s): session dword, nonzero when the search lists were changed (asks 'Cancel all changes ?') [verified: Already a constant: search_edit_session.rs SESSION_ANY_CHANGED = 0x1b09 (session layout: 10 searches at +1, 10 per-search changed dwords at +0x1ae1, this 'anyth]
 }
 
 /// The fields of a search (`PLAYER_SEARCH`) the Filters screen uses.
@@ -21478,6 +21549,13 @@ mod display_item {
     pub(crate) const TEXT: usize = 0x80;
     pub(crate) const CHANGED: usize = 0x180;
     pub(crate) const HIGHLIGHTED: usize = 0x188;
+    pub(crate) const TEXT_FLAGS: usize = 0x3c; // ? byte(s):  [verified: Guio::init stores arg 13 at +0x3c (0x5ee405). Its only reader in Guio::draw (0x5eebdd mov ecx,[ebp+0x3c]) pushes it as the 5th argument of 0x5e6d80 gui_draw_tex]
+    pub(crate) const VALUE: usize = 0x48; // 4 byte(s): the item's value argument (command 8 sub 10) [verified: Guio::init stores arg 19 ('data' in the community signature) at +0x48 (0x5ee41a). The absolute form 0xba95e+0x48=0xba9a6 is read at ~300 sites in the screens (e]
+    pub(crate) const TEXT_TARGET: usize = 0x54; // 4 byte(s): caller's buffer that receives the text of a text entry (0 none); cleared for items built from network packets [verified: Guio::init 0x5ee46f stores the text argument at +0x54 for flag-8 items; 0x567b00 copies +0x80 into [+0x54]; process_command_packet 0x565cbb writes 0 (+0xba9b2 =]
+    pub(crate) const REMOTE_TEXT_TARGET: usize = 0x58; // 4 byte(s): the text target as sent by the remote side (kept, not used locally)
+    pub(crate) const COLOUR: usize = 0x72; // 2 byte(s): item colour
+    pub(crate) const HIGHLIGHT_COLOUR: usize = 0x74; // 2 byte(s): highlight colour of the item
+    pub(crate) const TEXT_COLOUR: usize = 0x78; // 2 byte(s): text colour of the item
 }
 
 /// Area fields the display.cpp routines read that have no name in `area_fields`.
@@ -21846,6 +21924,9 @@ pub(crate) mod comp_stats_obj {
     pub(crate) const CLUB_ENTRY_SIZE: usize = 0x76;
     pub(crate) const PLAYER_ENTRY_SIZE: usize = 0x2d;
     pub(crate) const SEASON_RECORDS_SIZE: usize = 0x269;
+    pub(crate) const RECORD_FLAGS_BLOCK: usize = 0x506; // 92 byte(s): the record flag block saved whole: a dword, then the 22 record-broken flags (comp_stats_season_end::RECORD_FLAGS at +0x50a)
+    pub(crate) const MATCH_PLAYER_TOTALS: usize = 0x56a; // 100 byte(s): block of 25 dwords: the summed player figures of every counted match (+0x56a..+0x5c6) and the match count (+0x5ca); saved since data version 0x3e008
+    pub(crate) const MATCHES_COUNTED: usize = 0x5ca; // 4 byte(s): number of matches whose player figures were added to MATCH_PLAYER_TOTALS
 }
 
 /// Fields of a player entry of the competition statistics (0x2d bytes).
@@ -22403,6 +22484,7 @@ pub(crate) mod wc_cup_turnover_consts {
     pub(crate) const FN_WC_CONCACAF_CUP_COLLECT_ENTRANTS: usize = 0x916250;
     pub(crate) const FN_WC_CONCACAF_CUP_SET_UP_SEEDS: usize = 0x915d40;
     pub(crate) const FN_WC_CONCACAF_CUP_CREATE_CENTRAL_AMERICAN_GROUPS: usize = 0x916cd0;
+    pub(crate) const AFRICAN_PLACES: usize = 0xb6; // 4 byte(s): number of slots of the entrant list CUP_ENTRANT_LIST (+0xb2)
 }
 
 // ---------- batch 314: the World Cup's knockout stage: moving on to it, building it and its season honours (world_cup.cpp) ----------
@@ -22447,6 +22529,8 @@ pub(crate) mod award_manager_fields {
     pub(crate) const SHORTLISTS: usize = 0x14;
     pub(crate) const SHORTLIST_COUNT: usize = 0x18;
     pub(crate) const SHORTLIST_CAPACITY: usize = 0x1a;
+    pub(crate) const VOTE_SLOTS: usize = 0x1c; // 4 byte(s): block of 0x30 dwords cleared with +0xdc
+    pub(crate) const WORLD_YEAR_RATINGS: usize = 0x10; // 4 byte(s): the world year ratings (YEAR_RATINGS of every player)
 }
 
 // simplification: the array may be (re)allocated: it does not run twice. Original only; the plan: the count up by one, the

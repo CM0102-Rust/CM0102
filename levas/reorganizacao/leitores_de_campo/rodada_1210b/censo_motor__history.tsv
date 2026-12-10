@@ -1,0 +1,1 @@
+775	0x12b	write_u8(entry + history_file_entry::TITLE + 0x12b, 0);

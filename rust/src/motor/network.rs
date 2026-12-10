@@ -438,8 +438,8 @@ pub(crate) unsafe fn command_add_items(d: usize, session: usize, player: u32, r:
                     }
                 }
             }
-            write_u32(item + 0x54, 0);
-            write_u32(item + 0x58, fr.u32(s::TARGET));
+            write_u32(item + display_item::TEXT_TARGET, 0);
+            write_u32(item + display_item::REMOTE_TEXT_TARGET, fr.u32(s::TARGET));
             k = k.wrapping_add(1);
             if k as i16 >= read_i16(d + display_life::WORD_539) {
                 break;
@@ -471,11 +471,11 @@ pub(crate) unsafe fn command_rebuild_item(d: usize, r: &mut PacketReader, fr: &m
     let item = display_item_at(d, fr.i16(s::COMMAND));
     let text_high = fr.addr(s::TEXT) as u32;
     init_item(d, item, fr.u32(s::COMMAND), item_fields(fr, text_high, u32::MAX));
-    write_u32(item + 0x54, fr.u32(s::TARGET));
-    write_u32(item + 0x5c, 0);
+    write_u32(item + display_item::TEXT_TARGET, fr.u32(s::TARGET));
+    write_u32(item + guio_fields::TEXT_IMAGE, 0);
     write_u32(item + display_item::BACK_IMAGE, 0);
-    if read_u8(item + display_item::FLAGS) & 8 != 0 && read_usize(item + 0x54) != 0 {
-        tel26_copy_text(read_usize(item + 0x54) as *mut u8, (item + display_item::TEXT) as *const u8);
+    if read_u8(item + display_item::FLAGS) & 8 != 0 && read_usize(item + display_item::TEXT_TARGET) != 0 {
+        tel26_copy_text(read_usize(item + display_item::TEXT_TARGET) as *mut u8, (item + display_item::TEXT) as *const u8);
     }
     r.word_to(fr.addr(s::OTHER_ITEM), GET_SHORT);
     if fr.i16(s::OTHER_ITEM) == -1 {
@@ -501,8 +501,8 @@ pub(crate) unsafe fn command_rebuild_item(d: usize, r: &mut PacketReader, fr: &m
     let high = fr.sx16(s::MAX_LENGTH);
     let f = item_fields(fr, high, u32::MAX);
     init_item(d, target, fr.u32(s::OTHER_ITEM), f);
-    write_u32(target + 0x54, fr.u32(s::TARGET));
-    write_u32(target + 0x5c, 0);
+    write_u32(target + display_item::TEXT_TARGET, fr.u32(s::TARGET));
+    write_u32(target + guio_fields::TEXT_IMAGE, 0);
     write_u32(target + display_item::BACK_IMAGE, 0);
     display_method(0x567b00, target);
     fr.u16(s::COMMAND)
@@ -536,11 +536,11 @@ pub(crate) unsafe fn command_change_item(d: usize, r: &mut PacketReader, fr: &mu
             write_u16(item + field, fr.u16(s::COLOUR));
             convert_item_colours(d, item, which);
         }
-        5 => write_u32(item + 0x3c, fr.u32(s::FIELD_3C)),
+        5 => write_u32(item + display_item::TEXT_FLAGS, fr.u32(s::FIELD_3C)),
         6 => write_u16(item + display_item::FONT, fr.sx8(s::FONT) as u16),
         8 => display_set_text(item, fr.addr(s::TEXT) as *const u8, 0),
         9 => write_u32(item + display_item::ID, fr.u32(s::ID)),
-        _ => write_u32(item + 0x48, fr.u32(s::VALUE)),
+        _ => write_u32(item + display_item::VALUE, fr.u32(s::VALUE)),
     }
     0xffff
 }
@@ -993,7 +993,7 @@ pub(crate) unsafe fn read_item_snapshot(fr: &mut CommandFrame, k: u32) {
     }
     fr.set_u8(s::BORDER, fr.u8(s::SNAP_BORDER));
     fr.set_u8(s::FONT, fr.u8(s::SNAP_FONT));
-    fr.set_u32(s::TARGET, read_u32(snap + 0x58));
+    fr.set_u32(s::TARGET, read_u32(snap + display_item::REMOTE_TEXT_TARGET));
     let text = fr.u32(s::SNAP_TEXT) as usize;
     if text != 0 {
         fr.set_text(s::TEXT, text);
@@ -1062,11 +1062,11 @@ pub(crate) unsafe fn read_item_fields(d: usize, r: &mut PacketReader, fr: &mut C
     let other = display_item_at(d, fr.i16(s::OTHER_ITEM));
     fr.set_u32(s::FLAGS, read_u32(other + display_item::FLAGS));
     fr.set_u32(s::STYLE, read_u32(other + display_item::STYLE));
-    fr.set_u16(s::COLOUR, read_u16(other + 0x72));
-    fr.set_u16(s::HIGHLIGHT_COLOUR, read_u16(other + 0x74));
-    fr.set_u32(s::FIELD_3C, read_u32(other + 0x3c));
+    fr.set_u16(s::COLOUR, read_u16(other + display_item::COLOUR));
+    fr.set_u16(s::HIGHLIGHT_COLOUR, read_u16(other + display_item::HIGHLIGHT_COLOUR));
+    fr.set_u32(s::FIELD_3C, read_u32(other + display_item::TEXT_FLAGS));
     fr.set_u8(s::FONT, read_u8(other + display_item::FONT));
-    fr.set_u16(s::TEXT_COLOUR, read_u16(other + 0x78));
+    fr.set_u16(s::TEXT_COLOUR, read_u16(other + display_item::TEXT_COLOUR));
     true
 }
 

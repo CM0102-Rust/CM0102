@@ -165,6 +165,8 @@ pub(crate) mod competition {
     pub(crate) const SHORT_NAME: usize = 0x38; // 26 byte(s), byte[][26]
     pub(crate) const SHORT_GENDER_NAME: usize = 0x52; // 1 byte(s), byte
     pub(crate) const THREE_LETTER_NAME: usize = 0x53; // 4 byte(s): three-letter abbreviation of the competition [verified: FORMATOS TComp +0x53 ThreeLetterName (byte[4]); used as the division text (the short form when the short name is longer than 20)]
+    pub(crate) const CLUB_COMP_SCOPE: usize = 0x57; // 1 byte(s): competition scope [verified: docs/FORMATOS TComp 0x57 sbyte ClubCompScope; zeroed for the reserve rows (same name as rodada_1210 v_motor_00 line 8910)]
+    pub(crate) const CLUB_COMP_SELECTED: usize = 0x58; // 1 byte(s): competition selected flag [verified: docs/FORMATOS TComp 0x58 sbyte ClubCompSelected; zeroed for the reserve rows (same name as rodada_1210 v_motor_00 line 8911)]
     pub(crate) const CONTINENT: usize = 0x59; // 4 byte(s), int
     pub(crate) const NATION: usize = 0x5d; // 4 byte(s), int
     pub(crate) const FOREGROUND_COLOUR: usize = 0x61; // 4 byte(s), int
@@ -904,6 +906,8 @@ pub(crate) mod engine {
     pub(crate) const OFFSIDES: usize = 0xf5ca; // 1 byte(s): side 0 offsides (side 1 at +0xf600); SIDE_STATS +0xe
     pub(crate) const RED_CARDS: usize = 0xf5cb; // 1 byte(s): side 0 red cards (side 1 at +0xf601); SIDE_STATS +0xf, copied into match_record_team::RED_CARDS by fill_match_record
     pub(crate) const YELLOW_CARDS: usize = 0xf5cc; // 1 byte(s): side 0 yellow cards (side 1 at +0xf602); SIDE_STATS +0x10, copied into match_record_team::YELLOW_CARDS by fill_match_record
+    pub(crate) const POSSESSION_PERCENT_MATCH: usize = 0xf5d1; // 1 byte(s): side 0 possession percentage over the whole match (side 1 at +0x36 = 0xf607); SIDE_STATS +0x15
+    pub(crate) const POSSESSION_PERCENT_WINDOW: usize = 0xf5d2; // 1 byte(s): side 0 possession percentage over the last 55 ticks (side 1 at +0x36 = 0xf608); SIDE_STATS +0x16
     pub(crate) const PASSES: usize = 0xf5e2; // 2 byte(s): passes attempted by the side (SIDE_STATS +0x26, i16; side 1 at +0xf618)
     pub(crate) const PASSES_COMPLETED: usize = 0xf5e4; // 2 byte(s): passes completed (SIDE_STATS +0x28, i16)
     pub(crate) const TACKLES: usize = 0xf5e6; // 2 byte(s): tackles attempted (SIDE_STATS +0x2a, i16)
@@ -4539,4 +4543,13 @@ pub(crate) mod training_squad_view {
 pub(crate) mod search_filters_block {
     pub(crate) const NATIONALITY_OPTION: usize = 0x8; // 4 byte(s): remembered nationality option low dword (default 0x10)
 
+}
+
+/// version 1 staff.dat person record (157 bytes, table 0xae2404): same layout as TStaff up to +0x60, then the 12 preference links at +0x61, player +0x91, non-player +0x99
+#[allow(dead_code)]
+pub(crate) mod staff_v1 {
+    pub(crate) const PREFERENCES: usize = 0x61; // 48 byte(s): the twelve preference links kept inside the version 1 record
+    pub(crate) const PLAYER: usize = 0x91; // 4 byte(s): player sheet id of a version 1 staff.dat record
+
+    pub(crate) const NON_PLAYER: usize = 0x99; // 4 byte(s): non-player sheet id of a version 1 staff.dat record
 }

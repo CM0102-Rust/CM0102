@@ -1,0 +1,15 @@
+[
+ {
+  "line": 1073,
+  "offset": "0x188b",
+  "base": "old",
+  "module": null,
+  "verdict": "not_field",
+  "name": null,
+  "width": null,
+  "rust_type": null,
+  "description": "layout boundary in the old 0x1e75-byte tactic slot buffer: the screen state after the 0x188b formation bytes",
+  "confidence": "read",
+  "evidence": "copy length/boundary in the deprecated slot layout (the first 0x188b bytes were copied before); as rodada_1210 v_human_manager 1062"
+ }
+]

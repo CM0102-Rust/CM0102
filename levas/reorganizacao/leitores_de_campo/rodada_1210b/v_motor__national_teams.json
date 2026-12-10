@@ -1,0 +1,16 @@
+[
+ {
+  "line": 1105,
+  "offset": "0xa",
+  "base": "e (call-up list item)",
+  "module": "call_up_entry",
+  "verdict": "existing",
+  "name": "DUTY_START_DATE + 2",
+  "width": 2,
+  "rust_type": "u16",
+  "description": "year half of the duty start date",
+  "confidence": "verified",
+  "evidence": "disasm 0x77592a: dwords [e+8],[e+0xc] copied as a TCMDate, year word compared unsigned (jb) with today's year, day word signed (setl); 0xa = DUTY_START_DATE (+8) + 2",
+  "field_offset": "0x8"
+ }
+]

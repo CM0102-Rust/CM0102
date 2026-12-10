@@ -1,0 +1,46 @@
+[
+ {
+  "line": 27,
+  "offset": "0x103",
+  "base": "this (Config)",
+  "module": "config_offsets",
+  "verdict": "existing",
+  "name": "DATA_FOLDER + 0x103",
+  "width": 1,
+  "rust_type": "u8",
+  "description": "last byte (terminator) of the 0x104-byte data folder path",
+  "confidence": "read",
+  "evidence": "strncpy of 0x103 bytes then the byte +0x103 zeroed; DATA_FOLDER is 0x104 bytes",
+  "field_offset": "0xf",
+  "module_in": "motor.rs"
+ },
+ {
+  "line": 29,
+  "offset": "0xff",
+  "base": "this (Config)",
+  "module": "config",
+  "verdict": "existing",
+  "name": "SAVE_NAME + 0xff",
+  "width": 1,
+  "rust_type": "u8",
+  "description": "last byte (terminator) of the 0x100-byte save name",
+  "confidence": "read",
+  "evidence": "strncpy of 0xff bytes then +0xff zeroed; SAVE_NAME 0x113 runs to SAVED 0x213 (0x100 bytes)",
+  "field_offset": "0x113"
+ },
+ {
+  "line": 33,
+  "offset": "0xff",
+  "base": "this (Config)",
+  "module": "config_offsets",
+  "verdict": "existing",
+  "name": "FONT_NAME + 0xff",
+  "width": 1,
+  "rust_type": "u8",
+  "description": "last byte (terminator) of the 0x100-byte font name",
+  "confidence": "read",
+  "evidence": "strncpy of 0xff bytes then +0xff zeroed; FONT_NAME is 0x100 bytes (0x21b..SIZE 0x31b)",
+  "field_offset": "0x21b",
+  "module_in": "motor.rs"
+ }
+]

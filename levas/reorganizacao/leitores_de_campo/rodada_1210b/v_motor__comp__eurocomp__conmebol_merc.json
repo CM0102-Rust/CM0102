@@ -1,0 +1,15 @@
+[
+ {
+  "line": 419,
+  "offset": "0x68",
+  "base": "round table + r*SIZE",
+  "module": "cup_round",
+  "verdict": "existing",
+  "name": "ROUND_CODE + 0x68",
+  "width": 2,
+  "rust_type": "u16",
+  "description": "round code of the next round (0x68 = cup_round::SIZE)",
+  "confidence": "read",
+  "evidence": "0x6f = 0x68 + ROUND_CODE 7: the round the qualified club reaches; as rodada_1210"
+ }
+]

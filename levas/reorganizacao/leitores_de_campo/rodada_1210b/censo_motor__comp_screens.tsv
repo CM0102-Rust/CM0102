@@ -1,0 +1,13 @@
+2190	0x14	menu_item(&mut menu_state, 0x28f, top, 0x30c, top + 0x14, 0x99c518, read_i16(o + league::STAGE_ID) as i32, 0, i as i32, 0); // "Stage"
+4471	0x11	comp_records_date(this + comp_records::TOP_SCORER + 0x11);
+4473	0x19	exe::new_fixedfixture(this + comp_records::GOALS_IN_A_MATCH + 0x19);
+5284	0x19	match_record_assign(this + comp_records::GOALS_IN_A_MATCH + 0x19, source + comp_records::GOALS_IN_A_MATCH + 0x19);
+5284	0x19	match_record_assign(this + comp_records::GOALS_IN_A_MATCH + 0x19, source + comp_records::GOALS_IN_A_MATCH + 0x19);
+5840	0x10	9 if read_i32(rec + comp_records::BIGGEST_WIN + 8) > -1 => record_result(text, rec, 0x75, read_u8(rec + comp_records::HIGHEST_SCORING + 0x10)),
+5841	0x10	10 if read_i32(rec + comp_records::HIGHEST_SCORING + 8) > -1 => record_result(text, rec, 0x94, read_u8(rec + comp_records::HIGHEST_SCORING + 0x10)),
+5853	0x1d	let year = read_u16(rec + comp_records::TOP_SCORER + 0x1d);
+5865	0x19	16 if read_i8(rec + comp_records::GOALS_IN_A_MATCH) > -1 => record_player_match(text, rec + comp_records::GOALS_IN_A_MATCH + 1, rec + comp_records::GOALS_IN_A_MATCH + 0x19, RecordLead::Goals(read_i8(rec + comp_records::GOALS_IN_A_MATCH) as i32)),
+5891	0x28	21 if read_i32(rec + comp_records::YOUNGEST + 0x28) > -1 => record_player_match(text, rec + comp_records::YOUNGEST + 8, rec + comp_records::YOUNGEST + 0x20, RecordLead::Age(rec + comp_records::YOUNGEST)),
+5891	0x20	21 if read_i32(rec + comp_records::YOUNGEST + 0x28) > -1 => record_player_match(text, rec + comp_records::YOUNGEST + 8, rec + comp_records::YOUNGEST + 0x20, RecordLead::Age(rec + comp_records::YOUNGEST)),
+5892	0x28	22 if read_i32(rec + comp_records::OLDEST + 0x28) > -1 => record_player_match(text, rec + comp_records::OLDEST + 8, rec + comp_records::OLDEST + 0x20, RecordLead::Age(rec + comp_records::OLDEST)),
+5892	0x20	22 if read_i32(rec + comp_records::OLDEST + 0x28) > -1 => record_player_match(text, rec + comp_records::OLDEST + 8, rec + comp_records::OLDEST + 0x20, RecordLead::Age(rec + comp_records::OLDEST)),
