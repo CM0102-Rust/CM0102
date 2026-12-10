@@ -4687,7 +4687,7 @@ pub(crate) unsafe fn narrate_goal_with(c: &mut ShotLocals, call: &mut dyn FnMut(
             n7(call, event::MARKER_TOO_SLOW, read_u8(p + match_player::COMMENTARY_ID) as u32 , lp, mk.commentary_id() as u32 , (mk.side() as u8) as u32);
         } else if minute > 0x3c && opponent_state(p) == 0 && side_state(p) == 1 {
             let k = m + (lado as isize * 0x36) as usize;
-            if (read_u8(k + 0xf5fe) as u32) > 4 && (read_u8(k + 0xf5d2) as u32) > 0x41 && (read_u8(k + 0xf5d1) as u32) > 0x37 {
+            if (read_u8(k + engine::SHOTS) as u32) > 4 && (read_u8(k + 0xf5d2) as u32) > 0x41 && (read_u8(k + 0xf5d1) as u32) > 0x37 {
                 n7(call, event::PRESSURE_PAYS_OFF, read_u8(p + match_player::COMMENTARY_ID) as u32 , lp, read_u8(p + match_player::COMMENTARY_ID) as u32 , lp);
             }
         }
