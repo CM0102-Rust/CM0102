@@ -1,0 +1,11 @@
+fz_d_2 (10/12/2026): NAO DESVIAR. win_main (0x68d370) e pump_messages (0x68d520) ficam fora da tabela de desvios
+(ROTINAS vazio; os prologos em NAO_DESVIAR no rotinas.py): o codigo e para o exe independente.
+- win_main: e a entrada do programa (chamada uma vez pela partida da CRT, 0x947adc). O desvio pegaria (os desvios sao
+  instalados no DllMain, antes), mas o jogo inteiro rodaria dentro de uma chamada desviada: na simulacao todo ele na
+  pilha particular de 1 MB, as originais lendo outro lixo, o detector de lixo sem entradas de fora, o relogio por
+  endereco de retorno trocado; e nao ha comparador (nao volta, nao roda duas vezes). No cm0102-1080.exe o miolo
+  (0x68d3de..0x68d455) e outro (a busca da pasta da copia portatil).
+- pump_messages: as mensagens consumidas nao se consomem duas vezes (sem comparador) e o clock() da copia viria da
+  DLL: na simulacao o relogio e um por rotina chamadora do exe, escolhido pelo endereco de retorno (simulation.rs,
+  fixed_clock), e a leitura da copia avancaria o relogio da 0x81b890 (a parada da 318a). Ja estava fora pelo
+  levas/fila/r8_01_fora/FORA.md (secao pump).

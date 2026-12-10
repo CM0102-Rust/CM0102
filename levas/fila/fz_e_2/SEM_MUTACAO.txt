@@ -1,0 +1,6 @@
+fz_e_2 sem mutacoes pela carreira (ENG ate 2002-06-01): tt_font_new, tt_font_free e tt_interpreter_run sao da
+biblioteca de fontes T2K (o texto desenhado nas telas). Rodam na carga das fontes (o interpretador roda o fpgm do
+symbol.ttf; o prep e os programas dos glifos so com o ajuste a grade, que o jogo nao usa) e na troca de negrito, mas
+nada volta para a simulacao: uma mutacao muda letras na tela (ou derruba o jogo), nunca o resultado da carreira. Os
+comparadores rodam so a original (alocam, liberam ou rodam programas). Conferidas instrucao por instrucao contra a
+desmontagem.

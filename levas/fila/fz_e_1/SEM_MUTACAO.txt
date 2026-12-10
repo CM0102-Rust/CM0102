@@ -1,0 +1,6 @@
+fz_e_1 sem mutacoes pela carreira (ENG ate 2002-06-01): input_stream_new, input_stream_new_from_buffer e
+input_stream_free sao da biblioteca de fontes T2K (o texto desenhado nas telas). Rodam na carga de cada fonte e em cada
+tabela lida, mas nada do que fazem volta para a simulacao: uma mutacao muda letras na tela (ou derruba o jogo), nunca o
+resultado da carreira, e a porta das mutacoes nao pode acusa-las. Os comparadores rodam so a original (alocam ou
+liberam), entao o modo comparar tambem nao as acusa. Prova da guarda do setjmp (t2k_setjmp_guard) por emulacao (ver
+PRONTO.txt); o resto conferido instrucao por instrucao contra a desmontagem.

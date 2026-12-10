@@ -1,0 +1,5 @@
+fz_e_4 sem mutacoes pela carreira (ENG ate 2002-06-01): t2k_new_transformation e t2k_render_glyph sao da biblioteca de
+fontes T2K (o tamanho das letras e o desenho de cada glifo nas telas). Rodam a cada mudanca de tamanho ou inclinacao e
+a cada letra nova, mas nada volta para a simulacao: uma mutacao muda letras na tela, nunca o resultado da carreira. Os
+comparadores rodam so a original (reescrevem o escalador e a matriz de quem chama, alocam o glifo). Conferidas
+instrucao por instrucao contra a desmontagem.

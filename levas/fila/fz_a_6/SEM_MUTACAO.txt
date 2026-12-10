@@ -1,0 +1,1 @@
+Telas: o slot 0x50 e lido pelas telas do historico das competicoes (a aba dos campeoes e as colunas); a carreira automatica nao abre telas. Nao ha o que a mutacao possa acusar na carreira.

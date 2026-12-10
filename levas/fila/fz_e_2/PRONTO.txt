@@ -1,0 +1,10 @@
+NAO PROVADO NO JOGO (leitor fz_e, 10/12/2026). Item de TELAS (a biblioteca de fontes T2K; caminho no jogo: abrir o jogo,
+a carga das fontes e o texto das telas passam por todas). Compila sobre o HEAD db20e11d6 junto com fz_e_1..4 (git archive
+de rust/ e cm0102-base/ em clz_testes\fz_e_build, os itens pela ancora; cargo build --release sem erro e sem aviso nas
+linhas dos itens). Prologos conferidos nos dois exes (rotinas inteiras iguais no cm0102-1080.exe; fronteira de
+instrucao; sem relativas); nenhum endereco nem nome repetido no rust/src nem na fila.
+A guarda do setjmp (fz_e_1, t2k_setjmp_guard: quadro nu de assembly que chama o _setjmp3 do exe e depois o corpo Rust)
+provada por emulacao (clz_testes\fz_e_tools\guarda_unicorn.py: os bytes da DLL compilada com o _setjmp3 e o longjmp do
+exe): corpo normal devolve 0 e status 0; corpo que da longjmp(7) com ebx/esi/edi/ebp sujos volta com 7, status 7 e os
+registros e a pilha de quem chamou intactos. Sem mutacoes: SEM_MUTACAO.txt (codigo de tela, nada volta para a carreira).
+Nao rodei o conferir_assinaturas.py --fila: rodar antes de integrar.

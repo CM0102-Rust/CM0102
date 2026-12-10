@@ -1,0 +1,6 @@
+fz_c_1 sem mutacoes (10/12/2026): ScoFirst::advance_stage (0x7ef270) e ScoFirst::create_playoff_group (0x7ef340) so
+rodam na temporada de 1999. A Primeira Divisao escocesa so tem fase extra quando playoff_in_1999 e o ano e 0x7cf
+(british_division_stage_count, sco_first.rs); com o jogo comecando em 2001 o STAGE_COUNT e 0, o League::update_for_date
+nao chama a virtual ADVANCE_STAGE e o create_playoff_group so e chamado pelo advance_stage (0x7ef32b). 0 chamadas na
+cobertura do mundo (docs/cobertura_mundo.txt). Nenhuma carreira de teste (ENG, 8 ligas, nem com SCO) passa por elas:
+a porta das mutacoes nao pode acusa-las. As copias foram conferidas instrucao por instrucao contra a desmontagem.

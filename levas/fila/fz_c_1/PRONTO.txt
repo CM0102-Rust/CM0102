@@ -1,0 +1,6 @@
+NAO PROVADO NO JOGO (leitor fz_c, 10/12/2026): ScoFirst::advance_stage 0x7ef270 e ScoFirst::create_playoff_group
+0x7ef340, codigo morto no jogo como ele e (so a temporada de 1999 tem a fase extra; ver SEM_MUTACAO.txt). Compila sobre
+a arvore de trabalho de 10/12/2026 (copia propria em clz_testes\fz_c_build, integrado pela ancora como o fila.py;
+cargo build --release sem erro e sem aviso nas linhas do item). Prologos conferidos na desmontagem (sub esp, 0x200 de 6
+bytes; push -1; push 0x960b9e de 7), sem relativas; 0x7ef270..0x7ef5d0 igual no cm0102-1080.exe. Sem mutacoes.
+Nao rodei o conferir_assinaturas.py --fila: rodar antes de integrar.

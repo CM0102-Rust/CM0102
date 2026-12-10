@@ -1,0 +1,5 @@
+NAO PROVADO NO JOGO (leitor fz_b, 10/12/2026): Date::get_day 0x450a70, Date::get_year 0x450a80 e shared_noop_ret0_5a8f60
+0x5a8f60. Prologos conferidos nos dois exes (rotina inteira igual no cm0102-1080.exe; fronteira de instrucao; sem
+relativas). Sem mutacoes: SEM_MUTACAO.txt (os getters so rodam no modo comparar; o corpo vazio nao tem logica).
+Compila sobre o HEAD db20e11d6 (copia em D:\Sistemas\clz_testes\fz_b_build, integrado pela ancora como o fila.py; cargo build --release sem erro e sem aviso nas linhas do item).
+Nao rodei o conferir_assinaturas.py --fila: rodar antes de integrar.

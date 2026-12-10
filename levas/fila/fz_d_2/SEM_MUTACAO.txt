@@ -1,0 +1,2 @@
+fz_d_2 (10/12/2026): sem mutacoes. As duas rotinas nao sao desviadas (NAO_DESVIAR.txt): a copia nao roda na carreira
+de teste, entao nenhuma mutacao nela pode ser acusada. Mesmo desviada, a bomba de mensagens nao muda a carreira.

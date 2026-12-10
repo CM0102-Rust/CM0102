@@ -1,0 +1,7 @@
+fz_b_1 sem mutacoes pela carreira (ENG ate 2002-06-01):
+- date_get_day 0x450a70 e date_get_year 0x450a80: os unicos chamadores (club_records_write_record_news_text 0x44c650 e
+  comp_stats_write_record_news_text 0x4a7f50) ja sao Rust e leem as palavras da data direto; na carreira Rust as duas
+  nunca sao chamadas, entao uma mutacao nelas nao muda nada. So o modo comparar passa por elas (as originais dos
+  chamadores rodam dentro dos comparadores deles), e ali o comparador lado a lado da palavra baixa acusa a troca.
+- shared_noop_ret0_5a8f60 0x5a8f60: corpo vazio (so ret); nao ha logica para mutar (qualquer mutacao seria acrescentar
+  comportamento, nao trocar o que existe).

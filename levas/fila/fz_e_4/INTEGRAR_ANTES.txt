@@ -1,0 +1,3 @@
+fz_e_1 (t2k_guard_or_free_all)
+fz_e_2 (FIXED_ONE)
+fz_e_3 (t2k_scaler_layout, T2K_ERR_CONTEXT_IN_ERROR)

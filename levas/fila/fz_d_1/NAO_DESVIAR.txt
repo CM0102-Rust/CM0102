@@ -1,0 +1,10 @@
+fz_d_1 (10/12/2026): NAO DESVIAR. game_run (0x5cc6b0) e game_main_day_loop (0x5cccd0) ficam fora da tabela de desvios
+(ROTINAS vazio; os prologos em NAO_DESVIAR no rotinas.py): o codigo e para o exe independente.
+- game_run: os primeiros 7 bytes tem uma chamada relativa (push 0; call 0x90d0a0); o desvio de 5 bytes nao pode
+  move-la para o trampolim (desvios.py recusa).
+- game_main_day_loop: tecnicamente o desvio pegaria (a DLL instala os desvios no DllMain, antes do WinMain), mas nao e
+  seguro: o jogo inteiro passaria a rodar dentro de uma chamada desviada. Na simulacao tudo ficaria na pilha particular
+  de 1 MB (detours.rs) e as originais leriam o lixo de outra pilha (a carreira muda de modo para modo); o detector de
+  lixo so envenena entradas de fora, que deixariam de existir; o relogio da simulacao (simulation.rs, fixed_clock) e
+  escolhido pelo endereco de retorno e as chamadas de utils_get_time_ms da copia viriam da DLL (caem no relogio da
+  0x81b890, o caso da parada da 318a). E nao ha comparador: a rotina nao volta e nao pode rodar duas vezes.

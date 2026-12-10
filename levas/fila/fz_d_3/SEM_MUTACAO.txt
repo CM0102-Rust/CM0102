@@ -1,0 +1,5 @@
+fz_d_3 (10/12/2026): sem mutacoes. Os tres acessos so sao chamados pela game_daily_staff_update (0x5ce2d0) e pela aba
+Transferencia do perfil (0x87dd80), as duas ja em Rust (leem os campos pelo nome). Na carreira Rust ate 2002-06-01 eles
+rodam 0 vezes: nenhuma mutacao pode ser acusada pela carreira. Rodam so dentro das originais: no jogo real comparando
+(o comparador da 0x5ce2d0 roda a original todo dia), onde o compare_value! confere o valor lado a lado, e quando o
+comparador da aba Transferencia desenha a original.

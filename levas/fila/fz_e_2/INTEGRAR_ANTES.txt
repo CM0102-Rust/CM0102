@@ -1,0 +1,1 @@
+fz_e_1 (t2k_setjmp_guard, t2k_guarded, t2k_guard_or_free_all, free_t2k_record)

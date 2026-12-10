@@ -1,0 +1,5 @@
+fz_e_3 sem mutacoes pela carreira (ENG ate 2002-06-01): t2k_scaler_new, t2k_delete_t2k e t2k_purge_memory sao da
+biblioteca de fontes T2K (o escalador das letras das telas). Rodam na carga das fontes, na troca de negrito e depois de
+cada glifo desenhado, mas nada volta para a simulacao: uma mutacao muda letras na tela ou vaza memoria da fonte, nunca o
+resultado da carreira. Os comparadores rodam so a original (alocam ou liberam). Conferidas instrucao por instrucao
+contra a desmontagem.
