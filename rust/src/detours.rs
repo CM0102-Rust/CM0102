@@ -36,7 +36,7 @@ static mut GAME_ESP: u32 = 0;
 static mut GAME_ECX: u32 = 0;
 pub(crate) const STACK: usize = 1 << 20;
 pub(crate) const STACK_BASE: usize = 0x0ff0_0000;
-const ARG_DWORDS: u32 = 16; // dwords copied from the game's stack (enough for any detoured routine)
+const ARG_DWORDS: u32 = 28; // dwords copied from the game's stack: langlib_sprintf (rx04_2) takes up to 26 (0x748782: add esp, 0x68); 31 is the most the stub's 8-bit push offset holds
 
 /// Switches on the private stack for detours installed from here on.
 pub static ISOLATE: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);

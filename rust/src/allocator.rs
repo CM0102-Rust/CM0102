@@ -32,7 +32,9 @@ const REGION: usize = 0x4000_0000; // 1 GB reserved and committed
 /// never touch it, so they do not change.
 /// The free gaps of a 32-bit game process between the system DLLs (mapped on 09/12/2026: 0x5ea2a000..0x65cb0000,
 /// 0x674ea000..0x6cf50000, 0x6cfd4000..0x74ea0000, 0x775f4000..0x7fea0000); each one reserved if free, used in order.
-const OVERFLOW: [(usize, usize); 4] = [(0x7760_0000, 0x0880_0000), (0x6d00_0000, 0x0780_0000), (0x5f00_0000, 0x0680_0000), (0x6760_0000, 0x0580_0000)];
+/// Off since 10/12/2026: reserving them at load took address space the game itself needed (batch 380: out of memory in
+/// PLAYER_STATS::create_stats in February 2003, earlier than without them). Kept for a later, measured attempt.
+const OVERFLOW: [(usize, usize); 0] = [];
 const BASES: [usize; 1] = [0x1800_0000];
 
 const HEAP_ZERO_MEMORY: u32 = 0x08;

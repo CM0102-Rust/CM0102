@@ -9,7 +9,7 @@ const LEAGUE_TABLE_RECORD: usize = 0x48;
 const LEAGUE_TABLE_END: usize = 0xb64738;
 
 /// The competition record of a club competition id (`G_CLUB_COMP_TABLE`, 0x6b bytes each).
-unsafe fn club_comp_record(id: i32) -> usize {
+unsafe fn world_club_comp_record(id: i32) -> usize {
     read_usize(G_CLUB_COMP_TABLE).wrapping_add((id as usize).wrapping_mul(0x6b))
 }
 
@@ -104,13 +104,13 @@ pub(crate) unsafe extern "thiscall" fn world_club_champ_pick_entrant(this: usize
         if comp == 0 {
             for (key, cup) in [(KEY_CONTINENT_ASIA, KEY_CLUB_COMP_ASIAN_SUPER_CUP), (KEY_CONTINENT_OCEANIA, KEY_CLUB_COMP_OCEANIA_CLUB_CHAMPIONSHIP), (KEY_CONTINENT_NORTH_AMERICA, KEY_CLUB_COMP_CONCACAF_CHAMPIONS_CUP)] {
                 if continent == read_i32(key) {
-                    comp = club_comp_record(read_i32(cup));
+                    comp = world_club_comp_record(read_i32(cup));
                     break;
                 }
             }
         }
         if club_comp != -1 {
-            comp = club_comp_record(club_comp);
+            comp = world_club_comp_record(club_comp);
         }
         if comp != 0 {
             let selected = exe::key_nation_continent_has_selected_nation(read_usize(G_CONTINENT_TABLE).wrapping_add((continent as usize).wrapping_mul(0xc6))) != 0;
