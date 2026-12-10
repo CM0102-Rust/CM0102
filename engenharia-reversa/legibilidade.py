@@ -59,6 +59,8 @@ def medir():
     for f in arquivos():
         t = open(f, encoding='utf-8').read()
         m = {k: len(re.findall(rx, t, re.M)) for k, rx, _, _ in MEDIDAS}
+        if f.endswith('keys.rs'):
+            m['chaves'] = 0  # the names' own definitions, not raw keys
         sem = 0
         for x in re.finditer(r'^(?:pub )?(?:unsafe )?(?:extern "\w+" )?fn (\w+)', t, re.M):
             if x.group(1) in nomes:
