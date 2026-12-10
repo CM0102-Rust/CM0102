@@ -63,10 +63,6 @@ pub(crate) unsafe extern "thiscall" fn compare_euro_champ_advance_stage(this: us
     con_merc_cup_compare_advance_stage("euro_champ_advance_stage", League(this), || o(this))
 }
 
-/// `NationalTeams::clear_competition_for_comp_clubs(comp)` (thiscall, ret 4): clears the current competition of every
-/// national team of the competition and reviews the FA confidence of each one.
-const FN_NATIONALTEAMS_CLEAR_COMPETITION_FOR_COMP_CLUBS: usize = 0x775420;
-
 /// rule: the season honours of the European Championship (winner, runner-up) are those of its knockout, the fourth
 /// stage; then the finalists' national teams leave the competition
 ///
@@ -79,7 +75,8 @@ pub(crate) unsafe extern "thiscall" fn euro_champ_record_season_honours(this: us
     let knockout = read_usize(league.stages() + 0xc); // cx05_9: the knockout is the fourth stage
     let honours: unsafe extern "thiscall" fn(usize) = core::mem::transmute(read_usize(read_usize(knockout) + comp_vtable::RECORD_SEASON_HONOURS));
     honours(knockout);
-    let clear: unsafe extern "thiscall" fn(usize, usize) = core::mem::transmute(FN_NATIONALTEAMS_CLEAR_COMPETITION_FOR_COMP_CLUBS);
+    // `NationalTeams::clear_competition_for_comp_clubs(comp)` (thiscall, ret 4)
+    let clear: unsafe extern "thiscall" fn(usize, usize) = core::mem::transmute(world_cup_knockout_consts::FN_NATIONALTEAMS_CLEAR_COMPETITION_FOR_COMP_CLUBS);
     clear(read_usize(G_NATIONAL_TEAMS), league.competition().addr());
 }
 
