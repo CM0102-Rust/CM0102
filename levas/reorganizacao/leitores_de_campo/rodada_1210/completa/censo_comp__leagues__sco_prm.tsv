@@ -1,0 +1,2 @@
+306	0x11	if read_i8(league.table() + k as usize * 0x3b + 0x11) < 0x21 { // mwb15: the split after 33 games
+717	0x20	let half = |row: *const usize| if read_u8(read_usize(row as usize + league_table_row::POSITION_HISTORY) + 0x20) as i8 >= 6 { 2 } else { 1 }; // cx13_9: the split's bottom six

@@ -1,0 +1,2 @@
+171	0x100	let mut mine = vec![0u8; input.len() + 0x100];
+518	0xc	exe::crt_fseek(file, read_i32(G_LANGLIB_FILE_LANGUAGE_COUNT) * 4 + 0xc, 0);

@@ -1,0 +1,44 @@
+[
+ {
+  "line": 639,
+  "offset": "0xfe",
+  "base": "out (caller's text buffer)",
+  "module": "",
+  "verdict": "not_field",
+  "name": "",
+  "width": 0,
+  "rust_type": "",
+  "description": "",
+  "confidence": "verified",
+  "evidence": "terminator of the 0xff-byte strncpy into the caller's output buffer, not a record field"
+ },
+ {
+  "line": 688,
+  "offset": "0xfe",
+  "base": "buf (edit text buffer, NOTES_EDIT_TEXT slot)",
+  "module": "",
+  "verdict": "not_field",
+  "name": "",
+  "width": 0,
+  "rust_type": "",
+  "description": "",
+  "confidence": "verified",
+  "evidence": "terminator of the 0xff-byte strncpy into an edit text buffer (plain char array)"
+ },
+ {
+  "line": 925,
+  "offset": "0x102",
+  "base": "r (note record being built)",
+  "module": "note",
+  "verdict": "new",
+  "name": "TEXT + 0xfe",
+  "width": 1,
+  "rust_type": "u8",
+  "description": "last byte of the note text (terminator)",
+  "confidence": "read",
+  "evidence": "strncpy(r + NOTE_TEXT (4), text, 0xff) then r+0x102 = 0; notes.rs NOTE_TEXT = 4, NOTE_SIZE = 0x114",
+  "new_module": true,
+  "record": "Note record (0x114 bytes, LLIST item of Notes): +0 staff id, +4 text (0xff bytes, strncpy), +0x103 and +0x10b two TCMDates (written and reminder), +0x113 reason byte",
+  "field_offset": "0x4"
+ }
+]

@@ -210,7 +210,7 @@ pub(crate) unsafe fn construct_irish_league(this: League, year: u32, record: usi
     this.set_discipline_rule(k.discipline);
     if k.reset_ten_slots {
         for s in 0..10usize {
-            write_i32(this.addr() + 0xee + s * 5, -1);
+            write_i32(this.addr() + ire_prm::FIXED_DRAW_SLOTS + s * 5, -1);
         }
     }
     if exe::league_load_from_temp_file(this, 1) != 0 {
@@ -482,7 +482,7 @@ pub(crate) unsafe fn irish_play_off_clubs(this: League, premier: usize) -> (Opti
     let mut first = None;
     for k in 0..this.club_count().max(0) as usize {
         let row = this.table() + k * 0x3b;
-        if read_u8(row + 0x37) == 1 {
+        if read_u8(row + league_table_row::STATUS) == 1 {
             first = Some(read_usize(row));
         }
     }
@@ -490,7 +490,7 @@ pub(crate) unsafe fn irish_play_off_clubs(this: League, premier: usize) -> (Opti
     let mut second = None;
     let mut k = 0i32;
     while k < p.club_count() as i32 {
-        if read_u8(exe::league_get_table_row(p, k) + 0x37) == 2 {
+        if read_u8(exe::league_get_table_row(p, k) + league_table_row::STATUS) == 2 {
             second = Some(read_usize(exe::league_get_table_row(p, k)));
         }
         k += 1;

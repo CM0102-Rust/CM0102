@@ -329,7 +329,7 @@ pub(crate) unsafe extern "thiscall" fn swe_prm_apply_second_division_moves(this:
     }
     covered!("rx13_16 swedish second division moves");
     for k in 0..0xc {
-        let id = read_u32(second.addr() + 0xee + k * 4); // the twelve promoted club ids
+        let id = read_u32(second.addr() + swe_second::PROMOTED_CLUB_IDS + k * 4); // the twelve promoted club ids
         exe::league_move_club_to_division(this, club_at(id as isize), comp_record_of_key(KEY_CLUB_COMP_SWEDISH_SECOND_DIVISION), 1);
     }
 }
@@ -354,7 +354,7 @@ pub(crate) unsafe extern "thiscall" fn compare_swe_prm_apply_second_division_mov
     original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_SWE_PRM_APPLY_SECOND_DIVISION_MOVES)(this);
     let lower = comp_record_of_key(KEY_CLUB_COMP_SWEDISH_LOWER_DIVISION);
     let not_down: Vec<usize> = relegated.into_iter().filter(|&c| read_usize(c + club::DIVISION) != lower).collect();
-    let wrong: Vec<u32> = (0..0xc).map(|k| read_u32(second + 0xee + k * 4))
+    let wrong: Vec<u32> = (0..0xc).map(|k| read_u32(second + swe_second::PROMOTED_CLUB_IDS + k * 4))
         .filter(|&id| read_usize(club_at(id as isize).addr() + club::DIVISION) != record).collect();
     SCOREBOARD.record(wrong.is_empty() && not_down.is_empty(), || format!(
         "swe_prm_apply_second_division_moves({:#x}) stored clubs outside the Second Division: {:?}; relegated rows not in the lower division: {:x?}", this, wrong, not_down));

@@ -1,0 +1,4556 @@
+{
+ "add_to_dictionary": {
+  "orig": "orig"
+ },
+ "notes": [
+  "Only one word is really missing from D: `orig` (estado_orig). Every other remaining name has all its words in D (volta:return always hits the keyword; per-site names below).",
+  "Main blocker (397 sites): NOME only sees `let name` and `(name:`/`, name:`/`|name:` params; it misses tuple lets `let (a, b)`, `for` patterns, untyped closure params `|x|`, `if let`/match patterns, loop labels `'x:`, and compare_value!(...) macro args.",
+  "mover_rotinas.FN only matches column-0 `[pub(crate) ][unsafe ][extern \"x\" ]fn`: `pub unsafe fn` (autoteste, instalar in motor.rs), `pub(crate) const fn` (cqlXXr) and indented methods in impl blocks are never scanned.",
+  "topo_global() uses `^\\s*` so it collects indented methods (club, nation, year, kind, row, slot, value, player, entry, new, record...) and in-function `use league as l`; a method never clashes with a local, and a local `let` may shadow even a real fn. Only const/static (lowercase) can turn `let x` into a pattern. Suggest: restrict to column-0 const/static.",
+  "ids in a function includes struct-literal field names (`draw: sorteio`) and method names (`x.club()`): these are not collisions (use field-init shorthand).",
+  "PREP drops a trailing `a`/`o` as an article: clube_a -> club, ano_a -> year, humano_a -> human, tipo_a -> kind; this creates collisions; a final single letter should be kept (club_a).",
+  "Pending, translatable now (tool just not re-run): codigo/nivel in port_6d6f70, casa in grid_inconsistent (dry run says 7 names in 6 functions)."
+ ],
+ "collisions": [
+  {
+   "file": "rust/src/motor/comp/cup.rs",
+   "function": "cup_match_importance",
+   "name": "volta",
+   "suggested": "second_leg",
+   "why": "`return` is a keyword (D has volta:return); value is the away aggregate, paired with `first_leg`",
+   "form": [
+    "let"
+   ]
+  },
+  {
+   "file": "rust/src/motor/comp/cup.rs",
+   "function": "randomize_round_teams",
+   "name": "casa",
+   "suggested": "home_team",
+   "why": "`home` is already a local (`let home = loop`)",
+   "form": [
+    "tuple_let"
+   ]
+  },
+  {
+   "file": "rust/src/motor/comp/cup.rs",
+   "function": "randomize_round_teams",
+   "name": "fora",
+   "suggested": "away_team",
+   "why": "pair with home_team",
+   "form": [
+    "tuple_let"
+   ]
+  },
+  {
+   "file": "rust/src/motor/comp/cup.rs",
+   "function": "sort_round_teams",
+   "name": "casa",
+   "suggested": "home_team",
+   "why": "`home` is already a local",
+   "form": [
+    "tuple_let"
+   ]
+  },
+  {
+   "file": "rust/src/motor/comp/cup.rs",
+   "function": "sort_round_teams",
+   "name": "fora",
+   "suggested": "away_team",
+   "why": "pair with home_team",
+   "form": [
+    "tuple_let"
+   ]
+  },
+  {
+   "file": "rust/src/motor/comp/cups/eng_auto_cup.rs",
+   "function": "eng_auto_cup_select_section_clubs",
+   "name": "nacao",
+   "suggested": "comp_nation",
+   "why": "`nation` is already a local (club nation in the loop)",
+   "form": [
+    "let"
+   ]
+  },
+  {
+   "file": "rust/src/motor/comp/cups/eng_cc_cup.rs",
+   "function": "cql10r",
+   "name": "sorteio",
+   "suggested": "draw",
+   "why": "not a real collision: `draw` appears only as a struct-literal/pattern field name (`draw: sorteio`); rename and use field-init shorthand",
+   "form": [
+    "param"
+   ]
+  },
+  {
+   "file": "rust/src/motor/comp/cups/fra_cup.rs",
+   "function": "cql11r",
+   "name": "sorteio",
+   "suggested": "draw",
+   "why": "not a real collision: `draw` appears only as a struct-literal/pattern field name (`draw: sorteio`); rename and use field-init shorthand",
+   "form": [
+    "param"
+   ]
+  },
+  {
+   "file": "rust/src/motor/comp/cups/fra_super.rs",
+   "function": "cql12r",
+   "name": "sorteio",
+   "suggested": "draw",
+   "why": "not a real collision: `draw` appears only as a struct-literal/pattern field name (`draw: sorteio`); rename and use field-init shorthand",
+   "form": [
+    "param"
+   ]
+  },
+  {
+   "file": "rust/src/motor/comp/cups/jap_j_cup.rs",
+   "function": "cqn11r",
+   "name": "sorteio",
+   "suggested": "draw",
+   "why": "not a real collision: `draw` appears only as a struct-literal/pattern field name (`draw: sorteio`); rename and use field-init shorthand",
+   "form": [
+    "param"
+   ]
+  },
+  {
+   "file": "rust/src/motor/comp/eurocomp/european_cup.rs",
+   "function": "draw_phase2_groups",
+   "name": "vaga",
+   "suggested": "free_slot",
+   "why": "`slot` is already a local; value is a bool (a group slot is empty)",
+   "form": [
+    "let"
+   ]
+  },
+  {
+   "file": "rust/src/motor/comp/fix_man.rs",
+   "function": "fixture_matches_next_filter",
+   "name": "clube_a",
+   "suggested": "club_a",
+   "why": "tool drops trailing `a` as an article (PREP); `club` is a closure and `club_b` is the sibling param",
+   "form": [
+    "param"
+   ]
+  },
+  {
+   "file": "rust/src/motor/comp/fix_man.rs",
+   "function": "resolve_same_day_clash",
+   "name": "novo",
+   "suggested": "new_fixture",
+   "why": "`new` is a local fn pointer; 0x50-byte fixture copy (pair: velho -> old_fixture)",
+   "form": [
+    "tuple_let"
+   ]
+  },
+  {
+   "file": "rust/src/motor/comp/host_country.rs",
+   "function": "init_default_table",
+   "name": "ano",
+   "suggested": "year",
+   "why": "not a real collision: `year` appears only as a struct-literal/pattern field name (`year: ano`); rename and use field-init shorthand",
+   "form": [
+    "tuple_let"
+   ]
+  },
+  {
+   "file": "rust/src/motor/comp/league.rs",
+   "function": "apply_result_to_table",
+   "name": "linha_",
+   "suggested": "row_k",
+   "why": "`row` is a closure in the function",
+   "form": [
+    "closure_param"
+   ]
+  },
+  {
+   "file": "rust/src/motor/comp/league.rs",
+   "function": "rotate_round",
+   "name": "volta",
+   "suggested": "wrap",
+   "why": "keyword `return`; closure folds p>=n back to p-n",
+   "form": [
+    "let"
+   ]
+  },
+  {
+   "file": "rust/src/motor/comp/leagues/fin_prm.rs",
+   "function": "get_max_wage",
+   "name": "tabela",
+   "suggested": "wage_table",
+   "why": "`table` is already a local",
+   "form": [
+    "let"
+   ]
+  },
+  {
+   "file": "rust/src/motor/comp/stadium.rs",
+   "function": "set_fixture_venue",
+   "name": "ano",
+   "suggested": "year",
+   "why": "not a real collision: `year` appears only as a struct-literal/pattern field name (`year: ano`); rename and use field-init shorthand",
+   "form": [
+    "let"
+   ]
+  },
+  {
+   "file": "rust/src/motor/compare/discipline.rs",
+   "function": "compare_add_ban",
+   "name": "vaga",
+   "suggested": "slot",
+   "why": "not a real collision: `slot` appears only as a struct-literal/pattern field name (`slot: vaga`); rename and use field-init shorthand",
+   "form": [
+    "pattern"
+   ]
+  },
+  {
+   "file": "rust/src/motor/compare/officials_manager.rs",
+   "function": "compare_officials_manager_add_random_officials",
+   "name": "estado_orig",
+   "suggested": "state_orig",
+   "why": "word `orig` not in D (4 letters, not caught by CURTO); add orig:orig",
+   "form": [
+    "let"
+   ]
+  },
+  {
+   "file": "rust/src/motor/compare/tactics.rs",
+   "function": "compare_store_instructions",
+   "name": "volta",
+   "suggested": "restore",
+   "why": "keyword `return`; flag: 0 = save, else restore (doc of store_instructions)",
+   "form": [
+    "param"
+   ]
+  },
+  {
+   "file": "rust/src/motor/compare/training_manager.rs",
+   "function": "compare_reassign_squad_schedules",
+   "name": "novo",
+   "suggested": "new",
+   "why": "not a real collision: `new` appears only as a struct-literal/pattern field name (`new: novo`); rename and use field-init shorthand",
+   "form": [
+    "param"
+   ]
+  },
+  {
+   "file": "rust/src/motor/compare/training_manager.rs",
+   "function": "compare_update_coach_assignments",
+   "name": "tecnico",
+   "suggested": "manager_arg",
+   "why": "`manager` is a local derived from it",
+   "form": [
+    "param"
+   ]
+  },
+  {
+   "file": "rust/src/motor/contract_manager.rs",
+   "function": "contract_manager_offer_contract",
+   "name": "ano_a",
+   "suggested": "year_a",
+   "why": "tool drops trailing `a`; `year` is already a local",
+   "form": [
+    "let"
+   ]
+  },
+  {
+   "file": "rust/src/motor/contract_manager.rs",
+   "function": "end_loan",
+   "name": "volta",
+   "suggested": "owner_club",
+   "why": "keyword `return`; the club the loaned person returns to",
+   "form": [
+    "let"
+   ]
+  },
+  {
+   "file": "rust/src/motor/contract_manager.rs",
+   "function": "post_contract_expiry_news",
+   "name": "nacao",
+   "suggested": "club_nation",
+   "why": "`nation` is already a local",
+   "form": [
+    "let"
+   ]
+  },
+  {
+   "file": "rust/src/motor/database.rs",
+   "function": "database_format_player_positions",
+   "name": "volta",
+   "suggested": "passes_left",
+   "why": "keyword `return`; countdown 15..10 of loop passes",
+   "form": [
+    "let"
+   ]
+  },
+  {
+   "file": "rust/src/motor/discipline.rs",
+   "function": "appeal_plan",
+   "name": "entrada",
+   "suggested": "entry",
+   "why": "not a real collision: `entry` appears only as a struct-literal/pattern field name (`entry: entrada`); rename and use field-init shorthand",
+   "form": [
+    "let"
+   ]
+  },
+  {
+   "file": "rust/src/motor/discipline.rs",
+   "function": "return_bans_plan",
+   "name": "clube",
+   "suggested": "club",
+   "why": "not a real collision: `club` appears only as a struct-literal/pattern field name (`club: clube`); rename and use field-init shorthand",
+   "form": [
+    "let"
+   ]
+  },
+  {
+   "file": "rust/src/motor/discipline.rs",
+   "function": "return_bans_plan",
+   "name": "contrato",
+   "suggested": "contract",
+   "why": "not a real collision: `contract` appears only as a struct-literal/pattern field name (`contract: contrato`); rename and use field-init shorthand",
+   "form": [
+    "let"
+   ]
+  },
+  {
+   "file": "rust/src/motor/injury.rs",
+   "function": "add_injury",
+   "name": "volta",
+   "suggested": "return_days",
+   "why": "keyword `return`; days to return to training",
+   "form": [
+    "let"
+   ]
+  },
+  {
+   "file": "rust/src/motor/match_day.rs",
+   "function": "play_the_day",
+   "name": "humano_a",
+   "suggested": "human_a",
+   "why": "tool drops trailing `a`; `human` is a local fn pointer",
+   "form": [
+    "let"
+   ]
+  },
+  {
+   "file": "rust/src/motor/match_eng.rs",
+   "function": "apply_pending_punishments_with",
+   "name": "lado",
+   "suggested": "team_side",
+   "why": "`side` is a local inside the loop body",
+   "form": [
+    "for"
+   ]
+  },
+  {
+   "file": "rust/src/motor/match_eng.rs",
+   "function": "restart_play_with",
+   "name": "velha",
+   "suggested": "old_value",
+   "why": "`old` is a local array",
+   "form": [
+    "let"
+   ]
+  },
+  {
+   "file": "rust/src/motor/match_eng.rs",
+   "function": "score_cell_for_player",
+   "name": "volta",
+   "suggested": "early_return",
+   "why": "keyword `return`; flag that makes the function return early",
+   "form": [
+    "let"
+   ]
+  },
+  {
+   "file": "rust/src/motor/match_eng.rs",
+   "function": "shoot_with",
+   "name": "lado",
+   "suggested": "side",
+   "why": "not a real collision: `side` appears only as a struct-literal/pattern field name (`side: lado`); rename and use field-init shorthand",
+   "form": [
+    "let"
+   ]
+  },
+  {
+   "file": "rust/src/motor/match_eng.rs",
+   "function": "shoot_with",
+   "name": "tipo",
+   "suggested": "kind",
+   "why": "not a real collision: `kind` appears only as a struct-literal/pattern field name (`kind: tipo`); rename and use field-init shorthand",
+   "form": [
+    "let"
+   ]
+  },
+  {
+   "file": "rust/src/motor/match_eng.rs",
+   "function": "tackle_injury_with",
+   "name": "tipo_a",
+   "suggested": "kind_a",
+   "why": "tool drops trailing `a`; `kind` is a closure param, sibling param is `kind_b`",
+   "form": [
+    "param"
+   ]
+  },
+  {
+   "file": "rust/src/motor/match_man.rs",
+   "function": "judge_formations",
+   "name": "quantos",
+   "suggested": "found",
+   "why": "`how_many` is a closure in the function; counts formations found (0..2)",
+   "form": [
+    "tuple_let"
+   ]
+  },
+  {
+   "file": "rust/src/motor/match_man.rs",
+   "function": "select_side",
+   "name": "tecnico",
+   "suggested": "side_manager",
+   "why": "`manager` is already a local (G_HUMAN_MANAGER)",
+   "form": [
+    "param"
+   ]
+  },
+  {
+   "file": "rust/src/motor/match_pl.rs",
+   "function": "dribble_injected",
+   "name": "volta",
+   "suggested": "result",
+   "why": "keyword `return`; the value returned (1 only when dribbling)",
+   "form": [
+    "let"
+   ]
+  },
+  {
+   "file": "rust/src/motor/match_screens.rs",
+   "function": "fill_match_record",
+   "name": "tecnico",
+   "suggested": "side_manager",
+   "why": "`manager` is a closure; value is side0_manager",
+   "form": [
+    "let"
+   ]
+  },
+  {
+   "file": "rust/src/motor/match_screens.rs",
+   "function": "match_player_row_assign",
+   "name": "volta",
+   "suggested": "date_buf",
+   "why": "keyword `return`; 8-byte date buffer filled by date_operator_3d",
+   "form": [
+    "let"
+   ]
+  },
+  {
+   "file": "rust/src/motor/national_teams.rs",
+   "function": "current_comp_plan",
+   "name": "vaga",
+   "suggested": "slot",
+   "why": "not a real collision: `slot` appears only as a struct-literal/pattern field name (`slot: vaga`); rename and use field-init shorthand",
+   "form": [
+    "let"
+   ]
+  },
+  {
+   "file": "rust/src/motor/national_teams.rs",
+   "function": "select_squad",
+   "name": "nacao",
+   "suggested": "squad_nation",
+   "why": "`nation` is a closure in the function",
+   "form": [
+    "param"
+   ]
+  },
+  {
+   "file": "rust/src/motor/officials_manager.rs",
+   "function": "choose_match_official",
+   "name": "nacao",
+   "suggested": "nation_id",
+   "why": "`nation` is a local; value is an i32 nation index",
+   "form": [
+    "closure_param",
+    "let"
+   ]
+  },
+  {
+   "file": "rust/src/motor/officials_manager.rs",
+   "function": "renew_officials",
+   "name": "nacao",
+   "suggested": "nation_id",
+   "why": "`nation` is a local; value is an i32 nation id",
+   "form": [
+    "let"
+   ]
+  },
+  {
+   "file": "rust/src/motor/shortlist_manager.rs",
+   "function": "try_loan_offer_for_player",
+   "name": "volta",
+   "suggested": "return_date",
+   "why": "keyword `return`; date built from month_return",
+   "form": [
+    "let"
+   ]
+  },
+  {
+   "file": "rust/src/motor/tactics.rs",
+   "function": "store_instructions",
+   "name": "volta",
+   "suggested": "restore",
+   "why": "keyword `return`; flag: 0 = save, else restore",
+   "form": [
+    "param"
+   ]
+  },
+  {
+   "file": "rust/src/motor/training_manager.rs",
+   "function": "update_coach_assignments",
+   "name": "tecnico",
+   "suggested": "manager_arg",
+   "why": "`manager` is a local derived from it",
+   "form": [
+    "param"
+   ]
+  },
+  {
+   "file": "rust/src/motor/transfer_manager.rs",
+   "function": "add_transfer_offer",
+   "name": "vaga",
+   "suggested": "slot_k",
+   "why": "`slot` is a closure in the function",
+   "form": [
+    "tuple_let"
+   ]
+  }
+ ],
+ "false_positive_collisions": [
+  {
+   "file": "rust/src/motor.rs",
+   "function": "diag_complaint",
+   "name": "alvo",
+   "suggested": "target",
+   "why": "false-positive collision: `target` exists only as a method/field/fn elsewhere (topo_global collects indented `fn` methods and `use`; ids counts `.x`/`x:` field names); a local may shadow a fn"
+  },
+  {
+   "file": "rust/src/motor.rs",
+   "function": "diag_mark",
+   "name": "alvo",
+   "suggested": "target",
+   "why": "false-positive collision: `target` exists only as a method/field/fn elsewhere (topo_global collects indented `fn` methods and `use`; ids counts `.x`/`x:` field names); a local may shadow a fn"
+  },
+  {
+   "file": "rust/src/motor.rs",
+   "function": "grid_inconsistent",
+   "name": "casa",
+   "suggested": "home",
+   "why": "false-positive collision: `home` exists only as a method/field/fn elsewhere (topo_global collects indented `fn` methods and `use`; ids counts `.x`/`x:` field names); a local may shadow a fn"
+  },
+  {
+   "file": "rust/src/motor.rs",
+   "function": "port_6d6f70",
+   "name": "nivel",
+   "suggested": "level",
+   "why": "false-positive collision: `level` exists only as a method/field/fn elsewhere (topo_global collects indented `fn` methods and `use`; ids counts `.x`/`x:` field names); a local may shadow a fn"
+  },
+  {
+   "file": "rust/src/motor/comp/cup.rs",
+   "function": "draw_round",
+   "name": "sorteio",
+   "suggested": "draw",
+   "why": "false-positive collision: `draw` exists only as a method/field/fn elsewhere (topo_global collects indented `fn` methods and `use`; ids counts `.x`/`x:` field names); a local may shadow a fn"
+  },
+  {
+   "file": "rust/src/motor/comp/cups/ita_cup.rs",
+   "function": "check_cup_league_rules",
+   "name": "premio",
+   "suggested": "prize",
+   "why": "false-positive collision: `prize` exists only as a method/field/fn elsewhere (topo_global collects indented `fn` methods and `use`; ids counts `.x`/`x:` field names); a local may shadow a fn"
+  },
+  {
+   "file": "rust/src/motor/comp/eurocomp/asia_club_champ.rs",
+   "function": "create_round_table",
+   "name": "ano",
+   "suggested": "year",
+   "why": "false-positive collision: `year` exists only as a method/field/fn elsewhere (topo_global collects indented `fn` methods and `use`; ids counts `.x`/`x:` field names); a local may shadow a fn"
+  },
+  {
+   "file": "rust/src/motor/comp/eurocomp/asia_club_champ.rs",
+   "function": "create_round_table",
+   "name": "liga",
+   "suggested": "league",
+   "why": "false-positive collision: `league` exists only as a method/field/fn elsewhere (topo_global collects indented `fn` methods and `use`; ids counts `.x`/`x:` field names); a local may shadow a fn"
+  },
+  {
+   "file": "rust/src/motor/comp/eurocomp/conmebol_liber.rs",
+   "function": "check_cup_rules",
+   "name": "premio",
+   "suggested": "prize",
+   "why": "false-positive collision: `prize` exists only as a method/field/fn elsewhere (topo_global collects indented `fn` methods and `use`; ids counts `.x`/`x:` field names); a local may shadow a fn"
+  },
+  {
+   "file": "rust/src/motor/comp/eurocomp/oceania_club_champ.rs",
+   "function": "build_stage_table",
+   "name": "ano",
+   "suggested": "year",
+   "why": "false-positive collision: `year` exists only as a method/field/fn elsewhere (topo_global collects indented `fn` methods and `use`; ids counts `.x`/`x:` field names); a local may shadow a fn"
+  },
+  {
+   "file": "rust/src/motor/comp/eurocomp/oceania_club_champ.rs",
+   "function": "build_stage_table",
+   "name": "liga",
+   "suggested": "league",
+   "why": "false-positive collision: `league` exists only as a method/field/fn elsewhere (topo_global collects indented `fn` methods and `use`; ids counts `.x`/`x:` field names); a local may shadow a fn"
+  },
+  {
+   "file": "rust/src/motor/comp/eurocomp/oceania_club_champ.rs",
+   "function": "place_pot_pair",
+   "name": "sorteio",
+   "suggested": "draw",
+   "why": "false-positive collision: `draw` exists only as a method/field/fn elsewhere (topo_global collects indented `fn` methods and `use`; ids counts `.x`/`x:` field names); a local may shadow a fn"
+  },
+  {
+   "file": "rust/src/motor/comp/intercomp/goldcup.rs",
+   "function": "build_phase_table",
+   "name": "ano",
+   "suggested": "year",
+   "why": "false-positive collision: `year` exists only as a method/field/fn elsewhere (topo_global collects indented `fn` methods and `use`; ids counts `.x`/`x:` field names); a local may shadow a fn"
+  },
+  {
+   "file": "rust/src/motor/comp/intercomp/goldcup.rs",
+   "function": "build_phase_table",
+   "name": "liga",
+   "suggested": "league",
+   "why": "false-positive collision: `league` exists only as a method/field/fn elsewhere (topo_global collects indented `fn` methods and `use`; ids counts `.x`/`x:` field names); a local may shadow a fn"
+  },
+  {
+   "file": "rust/src/motor/comp/league.rs",
+   "function": "announce_team_status",
+   "name": "nacao",
+   "suggested": "nation",
+   "why": "false-positive collision: `nation` exists only as a method/field/fn elsewhere (topo_global collects indented `fn` methods and `use`; ids counts `.x`/`x:` field names); a local may shadow a fn"
+  },
+  {
+   "file": "rust/src/motor/comp/leagues/bra_reg_bahia.rs",
+   "function": "bra_reg_bahia_construct_state_league",
+   "name": "registro",
+   "suggested": "record",
+   "why": "false-positive collision: `record` exists only as a method/field/fn elsewhere (topo_global collects indented `fn` methods and `use`; ids counts `.x`/`x:` field names); a local may shadow a fn"
+  },
+  {
+   "file": "rust/src/motor/comp/leagues/bra_reg_bahia.rs",
+   "function": "bra_reg_bahia_construct_state_league",
+   "name": "regras",
+   "suggested": "rules",
+   "why": "false-positive collision: `rules` exists only as a method/field/fn elsewhere (topo_global collects indented `fn` methods and `use`; ids counts `.x`/`x:` field names); a local may shadow a fn"
+  },
+  {
+   "file": "rust/src/motor/comp/leagues/bra_reg_bahia.rs",
+   "function": "bra_reg_bahia_construct_state_league",
+   "name": "tabela",
+   "suggested": "table",
+   "why": "false-positive collision: `table` exists only as a method/field/fn elsewhere (topo_global collects indented `fn` methods and `use`; ids counts `.x`/`x:` field names); a local may shadow a fn"
+  },
+  {
+   "file": "rust/src/motor/comp/leagues/bra_reg_goias.rs",
+   "function": "bra_reg_goias_construct_state_league",
+   "name": "registro",
+   "suggested": "record",
+   "why": "false-positive collision: `record` exists only as a method/field/fn elsewhere (topo_global collects indented `fn` methods and `use`; ids counts `.x`/`x:` field names); a local may shadow a fn"
+  },
+  {
+   "file": "rust/src/motor/comp/leagues/bra_reg_goias.rs",
+   "function": "bra_reg_goias_construct_state_league",
+   "name": "regras",
+   "suggested": "rules",
+   "why": "false-positive collision: `rules` exists only as a method/field/fn elsewhere (topo_global collects indented `fn` methods and `use`; ids counts `.x`/`x:` field names); a local may shadow a fn"
+  },
+  {
+   "file": "rust/src/motor/comp/leagues/bra_reg_goias.rs",
+   "function": "bra_reg_goias_construct_state_league",
+   "name": "tabela",
+   "suggested": "table",
+   "why": "false-positive collision: `table` exists only as a method/field/fn elsewhere (topo_global collects indented `fn` methods and `use`; ids counts `.x`/`x:` field names); a local may shadow a fn"
+  },
+  {
+   "file": "rust/src/motor/comp/leagues/bra_reg_northeast.rs",
+   "function": "bra_reg_northeast_construct_state_league",
+   "name": "registro",
+   "suggested": "record",
+   "why": "false-positive collision: `record` exists only as a method/field/fn elsewhere (topo_global collects indented `fn` methods and `use`; ids counts `.x`/`x:` field names); a local may shadow a fn"
+  },
+  {
+   "file": "rust/src/motor/comp/leagues/bra_reg_northeast.rs",
+   "function": "bra_reg_northeast_construct_state_league",
+   "name": "regras",
+   "suggested": "rules",
+   "why": "false-positive collision: `rules` exists only as a method/field/fn elsewhere (topo_global collects indented `fn` methods and `use`; ids counts `.x`/`x:` field names); a local may shadow a fn"
+  },
+  {
+   "file": "rust/src/motor/comp/leagues/bra_reg_northeast.rs",
+   "function": "bra_reg_northeast_construct_state_league",
+   "name": "tabela",
+   "suggested": "table",
+   "why": "false-positive collision: `table` exists only as a method/field/fn elsewhere (topo_global collects indented `fn` methods and `use`; ids counts `.x`/`x:` field names); a local may shadow a fn"
+  },
+  {
+   "file": "rust/src/motor/comp/leagues/bra_reg_rio.rs",
+   "function": "bra_reg_rio_construct_state_league",
+   "name": "registro",
+   "suggested": "record",
+   "why": "false-positive collision: `record` exists only as a method/field/fn elsewhere (topo_global collects indented `fn` methods and `use`; ids counts `.x`/`x:` field names); a local may shadow a fn"
+  },
+  {
+   "file": "rust/src/motor/comp/leagues/bra_reg_rio.rs",
+   "function": "bra_reg_rio_construct_state_league",
+   "name": "regras",
+   "suggested": "rules",
+   "why": "false-positive collision: `rules` exists only as a method/field/fn elsewhere (topo_global collects indented `fn` methods and `use`; ids counts `.x`/`x:` field names); a local may shadow a fn"
+  },
+  {
+   "file": "rust/src/motor/comp/leagues/bra_reg_rio.rs",
+   "function": "bra_reg_rio_construct_state_league",
+   "name": "tabela",
+   "suggested": "table",
+   "why": "false-positive collision: `table` exists only as a method/field/fn elsewhere (topo_global collects indented `fn` methods and `use`; ids counts `.x`/`x:` field names); a local may shadow a fn"
+  },
+  {
+   "file": "rust/src/motor/comp/leagues/eng_prm.rs",
+   "function": "construct_english_division",
+   "name": "registro",
+   "suggested": "record",
+   "why": "false-positive collision: `record` exists only as a method/field/fn elsewhere (topo_global collects indented `fn` methods and `use`; ids counts `.x`/`x:` field names); a local may shadow a fn"
+  },
+  {
+   "file": "rust/src/motor/comp/leagues/fra_cfa.rs",
+   "function": "construct_group_league",
+   "name": "nacao",
+   "suggested": "nation",
+   "why": "false-positive collision: `nation` exists only as a method/field/fn elsewhere (topo_global collects indented `fn` methods and `use`; ids counts `.x`/`x:` field names); a local may shadow a fn"
+  },
+  {
+   "file": "rust/src/motor/comp/leagues/fra_cfa.rs",
+   "function": "construct_group_league",
+   "name": "tabela",
+   "suggested": "table",
+   "why": "false-positive collision: `table` exists only as a method/field/fn elsewhere (topo_global collects indented `fn` methods and `use`; ids counts `.x`/`x:` field names); a local may shadow a fn"
+  },
+  {
+   "file": "rust/src/motor/comp/leagues/fra_cfa.rs",
+   "function": "create_cfa_schedule",
+   "name": "ano",
+   "suggested": "year",
+   "why": "false-positive collision: `year` exists only as a method/field/fn elsewhere (topo_global collects indented `fn` methods and `use`; ids counts `.x`/`x:` field names); a local may shadow a fn"
+  },
+  {
+   "file": "rust/src/motor/comp/leagues/fra_second.rs",
+   "function": "construct_division_league",
+   "name": "ano",
+   "suggested": "year",
+   "why": "false-positive collision: `year` exists only as a method/field/fn elsewhere (topo_global collects indented `fn` methods and `use`; ids counts `.x`/`x:` field names); a local may shadow a fn"
+  },
+  {
+   "file": "rust/src/motor/comp/leagues/fra_second.rs",
+   "function": "construct_division_league",
+   "name": "nacao",
+   "suggested": "nation",
+   "why": "false-positive collision: `nation` exists only as a method/field/fn elsewhere (topo_global collects indented `fn` methods and `use`; ids counts `.x`/`x:` field names); a local may shadow a fn"
+  },
+  {
+   "file": "rust/src/motor/comp/leagues/fra_second.rs",
+   "function": "construct_division_league",
+   "name": "registro",
+   "suggested": "record",
+   "why": "false-positive collision: `record` exists only as a method/field/fn elsewhere (topo_global collects indented `fn` methods and `use`; ids counts `.x`/`x:` field names); a local may shadow a fn"
+  },
+  {
+   "file": "rust/src/motor/comp/leagues/fra_second.rs",
+   "function": "construct_division_league",
+   "name": "regras",
+   "suggested": "rules",
+   "why": "false-positive collision: `rules` exists only as a method/field/fn elsewhere (topo_global collects indented `fn` methods and `use`; ids counts `.x`/`x:` field names); a local may shadow a fn"
+  },
+  {
+   "file": "rust/src/motor/comp/leagues/fra_second.rs",
+   "function": "construct_division_league",
+   "name": "tabela",
+   "suggested": "table",
+   "why": "false-positive collision: `table` exists only as a method/field/fn elsewhere (topo_global collects indented `fn` methods and `use`; ids counts `.x`/`x:` field names); a local may shadow a fn"
+  },
+  {
+   "file": "rust/src/motor/comp/leagues/fra_third.rs",
+   "function": "create_league_schedule",
+   "name": "ano",
+   "suggested": "year",
+   "why": "false-positive collision: `year` exists only as a method/field/fn elsewhere (topo_global collects indented `fn` methods and `use`; ids counts `.x`/`x:` field names); a local may shadow a fn"
+  },
+  {
+   "file": "rust/src/motor/comp/leagues/ita_ser_a.rs",
+   "function": "build_league_schedule",
+   "name": "ano",
+   "suggested": "year",
+   "why": "false-positive collision: `year` exists only as a method/field/fn elsewhere (topo_global collects indented `fn` methods and `use`; ids counts `.x`/`x:` field names); a local may shadow a fn"
+  },
+  {
+   "file": "rust/src/motor/comp/leagues/ita_ser_a.rs",
+   "function": "construct_italian_division",
+   "name": "registro",
+   "suggested": "record",
+   "why": "false-positive collision: `record` exists only as a method/field/fn elsewhere (topo_global collects indented `fn` methods and `use`; ids counts `.x`/`x:` field names); a local may shadow a fn"
+  },
+  {
+   "file": "rust/src/motor/comp/leagues/ita_ser_a.rs",
+   "function": "construct_italian_division",
+   "name": "regras",
+   "suggested": "rules",
+   "why": "false-positive collision: `rules` exists only as a method/field/fn elsewhere (topo_global collects indented `fn` methods and `use`; ids counts `.x`/`x:` field names); a local may shadow a fn"
+  },
+  {
+   "file": "rust/src/motor/comp/leagues/ita_ser_a.rs",
+   "function": "construct_italian_division",
+   "name": "tabela",
+   "suggested": "table",
+   "why": "false-positive collision: `table` exists only as a method/field/fn elsewhere (topo_global collects indented `fn` methods and `use`; ids counts `.x`/`x:` field names); a local may shadow a fn"
+  },
+  {
+   "file": "rust/src/motor/comp/leagues/ita_ser_a.rs",
+   "function": "italian_playoff_round",
+   "name": "sorteio",
+   "suggested": "draw",
+   "why": "false-positive collision: `draw` exists only as a method/field/fn elsewhere (topo_global collects indented `fn` methods and `use`; ids counts `.x`/`x:` field names); a local may shadow a fn"
+  },
+  {
+   "file": "rust/src/motor/comp/leagues/ita_ser_a.rs",
+   "function": "italian_schedule",
+   "name": "ano",
+   "suggested": "year",
+   "why": "false-positive collision: `year` exists only as a method/field/fn elsewhere (topo_global collects indented `fn` methods and `use`; ids counts `.x`/`x:` field names); a local may shadow a fn"
+  },
+  {
+   "file": "rust/src/motor/comp/leagues/ita_ser_a.rs",
+   "function": "italian_schedule",
+   "name": "liga",
+   "suggested": "league",
+   "why": "false-positive collision: `league` exists only as a method/field/fn elsewhere (topo_global collects indented `fn` methods and `use`; ids counts `.x`/`x:` field names); a local may shadow a fn"
+  },
+  {
+   "file": "rust/src/motor/comp/leagues/ita_ser_c1a.rs",
+   "function": "create_end_of_league_stages",
+   "name": "lista_primeiro",
+   "suggested": "list_first",
+   "why": "false-positive collision: `list_first` exists only as a method/field/fn elsewhere (topo_global collects indented `fn` methods and `use`; ids counts `.x`/`x:` field names); a local may shadow a fn"
+  },
+  {
+   "file": "rust/src/motor/comp/stadium.rs",
+   "function": "set_fixture_venue",
+   "name": "estadio",
+   "suggested": "stadium",
+   "why": "false-positive collision: `stadium` exists only as a method/field/fn elsewhere (topo_global collects indented `fn` methods and `use`; ids counts `.x`/`x:` field names); a local may shadow a fn"
+  },
+  {
+   "file": "rust/src/motor/compare/comp/league.rs",
+   "function": "compare_league_update_for_date",
+   "name": "parada",
+   "suggested": "stopped",
+   "why": "false-positive collision: `stopped` exists only as a method/field/fn elsewhere (topo_global collects indented `fn` methods and `use`; ids counts `.x`/`x:` field names); a local may shadow a fn"
+  },
+  {
+   "file": "rust/src/motor/compare/match_eng.rs",
+   "function": "compare_opposition_challenge",
+   "name": "lance",
+   "suggested": "play",
+   "why": "false-positive collision: `play` exists only as a method/field/fn elsewhere (topo_global collects indented `fn` methods and `use`; ids counts `.x`/`x:` field names); a local may shadow a fn"
+  },
+  {
+   "file": "rust/src/motor/compare/national_teams.rs",
+   "function": "compare_select_squad",
+   "name": "sorteio",
+   "suggested": "draw",
+   "why": "false-positive collision: `draw` exists only as a method/field/fn elsewhere (topo_global collects indented `fn` methods and `use`; ids counts `.x`/`x:` field names); a local may shadow a fn"
+  },
+  {
+   "file": "rust/src/motor/compare/transfer_manager.rs",
+   "function": "compare_is_work_permit_granted",
+   "name": "sorteio",
+   "suggested": "draw",
+   "why": "false-positive collision: `draw` exists only as a method/field/fn elsewhere (topo_global collects indented `fn` methods and `use`; ids counts `.x`/`x:` field names); a local may shadow a fn"
+  },
+  {
+   "file": "rust/src/motor/contract_manager.rs",
+   "function": "contract_category",
+   "name": "ambicao",
+   "suggested": "ambition",
+   "why": "false-positive collision: `ambition` exists only as a method/field/fn elsewhere (topo_global collects indented `fn` methods and `use`; ids counts `.x`/`x:` field names); a local may shadow a fn"
+  },
+  {
+   "file": "rust/src/motor/match_day.rs",
+   "function": "compare_won_the_match",
+   "name": "clube",
+   "suggested": "club",
+   "why": "false-positive collision: `club` exists only as a method/field/fn elsewhere (topo_global collects indented `fn` methods and `use`; ids counts `.x`/`x:` field names); a local may shadow a fn"
+  },
+  {
+   "file": "rust/src/motor/match_eng.rs",
+   "function": "card_regions",
+   "name": "tipo",
+   "suggested": "kind",
+   "why": "false-positive collision: `kind` exists only as a method/field/fn elsewhere (topo_global collects indented `fn` methods and `use`; ids counts `.x`/`x:` field names); a local may shadow a fn"
+  },
+  {
+   "file": "rust/src/motor/match_eng.rs",
+   "function": "club_rows",
+   "name": "clube",
+   "suggested": "club",
+   "why": "false-positive collision: `club` exists only as a method/field/fn elsewhere (topo_global collects indented `fn` methods and `use`; ids counts `.x`/`x:` field names); a local may shadow a fn"
+  },
+  {
+   "file": "rust/src/motor/match_eng.rs",
+   "function": "club_rows",
+   "name": "linha",
+   "suggested": "row",
+   "why": "false-positive collision: `row` exists only as a method/field/fn elsewhere (topo_global collects indented `fn` methods and `use`; ids counts `.x`/`x:` field names); a local may shadow a fn"
+  },
+  {
+   "file": "rust/src/motor/match_eng.rs",
+   "function": "compare_engine_decide_foul",
+   "name": "tipo",
+   "suggested": "kind",
+   "why": "false-positive collision: `kind` exists only as a method/field/fn elsewhere (topo_global collects indented `fn` methods and `use`; ids counts `.x`/`x:` field names); a local may shadow a fn"
+  },
+  {
+   "file": "rust/src/motor/match_eng.rs",
+   "function": "compare_engine_decide_foul",
+   "name": "valor",
+   "suggested": "value",
+   "why": "false-positive collision: `value` exists only as a method/field/fn elsewhere (topo_global collects indented `fn` methods and `use`; ids counts `.x`/`x:` field names); a local may shadow a fn"
+  },
+  {
+   "file": "rust/src/motor/match_eng.rs",
+   "function": "compare_remove_from_list",
+   "name": "alvo",
+   "suggested": "target",
+   "why": "false-positive collision: `target` exists only as a method/field/fn elsewhere (topo_global collects indented `fn` methods and `use`; ids counts `.x`/`x:` field names); a local may shadow a fn"
+  },
+  {
+   "file": "rust/src/motor/match_eng.rs",
+   "function": "compare_restart",
+   "name": "regioes",
+   "suggested": "regions",
+   "why": "false-positive collision: `regions` exists only as a method/field/fn elsewhere (topo_global collects indented `fn` methods and `use`; ids counts `.x`/`x:` field names); a local may shadow a fn"
+  },
+  {
+   "file": "rust/src/motor/match_eng.rs",
+   "function": "opposition_challenge",
+   "name": "lance",
+   "suggested": "play",
+   "why": "false-positive collision: `play` exists only as a method/field/fn elsewhere (topo_global collects indented `fn` methods and `use`; ids counts `.x`/`x:` field names); a local may shadow a fn"
+  },
+  {
+   "file": "rust/src/motor/match_eng.rs",
+   "function": "shot_foul_with",
+   "name": "lance",
+   "suggested": "play",
+   "why": "false-positive collision: `play` exists only as a method/field/fn elsewhere (topo_global collects indented `fn` methods and `use`; ids counts `.x`/`x:` field names); a local may shadow a fn"
+  },
+  {
+   "file": "rust/src/motor/match_eng.rs",
+   "function": "shot_tackled_with",
+   "name": "lance",
+   "suggested": "play",
+   "why": "false-positive collision: `play` exists only as a method/field/fn elsewhere (topo_global collects indented `fn` methods and `use`; ids counts `.x`/`x:` field names); a local may shadow a fn"
+  },
+  {
+   "file": "rust/src/motor/match_eng.rs",
+   "function": "table_by_position",
+   "name": "jogador",
+   "suggested": "player",
+   "why": "false-positive collision: `player` exists only as a method/field/fn elsewhere (topo_global collects indented `fn` methods and `use`; ids counts `.x`/`x:` field names); a local may shadow a fn"
+  },
+  {
+   "file": "rust/src/motor/match_eng.rs",
+   "function": "table_by_position",
+   "name": "lado",
+   "suggested": "side",
+   "why": "false-positive collision: `side` exists only as a method/field/fn elsewhere (topo_global collects indented `fn` methods and `use`; ids counts `.x`/`x:` field names); a local may shadow a fn"
+  },
+  {
+   "file": "rust/src/motor/match_eng.rs",
+   "function": "table_by_position",
+   "name": "posicao",
+   "suggested": "position",
+   "why": "false-positive collision: `position` exists only as a method/field/fn elsewhere (topo_global collects indented `fn` methods and `use`; ids counts `.x`/`x:` field names); a local may shadow a fn"
+  },
+  {
+   "file": "rust/src/motor/match_eng.rs",
+   "function": "tackle_contest_with",
+   "name": "lance",
+   "suggested": "play",
+   "why": "false-positive collision: `play` exists only as a method/field/fn elsewhere (topo_global collects indented `fn` methods and `use`; ids counts `.x`/`x:` field names); a local may shadow a fn"
+  },
+  {
+   "file": "rust/src/motor/match_events.rs",
+   "function": "event_variant",
+   "name": "lance",
+   "suggested": "play",
+   "why": "false-positive collision: `play` exists only as a method/field/fn elsewhere (topo_global collects indented `fn` methods and `use`; ids counts `.x`/`x:` field names); a local may shadow a fn"
+  },
+  {
+   "file": "rust/src/motor/match_official.rs",
+   "function": "compare_card_by_severity",
+   "name": "tipo",
+   "suggested": "kind",
+   "why": "false-positive collision: `kind` exists only as a method/field/fn elsewhere (topo_global collects indented `fn` methods and `use`; ids counts `.x`/`x:` field names); a local may shadow a fn"
+  },
+  {
+   "file": "rust/src/motor/match_official.rs",
+   "function": "compare_engine_card_by_severity",
+   "name": "tipo",
+   "suggested": "kind",
+   "why": "false-positive collision: `kind` exists only as a method/field/fn elsewhere (topo_global collects indented `fn` methods and `use`; ids counts `.x`/`x:` field names); a local may shadow a fn"
+  },
+  {
+   "file": "rust/src/motor/match_official.rs",
+   "function": "compare_engine_look_for_offside",
+   "name": "linha",
+   "suggested": "row",
+   "why": "false-positive collision: `row` exists only as a method/field/fn elsewhere (topo_global collects indented `fn` methods and `use`; ids counts `.x`/`x:` field names); a local may shadow a fn"
+  },
+  {
+   "file": "rust/src/motor/match_official.rs",
+   "function": "compare_look_for_offside",
+   "name": "linha",
+   "suggested": "row",
+   "why": "false-positive collision: `row` exists only as a method/field/fn elsewhere (topo_global collects indented `fn` methods and `use`; ids counts `.x`/`x:` field names); a local may shadow a fn"
+  },
+  {
+   "file": "rust/src/motor/match_pl.rs",
+   "function": "challenger_wins_injected",
+   "name": "lance",
+   "suggested": "play",
+   "why": "false-positive collision: `play` exists only as a method/field/fn elsewhere (topo_global collects indented `fn` methods and `use`; ids counts `.x`/`x:` field names); a local may shadow a fn"
+  },
+  {
+   "file": "rust/src/motor/match_pl.rs",
+   "function": "compare_shot_value",
+   "name": "tipo",
+   "suggested": "kind",
+   "why": "false-positive collision: `kind` exists only as a method/field/fn elsewhere (topo_global collects indented `fn` methods and `use`; ids counts `.x`/`x:` field names); a local may shadow a fn"
+  },
+  {
+   "file": "rust/src/motor/match_pl.rs",
+   "function": "foul_commentary_code",
+   "name": "lance",
+   "suggested": "play",
+   "why": "false-positive collision: `play` exists only as a method/field/fn elsewhere (topo_global collects indented `fn` methods and `use`; ids counts `.x`/`x:` field names); a local may shadow a fn"
+  },
+  {
+   "file": "rust/src/motor/match_pl.rs",
+   "function": "pass_foul_injected",
+   "name": "lance",
+   "suggested": "play",
+   "why": "false-positive collision: `play` exists only as a method/field/fn elsewhere (topo_global collects indented `fn` methods and `use`; ids counts `.x`/`x:` field names); a local may shadow a fn"
+  },
+  {
+   "file": "rust/src/motor/match_pl.rs",
+   "function": "pass_intercepted_injected",
+   "name": "lance",
+   "suggested": "play",
+   "why": "false-positive collision: `play` exists only as a method/field/fn elsewhere (topo_global collects indented `fn` methods and `use`; ids counts `.x`/`x:` field names); a local may shadow a fn"
+  },
+  {
+   "file": "rust/src/motor/match_pl.rs",
+   "function": "punish_challenger_foul_injected",
+   "name": "lance",
+   "suggested": "play",
+   "why": "false-positive collision: `play` exists only as a method/field/fn elsewhere (topo_global collects indented `fn` methods and `use`; ids counts `.x`/`x:` field names); a local may shadow a fn"
+  },
+  {
+   "file": "rust/src/motor/match_pl.rs",
+   "function": "punish_move_foul_injected",
+   "name": "lance",
+   "suggested": "play",
+   "why": "false-positive collision: `play` exists only as a method/field/fn elsewhere (topo_global collects indented `fn` methods and `use`; ids counts `.x`/`x:` field names); a local may shadow a fn"
+  },
+  {
+   "file": "rust/src/motor/match_screens.rs",
+   "function": "handle_match_screen_input",
+   "name": "lance",
+   "suggested": "play",
+   "why": "false-positive collision: `play` exists only as a method/field/fn elsewhere (topo_global collects indented `fn` methods and `use`; ids counts `.x`/`x:` field names); a local may shadow a fn"
+  },
+  {
+   "file": "rust/src/motor/match_screens.rs",
+   "function": "match_screens_draw_live_league_table",
+   "name": "sorteio",
+   "suggested": "draw",
+   "why": "false-positive collision: `draw` exists only as a method/field/fn elsewhere (topo_global collects indented `fn` methods and `use`; ids counts `.x`/`x:` field names); a local may shadow a fn"
+  },
+  {
+   "file": "rust/src/motor/match_screens.rs",
+   "function": "match_screens_tally_live_score",
+   "name": "lance",
+   "suggested": "play",
+   "why": "false-positive collision: `play` exists only as a method/field/fn elsewhere (topo_global collects indented `fn` methods and `use`; ids counts `.x`/`x:` field names); a local may shadow a fn"
+  },
+  {
+   "file": "rust/src/motor/shortlist_manager.rs",
+   "function": "allocate_transfer_budget",
+   "name": "lance",
+   "suggested": "play",
+   "why": "false-positive collision: `play` exists only as a method/field/fn elsewhere (topo_global collects indented `fn` methods and `use`; ids counts `.x`/`x:` field names); a local may shadow a fn"
+  },
+  {
+   "file": "rust/src/motor/tactics.rs",
+   "function": "table_regions",
+   "name": "clube",
+   "suggested": "club",
+   "why": "false-positive collision: `club` exists only as a method/field/fn elsewhere (topo_global collects indented `fn` methods and `use`; ids counts `.x`/`x:` field names); a local may shadow a fn"
+  },
+  {
+   "file": "rust/src/motor/tactics.rs",
+   "function": "table_row",
+   "name": "linha",
+   "suggested": "row",
+   "why": "false-positive collision: `row` exists only as a method/field/fn elsewhere (topo_global collects indented `fn` methods and `use`; ids counts `.x`/`x:` field names); a local may shadow a fn"
+  },
+  {
+   "file": "rust/src/motor/transfer_manager.rs",
+   "function": "is_work_permit_granted",
+   "name": "nacao",
+   "suggested": "nation",
+   "why": "false-positive collision: `nation` exists only as a method/field/fn elsewhere (topo_global collects indented `fn` methods and `use`; ids counts `.x`/`x:` field names); a local may shadow a fn"
+  },
+  {
+   "file": "rust/src/motor/transfer_manager.rs",
+   "function": "is_work_permit_granted",
+   "name": "sorteio",
+   "suggested": "draw",
+   "why": "false-positive collision: `draw` exists only as a method/field/fn elsewhere (topo_global collects indented `fn` methods and `use`; ids counts `.x`/`x:` field names); a local may shadow a fn"
+  },
+  {
+   "file": "rust/src/motor/transfer_manager.rs",
+   "function": "transfer_manager_is_rejection_reason_valid",
+   "name": "lance",
+   "suggested": "play",
+   "why": "false-positive collision: `play` exists only as a method/field/fn elsewhere (topo_global collects indented `fn` methods and `use`; ids counts `.x`/`x:` field names); a local may shadow a fn"
+  }
+ ],
+ "not_seen_by_tool": [
+  {
+   "file": "rust/src/motor.rs",
+   "function": "autoteste",
+   "name": "alvo",
+   "form": "let",
+   "suggested": "target",
+   "why": "function not scanned by mover_rotinas.FN (pub/indented/const fn: autoteste)"
+  },
+  {
+   "file": "rust/src/motor.rs",
+   "function": "autoteste",
+   "name": "alvo_t",
+   "form": "let",
+   "suggested": "target_t",
+   "why": "function not scanned by mover_rotinas.FN (pub/indented/const fn: autoteste)"
+  },
+  {
+   "file": "rust/src/motor.rs",
+   "function": "autoteste",
+   "name": "alvo_y",
+   "form": "let",
+   "suggested": "target_y",
+   "why": "function not scanned by mover_rotinas.FN (pub/indented/const fn: autoteste)"
+  },
+  {
+   "file": "rust/src/motor.rs",
+   "function": "autoteste",
+   "name": "bloco",
+   "form": "let",
+   "suggested": "block",
+   "why": "function not scanned by mover_rotinas.FN (pub/indented/const fn: autoteste)"
+  },
+  {
+   "file": "rust/src/motor.rs",
+   "function": "autoteste",
+   "name": "casa",
+   "form": "let",
+   "suggested": "home",
+   "why": "function not scanned by mover_rotinas.FN (pub/indented/const fn: autoteste)"
+  },
+  {
+   "file": "rust/src/motor.rs",
+   "function": "autoteste",
+   "name": "clube_1_75",
+   "form": "let",
+   "suggested": "club_1_75",
+   "why": "function not scanned by mover_rotinas.FN (pub/indented/const fn: autoteste)"
+  },
+  {
+   "file": "rust/src/motor.rs",
+   "function": "autoteste",
+   "name": "clube_a63",
+   "form": "let",
+   "suggested": "club_a63",
+   "why": "function not scanned by mover_rotinas.FN (pub/indented/const fn: autoteste)"
+  },
+  {
+   "file": "rust/src/motor.rs",
+   "function": "autoteste",
+   "name": "clube_b63",
+   "form": "let",
+   "suggested": "club_b63",
+   "why": "function not scanned by mover_rotinas.FN (pub/indented/const fn: autoteste)"
+  },
+  {
+   "file": "rust/src/motor.rs",
+   "function": "autoteste",
+   "name": "clubes",
+   "form": "let",
+   "suggested": "clubs",
+   "why": "function not scanned by mover_rotinas.FN (pub/indented/const fn: autoteste)"
+  },
+  {
+   "file": "rust/src/motor.rs",
+   "function": "autoteste",
+   "name": "codigo",
+   "form": "let",
+   "suggested": "code",
+   "why": "function not scanned by mover_rotinas.FN (pub/indented/const fn: autoteste)"
+  },
+  {
+   "file": "rust/src/motor.rs",
+   "function": "autoteste",
+   "name": "dia",
+   "form": "let",
+   "suggested": "day",
+   "why": "function not scanned by mover_rotinas.FN (pub/indented/const fn: autoteste)"
+  },
+  {
+   "file": "rust/src/motor.rs",
+   "function": "autoteste",
+   "name": "dono",
+   "form": "let",
+   "suggested": "owner",
+   "why": "function not scanned by mover_rotinas.FN (pub/indented/const fn: autoteste)"
+  },
+  {
+   "file": "rust/src/motor.rs",
+   "function": "autoteste",
+   "name": "ficha",
+   "form": "let",
+   "suggested": "sheet",
+   "why": "function not scanned by mover_rotinas.FN (pub/indented/const fn: autoteste)"
+  },
+  {
+   "file": "rust/src/motor.rs",
+   "function": "autoteste",
+   "name": "formacoes",
+   "form": "let",
+   "suggested": "formations",
+   "why": "function not scanned by mover_rotinas.FN (pub/indented/const fn: autoteste)"
+  },
+  {
+   "file": "rust/src/motor.rs",
+   "function": "autoteste",
+   "name": "grupo",
+   "form": "let",
+   "suggested": "group",
+   "why": "function not scanned by mover_rotinas.FN (pub/indented/const fn: autoteste)"
+  },
+  {
+   "file": "rust/src/motor.rs",
+   "function": "autoteste",
+   "name": "jogador",
+   "form": "let",
+   "suggested": "player",
+   "why": "function not scanned by mover_rotinas.FN (pub/indented/const fn: autoteste)"
+  },
+  {
+   "file": "rust/src/motor.rs",
+   "function": "autoteste",
+   "name": "jogadores",
+   "form": "let",
+   "suggested": "players",
+   "why": "function not scanned by mover_rotinas.FN (pub/indented/const fn: autoteste)"
+  },
+  {
+   "file": "rust/src/motor.rs",
+   "function": "autoteste",
+   "name": "lado",
+   "form": "for,let",
+   "suggested": "side",
+   "why": "function not scanned by mover_rotinas.FN (pub/indented/const fn: autoteste)"
+  },
+  {
+   "file": "rust/src/motor.rs",
+   "function": "autoteste",
+   "name": "lado_g",
+   "form": "let",
+   "suggested": "side_g",
+   "why": "function not scanned by mover_rotinas.FN (pub/indented/const fn: autoteste)"
+  },
+  {
+   "file": "rust/src/motor.rs",
+   "function": "autoteste",
+   "name": "lado_r",
+   "form": "let",
+   "suggested": "side_r",
+   "why": "function not scanned by mover_rotinas.FN (pub/indented/const fn: autoteste)"
+  },
+  {
+   "file": "rust/src/motor.rs",
+   "function": "autoteste",
+   "name": "lado_real",
+   "form": "let",
+   "suggested": "side_real",
+   "why": "function not scanned by mover_rotinas.FN (pub/indented/const fn: autoteste)"
+  },
+  {
+   "file": "rust/src/motor.rs",
+   "function": "autoteste",
+   "name": "motor",
+   "form": "let",
+   "suggested": "engine",
+   "why": "function not scanned by mover_rotinas.FN (pub/indented/const fn: autoteste)"
+  },
+  {
+   "file": "rust/src/motor.rs",
+   "function": "autoteste",
+   "name": "pessoa",
+   "form": "let",
+   "suggested": "person",
+   "why": "function not scanned by mover_rotinas.FN (pub/indented/const fn: autoteste)"
+  },
+  {
+   "file": "rust/src/motor.rs",
+   "function": "autoteste",
+   "name": "pessoas",
+   "form": "let",
+   "suggested": "persons",
+   "why": "function not scanned by mover_rotinas.FN (pub/indented/const fn: autoteste)"
+  },
+  {
+   "file": "rust/src/motor.rs",
+   "function": "autoteste",
+   "name": "pessoas_antes",
+   "form": "let",
+   "suggested": "persons_before",
+   "why": "function not scanned by mover_rotinas.FN (pub/indented/const fn: autoteste)"
+  },
+  {
+   "file": "rust/src/motor.rs",
+   "function": "autoteste",
+   "name": "saida",
+   "form": "let",
+   "suggested": "out",
+   "why": "function not scanned by mover_rotinas.FN (pub/indented/const fn: autoteste)"
+  },
+  {
+   "file": "rust/src/motor.rs",
+   "function": "autoteste",
+   "name": "tipo",
+   "form": "let",
+   "suggested": "kind",
+   "why": "function not scanned by mover_rotinas.FN (pub/indented/const fn: autoteste)"
+  },
+  {
+   "file": "rust/src/motor.rs",
+   "function": "autoteste",
+   "name": "valor",
+   "form": "let",
+   "suggested": "value",
+   "why": "function not scanned by mover_rotinas.FN (pub/indented/const fn: autoteste)"
+  },
+  {
+   "file": "rust/src/motor.rs",
+   "function": "instalar",
+   "name": "destino",
+   "form": "let",
+   "suggested": "target",
+   "why": "function not scanned by mover_rotinas.FN (pub/indented/const fn: instalar)"
+  },
+  {
+   "file": "rust/src/motor.rs",
+   "function": "instalar",
+   "name": "feito",
+   "form": "let",
+   "suggested": "done",
+   "why": "function not scanned by mover_rotinas.FN (pub/indented/const fn: instalar)"
+  },
+  {
+   "file": "rust/src/motor.rs",
+   "function": "(top-level compare_value!/macro after port_6d6f70)",
+   "name": "alvo",
+   "form": "macro_args",
+   "suggested": "target",
+   "line": "compare_value!(compare_how_many_mark, how_many_mark, IDX_HOW_MANY_MARK, (alvo: usize) -> u8);"
+  },
+  {
+   "file": "rust/src/motor.rs",
+   "function": "(top-level compare_value!/macro after port_6d6f70)",
+   "name": "clube",
+   "form": "macro_args",
+   "suggested": "club",
+   "line": "compare_value!(compare_tactics_byte, tactics_byte, IDX_TACTICS_BYTE, (clube: usize, pos: i8, humano: u32) -> u8);"
+  },
+  {
+   "file": "rust/src/motor.rs",
+   "function": "(top-level compare_value!/macro after port_6d6f70)",
+   "name": "codigo",
+   "form": "macro_args",
+   "suggested": "code",
+   "line": "let codigo = if RECORD_A7.load(Relaxed) { a1 & 0xffff | (a7 & 0xff) << 16 } else { a1 };"
+  },
+  {
+   "file": "rust/src/motor.rs",
+   "function": "(top-level compare_value!/macro after port_6d6f70)",
+   "name": "humano",
+   "form": "macro_args",
+   "suggested": "human",
+   "line": "compare_value!(compare_tactics_byte, tactics_byte, IDX_TACTICS_BYTE, (clube: usize, pos: i8, humano: u32) -> u8);"
+  },
+  {
+   "file": "rust/src/motor.rs",
+   "function": "(top-level compare_value!/macro after port_6d6f70)",
+   "name": "jogadores",
+   "form": "macro_args",
+   "suggested": "players",
+   "line": "compare_value!(compare_sector_slot_taken, sector_slot_taken, IDX_SECTOR_SLOT_TAKEN, (mascara: u32, jogadores: usize) -> u32);"
+  },
+  {
+   "file": "rust/src/motor.rs",
+   "function": "(top-level compare_value!/macro after port_6d6f70)",
+   "name": "lado",
+   "form": "macro_args",
+   "suggested": "side",
+   "line": "compare_value!(compare_side_under_control, side_under_control, IDX_SIDE_UNDER_CONTROL, (lado: i8) -> u8);"
+  },
+  {
+   "file": "rust/src/motor.rs",
+   "function": "(top-level compare_value!/macro after port_6d6f70)",
+   "name": "partida",
+   "form": "macro_args",
+   "suggested": "fixture",
+   "line": "compare_value!(compare_group_decided, group_decided, IDX_GROUP_DECIDED, (clube: usize, partida: usize) -> u32);"
+  },
+  {
+   "file": "rust/src/motor.rs",
+   "function": "(top-level compare_value!/macro after port_6d6f70)",
+   "name": "pessoa",
+   "form": "macro_args",
+   "suggested": "person",
+   "line": "compare_value!(compare_contract_of, contract_of, IDX_CONTRACT_OF, (pessoa: usize) -> usize);"
+  },
+  {
+   "file": "rust/src/motor.rs",
+   "function": "(top-level compare_value!/macro after port_6d6f70)",
+   "name": "tecnico",
+   "form": "macro_args",
+   "suggested": "manager",
+   "line": "compare_value!(compare_manager_table, manager_table, IDX_MANAGER_TABLE, (tecnico: usize) -> usize);"
+  },
+  {
+   "file": "rust/src/motor.rs",
+   "function": "(top-level compare_value!/macro after port_6d6f70)",
+   "name": "vaga",
+   "form": "macro_args",
+   "suggested": "slot",
+   "line": "compare_value!(compare_slot_code, slot_code, IDX_SLOT_CODE, (vaga: i8, segunda: u32) -> u16);"
+  },
+  {
+   "file": "rust/src/motor.rs",
+   "function": "(top-level compare_value!/macro after post_offer_response_news)",
+   "name": "alvo",
+   "form": "macro_args",
+   "suggested": "target",
+   "line": "compare_value!(compare_value_by_condition, value_by_condition, IDX_VALUE_BY_CONDITION, (alvo: usize) -> i32);"
+  },
+  {
+   "file": "rust/src/motor.rs",
+   "function": "(top-level compare_value!/macro after post_offer_response_news)",
+   "name": "clube",
+   "form": "macro_args",
+   "suggested": "club",
+   "line": "compare_value!(compare_has_match, has_match, IDX_HAS_MATCH, (clube: u32, so: u32) -> u32);"
+  },
+  {
+   "file": "rust/src/motor.rs",
+   "function": "(top-level compare_value!/macro after post_offer_response_news)",
+   "name": "ficha",
+   "form": "macro_args",
+   "suggested": "sheet",
+   "line": "compare_value!(compare_player_by_record, player_by_record, IDX_PLAYER_BY_RECORD, (ficha: usize) -> usize);"
+  },
+  {
+   "file": "rust/src/motor/area.rs",
+   "function": "area_layout",
+   "name": "lado",
+   "form": "tuple_let",
+   "suggested": "side",
+   "why": "binding form not matched by NOME: tuple_let"
+  },
+  {
+   "file": "rust/src/motor/awol.rs",
+   "function": "date_has_passed",
+   "name": "ano",
+   "form": "tuple_let",
+   "suggested": "year",
+   "why": "binding form not matched by NOME: tuple_let"
+  },
+  {
+   "file": "rust/src/motor/awol.rs",
+   "function": "date_has_passed",
+   "name": "dia",
+   "form": "tuple_let",
+   "suggested": "day",
+   "why": "binding form not matched by NOME: tuple_let"
+  },
+  {
+   "file": "rust/src/motor/club_records.rs",
+   "function": "check_record_plan",
+   "name": "novo",
+   "form": "tuple_let",
+   "suggested": "new",
+   "why": "binding form not matched by NOME: tuple_let"
+  },
+  {
+   "file": "rust/src/motor/club_records.rs",
+   "function": "club_records_update_career_records",
+   "name": "tipo",
+   "form": "for",
+   "suggested": "kind",
+   "why": "binding form not matched by NOME: for"
+  },
+  {
+   "file": "rust/src/motor/club_records.rs",
+   "function": "update_league_position_records",
+   "name": "liga",
+   "form": "for",
+   "suggested": "league",
+   "why": "binding form not matched by NOME: for"
+  },
+  {
+   "file": "rust/src/motor/comp/comp.rs",
+   "function": "add_club_callups",
+   "name": "ano",
+   "form": "tuple_let",
+   "suggested": "year",
+   "why": "binding form not matched by NOME: tuple_let"
+  },
+  {
+   "file": "rust/src/motor/comp/comp.rs",
+   "function": "add_club_callups",
+   "name": "dia",
+   "form": "tuple_let",
+   "suggested": "day",
+   "why": "binding form not matched by NOME: tuple_let"
+  },
+  {
+   "file": "rust/src/motor/comp/comp.rs",
+   "function": "club_in_competition",
+   "name": "grupo",
+   "form": "tuple_let",
+   "suggested": "group",
+   "why": "binding form not matched by NOME: tuple_let"
+  },
+  {
+   "file": "rust/src/motor/comp/comp.rs",
+   "function": "club_in_competition",
+   "name": "tabela",
+   "form": "tuple_let",
+   "suggested": "table",
+   "why": "binding form not matched by NOME: tuple_let"
+  },
+  {
+   "file": "rust/src/motor/comp/cup.rs",
+   "function": "add_days_to_day_year",
+   "name": "ano",
+   "form": "tuple_param",
+   "suggested": "year",
+   "why": "binding form not matched by NOME: tuple_param"
+  },
+  {
+   "file": "rust/src/motor/comp/cup.rs",
+   "function": "add_days_to_day_year",
+   "name": "dia",
+   "form": "tuple_param",
+   "suggested": "day",
+   "why": "binding form not matched by NOME: tuple_param"
+  },
+  {
+   "file": "rust/src/motor/comp/cup.rs",
+   "function": "add_fixture_to_calendar",
+   "name": "saida",
+   "form": "tuple_let",
+   "suggested": "out",
+   "why": "binding form not matched by NOME: tuple_let"
+  },
+  {
+   "file": "rust/src/motor/comp/cup.rs",
+   "function": "check_round_teams_for_nation",
+   "name": "vaga",
+   "form": "closure_param",
+   "suggested": "slot",
+   "why": "binding form not matched by NOME: closure_param"
+  },
+  {
+   "file": "rust/src/motor/comp/cup.rs",
+   "function": "club_fixtures_until",
+   "name": "ano",
+   "form": "tuple_param",
+   "suggested": "year",
+   "why": "binding form not matched by NOME: tuple_param"
+  },
+  {
+   "file": "rust/src/motor/comp/cup.rs",
+   "function": "club_fixtures_until",
+   "name": "dia",
+   "form": "tuple_param",
+   "suggested": "day",
+   "why": "binding form not matched by NOME: tuple_param"
+  },
+  {
+   "file": "rust/src/motor/comp/cup.rs",
+   "function": "place_team_in_tie",
+   "name": "lado",
+   "form": "tuple_let",
+   "suggested": "side",
+   "why": "binding form not matched by NOME: tuple_let"
+  },
+  {
+   "file": "rust/src/motor/comp/cup.rs",
+   "function": "post_draw_news",
+   "name": "casa",
+   "form": "tuple_let",
+   "suggested": "home",
+   "why": "binding form not matched by NOME: tuple_let"
+  },
+  {
+   "file": "rust/src/motor/comp/cup.rs",
+   "function": "randomize_round_teams",
+   "name": "lado",
+   "form": "for,tuple_let",
+   "suggested": "side",
+   "why": "binding form not matched by NOME: for,tuple_let"
+  },
+  {
+   "file": "rust/src/motor/comp/cup.rs",
+   "function": "round_has_open_team",
+   "name": "lado",
+   "form": "for",
+   "suggested": "side",
+   "why": "binding form not matched by NOME: for"
+  },
+  {
+   "file": "rust/src/motor/comp/cup.rs",
+   "function": "semi_final_losers",
+   "name": "lado",
+   "form": "for",
+   "suggested": "side",
+   "why": "binding form not matched by NOME: for"
+  },
+  {
+   "file": "rust/src/motor/comp/cup.rs",
+   "function": "separate_shared_stadium_ties",
+   "name": "lado",
+   "form": "for",
+   "suggested": "side",
+   "why": "binding form not matched by NOME: for"
+  },
+  {
+   "file": "rust/src/motor/comp/cup.rs",
+   "function": "set_up_round",
+   "name": "lado",
+   "form": "for",
+   "suggested": "side",
+   "why": "binding form not matched by NOME: for"
+  },
+  {
+   "file": "rust/src/motor/comp/cup.rs",
+   "function": "take_round_teams",
+   "name": "lado",
+   "form": "for",
+   "suggested": "side",
+   "why": "binding form not matched by NOME: for"
+  },
+  {
+   "file": "rust/src/motor/comp/cups/bra_champ_cup.rs",
+   "function": "build_stage_schedule",
+   "name": "codigo",
+   "form": "for",
+   "suggested": "code",
+   "why": "binding form not matched by NOME: for"
+  },
+  {
+   "file": "rust/src/motor/comp/cups/bra_champ_cup.rs",
+   "function": "build_stage_schedule",
+   "name": "dia",
+   "form": "for",
+   "suggested": "day",
+   "why": "binding form not matched by NOME: for"
+  },
+  {
+   "file": "rust/src/motor/comp/cups/bra_champ_cup.rs",
+   "function": "build_stage_schedule",
+   "name": "linha",
+   "form": "pattern",
+   "suggested": "row",
+   "why": "binding form not matched by NOME: pattern"
+  },
+  {
+   "file": "rust/src/motor/comp/cups/cup_stage.rs",
+   "function": "construct_cup_stage",
+   "name": "linha",
+   "form": "tuple_let",
+   "suggested": "row",
+   "why": "binding form not matched by NOME: tuple_let"
+  },
+  {
+   "file": "rust/src/motor/comp/cups/eng_auto_cup.rs",
+   "function": "eng_auto_cup_rank_teams",
+   "name": "lado",
+   "form": "for",
+   "suggested": "side",
+   "why": "binding form not matched by NOME: for"
+  },
+  {
+   "file": "rust/src/motor/comp/cups/ita_cup.rs",
+   "function": "create_schedule",
+   "name": "codigo",
+   "form": "for",
+   "suggested": "code",
+   "why": "binding form not matched by NOME: for"
+  },
+  {
+   "file": "rust/src/motor/comp/cups/ita_cup.rs",
+   "function": "create_schedule",
+   "name": "dia",
+   "form": "for",
+   "suggested": "day",
+   "why": "binding form not matched by NOME: for"
+  },
+  {
+   "file": "rust/src/motor/comp/eurocomp/asia_club_champ.rs",
+   "function": "create_round_table",
+   "name": "dia",
+   "form": "pattern",
+   "suggested": "day",
+   "why": "binding form not matched by NOME: pattern"
+  },
+  {
+   "file": "rust/src/motor/comp/eurocomp/asia_club_champ.rs",
+   "function": "create_round_table",
+   "name": "vaga",
+   "form": "pattern",
+   "suggested": "slot",
+   "why": "binding form not matched by NOME: pattern"
+  },
+  {
+   "file": "rust/src/motor/comp/eurocomp/asia_club_champ.rs",
+   "function": "written_round_table_bytes",
+   "name": "vaga",
+   "form": "pattern",
+   "suggested": "slot",
+   "why": "binding form not matched by NOME: pattern"
+  },
+  {
+   "file": "rust/src/motor/comp/eurocomp/asia_cup_winner.rs",
+   "function": "asian_cup_winners_finalists",
+   "name": "tabela",
+   "form": "for",
+   "suggested": "table",
+   "why": "binding form not matched by NOME: for"
+  },
+  {
+   "file": "rust/src/motor/comp/eurocomp/conmebol_merc.rs",
+   "function": "south_american_cup_schedule",
+   "name": "codigo",
+   "form": "for",
+   "suggested": "code",
+   "why": "binding form not matched by NOME: for"
+  },
+  {
+   "file": "rust/src/motor/comp/eurocomp/conmebol_merc.rs",
+   "function": "south_american_cup_schedule",
+   "name": "dia",
+   "form": "for",
+   "suggested": "day",
+   "why": "binding form not matched by NOME: for"
+  },
+  {
+   "file": "rust/src/motor/comp/eurocomp/european_cup.rs",
+   "function": "european_cup_collect_club_list",
+   "name": "linha",
+   "form": "tuple_let",
+   "suggested": "row",
+   "why": "binding form not matched by NOME: tuple_let"
+  },
+  {
+   "file": "rust/src/motor/comp/eurocomp/european_cup.rs",
+   "function": "european_cup_create_round_table",
+   "name": "dia",
+   "form": "for",
+   "suggested": "day",
+   "why": "binding form not matched by NOME: for"
+  },
+  {
+   "file": "rust/src/motor/comp/eurocomp/european_cup.rs",
+   "function": "planned_final_positions",
+   "name": "quantos",
+   "form": "for",
+   "suggested": "how_many",
+   "why": "binding form not matched by NOME: for"
+  },
+  {
+   "file": "rust/src/motor/comp/eurocomp/oceania_club_champ.rs",
+   "function": "build_stage_table",
+   "name": "dia",
+   "form": "pattern",
+   "suggested": "day",
+   "why": "binding form not matched by NOME: pattern"
+  },
+  {
+   "file": "rust/src/motor/comp/eurocomp/oceania_club_champ.rs",
+   "function": "build_stage_table",
+   "name": "vaga",
+   "form": "pattern",
+   "suggested": "slot",
+   "why": "binding form not matched by NOME: pattern"
+  },
+  {
+   "file": "rust/src/motor/comp/eurocomp/oceania_club_champ.rs",
+   "function": "oceania_club_champ_written_table_bytes",
+   "name": "vaga",
+   "form": "pattern",
+   "suggested": "slot",
+   "why": "binding form not matched by NOME: pattern"
+  },
+  {
+   "file": "rust/src/motor/comp/eurocomp/oceania_club_champ.rs",
+   "function": "ordenar",
+   "name": "quantos",
+   "form": "param",
+   "suggested": "how_many",
+   "why": "function not scanned by mover_rotinas.FN (pub/indented/const fn: ordenar)"
+  },
+  {
+   "file": "rust/src/motor/comp/fifa_rankings.rs",
+   "function": "append_result",
+   "name": "ano",
+   "form": "tuple_let",
+   "suggested": "year",
+   "why": "binding form not matched by NOME: tuple_let"
+  },
+  {
+   "file": "rust/src/motor/comp/fix_man.rs",
+   "function": "find_fixtures",
+   "name": "ano",
+   "form": "tuple_let",
+   "suggested": "year",
+   "why": "binding form not matched by NOME: tuple_let"
+  },
+  {
+   "file": "rust/src/motor/comp/fix_man.rs",
+   "function": "find_fixtures",
+   "name": "dia",
+   "form": "tuple_let",
+   "suggested": "day",
+   "why": "binding form not matched by NOME: tuple_let"
+  },
+  {
+   "file": "rust/src/motor/comp/fix_man.rs",
+   "function": "find_fixtures",
+   "name": "nacao",
+   "form": "for",
+   "suggested": "nation",
+   "why": "binding form not matched by NOME: for"
+  },
+  {
+   "file": "rust/src/motor/comp/fix_man.rs",
+   "function": "fix_man_comp_has_fixture_on_date",
+   "name": "ano",
+   "form": "tuple_let",
+   "suggested": "year",
+   "why": "binding form not matched by NOME: tuple_let"
+  },
+  {
+   "file": "rust/src/motor/comp/fix_man.rs",
+   "function": "fix_man_comp_has_fixture_on_date",
+   "name": "dia",
+   "form": "tuple_let",
+   "suggested": "day",
+   "why": "binding form not matched by NOME: tuple_let"
+  },
+  {
+   "file": "rust/src/motor/comp/fix_man.rs",
+   "function": "(top-level compare_value!/macro after is_stadium_in_use)",
+   "name": "ano",
+   "form": "macro_args",
+   "suggested": "year",
+   "line": "compare_value!(compare_is_stadium_in_use, is_stadium_in_use, IDX_IS_STADIUM_IN_USE, (estadio: usize, dia: u32, ano: u32, fatia: u32) -> u32);"
+  },
+  {
+   "file": "rust/src/motor/comp/fix_man.rs",
+   "function": "(top-level compare_value!/macro after is_stadium_in_use)",
+   "name": "dia",
+   "form": "macro_args",
+   "suggested": "day",
+   "line": "compare_value!(compare_is_stadium_in_use, is_stadium_in_use, IDX_IS_STADIUM_IN_USE, (estadio: usize, dia: u32, ano: u32, fatia: u32) -> u32);"
+  },
+  {
+   "file": "rust/src/motor/comp/fix_man.rs",
+   "function": "(top-level compare_value!/macro after is_stadium_in_use)",
+   "name": "estadio",
+   "form": "macro_args",
+   "suggested": "stadium",
+   "line": "compare_value!(compare_is_stadium_in_use, is_stadium_in_use, IDX_IS_STADIUM_IN_USE, (estadio: usize, dia: u32, ano: u32, fatia: u32) -> u32);"
+  },
+  {
+   "file": "rust/src/motor/comp/fix_man.rs",
+   "function": "set_year",
+   "name": "dia",
+   "form": "for",
+   "suggested": "day",
+   "why": "binding form not matched by NOME: for"
+  },
+  {
+   "file": "rust/src/motor/comp/friendly.rs",
+   "function": "build_international_date_table",
+   "name": "ano",
+   "form": "for",
+   "suggested": "year",
+   "why": "binding form not matched by NOME: for"
+  },
+  {
+   "file": "rust/src/motor/comp/friendly.rs",
+   "function": "build_international_date_table",
+   "name": "dia",
+   "form": "for",
+   "suggested": "day",
+   "why": "binding form not matched by NOME: for"
+  },
+  {
+   "file": "rust/src/motor/comp/friendly.rs",
+   "function": "create_due_planned_friendlies",
+   "name": "ano",
+   "form": "tuple_let",
+   "suggested": "year",
+   "why": "binding form not matched by NOME: tuple_let"
+  },
+  {
+   "file": "rust/src/motor/comp/friendly.rs",
+   "function": "create_due_planned_friendlies",
+   "name": "dia",
+   "form": "tuple_let",
+   "suggested": "day",
+   "why": "binding form not matched by NOME: tuple_let"
+  },
+  {
+   "file": "rust/src/motor/comp/friendly.rs",
+   "function": "(top-level compare_value!/macro after find_friendly_match)",
+   "name": "clube",
+   "form": "macro_args",
+   "suggested": "club",
+   "line": "compare_value!(compare_find_friendly_match, find_friendly_match, IDX_FIND_FRIENDLY_MATCH, (data: usize, clube: usize) -> usize);"
+  },
+  {
+   "file": "rust/src/motor/comp/friendly.rs",
+   "function": "is_after_today",
+   "name": "ano",
+   "form": "tuple_let",
+   "suggested": "year",
+   "why": "binding form not matched by NOME: tuple_let"
+  },
+  {
+   "file": "rust/src/motor/comp/friendly.rs",
+   "function": "is_before_today",
+   "name": "ano",
+   "form": "tuple_let",
+   "suggested": "year",
+   "why": "binding form not matched by NOME: tuple_let"
+  },
+  {
+   "file": "rust/src/motor/comp/friendly.rs",
+   "function": "is_comp_current_on_date",
+   "name": "ano",
+   "form": "tuple_let",
+   "suggested": "year",
+   "why": "binding form not matched by NOME: tuple_let"
+  },
+  {
+   "file": "rust/src/motor/comp/friendly.rs",
+   "function": "is_comp_current_on_date",
+   "name": "dia",
+   "form": "tuple_let",
+   "suggested": "day",
+   "why": "binding form not matched by NOME: tuple_let"
+  },
+  {
+   "file": "rust/src/motor/comp/friendly.rs",
+   "function": "link_nations_near_date",
+   "name": "grupo",
+   "form": "for",
+   "suggested": "group",
+   "why": "binding form not matched by NOME: for"
+  },
+  {
+   "file": "rust/src/motor/comp/intercomp/goldcup.rs",
+   "function": "build_phase_table",
+   "name": "dia",
+   "form": "pattern",
+   "suggested": "day",
+   "why": "binding form not matched by NOME: pattern"
+  },
+  {
+   "file": "rust/src/motor/comp/intercomp/goldcup.rs",
+   "function": "build_phase_table",
+   "name": "vaga",
+   "form": "pattern",
+   "suggested": "slot",
+   "why": "binding form not matched by NOME: pattern"
+  },
+  {
+   "file": "rust/src/motor/comp/intercomp/goldcup.rs",
+   "function": "phase_table_written_bytes",
+   "name": "vaga",
+   "form": "pattern",
+   "suggested": "slot",
+   "why": "binding form not matched by NOME: pattern"
+  },
+  {
+   "file": "rust/src/motor/comp/league.rs",
+   "function": "apply_result_to_table",
+   "name": "casa",
+   "form": "tuple_let",
+   "suggested": "home",
+   "why": "binding form not matched by NOME: tuple_let"
+  },
+  {
+   "file": "rust/src/motor/comp/league.rs",
+   "function": "apply_result_to_table",
+   "name": "fora",
+   "form": "tuple_let",
+   "suggested": "away",
+   "why": "binding form not matched by NOME: tuple_let"
+  },
+  {
+   "file": "rust/src/motor/comp/league.rs",
+   "function": "comment_standing_with",
+   "name": "casa",
+   "form": "tuple_let",
+   "suggested": "home",
+   "why": "binding form not matched by NOME: tuple_let"
+  },
+  {
+   "file": "rust/src/motor/comp/league.rs",
+   "function": "comment_standing_with",
+   "name": "fora",
+   "form": "tuple_let",
+   "suggested": "away",
+   "why": "binding form not matched by NOME: tuple_let"
+  },
+  {
+   "file": "rust/src/motor/comp/league.rs",
+   "function": "(top-level compare_value!/macro after contains_club)",
+   "name": "clube",
+   "form": "macro_args",
+   "suggested": "club",
+   "line": "compare_value!(compare_contains_club, contains_club, IDX_CONTAINS_CLUB, (clube: usize) -> u32);"
+  },
+  {
+   "file": "rust/src/motor/comp/league.rs",
+   "function": "(top-level compare_value!/macro after find_club_row)",
+   "name": "clube",
+   "form": "macro_args",
+   "suggested": "club",
+   "line": "compare_value!(compare_find_club_row, find_club_row, IDX_FIND_CLUB_ROW, (clube: usize, linhas: usize) -> usize);"
+  },
+  {
+   "file": "rust/src/motor/comp/league.rs",
+   "function": "league_announce_team_status",
+   "name": "clube",
+   "form": "pattern",
+   "suggested": "club",
+   "why": "binding form not matched by NOME: pattern"
+  },
+  {
+   "file": "rust/src/motor/comp/league.rs",
+   "function": "points_for_result",
+   "name": "casa",
+   "form": "tuple_let",
+   "suggested": "home",
+   "why": "binding form not matched by NOME: tuple_let"
+  },
+  {
+   "file": "rust/src/motor/comp/league.rs",
+   "function": "(top-level compare_value!/macro after points_for_result)",
+   "name": "clube",
+   "form": "macro_args",
+   "suggested": "club",
+   "line": "compare_value!(compare_points_for_result, points_for_result, IDX_POINTS_FOR_RESULT, (clube: usize, p: usize) -> u32);"
+  },
+  {
+   "file": "rust/src/motor/comp/league.rs",
+   "function": "points_for_result",
+   "name": "fora",
+   "form": "tuple_let",
+   "suggested": "away",
+   "why": "binding form not matched by NOME: tuple_let"
+  },
+  {
+   "file": "rust/src/motor/comp/leagues/bra_reg_minas_gerais.rs",
+   "function": "bra_reg_minas_gerais_record_season_honours",
+   "name": "linha",
+   "form": "for",
+   "suggested": "row",
+   "why": "binding form not matched by NOME: for"
+  },
+  {
+   "file": "rust/src/motor/comp/leagues/bra_reg_minas_gerais.rs",
+   "function": "bra_reg_minas_gerais_record_season_honours",
+   "name": "posicao",
+   "form": "for",
+   "suggested": "position",
+   "why": "binding form not matched by NOME: for"
+  },
+  {
+   "file": "rust/src/motor/comp/leagues/bra_reg_minas_gerais.rs",
+   "function": "bra_reg_minas_gerais_record_season_honours",
+   "name": "valor",
+   "form": "for",
+   "suggested": "value",
+   "why": "binding form not matched by NOME: for"
+  },
+  {
+   "file": "rust/src/motor/comp/leagues/bra_reg_parana.rs",
+   "function": "bra_reg_parana_record_season_honours",
+   "name": "linha",
+   "form": "for",
+   "suggested": "row",
+   "why": "binding form not matched by NOME: for"
+  },
+  {
+   "file": "rust/src/motor/comp/leagues/bra_reg_parana.rs",
+   "function": "bra_reg_parana_record_season_honours",
+   "name": "posicao",
+   "form": "for",
+   "suggested": "position",
+   "why": "binding form not matched by NOME: for"
+  },
+  {
+   "file": "rust/src/motor/comp/leagues/bra_reg_parana.rs",
+   "function": "bra_reg_parana_record_season_honours",
+   "name": "valor",
+   "form": "for",
+   "suggested": "value",
+   "why": "binding form not matched by NOME: for"
+  },
+  {
+   "file": "rust/src/motor/comp/leagues/bra_reg_rio.rs",
+   "function": "bra_reg_rio_record_season_honours",
+   "name": "linha",
+   "form": "for",
+   "suggested": "row",
+   "why": "binding form not matched by NOME: for"
+  },
+  {
+   "file": "rust/src/motor/comp/leagues/bra_reg_rio.rs",
+   "function": "bra_reg_rio_record_season_honours",
+   "name": "posicao",
+   "form": "for",
+   "suggested": "position",
+   "why": "binding form not matched by NOME: for"
+  },
+  {
+   "file": "rust/src/motor/comp/leagues/bra_reg_rio.rs",
+   "function": "bra_reg_rio_record_season_honours",
+   "name": "valor",
+   "form": "for",
+   "suggested": "value",
+   "why": "binding form not matched by NOME: for"
+  },
+  {
+   "file": "rust/src/motor/comp/leagues/eng_first.rs",
+   "function": "eng_first_set_league_rounds",
+   "name": "codigo",
+   "form": "for",
+   "suggested": "code",
+   "why": "binding form not matched by NOME: for"
+  },
+  {
+   "file": "rust/src/motor/comp/leagues/eng_first.rs",
+   "function": "eng_first_set_league_rounds",
+   "name": "dia",
+   "form": "for",
+   "suggested": "day",
+   "why": "binding form not matched by NOME: for"
+  },
+  {
+   "file": "rust/src/motor/comp/leagues/eng_second.rs",
+   "function": "eng_second_set_league_rounds",
+   "name": "codigo",
+   "form": "for",
+   "suggested": "code",
+   "why": "binding form not matched by NOME: for"
+  },
+  {
+   "file": "rust/src/motor/comp/leagues/eng_second.rs",
+   "function": "eng_second_set_league_rounds",
+   "name": "dia",
+   "form": "for",
+   "suggested": "day",
+   "why": "binding form not matched by NOME: for"
+  },
+  {
+   "file": "rust/src/motor/comp/leagues/fra_cfa.rs",
+   "function": "fra_cfa_set_league_rounds",
+   "name": "codigo",
+   "form": "for",
+   "suggested": "code",
+   "why": "binding form not matched by NOME: for"
+  },
+  {
+   "file": "rust/src/motor/comp/leagues/fra_cfa.rs",
+   "function": "fra_cfa_set_league_rounds",
+   "name": "dia",
+   "form": "for",
+   "suggested": "day",
+   "why": "binding form not matched by NOME: for"
+  },
+  {
+   "file": "rust/src/motor/comp/leagues/fra_first.rs",
+   "function": "set_up_fixed_fixtures_body",
+   "name": "ano",
+   "form": "for",
+   "suggested": "year",
+   "why": "binding form not matched by NOME: for"
+  },
+  {
+   "file": "rust/src/motor/comp/leagues/fra_first.rs",
+   "function": "set_up_fixed_fixtures_body",
+   "name": "casa",
+   "form": "for",
+   "suggested": "home",
+   "why": "binding form not matched by NOME: for"
+  },
+  {
+   "file": "rust/src/motor/comp/leagues/fra_first.rs",
+   "function": "set_up_fixed_fixtures_body",
+   "name": "dia",
+   "form": "for",
+   "suggested": "day",
+   "why": "binding form not matched by NOME: for"
+  },
+  {
+   "file": "rust/src/motor/comp/leagues/fra_first.rs",
+   "function": "set_up_fixed_fixtures_body",
+   "name": "fora",
+   "form": "for",
+   "suggested": "away",
+   "why": "binding form not matched by NOME: for"
+  },
+  {
+   "file": "rust/src/motor/comp/leagues/fra_third.rs",
+   "function": "fra_third_write_league_rounds",
+   "name": "codigo",
+   "form": "for",
+   "suggested": "code",
+   "why": "binding form not matched by NOME: for"
+  },
+  {
+   "file": "rust/src/motor/comp/leagues/fra_third.rs",
+   "function": "fra_third_write_league_rounds",
+   "name": "dia",
+   "form": "for",
+   "suggested": "day",
+   "why": "binding form not matched by NOME: for"
+  },
+  {
+   "file": "rust/src/motor/comp/leagues/ita_ser_a.rs",
+   "function": "ita_ser_a_set_league_rounds",
+   "name": "codigo",
+   "form": "for",
+   "suggested": "code",
+   "why": "binding form not matched by NOME: for"
+  },
+  {
+   "file": "rust/src/motor/comp/leagues/ita_ser_a.rs",
+   "function": "ita_ser_a_set_league_rounds",
+   "name": "dia",
+   "form": "for",
+   "suggested": "day",
+   "why": "binding form not matched by NOME: for"
+  },
+  {
+   "file": "rust/src/motor/comp/leagues/ita_ser_a.rs",
+   "function": "set_up_fixed_fixtures",
+   "name": "ano",
+   "form": "for",
+   "suggested": "year",
+   "why": "binding form not matched by NOME: for"
+  },
+  {
+   "file": "rust/src/motor/comp/leagues/ita_ser_a.rs",
+   "function": "set_up_fixed_fixtures",
+   "name": "casa",
+   "form": "for",
+   "suggested": "home",
+   "why": "binding form not matched by NOME: for"
+  },
+  {
+   "file": "rust/src/motor/comp/leagues/ita_ser_a.rs",
+   "function": "set_up_fixed_fixtures",
+   "name": "dia",
+   "form": "for",
+   "suggested": "day",
+   "why": "binding form not matched by NOME: for"
+  },
+  {
+   "file": "rust/src/motor/comp/leagues/ita_ser_a.rs",
+   "function": "set_up_fixed_fixtures",
+   "name": "fora",
+   "form": "for",
+   "suggested": "away",
+   "why": "binding form not matched by NOME: for"
+  },
+  {
+   "file": "rust/src/motor/comp/leagues/spa_first.rs",
+   "function": "spa_first_write_league_rounds",
+   "name": "codigo",
+   "form": "for",
+   "suggested": "code",
+   "why": "binding form not matched by NOME: for"
+  },
+  {
+   "file": "rust/src/motor/comp/leagues/spa_first.rs",
+   "function": "spa_first_write_league_rounds",
+   "name": "dia",
+   "form": "for",
+   "suggested": "day",
+   "why": "binding form not matched by NOME: for"
+  },
+  {
+   "file": "rust/src/motor/comp/leagues/spa_lower.rs",
+   "function": "spa_lower_set_league_rounds",
+   "name": "codigo",
+   "form": "for",
+   "suggested": "code",
+   "why": "binding form not matched by NOME: for"
+  },
+  {
+   "file": "rust/src/motor/comp/leagues/spa_lower.rs",
+   "function": "spa_lower_set_league_rounds",
+   "name": "dia",
+   "form": "for",
+   "suggested": "day",
+   "why": "binding form not matched by NOME: for"
+  },
+  {
+   "file": "rust/src/motor/comp/leagues/spa_second.rs",
+   "function": "spa_second_set_league_rounds",
+   "name": "codigo",
+   "form": "for",
+   "suggested": "code",
+   "why": "binding form not matched by NOME: for"
+  },
+  {
+   "file": "rust/src/motor/comp/leagues/spa_second.rs",
+   "function": "spa_second_set_league_rounds",
+   "name": "dia",
+   "form": "for",
+   "suggested": "day",
+   "why": "binding form not matched by NOME: for"
+  },
+  {
+   "file": "rust/src/motor/comp/stadium.rs",
+   "function": "calculate_match_attendance",
+   "name": "clube",
+   "form": "tuple_let",
+   "suggested": "club",
+   "why": "binding form not matched by NOME: tuple_let"
+  },
+  {
+   "file": "rust/src/motor/comp/stadium.rs",
+   "function": "find_available_venue",
+   "name": "vaga",
+   "form": "label",
+   "suggested": "slot",
+   "why": "binding form not matched by NOME: label"
+  },
+  {
+   "file": "rust/src/motor/comp/stadium.rs",
+   "function": "stadium_daily_update",
+   "name": "ano",
+   "form": "tuple_let",
+   "suggested": "year",
+   "why": "binding form not matched by NOME: tuple_let"
+  },
+  {
+   "file": "rust/src/motor/comp/stadium.rs",
+   "function": "stadium_daily_update",
+   "name": "dia",
+   "form": "tuple_let",
+   "suggested": "day",
+   "why": "binding form not matched by NOME: tuple_let"
+  },
+  {
+   "file": "rust/src/motor/comp/worldcup/world_cup.rs",
+   "function": "seed_teams",
+   "name": "alvo",
+   "form": "for",
+   "suggested": "target",
+   "why": "binding form not matched by NOME: for"
+  },
+  {
+   "file": "rust/src/motor/comp/worldcup/world_cup.rs",
+   "function": "seed_teams",
+   "name": "vaga",
+   "form": "for",
+   "suggested": "slot",
+   "why": "binding form not matched by NOME: for"
+  },
+  {
+   "file": "rust/src/motor/compare/club_records.rs",
+   "function": "compare_update_league_position_records",
+   "name": "liga",
+   "form": "for",
+   "suggested": "league",
+   "why": "binding form not matched by NOME: for"
+  },
+  {
+   "file": "rust/src/motor/compare/comp/cup.rs",
+   "function": "compare_draw_round",
+   "name": "ano",
+   "form": "tuple_let",
+   "suggested": "year",
+   "why": "binding form not matched by NOME: tuple_let"
+  },
+  {
+   "file": "rust/src/motor/compare/comp/cup.rs",
+   "function": "compare_draw_round",
+   "name": "dia",
+   "form": "tuple_let",
+   "suggested": "day",
+   "why": "binding form not matched by NOME: tuple_let"
+  },
+  {
+   "file": "rust/src/motor/compare/comp/cup.rs",
+   "function": "compare_map_fixture_tree",
+   "name": "fora",
+   "form": "label",
+   "suggested": "away",
+   "why": "binding form not matched by NOME: label"
+  },
+  {
+   "file": "rust/src/motor/compare/comp/fifa_rankings.rs",
+   "function": "compare_append_result",
+   "name": "ano",
+   "form": "tuple_let",
+   "suggested": "year",
+   "why": "binding form not matched by NOME: tuple_let"
+  },
+  {
+   "file": "rust/src/motor/compare/comp/friendly.rs",
+   "function": "compare_add_friendly_match",
+   "name": "ano",
+   "form": "tuple_let",
+   "suggested": "year",
+   "why": "binding form not matched by NOME: tuple_let"
+  },
+  {
+   "file": "rust/src/motor/compare/comp/friendly.rs",
+   "function": "compare_add_friendly_match",
+   "name": "casa",
+   "form": "tuple_let",
+   "suggested": "home",
+   "why": "binding form not matched by NOME: tuple_let"
+  },
+  {
+   "file": "rust/src/motor/compare/comp/friendly.rs",
+   "function": "compare_add_friendly_match",
+   "name": "dia",
+   "form": "tuple_let",
+   "suggested": "day",
+   "why": "binding form not matched by NOME: tuple_let"
+  },
+  {
+   "file": "rust/src/motor/compare/comp/friendly.rs",
+   "function": "compare_add_friendly_match",
+   "name": "fora",
+   "form": "tuple_let",
+   "suggested": "away",
+   "why": "binding form not matched by NOME: tuple_let"
+  },
+  {
+   "file": "rust/src/motor/compare/comp/league.rs",
+   "function": "compare_announce_team_status",
+   "name": "regioes",
+   "form": "tuple_let",
+   "suggested": "regions",
+   "why": "binding form not matched by NOME: tuple_let"
+  },
+  {
+   "file": "rust/src/motor/compare/contract_manager.rs",
+   "function": "compare_update_after_match",
+   "name": "lado",
+   "form": "for",
+   "suggested": "side",
+   "why": "binding form not matched by NOME: for"
+  },
+  {
+   "file": "rust/src/motor/compare/contract_manager.rs",
+   "function": "compare_update_after_match",
+   "name": "pessoa",
+   "form": "tuple_let",
+   "suggested": "person",
+   "why": "binding form not matched by NOME: tuple_let"
+  },
+  {
+   "file": "rust/src/motor/compare/database.rs",
+   "function": "compare_resolve_database_indexes",
+   "name": "pessoas",
+   "form": "tuple_let",
+   "suggested": "persons",
+   "why": "binding form not matched by NOME: tuple_let"
+  },
+  {
+   "file": "rust/src/motor/compare/fog_of_war.rs",
+   "function": "compare_fog_after_match",
+   "name": "lado",
+   "form": "for",
+   "suggested": "side",
+   "why": "binding form not matched by NOME: for"
+  },
+  {
+   "file": "rust/src/motor/compare/fog_of_war.rs",
+   "function": "compare_fog_after_match",
+   "name": "vaga",
+   "form": "for",
+   "suggested": "slot",
+   "why": "binding form not matched by NOME: for"
+  },
+  {
+   "file": "rust/src/motor/compare/injury.rs",
+   "function": "compare_apply_match_effects",
+   "name": "lado",
+   "form": "for",
+   "suggested": "side",
+   "why": "binding form not matched by NOME: for"
+  },
+  {
+   "file": "rust/src/motor/compare/injury.rs",
+   "function": "compare_apply_match_effects",
+   "name": "pessoa",
+   "form": "tuple_let",
+   "suggested": "person",
+   "why": "binding form not matched by NOME: tuple_let"
+  },
+  {
+   "file": "rust/src/motor/compare/injury.rs",
+   "function": "compare_injury_reset_player",
+   "name": "nivel",
+   "form": "tuple_let",
+   "suggested": "level",
+   "why": "binding form not matched by NOME: tuple_let"
+  },
+  {
+   "file": "rust/src/motor/compare/match_day.rs",
+   "function": "compare_post_match_players",
+   "name": "lado",
+   "form": "for",
+   "suggested": "side",
+   "why": "binding form not matched by NOME: for"
+  },
+  {
+   "file": "rust/src/motor/compare/match_eng.rs",
+   "function": "compare_apply_foul",
+   "name": "clube",
+   "form": "for",
+   "suggested": "club",
+   "why": "binding form not matched by NOME: for"
+  },
+  {
+   "file": "rust/src/motor/compare/match_eng.rs",
+   "function": "compare_apply_substitutions",
+   "name": "clube",
+   "form": "for",
+   "suggested": "club",
+   "why": "binding form not matched by NOME: for"
+  },
+  {
+   "file": "rust/src/motor/compare/match_eng.rs",
+   "function": "compare_contest",
+   "name": "clube",
+   "form": "for",
+   "suggested": "club",
+   "why": "binding form not matched by NOME: for"
+  },
+  {
+   "file": "rust/src/motor/compare/match_eng.rs",
+   "function": "compare_deflect_ball",
+   "name": "alvo",
+   "form": "closure_param",
+   "suggested": "target",
+   "why": "binding form not matched by NOME: closure_param"
+  },
+  {
+   "file": "rust/src/motor/compare/match_eng.rs",
+   "function": "compare_intercept",
+   "name": "grupo",
+   "form": "closure_param",
+   "suggested": "group",
+   "why": "binding form not matched by NOME: closure_param"
+  },
+  {
+   "file": "rust/src/motor/compare/match_eng.rs",
+   "function": "compare_intercept",
+   "name": "lado",
+   "form": "closure_param",
+   "suggested": "side",
+   "why": "binding form not matched by NOME: closure_param"
+  },
+  {
+   "file": "rust/src/motor/compare/match_eng.rs",
+   "function": "compare_play",
+   "name": "clube",
+   "form": "for",
+   "suggested": "club",
+   "why": "binding form not matched by NOME: for"
+  },
+  {
+   "file": "rust/src/motor/compare/match_eng.rs",
+   "function": "compare_player_left",
+   "name": "clube",
+   "form": "for",
+   "suggested": "club",
+   "why": "binding form not matched by NOME: for"
+  },
+  {
+   "file": "rust/src/motor/compare/match_eng.rs",
+   "function": "compare_player_left",
+   "name": "humano",
+   "form": "for",
+   "suggested": "human",
+   "why": "binding form not matched by NOME: for"
+  },
+  {
+   "file": "rust/src/motor/compare/match_eng.rs",
+   "function": "compare_punishments",
+   "name": "clube",
+   "form": "for",
+   "suggested": "club",
+   "why": "binding form not matched by NOME: for"
+  },
+  {
+   "file": "rust/src/motor/compare/match_eng.rs",
+   "function": "compare_quick_simulation",
+   "name": "clube",
+   "form": "for",
+   "suggested": "club",
+   "why": "binding form not matched by NOME: for"
+  },
+  {
+   "file": "rust/src/motor/compare/match_eng.rs",
+   "function": "compare_restart_play",
+   "name": "clube",
+   "form": "for",
+   "suggested": "club",
+   "why": "binding form not matched by NOME: for"
+  },
+  {
+   "file": "rust/src/motor/compare/match_man.rs",
+   "function": "compare_choose_formation",
+   "name": "humano",
+   "form": "for",
+   "suggested": "human",
+   "why": "binding form not matched by NOME: for"
+  },
+  {
+   "file": "rust/src/motor/compare/match_man.rs",
+   "function": "compare_instructions",
+   "name": "humano",
+   "form": "for",
+   "suggested": "human",
+   "why": "binding form not matched by NOME: for"
+  },
+  {
+   "file": "rust/src/motor/compare/match_pl.rs",
+   "function": "compare_shot",
+   "name": "clube",
+   "form": "for",
+   "suggested": "club",
+   "why": "binding form not matched by NOME: for"
+  },
+  {
+   "file": "rust/src/motor/compare/match_pl.rs",
+   "function": "compare_tackle",
+   "name": "clube",
+   "form": "for",
+   "suggested": "club",
+   "why": "binding form not matched by NOME: for"
+  },
+  {
+   "file": "rust/src/motor/compare/news.rs",
+   "function": "compare_set_item_slot",
+   "name": "alvo",
+   "form": "tuple_let",
+   "suggested": "target",
+   "why": "binding form not matched by NOME: tuple_let"
+  },
+  {
+   "file": "rust/src/motor/compare/player_stats.rs",
+   "function": "compare_player_stats_record_match",
+   "name": "lado",
+   "form": "for",
+   "suggested": "side",
+   "why": "binding form not matched by NOME: for"
+  },
+  {
+   "file": "rust/src/motor/compare/player_stats.rs",
+   "function": "compare_player_stats_record_match",
+   "name": "pessoa",
+   "form": "tuple_let",
+   "suggested": "person",
+   "why": "binding form not matched by NOME: tuple_let"
+  },
+  {
+   "file": "rust/src/motor/compare/shared.rs",
+   "function": "compare_respond",
+   "name": "clube",
+   "form": "for",
+   "suggested": "club",
+   "why": "binding form not matched by NOME: for"
+  },
+  {
+   "file": "rust/src/motor/compare/shortlist_manager.rs",
+   "function": "compare_build_position_lists",
+   "name": "vaga",
+   "form": "for",
+   "suggested": "slot",
+   "why": "binding form not matched by NOME: for"
+  },
+  {
+   "file": "rust/src/motor/compare/shortlist_manager.rs",
+   "function": "compare_sort_position_lists",
+   "name": "vaga",
+   "form": "for",
+   "suggested": "slot",
+   "why": "binding form not matched by NOME: for"
+  },
+  {
+   "file": "rust/src/motor/compare/staff_records.rs",
+   "function": "compare_add_transfer_records",
+   "name": "clube",
+   "form": "for",
+   "suggested": "club",
+   "why": "binding form not matched by NOME: for"
+  },
+  {
+   "file": "rust/src/motor/compare/staff_records.rs",
+   "function": "compare_add_transfer_records",
+   "name": "pessoa",
+   "form": "tuple_let",
+   "suggested": "person",
+   "why": "binding form not matched by NOME: tuple_let"
+  },
+  {
+   "file": "rust/src/motor/compare/staff_records.rs",
+   "function": "compare_staff_records_end_season_for_nation",
+   "name": "liga",
+   "form": "tuple_let",
+   "suggested": "league",
+   "why": "binding form not matched by NOME: tuple_let"
+  },
+  {
+   "file": "rust/src/motor/compare/training_manager.rs",
+   "function": "compare_reassign_squad_schedules",
+   "name": "clube",
+   "form": "for",
+   "suggested": "club",
+   "why": "binding form not matched by NOME: for"
+  },
+  {
+   "file": "rust/src/motor/compare/transfer_manager.rs",
+   "function": "compare_add_transfer_offer",
+   "name": "alvo",
+   "form": "tuple_let",
+   "suggested": "target",
+   "why": "binding form not matched by NOME: tuple_let"
+  },
+  {
+   "file": "rust/src/motor/compare/transfer_manager.rs",
+   "function": "compare_add_transfer_offer",
+   "name": "vaga",
+   "form": "tuple_let",
+   "suggested": "slot",
+   "why": "binding form not matched by NOME: tuple_let"
+  },
+  {
+   "file": "rust/src/motor/contract_manager.rs",
+   "function": "contract_manager_offer_contract",
+   "name": "dia",
+   "form": "tuple_let",
+   "suggested": "day",
+   "why": "binding form not matched by NOME: tuple_let"
+  },
+  {
+   "file": "rust/src/motor/contract_manager.rs",
+   "function": "sign_contract",
+   "name": "ano",
+   "form": "tuple_let",
+   "suggested": "year",
+   "why": "binding form not matched by NOME: tuple_let"
+  },
+  {
+   "file": "rust/src/motor/contract_manager.rs",
+   "function": "sign_contract",
+   "name": "dia",
+   "form": "tuple_let",
+   "suggested": "day",
+   "why": "binding form not matched by NOME: tuple_let"
+  },
+  {
+   "file": "rust/src/motor/contract_manager.rs",
+   "function": "toggle_squad_placement",
+   "name": "destino",
+   "form": "tuple_let",
+   "suggested": "target",
+   "why": "binding form not matched by NOME: tuple_let"
+  },
+  {
+   "file": "rust/src/motor/contract_manager.rs",
+   "function": "update_after_match",
+   "name": "lado",
+   "form": "for",
+   "suggested": "side",
+   "why": "binding form not matched by NOME: for"
+  },
+  {
+   "file": "rust/src/motor/database.rs",
+   "function": "autoteste_dbj_2",
+   "name": "registro",
+   "form": "let",
+   "suggested": "record",
+   "why": "function not scanned by mover_rotinas.FN (pub/indented/const fn: autoteste_dbj_2)"
+  },
+  {
+   "file": "rust/src/motor/database.rs",
+   "function": "autoteste_dbj_2",
+   "name": "tabela",
+   "form": "let",
+   "suggested": "table",
+   "why": "function not scanned by mover_rotinas.FN (pub/indented/const fn: autoteste_dbj_2)"
+  },
+  {
+   "file": "rust/src/motor/database.rs",
+   "function": "autoteste_dbm_1",
+   "name": "registro",
+   "form": "let",
+   "suggested": "record",
+   "why": "function not scanned by mover_rotinas.FN (pub/indented/const fn: autoteste_dbm_1)"
+  },
+  {
+   "file": "rust/src/motor/database.rs",
+   "function": "autoteste_dbm_1",
+   "name": "tabela",
+   "form": "let",
+   "suggested": "table",
+   "why": "function not scanned by mover_rotinas.FN (pub/indented/const fn: autoteste_dbm_1)"
+  },
+  {
+   "file": "rust/src/motor/database.rs",
+   "function": "autoteste_dbm_2",
+   "name": "esperado",
+   "form": "let",
+   "suggested": "expected",
+   "why": "function not scanned by mover_rotinas.FN (pub/indented/const fn: autoteste_dbm_2)"
+  },
+  {
+   "file": "rust/src/motor/database.rs",
+   "function": "autoteste_dbm_2",
+   "name": "registro",
+   "form": "let",
+   "suggested": "record",
+   "why": "function not scanned by mover_rotinas.FN (pub/indented/const fn: autoteste_dbm_2)"
+  },
+  {
+   "file": "rust/src/motor/database.rs",
+   "function": "autoteste_dbm_2",
+   "name": "tabela",
+   "form": "let",
+   "suggested": "table",
+   "why": "function not scanned by mover_rotinas.FN (pub/indented/const fn: autoteste_dbm_2)"
+  },
+  {
+   "file": "rust/src/motor/database.rs",
+   "function": "database_generate_extra_non_playing_staff",
+   "name": "linha",
+   "form": "for",
+   "suggested": "row",
+   "why": "binding form not matched by NOME: for"
+  },
+  {
+   "file": "rust/src/motor/database.rs",
+   "function": "database_is_staff_foreign",
+   "name": "ano",
+   "form": "tuple_let",
+   "suggested": "year",
+   "why": "binding form not matched by NOME: tuple_let"
+  },
+  {
+   "file": "rust/src/motor/database.rs",
+   "function": "database_is_staff_foreign",
+   "name": "dia",
+   "form": "tuple_let",
+   "suggested": "day",
+   "why": "binding form not matched by NOME: tuple_let"
+  },
+  {
+   "file": "rust/src/motor/database.rs",
+   "function": "fill_nation_name_index",
+   "name": "quantos",
+   "form": "tuple_let",
+   "suggested": "how_many",
+   "why": "binding form not matched by NOME: tuple_let"
+  },
+  {
+   "file": "rust/src/motor/database.rs",
+   "function": "fill_nation_name_index",
+   "name": "tabela",
+   "form": "for",
+   "suggested": "table",
+   "why": "binding form not matched by NOME: for"
+  },
+  {
+   "file": "rust/src/motor/database.rs",
+   "function": "resolve_database_indexes",
+   "name": "linha",
+   "form": "for",
+   "suggested": "row",
+   "why": "binding form not matched by NOME: for"
+  },
+  {
+   "file": "rust/src/motor/discipline.rs",
+   "function": "(top-level compare_value!/macro after discipline_operator)",
+   "name": "jogador",
+   "form": "macro_args",
+   "suggested": "player",
+   "line": "compare_value!(compare_get_match_condition, get_match_condition, IDX_GET_MATCH_CONDITION, (jogador: usize, em_porcento: u32) -> u16);"
+  },
+  {
+   "file": "rust/src/motor/discipline.rs",
+   "function": "find_in_nation_index",
+   "name": "cumprida",
+   "form": "struct_field_decl",
+   "suggested": "served",
+   "why": "binding form not matched by NOME: struct_field_decl"
+  },
+  {
+   "file": "rust/src/motor/discipline.rs",
+   "function": "process_match",
+   "name": "lado",
+   "form": "for",
+   "suggested": "side",
+   "why": "binding form not matched by NOME: for"
+  },
+  {
+   "file": "rust/src/motor/discipline.rs",
+   "function": "serve_ban_match_plan",
+   "name": "ano",
+   "form": "tuple_let",
+   "suggested": "year",
+   "why": "binding form not matched by NOME: tuple_let"
+  },
+  {
+   "file": "rust/src/motor/discipline.rs",
+   "function": "serve_ban_match_plan",
+   "name": "dia",
+   "form": "tuple_let",
+   "suggested": "day",
+   "why": "binding form not matched by NOME: tuple_let"
+  },
+  {
+   "file": "rust/src/motor/file_screens.rs",
+   "function": "build_save_game_summary",
+   "name": "destino",
+   "form": "for",
+   "suggested": "target",
+   "why": "binding form not matched by NOME: for"
+  },
+  {
+   "file": "rust/src/motor/fog_of_war.rs",
+   "function": "fog_after_match",
+   "name": "lado",
+   "form": "for",
+   "suggested": "side",
+   "why": "binding form not matched by NOME: for"
+  },
+  {
+   "file": "rust/src/motor/fog_of_war.rs",
+   "function": "fog_after_match",
+   "name": "vaga",
+   "form": "for",
+   "suggested": "slot",
+   "why": "binding form not matched by NOME: for"
+  },
+  {
+   "file": "rust/src/motor/formation.rs",
+   "function": "load_from_disk",
+   "name": "vaga",
+   "form": "for",
+   "suggested": "slot",
+   "why": "binding form not matched by NOME: for"
+  },
+  {
+   "file": "rust/src/motor/formation.rs",
+   "function": "pitch_cell",
+   "name": "lado",
+   "form": "tuple_let",
+   "suggested": "side",
+   "why": "binding form not matched by NOME: tuple_let"
+  },
+  {
+   "file": "rust/src/motor/formation.rs",
+   "function": "sector_slot_taken",
+   "name": "lado",
+   "form": "tuple_let",
+   "suggested": "side",
+   "why": "binding form not matched by NOME: tuple_let"
+  },
+  {
+   "file": "rust/src/motor/formation.rs",
+   "function": "set_slot_position",
+   "name": "lado",
+   "form": "tuple_let",
+   "suggested": "side",
+   "why": "binding form not matched by NOME: tuple_let"
+  },
+  {
+   "file": "rust/src/motor/formation.rs",
+   "function": "set_slot_position",
+   "name": "saida",
+   "form": "tuple_let",
+   "suggested": "out",
+   "why": "binding form not matched by NOME: tuple_let"
+  },
+  {
+   "file": "rust/src/motor/game.rs",
+   "function": "dressing_room_friction",
+   "name": "tipo",
+   "form": "tuple_let",
+   "suggested": "kind",
+   "why": "binding form not matched by NOME: tuple_let"
+  },
+  {
+   "file": "rust/src/motor/index.rs",
+   "function": "get_region_name",
+   "name": "linha",
+   "form": "pattern",
+   "suggested": "row",
+   "why": "binding form not matched by NOME: pattern"
+  },
+  {
+   "file": "rust/src/motor/index.rs",
+   "function": "set_fixed_key_ids",
+   "name": "tipo",
+   "form": "for",
+   "suggested": "kind",
+   "why": "binding form not matched by NOME: for"
+  },
+  {
+   "file": "rust/src/motor/injury.rs",
+   "function": "apply_match_effects",
+   "name": "lado",
+   "form": "for",
+   "suggested": "side",
+   "why": "binding form not matched by NOME: for"
+  },
+  {
+   "file": "rust/src/motor/injury.rs",
+   "function": "apply_match_effects",
+   "name": "pessoa",
+   "form": "tuple_let",
+   "suggested": "person",
+   "why": "binding form not matched by NOME: tuple_let"
+  },
+  {
+   "file": "rust/src/motor/injury.rs",
+   "function": "injury_player_in_close_season",
+   "name": "ano",
+   "form": "tuple_let",
+   "suggested": "year",
+   "why": "binding form not matched by NOME: tuple_let"
+  },
+  {
+   "file": "rust/src/motor/injury.rs",
+   "function": "plan_recurring_injury",
+   "name": "pessoa",
+   "form": "tuple_let",
+   "suggested": "person",
+   "why": "binding form not matched by NOME: tuple_let"
+  },
+  {
+   "file": "rust/src/motor/injury.rs",
+   "function": "post_due_recovery_news",
+   "name": "dia",
+   "form": "tuple_let",
+   "suggested": "day",
+   "why": "binding form not matched by NOME: tuple_let"
+  },
+  {
+   "file": "rust/src/motor/injury.rs",
+   "function": "(top-level compare_value!/macro after recover_injury)",
+   "name": "linha",
+   "form": "macro_args",
+   "suggested": "row",
+   "line": "compare_value!(compare_table_penalty, table_penalty, IDX_TABLE_PENALTY, (linha: i32, coluna: i8, tipo: i8) -> i32);"
+  },
+  {
+   "file": "rust/src/motor/injury.rs",
+   "function": "(top-level compare_value!/macro after recover_injury)",
+   "name": "tipo",
+   "form": "macro_args",
+   "suggested": "kind",
+   "line": "compare_value!(compare_table_penalty, table_penalty, IDX_TABLE_PENALTY, (linha: i32, coluna: i8, tipo: i8) -> i32);"
+  },
+  {
+   "file": "rust/src/motor/injury.rs",
+   "function": "update_player_fitness",
+   "name": "ano",
+   "form": "tuple_let",
+   "suggested": "year",
+   "why": "binding form not matched by NOME: tuple_let"
+  },
+  {
+   "file": "rust/src/motor/manager_manager.rs",
+   "function": "add_job_vacancy",
+   "name": "ano",
+   "form": "tuple_let",
+   "suggested": "year",
+   "why": "binding form not matched by NOME: tuple_let"
+  },
+  {
+   "file": "rust/src/motor/manager_manager.rs",
+   "function": "add_job_vacancy",
+   "name": "dia",
+   "form": "tuple_let",
+   "suggested": "day",
+   "why": "binding form not matched by NOME: tuple_let"
+  },
+  {
+   "file": "rust/src/motor/manager_manager.rs",
+   "function": "before_news_start_date",
+   "name": "ano",
+   "form": "tuple_let",
+   "suggested": "year",
+   "why": "binding form not matched by NOME: tuple_let"
+  },
+  {
+   "file": "rust/src/motor/manager_manager.rs",
+   "function": "before_news_start_date",
+   "name": "dia",
+   "form": "tuple_let",
+   "suggested": "day",
+   "why": "binding form not matched by NOME: tuple_let"
+  },
+  {
+   "file": "rust/src/motor/manager_manager.rs",
+   "function": "compare_manager_news",
+   "name": "vaga",
+   "form": "for",
+   "suggested": "slot",
+   "why": "binding form not matched by NOME: for"
+  },
+  {
+   "file": "rust/src/motor/manager_manager.rs",
+   "function": "get_departure_reason",
+   "name": "tipo",
+   "form": "tuple_let",
+   "suggested": "kind",
+   "why": "binding form not matched by NOME: tuple_let"
+  },
+  {
+   "file": "rust/src/motor/manager_manager.rs",
+   "function": "get_player_match_rating_verdict",
+   "name": "lado",
+   "form": "for",
+   "suggested": "side",
+   "why": "binding form not matched by NOME: for"
+  },
+  {
+   "file": "rust/src/motor/manager_manager.rs",
+   "function": "player_value_for_club",
+   "name": "alvo",
+   "form": "tuple_let",
+   "suggested": "target",
+   "why": "binding form not matched by NOME: tuple_let"
+  },
+  {
+   "file": "rust/src/motor/manager_manager.rs",
+   "function": "update_board_after_fixture",
+   "name": "lado",
+   "form": "for",
+   "suggested": "side",
+   "why": "binding form not matched by NOME: for"
+  },
+  {
+   "file": "rust/src/motor/match_day.rs",
+   "function": "play_the_day",
+   "name": "casa",
+   "form": "tuple_let",
+   "suggested": "home",
+   "why": "binding form not matched by NOME: tuple_let"
+  },
+  {
+   "file": "rust/src/motor/match_day.rs",
+   "function": "play_the_day",
+   "name": "fora",
+   "form": "tuple_let",
+   "suggested": "away",
+   "why": "binding form not matched by NOME: tuple_let"
+  },
+  {
+   "file": "rust/src/motor/match_eng.rs",
+   "function": "add_prematch_player_events",
+   "name": "lado",
+   "form": "for",
+   "suggested": "side",
+   "why": "binding form not matched by NOME: for"
+  },
+  {
+   "file": "rust/src/motor/match_eng.rs",
+   "function": "apply_substitutions_with",
+   "name": "lado",
+   "form": "for",
+   "suggested": "side",
+   "why": "binding form not matched by NOME: for"
+  },
+  {
+   "file": "rust/src/motor/match_eng.rs",
+   "function": "behind_on_aggregate",
+   "name": "casa",
+   "form": "tuple_let",
+   "suggested": "home",
+   "why": "binding form not matched by NOME: tuple_let"
+  },
+  {
+   "file": "rust/src/motor/match_eng.rs",
+   "function": "behind_on_aggregate",
+   "name": "fora",
+   "form": "tuple_let",
+   "suggested": "away",
+   "why": "binding form not matched by NOME: tuple_let"
+  },
+  {
+   "file": "rust/src/motor/match_eng.rs",
+   "function": "choose_square",
+   "name": "linha",
+   "form": "label",
+   "suggested": "row",
+   "why": "binding form not matched by NOME: label"
+  },
+  {
+   "file": "rust/src/motor/match_eng.rs",
+   "function": "choose_standout",
+   "name": "valor",
+   "form": "tuple_let",
+   "suggested": "value",
+   "why": "binding form not matched by NOME: tuple_let"
+  },
+  {
+   "file": "rust/src/motor/match_eng.rs",
+   "function": "club_rows",
+   "name": "humano",
+   "form": "for",
+   "suggested": "human",
+   "why": "binding form not matched by NOME: for"
+  },
+  {
+   "file": "rust/src/motor/match_eng.rs",
+   "function": "compare_shoot_tape",
+   "name": "clube",
+   "form": "for",
+   "suggested": "club",
+   "why": "binding form not matched by NOME: for"
+  },
+  {
+   "file": "rust/src/motor/match_eng.rs",
+   "function": "compare_shoot_tape",
+   "name": "grupo",
+   "form": "closure_param",
+   "suggested": "group",
+   "why": "binding form not matched by NOME: closure_param"
+  },
+  {
+   "file": "rust/src/motor/match_eng.rs",
+   "function": "compare_shoot_tape",
+   "name": "lado",
+   "form": "closure_param",
+   "suggested": "side",
+   "why": "binding form not matched by NOME: closure_param"
+  },
+  {
+   "file": "rust/src/motor/match_eng.rs",
+   "function": "context_commentary",
+   "name": "casa",
+   "form": "tuple_let",
+   "suggested": "home",
+   "why": "binding form not matched by NOME: tuple_let"
+  },
+  {
+   "file": "rust/src/motor/match_eng.rs",
+   "function": "context_commentary",
+   "name": "fora",
+   "form": "tuple_let",
+   "suggested": "away",
+   "why": "binding form not matched by NOME: tuple_let"
+  },
+  {
+   "file": "rust/src/motor/match_eng.rs",
+   "function": "corner_from_shot",
+   "name": "lado",
+   "form": "tuple_let",
+   "suggested": "side",
+   "why": "binding form not matched by NOME: tuple_let"
+  },
+  {
+   "file": "rust/src/motor/match_eng.rs",
+   "function": "deflect_ball",
+   "name": "alvo",
+   "form": "closure_param",
+   "suggested": "target",
+   "why": "binding form not matched by NOME: closure_param"
+  },
+  {
+   "file": "rust/src/motor/match_eng.rs",
+   "function": "disallowed_goal_with",
+   "name": "lado",
+   "form": "tuple_let",
+   "suggested": "side",
+   "why": "binding form not matched by NOME: tuple_let"
+  },
+  {
+   "file": "rust/src/motor/match_eng.rs",
+   "function": "find_interception_with",
+   "name": "lado",
+   "form": "for",
+   "suggested": "side",
+   "why": "binding form not matched by NOME: for"
+  },
+  {
+   "file": "rust/src/motor/match_eng.rs",
+   "function": "fine_positions",
+   "name": "lado",
+   "form": "for",
+   "suggested": "side",
+   "why": "binding form not matched by NOME: for"
+  },
+  {
+   "file": "rust/src/motor/match_eng.rs",
+   "function": "goal_stands_with",
+   "name": "lado",
+   "form": "tuple_let",
+   "suggested": "side",
+   "why": "binding form not matched by NOME: tuple_let"
+  },
+  {
+   "file": "rust/src/motor/match_eng.rs",
+   "function": "goalkeeper_save_with",
+   "name": "lado",
+   "form": "tuple_let",
+   "suggested": "side",
+   "why": "binding form not matched by NOME: tuple_let"
+  },
+  {
+   "file": "rust/src/motor/match_eng.rs",
+   "function": "intercept",
+   "name": "grupo",
+   "form": "closure_param",
+   "suggested": "group",
+   "why": "binding form not matched by NOME: closure_param"
+  },
+  {
+   "file": "rust/src/motor/match_eng.rs",
+   "function": "intercept",
+   "name": "lado",
+   "form": "closure_param",
+   "suggested": "side",
+   "why": "binding form not matched by NOME: closure_param"
+  },
+  {
+   "file": "rust/src/motor/match_eng.rs",
+   "function": "kick_off",
+   "name": "tabela",
+   "form": "tuple_let",
+   "suggested": "table",
+   "why": "binding form not matched by NOME: tuple_let"
+  },
+  {
+   "file": "rust/src/motor/match_eng.rs",
+   "function": "narrate_goal_with",
+   "name": "lado",
+   "form": "tuple_let",
+   "suggested": "side",
+   "why": "binding form not matched by NOME: tuple_let"
+  },
+  {
+   "file": "rust/src/motor/match_eng.rs",
+   "function": "narrate_miss_with",
+   "name": "lado",
+   "form": "tuple_let",
+   "suggested": "side",
+   "why": "binding form not matched by NOME: tuple_let"
+  },
+  {
+   "file": "rust/src/motor/match_eng.rs",
+   "function": "narrate_pressure_teammates_with",
+   "name": "lado",
+   "form": "tuple_let",
+   "suggested": "side",
+   "why": "binding form not matched by NOME: tuple_let"
+  },
+  {
+   "file": "rust/src/motor/match_eng.rs",
+   "function": "narrate_weak_miss_with",
+   "name": "lado",
+   "form": "tuple_let",
+   "suggested": "side",
+   "why": "binding form not matched by NOME: tuple_let"
+  },
+  {
+   "file": "rust/src/motor/match_eng.rs",
+   "function": "opposition_challenge",
+   "name": "codigo",
+   "form": "tuple_let",
+   "suggested": "code",
+   "why": "binding form not matched by NOME: tuple_let"
+  },
+  {
+   "file": "rust/src/motor/match_eng.rs",
+   "function": "penalty_order",
+   "name": "clube",
+   "form": "tuple_let",
+   "suggested": "club",
+   "why": "binding form not matched by NOME: tuple_let"
+  },
+  {
+   "file": "rust/src/motor/match_eng.rs",
+   "function": "penalty_order",
+   "name": "lado",
+   "form": "for",
+   "suggested": "side",
+   "why": "binding form not matched by NOME: for"
+  },
+  {
+   "file": "rust/src/motor/match_eng.rs",
+   "function": "penalty_shootout_step_with",
+   "name": "tipo",
+   "form": "tuple_let",
+   "suggested": "kind",
+   "why": "binding form not matched by NOME: tuple_let"
+  },
+  {
+   "file": "rust/src/motor/match_eng.rs",
+   "function": "player_order",
+   "name": "lado",
+   "form": "for",
+   "suggested": "side",
+   "why": "binding form not matched by NOME: for"
+  },
+  {
+   "file": "rust/src/motor/match_eng.rs",
+   "function": "player_reputation",
+   "name": "casa",
+   "form": "tuple_let",
+   "suggested": "home",
+   "why": "binding form not matched by NOME: tuple_let"
+  },
+  {
+   "file": "rust/src/motor/match_eng.rs",
+   "function": "prepare_match_with",
+   "name": "casa",
+   "form": "tuple_let",
+   "suggested": "home",
+   "why": "binding form not matched by NOME: tuple_let"
+  },
+  {
+   "file": "rust/src/motor/match_eng.rs",
+   "function": "prepare_match_with",
+   "name": "fora",
+   "form": "tuple_let",
+   "suggested": "away",
+   "why": "binding form not matched by NOME: tuple_let"
+  },
+  {
+   "file": "rust/src/motor/match_eng.rs",
+   "function": "pressure_in_box",
+   "name": "linha",
+   "form": "for",
+   "suggested": "row",
+   "why": "binding form not matched by NOME: for"
+  },
+  {
+   "file": "rust/src/motor/match_eng.rs",
+   "function": "restart_play_with",
+   "name": "achou",
+   "form": "label",
+   "suggested": "found",
+   "why": "binding form not matched by NOME: label"
+  },
+  {
+   "file": "rust/src/motor/match_eng.rs",
+   "function": "shootout_goal_with",
+   "name": "lado",
+   "form": "tuple_let",
+   "suggested": "side",
+   "why": "binding form not matched by NOME: tuple_let"
+  },
+  {
+   "file": "rust/src/motor/match_eng.rs",
+   "function": "shot_off_target_with",
+   "name": "lado",
+   "form": "tuple_let",
+   "suggested": "side",
+   "why": "binding form not matched by NOME: tuple_let"
+  },
+  {
+   "file": "rust/src/motor/match_eng.rs",
+   "function": "shot_on_target_with",
+   "name": "lado",
+   "form": "tuple_let",
+   "suggested": "side",
+   "why": "binding form not matched by NOME: tuple_let"
+  },
+  {
+   "file": "rust/src/motor/match_eng.rs",
+   "function": "(top-level compare_value!/macro after side_centre_backs_without_conflict)",
+   "name": "lado",
+   "form": "macro_args",
+   "suggested": "side",
+   "line": "compare_value!(compare_side_centre_backs_without_conflict, side_centre_backs_without_conflict, IDX_SIDE_CENTRE_BACKS_WITHOUT_CONFLICT, (lado: i8) -> u8);"
+  },
+  {
+   "file": "rust/src/motor/match_eng.rs",
+   "function": "(top-level compare_value!/macro after side_slots_without_conflict)",
+   "name": "lado",
+   "form": "macro_args",
+   "suggested": "side",
+   "line": "compare_value!(compare_side_slots_without_conflict, side_slots_without_conflict, IDX_SIDE_SLOTS_WITHOUT_CONFLICT, (lado: i8) -> u8);"
+  },
+  {
+   "file": "rust/src/motor/match_eng.rs",
+   "function": "tackle_contest_with",
+   "name": "alvo",
+   "form": "tuple_let",
+   "suggested": "target",
+   "why": "binding form not matched by NOME: tuple_let"
+  },
+  {
+   "file": "rust/src/motor/match_eng.rs",
+   "function": "team_strength",
+   "name": "casa",
+   "form": "tuple_let",
+   "suggested": "home",
+   "why": "binding form not matched by NOME: tuple_let"
+  },
+  {
+   "file": "rust/src/motor/match_eng.rs",
+   "function": "team_strength",
+   "name": "fora",
+   "form": "tuple_let",
+   "suggested": "away",
+   "why": "binding form not matched by NOME: tuple_let"
+  },
+  {
+   "file": "rust/src/motor/match_eng.rs",
+   "function": "update_nearest_to_ball",
+   "name": "lado",
+   "form": "for",
+   "suggested": "side",
+   "why": "binding form not matched by NOME: for"
+  },
+  {
+   "file": "rust/src/motor/match_events.rs",
+   "function": "event_text",
+   "name": "lado",
+   "form": "tuple_let",
+   "suggested": "side",
+   "why": "binding form not matched by NOME: tuple_let"
+  },
+  {
+   "file": "rust/src/motor/match_events.rs",
+   "function": "probe_context_commentary",
+   "name": "lado",
+   "form": "for",
+   "suggested": "side",
+   "why": "binding form not matched by NOME: for"
+  },
+  {
+   "file": "rust/src/motor/match_events.rs",
+   "function": "record_events",
+   "name": "quantos",
+   "form": "tuple_let",
+   "suggested": "how_many",
+   "why": "binding form not matched by NOME: tuple_let"
+  },
+  {
+   "file": "rust/src/motor/match_man.rs",
+   "function": "judge_formations",
+   "name": "vaga",
+   "form": "for",
+   "suggested": "slot",
+   "why": "binding form not matched by NOME: for"
+  },
+  {
+   "file": "rust/src/motor/match_man.rs",
+   "function": "stance",
+   "name": "clube_a",
+   "form": "tuple_let",
+   "suggested": "club",
+   "why": "binding form not matched by NOME: tuple_let"
+  },
+  {
+   "file": "rust/src/motor/match_official.rs",
+   "function": "card_by_severity",
+   "name": "codigo",
+   "form": "tuple_let",
+   "suggested": "code",
+   "why": "binding form not matched by NOME: tuple_let"
+  },
+  {
+   "file": "rust/src/motor/match_official.rs",
+   "function": "init_strictness",
+   "name": "valor",
+   "form": "for",
+   "suggested": "value",
+   "why": "binding form not matched by NOME: for"
+  },
+  {
+   "file": "rust/src/motor/match_official.rs",
+   "function": "move_counts",
+   "name": "linha",
+   "form": "tuple_let",
+   "suggested": "row",
+   "why": "binding form not matched by NOME: tuple_let"
+  },
+  {
+   "file": "rust/src/motor/match_pl.rs",
+   "function": "challenger_wins_injected",
+   "name": "sorteio",
+   "form": "tuple_let",
+   "suggested": "draw",
+   "why": "binding form not matched by NOME: tuple_let"
+  },
+  {
+   "file": "rust/src/motor/match_pl.rs",
+   "function": "compare_dribble_inner",
+   "name": "clube",
+   "form": "for",
+   "suggested": "club",
+   "why": "binding form not matched by NOME: for"
+  },
+  {
+   "file": "rust/src/motor/match_pl.rs",
+   "function": "compare_execute_pass_inner",
+   "name": "clube",
+   "form": "for",
+   "suggested": "club",
+   "why": "binding form not matched by NOME: for"
+  },
+  {
+   "file": "rust/src/motor/match_pl.rs",
+   "function": "compare_player_move",
+   "name": "clube",
+   "form": "for",
+   "suggested": "club",
+   "why": "binding form not matched by NOME: for"
+  },
+  {
+   "file": "rust/src/motor/match_pl.rs",
+   "function": "compare_shot_on_goal_inner",
+   "name": "clube",
+   "form": "for",
+   "suggested": "club",
+   "why": "binding form not matched by NOME: for"
+  },
+  {
+   "file": "rust/src/motor/match_pl.rs",
+   "function": "compare_shot_outcome_inner",
+   "name": "clube",
+   "form": "for",
+   "suggested": "club",
+   "why": "binding form not matched by NOME: for"
+  },
+  {
+   "file": "rust/src/motor/match_pl.rs",
+   "function": "contest_ball_injected",
+   "name": "sorteio",
+   "form": "tuple_let",
+   "suggested": "draw",
+   "why": "binding form not matched by NOME: tuple_let"
+  },
+  {
+   "file": "rust/src/motor/match_pl.rs",
+   "function": "contest_ball_injected",
+   "name": "valor",
+   "form": "tuple_let",
+   "suggested": "value",
+   "why": "binding form not matched by NOME: tuple_let"
+  },
+  {
+   "file": "rust/src/motor/match_pl.rs",
+   "function": "dribble_injected",
+   "name": "fora",
+   "form": "tuple_let",
+   "suggested": "away",
+   "why": "binding form not matched by NOME: tuple_let"
+  },
+  {
+   "file": "rust/src/motor/match_pl.rs",
+   "function": "execute_pass_injected",
+   "name": "lance",
+   "form": "tuple_let",
+   "suggested": "play",
+   "why": "binding form not matched by NOME: tuple_let"
+  },
+  {
+   "file": "rust/src/motor/match_pl.rs",
+   "function": "execute_pass_injected",
+   "name": "tipo",
+   "form": "tuple_let",
+   "suggested": "kind",
+   "why": "binding form not matched by NOME: tuple_let"
+  },
+  {
+   "file": "rust/src/motor/match_pl.rs",
+   "function": "pass_intercepted_injected",
+   "name": "sorteio",
+   "form": "tuple_let",
+   "suggested": "draw",
+   "why": "binding form not matched by NOME: tuple_let"
+  },
+  {
+   "file": "rust/src/motor/match_pl.rs",
+   "function": "player_condition",
+   "name": "lado",
+   "form": "tuple_let",
+   "suggested": "side",
+   "why": "binding form not matched by NOME: tuple_let"
+  },
+  {
+   "file": "rust/src/motor/match_pl.rs",
+   "function": "player_move_injected",
+   "name": "lance",
+   "form": "tuple_let",
+   "suggested": "play",
+   "why": "binding form not matched by NOME: tuple_let"
+  },
+  {
+   "file": "rust/src/motor/match_pl.rs",
+   "function": "shoot_injected",
+   "name": "lance",
+   "form": "tuple_let",
+   "suggested": "play",
+   "why": "binding form not matched by NOME: tuple_let"
+  },
+  {
+   "file": "rust/src/motor/match_pl.rs",
+   "function": "shoot_injected",
+   "name": "sorteio",
+   "form": "tuple_let",
+   "suggested": "draw",
+   "why": "binding form not matched by NOME: tuple_let"
+  },
+  {
+   "file": "rust/src/motor/match_pl.rs",
+   "function": "tackle_injected",
+   "name": "lance",
+   "form": "tuple_let",
+   "suggested": "play",
+   "why": "binding form not matched by NOME: tuple_let"
+  },
+  {
+   "file": "rust/src/motor/match_pl.rs",
+   "function": "tackle_injected",
+   "name": "sorteio",
+   "form": "tuple_let",
+   "suggested": "draw",
+   "why": "binding form not matched by NOME: tuple_let"
+  },
+  {
+   "file": "rust/src/motor/match_screens.rs",
+   "function": "draw_match_report_panel",
+   "name": "partida",
+   "form": "tuple_let",
+   "suggested": "fixture",
+   "why": "binding form not matched by NOME: tuple_let"
+  },
+  {
+   "file": "rust/src/motor/match_screens.rs",
+   "function": "draw_player_ratings_panel",
+   "name": "partida",
+   "form": "tuple_let",
+   "suggested": "fixture",
+   "why": "binding form not matched by NOME: tuple_let"
+  },
+  {
+   "file": "rust/src/motor/match_screens.rs",
+   "function": "match_screens_draw_live_league_table",
+   "name": "dia",
+   "form": "tuple_let",
+   "suggested": "day",
+   "why": "binding form not matched by NOME: tuple_let"
+  },
+  {
+   "file": "rust/src/motor/match_screens.rs",
+   "function": "match_screens_draw_team_selection",
+   "name": "fora",
+   "form": "tuple_let",
+   "suggested": "away",
+   "why": "binding form not matched by NOME: tuple_let"
+  },
+  {
+   "file": "rust/src/motor/match_screens.rs",
+   "function": "match_screens_draw_team_selection",
+   "name": "quantos",
+   "form": "tuple_let",
+   "suggested": "how_many",
+   "why": "binding form not matched by NOME: tuple_let"
+  },
+  {
+   "file": "rust/src/motor/match_screens.rs",
+   "function": "match_screens_draw_team_selection",
+   "name": "vaga",
+   "form": "for",
+   "suggested": "slot",
+   "why": "binding form not matched by NOME: for"
+  },
+  {
+   "file": "rust/src/motor/match_screens.rs",
+   "function": "refresh_latest_scores_rows",
+   "name": "casa",
+   "form": "tuple_let",
+   "suggested": "home",
+   "why": "binding form not matched by NOME: tuple_let"
+  },
+  {
+   "file": "rust/src/motor/match_screens.rs",
+   "function": "refresh_latest_scores_rows",
+   "name": "fora",
+   "form": "tuple_let",
+   "suggested": "away",
+   "why": "binding form not matched by NOME: tuple_let"
+  },
+  {
+   "file": "rust/src/motor/media.rs",
+   "function": "board_confidence_change",
+   "name": "tecnico",
+   "form": "tuple_let",
+   "suggested": "manager",
+   "why": "binding form not matched by NOME: tuple_let"
+  },
+  {
+   "file": "rust/src/motor/media.rs",
+   "function": "process_transfer_interest",
+   "name": "dono",
+   "form": "tuple_let",
+   "suggested": "owner",
+   "why": "binding form not matched by NOME: tuple_let"
+  },
+  {
+   "file": "rust/src/motor/national_teams.rs",
+   "function": "caps_update_regions",
+   "name": "lado",
+   "form": "for",
+   "suggested": "side",
+   "why": "binding form not matched by NOME: for"
+  },
+  {
+   "file": "rust/src/motor/national_teams.rs",
+   "function": "for_each_lineup_person",
+   "name": "lado",
+   "form": "for",
+   "suggested": "side",
+   "why": "binding form not matched by NOME: for"
+  },
+  {
+   "file": "rust/src/motor/national_teams.rs",
+   "function": "for_each_lineup_person",
+   "name": "pessoa",
+   "form": "pattern",
+   "suggested": "person",
+   "why": "binding form not matched by NOME: pattern"
+  },
+  {
+   "file": "rust/src/motor/national_teams.rs",
+   "function": "get_international_duty_club",
+   "name": "dia",
+   "form": "tuple_let",
+   "suggested": "day",
+   "why": "binding form not matched by NOME: tuple_let"
+  },
+  {
+   "file": "rust/src/motor/national_teams.rs",
+   "function": "has_too_many_called_up",
+   "name": "ano",
+   "form": "tuple_let",
+   "suggested": "year",
+   "why": "binding form not matched by NOME: tuple_let"
+  },
+  {
+   "file": "rust/src/motor/national_teams.rs",
+   "function": "has_too_many_called_up",
+   "name": "dia",
+   "form": "tuple_let",
+   "suggested": "day",
+   "why": "binding form not matched by NOME: tuple_let"
+  },
+  {
+   "file": "rust/src/motor/national_teams.rs",
+   "function": "mark_clubs_with_fixtures",
+   "name": "casa",
+   "form": "tuple_let",
+   "suggested": "home",
+   "why": "binding form not matched by NOME: tuple_let"
+  },
+  {
+   "file": "rust/src/motor/national_teams.rs",
+   "function": "mark_clubs_with_fixtures",
+   "name": "fora",
+   "form": "tuple_let",
+   "suggested": "away",
+   "why": "binding form not matched by NOME: tuple_let"
+  },
+  {
+   "file": "rust/src/motor/national_teams.rs",
+   "function": "national_teams_can_change_squad",
+   "name": "ano",
+   "form": "tuple_let",
+   "suggested": "year",
+   "why": "binding form not matched by NOME: tuple_let"
+  },
+  {
+   "file": "rust/src/motor/national_teams.rs",
+   "function": "national_teams_can_change_squad",
+   "name": "dia",
+   "form": "tuple_let",
+   "suggested": "day",
+   "why": "binding form not matched by NOME: tuple_let"
+  },
+  {
+   "file": "rust/src/motor/national_teams.rs",
+   "function": "record_international_result",
+   "name": "lado",
+   "form": "for",
+   "suggested": "side",
+   "why": "binding form not matched by NOME: for"
+  },
+  {
+   "file": "rust/src/motor/national_teams.rs",
+   "function": "select_squads_for_fixture",
+   "name": "casa",
+   "form": "tuple_let",
+   "suggested": "home",
+   "why": "binding form not matched by NOME: tuple_let"
+  },
+  {
+   "file": "rust/src/motor/national_teams.rs",
+   "function": "select_squads_for_fixture",
+   "name": "fora",
+   "form": "tuple_let",
+   "suggested": "away",
+   "why": "binding form not matched by NOME: tuple_let"
+  },
+  {
+   "file": "rust/src/motor/officials_manager.rs",
+   "function": "officials_manager_validate_officials",
+   "name": "ano",
+   "form": "tuple_let",
+   "suggested": "year",
+   "why": "binding form not matched by NOME: tuple_let"
+  },
+  {
+   "file": "rust/src/motor/officials_manager.rs",
+   "function": "officials_manager_validate_officials",
+   "name": "dia",
+   "form": "tuple_let",
+   "suggested": "day",
+   "why": "binding form not matched by NOME: tuple_let"
+  },
+  {
+   "file": "rust/src/motor/player_regen.rs",
+   "function": "entry_effective_date",
+   "name": "ano",
+   "form": "tuple_let",
+   "suggested": "year",
+   "why": "binding form not matched by NOME: tuple_let"
+  },
+  {
+   "file": "rust/src/motor/player_regen.rs",
+   "function": "entry_effective_date",
+   "name": "dia",
+   "form": "tuple_let",
+   "suggested": "day",
+   "why": "binding form not matched by NOME: tuple_let"
+  },
+  {
+   "file": "rust/src/motor/player_regen.rs",
+   "function": "job_exit_is_memory_only",
+   "name": "tipo",
+   "form": "for",
+   "suggested": "kind",
+   "why": "binding form not matched by NOME: for"
+  },
+  {
+   "file": "rust/src/motor/player_regen.rs",
+   "function": "(top-level compare_value!/macro after player_regen_pick_staff_for_non_player_data)",
+   "name": "clube",
+   "form": "macro_args",
+   "suggested": "club",
+   "line": "compare_value!(compare_is_on_shortlist, is_on_shortlist, IDX_IS_ON_SHORTLIST, (jogador: usize, clube: usize) -> u32);"
+  },
+  {
+   "file": "rust/src/motor/player_regen.rs",
+   "function": "(top-level compare_value!/macro after player_regen_pick_staff_for_non_player_data)",
+   "name": "jogador",
+   "form": "macro_args",
+   "suggested": "player",
+   "line": "compare_value!(compare_is_on_shortlist, is_on_shortlist, IDX_IS_ON_SHORTLIST, (jogador: usize, clube: usize) -> u32);"
+  },
+  {
+   "file": "rust/src/motor/player_regen.rs",
+   "function": "player_setup_injury_from_name",
+   "name": "tipo",
+   "form": "for",
+   "suggested": "kind",
+   "why": "binding form not matched by NOME: for"
+  },
+  {
+   "file": "rust/src/motor/player_regen.rs",
+   "function": "process_due_retirement",
+   "name": "ano",
+   "form": "tuple_let",
+   "suggested": "year",
+   "why": "binding form not matched by NOME: tuple_let"
+  },
+  {
+   "file": "rust/src/motor/player_regen.rs",
+   "function": "process_due_retirement",
+   "name": "dia",
+   "form": "tuple_let",
+   "suggested": "day",
+   "why": "binding form not matched by NOME: tuple_let"
+  },
+  {
+   "file": "rust/src/motor/player_regen.rs",
+   "function": "process_retirements",
+   "name": "ano",
+   "form": "tuple_let",
+   "suggested": "year",
+   "why": "binding form not matched by NOME: tuple_let"
+  },
+  {
+   "file": "rust/src/motor/player_regen.rs",
+   "function": "process_retirements",
+   "name": "dia",
+   "form": "tuple_let",
+   "suggested": "day",
+   "why": "binding form not matched by NOME: tuple_let"
+  },
+  {
+   "file": "rust/src/motor/player_regen.rs",
+   "function": "set_dates_tomorrow",
+   "name": "ano",
+   "form": "tuple_let",
+   "suggested": "year",
+   "why": "binding form not matched by NOME: tuple_let"
+  },
+  {
+   "file": "rust/src/motor/player_regen.rs",
+   "function": "set_dates_tomorrow",
+   "name": "dia",
+   "form": "tuple_let",
+   "suggested": "day",
+   "why": "binding form not matched by NOME: tuple_let"
+  },
+  {
+   "file": "rust/src/motor/player_search.rs",
+   "function": "player_search_record_scouted_club_match",
+   "name": "lado",
+   "form": "tuple_let",
+   "suggested": "side",
+   "why": "binding form not matched by NOME: tuple_let"
+  },
+  {
+   "file": "rust/src/motor/player_search.rs",
+   "function": "scout_match_body",
+   "name": "ano",
+   "form": "tuple_let",
+   "suggested": "year",
+   "why": "binding form not matched by NOME: tuple_let"
+  },
+  {
+   "file": "rust/src/motor/player_search.rs",
+   "function": "scout_match_body",
+   "name": "dia",
+   "form": "tuple_let",
+   "suggested": "day",
+   "why": "binding form not matched by NOME: tuple_let"
+  },
+  {
+   "file": "rust/src/motor/player_stats.rs",
+   "function": "archive_player_stats",
+   "name": "ano",
+   "form": "tuple_let",
+   "suggested": "year",
+   "why": "binding form not matched by NOME: tuple_let"
+  },
+  {
+   "file": "rust/src/motor/player_stats.rs",
+   "function": "archive_player_stats",
+   "name": "dia",
+   "form": "tuple_let",
+   "suggested": "day",
+   "why": "binding form not matched by NOME: tuple_let"
+  },
+  {
+   "file": "rust/src/motor/player_stats.rs",
+   "function": "(top-level compare_value!/macro after create_stats)",
+   "name": "pessoa",
+   "form": "macro_args",
+   "suggested": "person",
+   "line": "compare_value!(compare_is_retirement_pending, is_retirement_pending, IDX_IS_RETIREMENT_PENDING, (pessoa: usize) -> u8);"
+  },
+  {
+   "file": "rust/src/motor/player_stats.rs",
+   "function": "player_stats_record_match",
+   "name": "lado",
+   "form": "for",
+   "suggested": "side",
+   "why": "binding form not matched by NOME: for"
+  },
+  {
+   "file": "rust/src/motor/player_stats.rs",
+   "function": "player_stats_record_match",
+   "name": "pessoa",
+   "form": "tuple_let",
+   "suggested": "person",
+   "why": "binding form not matched by NOME: tuple_let"
+  },
+  {
+   "file": "rust/src/motor/scout_manager.rs",
+   "function": "fixture_has_scouted_player",
+   "name": "clube",
+   "form": "tuple_let",
+   "suggested": "club",
+   "why": "binding form not matched by NOME: tuple_let"
+  },
+  {
+   "file": "rust/src/motor/scout_manager.rs",
+   "function": "judge_scout_request",
+   "name": "ano",
+   "form": "tuple_let",
+   "suggested": "year",
+   "why": "binding form not matched by NOME: tuple_let"
+  },
+  {
+   "file": "rust/src/motor/scout_manager.rs",
+   "function": "judge_scout_request",
+   "name": "dia",
+   "form": "tuple_let",
+   "suggested": "day",
+   "why": "binding form not matched by NOME: tuple_let"
+  },
+  {
+   "file": "rust/src/motor/scout_manager.rs",
+   "function": "scout_manager_daily_update",
+   "name": "jogador",
+   "form": "tuple_let",
+   "suggested": "player",
+   "why": "binding form not matched by NOME: tuple_let"
+  },
+  {
+   "file": "rust/src/motor/scout_manager.rs",
+   "function": "scout_manager_daily_update",
+   "name": "nacao",
+   "form": "tuple_let",
+   "suggested": "nation",
+   "why": "binding form not matched by NOME: tuple_let"
+  },
+  {
+   "file": "rust/src/motor/scout_manager.rs",
+   "function": "scout_manager_daily_update",
+   "name": "tecnico",
+   "form": "tuple_let",
+   "suggested": "manager",
+   "why": "binding form not matched by NOME: tuple_let"
+  },
+  {
+   "file": "rust/src/motor/setup.rs",
+   "function": "load_game_data",
+   "name": "ano",
+   "form": "tuple_let",
+   "suggested": "year",
+   "why": "binding form not matched by NOME: tuple_let"
+  },
+  {
+   "file": "rust/src/motor/setup.rs",
+   "function": "load_game_data",
+   "name": "dia",
+   "form": "tuple_let",
+   "suggested": "day",
+   "why": "binding form not matched by NOME: tuple_let"
+  },
+  {
+   "file": "rust/src/motor/setup.rs",
+   "function": "load_game_data",
+   "name": "linha",
+   "form": "for,pattern",
+   "suggested": "row",
+   "why": "binding form not matched by NOME: for,pattern"
+  },
+  {
+   "file": "rust/src/motor/shared.rs",
+   "function": "ball_out_with",
+   "name": "codigo",
+   "form": "tuple_let",
+   "suggested": "code",
+   "why": "binding form not matched by NOME: tuple_let"
+  },
+  {
+   "file": "rust/src/motor/shared.rs",
+   "function": "ball_out_with",
+   "name": "parada",
+   "form": "tuple_let",
+   "suggested": "stopped",
+   "why": "binding form not matched by NOME: tuple_let"
+  },
+  {
+   "file": "rust/src/motor/shared.rs",
+   "function": "play_with",
+   "name": "lance",
+   "form": "tuple_let",
+   "suggested": "play",
+   "why": "binding form not matched by NOME: tuple_let"
+  },
+  {
+   "file": "rust/src/motor/shared.rs",
+   "function": "play_with",
+   "name": "valor",
+   "form": "tuple_let",
+   "suggested": "value",
+   "why": "binding form not matched by NOME: tuple_let"
+  },
+  {
+   "file": "rust/src/motor/shared.rs",
+   "function": "post_match_players_with",
+   "name": "lado",
+   "form": "for",
+   "suggested": "side",
+   "why": "binding form not matched by NOME: for"
+  },
+  {
+   "file": "rust/src/motor/shared.rs",
+   "function": "(top-level compare_value!/macro after respond_hook)",
+   "name": "lado",
+   "form": "macro_args",
+   "suggested": "side",
+   "line": "compare_value!(compare_behind_on_aggregate, behind_on_aggregate, IDX_BEHIND_ON_AGGREGATE, (lado: i8) -> u8);"
+  },
+  {
+   "file": "rust/src/motor/shortlist_manager.rs",
+   "function": "add_player_to_club_shortlists",
+   "name": "ano",
+   "form": "tuple_let",
+   "suggested": "year",
+   "why": "binding form not matched by NOME: tuple_let"
+  },
+  {
+   "file": "rust/src/motor/shortlist_manager.rs",
+   "function": "add_player_to_club_shortlists",
+   "name": "dia",
+   "form": "tuple_let",
+   "suggested": "day",
+   "why": "binding form not matched by NOME: tuple_let"
+  },
+  {
+   "file": "rust/src/motor/shortlist_manager.rs",
+   "function": "build_position_lists",
+   "name": "vaga",
+   "form": "for",
+   "suggested": "slot",
+   "why": "binding form not matched by NOME: for"
+  },
+  {
+   "file": "rust/src/motor/shortlist_manager.rs",
+   "function": "mark_player_under_offer",
+   "name": "clubes",
+   "form": "label",
+   "suggested": "clubs",
+   "why": "binding form not matched by NOME: label"
+  },
+  {
+   "file": "rust/src/motor/shortlist_manager.rs",
+   "function": "shortlist_slot_fits",
+   "name": "lado",
+   "form": "tuple_let",
+   "suggested": "side",
+   "why": "binding form not matched by NOME: tuple_let"
+  },
+  {
+   "file": "rust/src/motor/shortlist_manager.rs",
+   "function": "sort_position_lists",
+   "name": "vaga",
+   "form": "for",
+   "suggested": "slot",
+   "why": "binding form not matched by NOME: for"
+  },
+  {
+   "file": "rust/src/motor/shortlist_manager.rs",
+   "function": "try_loan_offer_for_player",
+   "name": "ano",
+   "form": "tuple_let",
+   "suggested": "year",
+   "why": "binding form not matched by NOME: tuple_let"
+  },
+  {
+   "file": "rust/src/motor/staff_contracts.rs",
+   "function": "check_transfer_request_withdrawal",
+   "name": "pessoa",
+   "form": "tuple_let",
+   "suggested": "person",
+   "why": "binding form not matched by NOME: tuple_let"
+  },
+  {
+   "file": "rust/src/motor/staff_records.rs",
+   "function": "get_manager_record",
+   "name": "ano",
+   "form": "tuple_let",
+   "suggested": "year",
+   "why": "binding form not matched by NOME: tuple_let"
+  },
+  {
+   "file": "rust/src/motor/staff_records.rs",
+   "function": "get_manager_record",
+   "name": "dia",
+   "form": "tuple_let",
+   "suggested": "day",
+   "why": "binding form not matched by NOME: tuple_let"
+  },
+  {
+   "file": "rust/src/motor/staff_records.rs",
+   "function": "record_match_result",
+   "name": "casa",
+   "form": "tuple_let",
+   "suggested": "home",
+   "why": "binding form not matched by NOME: tuple_let"
+  },
+  {
+   "file": "rust/src/motor/staff_records.rs",
+   "function": "record_match_result",
+   "name": "fora",
+   "form": "tuple_let",
+   "suggested": "away",
+   "why": "binding form not matched by NOME: tuple_let"
+  },
+  {
+   "file": "rust/src/motor/staff_records.rs",
+   "function": "record_transfer",
+   "name": "pessoa",
+   "form": "tuple_let",
+   "suggested": "person",
+   "why": "binding form not matched by NOME: tuple_let"
+  },
+  {
+   "file": "rust/src/motor/tactics.rs",
+   "function": "(top-level compare_value!/macro after formation_record)",
+   "name": "humano",
+   "form": "macro_args",
+   "suggested": "human",
+   "line": "compare_value!(compare_formation_record, formation_record, IDX_FORMATION_RECORD, (f: i16, humano: u32) -> usize);"
+  },
+  {
+   "file": "rust/src/motor/tactics.rs",
+   "function": "mark_slot",
+   "name": "linha",
+   "form": "tuple_let",
+   "suggested": "row",
+   "why": "binding form not matched by NOME: tuple_let"
+  },
+  {
+   "file": "rust/src/motor/tactics.rs",
+   "function": "marked_slot",
+   "name": "linha",
+   "form": "tuple_let",
+   "suggested": "row",
+   "why": "binding form not matched by NOME: tuple_let"
+  },
+  {
+   "file": "rust/src/motor/tactics.rs",
+   "function": "marked_slot",
+   "name": "vaga",
+   "form": "for",
+   "suggested": "slot",
+   "why": "binding form not matched by NOME: for"
+  },
+  {
+   "file": "rust/src/motor/tactics.rs",
+   "function": "remove_player_from_selection",
+   "name": "lado",
+   "form": "for",
+   "suggested": "side",
+   "why": "binding form not matched by NOME: for"
+  },
+  {
+   "file": "rust/src/motor/tactics.rs",
+   "function": "remove_player_from_selection",
+   "name": "tipo",
+   "form": "for",
+   "suggested": "kind",
+   "why": "binding form not matched by NOME: for"
+  },
+  {
+   "file": "rust/src/motor/tactics.rs",
+   "function": "row_person",
+   "name": "linha",
+   "form": "tuple_let",
+   "suggested": "row",
+   "why": "binding form not matched by NOME: tuple_let"
+  },
+  {
+   "file": "rust/src/motor/training_manager.rs",
+   "function": "reassign_squad_schedules",
+   "name": "vaga",
+   "form": "for",
+   "suggested": "slot",
+   "why": "binding form not matched by NOME: for"
+  },
+  {
+   "file": "rust/src/motor/training_manager.rs",
+   "function": "set_default_schedules",
+   "name": "vaga",
+   "form": "for",
+   "suggested": "slot",
+   "why": "binding form not matched by NOME: for"
+  },
+  {
+   "file": "rust/src/motor/transfer_manager.rs",
+   "function": "fill_squad_restrictions",
+   "name": "nacao",
+   "form": "tuple_let",
+   "suggested": "nation",
+   "why": "binding form not matched by NOME: tuple_let"
+  },
+  {
+   "file": "rust/src/motor/transfer_manager.rs",
+   "function": "fill_squad_restrictions",
+   "name": "tipo",
+   "form": "tuple_let",
+   "suggested": "kind",
+   "why": "binding form not matched by NOME: tuple_let"
+  },
+  {
+   "file": "rust/src/motor/transfer_manager.rs",
+   "function": "find_next_allowed_transfer_date",
+   "name": "dia",
+   "form": "tuple_let",
+   "suggested": "day",
+   "why": "binding form not matched by NOME: tuple_let"
+  },
+  {
+   "file": "rust/src/motor/transfer_manager.rs",
+   "function": "find_offer_slot_and_rival",
+   "name": "vaga",
+   "form": "tuple_let",
+   "suggested": "slot",
+   "why": "binding form not matched by NOME: tuple_let"
+  },
+  {
+   "file": "rust/src/motor/transfer_manager.rs",
+   "function": "get_ineligibility_code",
+   "name": "nacao",
+   "form": "tuple_let",
+   "suggested": "nation",
+   "why": "binding form not matched by NOME: tuple_let"
+  },
+  {
+   "file": "rust/src/motor/transfer_manager.rs",
+   "function": "get_ineligibility_code",
+   "name": "tipo",
+   "form": "tuple_let",
+   "suggested": "kind",
+   "why": "binding form not matched by NOME: tuple_let"
+  },
+  {
+   "file": "rust/src/motor/transfer_manager.rs",
+   "function": "get_selection_limit",
+   "name": "tipo",
+   "form": "tuple_let",
+   "suggested": "kind",
+   "why": "binding form not matched by NOME: tuple_let"
+  },
+  {
+   "file": "rust/src/motor/transfer_manager.rs",
+   "function": "is_work_permit_granted",
+   "name": "contrato",
+   "form": "tuple_let",
+   "suggested": "contract",
+   "why": "binding form not matched by NOME: tuple_let"
+  },
+  {
+   "file": "rust/src/motor/transfer_manager.rs",
+   "function": "make_exchange_option",
+   "name": "jogador",
+   "form": "label",
+   "suggested": "player",
+   "why": "binding form not matched by NOME: label"
+  },
+  {
+   "file": "rust/src/motor/transfer_manager.rs",
+   "function": "make_exchange_option",
+   "name": "vaga",
+   "form": "label",
+   "suggested": "slot",
+   "why": "binding form not matched by NOME: label"
+  },
+  {
+   "file": "rust/src/motor/transfer_manager.rs",
+   "function": "post_transfer_finalised_news",
+   "name": "ano",
+   "form": "tuple_let",
+   "suggested": "year",
+   "why": "binding form not matched by NOME: tuple_let"
+  },
+  {
+   "file": "rust/src/motor/transfer_manager.rs",
+   "function": "post_transfer_finalised_news",
+   "name": "dia",
+   "form": "tuple_let",
+   "suggested": "day",
+   "why": "binding form not matched by NOME: tuple_let"
+  },
+  {
+   "file": "rust/src/motor/transfer_manager.rs",
+   "function": "transfer_manager_selling_club_must_accept",
+   "name": "valor",
+   "form": "tuple_let",
+   "suggested": "value",
+   "why": "binding form not matched by NOME: tuple_let"
+  },
+  {
+   "file": "rust/src/motor/transfer_manager.rs",
+   "function": "update_appearance_clauses_after_match",
+   "name": "tipo",
+   "form": "tuple_let",
+   "suggested": "kind",
+   "why": "binding form not matched by NOME: tuple_let"
+  },
+  {
+   "file": "rust/src/motor/zipdir.rs",
+   "function": "zipdir_zread",
+   "name": "fora",
+   "form": "label",
+   "suggested": "away",
+   "why": "binding form not matched by NOME: label"
+  }
+ ]
+}

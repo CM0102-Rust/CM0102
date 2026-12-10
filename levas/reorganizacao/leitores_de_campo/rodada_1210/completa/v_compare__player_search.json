@@ -1,0 +1,15 @@
+[
+ {
+  "line": 19,
+  "offset": "0x32",
+  "base": "constant",
+  "module": null,
+  "verdict": "not_field",
+  "name": null,
+  "width": null,
+  "rust_type": null,
+  "description": null,
+  "confidence": "read",
+  "evidence": "0x32 = 50 scouted player slots (count in a size product)"
+ }
+]

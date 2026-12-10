@@ -1305,8 +1305,8 @@ pub(crate) unsafe extern "thiscall" fn compare_transfer_offer_build_bid(this: us
     }
     // the club valuation (0x840d80, from 0x8e65c2) draws and stores [[club + 0xcf] + 0x69] the first time: restored, or
     // the copy finds it set and draws once less than the original (batch 356's real game)
-    if club != 0 && read_usize(club + 0xcf) != 0 {
-        regions.push((read_usize(club + 0xcf) + 0x69, 4));
+    if club != 0 && read_usize(club + club::MANAGER) != 0 {
+        regions.push((read_usize(club + club::MANAGER) + staff::NON_PLAYER, 4));
     }
     // the player's first injury query of the day runs the day's fitness update (0x62c680), which draws (0x62ca4f,
     // 0x62cb18) and caches it: the original, run first, did it and the copy found it done, one or two draws short

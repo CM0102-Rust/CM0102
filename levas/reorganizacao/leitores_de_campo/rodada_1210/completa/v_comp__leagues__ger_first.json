@@ -1,0 +1,15 @@
+[
+ {
+  "line": 511,
+  "offset": "0x38",
+  "base": "club.stadium()",
+  "module": "stadium",
+  "verdict": "existing",
+  "name": "CITY",
+  "width": 4,
+  "rust_type": "usize",
+  "description": "city of the stadium",
+  "confidence": "verified",
+  "evidence": "TStadium +0x38 City (FORMATOS, fields.rs stadium::CITY)"
+ }
+]

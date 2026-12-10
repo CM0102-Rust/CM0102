@@ -1,0 +1,39 @@
+154	0x68	p.set_next_round_day(read_i16(e + cup_round::DAY + 0x68) as u16);
+155	0x68	p.set_next_round_year((read_u8(e + cup_round::YEAR_OFFSET + 0x68) as i8 as i16).wrapping_add(this.year()) as u16);
+717	0x68	let w = read_u16(e.addr() + cup_round::ROUND_CODE + 0x68);
+2506	0x68	let v = read_i16(cup.round_table().wrapping_add((k as usize).wrapping_mul(cup_round::SIZE)) + cup_round::ROUND_CODE + 0x68);
+2764	0x68	let next = read_i16(comp_cup_round(this, r) + cup_round::TIES + 0x68) as i32;
+2786	0x68	if read_i16(rr + cup_round::TIE_RULES + 0x68) as u16 & 0x200 != 0 {
+2790	0x68	s = exe::utils_random(read_i16(rr + cup_round::TIES + 0x68) as i32);
+2792	0x68	if read_i16(rr + cup_round::TIE_RULES + 0x68) as u16 & 0x400 != 0 {
+2800	0x68	if s as i16 >= read_i16(rr + cup_round::TIES + 0x68) {
+2833	0x68	if (s as i16 as i32) < read_i16(comp_cup_round(this, r) + cup_round::TIES + 0x68) as i32 - 1 {
+2843	0xd0	let mut t = exe::utils_random(read_i16(comp_cup_round(this, r) + cup_round::TIES + 0xd0) as i32);
+2852	0xd0	if (t as i16 as i32) < read_i16(comp_cup_round(this, r) + cup_round::TIES + 0xd0) as i32 - 1 {
+3889	0x53	let file_name = this.addr() + 0x53;
+3927	0x20	let class_data: unsafe extern "thiscall" fn(usize, usize) = core::mem::transmute(read_usize(read_usize(this.addr()) + 0x20));
+3982	0x18	read(this.addr() + 0x18, 4);
+3983	0x34	read(this.addr() + 0x34, 2);
+3984	0x18	if read_usize(this.addr() + 0x18) != 0 && read_i16(this.addr() + 0x34) != 0 {
+3984	0x34	if read_usize(this.addr() + 0x18) != 0 && read_i16(this.addr() + 0x34) != 0 {
+3985	0x34	let rows = read_i16_as_i32(this.addr() + 0x34);
+3987	0x18	write_usize(this.addr() + 0x18, t);
+3991	0x34	exe::crt_fread(t, 0x13, read_i16_as_i32(this.addr() + 0x34) as u32, f);
+4082	0x18	if read_usize(this.addr() + 0x18) != 0 && read_i16(this.addr() + 0x34) != 0 && read_usize(this.addr() + 0x18) != kept[3] {
+4082	0x34	if read_usize(this.addr() + 0x18) != 0 && read_i16(this.addr() + 0x34) != 0 && read_usize(this.addr() + 0x18) != kept[3] {
+4082	0x18	if read_usize(this.addr() + 0x18) != 0 && read_i16(this.addr() + 0x34) != 0 && read_usize(this.addr() + 0x18) != kept[3] {
+4083	0x18	exe::crt_free(read_usize(this.addr() + 0x18));
+4216	0x34	let rows = read_i16_as_i32(this.addr() + 0x34);
+4217	0x18	if read_usize(this.addr() + 0x18) != 0 && rows > 0 {
+4218	0x18	v.extend(bytes(read_usize(this.addr() + 0x18), 0x13 * rows as usize));
+4253	0x1c	v.extend(bytes(st + 0x1c, 0x53 - 0x1c));
+4294	0x53	let name = this.addr() + 0x53;
+4345	0x53	let name_o = name(this + 0x53);
+4348	0x53	let name_r = name(this + 0x53);
+4379	0x53	format(this.addr() + 0x53, 0x99b838, name.as_ptr() as usize, number); // "%s_%d.tmp"
+4385	0x24	let class_data: unsafe extern "thiscall" fn(usize, usize) = core::mem::transmute(read_usize(read_usize(this.addr()) + 0x24));
+4395	0x18	temp_write(f, a + 0x18, 4, 1);
+4396	0x34	temp_write(f, a + 0x34, 2, 1);
+4397	0x18	let averages = read_usize(a + 0x18);
+4399	0x34	temp_write(f, averages, 0x13, read_i16(a + 0x34) as i32 as u32);
+4436	0x53	let path = c_string_bytes(exe::utils_build_file_path(0x987da0, this + 0x53)); // "CM3_TEMP"

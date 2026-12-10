@@ -1,0 +1,3 @@
+91	0x16	write_u8(out + 0x16, 0x15); // sx21_11: the reserve age rule
+92	0x17	write_u8(out + 0x17, 0);
+93	0x26	write_u32(out + 0x26, read_u32(KEY_CLUB_COMP_RESERVE));

@@ -303,7 +303,7 @@ pub(crate) unsafe fn all_played_33(league: League) -> bool {
     let n = league.club_count();
     let mut k: i16 = 0;
     while k < n {
-        if read_i8(league.table() + k as usize * 0x3b + 0x11) < 0x21 { // mwb15: the split after 33 games
+        if read_i8(league.table() + k as usize * 0x3b + league_table_row::PLAYED) < 0x21 { // mwb15: the split after 33 games
             return false;
         }
         k += 1;

@@ -1,0 +1,15 @@
+[
+ {
+  "line": 1048,
+  "offset": "0xbe",
+  "base": "this",
+  "module": "league",
+  "verdict": "existing",
+  "name": "PROMOTED_COUNT",
+  "width": 1,
+  "rust_type": "u8",
+  "description": "clubs promoted directly; first of the four place bytes passed to League_Stage",
+  "confidence": "verified",
+  "evidence": "the address of the four place bytes +0xbe..+0xc1 (PROMOTED_COUNT, PROMOTION_PLAYOFF, RELEGATION_PLAYOFF, RELEGATED) is the 'places' argument of League_Stage::League_Stage"
+ }
+]

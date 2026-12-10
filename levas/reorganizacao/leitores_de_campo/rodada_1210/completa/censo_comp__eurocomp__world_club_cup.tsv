@@ -1,0 +1,1 @@
+106	0x52	write_u8(this.addr() + 0x52, b52);

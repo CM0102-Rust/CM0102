@@ -65,7 +65,7 @@ pub(crate) unsafe extern "stdcall" fn display_clear_guio_snapshot(channel: u32) 
     let pool = read_usize(DISPLAY_SNAPSHOT_POOL);
     if pool != 0 {
         let offset = channel.wrapping_mul(0x3a021).wrapping_mul(2);
-        write_u16(pool.wrapping_add(offset as usize) + 0x74040, 0);
+        write_u16(pool.wrapping_add(offset as usize) + guio_snapshot_slot::ITEM_COUNT, 0);
     }
 }
 
@@ -276,7 +276,7 @@ pub(crate) unsafe extern "stdcall" fn compare_display_clear_guio_snapshot(channe
     let pool = read_usize(DISPLAY_SNAPSHOT_POOL);
     let mut reg = Vec::new();
     if pool != 0 {
-        reg.push((pool.wrapping_add(channel.wrapping_mul(0x3a021).wrapping_mul(2) as usize) + 0x74040, 2));
+        reg.push((pool.wrapping_add(channel.wrapping_mul(0x3a021).wrapping_mul(2) as usize) + guio_snapshot_slot::ITEM_COUNT, 2));
     }
     let (_, _, same, _, _) = crate::comparison::side_by_side_light(&reg, || o(channel), || display_clear_guio_snapshot(channel));
     SCOREBOARD.record(same, || format!("display_clear_guio_snapshot({}) differs", channel));
@@ -1042,7 +1042,7 @@ pub(crate) unsafe extern "stdcall" fn display_press_scrollbar_key(part: u32, hel
 /// and bytes, the widget count and bytes and the draw bytes.
 /// Original: `Display::log_screen_sent` (0x5622a0, display.cpp, thiscall, ret 8).
 pub(crate) unsafe extern "thiscall" fn display_log_screen_sent(d: usize, session: usize, player: u32) {
-    if session == 0 || read_u32(session + 0xc3a5a) == 0 {
+    if session == 0 || read_u32(session + network_game::CONNECTED) == 0 {
         return;
     }
     covered!("tel37_2 log the screen sent");
@@ -1057,7 +1057,7 @@ pub(crate) unsafe extern "thiscall" fn display_log_screen_sent(d: usize, session
         display
     };
     let format: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF);
-    format(JOB_TEXT, 0x9c3764, total, display, read_i16(d + 0x12e99e) as i32, areas, read_i16(d + display_list::ITEM_COUNT) as i32, widgets, draw);
+    format(JOB_TEXT, 0x9c3764, total, display, read_i16(d + display_life::AREA_COUNT) as i32, areas, read_i16(d + display_list::ITEM_COUNT) as i32, widgets, draw);
 }
 
 /// Comparer for `guio_set_fixed_rect`.

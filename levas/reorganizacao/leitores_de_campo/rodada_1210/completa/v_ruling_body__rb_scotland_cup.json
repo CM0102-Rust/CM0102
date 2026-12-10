@@ -1,0 +1,15 @@
+[
+ {
+  "line": 69,
+  "offset": "0xc",
+  "base": "read_usize(league) (vtable)",
+  "module": null,
+  "verdict": "not_field",
+  "name": null,
+  "width": null,
+  "rust_type": null,
+  "description": "vtable slot +0xc (check_points_ban)",
+  "confidence": "verified",
+  "evidence": "transmute of [[league] + 0xc] to a thiscall fn"
+ }
+]

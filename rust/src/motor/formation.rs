@@ -56,8 +56,8 @@ pub(crate) unsafe extern "thiscall" fn manager_table(this: usize, manager: usize
 /// (0x1be-byte records, slot in +0x19, or +0x1a when +0x19 is 0xfe) occupies that slot.
 pub(crate) unsafe extern "thiscall" fn sector_slot_taken(this: usize, mask: u32, players: usize) -> u32 {
     let players = MatchPlayer(players);
-    let (mut setor, mut lado) = (0u16, 0u16);
-    exe::formation_split_position_code(mask, &mut setor, &mut lado);
+    let (mut setor, mut side) = (0u16, 0u16);
+    exe::formation_split_position_code(mask, &mut setor, &mut side);
     let home = |k: usize| read_u16(this + formation_fields::SLOT_CELLS + 2 * k);
     let k = match (0..11usize).find(|&k| home(k) & setor != 0 && home(k) & (slot_cells::CENTRE as u16) != 0) {
         Some(k) => k as u8,
@@ -620,7 +620,7 @@ pub(crate) unsafe extern "thiscall" fn build_position_lookup(this: usize) -> u32
                         let row = read_i16(this + i * 4 + formation_fields::SLOT_COORDINATES + 2) as i32;
                         let d = ((row * 12 / 36) as u8) << 4;
                         *p = (c & 0xf) | d;
-                        let q = (this as isize + (formation_fields::POSITION_LOOKUP as isize) + 0x9b3 + ((9 * k - y) * 12 - x) as isize) as *mut u8;
+                        let q = (this as isize + (formation_fields::POSITION_LOOKUP as isize) + (formation_fields::POSITION_LOOKUP as isize) + 0x9b3 + ((9 * k - y) * 12 - x) as isize) as *mut u8;
                         *q = 0xb0u8.wrapping_sub(d) ^ (0xf8u8.wrapping_sub(c) & 0xf); // espelho
                     }
                 }
@@ -849,16 +849,16 @@ pub(crate) unsafe extern "thiscall" fn load_from_disk(this: usize, path: usize, 
         write_u32(team, read_u32(team) | 0x20000);
     }
     let mut c = 0u32;
-    for vaga in 0..0xbi32 {
-        exe::formation_get_slot_coordinate(this, vaga as i8, 0, 0, &mut c); // cqg8: the stored home side of stage 0
+    for slot in 0..0xbi32 {
+        exe::formation_get_slot_coordinate(this, slot as i8, 0, 0, &mut c); // cqg8: the stored home side of stage 0
         covered!("cqg_8 positions redone");
-        exe::formation_set_slot_coordinate(this, vaga, 0, 0, c); // cqg8: the positions redone by home side
+        exe::formation_set_slot_coordinate(this, slot, 0, 0, c); // cqg8: the positions redone by home side
     }
     exe::crt_strtok(path, 0, 0, (this) as *mut u8, (0) as *mut u8);
     exe::formation_build_position_lookup(this);
     write_u32(this + formation_fields::CHANGED_FLAG, 1);
     write_u32(this + formation_fields::HAS_PASSWORD, (read_u8(this + formation_fields::PASSWORD) != 0) as u32);
-    write_u32(this + 0x1887, 1);
+    write_u32(this + formation_fields::SAVED, 1);
     cash_crt_fclose(f);
     1
 }
@@ -926,7 +926,7 @@ pub(crate) unsafe extern "thiscall" fn set_slot_position(this: usize, home: u32,
     // 0x5b7e60 and 0x5b73a0 only read the low word of the mask (the original pushes eax with whatever high part it has)
     // the outputs carry over from one iteration to the next, like the original’s locals (uninitialized only if 0x5b73a0 fails
     // right on the first one: zero here)
-    let (mut setor_geral, mut setor_extra, mut lado, mut saida) = (0u16, 0u16, 0u16, 0u32);
+    let (mut setor_geral, mut setor_extra, mut side, mut out) = (0u16, 0u16, 0u16, 0u32);
     if read_i16(general) == read_i16(extra_of_home) {
         covered!("cpk_7 formation same position");
     } else {
@@ -936,23 +936,23 @@ pub(crate) unsafe extern "thiscall" fn set_slot_position(this: usize, home: u32,
         for altura in 0..4usize {
             let arg = band as u32 | (altura as u32) << 16;
             let i = altura + 4 * (band + 6 * s);
-            let (sem_bola, com_bola) = (this + formation_fields::SLOT_COORDINATES + 4 * i, this + formation_fields::SLOT_COORDINATES + 0x30 + 4 * i);
+            let (sem_bola, com_bola) = (this + formation_fields::SLOT_COORDINATES + 4 * i, this + formation_fields::SLOT_COORDINATES + formation_fields::SLOT_COORDINATES + 0x30 + 4 * i);
             let (g, e) = (read_i16(general) as u16 as u32, read_i16(extra_of_home) as u16 as u32);
             let (a, b) = if g == e {
                 (g, g) // the same position with and without the ball
             } else {
-                exe::formation_split_position_code(g, &mut setor_geral, &mut lado);
-                exe::formation_split_position_code(e, &mut setor_extra, &mut lado);
+                exe::formation_split_position_code(g, &mut setor_geral, &mut side);
+                exe::formation_split_position_code(e, &mut setor_extra, &mut side);
                 if (setor_extra as i16) < (setor_geral as i16) { // the rearmost extra
                     (e, g)
                 } else {
                     (g, e)
                 }
             };
-            exe::formation_get_default_coordinate(a, (0) as u32 as i8, arg, (&mut saida) as *mut u32 as *mut i16);
-            write_u32(sem_bola, saida);
-            exe::formation_get_default_coordinate(b, (1) as u32 as i8, arg, (&mut saida) as *mut u32 as *mut i16);
-            write_u32(com_bola, saida);
+            exe::formation_get_default_coordinate(a, (0) as u32 as i8, arg, (&mut out) as *mut u32 as *mut i16);
+            write_u32(sem_bola, out);
+            exe::formation_get_default_coordinate(b, (1) as u32 as i8, arg, (&mut out) as *mut u32 as *mut i16);
+            write_u32(com_bola, out);
         }
     }
     write_u32(this + formation_fields::CHANGED_FLAG, 0);
@@ -1065,10 +1065,10 @@ pub(crate) unsafe extern "thiscall" fn formation_new_vs_club(this: usize, record
     let block = (record as isize + side as isize * match_record::SIDE_SIZE as isize) as usize;
     for slot in 0..11usize {
         // the side block's general (+0x154) and extra (+0x16a) position words of each slot
-        exe::formation_set_slot_position(this, slot as u32, read_u16(block + 0x154 + 2 * slot) as u32, 0); // sx10_7: the side's general positions
-        exe::formation_set_slot_position(this, slot as u32, read_u16(block + 0x16a + 2 * slot) as u32, 1);
+        exe::formation_set_slot_position(this, slot as u32, read_u16(block + match_record::HOME_FORMATION_X + 2 * slot) as u32, 0); // sx10_7: the side's general positions
+        exe::formation_set_slot_position(this, slot as u32, read_u16(block + match_record::HOME_FORMATION_Y + 2 * slot) as u32, 1);
     }
-    write_u32(this + formation_fields::FLAGS, read_u32(block + 0x180)); // the side block's team instructions
+    write_u32(this + formation_fields::FLAGS, read_u32(block + match_record::HOME_TACTICS_FLAGS)); // the side block's team instructions
     for k in 0..11usize {
         write_u64(this + formation_fields::PLAYER_INSTRUCTIONS + 8 * k, 0x0000_000a_1555_2221);
         write_u8(this + formation_fields::MARKING_TYPES + k, 0x12);
@@ -1076,7 +1076,7 @@ pub(crate) unsafe extern "thiscall" fn formation_new_vs_club(this: usize, record
     }
     exe::formation_build_position_lookup(this);
     write_u32(this + formation_fields::HAS_PASSWORD, 0);
-    write_u32(this + 0x1887, 0); // saved [inference]
+    write_u32(this + formation_fields::SAVED, 0); // saved [inference]
     write_u32(this + formation_fields::CHANGED_FLAG, 1);
     covered!("sx10_7 formation vs club");
     this
@@ -1653,7 +1653,7 @@ pub(crate) unsafe extern "thiscall" fn formation_save_to_disk(this: usize, path:
     exe::crt_strtok(path, 0, 0, this as *mut u8, core::ptr::null_mut());
     write_u32(this + formation_fields::CHANGED_FLAG, 1);
     write_u32(this + formation_fields::HAS_PASSWORD, (read_u8(password) != 0) as u32);
-    write_u32(this + 0x1887, 1); // saved [inference]
+    write_u32(this + formation_fields::SAVED, 1); // saved [inference]
     covered!("sx10_8 formation saved");
     1
 }
@@ -1852,7 +1852,7 @@ pub(crate) unsafe extern "thiscall" fn compare_formation_save_to_disk(this: usiz
     if r == 1 {
         let plan = read_u32(this + formation_fields::CHANGED_FLAG) == 1
             && read_u32(this + formation_fields::HAS_PASSWORD) == (read_u8(this + formation_fields::PASSWORD) != 0) as u32
-            && read_u32(this + 0x1887) == 1;
+            && read_u32(this + formation_fields::SAVED) == 1;
         SCOREBOARD.record(plan, || format!("Formation::save_to_disk({:#x}): the formation's flags after the save", this));
     }
     r

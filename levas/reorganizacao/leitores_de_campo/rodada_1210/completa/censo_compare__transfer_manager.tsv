@@ -1,0 +1,1 @@
+1466	0xa	let reg = [(t.addr() + transfer_manager_fields::FREE_TRANSFER_QUEUE + 0xa, 4)];

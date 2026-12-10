@@ -1,0 +1,47 @@
+[
+ {
+  "line": 203,
+  "offset": "0xee",
+  "base": "this (RusPrm object)",
+  "module": "rus_prm",
+  "verdict": "new",
+  "name": "TITLE_PLAYOFF_PAIR_COUNT",
+  "width": 1,
+  "rust_type": "u8",
+  "description": "number of title play-off pairs (0 or 1)",
+  "confidence": "read",
+  "evidence": "save_extra_data writes this one byte; set to n/2 by create_title_playoff_stage",
+  "new_module": true,
+  "record": "RusPrm object (League subclass, rus_prm.cpp): +0xee the title play-off pair count"
+ },
+ {
+  "line": 276,
+  "offset": "0xee",
+  "base": "this (RusPrm object)",
+  "module": "rus_prm",
+  "verdict": "new",
+  "name": "TITLE_PLAYOFF_PAIR_COUNT",
+  "width": 1,
+  "rust_type": "u8",
+  "description": "number of title play-off pairs (0 or 1)",
+  "confidence": "read",
+  "evidence": "written (n / 2) when the top two are level",
+  "new_module": true,
+  "record": "RusPrm object (League subclass, rus_prm.cpp): +0xee the title play-off pair count"
+ },
+ {
+  "line": 312,
+  "offset": "0xee",
+  "base": "this (RusPrm object)",
+  "module": "rus_prm",
+  "verdict": "new",
+  "name": "TITLE_PLAYOFF_PAIR_COUNT",
+  "width": 1,
+  "rust_type": "u8",
+  "description": "number of title play-off pairs (0 or 1)",
+  "confidence": "read",
+  "evidence": "read back by the comparer against the plan",
+  "new_module": true,
+  "record": "RusPrm object (League subclass, rus_prm.cpp): +0xee the title play-off pair count"
+ }
+]

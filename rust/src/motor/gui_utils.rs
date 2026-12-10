@@ -254,9 +254,9 @@ pub(crate) unsafe extern "C" fn compare_gui_add_text_area_from_text(x1: i32, y1:
     text_colour: u32, text: usize) -> u32 {
     type F = unsafe extern "C" fn(i32, i32, i32, i32, u32, u32, i32, u32, u32, usize) -> u32;
     let d = gui_blocks_display();
-    let before = read_i16(d + 0x12e99e);
+    let before = read_i16(d + display_life::AREA_COUNT);
     let r = original_fn::<F>(IDX_GUI_ADD_TEXT_AREA_FROM_TEXT)(x1, y1, x2, y2, marks, colour, rows, font, text_colour, text);
-    let (after, full) = (read_i16(d + 0x12e99e), read_u32(d + 0x12f54d));
+    let (after, full) = (read_i16(d + display_life::AREA_COUNT), read_u32(d + 0x12f54d));
     SCOREBOARD.record(r == 1 && (after == before.wrapping_add(1) || full != 0), || format!("gui_add_text_area_from_text ({}, {})-({}, {}): returned {} areas {} -> {}",
         x1, y1, x2, y2, r, before, after));
     r
@@ -380,7 +380,7 @@ pub(crate) unsafe extern "C" fn compare_gui_add_page_buttons(right: i32, y: i32,
 
 /// The Display of the screen manager's current channel.
 pub(crate) unsafe fn gui_blocks_display() -> usize {
-    read_usize(screen_record(G_SCREEN_MANAGER) + 0x7fc)
+    read_usize(screen_record(G_SCREEN_MANAGER) + screen_manager::DISPLAY)
 }
 
 /// `Display::add_area` (0x55fba0) by address on the current Display; returns eax (the area index in ax).
@@ -496,7 +496,7 @@ pub(crate) unsafe fn gui_blocks_text_to_area(text: usize, area: u32, x1: i32, x2
 /// new areas; `None` when that could reach a table's end (an error box).
 pub(crate) unsafe fn gui_blocks_regions(items: usize, areas: usize) -> Option<Vec<(usize, usize)>> {
     let d = gui_blocks_display();
-    let (count, area_count) = (read_i16(d + display_list::ITEM_COUNT), read_i16(d + 0x12e99e));
+    let (count, area_count) = (read_i16(d + display_list::ITEM_COUNT), read_i16(d + display_life::AREA_COUNT));
     let (item_order, area_order) = (read_i16(d + display_list::ITEM_ORDER_COUNT), read_i16(d + display_list::AREA_ORDER_COUNT));
     if d == 0 || count < 0 || area_count < 0 || item_order < 0 || area_order < 0 || count as usize + items >= 0x4af
         || area_count as usize + areas >= 0xf9 || item_order as usize + items >= 0x4b0 || area_order as usize + areas >= 0xfa {
@@ -504,7 +504,7 @@ pub(crate) unsafe fn gui_blocks_regions(items: usize, areas: usize) -> Option<Ve
     }
     let pos = read_u32(DISPLAY_PACKET_BUFFER + network_buffer::POS);
     let room = read_u32(DISPLAY_PACKET_BUFFER + network_buffer::CAPACITY).saturating_sub(pos).min(0x400) as usize;
-    Some(vec![(d + display_list::ITEM_COUNT, 2), (d + 0x12e99e, 2), (d + display_list::ITEM_ORDER_COUNT, 2), (d + display_list::AREA_ORDER_COUNT, 2),
+    Some(vec![(d + display_list::ITEM_COUNT, 2), (d + display_life::AREA_COUNT, 2), (d + display_list::ITEM_ORDER_COUNT, 2), (d + display_list::AREA_ORDER_COUNT, 2),
               (d + display_list::OVERFLOW, 4), (d + 0x12f54d, 4), (DISPLAY_PACKET_BUFFER, 12), (network_buffer_cursor(DISPLAY_PACKET_BUFFER), room),
               (display_item_at(d, count), items * display_list::ITEM_SIZE), (display_area_at(d, area_count), areas * display_list::AREA_SIZE + 0xd9),
               (d + display_list::ITEM_ORDER + item_order as usize * 2, items * 2), (d + display_list::AREA_ORDER + area_order as usize * 2, areas * 2)])
@@ -529,7 +529,7 @@ pub(crate) unsafe fn gui_build_regions(areas: usize, items: usize) -> Vec<(usize
     if (0..0x4b0 - items as i16).contains(&n) {
         r.push((d + l::ITEM_ORDER + n as usize * 2, items * 2));
     }
-    let ac = read_i16(d + 0x12e99e);
+    let ac = read_i16(d + display_life::AREA_COUNT);
     if (0..0xf9 - areas as i16).contains(&ac) {
         r.push((display_area_at(d, ac), areas * l::AREA_SIZE));
     }

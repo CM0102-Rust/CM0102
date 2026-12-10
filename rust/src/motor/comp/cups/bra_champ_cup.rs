@@ -28,7 +28,7 @@ pub(crate) enum BraChampCupStagePlan {
 pub(crate) unsafe fn build_stage_schedule(this: Cup, f: BraChampCupStagePlan, rounds: *mut i16, extra: *mut i16, league: *mut i32, file: usize) -> usize {
     match f {
         BraChampCupStagePlan::Nada => 0,
-        BraChampCupStagePlan::Grupos(grupos, id, linha, nome) => {
+        BraChampCupStagePlan::Grupos(grupos, id, row, nome) => {
             if !league.is_null() {
                 *league = 1;
             }
@@ -36,20 +36,20 @@ pub(crate) unsafe fn build_stage_schedule(this: Cup, f: BraChampCupStagePlan, ro
             *extra = id;
             let t = exe::crt_malloc(grupos.len() as u32 * 0x41);
             if t == 0 {
-                show_error_at(file, linha);
+                show_error_at(file, row);
                 return 0;
             }
             covered!(nome);
             // the year goes with garbage in the high bytes in the original (the previous register with the word +0x40 over it); the
             // 0x68a160 only uses the low 16 bits: the copy passes the clean year
             let year = (this.year() as u16) as u32;
-            for (r, &(dia, mes, semana, codigo)) in grupos.iter().enumerate() {
-                exe::league_round_set_date(t, r as i32, dia as i32, mes as i32, 0, semana as i32, codigo as i32, year, 0);
+            for (r, &(day, mes, semana, code)) in grupos.iter().enumerate() {
+                exe::league_round_set_date(t, r as i32, day as i32, mes as i32, 0, semana as i32, code as i32, year, 0);
                 exe::league_round_set_match_slot(t, r as i32, 0, -1, -1, -1, 0);
             }
             t
         }
-        BraChampCupStagePlan::Mata(mata, a_mais, linha, nome) => {
+        BraChampCupStagePlan::Mata(mata, a_mais, row, nome) => {
             if !league.is_null() {
                 *league = 0;
             }
@@ -57,7 +57,7 @@ pub(crate) unsafe fn build_stage_schedule(this: Cup, f: BraChampCupStagePlan, ro
             *extra = 0;
             let t = exe::crt_malloc(mata.len() as u32 * 0x68);
             if t == 0 {
-                show_error_at(file, linha);
+                show_error_at(file, row);
                 return 0;
             }
             covered!(nome);
@@ -83,7 +83,7 @@ pub(crate) unsafe fn written_schedule_bytes(f: BraChampCupStagePlan, t: usize, n
             for r in 0..n.max(0) as usize {
                 let e = t + r * 0x41;
                 v.extend_from_slice(core::slice::from_raw_parts(e as *const u8, 0xc));
-                v.extend_from_slice(core::slice::from_raw_parts((e + 0x3d) as *const u8, 4));
+                v.extend_from_slice(core::slice::from_raw_parts((e + league_round_date::VENUE_VALUE) as *const u8, 4));
             }
             v
         }

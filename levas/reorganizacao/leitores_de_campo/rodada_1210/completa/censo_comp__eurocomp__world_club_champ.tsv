@@ -1,0 +1,6 @@
+126	0xee	exe::crt_free(read_usize(this + 0xee));
+127	0xee	write_usize(this + 0xee, 0);
+128	0xf2	write_usize(this + 0xf2, 0);
+153	0xee	let ok = l.active() == 1 && read_usize(this + 0xee) == 0 && read_usize(this + 0xf2) == 0 && l.table() != 0;
+153	0xf2	let ok = l.active() == 1 && read_usize(this + 0xee) == 0 && read_usize(this + 0xf2) == 0 && l.table() != 0;
+154	0xee	SCOREBOARD.record(ok, || format!("world_club_champ_update_for_date({:#x}): the draw (+0x45 {}, +0xee {:#x})", this, l.active(), read_usize(this + 0xee)));

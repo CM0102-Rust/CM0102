@@ -1,0 +1,58 @@
+[
+ {
+  "line": 132,
+  "offset": "0x12",
+  "base": "e (host entry, 0x22 bytes)",
+  "module": "host_entry",
+  "verdict": "existing",
+  "name": "CO_HOST + 8",
+  "width": 4,
+  "rust_type": "u32",
+  "description": "co-host nation of bid 1",
+  "confidence": "read",
+  "evidence": "bids of 8 bytes from +6 (host +6, co-host +0xa): 0x12 = 0xa + 8; cleared to -1 when the entry is not a fixed default (as v_host_country)",
+  "field_offset": "0xa"
+ },
+ {
+  "line": 132,
+  "offset": "0x1a",
+  "base": "e (host entry, 0x22 bytes)",
+  "module": "host_entry",
+  "verdict": "existing",
+  "name": "CO_HOST + 0x10",
+  "width": 4,
+  "rust_type": "u32",
+  "description": "co-host nation of bid 2",
+  "confidence": "read",
+  "evidence": "bids of 8 bytes from +6 (host +6, co-host +0xa): 0x1a = 0xa + 0x10; cleared to -1 when the entry is not a fixed default (as v_host_country)",
+  "field_offset": "0xa"
+ },
+ {
+  "line": 134,
+  "offset": "0x12",
+  "base": "read_usize(this) + o (host entry)",
+  "module": "host_entry",
+  "verdict": "existing",
+  "name": "CO_HOST + 8",
+  "width": 4,
+  "rust_type": "u32",
+  "description": "co-host nation of bid 1",
+  "confidence": "read",
+  "evidence": "bids of 8 bytes from +6 (host +6, co-host +0xa): 0x12 = 0xa + 8; cleared to -1 when the entry is not a fixed default (as v_host_country)",
+  "field_offset": "0xa"
+ },
+ {
+  "line": 135,
+  "offset": "0x1a",
+  "base": "read_usize(this) + o (host entry)",
+  "module": "host_entry",
+  "verdict": "existing",
+  "name": "CO_HOST + 0x10",
+  "width": 4,
+  "rust_type": "u32",
+  "description": "co-host nation of bid 2",
+  "confidence": "read",
+  "evidence": "bids of 8 bytes from +6 (host +6, co-host +0xa): 0x1a = 0xa + 0x10; cleared to -1 when the entry is not a fixed default (as v_host_country)",
+  "field_offset": "0xa"
+ }
+]

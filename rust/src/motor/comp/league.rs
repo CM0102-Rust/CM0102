@@ -88,9 +88,9 @@ pub(crate) unsafe fn comment_standing_with(this: Engine, side: u32, call: AddEve
         return;
     }
     if this.live_match() != 0 {
-        let (mut casa, mut fora, mut classificado, mut x, mut y) = (0i8, 0i8, 0u8, 0u8, 0u8);
-        exe::cm3_match_engine_get_goal_margin(this, bl, &mut casa, &mut fora, &mut classificado, &mut x, &mut y, 0);
-        if casa > fora || (casa == fora && classificado != 0) {
+        let (mut home, mut away, mut classificado, mut x, mut y) = (0i8, 0i8, 0u8, 0u8, 0u8);
+        exe::cm3_match_engine_get_goal_margin(this, bl, &mut home, &mut away, &mut classificado, &mut x, &mut y, 0);
+        if home > away || (home == away && classificado != 0) {
             say(call, event::SILENT_WON_MATCH, side);
         } else {
             let mut sum = 0.0f64;
@@ -1136,9 +1136,9 @@ pub(crate) unsafe fn league_table_row(league: League, i: i32) -> usize {
 pub(crate) unsafe fn league_announce_team_status(league: League, i: i32, status: u32, high: u32) {
     if POSITIONS_STATUS_DRY_RUN.load(Relaxed) {
         let tape_lock = &*core::ptr::addr_of!(STATUS_ANNOUNCE_TAPE);
-        if let Some((clube, s, bytes)) = tape_lock.get(STATUS_ANNOUNCE_TAPE_POS.load(Relaxed)) {
+        if let Some((club, s, bytes)) = tape_lock.get(STATUS_ANNOUNCE_TAPE_POS.load(Relaxed)) {
             STATUS_ANNOUNCE_TAPE_POS.fetch_add(1, Relaxed);
-            if *clube == read_usize(league_table_row(league, i)) && *s == status as u8 {
+            if *club == read_usize(league_table_row(league, i)) && *s == status as u8 {
                 for &(a, v) in bytes {
                     write_u8(a, v);
                 }
@@ -2291,7 +2291,7 @@ pub(crate) unsafe extern "thiscall" fn apply_result_to_table(league: usize, p: u
     if read_usize(table + 5) != 0 {
         let m = n as i32 - 1;
         let (mut ia, mut ib) = (-1i32, -1i32);
-        let entry = |linha_: i16, k: i16| read_usize(read_usize(row(linha_) + 5).wrapping_add(14 * k as i32 as usize));
+        let entry = |row_k: i16, k: i16| read_usize(read_usize(row(row_k) + 5).wrapping_add(14 * k as i32 as usize));
         let mut k: i16 = 0;
         if m > 0 {
             loop {
@@ -2355,8 +2355,8 @@ pub(crate) unsafe fn result_update_regions(p: Fixture, table: usize, n: u32, pts
 pub(crate) unsafe extern "thiscall" fn points_for_result(league: usize, club: usize, p: usize) -> u32 {
     let p = Fixture(p);
     let league = League(league);
-    let (casa, fora) = (p.home_club(), p.away_club());
-    let won = |a: i8, b: i8| (club == casa.addr() && a > b) || (club == fora.addr() && a < b);
+    let (home, away) = (p.home_club(), p.away_club());
+    let won = |a: i8, b: i8| (club == home.addr() && a > b) || (club == away.addr() && a < b);
     let flags = league.match_rules() as u8;
     let v = if p.home_goals() != p.away_goals() {
         if won(p.home_goals(), p.away_goals()) { league.win_points() } else { 0 } // the points for a win
@@ -3426,7 +3426,7 @@ pub(crate) unsafe extern "C" fn rotate_round(pos: i32, step_towards: *mut i8, le
         let p = pos + 1;
         return if p == n / 2 { n - 1 } else if p == n { n / 2 } else { p };
     }
-    let volta = |p: i32| if p < n { p } else { p - n };
+    let wrap = |p: i32| if p < n { p } else { p - n };
     match *step_towards {
         1 | 2 => {
             *step_towards += 1;
@@ -3434,14 +3434,14 @@ pub(crate) unsafe extern "C" fn rotate_round(pos: i32, step_towards: *mut i8, le
         }
         3 => {
             *step_towards = 0;
-            volta(pos + 3)
+            wrap(pos + 3)
         }
         _ => {
             if pos < n - 5 && exe::utils_random(4) >= 2 {
                 *step_towards = 1;
-                volta(pos + 3)
+                wrap(pos + 3)
             } else {
-                volta(pos + 1)
+                wrap(pos + 1)
             }
         }
     }
@@ -3854,7 +3854,7 @@ pub(crate) unsafe extern "thiscall" fn league_load_from_temp_file(this: usize, b
         }
         k += 1;
     }
-    let file_name = this.addr() + 0x53;
+    let file_name = this.addr() + league::TEMP_FILE_NAME;
     if by_id as u8 != 0 {
         format(file_name, 0x99b838, n, read_i32(this.competition().addr())); // "%s_%d.tmp"
     } else {
@@ -3998,12 +3998,12 @@ pub(crate) unsafe extern "thiscall" fn league_load_from_temp_file(this: usize, b
         return 0;
     }
     // the points-average table: +0x18 (the pointer as saved) and +0x34 (its rows)
-    read(this.addr() + 0x18, 4);
-    read(this.addr() + 0x34, 2);
-    if read_usize(this.addr() + 0x18) != 0 && read_i16(this.addr() + 0x34) != 0 {
-        let t = exe::crt_malloc((read_i16_as_i32(this.addr() + 0x34) as u32).wrapping_mul(0x13));
-        write_usize(this.addr() + 0x18, t);
-        exe::crt_fread(t, 0x13, read_i16_as_i32(this.addr() + 0x34) as u32, f);
+    read(this.addr() + league::AVERAGE_POINTS, 4);
+    read(this.addr() + league::AVERAGE_POINTS_COUNT, 2);
+    if read_usize(this.addr() + league::AVERAGE_POINTS) != 0 && read_i16(this.addr() + league::AVERAGE_POINTS_COUNT) != 0 {
+        let t = exe::crt_malloc((read_i16_as_i32(this.addr() + league::AVERAGE_POINTS_COUNT) as u32).wrapping_mul(0x13));
+        write_usize(this.addr() + league::AVERAGE_POINTS, t);
+        exe::crt_fread(t, 0x13, read_i16_as_i32(this.addr() + league::AVERAGE_POINTS_COUNT) as u32, f);
     }
     if let Some(line) = league_load_table(this.addr(), f) {
         show_error_at(LEAGUE_SOURCE, line);
@@ -4064,8 +4064,8 @@ pub(crate) unsafe extern "thiscall" fn compare_league_load_from_temp_file(this: 
     let c = league_load_from_temp_file(this.addr(), by_id);
     let copy = league_load_state(this.addr());
     // the copy's allocations
-    if read_usize(this.addr() + 0x18) != 0 && read_i16(this.addr() + 0x34) != 0 && read_usize(this.addr() + 0x18) != kept[3] {
-        exe::crt_free(read_usize(this.addr() + 0x18));
+    if read_usize(this.addr() + league::AVERAGE_POINTS) != 0 && read_i16(this.addr() + league::AVERAGE_POINTS_COUNT) != 0 && read_usize(this.addr() + league::AVERAGE_POINTS) != kept[3] {
+        exe::crt_free(read_usize(this.addr() + league::AVERAGE_POINTS));
     }
     let t = this.table();
     if t != 0 && t != kept[4] {
@@ -4294,9 +4294,9 @@ pub(crate) unsafe fn league_load_state(this: usize) -> Vec<u8> {
     let this = League(this);
     let bytes = |a: usize, n: usize| (0..n).map(move |k| read_u8(a + k));
     let mut v: Vec<u8> = (4..8).chain(0x10..0x14).chain(0x1c..0xb1).chain(0xb5..0xba).chain(0xbe..0xee).map(|k| read_u8(this.addr() + k)).collect();
-    let rows = read_i16_as_i32(this.addr() + 0x34);
-    if read_usize(this.addr() + 0x18) != 0 && rows > 0 {
-        v.extend(bytes(read_usize(this.addr() + 0x18), 0x13 * rows as usize));
+    let rows = read_i16_as_i32(this.addr() + league::AVERAGE_POINTS_COUNT);
+    if read_usize(this.addr() + league::AVERAGE_POINTS) != 0 && rows > 0 {
+        v.extend(bytes(read_usize(this.addr() + league::AVERAGE_POINTS), 0x13 * rows as usize));
     }
     if this.round_dates() != 0 {
         v.extend(bytes(this.round_dates(), 0x41 * (this.round_count() as i32).max(0) as usize));
@@ -4467,7 +4467,7 @@ pub(crate) unsafe extern "thiscall" fn league_save_to_temp_file(this: usize, by_
         }
         cup_temp_file_name(this, this.year() as i32);
     }
-    let name = this.addr() + 0x53;
+    let name = this.addr() + league::TEMP_FILE_NAME;
     let f = open_temp_file_for_write(name);
     if f == 0 {
         return show_error_at(LEAGUE_SOURCE, 0x13e7);
@@ -4502,11 +4502,11 @@ pub(crate) unsafe extern "thiscall" fn league_save_to_temp_file(this: usize, by_
     }
     temp_write(f, this.round_dates(), 0x41, this.round_count() as i32 as u32);
     // the points-average table: its pointer +0x18 as it is, its row count +0x34 and its 0x13-byte rows
-    temp_write(f, a.addr() + 0x18, 4, 1);
-    temp_write(f, a.addr() + 0x34, 2, 1);
-    let averages = read_usize(a.addr() + 0x18);
+    temp_write(f, a.addr() + league::AVERAGE_POINTS, 4, 1);
+    temp_write(f, a.addr() + league::AVERAGE_POINTS_COUNT, 2, 1);
+    let averages = read_usize(a.addr() + league::AVERAGE_POINTS);
     if averages != 0 {
-        temp_write(f, averages, 0x13, read_i16(a.addr() + 0x34) as i32 as u32);
+        temp_write(f, averages, 0x13, read_i16(a.addr() + league::AVERAGE_POINTS_COUNT) as i32 as u32);
     }
     league_save_table(this, f);
     temp_write(f, a.addr() + league::STAGE_COUNT, 4, 1);
@@ -4530,10 +4530,10 @@ pub(crate) unsafe extern "thiscall" fn league_save_to_temp_file(this: usize, by_
 pub(crate) unsafe extern "thiscall" fn compare_league_save_to_temp_file(this: usize, by_id: u32) {
     let name = |p: usize| { let s = core::slice::from_raw_parts(p as *const u8, 0x50); s[..s.iter().position(|&c| c == 0).unwrap_or(0x50)].to_vec() };
     original_fn::<unsafe extern "thiscall" fn(usize, u32)>(IDX_LEAGUE_SAVE_TO_TEMP_FILE)(this, by_id);
-    let name_o = name(this + 0x53);
+    let name_o = name(this + league::TEMP_FILE_NAME);
     let o = cup_temp_file_bytes(this);
     league_save_to_temp_file(this, by_id);
-    let name_r = name(this + 0x53);
+    let name_r = name(this + league::TEMP_FILE_NAME);
     let r = cup_temp_file_bytes(this);
     SCOREBOARD.record(name_o == name_r && o == r, || format!("league_save_to_temp_file({:#x}, {}): file {:?} {} bytes, copy {:?} {} bytes, first difference at {:?}", this, by_id as u8,
         String::from_utf8_lossy(&name_o), o.len(), String::from_utf8_lossy(&name_r), r.len(), o.iter().zip(r.iter()).position(|(a, b)| a != b)));
@@ -4670,7 +4670,7 @@ pub(crate) unsafe extern "thiscall" fn league_copy_for_display(this: usize, dest
     copy.set_round_dates(dates);
     core::ptr::copy(League(source).round_dates() as *const u8, dates as *mut u8, bytes as usize);
     copy.set_table(exe::league_copy_table(source));
-    write_usize(this.addr() + 0x18, 0); // the points-average table
+    write_usize(this.addr() + league::AVERAGE_POINTS, 0); // the points-average table
     copy.set_fixed_fixtures(0);
     copy.set_entrant_book(0);
     this.set_entrant_capacity(0u16 as i16);
@@ -4714,7 +4714,7 @@ pub(crate) unsafe extern "thiscall" fn compare_league_copy_for_display(this: usi
         && (n == 0 || same(copy.round_dates(), League(source).round_dates(), n))
         && copy.entrant_book() == 0
         && copy.fixed_fixtures() == 0
-        && read_usize(this + 0x18) == 0;
+        && read_usize(this + league::AVERAGE_POINTS) == 0;
     SCOREBOARD.record(ok, || format!("league_copy_for_display({:#x}, dest {:#x}, source {:#x}): the copy does not match the plan", this, dest, source));
     r
 }

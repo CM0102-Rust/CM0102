@@ -322,9 +322,9 @@ pub(crate) unsafe extern "C" fn load_game_data(path: *const u8) -> u32 {
         (G_SELECTED_NATION_COUNT, 4, 0x240f, 0xa814cc),
         (&mut nation as *mut i32 as usize, 4, 0x2417, 0xa81490),
     ];
-    for (buf, tam, linha, msg) in fields {
+    for (buf, tam, row, msg) in fields {
         if (exe::zread(buf, tam, 1, z) as i32) != 1 {
-            return load_read_error(linha, msg, &mut z);
+            return load_read_error(row, msg, &mut z);
         }
     }
     *(G_MAIN_NATION as *mut usize) = if nation > -1 { (u(G_NATION_TABLE) as usize).wrapping_add((nation as usize).wrapping_mul(nation::SIZE)) } else { 0 };
@@ -406,10 +406,10 @@ pub(crate) unsafe extern "C" fn load_game_data(path: *const u8) -> u32 {
         }
         exe::screenmanager_send_network_status_message(G_SCREEN_MANAGER, (text.as_ptr()) as usize, (k) as i32, 0x2d, -1);
         match *step_towards {
-            LoadStep::Rotina(f, linha) => {
+            LoadStep::Rotina(f, row) => {
                 let f: unsafe extern "C" fn() -> i32 = core::mem::transmute(f);
-                if f() == 0 && linha != 0 {
-                    setup_warning(linha);
+                if f() == 0 && row != 0 {
+                    setup_warning(row);
                     return 0;
                 }
                 if k == 5 {
@@ -417,7 +417,7 @@ pub(crate) unsafe extern "C" fn load_game_data(path: *const u8) -> u32 {
                     exe::date_operator_3d(G_CURRENT_DATE, (tmp.as_mut_ptr()) as usize, data_do_jogo.as_ptr() as usize);
                 }
             }
-            LoadStep::Objeto(tam, construtor, global, linha, arg) => {
+            LoadStep::Objeto(tam, construtor, global, row, arg) => {
                 let p = exe::crt_operator_new(tam);
                 let o = if p == 0 {
                     0
@@ -452,7 +452,7 @@ pub(crate) unsafe extern "C" fn load_game_data(path: *const u8) -> u32 {
                 // FOG_OF_WAR checks the Media global (as in saving)
                 let checked = if k == 0x29 { u(G_MEDIA) as usize } else { o };
                 if checked == 0 {
-                    setup_warning(linha);
+                    setup_warning(row);
                     return 0;
                 }
                 if k == 0x22 {
@@ -2907,8 +2907,8 @@ pub(crate) unsafe extern "C" fn setup_build_select_start_season_screen() {
         } else {
             format(item + 4, 0xa80494, n.addr() + nation::SHORT_NAME, year); // "%s %d"
         }
-        write_u32(item + 0xcc, 0xf);
-        write_usize(item + 0xd0, n.addr());
+        write_u32(item + gui_blocks_button::GROUP, 0xf);
+        write_usize(item + gui_blocks_button::ID, n.addr());
         if n.addr() == read_usize(G_MAIN_NATION) {
             bold = count as u32;
         }
@@ -3050,7 +3050,7 @@ pub(crate) unsafe extern "C" fn setup_build_network_play_screen() {
     let entries: [(usize, u32); 4] = [(0xa80508, 0x10), (0xa804ec, 0x11), (0xa804d4, 0x12), (0xa804c0, 0x13)];
     for (k, &(label, id)) in entries.iter().enumerate() {
         text(base + k * 0xd4 + 4, label);
-        write_u32(base + k * 0xd4 + 0xcc, id);
+        write_u32(base + k * 0xd4 + gui_blocks_button::GROUP, id);
     }
     menu(0x6e, 0x91, 0x30c, 0x217, 2, 6, 3, 4, base, 0, 0);
     let back = (exe::screenmanager_is_back_unavailable(SCREEN_MANAGER, 0) == 0) as u32;
@@ -4691,8 +4691,8 @@ pub(crate) unsafe extern "C" fn hall_of_fame_screen_build() {
             let when = read_i32(e + HALL_OF_FAME_ENTRY_DATE);
             if when > 0 {
                 let tm = localtime(&when);
-                let year = read_u16(tm + 0x14).wrapping_add(0x76c);
-                exe::date_set(date.as_mut_ptr() as usize, read_u16(tm + 0xc) as u32, read_u8(tm + 0x10) as u32, year as u32, -1);
+                let year = read_u16(tm + crt_tm::YEAR).wrapping_add(0x76c);
+                exe::date_set(date.as_mut_ptr() as usize, read_u16(tm + crt_tm::DAY_OF_MONTH) as u32, read_u8(tm + crt_tm::MONTH) as u32, year as u32, -1);
                 let mut buffer = [0u8; 0xc8];
                 date_text(date.as_mut_ptr() as usize, buffer.as_mut_ptr() as usize, 0xc8, 0xff);
                 exe::screenmanager_add_area_text(SCREEN_MANAGER, list, 3, row, 1, 0, 1, 1, orange, buffer.as_ptr() as usize);

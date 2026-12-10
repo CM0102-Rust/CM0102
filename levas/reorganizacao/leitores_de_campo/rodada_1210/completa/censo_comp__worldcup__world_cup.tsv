@@ -1,0 +1,12 @@
+58	0xa	write_usize(list + 0xa, read_usize(this + 0xf3));
+58	0xf3	write_usize(list + 0xa, read_usize(this + 0xf3));
+59	0xe	write_u8(list + 0xe, 3);
+60	0xf7	write_u8(this + 0xf7, 0xff);
+75	0x116	let mut src = this + 0x116;
+76	0x28	let mut dst = list + 0x28;
+109	0x4c	write_u8(read_usize(this + league::ENTRANT_BOOK) + 0x4c, 1);
+110	0xac	write_u8(read_usize(this + league::ENTRANT_BOOK) + 0xac, 1);
+578	0x30	exe::crt_qsort(this.entrant_book() + 0x30, 0x18, 6, 0x92f660);
+579	0x116	exe::crt_qsort(this.addr() + 0x116, 0x18, 5, 0x92f660);
+891	0xc	write_usize(this.entrant_book() + 0xc, world_cup_team_of_key(KEY_NATION_CHINA));
+895	0xc	write_usize(this.entrant_book() + 0xc, world_cup_team_of_key(KEY_NATION_HUNGARY));

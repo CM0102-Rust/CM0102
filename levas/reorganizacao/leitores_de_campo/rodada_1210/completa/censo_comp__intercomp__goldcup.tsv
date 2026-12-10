@@ -1,0 +1,34 @@
+1135	0xc	let pixels = read_usize(image + 0xc); // the image's pixel buffer
+1138	0xc	write_usize(image + 0xc, 0);
+1328	0x1c	let blt_fast: unsafe extern "system" fn(usize, i32, i32, usize, *const [i32; 4], u32) -> i32 = core::mem::transmute(read_usize(read_usize(primary) + 0x1c));
+1337	0x14	let blt: unsafe extern "system" fn(usize, *const [i32; 4], usize, *const [i32; 4], u32, usize) -> i32 = core::mem::transmute(read_usize(read_usize(primary) + 0x14));
+1368	0x18	let blue_mask = read_u32(pixel_format_or_screen(format) + 0x18);
+1416	0x284	let gap = read_i32(base + 0x284).wrapping_mul(3) / 4 - read_i32(glyph(space(current))) - read_i32(glyph(space(previous)) + 4);
+1525	0xc	write_usize(new + 0xc, pixels);
+1542	0xc	let mut dst = read_usize(target + 0xc);
+1549	0x10	core::ptr::copy_nonoverlapping(SCREEN_PIXEL_FORMAT as *const u8, (target + 0x10) as *mut u8, 0x20);
+1572	0xc	let mut src = read_usize(image + 0xc);
+1673	0x14	let is_565 = read_u32(SCREEN_PIXEL_FORMAT + 0x14) == 0x7e0;
+1713	0x50	write_u32(fx.as_mut_ptr() as usize + 0x50, colour & 0xffff); // the fill colour
+1716	0x14	let blt: unsafe extern "system" fn(usize, *const [i32; 4], usize, usize, u32, *const u8) -> i32 = core::mem::transmute(read_usize(read_usize(back) + 0x14));
+1900	0xffff	if read_u16(DARKEN_TABLE + 0xffff * 2) == 0 {
+1959	0xc	write_usize(new + 0xc, pixels);
+1967	0xc	if exe::crt_fread(read_usize(image + 0xc), read_u32(image + 8), 1, file) != 1 {
+1974	0x14	let screen_green = read_u32(SCREEN_PIXEL_FORMAT + 0x14);
+1977	0xc	let pixels = read_usize(image + 0xc);
+2090	0xc	let (pixels, count) = (read_usize(image + 0xc), (read_i32(image) * read_i32(image + 4)).max(0) as usize);
+2328	0x110	let end = step.wrapping_mul(0x1f0) / total + 0x110;
+2541	0x64	let lock: unsafe extern "system" fn(usize, *const [i32; 4], *mut u8, u32, usize) -> i32 = core::mem::transmute(read_usize(read_usize(back) + 0x64));
+2548	0x80	let unlock: unsafe extern "system" fn(usize, usize) -> i32 = core::mem::transmute(read_usize(read_usize(back) + 0x80));
+2556	0xf	rect_overlap_area(mx - 5, my - 5, mx + 0xf, my + 0xf, x0, y0, x1, y1) != 0
+2556	0xf	rect_overlap_area(mx - 5, my - 5, mx + 0xf, my + 0xf, x0, y0, x1, y1) != 0
+2563	0x14	if read_u32(format + 0x14) == 0x7e0 {
+2575	0x10	[channel(read_u32(format + 0x10)), channel(read_u32(format + 0x14)), channel(read_u32(format + 0x18))]
+2575	0x14	[channel(read_u32(format + 0x10)), channel(read_u32(format + 0x14)), channel(read_u32(format + 0x18))]
+2575	0x18	[channel(read_u32(format + 0x10)), channel(read_u32(format + 0x14)), channel(read_u32(format + 0x18))]
+2678	0xc	core::slice::from_raw_parts(read_usize(image + 0xc) as *const u16, read_u32(image + 8) as usize / 2).to_vec()
+2701	0xc	v.extend_from_slice(core::slice::from_raw_parts(read_usize(image + 0xc) as *const u8, read_u32(image + 8) as usize));
+3116	0x68	write_u32(d + 0x68, 0x200); // DDSCAPS_PRIMARYSURFACE
+3122	0x68	write_u32(d + 0x68, 0x840); // DDSCAPS_OFFSCREENPLAIN | DDSCAPS_SYSTEMMEMORY
+3124	0xc	write_i32(d + 0xc, width);
+3139	0x48	core::ptr::copy_nonoverlapping((d + 0x48) as *const u8, SCREEN_PIXEL_FORMAT as *mut u8, 0x20);

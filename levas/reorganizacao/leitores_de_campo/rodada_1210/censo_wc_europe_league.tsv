@@ -1,0 +1,73 @@
+27	0x3c	let table: unsafe extern "thiscall" fn(usize, u32, usize, usize, u32) -> usize = core::mem::transmute(read_usize(vt + 0x3c));
+165	0xf2	write_u32(this + 0xf2, 0x32);
+200	0xf2	write_u32(this + 0xf2, (0x32 - read_u8(exempt) as i8 as i32) as u32);
+201	0xee	if read_usize(this + 0xee) != 0 {
+202	0xee	exe::crt_free(read_usize(this + 0xee));
+205	0xee	write_u32(this + 0xee, list as u32);
+221	0xee	write_usize(read_usize(this + 0xee) + (count as usize - 1) * 4, team);
+226	0xf2	if count < read_u32(this + 0xf2) as i32 {
+229	0xee	exe::crt_qsort(read_usize(this + 0xee), count as u32, 4, 0x4b07d0);
+244	0xf2	let n = read_u32(this + 0xf2) as i32;
+245	0xee	let list = read_usize(this + 0xee);
+311	0xf7	exe::crt_free(read_usize(this.addr() + 0xf7));
+312	0xf7	write_u32(this.addr() + 0xf7, 0);
+316	0xee	exe::crt_free(read_usize(this.addr() + 0xee));
+317	0xee	write_u32(this.addr() + 0xee, 0);
+318	0xf2	write_u32(this.addr() + 0xf2, 0);
+335	0xee	let ok = league.active() == 1 && read_usize(this + 0xee) == 0 && read_u32(this + 0xf2) == 0 && read_usize(this + 0xf7) == 0;
+335	0xf2	let ok = league.active() == 1 && read_usize(this + 0xee) == 0 && read_u32(this + 0xf2) == 0 && read_usize(this + 0xf7) == 0;
+335	0xf7	let ok = league.active() == 1 && read_usize(this + 0xee) == 0 && read_u32(this + 0xf2) == 0 && read_usize(this + 0xf7) == 0;
+376	0xf7	write_u32(this.addr() + 0xf7, 0); // the drawn groups [inference]
+377	0xee	write_u32(this.addr() + 0xee, 0); // the entry pool list
+378	0xf2	write_u32(this.addr() + 0xf2, 0); // its count
+452	0x100	let runners = League(read_usize(stages + (read_u8(this + 0x100) as i8 as isize as usize).wrapping_mul(4)));
+453	0x101	let play_off = Cup(read_usize(stages + (read_u8(this + 0x101) as i8 as isize as usize).wrapping_mul(4)));
+493	0x100	if next == read_u8(this + 0x100) as i8 as i32 || next == read_u8(this + 0x101) as i8 as i32 { // cx16_11: the play-off when the runners-up stage comes
+493	0x101	if next == read_u8(this + 0x100) as i8 as i32 || next == read_u8(this + 0x101) as i8 as i32 { // cx16_11: the play-off when the runners-up stage comes
+527	0xff	let n = (read_u8(this.addr() + 0xff) as i8 as i16).wrapping_add(2); // cx16_11: one runner-up per group
+528	0x100	let index = read_u8(this.addr() + 0x100) as i8;
+549	0x100	let index = read_u8(this + 0x100) as i8;
+551	0xff	let n = (read_u8(this + 0xff) as i8 as i16).wrapping_add(2);
+577	0xf7	let slots = read_usize(this + 0xf7); // the drawn group slots
+590	0xf7	let slots = read_usize(this + 0xf7);
+644	0xff	let last = read_u8(this + 0xff) as i8 as i32;
+645	0x101	let play_off = read_u8(this + 0x101) as i8;
+647	0x100	let runners = wc_europe_group(this, read_u8(this + 0x100) as i8 as i32);
+670	0x101	let stage = Cup(wc_europe_group(this, read_u8(this + 0x101) as i8 as i32).addr());
+696	0x101	let play_off = read_u8(this + 0x101) as i8;
+701	0xff	let last = read_u8(this + 0xff) as i8 as i32;
+989	0xf7	write_usize(this + 0xf7, slots);
+1005	0xf7	let slots = read_usize(this + 0xf7);
+1051	0xf7	let drawn = read_usize(this.addr() + 0xf7) + (group as usize + 1) * 6 * 4; // rx08_5: the group after the section's own
+1129	0x100	let runners_up = read_u8(this + 0x100) as i8;
+1203	0x100	let both = read_u8(this + 0x100) != 0xff && read_u8(this + WC_EUROPE_PLAY_OFF_STAGE) != 0xff;
+1236	0x100	let runners_up = || League(read_usize(league.stages() + read_u8(this.addr() + 0x100) as i8 as isize as usize * 4));
+1252	0x10	exe::new_subleague(p, 4, ids, -1, -1, from.as_ptr() as usize, to.as_ptr() as usize, read_i32(league.competition().addr()), league.win_points() as u32, league.draw_points() as u32, this.addr() + league::TIEBREAKS, n.wrapping_sub(1).wrapping_mul(n).wrapping_mul(2) as u32, read_usize(this.addr() + 0x10)) // rx08_5: both legs between the four
+1277	0x100	let stage = League(read_usize(League(this).stages() + read_u8(this + 0x100) as i8 as isize as usize * 4));
+1305	0xee	let pool = read_usize(this + 0xee);
+1306	0xf2	exe::crt_qsort(pool, read_u32(this + 0xf2), 4, 0x4b07d0);
+1310	0xf2	while (k as i32) < read_i32(this + 0xf2) {
+1311	0xee	let nation = Club(read_usize(read_usize(this + 0xee) + k as isize as usize * 4));
+1324	0xee	let (pool, n) = (read_usize(this + 0xee), read_i32(this + 0xf2).clamp(0, 64) as usize);
+1324	0xf2	let (pool, n) = (read_usize(this + 0xee), read_i32(this + 0xf2).clamp(0, 64) as usize);
+1345	0xff	if stage <= read_u8(this + 0xff) as i8 {
+1357	0x101	if stage == read_u8(this + 0x101) as i8 {
+1409	0xf2	let pool_left = |next: i8| (next as i32) < read_i32(this + 0xf2);
+1425	0xee	let nation = read_usize(read_usize(this + 0xee) + next as usize * 4);
+1513	0xf7	for p in [read_usize(this + 0xf7), read_usize(this + 0xee)] {
+1513	0xee	for p in [read_usize(this + 0xf7), read_usize(this + 0xee)] {
+1603	0x10	exe::llist_add_tail(read_usize(this + 0x10), f, fixture::SIZE as u32); // rx08_7: the stored group results
+1605	0xfb	if exe::crt_fread(this + 0xfb, 4, 1, file) != 1 {
+1608	0xf2	if exe::crt_fread(this + 0xf2, 4, 1, file) != 1 {
+1612	0xf2	let n = read_u32(this + 0xf2);
+1617	0xee	write_usize(this + 0xee, pool);
+1648	0x10	let results = read_usize(this + 0x10);
+1671	0xfb	if exe::crt_fwrite(this + 0xfb, 4, 1, file) != 1 {
+1675	0xf2	exe::crt_fwrite(this + 0xf2, 4, 1, file);
+1676	0xee	let (pool, n) = (read_usize(this + 0xee), read_u32(this + 0xf2));
+1676	0xf2	let (pool, n) = (read_usize(this + 0xee), read_u32(this + 0xf2));
+1689	0x10	let results = read_usize(this + 0x10);
+1703	0xf2	let expected = 1 + 4 + count * fixture::SIZE as i32 + 4 + 4 + read_i32(this + 0xf2) * 4;
+1777	0xff	if f <= read_u8(this + 0xff) as i8 {
+1781	0x100	if f == read_u8(this + 0x100) as i8 || f != read_u8(this + 0x101) as i8 {
+1781	0x101	if f == read_u8(this + 0x100) as i8 || f != read_u8(this + 0x101) as i8 {

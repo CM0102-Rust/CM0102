@@ -1,0 +1,12 @@
+441	0x10	if read_usize(row + 0x10) == 0 {
+445	0xc	while i < read_i32(row + 0xc) {
+446	0x10	let comp = read_usize(read_usize(row + 0x10) + 4 * i as usize);
+478	0xa	write_u32(this + 0xa, use_short);
+535	0xa	let first = if read_u32(this + 0xa) != 0 { n.short_name() } else { read_u8(n.addr() + 4) };
+998	0x10	if read_usize(row + 0x10) == 0 {
+1002	0xc	while i < read_i32(row + 0xc) {
+1003	0x10	let slot = read_usize(row + 0x10) + 4 * i as usize;
+1008	0x10	write_usize(read_usize(row + 0x10) + 4 * i as usize, 0);
+1012	0x10	exe::crt_free(read_usize(row + 0x10));
+1013	0x10	write_usize(row + 0x10, 0);
+1014	0xc	write_u32(row + 0xc, 0);

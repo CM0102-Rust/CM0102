@@ -1,0 +1,17 @@
+84	0x2a	let threshold = (staff.loyalty() as i32 + staff.ambition() as i32 + 0x2a
+104	0x14	talks_role = read_i8(talks + 0x14);
+105	0xc	if talks_role > -1 && exe::date_operator_3d_3d(talks + 0xc, read_u32(G_CURRENT_DATE), read_u32(G_CURRENT_DATE + 4)) != 0 && jobs < 2 {
+174	0x46	let veteran = (professionalism + 0x46) * 25 + sheet.current_reputation() as i32 + ambition * 10 >= reputation;
+184	0x4b	age >= 0x18 || staff.player().addr() == 0 || player_rep() + (ambition + professionalism * 2 + 0x4b) * 10 >= reputation
+186	0x7d	age >= 0x18 || staff.player().addr() == 0 || player_rep() + (ambition + professionalism * 2 + 0x7d) * 10 >= reputation
+348	0xc	exe::date_get_long_date_string_no_year(talks + 0xc, date.as_mut_ptr() as usize, 100, 0xff);
+945	0xcc	write_u32(item + 0xcc, 0xc);
+946	0xd0	write_u32(item + 0xd0, id);
+1209	0x12	set_screen_param(k + 0x12, minus as i16 as i32 as usize);
+1292	0x12	let minus = get_screen_param(kind as i32 as u32 + 0x12) as u32;
+1307	0x12	let minus = get_screen_param(kind as i32 as u32 + 0x12) as u32;
+1536	0xcb2	|| ((staff.age() as i8) < 0x18 && wage < threshold as i32 + 0xcb2));
+1639	0x2ee	|| club.reputation() as i32 >= player.current_reputation() as i32 + 0x2ee
+2530	0xcf	exe::scout_manager_sync_scout_lists(read_usize(G_SCOUT_MANAGER), read_usize(club + 0xcf));
+3188	0x856	read_usize(read_usize(G_TRANSFER_MANAGER) + 0x856)
+3614	0x32	let b = exe::utils_random(loyalty as i32 * 20 + morale as i32 + 0x32);

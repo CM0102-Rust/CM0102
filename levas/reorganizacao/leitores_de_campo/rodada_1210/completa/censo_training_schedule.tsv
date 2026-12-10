@@ -1,0 +1,13 @@
+142	0x29	core::ptr::copy_nonoverlapping(header.as_ptr(), (this + 0x29) as *mut u8, 0x6a);
+150	0x2e	exe::crt_strtok(path, 0usize, 0usize, (this + 0x2e) as *mut u8, core::ptr::null_mut()); // _splitpath: the file's name
+151	0x93	write_u32(this + 0x93, 1);
+152	0x97	write_u32(this + 0x97, 1);
+178	0x29	if exe::crt_fwrite(this + 0x29, 0x6a, 1, f) != 1 {
+190	0x2e	exe::crt_strtok(path, 0usize, 0usize, (this + 0x2e) as *mut u8, core::ptr::null_mut());
+191	0x93	write_u32(this + 0x93, 1); // sx21b_8: saved
+192	0x97	write_u32(this + 0x97, 1);
+200	0x93	let flags = (read_u32(this + 0x93), read_u32(this + 0x97));
+200	0x97	let flags = (read_u32(this + 0x93), read_u32(this + 0x97));
+331	0x16	write_u16(this + 0x16, (read_u16(this + 0x16) & keep) | bits as u16);
+331	0x16	write_u16(this + 0x16, (read_u16(this + 0x16) & keep) | bits as u16);
+332	0x93	write_u32(this + 0x93, 0);

@@ -1,0 +1,43 @@
+[
+ {
+  "line": 391,
+  "offset": "0x70",
+  "base": "read_usize(this + eng_auto_cup::SELECTED_CLUBS) (club pointer array)",
+  "module": null,
+  "verdict": "not_field",
+  "name": null,
+  "width": null,
+  "rust_type": null,
+  "description": "index 28 of the selected club pointer array (the second half)",
+  "confidence": "read",
+  "evidence": "array index 0x70 = 28*4 (as v_eng_cc_cup 458)"
+ },
+ {
+  "line": 453,
+  "offset": "0xa",
+  "base": "l (cup team table)",
+  "module": "cup_team_entry",
+  "verdict": "existing",
+  "name": "SEED_LEVEL + 6",
+  "width": 1,
+  "rust_type": "u8",
+  "description": "seed level of a later 6-byte team table entry",
+  "confidence": "read",
+  "evidence": "entry 1 (6-byte entries) +4 zeroed for the second Charity Shield team (as v_eng_cc_cup)",
+  "field_offset": "0x4"
+ },
+ {
+  "line": 454,
+  "offset": "0xb",
+  "base": "l (cup team table)",
+  "module": "cup_team_entry",
+  "verdict": "existing",
+  "name": "STATUS + 6",
+  "width": 1,
+  "rust_type": "u8",
+  "description": "status of a later 6-byte team table entry",
+  "confidence": "read",
+  "evidence": "entry 1 +5 zeroed (as v_eng_cc_cup)",
+  "field_offset": "0x5"
+ }
+]

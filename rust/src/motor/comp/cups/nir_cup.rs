@@ -130,7 +130,7 @@ pub(crate) unsafe fn collect_northern_irish_cup_entrants(this: Cup) -> (i32, i32
                 n += 1;
             } else if id == read_usize(KEY_CLUB_COMP_NORTHERN_IRELAND_PREMIER_DIVISION) || id == read_usize(KEY_CLUB_COMP_NORTHERN_IRELAND_FIRST_DIVISION) {
                 senior += 6;
-                let e = this.team_table() + senior + 0x42;
+                let e = this.team_table() + senior + cup_team_entry::CLUB + 0x42;
                 write_usize(e, c.addr());
                 write_u8(e + 5, 0);
                 write_u8(e + 4, 1); // mwa6: the senior clubs' class

@@ -1,0 +1,93 @@
+[
+ {
+  "line": 32,
+  "offset": "0x1f",
+  "base": "this",
+  "module": "ruling_body",
+  "verdict": "new",
+  "name": "LEAGUE_RULE_SET",
+  "width": 1,
+  "rust_type": "u8",
+  "description": "rule set index of the area's league ruling body (0xff none)",
+  "confidence": "verified",
+  "evidence": "all 43 RulingBodyClass constructors (e.g. RbEngland 0x7dcf90: +0x1f = own rule set 9, +0x20 = 0xff, +0x21 = 1); cup/league pairs write the same two values (Belgium league 4 / cup 5 both write 4,5; Italy 0x11/0x12), continental = 1 Europe, 2 South America, 0x29 Asia, 0x23 Oceania"
+ },
+ {
+  "line": 32,
+  "offset": "0x20",
+  "base": "this",
+  "module": "ruling_body",
+  "verdict": "new",
+  "name": "CUP_RULE_SET",
+  "width": 1,
+  "rust_type": "u8",
+  "description": "rule set index of the area's cup ruling body (0xff none)",
+  "confidence": "verified",
+  "evidence": "all 43 RulingBodyClass constructors (e.g. RbEngland 0x7dcf90: +0x1f = own rule set 9, +0x20 = 0xff, +0x21 = 1); cup/league pairs write the same two values (Belgium league 4 / cup 5 both write 4,5; Italy 0x11/0x12), continental = 1 Europe, 2 South America, 0x29 Asia, 0x23 Oceania"
+ },
+ {
+  "line": 33,
+  "offset": "0x21",
+  "base": "this",
+  "module": "ruling_body",
+  "verdict": "new",
+  "name": "CONTINENTAL_RULE_SET",
+  "width": 1,
+  "rust_type": "u8",
+  "description": "rule set index of the area's continental ruling body (0xff none)",
+  "confidence": "verified",
+  "evidence": "all 43 RulingBodyClass constructors (e.g. RbEngland 0x7dcf90: +0x1f = own rule set 9, +0x20 = 0xff, +0x21 = 1); cup/league pairs write the same two values (Belgium league 4 / cup 5 both write 4,5; Italy 0x11/0x12), continental = 1 Europe, 2 South America, 0x29 Asia, 0x23 Oceania"
+ },
+ {
+  "line": 33,
+  "offset": "0x22",
+  "base": "this",
+  "module": "ruling_body",
+  "verdict": "unknown",
+  "name": null,
+  "width": 1,
+  "rust_type": null,
+  "description": "byte cleared by every constructor",
+  "confidence": "inferred",
+  "evidence": "always written 0 by the constructors; only compared with 0 here"
+ },
+ {
+  "line": 37,
+  "offset": "0x1f",
+  "base": "this",
+  "module": "ruling_body",
+  "verdict": "new",
+  "name": "LEAGUE_RULE_SET",
+  "width": 1,
+  "rust_type": "u8",
+  "description": "rule set index of the area's league ruling body (0xff none)",
+  "confidence": "verified",
+  "evidence": "all 43 RulingBodyClass constructors (e.g. RbEngland 0x7dcf90: +0x1f = own rule set 9, +0x20 = 0xff, +0x21 = 1); cup/league pairs write the same two values (Belgium league 4 / cup 5 both write 4,5; Italy 0x11/0x12), continental = 1 Europe, 2 South America, 0x29 Asia, 0x23 Oceania"
+ },
+ {
+  "line": 37,
+  "offset": "0x20",
+  "base": "this",
+  "module": "ruling_body",
+  "verdict": "new",
+  "name": "CUP_RULE_SET",
+  "width": 1,
+  "rust_type": "u8",
+  "description": "rule set index of the area's cup ruling body (0xff none)",
+  "confidence": "verified",
+  "evidence": "all 43 RulingBodyClass constructors (e.g. RbEngland 0x7dcf90: +0x1f = own rule set 9, +0x20 = 0xff, +0x21 = 1); cup/league pairs write the same two values (Belgium league 4 / cup 5 both write 4,5; Italy 0x11/0x12), continental = 1 Europe, 2 South America, 0x29 Asia, 0x23 Oceania"
+ },
+ {
+  "line": 37,
+  "offset": "0x21",
+  "base": "this",
+  "module": "ruling_body",
+  "verdict": "new",
+  "name": "CONTINENTAL_RULE_SET",
+  "width": 1,
+  "rust_type": "u8",
+  "description": "rule set index of the area's continental ruling body (0xff none)",
+  "confidence": "verified",
+  "evidence": "all 43 RulingBodyClass constructors (e.g. RbEngland 0x7dcf90: +0x1f = own rule set 9, +0x20 = 0xff, +0x21 = 1); cup/league pairs write the same two values (Belgium league 4 / cup 5 both write 4,5; Italy 0x11/0x12), continental = 1 Europe, 2 South America, 0x29 Asia, 0x23 Oceania"
+ }
+]

@@ -1,0 +1,56 @@
+[
+ {
+  "line": 196,
+  "offset": "0x14",
+  "base": "y1",
+  "verdict": "not_field",
+  "name": null,
+  "description": "label top: y1 + 20",
+  "evidence": "coordinate arithmetic"
+ },
+ {
+  "line": 196,
+  "offset": "0x1e",
+  "base": "y1",
+  "verdict": "not_field",
+  "name": null,
+  "description": "label bottom: y1 + 30",
+  "evidence": "coordinate arithmetic"
+ },
+ {
+  "line": 226,
+  "offset": "0x14",
+  "base": "y1",
+  "verdict": "not_field",
+  "name": null,
+  "description": "label bottom: y1 + 20",
+  "evidence": "coordinate arithmetic"
+ },
+ {
+  "line": 229,
+  "offset": "0x14",
+  "base": "y1",
+  "verdict": "not_field",
+  "name": null,
+  "description": "label bottom: y1 + 20",
+  "evidence": "coordinate arithmetic"
+ },
+ {
+  "line": 303,
+  "offset": "0x14",
+  "base": "x0/x1",
+  "verdict": "not_field",
+  "name": null,
+  "description": "left margin: + 20",
+  "evidence": "coordinate arithmetic"
+ },
+ {
+  "line": 304,
+  "offset": "0x14",
+  "base": "y0/y1",
+  "verdict": "not_field",
+  "name": null,
+  "description": "top margin: + 20",
+  "evidence": "coordinate arithmetic"
+ }
+]

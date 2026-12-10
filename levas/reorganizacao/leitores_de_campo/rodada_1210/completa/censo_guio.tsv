@@ -1,0 +1,4 @@
+21	0x3c	write_u32(f3c, read_u32(item + 0x3c));
+27	0x48	write_u32(f48, read_u32(item + 0x48));
+31	0x20e	if a != -1 && read_i16(guio_area(item, a) + 0x20e) != -1 { // tel38_3: an area item's text skips the indent
+271	0xf	let width = (exe::font_text_width(font as usize, (item + d::TEXT) as *const u8) + 0xf).max(0x7d);

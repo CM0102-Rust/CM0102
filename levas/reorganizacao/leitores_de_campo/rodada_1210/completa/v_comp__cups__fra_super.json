@@ -1,0 +1,54 @@
+[
+ {
+  "line": 43,
+  "offset": "0x17",
+  "base": "e (round record, t + i*0x68)",
+  "module": "cup_round",
+  "verdict": "existing",
+  "name": "MATCH_CATEGORY",
+  "width": 1,
+  "rust_type": "u8",
+  "description": "match category copied to fixtures",
+  "confidence": "read",
+  "evidence": "0x68-byte round record written by the round-table builder; cup_round::MATCH_CATEGORY (as v_eng_cc_cup)"
+ },
+ {
+  "line": 48,
+  "offset": "0x20",
+  "base": "e (round record, t + i*0x68)",
+  "module": "cup_round",
+  "verdict": "existing",
+  "name": "SINGLE_LEG_FLAG",
+  "width": 1,
+  "rust_type": "u8",
+  "description": "replay/single-leg byte",
+  "confidence": "read",
+  "evidence": "0x68-byte round record written by the round-table builder; cup_round::SINGLE_LEG_FLAG (as v_eng_cc_cup)"
+ },
+ {
+  "line": 49,
+  "offset": "0x21",
+  "base": "e (round record, t + i*0x68)",
+  "module": "cup_round",
+  "verdict": "existing",
+  "name": "LEGS",
+  "width": 1,
+  "rust_type": "u8",
+  "description": "matches per tie",
+  "confidence": "read",
+  "evidence": "0x68-byte round record written by the round-table builder; cup_round::LEGS (as v_eng_cc_cup)"
+ },
+ {
+  "line": 50,
+  "offset": "0x22",
+  "base": "e (round record, t + i*0x68)",
+  "module": "cup_round",
+  "verdict": "existing",
+  "name": "LEG_GAP_DAYS",
+  "width": 1,
+  "rust_type": "u8",
+  "description": "days between the legs",
+  "confidence": "read",
+  "evidence": "0x68-byte round record written by the round-table builder; cup_round::LEG_GAP_DAYS (as v_eng_cc_cup)"
+ }
+]

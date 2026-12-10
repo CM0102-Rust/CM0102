@@ -41,14 +41,14 @@ pub(crate) unsafe fn jap_j_cup_write_cup_round(t: usize, i: u32, r: &JapJCupCupR
     w(cup_round::DRAW_RULES, r.bits.0);
     w(cup_round::TIE_RULES, r.bits.1);
     w(cup_round::TWO_LEG_TIE_RULES, r.bits.2);
-    write_u8(e + 0x17, r.category);
+    write_u8(e + cup_round::MATCH_CATEGORY, r.category);
     w(cup_round::TEAMS, r.teams.0);
     w(cup_round::TIES, r.teams.1);
     w(cup_round::NEW_TEAMS, r.teams.2);
     w(cup_round::FIRST_NEW_TEAM, r.teams.3);
-    write_u8(e + 0x20, r.tie.0);
-    write_u8(e + 0x21, r.tie.1);
-    write_u8(e + 0x22, r.tie.2);
+    write_u8(e + cup_round::SINGLE_LEG_FLAG, r.tie.0);
+    write_u8(e + cup_round::LEGS, r.tie.1);
+    write_u8(e + cup_round::LEG_GAP_DAYS, r.tie.2);
     d(0x5c, r.prizes.0);
     d(cup_round::WINNER_PRIZE, r.prizes.1);
     d(cup_round::LOSER_PRIZE, r.prizes.2);
@@ -283,7 +283,7 @@ pub(crate) unsafe fn collect_us_open_cup_entrants(this: Cup) -> (i32, i32) {
             break;
         }
         let c = jap_j_cup_club_by_index(i);
-        let d = read_usize(c + 0x57);
+        let d = read_usize(c + club::DIVISION);
         if d == a && na < 0x32 {
             va[na as usize] = c;
             na += 1;
@@ -352,8 +352,8 @@ pub(crate) unsafe fn collect_emperors_cup_entrants(this: Cup) -> (i32, i32) {
         let mut i: i16 = 0;
         while (i as i32) < read_usize(G_CLUB_COUNT) as i32 {
             let c = jap_j_cup_club_by_index(i as i32);
-            if read_usize(c + 0x57) != 0 && comp_id_at(c, 0x53) == Some(read_usize(KEY_NATION_JAPAN)) {
-                let d = read_usize(read_usize(c + 0x57));
+            if read_usize(c + club::DIVISION) != 0 && comp_id_at(c, 0x53) == Some(read_usize(KEY_NATION_JAPAN)) {
+                let d = read_usize(read_usize(c + club::DIVISION));
                 if d == read_usize(KEY_CLUB_COMP_JAPANESE_ADMINISTRATIVE_DIVISION) {
                     if na < 0x64 {
                         va[na as usize] = c;
@@ -415,7 +415,7 @@ pub(crate) unsafe fn collect_emperors_cup_entrants(this: Cup) -> (i32, i32) {
         let c = jap_j_cup_club_by_index(i as i32);
         if comp_id_at(c, 0x57) == Some(read_usize(KEY_CLUB_COMP_JAPANESE_J_LEAGUE_1)) && n < this.team_count() as i32 {
             covered!("cqn_12 j1 class in emperor cup");
-            eng_cc_cup_write_entrant(this, n, c, read_u8(c + 0x5f)); // cqn12: the class of the J1 clubs in the Emperor’s Cup
+            eng_cc_cup_write_entrant(this, n, c, read_u8(c + club::LAST_POSITION)); // cqn12: the class of the J1 clubs in the Emperor’s Cup
             n += 1;
             if n == this.team_count() as i32 {
                 break;

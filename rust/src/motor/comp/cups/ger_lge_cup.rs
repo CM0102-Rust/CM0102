@@ -55,15 +55,15 @@ pub(crate) unsafe extern "thiscall" fn ger_lge_cup_collect_entrants(this: usize)
         show_error_at(0x9cd450, 0x13d);
         return -1;
     }
-    write_usize(l + 0x1e, exe::comp_util_get_latest_placed_club(comp_record_of(KEY_CLUB_COMP_GERMAN_CUP), 0));
-    if read_usize(this.team_table() + 0x1e) == 0 {
+    write_usize(l + cup_team_entry::CLUB + 0x1e, exe::comp_util_get_latest_placed_club(comp_record_of(KEY_CLUB_COMP_GERMAN_CUP), 0));
+    if read_usize(this.team_table() + cup_team_entry::CLUB + 0x1e) == 0 {
         show_error_at(0x9cd450, 0x146);
         return 0;
     }
     covered!("mwc_23 german league cup entrants");
     let mut e = 4i32;
     while e >= 0 {
-        if let Some(s) = slots.iter_mut().find(|s| **s != 0 && **s != read_usize(this.team_table() + 0x1e)) {
+        if let Some(s) = slots.iter_mut().find(|s| **s != 0 && **s != read_usize(this.team_table() + cup_team_entry::CLUB + 0x1e)) {
             write_usize(this.team_table() + 6 * e as usize, *s);
             *s = 0;
         }

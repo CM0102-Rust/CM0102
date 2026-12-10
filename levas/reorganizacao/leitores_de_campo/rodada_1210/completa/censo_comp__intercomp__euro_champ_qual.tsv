@@ -1,0 +1,57 @@
+132	0xff	let groups = read_u8(this + 0xff).wrapping_add(2);
+155	0xff	let slots = (read_u8(this + 0xff).wrapping_add(2) as usize * 6).max(54);
+180	0xee	let entrants = read_usize(this + 0xee);
+181	0x40	if read_u16(this + 0x40) == 0x7ce {
+191	0xff	let groups = read_u8(this + 0xff).wrapping_add(2) as i8;
+196	0xf2	let count = read_i32(this + 0xf2);
+274	0xee	write_usize(this.addr() + 0xee, 0); // the entrants
+275	0xf2	write_u32(this.addr() + 0xf2, 0); // their count
+276	0xfb	write_u32(this.addr() + 0xfb, 0); // the qualified flag
+279	0xff	write_u8(this.addr() + 0xff, 7); // the last group stage index
+280	0x100	write_u8(this.addr() + 0x100, 8); // the runners-up stage index
+281	0x101	write_u8(this.addr() + 0x101, 9); // the play-off stage index
+286	0x10	write_usize(this.addr() + 0x10, if p != 0 { exe::new_llist(p) } else { 0 }); // the stored group results
+332	0xf2	write_u32(this + 0xf2, 0x33); // the entrant count
+365	0xf2	write_i32(this + 0xf2, count);
+366	0xee	if read_usize(this + 0xee) != 0 {
+367	0xee	exe::crt_free(read_usize(this + 0xee));
+370	0xee	write_usize(this + 0xee, list); // the entrants
+379	0xf2	if is_european(nation) && added < read_i32(this + 0xf2) {
+383	0xee	write_usize(read_usize(this + 0xee) + 4 * added as usize, team);
+389	0xf2	if added < read_i32(this + 0xf2) {
+394	0xee	exe::crt_qsort(read_usize(this + 0xee), added as u32, 4, 0x4b07d0usize); // by reputation, descending
+412	0xee	exe::crt_qsort(read_usize(this + 0xee), read_u32(this + 0xf2), 4, 0x4b07d0usize);
+412	0xf2	exe::crt_qsort(read_usize(this + 0xee), read_u32(this + 0xf2), 4, 0x4b07d0usize);
+416	0xf2	while (k as i32) < read_i32(this + 0xf2) {
+417	0xee	let team = Club(read_usize(read_usize(this + 0xee) + 4 * k as usize));
+443	0xee	let (list, count, hosts) = (read_usize(this + 0xee), read_i32(this + 0xf2), read_u8(this + euro_champ_qual::GROUP_FORMAT) as i32);
+443	0xf2	let (list, count, hosts) = (read_usize(this + 0xee), read_i32(this + 0xf2), read_u8(this + euro_champ_qual::GROUP_FORMAT) as i32);
+454	0xee	let (list, count) = (read_usize(this + 0xee), read_i32(this + 0xf2));
+454	0xf2	let (list, count) = (read_usize(this + 0xee), read_i32(this + 0xf2));
+591	0xee	exe::crt_free(read_usize(this + 0xee)); // the entrants
+592	0xee	write_usize(this + 0xee, 0);
+593	0xf2	write_u32(this + 0xf2, 0);
+650	0xee	let ok = l.active() == 1 && read_usize(this + euro_champ_qual::DRAWN_TEAMS) == 0 && read_usize(this + 0xee) == 0 && l.table() != 0;
+685	0xff	if f <= read_u8(this + 0xff) as i8 { // the last group stage
+689	0x100	if f == read_u8(this + 0x100) as i8 || f != read_u8(this + 0x101) as i8 { // the runners-up / play-off stages
+689	0x101	if f == read_u8(this + 0x100) as i8 || f != read_u8(this + 0x101) as i8 { // the runners-up / play-off stages
+768	0x10	exe::llist_add_tail(read_usize(this + 0x10), f, fixture::SIZE as u32); // the stored group results
+775	0xfb	if exe::crt_fread(this + 0xfb, 4, 1, file) != 1 { // the qualified flag
+804	0x10	let results = read_usize(this + 0x10); // the stored group results
+831	0xfb	if exe::crt_fwrite(this + 0xfb, 4, 1, file) != 1 { // the qualified flag
+842	0x10	let results = read_usize(this + 0x10);
+888	0x100	let index = read_u8(this.addr() + 0x100) as i8; // the runners-up stage index
+933	0x100	let runners_up_stage = || League(read_usize(l.stages() + 4 * read_u8(this + 0x100) as i8 as isize as usize));
+971	0x100	let index = read_u8(this + 0x100) as i8 as isize as usize;
+982	0x100	let stage = League(read_usize(l.stages() + 4 * read_u8(this + 0x100) as i8 as isize as usize));
+1008	0xf2	write_u32(this + 0xf2, 0x33); // the entrant count
+1010	0xee	write_usize(this + 0xee, entrants);
+1014	0xf2	write_u32(this + 0xf2, 0);
+1024	0xf2	let count = read_u32(this + 0xf2);
+1025	0xee	write_usize(read_usize(this + 0xee) + 4 * count as usize, national_team_of_id(id as usize));
+1026	0xf2	write_u32(this + 0xf2, count + 1);
+1050	0xee	exe::crt_free(read_usize(this + 0xee));
+1051	0xee	write_usize(this + 0xee, 0);
+1179	0x10	exe::new_subleague(p, 4, ids, -1, -1, from, to, read_i32(this.competition().addr()), this.win_points() as u32, this.draw_points() as u32, this.addr() + league::TIEBREAKS, (n.wrapping_sub(1).wrapping_mul(n).wrapping_mul(9)) as u32, read_usize(this.addr() + 0x10))
+1326	0x10	let results = read_usize(this + 0x10); // the stored group results (LLIST)
+1332	0xee	let entrants = read_usize(this + 0xee); // the entrant list

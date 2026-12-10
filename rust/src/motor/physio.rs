@@ -608,7 +608,7 @@ pub(crate) unsafe fn physio_report_news(this: usize, physio: usize, player: usiz
     let injury = exe::injury_get_player_injury(read_usize(G_INJURY), player);
     if injury != 0 {
         set_news_slot(news, 0xe, read_i8(injury) as u32); // the injury type
-        set_news_slot(news, 0xf, read_i16(injury + 0x2c) as u32); // its days left [inference]
+        set_news_slot(news, 0xf, read_i16(injury + injury_entry::DAYS_LEFT) as u32); // its days left [inference]
     } else {
         set_news_slot(news, 0xe, u32::MAX);
         set_news_slot(news, 0xf, u32::MAX);

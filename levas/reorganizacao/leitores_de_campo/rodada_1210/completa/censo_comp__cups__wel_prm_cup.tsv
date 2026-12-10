@@ -1,0 +1,6 @@
+288	0x20	exe::comp_util_shuffle_pointer_array(read_usize(t + ita_cup_fields::ENTRANT_CLUBS) + 0x20, 4);
+513	0xc	write_usize(teams + 0xc, entrant(9));
+514	0x10	write_usize(teams + 0x10, read_usize(exe::league_get_table_row(first_group, 1)));
+515	0x14	write_usize(teams + 0x14, entrant(10));
+516	0x18	write_usize(teams + 0x18, read_usize(this.table() + league_table_row::SIZE)); // the cup's own runner-up
+517	0x1c	write_usize(teams + 0x1c, entrant(11));

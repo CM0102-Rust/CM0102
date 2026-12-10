@@ -1,0 +1,22 @@
+49	0x78	let club_txt = summary.add(0x820 + 0x78 * i as usize);
+107	0x103	write_u8(accepted + 0x103, 0);
+111	0xff	write_u8(file_name + 0xff, 0);
+344	0x103	write_u8(directory + 0x103, 0);
+351	0x103	write_u8(directory + 0x103, 0);
+392	0x80	let text = if item != -1 { display_item_at(current_human_display(), item) + 0x80 } else { 0 };
+394	0xff	write_u8(file_name + 0xff, 0);
+488	0xf70	write_u32(summary + 0xf70, 0);
+517	0xf70	file_last_saved(summary + 0xf70);
+521	0x7d0	value(row, summary + 0x7d0);
+549	0x3e8	if read_u8(summary + 0x3e8) != 0 {
+551	0x3e8	wrapped(&mut row, summary + 0x3e8);
+555	0x7e4	let manager = summary + 0x7e4 + i * 0x78;
+559	0x3c	if read_u8(manager + 0x3c) != 0 {
+560	0x3c	comp_lang_format()(JOB_TEXT, 0x9c7ce4, manager, manager + 0x3c);
+883	0x103	write_u8(directory + 0x103, 0);
+887	0x103	write_u8(accepted + 0x103, 0);
+1036	0x18	let mut weekday = (read_u8(tm + 0x18) as i8).wrapping_sub(1);
+1040	0x14	let year = read_i32(tm + 0x14) + 0x76c;
+1040	0x76c	let year = read_i32(tm + 0x14) + 0x76c;
+1041	0x10	let month = exe::date_get_month_name(read_u8(tm + 0x10) as u32);
+1043	0xc	comp_lang_format()(JOB_TEXT, 0x9c7f68, 0x64, 0x64, read_i32(tm + 8), read_i32(tm + 4), day, read_i32(tm + 0xc), month, year);

@@ -1,0 +1,122 @@
+708	0x28	let f = read_usize((tat()) + 0) + 0x28 * idx as usize;
+1404	0x80	exe::new_llist(f + 0x80);
+1405	0x38	exe::date_date_54a110(f + 0x38);
+1406	0xac	exe::date_add_days(G_CURRENT_DATE, f + 0xac, 2);
+1410	0x13	*((f + 0x13) as *mut u8) = (*((u(m, engine::MATCH) + fixture::SQUAD_RULES) as *const u8) & 0xf).wrapping_add(0xb);
+1412	0x12	*((f + 0x12) as *mut u8) = strong as u8;
+1417	0xa4	exe::date_add_days(G_CURRENT_DATE, f + 0xa4, 1);
+1418	0x40	exe::date_add_days(G_CURRENT_DATE, f + 0x40, 7);
+1419	0x80	let r = exe::fixture_manager_find_fixtures(u(G_FIXTURE_MANAGER, 0), rd(0xa4), rd(0xa6), rd(0x40), rd(0x42), *(club as *const u32), f + 0x80, u32::MAX, 0xffff_fffe, 1) as u32;
+1460	0x80	let x = exe::llist_get_next(f + 0x80);
+1463	0x24	let d = exe::new_date(f + 0x24, *((x + fixture::DAY) as *const u16) as u32, *((x + fixture::YEAR) as *const u16) as u32);
+1464	0x38	exe::date_operator_3d(f + 0x38, f + 0x18, d);
+1464	0x18	exe::date_operator_3d(f + 0x38, f + 0x18, d);
+1497	0x48	let p = exe::date_add_days(G_CURRENT_DATE, f + 0x48, k as u32 + 1);
+1542	0x30	*((f + 0x30) as *mut u8) = 0xe;
+1548	0x30	*((f + 0x30) as *mut u8) = 7;
+1554	0x30	*((f + 0x30) as *mut u8) = 2;
+1559	0x18	*((f + 0x18) as *mut u8) = 0;
+1582	0x38	if exe::transfer_manager_get_ineligibility_code(u(G_TRANSFER_MANAGER, 0), p, x) != 0 || exe::nationalteams_get_international_duty_club(u(G_NATIONAL_TEAMS, 0), p, f + 0x38, club, 0, 0) != 0 {
+1586	0xac	let day = if *(game.addr() as *const u32) == *(KEY_CLUB_COMP_RESERVE as *const u32) { f + 0xac } else { G_CURRENT_DATE };
+1590	0x18	let c = *((f + 0x18) as *mut u8) as usize;
+1592	0x18	*((f + 0x18) as *mut u8) = (c + 1) as u8;
+1594	0x18	if *((f + 0x18) as *mut u8) != 0 {
+1595	0x278	let r = exe::match_man_choose_captain(t, f + 0x278, rd(0x18));
+1609	0x278	pick(f + 0x278, rd(0x18), f + 0x50, rd(0x30), 0, f + 0x56c, a7, club, t.addr(), u(t.addr(), match_manager::MANAGER) as u32, 0, 0, 0, 0, 0);
+1609	0x50	pick(f + 0x278, rd(0x18), f + 0x50, rd(0x30), 0, f + 0x56c, a7, club, t.addr(), u(t.addr(), match_manager::MANAGER) as u32, 0, 0, 0, 0, 0);
+1609	0x56c	pick(f + 0x278, rd(0x18), f + 0x50, rd(0x30), 0, f + 0x56c, a7, club, t.addr(), u(t.addr(), match_manager::MANAGER) as u32, 0, 0, 0, 0, 0);
+1624	0x18	*((f + 0x18) as *mut u8) = 0;
+1655	0x30	while j < *((f + 0x30) as *mut u8) as i8 {
+1685	0x13	if v > -1 && v < *((f + 0x13) as *mut u8) as i8 {
+1686	0x2e	*((f + 0x2e) as *mut u8) = 1;
+1687	0x90	*((f + 0x90 + v as usize) as *mut u8) = 1;
+1691	0x18	let c = *((f + 0x18) as *mut u8) as usize;
+1693	0x18	*((f + 0x18) as *mut u8) = (c + 1) as u8;
+1697	0x2e	if bl == 1 && *((f + 0x2e) as *mut u8) == 0 {
+1740	0x18	if *((f + 0x18) as *mut u8) != 0 && bl == 2 {
+1741	0x278	let r = exe::match_man_choose_captain(t, f + 0x278, rd(0x18));
+1751	0x18	while c < *((f + 0x18) as *mut u8) as i8 {
+1776	0x278	exe::match_man_choose_computer_tactic(t, f + 0x278, rd(0x18), rd(0x14), mode);
+1779	0x13	let n = *((f + 0x13) as *mut u8) as i8 as i32;
+1781	0x12	*((f + 0x12) as *mut u8) = 0;
+1782	0x20	*((f + 0x20) as *mut u8) = 0;
+1783	0x40	*((f + 0x40) as *mut u8) = 0;
+1786	0x2f	if k == 12 && *((f + 0x2f) as *mut u8) == 0 && (*((f + 0x13) as *mut u8) as i8 > 14 || exe::utils_random(first) == 0) {
+1786	0x13	if k == 12 && *((f + 0x2f) as *mut u8) == 0 && (*((f + 0x13) as *mut u8) as i8 > 14 || exe::utils_random(first) == 0) {
+1787	0x2f	*((f + 0x2f) as *mut u8) = 1;
+1797	0x90	if *((f + 0x90 + k) as *mut u8) != 0 {
+1800	0x12	let c = *((f + 0x12) as *mut u8) as i8 as usize;
+1807	0xb4	*((f + 0xb4 + c) as *mut u8) = exe::formation_get_marking_type(tat(), (k as u32) as i8);
+1808	0x20	*((f + 0x20) as *mut u8) = (*((f + 0x20) as *mut u8)).wrapping_add(1);
+1808	0x20	*((f + 0x20) as *mut u8) = (*((f + 0x20) as *mut u8)).wrapping_add(1);
+1812	0xb4	*((f + 0xb4 + c) as *mut u8) = 0;
+1818	0x40	*((f + 0x40) as *mut u8) = (*((f + 0x40) as *mut u8)).wrapping_add(1);
+1818	0x40	*((f + 0x40) as *mut u8) = (*((f + 0x40) as *mut u8)).wrapping_add(1);
+1820	0x12	*((f + 0x12) as *mut u8) = (*((f + 0x12) as *mut u8)).wrapping_add(1);
+1820	0x12	*((f + 0x12) as *mut u8) = (*((f + 0x12) as *mut u8)).wrapping_add(1);
+1822	0x12	*((f + 0x12) as *mut u8) = (*((f + 0x12) as *mut u8)).wrapping_add(1);
+1822	0x12	*((f + 0x12) as *mut u8) = (*((f + 0x12) as *mut u8)).wrapping_add(1);
+1823	0x20	*((f + 0x20) as *mut u8) = (*((f + 0x20) as *mut u8)).wrapping_add(1);
+1823	0x20	*((f + 0x20) as *mut u8) = (*((f + 0x20) as *mut u8)).wrapping_add(1);
+1829	0xb4	*((f + 0xb4 + k) as *mut u8) = exe::formation_get_marking_type(tat(), (k as u32) as i8);
+1831	0x40	*((f + 0x40) as *mut u8) = (*((f + 0x40) as *mut u8)).wrapping_add(1);
+1831	0x40	*((f + 0x40) as *mut u8) = (*((f + 0x40) as *mut u8)).wrapping_add(1);
+1832	0x12	*((f + 0x12) as *mut u8) = (*((f + 0x12) as *mut u8)).wrapping_add(1);
+1832	0x12	*((f + 0x12) as *mut u8) = (*((f + 0x12) as *mut u8)).wrapping_add(1);
+1835	0xb4	*((f + 0xb4 + k) as *mut u8) = 0;
+1838	0x12	ww(0x214 + 2 * (*((f + 0x12) as *mut u8) as i8 as usize), 0);
+1848	0x278	pick(f + 0x278, rd(0x18), f + 0xe8, rd(0x20), rd(0x40), f + 0x14c, rd(0x14), club, t.addr(), u(t.addr(), match_manager::MANAGER) as u32, 0, f + 0x5bc, f + 0xb4, *((u(t.addr(), match_manager::TACTICS) + formation_fields::FLAGS) as *const u32), f + 0x214);
+1848	0xe8	pick(f + 0x278, rd(0x18), f + 0xe8, rd(0x20), rd(0x40), f + 0x14c, rd(0x14), club, t.addr(), u(t.addr(), match_manager::MANAGER) as u32, 0, f + 0x5bc, f + 0xb4, *((u(t.addr(), match_manager::TACTICS) + formation_fields::FLAGS) as *const u32), f + 0x214);
+1848	0x14c	pick(f + 0x278, rd(0x18), f + 0xe8, rd(0x20), rd(0x40), f + 0x14c, rd(0x14), club, t.addr(), u(t.addr(), match_manager::MANAGER) as u32, 0, f + 0x5bc, f + 0xb4, *((u(t.addr(), match_manager::TACTICS) + formation_fields::FLAGS) as *const u32), f + 0x214);
+1848	0x5bc	pick(f + 0x278, rd(0x18), f + 0xe8, rd(0x20), rd(0x40), f + 0x14c, rd(0x14), club, t.addr(), u(t.addr(), match_manager::MANAGER) as u32, 0, f + 0x5bc, f + 0xb4, *((u(t.addr(), match_manager::TACTICS) + formation_fields::FLAGS) as *const u32), f + 0x214);
+1848	0xb4	pick(f + 0x278, rd(0x18), f + 0xe8, rd(0x20), rd(0x40), f + 0x14c, rd(0x14), club, t.addr(), u(t.addr(), match_manager::MANAGER) as u32, 0, f + 0x5bc, f + 0xb4, *((u(t.addr(), match_manager::TACTICS) + formation_fields::FLAGS) as *const u32), f + 0x214);
+1848	0x214	pick(f + 0x278, rd(0x18), f + 0xe8, rd(0x20), rd(0x40), f + 0x14c, rd(0x14), club, t.addr(), u(t.addr(), match_manager::MANAGER) as u32, 0, f + 0x5bc, f + 0xb4, *((u(t.addr(), match_manager::TACTICS) + formation_fields::FLAGS) as *const u32), f + 0x214);
+1864	0x2e	*((f + 0x2e) as *mut u8) = 0;
+1865	0x14c	let mut r = exe::transfer_manager_check_matchday_squad_limit(u(G_TRANSFER_MANAGER, 0), club, game, 0, f + 0x14c, 2, f + 0x78);
+1865	0x78	let mut r = exe::transfer_manager_check_matchday_squad_limit(u(G_TRANSFER_MANAGER, 0), club, game, 0, f + 0x14c, 2, f + 0x78);
+1866	0x2e	while r != 0 && *((f + 0x2e) as *mut u8) != 2 {
+1867	0x13	let nb = *((f + 0x13) as *mut u8);
+1868	0x2e	*((f + 0x2e) as *mut u8) = (*((f + 0x2e) as *mut u8)).wrapping_add(1);
+1868	0x2e	*((f + 0x2e) as *mut u8) = (*((f + 0x2e) as *mut u8)).wrapping_add(1);
+1869	0x14c	core::ptr::copy((f + 0x14c) as *mut u8 , (f + 0x340) as *mut u8 , 44);
+1869	0x340	core::ptr::copy((f + 0x14c) as *mut u8 , (f + 0x340) as *mut u8 , 44);
+1873	0x178	core::ptr::copy((f + 0x178) as *mut u8 , v as *mut u8, 4 * k as usize);
+1879	0x20	*((f + 0x20) as *mut u8) = 0;
+1880	0x18	let w = if *((f + 0x18) as *mut u8) as i8 > nb as i8 {
+1882	0x18	for c in 0..(*((f + 0x18) as *mut u8) as i8).max(0) as usize {
+1889	0x20	*((w + 4 * *((f + 0x20) as *mut u8) as i8 as usize) as *mut u32) = p;
+1890	0x20	*((f + 0x20) as *mut u8) = (*((f + 0x20) as *mut u8)).wrapping_add(1);
+1890	0x20	*((f + 0x20) as *mut u8) = (*((f + 0x20) as *mut u8)).wrapping_add(1);
+1898	0x78	exe::match_man_apply_squad_restriction(club, u(t.addr(), match_manager::MANAGER), f + 0x78, rd(0x14), 0xb, nb.wrapping_sub(0xb) as u32, rd(0x20), f + 0x340, v, w, f + 0x14c, f + 0xe8, f + 0x214, f + 0x5bc, f + 0xb4, 0);
+1898	0x340	exe::match_man_apply_squad_restriction(club, u(t.addr(), match_manager::MANAGER), f + 0x78, rd(0x14), 0xb, nb.wrapping_sub(0xb) as u32, rd(0x20), f + 0x340, v, w, f + 0x14c, f + 0xe8, f + 0x214, f + 0x5bc, f + 0xb4, 0);
+1898	0x14c	exe::match_man_apply_squad_restriction(club, u(t.addr(), match_manager::MANAGER), f + 0x78, rd(0x14), 0xb, nb.wrapping_sub(0xb) as u32, rd(0x20), f + 0x340, v, w, f + 0x14c, f + 0xe8, f + 0x214, f + 0x5bc, f + 0xb4, 0);
+1898	0xe8	exe::match_man_apply_squad_restriction(club, u(t.addr(), match_manager::MANAGER), f + 0x78, rd(0x14), 0xb, nb.wrapping_sub(0xb) as u32, rd(0x20), f + 0x340, v, w, f + 0x14c, f + 0xe8, f + 0x214, f + 0x5bc, f + 0xb4, 0);
+1898	0x214	exe::match_man_apply_squad_restriction(club, u(t.addr(), match_manager::MANAGER), f + 0x78, rd(0x14), 0xb, nb.wrapping_sub(0xb) as u32, rd(0x20), f + 0x340, v, w, f + 0x14c, f + 0xe8, f + 0x214, f + 0x5bc, f + 0xb4, 0);
+1898	0x5bc	exe::match_man_apply_squad_restriction(club, u(t.addr(), match_manager::MANAGER), f + 0x78, rd(0x14), 0xb, nb.wrapping_sub(0xb) as u32, rd(0x20), f + 0x340, v, w, f + 0x14c, f + 0xe8, f + 0x214, f + 0x5bc, f + 0xb4, 0);
+1898	0xb4	exe::match_man_apply_squad_restriction(club, u(t.addr(), match_manager::MANAGER), f + 0x78, rd(0x14), 0xb, nb.wrapping_sub(0xb) as u32, rd(0x20), f + 0x340, v, w, f + 0x14c, f + 0xe8, f + 0x214, f + 0x5bc, f + 0xb4, 0);
+1903	0x14c	r = exe::transfer_manager_check_matchday_squad_limit(u(G_TRANSFER_MANAGER, 0), club, game, 0, f + 0x14c, 2, f + 0x78);
+1903	0x78	r = exe::transfer_manager_check_matchday_squad_limit(u(G_TRANSFER_MANAGER, 0), club, game, 0, f + 0x14c, 2, f + 0x78);
+1907	0x12	*((f + 0x12) as *mut u8) = 0;
+1908	0x24	*((f + 0x24) as *mut u8) = 0;
+1909	0x13	let nn = *((f + 0x13) as *mut u8) as i8;
+1912	0x90	let p = if *((f + 0x90 + k) as *mut u8) != 0 {
+1915	0x12	let c = *((f + 0x12) as *mut u8) as i8 as usize;
+1916	0x12	*((f + 0x12) as *mut u8) = (*((f + 0x12) as *mut u8)).wrapping_add(1);
+1916	0x12	*((f + 0x12) as *mut u8) = (*((f + 0x12) as *mut u8)).wrapping_add(1);
+1920	0x24	*((f + 0x24) as *mut u8) = (k + 1) as u8;
+1922	0x36c	core::ptr::copy((f + 0x36c) as *mut u8 , (f + 0x14c) as *mut u8 , 4 * rd(0x30) as usize);
+1922	0x14c	core::ptr::copy((f + 0x36c) as *mut u8 , (f + 0x14c) as *mut u8 , 4 * rd(0x30) as usize);
+1927	0x14c	let cap = exe::match_man_choose_captain(t, f + 0x14c, 0xb);
+1934	0x37	*((f + 0x37) as *mut u8) = (*((f + 0x37) as *mut u8)).wrapping_add(1);
+1934	0x37	*((f + 0x37) as *mut u8) = (*((f + 0x37) as *mut u8)).wrapping_add(1);
+2022	0x80	exe::drop_llist(f + 0x80);
+2023	0x37	*((f + 0x37) as *mut u8) as i8
+2105	0xb	let limit = ((comp.squad_rules() as u8) & 0xf) as i32 + 0xb;
+2107	0x132a	let mut p = c.players() + 0x132a;
+2125	0x8a0cb	let mut mode: u32 = if exe::database_is_national_team(club) != 0 { 0x1ffffd2 + 0x8a0cb } else { 0x8a0cb };
+2138	0xbb8	let r = random(0xbb8) + 0xbb8;
+2990	0x22	if age as i32 > fb_p / 10 + 0x22 && x as f64 > ratio() {
+3849	0x5dc	v = (v + 0x5dc).min(0x2710);
+3967	0xdac	if goalkeeper > 1 { e + 0xdac } else { e.max(-2000) }
+4166	0xb	*slots = (((game.squad_rules() as u8) & 0xf) + 0xb) as i8;
+4180	0xb	let total = ((game.squad_rules() as u8) & 0xf) + 0xb;

@@ -507,9 +507,9 @@ pub(crate) unsafe extern "thiscall" fn record_match_result(this: usize, p: usize
     if p.category() == match_category::FRIENDLY {
         return;
     }
-    let (casa, fora) = (p.home_club(), p.away_club());
+    let (casa, away) = (p.home_club(), p.away_club());
     let a = ManagerRecord((club_manager_record(this, casa)).addr());
-    let v = ManagerRecord((club_manager_record(this, fora)).addr());
+    let v = ManagerRecord((club_manager_record(this, away)).addr());
     if !a.is_null() {
         increment_i16(a.addr() + manager_record::GAMES);
     }
@@ -563,7 +563,7 @@ pub(crate) unsafe extern "thiscall" fn record_match_result(this: usize, p: usize
     let comp = p.competition();
     if !a.is_null() {
         covered!("cqa_11 home side rating");
-        let q = match_rating_for_manager(p, 0, &mut out, fora, side_match_points(m, 0x11f, 0x128, 0x127, 0x129).wrapping_add(ba));
+        let q = match_rating_for_manager(p, 0, &mut out, away, side_match_points(m, 0x11f, 0x128, 0x127, 0x129).wrapping_add(ba));
         a.set_year_points(a.year_points().wrapping_add(q));
         a.set_month_points(a.month_points().wrapping_add(q));
         stored = q;
@@ -581,10 +581,10 @@ pub(crate) unsafe extern "thiscall" fn record_match_result(this: usize, p: usize
         let q = match_rating_for_manager(p, 1, &mut out, casa, side_match_points(m, 0x744, 0x74d, 0x74c, 0x74e).wrapping_add(bv));
         v.set_year_points(v.year_points().wrapping_add(q));
         v.set_month_points(v.month_points().wrapping_add(q));
-        if comp == fora.division() || comp == fora.reserve_division() {
+        if comp == away.division() || comp == away.reserve_division() {
             add_to_i32(v.addr() + manager_record::MONTH_LEAGUE_POINTS, q);
         }
-        if is_national_team(fora.addr()) != 0 {
+        if is_national_team(away.addr()) != 0 {
             v.set_national_season_points(v.national_season_points().wrapping_add(stored));
         } else {
             v.set_season_points(v.season_points().wrapping_add(stored));
@@ -1431,7 +1431,7 @@ pub(crate) unsafe fn transfer_parties(t: Offer) -> (usize, usize, usize, usize) 
 /// Records a transfer in the staff records: biggest purchase/sale and totals in the buying and selling managers'
 /// records, plus history entries for the player and clubs; no file histories when not writing.
 pub(crate) unsafe fn record_transfer(this: usize, t: Offer, write: bool) {
-    let (pessoa, c, vendedor, comprador) = transfer_parties(t);
+    let (person, c, vendedor, comprador) = transfer_parties(t);
     write_usize(G_CONTRACT_LOOKUP_RESULT, c);
     let mut e = history_entry();
     let value = exe::transfer_offer_get_total_value(t, 1, 0, 0, 1);
@@ -1445,7 +1445,7 @@ pub(crate) unsafe fn record_transfer(this: usize, t: Offer, write: bool) {
             if value > read_i32(r + manager_record::BIGGEST_PURCHASE_FEE) {
                 covered!("cpq_4 biggest purchase");
                 for k in 0..4usize {
-                    write_i32(r + 4 * k, if k == 0 { read_i32(pessoa) } else { read_i32(read_usize(pessoa + staff::FIRST_NAME * k) + names::ID) });
+                    write_i32(r + 4 * k, if k == 0 { read_i32(person) } else { read_i32(read_usize(person + staff::FIRST_NAME * k) + names::ID) });
                 }
                 stamp_game_date((r + manager_record::BIGGEST_PURCHASE_DATE) as *mut u8);
                 write_i32(r + manager_record::BIGGEST_PURCHASE_FEE, value);
@@ -1464,7 +1464,7 @@ pub(crate) unsafe fn record_transfer(this: usize, t: Offer, write: bool) {
         stamp_game_date(e.as_mut_ptr());
         e[0xc] = 0x64;
         put_i32(&mut e, 8, club_job_id(Staff(manager)));
-        put_person_keys(&mut e, 0xd, pessoa);
+        put_person_keys(&mut e, 0xd, person);
         put_i32(&mut e, 0x1d, value);
         put_i32(&mut e, 0x21, with_swap());
         put_i32(&mut e, 0x25, staff_records_id_or_minus_one(vendedor));
@@ -1482,12 +1482,12 @@ pub(crate) unsafe fn record_transfer(this: usize, t: Offer, write: bool) {
     }
     if vendedor != 0 && read_usize(vendedor + club::MANAGER) != 0 {
         let manager = read_usize(vendedor + club::MANAGER);
-        let r = if staff_records_is_player_job(read_u8(pessoa + staff::JOB_FOR_CLUB)) { staff_records_manager_record(this, Staff(manager)) } else { 0 };
+        let r = if staff_records_is_player_job(read_u8(person + staff::JOB_FOR_CLUB)) { staff_records_manager_record(this, Staff(manager)) } else { 0 };
         if r != 0 {
             covered!("cpq_4 sale");
             if value > read_i32(r + manager_record::BIGGEST_SALE_FEE) {
                 for k in 0..4usize {
-                    write_i32(r + manager_record::BIGGEST_SALE_PERSON + 4 * k, if k == 0 { read_i32(pessoa) } else { read_i32(read_usize(pessoa + staff::FIRST_NAME * k) + names::ID) });
+                    write_i32(r + manager_record::BIGGEST_SALE_PERSON + 4 * k, if k == 0 { read_i32(person) } else { read_i32(read_usize(person + staff::FIRST_NAME * k) + names::ID) });
                 }
                 stamp_game_date((r + manager_record::BIGGEST_SALE_DATE) as *mut u8);
                 write_i32(r + manager_record::BIGGEST_SALE_FEE, value);
@@ -1506,7 +1506,7 @@ pub(crate) unsafe fn record_transfer(this: usize, t: Offer, write: bool) {
         stamp_game_date(e.as_mut_ptr());
         e[0xc] = 0x65;
         put_i32(&mut e, 8, club_job_id(Staff(manager)));
-        put_person_keys(&mut e, 0xd, pessoa);
+        put_person_keys(&mut e, 0xd, person);
         put_i32(&mut e, 0x1d, value);
         put_i32(&mut e, 0x21, with_swap());
         put_i32(&mut e, 0x25, staff_records_id_or_minus_one(comprador));
@@ -1525,13 +1525,13 @@ pub(crate) unsafe fn record_transfer(this: usize, t: Offer, write: bool) {
     // the history of the transferred player and that of each player in the swap
     stamp_game_date(e.as_mut_ptr());
     e[0xc] = 0x66;
-    put_i32(&mut e, 8, club_job_id(Staff(pessoa)));
+    put_i32(&mut e, 8, club_job_id(Staff(person)));
     put_i32(&mut e, 0xd, staff_records_id_or_minus_one(comprador));
     put_i32(&mut e, 0x11, value);
     put_i32(&mut e, 0x19, kind);
     put_i32(&mut e, 0x15, with_swap());
-    if pessoa != 0 {
-        append_person_history_by_id(write, this, read_usize(pessoa), &e);
+    if person != 0 {
+        append_person_history_by_id(write, this, read_usize(person), &e);
     } else {
         show_error_at(0xa83b78, 0x1010);
     }
@@ -1901,9 +1901,9 @@ pub(crate) unsafe extern "thiscall" fn get_manager_record(this: usize, person: u
             write_u32(r + manager_record::NATIONAL_SEASON_POINTS, 0);
         }
     }
-    let (dia, ano) = (read_i16(G_GAME_START_DATE), read_u16(G_GAME_START_DATE_YEAR));
+    let (day, year) = (read_i16(G_GAME_START_DATE), read_u16(G_GAME_START_DATE_YEAR));
     let today_year = read_u16(G_CURRENT_DATE_YEAR);
-    if ano > today_year || (ano == today_year && dia > read_i16(G_CURRENT_DATE)) {
+    if year > today_year || (year == today_year && day > read_i16(G_CURRENT_DATE)) {
         return r; // the date in [0xdd6ec8] has not come yet
     }
     if read_u32(r + manager_record::CURRENT_CLUB) as i32 == -1 {
@@ -2357,8 +2357,8 @@ pub(crate) unsafe extern "thiscall" fn staff_records_format_club_history_entry(_
     let kind = read_u8(node + CLUB_HISTORY_KIND);
     match kind {
         0x96 => {
-            let (id, first, second, common) = (read_u32(node + 9), read_u32(node + 0xd), read_u32(node + 0x11), read_u32(node + 0x15));
-            let change = read_u8(node + 0x19);
+            let (id, first, second, common) = (read_u32(node + 9), read_u32(node + club_history_entry::FIRST_NAME_ID), read_u32(node + club_history_entry::SECOND_NAME_ID), read_u32(node + club_history_entry::COMMON_NAME_ID));
+            let change = read_u8(node + club_history_entry::MANAGER_CHANGE);
             let mut name = [0u8; 0xc8];
             exe::database_format_name_from_ids(first, second, common, name.as_mut_ptr(), 0xc8, 1, id);
             let template = match change {
@@ -2479,7 +2479,7 @@ pub(crate) unsafe extern "thiscall" fn format_staff_history_entry(_this: usize, 
         }
         0 | 1 | 2 | 5 => {
             let comp = club_comp_record(n.dword(0xd) as usize);
-            let g = read_i8(comp + 0x37) as i32; // the competition's gender
+            let g = read_i8(comp + competition::GENDER_NAME) as i32; // the competition's gender
             let template = match kind { 0 => 0xa84848, 1 => 0xa84818, 2 => 0xa847e8, _ => 0xa847b0 }; // winners .. champions
             fmt(buf, template, g, g, comp + 4);
             set(out);
@@ -2527,7 +2527,7 @@ pub(crate) unsafe extern "thiscall" fn format_staff_history_entry(_this: usize, 
                 return;
             }
             let comp = club_comp_record(index as usize);
-            let g = read_i8(comp + 0x37) as i32;
+            let g = read_i8(comp + competition::GENDER_NAME) as i32;
             fmt(buf, template, g, g, comp + 4);
             set(out);
             exe::text_add_link(out, (comp + 4) as *const u8, 0x7d0, comp);
@@ -2582,7 +2582,7 @@ pub(crate) unsafe extern "thiscall" fn format_staff_history_entry(_this: usize, 
 pub(crate) unsafe extern "thiscall" fn compare_format_staff_history_entry(this: usize, node: usize, out: usize) {
     let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, usize)>(IDX_FORMAT_STAFF_HISTORY_ENTRY);
     compare_text_writer(out, || o(this, node, out), |t| format_staff_history_entry(this, node, t),
-        || format!("format_staff_history_entry(kind {:#x})", read_u8(node + 0xc)));
+        || format!("format_staff_history_entry(kind {:#x})", read_u8(node + person_history_entry::KIND)));
 }
 
 /// Whether a history node of kind `kind` belongs to one of the categories in `mask`: 1 kinds up to 0x31, 2 from 0x32
@@ -2661,7 +2661,7 @@ pub(crate) unsafe fn history_award_line(n: &HistoryNode, out: usize) {
     let fmt = news_text_format();
     let kind = n.kind();
     let award = staff_comp_record(n.dword(0xd));
-    let g = read_i8(award + 0x37) as i32; // the award's gender
+    let g = read_i8(award + staff_comp::GENDER_NAME) as i32; // the award's gender
     let name = award + 4;
     if kind == 0x33 {
         let month = exe::date_get_month_name(n.byte(0x11) as u32);
@@ -2809,7 +2809,7 @@ pub(crate) struct HistoryNode(pub(crate) usize);
 
 impl HistoryNode {
     pub(crate) unsafe fn kind(&self) -> u8 {
-        read_u8(self.0 + 0xc)
+        read_u8(self.0 + person_history_entry::KIND)
     }
     pub(crate) unsafe fn byte(&self, at: usize) -> u8 {
         read_u8(self.0 + at)

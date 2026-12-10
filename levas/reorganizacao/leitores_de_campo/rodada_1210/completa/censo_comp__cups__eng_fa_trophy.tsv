@@ -1,0 +1,2 @@
+106	0x11	let words = |t: usize| (0..4usize).map(|r| read_u16(t + r * cup_round::SIZE + 0x11)).collect::<Vec<u16>>();
+208	0x11	write_u16(t + r * cup_round::SIZE + 0x11, FA_TROPHY_ROUND_WORD_11); // +0x11: not named yet

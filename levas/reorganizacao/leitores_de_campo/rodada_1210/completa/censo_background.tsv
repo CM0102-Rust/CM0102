@@ -1,0 +1,3 @@
+119	0xc	while read_u8(f + 0xc) & 0x10 == 0 {
+543	0x6e	|| attempt(background_find_stadium_picture, read_usize(record.addr() + 0x6e))
+564	0x57	attempt(background_find_nation_picture, read_usize(record + 0x57))

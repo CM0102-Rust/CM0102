@@ -1,0 +1,37 @@
+167	0xa	write_u16(this + 0xa, 0xffff);
+168	0xc	write_u8(this + 0xc, 0);
+169	0xd4	write_u16(this + 0xd4, 0xffff);
+170	0xd6	write_u8(this + 0xd6, 1);
+171	0xd7	write_u16(this + 0xd7, 0xffff);
+172	0xd9	write_u8(this + 0xd9, 0);
+174	0xda	write_u32(this + 0xda + 4 * k, 0);
+195	0x7fc	let d = read_usize((sm as isize + 0x7fc + read_i16(sm + 0x382a) as isize * 0x300) as usize);
+195	0x382a	let d = read_usize((sm as isize + 0x7fc + read_i16(sm + 0x382a) as isize * 0x300) as usize);
+320	0x11c	if read_u8(league + 0x11c) == 0 {
+624	0x30	while s <= read_i32(object + 0x30) {
+626	0x3a	if read_u16(stage + 0x3a) == stage_id {
+627	0x43	if read_u8(stage + 0x43) == 1 {
+629	0xab	while j < read_i8(stage + 0xab) as i32 {
+631	0xa3	if read_u16((read_usize(stage + 0xa3) as isize + 7 + j as isize * LINK_ROUND_SIZE) as usize) == base {
+677	0x53	let skip = (exe::database_is_national_team(club) != 0 && read_usize(club + 0x53) != 0 && read_usize(read_usize(club + 0x53) + 0x71) == 0)
+677	0x53	let skip = (exe::database_is_national_team(club) != 0 && read_usize(club + 0x53) != 0 && read_usize(read_usize(club + 0x53) + 0x71) == 0)
+677	0x71	let skip = (exe::database_is_national_team(club) != 0 && read_usize(club + 0x53) != 0 && read_usize(read_usize(club + 0x53) + 0x71) == 0)
+678	0x53	|| (exe::database_is_national_team(club) == 0 && read_usize(club + 0x53) == 0);
+941	0x21	let total = read_i32(md + 0x21);
+942	0x25	if total == 0 { 0 } else { read_i32(md + 0x25).wrapping_mul(100).wrapping_div(total) as i8 }
+945	0x21	if updating == 1 && md != 0 && (read_i32(md + 0x21) == 0 || percentage(md) < 100) && read_u32(G_MATCH_DAY_PLAYING_FLAG) != 0 {
+952	0x24	let away = Club(read_usize(m + 0x24));
+953	0x20	let home = Club(read_usize(m + 0x20));
+980	0x34	let stage = read_usize(md + 0x34);
+981	0x67	stage != 0 && read_u8(stage + 0x67) != 2 && read_u8(stage + 0x67) != 8
+981	0x67	stage != 0 && read_u8(stage + 0x67) != 2 && read_u8(stage + 0x67) != 8
+1057	0x5f	format(MENUBAR_TEXT, 0x98806c, read_i16(read_usize(m + 0x5f) + 0x4d) as i32);
+1057	0x4d	format(MENUBAR_TEXT, 0x98806c, read_i16(read_usize(m + 0x5f) + 0x4d) as i32);
+1353	0x856	exe::shortlist_manager_rebuild_club_shortlist(read_usize(read_usize(G_TRANSFER_MANAGER) + 0x856), club);
+1665	0x36	let u23 = read_u8(read_usize(read_usize(G_NATIONAL_TEAMS) + 0x36) + read_usize(nation)) != 0;
+1782	0x10	if read_usize(entry + 0x10) == 0 {
+1814	0x11c	if read_u8(nation + 0x11c) == 0 {
+1830	0x10	if read_usize(entry + 0x10) != 0 {
+1832	0xc	while k < read_i32(entry + 0xc) {
+1833	0x10	let e = read_usize(read_usize(entry + 0x10) + k as usize * 4);
+1836	0x38	add_menu_item(SCREEN_MANAGER, menu, comp + 0x38, 0x7d0, comp);

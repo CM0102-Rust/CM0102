@@ -58,9 +58,9 @@ pub(crate) unsafe extern "thiscall" fn compare_rb_ireland_process_match_cards(th
 /// one more match (reason 2, amount 1). The ban starts in 14 days, under the Irish rule set alone.
 pub(crate) unsafe fn ireland_card_verdict(this: usize, row: MatchRecordRow, fixture: usize, entry: usize) -> CardVerdict {
     let cards = row_has_cards(row);
-    let history = read_u8(entry + 0xa); // the five-match card history
+    let history = read_u8(entry + ruling_body_entry::RULE_HISTORY); // the five-match card history
     let history = (history & 0xe0) | ((history >> 1) & 0xf) | ((cards as u8) << 4);
-    write_u8(entry + 0xa, history);
+    write_u8(entry + ruling_body_entry::RULE_HISTORY, history);
     if !cards && history & 0x1f == 0 && read_u8(entry + ruling_body_entry::YELLOW_CARDS) != 0 {
         covered!("sx18_16 irish clean record");
         write_u8(entry + ruling_body_entry::YELLOW_CARDS, read_u8(entry + ruling_body_entry::YELLOW_CARDS) - 1);

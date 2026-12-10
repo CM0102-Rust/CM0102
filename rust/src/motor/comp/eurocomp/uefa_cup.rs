@@ -276,7 +276,7 @@ pub(crate) unsafe extern "thiscall" fn uefa_cup_collect_club_list(this: usize, o
             covered!("cqx_12 uefa cup round clubs");
             let r = r as usize;
             let mut k = 0i16;
-            while k < read_i16(cup.round_table().wrapping_add(r * cup_round::SIZE) + 0x1a) {
+            while k < read_i16(cup.round_table().wrapping_add(r * cup_round::SIZE) + cup_round::TIES) {
                 let tie = read_usize(cup.tie_tables() + 4 * r).wrapping_add(0x35 * k as usize);
                 let home = read_i16(tie);
                 if home != -1 {
@@ -358,7 +358,7 @@ pub(crate) unsafe fn construct_uefa_cup_body(this: usize, year: u32, record: usi
     cup.set_current_stage(0xffff_ffff);
     cup.set_stage_count(0);
     cup.set_club_sides(2);
-    write_u8(this + 0x52, 3);
+    write_u8(this + league::SQUAD_FLAGS, 3);
     cup.set_substitutes_named(7);
     cup.set_substitutions_allowed(3);
     cup.set_discipline_index(1);

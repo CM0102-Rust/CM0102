@@ -1,0 +1,14 @@
+56	0xc	write_usize(this.stages() + 0xc, stage);
+59	0xc	let f = read_usize(this.stages() + 0xc);
+210	0x6f	let name = read_u16(Cup(this).round_table().wrapping_add((g.round_number() as isize * cup_round::SIZE as isize) as usize) + 0x6f) as u32;
+267	0xb6	write_u32(this + 0xb6, 0x20);
+271	0xb2	write_usize(this + 0xb2, list);
+281	0x40	write_usize(list + 0x40, holder);
+302	0x40	if continent != 0 && read_usize(continent) == asia && (n as i16) < 0x4b0 && c != read_usize(list) && c != read_usize(list + 0x40) {
+341	0xb2	let list = read_usize(this + 0xb2);
+362	0xb6	let ok = list != 0 && read_usize(this + 0xb6) == 0x20 && error == 0;
+363	0xb6	SCOREBOARD.record(ok, || format!("asia_cup_winner_select_qualified_clubs({:#x}): list {:#x} +0xb6 {} wrong place {}", this, list, read_usize(this + 0xb6), error));
+412	0xb2	let list = read_usize(this + 0xb2);
+414	0x40	if c != read_usize(list) && c != read_usize(list + 0x40) && !asia_cup_winner_in_champions_league(c) {
+418	0x40	if c == read_usize(list) || c == read_usize(list + 0x40) || asia_cup_winner_in_champions_league(c) || c == 0 {
+470	0x10	champ = read_usize(read_usize(entry + 0x10)); // the entry's competition object

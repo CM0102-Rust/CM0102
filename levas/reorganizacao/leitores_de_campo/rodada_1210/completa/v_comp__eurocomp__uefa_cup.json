@@ -1,0 +1,28 @@
+[
+ {
+  "line": 279,
+  "offset": "0x1a",
+  "base": "round_table + r*cup_round::SIZE",
+  "module": "cup_round",
+  "verdict": "existing",
+  "name": "TIES",
+  "width": 2,
+  "rust_type": "i16",
+  "description": "number of ties in the round",
+  "confidence": "verified",
+  "evidence": "cup_round::TIES; loop bound over the round's ties (as v_cmp_comp_cup)"
+ },
+ {
+  "line": 361,
+  "offset": "0x52",
+  "base": "this",
+  "module": "league",
+  "verdict": "existing",
+  "name": "SQUAD_FLAGS",
+  "width": 1,
+  "rust_type": "u8",
+  "description": "competition squad flags (Comp base)",
+  "confidence": "read",
+  "evidence": "Comp base byte +0x52 of the competition object; cup.rs saves/loads it as league::SQUAD_FLAGS for cups too; written 3 in the constructor"
+ }
+]

@@ -1,0 +1,31 @@
+265	0x57	if own == 0 || read_usize(own + 0x57) == 0 {
+394	0x1d	if exe::date_operator_3c(a + 0x1d, read_u32(b + 0x1d), read_u32(b + 0x21)) != 0 {
+394	0x1d	if exe::date_operator_3c(a + 0x1d, read_u32(b + 0x1d), read_u32(b + 0x21)) != 0 {
+394	0x21	if exe::date_operator_3c(a + 0x1d, read_u32(b + 0x1d), read_u32(b + 0x21)) != 0 {
+398	0x1d	(exe::date_operator_3e(a + 0x1d, read_u32(b + 0x1d), read_u32(b + 0x21)) != 0) as i32
+398	0x1d	(exe::date_operator_3e(a + 0x1d, read_u32(b + 0x1d), read_u32(b + 0x21)) != 0) as i32
+398	0x21	(exe::date_operator_3e(a + 0x1d, read_u32(b + 0x1d), read_u32(b + 0x21)) != 0) as i32
+537	0x42	let national = read_u8(object + 0x42) == PRINTOUT_NATIONAL_COMP;
+613	0x30	if read_i32(object + 0x30) >= -1 {
+617	0x43	if stage != 0 && read_u8(stage + 0x43) == PRINTOUT_LEAGUE_STAGE {
+621	0x30	if s as i32 > read_i32(object + 0x30) {
+631	0x30	if read_i32(object + 0x30) >= -1 {
+635	0x43	if stage != 0 && read_u8(stage + 0x43) == PRINTOUT_LEAGUE_STAGE {
+638	0x3a	let name = read_u16(stage + 0x3a);
+646	0xab	let flags = read_u16(stage + 0xab);
+649	0xb6	let draw_day = read_u16(stage + 0xb6);
+653	0xb8	let year = read_u16(stage + 0xb8).wrapping_add(read_u16(stage + 0x40));
+653	0x40	let year = read_u16(stage + 0xb8).wrapping_add(read_u16(stage + 0x40));
+663	0xad	write_u32(stage + 0xad, 0);
+666	0x3e	while (k as i16) < read_i16(stage + 0x3e) {
+667	0x3e	if printout_table_rule_before(stage, k, read_i16(stage + 0x3e)) {
+677	0x37	printout_table_mark(read_u8(row + 0x37), t);
+684	0x42	if read_u8(object + 0x42) == PRINTOUT_CLUBS_OF_NATIONS_COMP && !nation.is_null() {
+703	0x30	if s as i32 > read_i32(object + 0x30) {
+1534	0xbe	let up = read_i8(stage + 0xbe) as i32;
+1535	0xd9	if up == 0 && read_u8(stage + 0xd9) & 1 != 0 && k == 1 {
+1538	0xbf	let playoff = read_i8(stage + 0xbf) as i32;
+1539	0xc0	let down_playoff = read_i8(stage + 0xc0) as i32;
+1540	0xc1	let down = read_i8(stage + 0xc1) as i32;
+1585	0xa	write_u32(list + 0xa, read_u32(list + 2));
+1845	0x63	write_u8(r + PUNDIT_NAME + 0x63, 0);

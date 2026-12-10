@@ -425,7 +425,7 @@ pub(crate) unsafe fn text_contents(t: usize) -> (Vec<u8>, Vec<(Vec<u8>, u32, u32
             if e == 0 {
                 break;
             }
-            links.push((text(e), read_u32(e + 0xc8), read_u32(e + 0xcc)));
+            links.push((text(e), read_u32(e + text_link::KIND), read_u32(e + text_link::DATA)));
         }
     }
     (text(read_usize(t)), links)

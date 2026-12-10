@@ -311,8 +311,8 @@ pub(crate) unsafe fn french_super_cup_select_teams(this: Cup) -> (i32, i32) {
     covered!("cqm_11 french super cup clubs");
     write_u8(l + 4, 0);
     write_u8(l + 5, 0);
-    write_u8(l + 0xa, 0);
-    write_u8(l + 0xb, 0);
+    write_u8(l + cup_team_entry::SEED_LEVEL + 6, 0);
+    write_u8(l + cup_team_entry::STATUS + 6, 0);
     (1, 2)
 }
 

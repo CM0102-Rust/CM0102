@@ -1,0 +1,80 @@
+[
+ {
+  "line": 1198,
+  "offset": "0x52",
+  "base": "comp (TComp, fixture::COMPETITION)",
+  "module": "competition",
+  "verdict": "existing",
+  "name": "SHORT_GENDER_NAME",
+  "width": 1,
+  "rust_type": "u8",
+  "description": "grammatical gender of the competition's short name (fallback gender of the label)",
+  "confidence": "verified",
+  "evidence": "TComp record; fixture.competition() returns the Competition record"
+ },
+ {
+  "line": 1252,
+  "offset": "0x37",
+  "base": "comp (TComp)",
+  "module": "competition",
+  "verdict": "existing",
+  "name": "GENDER_NAME",
+  "width": 1,
+  "rust_type": "u8",
+  "description": "grammatical gender of the competition's name",
+  "confidence": "verified",
+  "evidence": "TComp record; passed before comp + 4 (NAME) to sprintf"
+ },
+ {
+  "line": 1265,
+  "offset": "0x52",
+  "base": "comp (TComp)",
+  "module": "competition",
+  "verdict": "existing",
+  "name": "SHORT_GENDER_NAME",
+  "width": 1,
+  "rust_type": "u8",
+  "description": "grammatical gender of the competition's short name",
+  "confidence": "verified",
+  "evidence": "TComp record; passed before comp + 0x38 (SHORT_NAME)"
+ },
+ {
+  "line": 1266,
+  "offset": "0x38",
+  "base": "comp (TComp)",
+  "module": "competition",
+  "verdict": "existing",
+  "name": "SHORT_NAME",
+  "width": 26,
+  "rust_type": "u8 array",
+  "description": "competition short name printed in the group news",
+  "confidence": "verified",
+  "evidence": "TComp record SHORT_NAME"
+ },
+ {
+  "line": 1269,
+  "offset": "0x38",
+  "base": "comp (TComp)",
+  "module": "competition",
+  "verdict": "existing",
+  "name": "SHORT_NAME",
+  "width": 26,
+  "rust_type": "u8 array",
+  "description": "competition short name as the link text",
+  "confidence": "verified",
+  "evidence": "text_add_link type 0x7d0 (competition link)"
+ },
+ {
+  "line": 2823,
+  "offset": "0xff",
+  "base": "file_find_state::FILE_NAME",
+  "module": null,
+  "verdict": "not_field",
+  "name": null,
+  "width": null,
+  "rust_type": null,
+  "description": "index 255 of FILE_NAME: the terminator after the strncpy of 0xff characters",
+  "confidence": null,
+  "evidence": ""
+ }
+]

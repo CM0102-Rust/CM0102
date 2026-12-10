@@ -1,0 +1,16 @@
+498	0x9c4	if age <= 0x17 { 0x1388 } else { 0x1388 + 0x9c4 }
+580	0x73	di = if default { (rep as i32 - 0x186a) / 25 + 0x73 } else { di + 5 };
+584	0x69	di = if rep <= 0x1482 { di + 5 } else if default { (rep as i32 - 0x1482) / 25 + 0x69 } else { di + 10 };
+587	0x5f	di = if rep <= 0x128e { di + 10 } else if default { (rep as i32 - 0x128e) / 25 + 0x5f } else { di + 0xf };
+587	0xf	di = if rep <= 0x128e { di + 10 } else if default { (rep as i32 - 0x128e) / 25 + 0x5f } else { di + 0xf };
+838	0x4e2	if presence != 0 && read_usize(presence + staff::NON_PLAYER) != 0 && (club.reputation() as i32) < person.player().current_reputation() as i32 + 0x4e2 {
+2047	0x5f	let v = ftol((r + 0x5f).wrapping_mul(base) as f64 * read_f64(rdata::F64_0_01));
+2118	0x5f	let new = (r + 0x5f).wrapping_mul(b) / 100;
+3514	0x20	core::ptr::write_bytes((fin.addr() + 0x20) as *mut u8, 0, 0x140); // last month, month, season and last season totals
+3902	0x20	core::ptr::copy(block as *const u8, (fin.addr() + 0x20) as *mut u8, 0x50); // +0x20: last month's block
+4101	0x150	add_to_i32(fin.addr() + 0x150, v); // season interest received
+4102	0xb0	add_to_i32(fin.addr() + 0xb0, v); // month interest received
+4115	0x84	add_to_i32(fin.addr() + 0x84, v); // month interest paid
+4116	0x124	add_to_i32(fin.addr() + 0x124, v); // season interest paid
+4151	0xa4	add_to_i32(fin.addr() + 0xa4, sponsors); // month sponsorship
+4152	0x144	add_to_i32(fin.addr() + 0x144, sponsors); // season sponsorship

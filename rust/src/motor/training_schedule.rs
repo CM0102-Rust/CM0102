@@ -139,7 +139,7 @@ pub(crate) unsafe extern "thiscall" fn load_from_file(this: usize, path: usize) 
         return 0;
     }
     covered!("sx21b_8 schedule file loaded");
-    core::ptr::copy_nonoverlapping(header.as_ptr(), (this + 0x29) as *mut u8, 0x6a);
+    core::ptr::copy_nonoverlapping(header.as_ptr(), (this + training_schedule::FILE_HEADER) as *mut u8, 0x6a);
     for (at, size, count) in SCHEDULE_FILE_FIELDS {
         if exe::crt_fread(this + at, size, count, f) != count {
             exe::crt_fclose(f);
@@ -147,9 +147,9 @@ pub(crate) unsafe extern "thiscall" fn load_from_file(this: usize, path: usize) 
         }
     }
     exe::crt_fclose(f);
-    exe::crt_strtok(path, 0usize, 0usize, (this + 0x2e) as *mut u8, core::ptr::null_mut()); // _splitpath: the file's name
-    write_u32(this + 0x93, 1);
-    write_u32(this + 0x97, 1);
+    exe::crt_strtok(path, 0usize, 0usize, (this + training_schedule::FILE_NAME) as *mut u8, core::ptr::null_mut()); // _splitpath: the file's name
+    write_u32(this + training_schedule::SAVED, 1);
+    write_u32(this + training_schedule::HAS_FILE, 1);
     1
 }
 
@@ -175,7 +175,7 @@ pub(crate) unsafe extern "thiscall" fn save_to_file(this: usize, path: usize) ->
     if f == 0 {
         return 0;
     }
-    if exe::crt_fwrite(this + 0x29, 0x6a, 1, f) != 1 {
+    if exe::crt_fwrite(this + training_schedule::FILE_HEADER, 0x6a, 1, f) != 1 {
         exe::crt_fclose(f);
         return 0;
     }
@@ -187,9 +187,9 @@ pub(crate) unsafe extern "thiscall" fn save_to_file(this: usize, path: usize) ->
     }
     covered!("sx21b_8 schedule file saved");
     exe::crt_fclose(f);
-    exe::crt_strtok(path, 0usize, 0usize, (this + 0x2e) as *mut u8, core::ptr::null_mut());
-    write_u32(this + 0x93, 1); // sx21b_8: saved
-    write_u32(this + 0x97, 1);
+    exe::crt_strtok(path, 0usize, 0usize, (this + training_schedule::FILE_NAME) as *mut u8, core::ptr::null_mut());
+    write_u32(this + training_schedule::SAVED, 1); // sx21b_8: saved
+    write_u32(this + training_schedule::HAS_FILE, 1);
     1
 }
 
@@ -197,7 +197,7 @@ pub(crate) unsafe extern "thiscall" fn save_to_file(this: usize, path: usize) ->
 pub(crate) unsafe extern "thiscall" fn compare_save_to_file(this: usize, path: usize) -> u32 {
     let r = original_fn::<unsafe extern "thiscall" fn(usize, usize) -> u32>(IDX_SAVE_TO_FILE)(this, path);
     if r == 1 {
-        let flags = (read_u32(this + 0x93), read_u32(this + 0x97));
+        let flags = (read_u32(this + training_schedule::SAVED), read_u32(this + training_schedule::HAS_FILE));
         SCOREBOARD.record(flags == (1, 1), || format!("save_to_file (training schedule screen): saved flags {:?}", flags));
     }
     r
@@ -328,8 +328,8 @@ pub(crate) unsafe fn schedule_text(buffer: usize, text: usize) {
 /// The schedule's training word (+0x16) with new bits in place of `keep`'s complement, and the saved flag (+0x93)
 /// cleared; 1.
 pub(crate) unsafe fn set_training_bits(this: usize, keep: u16, bits: u32) -> u32 {
-    write_u16(this + 0x16, (read_u16(this + 0x16) & keep) | bits as u16);
-    write_u32(this + 0x93, 0);
+    write_u16(this + training_schedule::POSITION_TRAINING_FLAGS, (read_u16(this + training_schedule::POSITION_TRAINING_FLAGS) & keep) | bits as u16);
+    write_u32(this + training_schedule::SAVED, 0);
     1
 }
 

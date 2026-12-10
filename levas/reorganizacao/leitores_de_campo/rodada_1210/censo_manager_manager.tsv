@@ -1,0 +1,67 @@
+483	0x32	if n < 9 && n != 0 && ln.best_position() == 1 && (aj as i16 as i32) > (n as i32 * n as i32) / 2 + 0x32 {
+1304	0x1194	club.reputation() as i32 > r + 0x1194
+2508	0x157c	write_i16(c, (friendly_random(0xfa) + 0x157c) as i16);
+2620	0x1c	core::ptr::write_bytes((club + club::COACHES) as *mut u8, 0, 0x14 + 0x1c + 12); // +0x19f..+0x1db
+2686	0x1f4	f = (friendly_random(0x3e8) + 0x1f4) as f32;
+2693	0xfa	g = (friendly_random(0x2ee) + 0xfa) as f64;
+2701	0x1676	l.set_confidence((friendly_random(0x2ee) + 0x1676) as i16);
+2707	0x1676	l.set_supporters_confidence((friendly_random(0x1f4) + 0x1676) as i16);
+2755	0x18	item.ban_days(), item.matches_cut(), item.days_cut(), read_u8(item.addr() + 0x18));
+2759	0x18	exe::manager_manager_post_ban_appeal_result_news(this, p, item.result(), item.matches_cut(), item.days_cut(), read_u8(item.addr() + 0x18));
+3251	0xea6	if (friendly_random(0x3a98) + 0xea6) as i16 >= injury_word_0c() {
+3291	0x4e2	if days <= 0x2da && friendly_random(0x3a98) + 0x4e2 >= injury_word_0c() as i32 {
+3418	0x1f4	current = (random(0x3e8) + 0x1f4) as f32;
+3424	0xfa	(random(0x2ee) + 0xfa) as f64
+3440	0x186a	write_i16(board_row_by_id(this, id) + board_record::CONFIDENCE, (random(0x4e2) + 0x186a) as i16);
+3450	0x186a	write_i16(board_row_by_id(this, id) + board_record::SUPPORTERS_CONFIDENCE, (random(0x4e2) + 0x186a) as i16);
+3458	0x1482	write_i16(board_row_by_id(this, id) + board_record::STAFF_CONFIDENCE, (random(0xfa) + 0x1482) as i16);
+3466	0x1676	write_i16(board_row_by_id(this, id) + board_record::CONFIDENCE_4, (random(0xfa) + 0x1676) as i16);
+3560	0x9c	let f: unsafe extern "thiscall" fn(usize) -> u32 = core::mem::transmute(read_u32(read_u32(comp) as usize + 0x9c) as usize);
+3585	0x10	if read_i16(e + 0x10) < -350 {
+3605	0x3e8	if d > random(0x7d0) + 0x3e8 {
+4494	0x15	let limit = |p: Staff| (read_u8_volatile(p.addr() + staff::LOYALTY) as i8 as i32 + 0x15) * 10;
+4566	0x2ee	if r < 0x1e46 && (r as i32 + 0x2ee) < rep(club.addr()) as i32 {
+4576	0xfa	let ceiling = (read_u8_volatile(person.addr() + staff::LOYALTY) as i8 as i16).wrapping_mul(25) as i32 + dele as i32 + 0xfa;
+5369	0x20	exe::date_operator_3d(board_row(this, club) + 0x20, tmp.as_mut_ptr() as usize, d.as_ptr() as usize);
+5424	0x2ee	if !pl.is_null() && (club.reputation() as i32) < pl.current_reputation() as i32 + 0x2ee {
+5453	0x45	if read_u32(c + 0x45) & bit != 0 {
+6725	0x10	if read_u32(t + 0x10) == id {
+6726	0x18	let fee = read_i32(t + 0x18);
+6731	0x18	if read_i32(t + 0x18) > random(5_000_000) + 7_500_000 {
+6734	0x14	} else if read_u32(t + 0x14) == id {
+6735	0x18	net = net.wrapping_sub(read_i32(t + 0x18));
+7518	0x71	if exe::database_is_national_team(club) == 0 || (!nation.is_null() && read_u32(nation.addr() + 0x71) != 0) {
+7896	0x1d	exe::date_date_54a110(r + 0x1d);
+7901	0x10	write_i32(r + 0x10, read_i32(club.addr()));
+7902	0x14	write_i32(r + 0x14, read_i32(previous.addr()));
+7903	0x18	write_i32(r + 0x18, 0); // the fee
+7904	0x1c	write_u8(r + 0x1c, 5); // a non-player job
+7905	0x1d	manager_manager_copy_date(r + 0x1d, G_CURRENT_DATE);
+7930	0x2ee	&& (club.reputation() as i32) < player.current_reputation() as i32 + 0x2ee
+8337	0xc	|| !man_conf_read_list(z, read_usize(this + 0xc), 0xe)
+8374	0xc	man_conf_write_list(z, read_usize(this + 0xc), 0xe, (0x26f, 0x279, 0x27f))?;
+8393	0x28	core::ptr::copy_nonoverlapping((o + 0x28) as *const u8, (n + 0x28) as *mut u8, 0x18);
+8393	0x28	core::ptr::copy_nonoverlapping((o + 0x28) as *const u8, (n + 0x28) as *mut u8, 0x18);
+8444	0xa	write_u32(list + 0xa, read_u32(list + 2)); // the cursor at the head
+8600	0xa	write_u32(list + 0xa, read_u32(list + 2)); // the cursor at the head
+8645	0x128e	let granted = on_duty > 2 || ((on_duty > 1 || injured as i8 > 4) && club.reputation() > (exe::utils_random(0x4e2) + 0x128e) as i16);
+8676	0xa	write_u32(list + 0xa, read_u32(list + 6)); // the cursor at the tail
+9058	0x300	let current = read_usize(G_SCREEN_RECORDS_MANAGER + 0x300 * read_i16(G_SCREEN_MANAGER_CURRENT_SLOT) as isize as usize);
+9402	0x78	let f: unsafe extern "thiscall" fn(usize) -> usize = core::mem::transmute(read_usize(read_usize(object) + 0x78));
+9920	0x2ee	} else if pr > 0x1194 && pr > rep - 0x2ee && pr < rep + 0x2ee && age < 0x23 {
+10574	0x28	let old_and_injured = age > 0x1f && injury != 0 && read_i16(injury + 0x28) > 0x5a; // +0x28: days out [inference]
+10837	0x33	let name_id = |field: usize| read_u32(read_usize(manager + field) + 0x33); // the name record's id
+10937	0x7d0	let public = reputation > 0x1a5e || reputation > random(0x1a5e) + 0x7d0; // rx08b_4: the rumour
+11470	0x1f4	(club_rep + 0x1f4).wrapping_mul(100)
+11498	0x1388	r * 7 + 0x1388
+11500	0x9c4	r * 5 + 0x9c4
+11502	0x2710	r * 3 + 0x2710
+11504	0x9c4	r * 2 + 0x9c4
+11506	0x4e2	r * 2 + 0x4e2
+11516	0x2ee	ultimatum_facilities_end(club, manager, board, (0x1482, lean + 0x2ee), 0x1d4c)
+11570	0xf	let before = (day < read_i16(t + 0xf) && year == read_u16(t + 0x11)) || year < read_u16(t + 0x11);
+11570	0x11	let before = (day < read_i16(t + 0xf) && year == read_u16(t + 0x11)) || year < read_u16(t + 0x11);
+11570	0x11	let before = (day < read_i16(t + 0xf) && year == read_u16(t + 0x11)) || year < read_u16(t + 0x11);
+11679	0x1f4	(r + 0x1f4).wrapping_mul(100)
+11970	0x2ee	rep < floor || ((read_i16(board + board_record::CONFIDENCE) as i32) < floor && rep < club_rep + offset + 0x2ee)
+11983	0x9c4	let bar = (random(draw) + 0x9c4) as i16;

@@ -1,0 +1,7 @@
+166	0xee	exe::crt_free(read_usize(this.addr() + 0xee));
+167	0xee	write_u32(this.addr() + 0xee, 0);
+169	0xf2	write_u32(this.addr() + 0xf2, 0);
+171	0xf2	write_u16(this.addr() + 0xf2, 0);
+189	0xf2	let count = if plan.count_as_dword { read_u32(this.addr() + 0xf2) } else { read_u16(this.addr() + 0xf2) as u32 };
+189	0xf2	let count = if plan.count_as_dword { read_u32(this.addr() + 0xf2) } else { read_u16(this.addr() + 0xf2) as u32 };
+190	0xee	let ok = this.active() == 1 && read_usize(this.addr() + 0xee) == 0 && count == 0 && this.table() != 0 && stages != 0 && read_usize(stages) != 0;

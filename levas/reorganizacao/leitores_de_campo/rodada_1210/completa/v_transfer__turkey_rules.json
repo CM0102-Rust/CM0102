@@ -1,0 +1,41 @@
+[
+ {
+  "line": 91,
+  "offset": "0x16",
+  "base": "out (42-byte squad restrictions)",
+  "module": "squad_restrictions",
+  "verdict": "unknown",
+  "name": null,
+  "width": 1,
+  "rust_type": null,
+  "description": "byte written 21 for reserves (age limit?)",
+  "confidence": "inferred",
+  "evidence": "42-byte squad restriction record filled by fill_squad_restrictions; only the first six bytes have a known reader (get_player_status_code: foreign limits); the docs mark +0x16/+0x17/+0x26 as inference"
+ },
+ {
+  "line": 92,
+  "offset": "0x17",
+  "base": "out (42-byte squad restrictions)",
+  "module": "squad_restrictions",
+  "verdict": "unknown",
+  "name": null,
+  "width": 1,
+  "rust_type": null,
+  "description": "byte written 0",
+  "confidence": "inferred",
+  "evidence": "42-byte squad restriction record filled by fill_squad_restrictions; only the first six bytes have a known reader (get_player_status_code: foreign limits); the docs mark +0x16/+0x17/+0x26 as inference"
+ },
+ {
+  "line": 93,
+  "offset": "0x26",
+  "base": "out (42-byte squad restrictions)",
+  "module": "squad_restrictions",
+  "verdict": "unknown",
+  "name": null,
+  "width": 4,
+  "rust_type": null,
+  "description": "dword written with a competition key value",
+  "confidence": "inferred",
+  "evidence": "42-byte squad restriction record filled by fill_squad_restrictions; only the first six bytes have a known reader (get_player_status_code: foreign limits); the docs mark +0x16/+0x17/+0x26 as inference"
+ }
+]

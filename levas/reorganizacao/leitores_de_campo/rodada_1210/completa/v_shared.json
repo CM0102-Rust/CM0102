@@ -1,0 +1,54 @@
+[
+ {
+  "line": 148,
+  "offset": "0xc8",
+  "base": "random(0x96)",
+  "module": "",
+  "verdict": "not_field",
+  "name": "",
+  "width": 0,
+  "rust_type": "",
+  "description": "",
+  "confidence": "verified",
+  "evidence": "arithmetic: foul strength threshold random(150) + 200"
+ },
+ {
+  "line": 637,
+  "offset": "0xb",
+  "base": "line buffer",
+  "module": "",
+  "verdict": "not_field",
+  "name": "",
+  "width": 0,
+  "rust_type": "",
+  "description": "",
+  "confidence": "verified",
+  "evidence": "length of the 'AUTO_SETUP=' prefix skipped in the config line"
+ },
+ {
+  "line": 644,
+  "offset": "0x10",
+  "base": "fd (file find state)",
+  "module": "file_find_state",
+  "verdict": "existing",
+  "name": "FILE_NAME",
+  "width": 256,
+  "rust_type": "[u8; 256]",
+  "description": "name of the file found",
+  "confidence": "read",
+  "evidence": "fd filled by exe::file_find_first; file_find_state::FILE_NAME = 0x10; same as v_zipdir/v_motor_00"
+ },
+ {
+  "line": 645,
+  "offset": "0x10",
+  "base": "fd (file find state)",
+  "module": "file_find_state",
+  "verdict": "existing",
+  "name": "FILE_NAME",
+  "width": 256,
+  "rust_type": "[u8; 256]",
+  "description": "name of the file found (split for the name)",
+  "confidence": "read",
+  "evidence": "same as line 644"
+ }
+]

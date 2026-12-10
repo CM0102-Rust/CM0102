@@ -341,11 +341,11 @@ pub(crate) unsafe fn planned_final_positions(this: Cup, knockout: usize, nm: i16
         r -= 1;
     }
     let n_knockout = v.len();
-    for &(vezes, quantos) in &[(2, 4u8), (2, 8u8)] {
+    for &(vezes, how_many) in &[(2, 4u8), (2, 8u8)] {
         for _ in 0..vezes {
             let p = count;
-            count = count.wrapping_add(quantos);
-            for _ in 0..quantos {
+            count = count.wrapping_add(how_many);
+            for _ in 0..how_many {
                 v.push((i, p));
                 i += 1;
             }
@@ -544,8 +544,8 @@ pub(crate) unsafe extern "thiscall" fn draw_phase2_groups(this: usize, attempt: 
                     }
                 }
             }
-            let vaga = read_usize(e7(g, s + gr * 4)) == 0 || read_usize(e7(g, s + 1 + gr * 4)) == 0;
-            if vaga && !conflito && n < minus {
+            let free_slot = read_usize(e7(g, s + gr * 4)) == 0 || read_usize(e7(g, s + 1 + gr * 4)) == 0;
+            if free_slot && !conflito && n < minus {
                 minus = n;
                 best = order[q];
             }
@@ -934,7 +934,7 @@ pub(crate) unsafe fn active_entrants(this: Cup, without_7: bool, v: *mut usize) 
 pub(crate) unsafe extern "thiscall" fn european_cup_collect_club_list(this: usize, out: usize, kind: u32) -> u32 {
     let this = Cup(this);
     let t = kind as u8;
-    let (linha, sem_7) = match t {
+    let (row, sem_7) = match t {
         1 => (0x7b5, true),
         2 => (0x7cf, false),
         3 if (this.current_stage() as i32) == 0xb => (0x7e9, false),
@@ -944,7 +944,7 @@ pub(crate) unsafe extern "thiscall" fn european_cup_collect_club_list(this: usiz
     };
     let v = exe::crt_malloc(0x11c);
     if v == 0 {
-        show_error_at(0x9c4900, linha);
+        show_error_at(0x9c4900, row);
         write_usize(out, 0);
         return 0;
     }
@@ -1304,8 +1304,8 @@ pub(crate) unsafe extern "thiscall" fn european_cup_create_round_table(this: usi
         if f < 10 { 2 } else { 3 }
     };
     covered!("cqh_4 round fixtures");
-    for &(i, dia, mes, anos, semana) in GROUP_STAGE_DATES[half].iter() {
-        exe::league_round_set_date(t, i, dia, mes, anos, semana, 2, year, 0);
+    for &(i, day, mes, anos, semana) in GROUP_STAGE_DATES[half].iter() {
+        exe::league_round_set_date(t, i, day, mes, anos, semana, 2, year, 0);
     }
     for r in 0..6 {
         exe::league_round_set_match_slot(t, r, 0, -1, -1, -1, 0);
@@ -1393,24 +1393,24 @@ pub(crate) unsafe extern "thiscall" fn european_cup_build_fate_news_text(this: u
         g(club_id, a4, comp, 6, news, text);
     };
     if f == -1 {
-        let w = read_u16(fixture + 0x30) as u32;
+        let w = read_u16(fixture + fixture::ROUND_NAME) as u32;
         if exe::comp_util_get_base_round_id(w) as u16 == 0xfa || exe::comp_util_get_base_round_id(w) as u16 == 0x104 || news != 0 {
             return generic(-1);
         }
         covered!("cqx_14 champions league qualifying text");
         if d == 1 {
-            european_cup_fate_text(text, club_id, 0x9c4a1c, read_u8(comp + 0x52), comp + 0x38, comp);
+            european_cup_fate_text(text, club_id, 0x9c4a1c, read_u8(comp + competition::SHORT_GENDER_NAME), comp + competition::SHORT_NAME, comp);
         } else {
-            european_cup_fate_text(text, club_id, 0x9c49c0, read_u8(uefa + 0x52), uefa + 0x38, uefa); // cqx14: dropped into the UEFA Cup
+            european_cup_fate_text(text, club_id, 0x9c49c0, read_u8(uefa + competition::SHORT_GENDER_NAME), uefa + competition::SHORT_NAME, uefa); // cqx14: dropped into the UEFA Cup
         }
     } else if f < 8 {
         if d == 6 {
             cup_news();
         } else if d == 0xfe {
             if news != 0 {
-                european_cup_fate_text(text, club_id, 0x9c4940, read_u8(comp + 0x37), comp + 4, comp);
+                european_cup_fate_text(text, club_id, 0x9c4940, read_u8(comp + competition::GENDER_NAME), comp + 4, comp);
             } else {
-                european_cup_fate_text(text, club_id, 0x9c49c0, read_u8(uefa + 0x52), uefa + 0x38, comp);
+                european_cup_fate_text(text, club_id, 0x9c49c0, read_u8(uefa + competition::SHORT_GENDER_NAME), uefa + competition::SHORT_NAME, comp);
             }
         }
     } else if f < 0xc {
@@ -1418,9 +1418,9 @@ pub(crate) unsafe extern "thiscall" fn european_cup_build_fate_news_text(this: u
             cup_news();
         } else if d == 0xfe {
             if news != 0 {
-                european_cup_fate_text(text, club_id, 0x987ae0, read_u8(comp + 0x37), comp + 4, comp);
+                european_cup_fate_text(text, club_id, 0x987ae0, read_u8(comp + competition::GENDER_NAME), comp + 4, comp);
             } else {
-                european_cup_fate_text(text, club_id, 0x987a80, read_u8(comp + 0x52), comp + 0x38, comp);
+                european_cup_fate_text(text, club_id, 0x987a80, read_u8(comp + competition::SHORT_GENDER_NAME), comp + competition::SHORT_NAME, comp);
             }
         }
     } else if f == 0xc {
@@ -1436,7 +1436,7 @@ pub(crate) unsafe extern "thiscall" fn compare_european_cup_build_fate_news_text
     let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, u32, u32, u32, usize, u32, u32, u32, u32, usize)>(IDX_EUROPEAN_CUP_BUILD_FATE_NEWS_TEXT);
     let (d, f) = (outcome as u8, stage as u8 as i8);
     let text_only = text != 0 && if f == -1 {
-        let w = if fixture != 0 { read_u16(fixture + 0x30) as u32 } else { 0 };
+        let w = if fixture != 0 { read_u16(fixture + fixture::ROUND_NAME) as u32 } else { 0 };
         fixture != 0 && news == 0 && exe::comp_util_get_base_round_id(w) as u16 != 0xfa && exe::comp_util_get_base_round_id(w) as u16 != 0x104
     } else {
         f < 0xc && d == 0xfe
@@ -1539,12 +1539,12 @@ pub(crate) unsafe fn european_turnover_update_seeding() {
 /// (Text::add_link 0x4ae8a0(text, club name, 0x7d5, club), thiscall, ret 0xc) and the competition link (exe::text_add_link(text, (/// `link_name`) as usize as *const u8, 0x7d0, `link_data`)).
 pub(crate) unsafe fn european_cup_fate_text(text: usize, club_id: u32, format: usize, comp_byte: u8, comp_name: usize, link_data: usize) {
     let club = read_usize(G_CLUB_TABLE).wrapping_add((club_id as usize).wrapping_mul(club::SIZE));
-    let b = read_u8(club + 0x52) as i8 as i32;
+    let b = read_u8(club + club::SHORT_GENDER_NAME) as i8 as i32;
     let k = comp_byte as i8 as i32;
     let sprintf: unsafe extern "C" fn(usize, usize, i32, i32, i32, i32, usize, usize) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF);
-    sprintf(0xde1f64, format, b, b, k, k, club + 0x38, comp_name);
+    sprintf(0xde1f64, format, b, b, k, k, club + club::SHORT_NAME, comp_name);
     exe::text_set_string(text, (0xde1f64) as usize as *const u8);
-    exe::text_add_link(text, (club + 0x38) as usize as *const u8, 0x7d5, club); // cqx14: the club link
+    exe::text_add_link(text, (club + club::SHORT_NAME) as usize as *const u8, 0x7d5, club); // cqx14: the club link
     exe::text_add_link(text, (comp_name) as usize as *const u8, 0x7d0, link_data);
 }
 
@@ -2017,7 +2017,7 @@ pub(crate) unsafe extern "C" fn news_credits_manager_for_award_text(news: usize,
     let m = manager.format(&mut manager_buf, 1);
     let paper = story_newspaper(&mut paper_buf, fame == 1, 0x9c6b8c, 0x9c6b50);
     let g = club.gender_name() as i8 as i32;
-    let ag = read_u8(award + 0x37) as i8 as i32; // the award's name gender
+    let ag = read_u8(award + staff_comp::GENDER_NAME) as i8 as i32; // the award's name gender
     covered!("sbD_4 credits manager for award text body");
     story_lang!(out.as_mut_ptr(), 0x9c6c0c, g, g, 0, 0, ag, ag, club.name_addr(), p, paper, m, award + 4); // +4: the award's name
     exe::text_set_string(text, out.as_ptr());
@@ -2578,10 +2578,10 @@ pub(crate) unsafe extern "thiscall" fn european_cup_write_progress_text(_this: u
     if exe::comp_util_get_parent_stage_id(round) == 0x449 {
         covered!("cx04_1 champions league phase 1 progress");
         // the competition name's gender (+0x37), read only when qualified
-        return if qualified { format(buf, 0x9c4aac, read_u8(comp + 0x37) as i8 as i32, 0xad9c64usize) } else { format(buf, 0x9a6790) }; // "Qualified From Phase 1" / "Phase 1 Group Stage"
+        return if qualified { format(buf, 0x9c4aac, read_u8(comp + competition::GENDER_NAME) as i8 as i32, 0xad9c64usize) } else { format(buf, 0x9a6790) }; // "Qualified From Phase 1" / "Phase 1 Group Stage"
     }
     if exe::comp_util_get_parent_stage_id(round) == 0x44a {
-        return if qualified { format(buf, 0x9c4a84, read_u8(comp + 0x37) as i8 as i32, 0xad9c64usize) } else { format(buf, 0x9a677c) }; // "Qualified From Phase 2" / "Phase 2 Group Stage"
+        return if qualified { format(buf, 0x9c4a84, read_u8(comp + competition::GENDER_NAME) as i8 as i32, 0xad9c64usize) } else { format(buf, 0x9a677c) }; // "Qualified From Phase 2" / "Phase 2 Group Stage"
     }
     if status == 1 {
         return format(buf, 0x99b7d0); // "Winners"

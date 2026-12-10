@@ -1,0 +1,4 @@
+148	0xc8	let foul_strong = strength as i32 > random(0x96) + 0xc8;
+637	0xb	let pattern = line.as_ptr() as usize + 0xb;
+644	0x10	exe::crt_makepath(cfg.as_mut_ptr(), drive.as_ptr() as usize, dir.as_ptr() as usize, fd + 0x10, 0);
+645	0x10	exe::crt_strtok(fd + 0x10, 0usize, 0usize, name.as_mut_ptr(), core::ptr::null_mut());

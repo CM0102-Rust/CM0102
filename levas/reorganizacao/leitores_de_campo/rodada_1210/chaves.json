@@ -1,0 +1,154 @@
+[
+ {
+  "address": "0x9cf014",
+  "kind": "global",
+  "data": "string literal in .data (not a fixed key, not a G_ variable)",
+  "name": "HOLLAND_AWARDS_CPP",
+  "confidence": "verified",
+  "evidence": "bytes at VA 0x9cf014 in cm0102.exe (.data starts 0x987000; the lowest fixed key in chaves_uso.csv is 0x9cf178 (KEY_COLOUR_BLACK), whose initial bytes are 0xffffffff; everything below it in this block is text): \"E:\\dev\\CM3\\cm3 00-01\\cm3\\code\\award\\holland_awards.cpp\"; already named: the only hit is the definition `pub(crate) const HOLLAND_AWARDS_CPP` itself, nothing to do",
+  "occurrences": 1,
+  "files": [
+   "rust/src/motor/award/holland_awards.rs:95"
+  ]
+ },
+ {
+  "address": "0x9cf04c",
+  "kind": "global",
+  "data": "string literal in .data (not a fixed key, not a G_ variable)",
+  "name": "HOLLAND_RULES_CPP",
+  "confidence": "verified",
+  "evidence": "bytes at VA 0x9cf04c in cm0102.exe (.data starts 0x987000; the lowest fixed key in chaves_uso.csv is 0x9cf178 (KEY_COLOUR_BLACK), whose initial bytes are 0xffffffff; everything below it in this block is text): \"...\\code\\transfer\\holland_rules.cpp\"; passed as `file` to construct_nation_rules (source file for the error box), same role as 0x987cfc/0x98b104 in the sibling *_rules.rs",
+  "occurrences": 1,
+  "files": [
+   "rust/src/motor/transfer/holland_rules.rs:16"
+  ]
+ },
+ {
+  "address": "0x9cf088",
+  "kind": "global",
+  "data": "string literal in .data (not a fixed key, not a G_ variable)",
+  "name": "LOAN_DEADLINE_PASSED_MSG",
+  "confidence": "verified",
+  "evidence": "bytes at VA 0x9cf088 in cm0102.exe (.data starts 0x987000; the lowest fixed key in chaves_uso.csv is 0x9cf178 (KEY_COLOUR_BLACK), whose initial bytes are 0xffffffff; everything below it in this block is text): \"The deadline for loans to {}<%s - Nationality(e.g.Dutch)>{} clubs has passed.\"; format string passed to text() in norway_rules.rs in NORWAY_RULES::can_loan_player (0x794760); the text lies in the holland_rules.cpp .data block (between 0x9cf04c and 0x9cf0d8), hence a neutral name",
+  "occurrences": 1,
+  "files": [
+   "rust/src/motor/transfer/norway_rules.rs:59"
+  ]
+ },
+ {
+  "address": "0x9cf0d8",
+  "kind": "global",
+  "data": "string literal in .data (not a fixed key, not a G_ variable)",
+  "name": "HOST_COUNTRY_CPP",
+  "confidence": "verified",
+  "evidence": "bytes at VA 0x9cf0d8 in cm0102.exe (.data starts 0x987000; the lowest fixed key in chaves_uso.csv is 0x9cf178 (KEY_COLOUR_BLACK), whose initial bytes are 0xffffffff; everything below it in this block is text): \"...\\code\\comp\\host_country.cpp\"; first argument of show_error_at/show_error_box (source file, line)",
+  "occurrences": 7,
+  "files": [
+   "rust/src/motor/comp/host_country.rs:133",
+   "rust/src/motor/comp/host_country.rs:214",
+   "rust/src/motor/comp/host_country.rs:222",
+   "rust/src/motor/comp/host_country.rs:228",
+   "rust/src/motor/comp/host_country.rs:413",
+   "rust/src/motor/comp/host_country.rs:476",
+   "rust/src/motor/comp/host_country.rs:522"
+  ]
+ },
+ {
+  "address": "0x9cf10c",
+  "kind": "global",
+  "data": "string literal in .data (not a fixed key, not a G_ variable)",
+  "name": "HOST_COUNTRY_TMP",
+  "confidence": "verified",
+  "evidence": "bytes at VA 0x9cf10c in cm0102.exe (.data starts 0x987000; the lowest fixed key in chaves_uso.csv is 0x9cf178 (KEY_COLOUR_BLACK), whose initial bytes are 0xffffffff; everything below it in this block is text): \"HostCountry.tmp\"; file name given to utils_build_file_path/fopen and open_temp_file_for_write",
+  "occurrences": 2,
+  "files": [
+   "rust/src/motor/comp/host_country.rs:208",
+   "rust/src/motor/comp/host_country.rs:411"
+  ]
+ },
+ {
+  "address": "0x9cf11c",
+  "kind": "global",
+  "data": "string literal in .data (not a fixed key, not a G_ variable)",
+  "name": "HUMAN_MANAGER_CPP",
+  "confidence": "verified",
+  "evidence": "bytes at VA 0x9cf11c in cm0102.exe (.data starts 0x987000; the lowest fixed key in chaves_uso.csv is 0x9cf178 (KEY_COLOUR_BLACK), whose initial bytes are 0xffffffff; everything below it in this block is text): \"...\\code\\human_manager.cpp\"; first argument of show_error_at/fatal_error_at; human_manager.rs already has 4 local `const FILE: usize = 0x9cf11c`",
+  "occurrences": 25,
+  "files": [
+   "rust/src/motor/human_manager.rs:1113",
+   "rust/src/motor/human_manager.rs:1386",
+   "rust/src/motor/human_manager.rs:1428",
+   "rust/src/motor/human_manager.rs:1450",
+   "rust/src/motor/human_manager.rs:1453",
+   "rust/src/motor/human_manager.rs:1469",
+   "rust/src/motor/human_manager.rs:1488",
+   "rust/src/motor/human_manager.rs:1503",
+   "rust/src/motor/human_manager.rs:1522",
+   "rust/src/motor/human_manager.rs:1680",
+   "rust/src/motor/human_manager.rs:1737",
+   "rust/src/motor/human_manager.rs:1817",
+   "rust/src/motor/human_manager.rs:1968",
+   "rust/src/motor/human_manager.rs:1975",
+   "rust/src/motor/human_manager.rs:1984",
+   "rust/src/motor/human_manager.rs:2060",
+   "rust/src/motor/human_manager.rs:2148",
+   "rust/src/motor/human_manager.rs:2154",
+   "rust/src/motor/human_manager.rs:439",
+   "rust/src/motor/human_manager.rs:623",
+   "rust/src/motor/human_manager.rs:629",
+   "rust/src/motor/human_manager.rs:675",
+   "rust/src/motor/human_manager.rs:769",
+   "rust/src/motor/human_manager.rs:773",
+   "rust/src/motor/human_manager.rs:910"
+  ]
+ },
+ {
+  "address": "0x9cf14c",
+  "kind": "global",
+  "data": "string literal in .data (not a fixed key, not a G_ variable)",
+  "name": "HUMAN_MANAGER_PRINT_FOLDER",
+  "confidence": "verified",
+  "evidence": "bytes at VA 0x9cf14c in cm0102.exe (.data starts 0x987000; the lowest fixed key in chaves_uso.csv is 0x9cf178 (KEY_COLOUR_BLACK), whose initial bytes are 0xffffffff; everything below it in this block is text): \"print\"; folder name passed to utils_build_folder_path",
+  "occurrences": 1,
+  "files": [
+   "rust/src/motor/human_manager.rs:786"
+  ]
+ },
+ {
+  "address": "0x9cf154",
+  "kind": "global",
+  "data": "string literal in .data (not a fixed key, not a G_ variable)",
+  "name": "HUMAN_MANAGER_SEARCH_FOLDER",
+  "confidence": "verified",
+  "evidence": "bytes at VA 0x9cf154 in cm0102.exe (.data starts 0x987000; the lowest fixed key in chaves_uso.csv is 0x9cf178 (KEY_COLOUR_BLACK), whose initial bytes are 0xffffffff; everything below it in this block is text): \"search\"; folder name passed to utils_build_folder_path",
+  "occurrences": 1,
+  "files": [
+   "rust/src/motor/human_manager.rs:784"
+  ]
+ },
+ {
+  "address": "0x9cf15c",
+  "kind": "global",
+  "data": "string literal in .data (not a fixed key, not a G_ variable)",
+  "name": "HUMAN_MANAGER_TACTICS_FOLDER",
+  "confidence": "verified",
+  "evidence": "bytes at VA 0x9cf15c in cm0102.exe (.data starts 0x987000; the lowest fixed key in chaves_uso.csv is 0x9cf178 (KEY_COLOUR_BLACK), whose initial bytes are 0xffffffff; everything below it in this block is text): \"tactics\"; folder name passed to utils_build_folder_path",
+  "occurrences": 1,
+  "files": [
+   "rust/src/motor/human_manager.rs:783"
+  ]
+ },
+ {
+  "address": "0x9cf164",
+  "kind": "global",
+  "data": "string literal in .data (not a fixed key, not a G_ variable)",
+  "name": "HUMAN_MANAGER_DAT",
+  "confidence": "verified",
+  "evidence": "bytes at VA 0x9cf164 in cm0102.exe (.data starts 0x987000; the lowest fixed key in chaves_uso.csv is 0x9cf178 (KEY_COLOUR_BLACK), whose initial bytes are 0xffffffff; everything below it in this block is text): \"human_manager.dat\"; save-file member name passed to zopen (same style as AWOL_DAT in awol.rs)",
+  "occurrences": 2,
+  "files": [
+   "rust/src/motor/human_manager.rs:680",
+   "rust/src/motor/human_manager.rs:915"
+  ]
+ }
+]

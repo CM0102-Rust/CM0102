@@ -1,0 +1,2 @@
+27	0x10	let ratings = read_usize(read_usize(G_AWARD_MANAGER) + 0x10);
+47	0x10	let ratings = read_usize(read_usize(G_AWARD_MANAGER) + 0x10); // the world year ratings

@@ -1,0 +1,4 @@
+826	0x1e	write_u8(c + 0x1e, 1);
+833	0x1e	write_u8(c + 0x1e, 0);
+2901	0x43	if comp == 0 || read_u8(comp + 0x43) != 2 {
+3597	0x1e	write_u8(this.addr() + 0x1e, 0); // a release clause flag between minimum fee and relegation

@@ -438,12 +438,12 @@ pub(crate) unsafe extern "thiscall" fn compare_nation_menu_split_part_count(this
 pub(crate) unsafe extern "C" fn key_nation_save_all_comps() -> u32 {
     for k in 0..0x23usize {
         let row = G_LEAGUE_TABLE + 72 * k;
-        if read_usize(row + 0x10) == 0 {
+        if read_usize(row + key_nation_record::COMP_LIST) == 0 {
             continue; // no competition array
         }
         let mut i = 0;
-        while i < read_i32(row + 0xc) {
-            let comp = read_usize(read_usize(row + 0x10) + 4 * i as usize);
+        while i < read_i32(row + key_nation_record::COMP_COUNT) {
+            let comp = read_usize(read_usize(row + key_nation_record::COMP_LIST) + 4 * i as usize);
             if comp != 0 {
                 covered!("sx12_5 save competition");
                 let f: unsafe extern "thiscall" fn(usize, u32) = core::mem::transmute(read_usize(read_usize(comp) + comp_vtable::SAVE_TO_TEMP_FILE));
@@ -475,7 +475,7 @@ pub(crate) unsafe extern "thiscall" fn nation_menu_split_construct(this: usize, 
     write_u32(this + 5, selected_only);
     write_usize(this + 1, order);
     write_u8(this, 0);
-    write_u32(this + 0xa, use_short);
+    write_u32(this + nation_menu_split::USE_SHORT_NAME, use_short);
     let shown = |n: Nation| {
         let s = if n.is_null() { 0 } else { n.league_selected() };
         s != 0 && (selected_only == 0 || s & 2 != 0)
@@ -532,7 +532,7 @@ pub(crate) unsafe extern "thiscall" fn nation_menu_split_format_header(this: usi
 /// Original: `NATION_MENU_SPLIT::in_second_part` (0x66a430, key_nation.cpp, thiscall, ret 4).
 pub(crate) unsafe extern "thiscall" fn nation_menu_split_in_second_part(this: usize, nation: usize) -> u8 {
     let n = Nation(nation);
-    let first = if read_u32(this + 0xa) != 0 { n.short_name() } else { read_u8(n.addr() + 4) };
+    let first = if read_u32(this + nation_menu_split::USE_SHORT_NAME) != 0 { n.short_name() } else { read_u8(n.addr() + 4) };
     covered!("sx12_3 second part");
     (first as i8 > read_i8(this)) as u8 // sx12_3: after the split letter
 }
@@ -995,23 +995,23 @@ pub(crate) unsafe extern "C" fn key_nation_static_destroy() {
 pub(crate) unsafe extern "C" fn key_nation_delete_all_comps() {
     for k in 0..0x23usize {
         let row = G_LEAGUE_TABLE + 72 * k;
-        if read_usize(row + 0x10) == 0 {
+        if read_usize(row + key_nation_record::COMP_LIST) == 0 {
             continue; // 0x10: the row's comp array, +0xc its count
         }
         let mut i = 0;
-        while i < read_i32(row + 0xc) {
-            let slot = read_usize(row + 0x10) + 4 * i as usize;
+        while i < read_i32(row + key_nation_record::COMP_COUNT) {
+            let slot = read_usize(row + key_nation_record::COMP_LIST) + 4 * i as usize;
             let comp = read_usize(slot);
             if comp != 0 {
                 let delete: unsafe extern "thiscall" fn(usize, u32) -> usize = core::mem::transmute(read_usize(read_usize(comp)));
                 delete(comp, 1);
-                write_usize(read_usize(row + 0x10) + 4 * i as usize, 0);
+                write_usize(read_usize(row + key_nation_record::COMP_LIST) + 4 * i as usize, 0);
             }
             i += 1;
         }
-        exe::crt_free(read_usize(row + 0x10));
-        write_usize(row + 0x10, 0);
-        write_u32(row + 0xc, 0);
+        exe::crt_free(read_usize(row + key_nation_record::COMP_LIST));
+        write_usize(row + key_nation_record::COMP_LIST, 0);
+        write_u32(row + key_nation_record::COMP_COUNT, 0);
     }
 }
 

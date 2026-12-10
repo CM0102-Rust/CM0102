@@ -1,0 +1,67 @@
+[
+ {
+  "line": 178,
+  "offset": "0x14",
+  "base": "utils_random",
+  "module": null,
+  "verdict": "not_field",
+  "name": null,
+  "width": null,
+  "rust_type": null,
+  "description": "arithmetic: random(20) + 20",
+  "confidence": null,
+  "evidence": ""
+ },
+ {
+  "line": 562,
+  "offset": "0x20",
+  "base": "list (local club list)",
+  "module": null,
+  "verdict": "not_field",
+  "name": null,
+  "width": null,
+  "rust_type": null,
+  "description": "stride of 8 club pointers per pot (list + 0x20*pot)",
+  "confidence": null,
+  "evidence": ""
+ },
+ {
+  "line": 564,
+  "offset": "0x120",
+  "base": "list",
+  "module": null,
+  "verdict": "not_field",
+  "name": null,
+  "width": null,
+  "rust_type": null,
+  "description": "slot 72 of the local club list (the clubs after the 9 pots)",
+  "confidence": null,
+  "evidence": ""
+ },
+ {
+  "line": 624,
+  "offset": "0x439",
+  "base": "G_UEFA_SEEDING",
+  "module": "uefa_seeding",
+  "verdict": "existing",
+  "name": "SEASON_YEAR",
+  "width": 2,
+  "rust_type": "u16",
+  "description": "game year of the last seeding rollover, compared with the cup year",
+  "confidence": "read",
+  "evidence": "read_u16 compared with t.year(); same as eng_cc_cup verdict"
+ },
+ {
+  "line": 661,
+  "offset": "0x439",
+  "base": "G_UEFA_SEEDING",
+  "module": "uefa_seeding",
+  "verdict": "existing",
+  "name": "SEASON_YEAR",
+  "width": 2,
+  "rust_type": "u16",
+  "description": "game year of the last seeding rollover, compared with the cup year",
+  "confidence": "read",
+  "evidence": "read_u16 compared with t.year()"
+ }
+]

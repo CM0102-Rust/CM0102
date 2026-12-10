@@ -1,0 +1,15 @@
+[
+ {
+  "line": 80,
+  "offset": "0xc",
+  "base": "this.stages()",
+  "module": null,
+  "verdict": "not_field",
+  "name": null,
+  "width": null,
+  "rust_type": null,
+  "description": "index 3 of the 4-byte stage pointer array",
+  "confidence": "verified",
+  "evidence": "Cup(read_usize(stages + 0xc)); same as v_cmp_comp_leagues_usa_mls 89"
+ }
+]

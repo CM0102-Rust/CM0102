@@ -1,0 +1,9 @@
+106	0x3e	SCOREBOARD.record(same, || format!("{}({:#x}) plan={:x?} stage={:#x} list={:x?} +0x3e={}", name, this.addr(), pl, stage, ac, read_i16(stage + 0x3e)));
+510	0xc	let knockout = read_usize(read_usize(this + cup::STAGES) + 0xc);
+511	0x6f	let name = read_u16(read_usize(knockout + cup::ROUND_TABLE).wrapping_add((g.round_number() as isize * cup_round::SIZE as isize) as usize) + 0x6f) as u32;
+630	0xee	exe::crt_qsort(read_usize(this + 0xee), read_usize(this + 0xf2) as u32, 4, 0x4b07d0usize);
+630	0xf2	exe::crt_qsort(read_usize(this + 0xee), read_usize(this + 0xf2) as u32, 4, 0x4b07d0usize);
+643	0xee	let list = read_usize(this + 0xee);
+644	0xf2	let n = read_usize(this + 0xf2) as i32;
+665	0xee	let list = read_usize(this + 0xee);
+692	0xf2	while (i as i32) < read_usize(this + 0xf2) as i32 {

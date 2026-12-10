@@ -30,12 +30,12 @@ pub(crate) struct StateLeague {
 /// thiscall(new, this), ret 4; the original's SEH frame covers only that new) in +8 (without them: the box); finally
 /// the predicted positions.
 #[allow(clippy::too_many_arguments)]
-pub(crate) unsafe fn bra_reg_northeast_construct_state_league(this: League, year: u32, registro: usize, e: &StateLeague, discipline: u8, predicted_yes: bool, ramo: &'static str) -> usize {
+pub(crate) unsafe fn bra_reg_northeast_construct_state_league(this: League, year: u32, record: usize, e: &StateLeague, discipline: u8, predicted_yes: bool, ramo: &'static str) -> usize {
     let regras: unsafe extern "thiscall" fn(usize) -> u32 = core::mem::transmute(e.rules);
     let tabela: unsafe extern "thiscall" fn(usize) -> u32 = core::mem::transmute(e.table);
     let previstas: unsafe extern "thiscall" fn(usize) = core::mem::transmute(e.predicted);
     exe::new_league(this);
-    write_usize(this.addr() + league::COMPETITION, registro);
+    write_usize(this.addr() + league::COMPETITION, record);
     write_usize(this.addr(), e.vtabela);
     write_u16(this.addr() + league::YEAR, year as u16);
     this.set_discipline_rule(discipline);

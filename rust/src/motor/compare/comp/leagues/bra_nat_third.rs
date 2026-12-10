@@ -27,7 +27,7 @@ pub(crate) unsafe extern "thiscall" fn compare_bra_nat_third_start_new_season(th
     let r = original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_BRA_NAT_THIRD_START_NEW_SEASON)(this.addr());
     let after = this.year();
     let same = after == before.wrapping_add(1) && read_usize(this.addr() + bra_nat_third::CLUB_LIST) == 0 && (0..7).all(|g| read_usize(this.stages() + 4 * g) != 0);
-    SCOREBOARD.record(same, || format!("bra_nat_third_start_new_season({:#x}) year before={} after={} +0xee={:#x}", this.addr(), before, after, read_usize(this.addr() + 0xee)));
+    SCOREBOARD.record(same, || format!("bra_nat_third_start_new_season({:#x}) year before={} after={} +0xee={:#x}", this.addr(), before, after, read_usize(this.addr() + bra_nat_third::CLUB_LIST)));
     r
 }
 

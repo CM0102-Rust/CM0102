@@ -1,0 +1,14 @@
+20	0x190	let row = record + 0x190 + side * 0x625 + k * match_record_row::SIZE;
+94	0xe	write_u8(e + 0xe, 0);
+105	0xe	write_u8(e + 0xe, read_u8(e + 0xe).wrapping_add(1));
+105	0xe	write_u8(e + 0xe, read_u8(e + 0xe).wrapping_add(1));
+271	0xc	if *year as i32 != read_u16(this + 0xc) as i32 {
+360	0xa	write_u32(excluded + 0xa, read_u32(excluded + 2));
+380	0xc	let reset = *year as i32 == read_u16(this + 0xc) as i32;
+510	0xa	regions.push((excluded + 0xa, 4));
+530	0xc	read_u16(self.0 + 0xc)
+562	0xe	read_i8(self.0 + 0xe)
+565	0xf	read_i16(self.0 + 0xf) as i32
+568	0x11	read_i16(self.0 + 0x11) as i32
+572	0x13	read_i16(self.0 + 0x13) as i32
+580	0xc	write_u16(this + 0xc, year as u16);

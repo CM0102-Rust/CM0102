@@ -1,0 +1,1 @@
+9	0x439	if this.season_set_up() == 0 && read_i16(read_usize(G_UEFA_SEEDING) + 0x439) as u16 as i32 == this.year() as i32 && stage != 0 { // cqt5: the Copa del Rey year

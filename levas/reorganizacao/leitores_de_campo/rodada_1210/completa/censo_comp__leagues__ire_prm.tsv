@@ -1,0 +1,2 @@
+196	0xee	(exe::crt_fread(this + 0xee, 5, 10, file) == 10) as u32 // the fixed draw slot table
+203	0xee	exe::crt_fwrite(this + 0xee, 5, 10, file) as u32 // the fixed draw slot table

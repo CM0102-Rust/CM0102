@@ -1,0 +1,289 @@
+[
+ {
+  "line": 58,
+  "offset": "0x14",
+  "verdict": "not_field",
+  "confidence": "verified",
+  "evidence": "stride of the two 0x14-byte opinion links (staff_state::OPINION_LINK_STAFF_ID second at +0x14) times j"
+ },
+ {
+  "line": 2910,
+  "offset": "0xcc",
+  "base": "item (menu button k, 0xd4 bytes)",
+  "module": "gui_blocks_button",
+  "verdict": "existing",
+  "name": "GROUP",
+  "width": 4,
+  "rust_type": "u32",
+  "description": "button's item id (0xf = league selection)",
+  "confidence": "read",
+  "evidence": "0xd4-byte MenuButton records handed to gui_add_menu_buttons, which passes +0xcc as the display item id; motor.rs gui_blocks_button::GROUP",
+  "module_in": "motor.rs"
+ },
+ {
+  "line": 2911,
+  "offset": "0xd0",
+  "base": "item (menu button k)",
+  "module": "gui_blocks_button",
+  "verdict": "existing",
+  "name": "ID",
+  "width": 4,
+  "rust_type": "usize",
+  "description": "button's value: the nation record",
+  "confidence": "read",
+  "evidence": "gui_add_menu_buttons passes +0xd0 as the item value (comparer note at 0x5edb6f); motor.rs gui_blocks_button::ID",
+  "module_in": "motor.rs"
+ },
+ {
+  "line": 2969,
+  "offset": "0x48",
+  "base": "item (display item k)",
+  "module": "display_item",
+  "verdict": "new",
+  "name": "VALUE",
+  "width": 4,
+  "rust_type": "u32",
+  "description": "value attached to the display item (tab number, club pointer, button value)",
+  "confidence": "verified",
+  "evidence": "item = display_item_at(d,k) (0x18c-byte Guio item); fields.rs display::ITEM_VALUE = 0xba9a6 = ITEMS + 0x48 'item +0x48'; guio.rs copies item+0x48",
+  "module_in": "motor.rs"
+ },
+ {
+  "line": 3053,
+  "offset": "0xcc",
+  "base": "base + k*0xd4 (menu button k)",
+  "module": "gui_blocks_button",
+  "verdict": "existing",
+  "name": "GROUP",
+  "width": 4,
+  "rust_type": "u32",
+  "description": "button's item id (0x10..0x13 network play actions)",
+  "confidence": "read",
+  "evidence": "4 MenuButtons (0x4568f0) for gui_add_menu_buttons; motor.rs gui_blocks_button::GROUP",
+  "module_in": "motor.rs"
+ },
+ {
+  "line": 3390,
+  "offset": "0x7e",
+  "verdict": "not_field",
+  "confidence": "read",
+  "evidence": "screen coordinate arithmetic"
+ },
+ {
+  "line": 3733,
+  "offset": "0x3c",
+  "verdict": "not_field",
+  "confidence": "read",
+  "evidence": "screen coordinate: bottom = top + 0x3c"
+ },
+ {
+  "line": 4694,
+  "offset": "0x14",
+  "base": "tm (localtime result)",
+  "module": "crt_tm",
+  "verdict": "new",
+  "name": "YEAR",
+  "width": 4,
+  "rust_type": "i32",
+  "description": "years since 1900 (+0x76c gives the year); the code reads the low word",
+  "confidence": "verified",
+  "evidence": "0x826525 mov cx,word [eax+0x14]; add cx,0x76c after call localtime 0x946c40; C struct tm layout",
+  "new_module": true,
+  "record": "CRT struct tm (MSVC, returned by localtime 0x946c40): +0 sec, +4 min, +8 hour, +0xc mday, +0x10 mon (0-based), +0x14 year since 1900"
+ },
+ {
+  "line": 4695,
+  "offset": "0xc",
+  "base": "tm (localtime result)",
+  "module": "crt_tm",
+  "verdict": "new",
+  "name": "MDAY",
+  "width": 4,
+  "rust_type": "i32",
+  "description": "day of the month; the code reads the low word",
+  "confidence": "verified",
+  "evidence": "0x82652c mov ax,word [eax+0xc]; struct tm tm_mday",
+  "new_module": true,
+  "record": "CRT struct tm (MSVC, returned by localtime 0x946c40): +0 sec, +4 min, +8 hour, +0xc mday, +0x10 mon (0-based), +0x14 year since 1900"
+ },
+ {
+  "line": 4695,
+  "offset": "0x10",
+  "base": "tm (localtime result)",
+  "module": "crt_tm",
+  "verdict": "new",
+  "name": "MON",
+  "width": 4,
+  "rust_type": "i32",
+  "description": "month 0..11; the code reads the low byte",
+  "confidence": "verified",
+  "evidence": "0x826529 mov dl,byte [eax+0x10]; struct tm tm_mon",
+  "new_module": true,
+  "record": "CRT struct tm (MSVC, returned by localtime 0x946c40): +0 sec, +4 min, +8 hour, +0xc mday, +0x10 mon (0-based), +0x14 year since 1900"
+ },
+ {
+  "line": 4817,
+  "offset": "0x40",
+  "verdict": "not_field",
+  "confidence": "verified",
+  "evidence": "drive number + 0x40 = drive letter ('A' = 1 + 0x40)"
+ },
+ {
+  "line": 4966,
+  "offset": "0xbb8",
+  "verdict": "not_field",
+  "confidence": "read",
+  "evidence": "reputation constant 3000 added to club reputation / 10"
+ },
+ {
+  "line": 4967,
+  "offset": "0xbb8",
+  "verdict": "not_field",
+  "confidence": "read",
+  "evidence": "reputation constant 3000 added to club reputation / 10"
+ },
+ {
+  "line": 6353,
+  "offset": "0xa",
+  "verdict": "not_field",
+  "confidence": "read",
+  "evidence": "screen coordinate: y = top + 0xa"
+ },
+ {
+  "line": 6354,
+  "offset": "0x2d",
+  "verdict": "not_field",
+  "confidence": "read",
+  "evidence": "screen coordinate: bottom = y + 0x2d"
+ },
+ {
+  "line": 6355,
+  "offset": "0x37",
+  "verdict": "not_field",
+  "confidence": "read",
+  "evidence": "screen coordinate step"
+ },
+ {
+  "line": 6363,
+  "offset": "0x14",
+  "verdict": "not_field",
+  "confidence": "read",
+  "evidence": "screen coordinate: bottom = y + 0x14"
+ },
+ {
+  "line": 6365,
+  "offset": "0x14",
+  "verdict": "not_field",
+  "confidence": "read",
+  "evidence": "screen coordinate: bottom = y + 0x14"
+ },
+ {
+  "line": 6373,
+  "offset": "0x1e",
+  "verdict": "not_field",
+  "confidence": "read",
+  "evidence": "screen coordinate: y + 0x1e"
+ },
+ {
+  "line": 6374,
+  "offset": "0x23",
+  "verdict": "not_field",
+  "confidence": "read",
+  "evidence": "screen coordinate: list top = y + 0x23"
+ },
+ {
+  "line": 6520,
+  "offset": "0xb",
+  "verdict": "not_field",
+  "confidence": "read",
+  "evidence": "list row index (row + 11)"
+ },
+ {
+  "line": 6524,
+  "offset": "0xc",
+  "verdict": "not_field",
+  "confidence": "read",
+  "evidence": "list row index (row + 12)"
+ },
+ {
+  "line": 6529,
+  "offset": "0xd",
+  "verdict": "not_field",
+  "confidence": "read",
+  "evidence": "list row index (row + 13)"
+ },
+ {
+  "line": 6723,
+  "offset": "0x14",
+  "verdict": "not_field",
+  "confidence": "verified",
+  "evidence": "stride of the two 0x14-byte opinion links times j"
+ },
+ {
+  "line": 6783,
+  "offset": "0x300",
+  "verdict": "not_field",
+  "confidence": "verified",
+  "evidence": "stride of G_SCREEN_RECORDS_MANAGER per screen slot (0x300 bytes) times the slot"
+ },
+ {
+  "line": 2906,
+  "offset": "0x4",
+  "base": "item (menu button)",
+  "module": "gui_blocks_button",
+  "verdict": "existing",
+  "name": "TEXT",
+  "width": 200,
+  "rust_type": "[u8]",
+  "description": "button text \"nation yy/yy\"",
+  "confidence": "read",
+  "evidence": "motor.rs gui_blocks_button::TEXT",
+  "literal": "4",
+  "module_in": "motor.rs"
+ },
+ {
+  "line": 2908,
+  "offset": "0x4",
+  "base": "item (menu button)",
+  "module": "gui_blocks_button",
+  "verdict": "existing",
+  "name": "TEXT",
+  "width": 200,
+  "rust_type": "[u8]",
+  "description": "button text \"nation yyyy\"",
+  "confidence": "read",
+  "evidence": "motor.rs gui_blocks_button::TEXT",
+  "literal": "4",
+  "module_in": "motor.rs"
+ },
+ {
+  "line": 2968,
+  "offset": "0x8",
+  "base": "item (display item k)",
+  "module": "display_item",
+  "verdict": "existing",
+  "name": "ID",
+  "width": 2,
+  "rust_type": "u16",
+  "description": "display item id (buttons 1..9)",
+  "confidence": "verified",
+  "evidence": "motor.rs display_item::ID = 0x8; fields.rs display::ITEM_ID = ITEMS + 8",
+  "literal": "8",
+  "module_in": "motor.rs"
+ },
+ {
+  "line": 3052,
+  "offset": "0x4",
+  "base": "base + k*0xd4 (menu button)",
+  "module": "gui_blocks_button",
+  "verdict": "existing",
+  "name": "TEXT",
+  "width": 200,
+  "rust_type": "[u8]",
+  "description": "button label",
+  "confidence": "read",
+  "evidence": "motor.rs gui_blocks_button::TEXT",
+  "literal": "4",
+  "module_in": "motor.rs"
+ }
+]

@@ -1,0 +1,3 @@
+72	0x63	previous = inicio + 0x63;
+83	0x64	let p = if atual + 1 == inicio + 0x64 { inicio } else { atual + 1 };
+295	0x63	k = read_i32(e) + 0x63;

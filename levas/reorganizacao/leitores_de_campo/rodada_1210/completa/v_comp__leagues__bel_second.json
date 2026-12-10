@@ -1,0 +1,54 @@
+[
+ {
+  "line": 367,
+  "offset": "0xc",
+  "base": "this.stages() (stage array)",
+  "module": null,
+  "verdict": "not_field",
+  "name": null,
+  "width": null,
+  "rust_type": null,
+  "description": "index 3 of the stage pointer array",
+  "confidence": "read",
+  "evidence": "stage array slot 3 (3*4) of league/cup STAGES, not a field"
+ },
+ {
+  "line": 370,
+  "offset": "0xc",
+  "base": "this.stages() (stage array)",
+  "module": null,
+  "verdict": "not_field",
+  "name": null,
+  "width": null,
+  "rust_type": null,
+  "description": "index 3 of the stage pointer array",
+  "confidence": "read",
+  "evidence": "stage array slot 3 (3*4) of league/cup STAGES, not a field"
+ },
+ {
+  "line": 379,
+  "offset": "0xc",
+  "base": "League(this).stages() (stage array)",
+  "module": null,
+  "verdict": "not_field",
+  "name": null,
+  "width": null,
+  "rust_type": null,
+  "description": "index 3 of the stage pointer array",
+  "confidence": "read",
+  "evidence": "stage array slot 3 (3*4) of league/cup STAGES, not a field"
+ },
+ {
+  "line": 600,
+  "offset": "0x34",
+  "base": "fixture (match record)",
+  "module": "fixture",
+  "verdict": "existing",
+  "name": "ROUND_NUMBER",
+  "width": 2,
+  "rust_type": "u16",
+  "description": "round/matchday number of the match",
+  "confidence": "read",
+  "evidence": "fixture::ROUND_NUMBER (+0x34, 2 bytes; cup round +9); the Rust comment calls it the leg count [inference], but the field is the round number: == 2 is the play-off's second round"
+ }
+]

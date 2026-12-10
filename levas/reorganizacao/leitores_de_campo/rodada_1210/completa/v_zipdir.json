@@ -1,0 +1,79 @@
+[
+ {
+  "line": 132,
+  "offset": "0x10c",
+  "base": "i",
+  "verdict": "not_field",
+  "name": null,
+  "description": "central directory entry size (0x10c) times the index",
+  "evidence": "stride of zip_header::CENTRAL_DIRECTORY entries"
+ },
+ {
+  "line": 267,
+  "offset": "0x14",
+  "base": "h (zip header)",
+  "module": "zip_header",
+  "verdict": "existing",
+  "name": "CENTRAL_DIRECTORY + 8",
+  "width": 260,
+  "rust_type": "[u8; 0x104]",
+  "description": "file name of the first directory entry (entry +8)",
+  "confidence": "verified",
+  "evidence": "zip_header::CENTRAL_DIRECTORY 0xc; entry layout data offset +0, size +4, name +8 (0x104)",
+  "field_offset": "0xc"
+ },
+ {
+  "line": 267,
+  "offset": "0x10c",
+  "base": "i",
+  "verdict": "not_field",
+  "name": null,
+  "description": "central directory entry size times the index",
+  "evidence": "entry stride"
+ },
+ {
+  "line": 268,
+  "offset": "0x104",
+  "base": "i",
+  "verdict": "not_field",
+  "name": null,
+  "description": "name buffer stride (0x104 = MAX_PATH) in the local names array",
+  "evidence": "stride of a local array"
+ },
+ {
+  "line": 274,
+  "offset": "0x104",
+  "base": "i",
+  "verdict": "not_field",
+  "name": null,
+  "description": "name buffer stride in the local names array",
+  "evidence": "stride of a local array"
+ },
+ {
+  "line": 350,
+  "offset": "0x10c",
+  "base": "entry index",
+  "verdict": "not_field",
+  "name": null,
+  "description": "directory entry stride inside the ZFILE header copy",
+  "evidence": "stride; 0x29 = zfile::HEADER + directory +0xc + size +4"
+ },
+ {
+  "line": 447,
+  "offset": "0x10c",
+  "base": "entry index",
+  "verdict": "not_field",
+  "name": null,
+  "description": "directory entry stride inside the ZFILE header copy",
+  "evidence": "stride"
+ },
+ {
+  "line": 513,
+  "offset": "0x10c",
+  "base": "entry index",
+  "verdict": "not_field",
+  "name": null,
+  "description": "directory entry stride inside the ZFILE header copy",
+  "evidence": "stride"
+ }
+]

@@ -1,0 +1,1 @@
+511	0x38	if stadium == 0 { 0 } else { read_usize(stadium + 0x38) } // stadium +0x38: the city [inference]

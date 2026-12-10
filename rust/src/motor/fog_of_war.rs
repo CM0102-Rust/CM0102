@@ -44,8 +44,8 @@ pub(crate) unsafe extern "thiscall" fn know_person(this: usize, person: usize, f
 /// 0xff) becomes known to that manager (`exe::fog_of_war_map_raise_knowledge`).
 pub(crate) unsafe extern "stdcall" fn fog_after_match(fixture: usize, data: usize) {
     let n = || read_i32(G_STAFF_COUNT);
-    for lado in 0..2usize {
-        let club = Club(read_usize(fixture + if lado == 0 { 0x20 } else { 0x1c }));
+    for side in 0..2usize {
+        let club = Club(read_usize(fixture + if side == 0 { 0x20 } else { 0x1c }));
         if exe::human_manager_is_human_club(club, 0, (1) as u32, (0) as u32, 0) == 0 {
             continue;
         }
@@ -58,10 +58,10 @@ pub(crate) unsafe extern "stdcall" fn fog_after_match(fixture: usize, data: usiz
         if obj == 0 {
             continue;
         }
-        for vaga in 0..20usize {
-            let e = MatchRecordRow(data + lado * match_record::SIDE_SIZE + match_record::ROW_STAFF_ID + vaga * match_record_row::SIZE);
+        for slot in 0..20usize {
+            let e = MatchRecordRow(data + side * match_record::SIDE_SIZE + match_record::ROW_STAFF_ID + slot * match_record_row::SIZE);
             let i = read_i32(e.addr());
-            if i == -1 || read_i32(e.addr() + 4) == -1 || (vaga > 10 && (e.minute_on() as u8) == 0xff) {
+            if i == -1 || read_i32(e.addr() + 4) == -1 || (slot > 10 && (e.minute_on() as u8) == 0xff) {
                 continue;
             }
             let p = read_usize(G_STAFF_TABLE).wrapping_add((i as usize).wrapping_mul(staff::SIZE));
@@ -834,7 +834,7 @@ pub(crate) unsafe extern "C" fn ttf_read_name_string(file: usize, record: usize,
     }
     let f = read_usize(file);
     if f == 0
-        || exe::crt_fseek(f, (read_u16(record + 0xa) as u32).wrapping_add(storage) as i32, 0) != 0
+        || exe::crt_fseek(f, (read_u16(record + ttf_name_record::STRING_OFFSET) as u32).wrapping_add(storage) as i32, 0) != 0
         || exe::crt_fread(buffer, length as u32, 1, f) != 1
     {
         return 0;
@@ -1092,8 +1092,8 @@ pub(crate) unsafe extern "thiscall" fn font_set_style_and_size(this: usize, flag
         write_usize(state + fs::SFNT, font);
         let scaler = new_scaler(read_usize(font + t2k_scaler::SFNT_MEM), font, &mut err);
         write_usize(state + fs::SCALER, scaler);
-        write_u16(read_usize(scaler + t2k_scaler::SETTINGS) + 0x30, 3);
-        write_u16(read_usize(scaler + t2k_scaler::SETTINGS) + 0x32, 1);
+        write_u16(read_usize(scaler + t2k_scaler::SETTINGS) + tt_font::CMAP_PLATFORM, 3);
+        write_u16(read_usize(scaler + t2k_scaler::SETTINGS) + tt_font::CMAP_ENCODING, 1);
         write_u8(state + fs::PIXEL_SIZE, 0);
         covered!("sx10_13 font scaler rebuilt");
     }
@@ -1154,7 +1154,7 @@ pub(crate) unsafe extern "thiscall" fn font_get_cached_glyph(this: usize, flags:
     let render: unsafe extern "C" fn(usize, u32, u32, u32, u32, u32, *mut u32) = core::mem::transmute(FN_T2K_RENDER_GLYPH);
     render(scaler, ch & 0xffff, 0, 0, 5, 2, &mut err);
     let grow = if flags & 0x10 != 0 { 4 } else { 0 };
-    write_i32(glyph + font_glyph::LEFT, read_i32(scaler + t2k_scaler::ADVANCE_X)); // 0xa8, the font code's "left"
+    write_i32(glyph + font_glyph::LEFT, read_i32(scaler + t2k_scaler::HORIZONTAL_LEFT)); // 0xa8, the font code's "left"
     write_i32(glyph + font_glyph::TOP, read_i32(scaler + t2k_scaler::TOP));
     write_i32(glyph + font_glyph::WIDTH, read_i32(scaler + t2k_scaler::WIDTH) + grow);
     write_i32(glyph + font_glyph::ROW_BYTES, read_i32(scaler + t2k_scaler::ROW_BYTES) + grow);
@@ -1442,7 +1442,7 @@ pub(crate) unsafe fn font_find_folder_once() {
         return;
     }
     exe::at_9466d0(ff::FOLDER, path as *const u8, 0x104);
-    write_u8(ff::FOLDER + 0x103, 0);
+    write_u8(ff::FOLDER + font_files::FOLDER + 0x103, 0);
     let scan: unsafe extern "C" fn() -> u32 = core::mem::transmute(FN_FONT_SCAN_FOLDER);
     if scan() != 0 {
         write_u32(ff::SCANNED, 1);

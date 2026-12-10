@@ -1,0 +1,32 @@
+522	0x71	let at = team + 0x71 + row * match_record_row::SIZE;
+586	0x4a0d	tactics_screen_calls::call2(0x8ac3d0, ts, read_u8(ts + 0x4a0d + k as usize) as u32, read_u8(ts + 0x4a16 + k as usize) as u32);
+586	0x4a16	tactics_screen_calls::call2(0x8ac3d0, ts, read_u8(ts + 0x4a0d + k as usize) as u32, read_u8(ts + 0x4a16 + k as usize) as u32);
+617	0x37	let gender = read_i8(club + 0x37) as i32;
+726	0xc	let args = [read_u32(ts), read_u32(ts + 4), read_u32(ts + 8), read_u32(ts + 0xc), read_u32(ts + 0x10), read_u32(ts + 0x14)];
+726	0x10	let args = [read_u32(ts), read_u32(ts + 4), read_u32(ts + 8), read_u32(ts + 0xc), read_u32(ts + 0x10), read_u32(ts + 0x14)];
+726	0x14	let args = [read_u32(ts), read_u32(ts + 4), read_u32(ts + 8), read_u32(ts + 0xc), read_u32(ts + 0x10), read_u32(ts + 0x14)];
+1036	0x65	exe::database_format_staff_name(author, fm + 0x65, 0xc8, 1);
+1079	0x5fd	if k < 0 || k as i32 >= read_i32(read_usize(G_TACTICS) + 0x5fd) {
+1267	0x5fd	if k < 0 || k as i32 >= read_i32(read_usize(G_TACTICS) + 0x5fd) {
+2147	0x4a0d	let (ons, offs) = (ts + 0x4a0d, ts + 0x4a16);
+2147	0x4a16	let (ons, offs) = (ts + 0x4a0d, ts + 0x4a16);
+2359	0x2d	tactics_dialog_text_item([0xb4, top as u32, 0x2c5, (top + 0x2d) as u32, 0x30, c(JOB_COLOUR_BDEA), 0xc, 4, c(JOB_COLOUR_3184), JOB_TEXT as u32, 1]);
+2652	0xb	if read_u32(ts + t::HAS_MATCH_RECORD) != 0 && r >= ((read_u8(ts + t::BENCH_SIZE) & 0xf) + 0xb) as i8 {
+2883	0xb	if read_u32(ts + t::HAS_MATCH_RECORD) != 0 && k >= ((read_u8(ts + t::BENCH_SIZE) & 0xf) + 0xb) as i8 {
+3299	0x5fd	while (k as i8 as i32) < read_i32(read_usize(G_TACTICS) + 0x5fd) {
+3537	0x9049	let left = read_u8((m as isize + side * 0xd0 + 0x9049) as usize).wrapping_sub(read_u8(ts + t::SUBS_MADE)) as i8;
+3631	0x2d	tactics_item([1, (cx - 0x2d) as u32, (cy + 6) as u32, (cx + 0x2d) as u32, (cy + 0x10) as u32, 0, 0, 1, 0, 0, 0xc, 1, name_colour,
+3631	0x10	tactics_item([1, (cx - 0x2d) as u32, (cy + 6) as u32, (cx + 0x2d) as u32, (cy + 0x10) as u32, 0, 0, 1, 0, 0, 0xc, 1, name_colour,
+3709	0xe	tactics_slot_customised_mark(cx, cy - 0xe, cy + 0xe, back & 0xffff);
+4075	0xa	write_u32(l + 0xa, read_u32(l + 6));
+4081	0x43	if read_i8(e + 0x43) >= 0 {
+4091	0xc	let found = exe::match_stats_fixture_entry_matches(read_usize(G_MATCH_STATS), read_i32(entry + 8), read_i32(entry + 0xc), read_i32(entry + 0x10),
+4091	0x10	let found = exe::match_stats_fixture_entry_matches(read_usize(G_MATCH_STATS), read_i32(entry + 8), read_i32(entry + 0xc), read_i32(entry + 0x10),
+4092	0x2a	read_u16(entry + 0x2a) as i32, read_u16(entry + 0x28) as i32);
+4092	0x28	read_u16(entry + 0x2a) as i32, read_u16(entry + 0x28) as i32);
+4117	0x52	let g = read_i8(club + 0x52) as i32;
+4118	0x38	s(tbuf, title_fmt, g, g, club + 0x38, hd, text, 0, c.0, c.1, 0)
+5137	0xd	let (top, bottom) = if overview { (cy - 0x12, cy + 8) } else { (cy - 0xd, cy + 0xd) };
+5148	0xd	tactics_item([flags, (cx - 0xd) as u32, top as u32, (cx + 0xd) as u32, bottom as u32, 0, 0, 0x10030, line, line, 0, 1, back,
+5151	0xd	tactics_item([0x346, (cx - 0xd) as u32, top as u32, (cx + 0xd) as u32, bottom as u32, 0, 0, 0x10020, line, line, 0, 1, back,
+5158	0xe	tactics_item([1, (cx - 0xe) as u32, top as u32, (cx + 0xe) as u32, bottom as u32, 0, 0, 0x10020, 0, 0, 0, 1, back, 0, 0, 0, 0, u32::MAX]);

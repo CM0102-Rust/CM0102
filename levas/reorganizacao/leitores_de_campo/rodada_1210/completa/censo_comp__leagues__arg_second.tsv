@@ -1,0 +1,2 @@
+442	0x20	write_usize(list + 0x20 * g + 4 * k, read_usize(this.table() + r * league_table_row::SIZE));
+454	0x20	ctor(p, this.addr(), 8, list + 0x20 * g as usize, 2, this.competition().addr(), table, rounds as u16 as u32, this.win_points() as u32,

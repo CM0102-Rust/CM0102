@@ -1,0 +1,1 @@
+203	0xc	if exe::transfer_window_contains_date(this, date, read_usize(this + 4) + 0xc) == 0 {

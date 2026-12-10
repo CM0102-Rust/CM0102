@@ -1,0 +1,16 @@
+12	0x7f	write_u8(this + 0x7f, 0);
+25	0x7f	write_u8(this + 0x7f, 0);
+239	0xc	(read_u32(this + 8), read_u32(this + 0xc))
+243	0xc	write_u32(this + 0xc, 0);
+258	0x10	(read_u32(this + 0x10), read_u32(this + 0x14))
+258	0x14	(read_u32(this + 0x10), read_u32(this + 0x14))
+261	0x10	write_u32(this + 0x10, low);
+262	0x14	write_u32(this + 0x14, 0);
+331	0xc	let p = staff_at(read_i32(candidate + 0xc) as isize); // +0xc: the candidate's person id
+389	0x29	if high & 0x800000 == 0 && ((high & 0x1000000 != 0 && read_u8(candidate + 0x29) == 0) || (high & 0x2000000 != 0 && read_u8(candidate + 0x2a) == 0)) {
+389	0x2a	if high & 0x800000 == 0 && ((high & 0x1000000 != 0 && read_u8(candidate + 0x29) == 0) || (high & 0x2000000 != 0 && read_u8(candidate + 0x2a) == 0)) {
+432	0xc	SCOREBOARD.record(r == n, || format!("player_matches_filter(person {}, mask {:#x}/{:#x}) original={} rust={}", read_i32(candidate + 0xc), read_u32(this), read_u32(this + 4), r, n));
+447	0x10	write_u32(this + 0x10, 0x800000);
+448	0xc	write_u32(this + 0xc, 0);
+449	0x14	write_u32(this + 0x14, 0);
+754	0x856	let shortlist = read_usize(read_usize(G_TRANSFER_MANAGER) + 0x856);

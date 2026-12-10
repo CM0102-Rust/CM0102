@@ -16,8 +16,8 @@ pub(crate) unsafe extern "thiscall" fn team_award_add_candidate(this: usize, per
     covered!("sx05_6 candidate");
     if let Some(k) = (0..n.max(0) as usize).find(|&k| t.slot_id(k) == read_i32(person.addr())) {
         covered!("sx05_6 chosen again");
-        if rating > read_f32(t.slot(k) + 0x15) {
-            write_f32(t.slot(k) + 0x15, rating);
+        if rating > read_f32(t.slot(k) + team_award_slot::RATING) {
+            write_f32(t.slot(k) + team_award_slot::RATING, rating);
         }
         return t.complete() as u32;
     }
@@ -57,7 +57,7 @@ pub(crate) unsafe extern "thiscall" fn team_award_clear_selection(this: usize) {
         for f in [0, 4, 8, 0xc, 0x10] {
             write_i32(t.slot(k) + f, -1);
         }
-        write_u32(t.slot(k) + 0x15, 0);
+        write_u32(t.slot(k) + team_award_slot::RATING, 0);
     }
     write_u8(this + 0x252, 0);
 }
@@ -66,7 +66,7 @@ pub(crate) unsafe extern "thiscall" fn team_award_clear_selection(this: usize) {
 /// fourth), the nine substitutes always goalkeeper then three times (0x40, 4, 0x10).
 /// Original: `TEAM_AWARD::init_slot_positions` (0x8afdc0, team_award.cpp, thiscall).
 pub(crate) unsafe extern "thiscall" fn team_award_init_slot_positions(this: usize) {
-    let eleven = &TEAM_AWARD_ELEVENS[(read_u8(this + 0x25c) as usize).min(3)];
+    let eleven = &TEAM_AWARD_ELEVENS[(read_u8(this + team_award_obj::FORMATION_MODE) as usize).min(3)];
     for (k, &m) in eleven.iter().chain(TEAM_AWARD_SUBSTITUTES.iter()).enumerate() {
         write_u16(this + 0x26 + 2 * k, m);
     }
@@ -90,7 +90,7 @@ pub(crate) unsafe extern "thiscall" fn compare_team_award_clear_selection(this: 
 pub(crate) unsafe extern "thiscall" fn compare_team_award_init_slot_positions(this: usize) {
     let o = original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_TEAM_AWARD_INIT_SLOT_POSITIONS);
     let (_, _, equal, a, b) = crate::comparison::side_by_side(&[(this + 0x26, 2 * 20)], || o(this), || team_award_init_slot_positions(this));
-    SCOREBOARD.record(equal, || format!("team_award_init_slot_positions(mode {}) {:?}", read_u8(this + 0x25c), first_differences(&a, &b)));
+    SCOREBOARD.record(equal, || format!("team_award_init_slot_positions(mode {}) {:?}", read_u8(this + team_award_obj::FORMATION_MODE), first_differences(&a, &b)));
 }
 
 /// A player's position bits widened for the team award slots: 2 also gives 4, 8 or 0x20 give 0x10, and 0x40 with
@@ -115,17 +115,17 @@ pub(crate) fn widen_award_positions(mut m: u16) -> u16 {
 pub(crate) unsafe fn team_award_place(t: TeamAward, k: usize, person: Staff, club: usize, rating: f32, number: u8) {
     let s = t.slot(k);
     write_i32(s, read_i32(person.addr()));
-    write_f32(s + 0x15, rating);
-    write_i32(s + 0x10, read_i32(club));
-    write_u8(s + 0x14, number);
+    write_f32(s + team_award_slot::RATING, rating);
+    write_i32(s + team_award_slot::CLUB_ID, read_i32(club));
+    write_u8(s + team_award_slot::SQUAD_NUMBER, number);
     write_i32(s + 4, award_name_id(person.first_name()));
     write_i32(s + 8, award_name_id(person.second_name()));
-    write_i32(s + 0xc, award_name_id(person.common_name()));
+    write_i32(s + team_award_slot::COMMON_NAME_ID, award_name_id(person.common_name()));
 }
 
 /// The name id of a staff name record (+0x33), -1 without one.
 pub(crate) unsafe fn award_name_id(record: usize) -> i32 {
-    if record == 0 { -1 } else { read_i32(record + 0x33) }
+    if record == 0 { -1 } else { read_i32(record + names::ID) }
 }
 
 /// The team award's selection (`TEAM_AWARD`): the position mask word of each slot at +0x26 (2 bytes a slot), the
@@ -137,13 +137,13 @@ pub(crate) struct TeamAward(pub(crate) usize);
 
 impl TeamAward {
     pub(crate) unsafe fn slot_count(self) -> i8 {
-        (read_u8(self.0 + 0x253) as i8).wrapping_add(11)
+        (read_u8(self.0 + team_award_obj::SUBSTITUTES) as i8).wrapping_add(11)
     }
     pub(crate) unsafe fn filled(self) -> i8 {
         read_i8(self.0 + 0x252)
     }
     pub(crate) fn slot(self, k: usize) -> usize {
-        self.0 + 0x4e + k * TEAM_AWARD_SLOT_SIZE
+        self.0 + team_award_obj::RECORD + k * TEAM_AWARD_SLOT_SIZE
     }
     pub(crate) unsafe fn slot_mask(self, k: usize) -> u16 {
         read_u16(self.0 + 0x26 + 2 * k)
@@ -264,7 +264,7 @@ pub(crate) unsafe extern "thiscall" fn team_award_record_winners(this: usize) {
         }
         covered!("sx05b_1 starter credited");
         let person = staff_at(id as isize);
-        let club_id = read_i32(t.slot(k) + 0x10);
+        let club_id = read_i32(t.slot(k) + team_award_slot::CLUB_ID);
         let club = if club_id > 0 { club_at(club_id as isize).addr() } else { 0 };
         if !person.is_null() {
             exe::award_raise_winner_reputation(person, club, read_u16(this + award_fields::NATIONAL_REPUTATION) as u32,
@@ -444,18 +444,18 @@ pub(crate) unsafe fn team_award_send_club_news_with(this: usize, sink: NewsSink)
     exe::new_newsitem(p, 0x1b, 0);
     let mut i = 0i8;
     while (i as i32) < t.slot_count() as i32 {
-        let club_id = read_i32(t.slot(i as usize) + 0x10);
+        let club_id = read_i32(t.slot(i as usize) + team_award_slot::CLUB_ID);
         let club = club_at(club_id as isize);
         if club_id > -1 && exe::human_manager_is_human_club(club, 0, 1, 0, 0) != 0 {
             covered!("sx05b_1 human club told");
             let (mut count, mut picked) = (0i8, [0usize; 3]);
             for j in i as usize..t.slot_count().max(0) as usize {
-                if read_i32(t.slot(j) + 0x10) == club_id {
+                if read_i32(t.slot(j) + team_award_slot::CLUB_ID) == club_id {
                     if count < 3 {
                         picked[count as usize] = j;
                     }
                     count = count.wrapping_add(1);
-                    write_i32(t.slot(j) + 0x10, -1);
+                    write_i32(t.slot(j) + team_award_slot::CLUB_ID, -1);
                 }
             }
             exe::newsitem_set_slot(p, 0, read_u32(this + award_base::NATION_ID));
@@ -483,7 +483,7 @@ pub(crate) unsafe fn team_award_send_club_news_with(this: usize, sink: NewsSink)
 /// texts pass it).
 pub(crate) unsafe fn award_comp_name(award: usize) -> (usize, u32) {
     let comp = read_usize(award + award_base::STAFF_COMP);
-    (comp + 4, read_i8(comp + 0x37) as i32 as u32)
+    (comp + 4, read_i8(comp + staff_comp::GENDER_NAME) as i32 as u32)
 }
 
 /// `TEAM_AWARD::send_club_news()` (0x8b0140, thiscall), called by `team_award_record_winners` through the hook.

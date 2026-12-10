@@ -1,0 +1,12 @@
+167	0xe	let winner = staff_at(read_i32(record + 0xe) as isize);
+172	0x16	slot(0x16, exe::staff_get_player_strength_flags(winner, club_at(read_i32(record + 0x16) as isize)));
+191	0x57	} else if staff_comp != 0 && read_usize(staff_comp + 0x57) != 0 { // +0x57: the staff competition's nation
+193	0x57	sink(p, NewsPost::Nation(read_usize(staff_comp + 0x57)));
+196	0x57	if comp == 0 || read_usize(c + club::NATION) != read_usize(comp + 0x57) {
+200	0x53	} else if staff_comp != 0 && read_usize(staff_comp + 0x53) != 0 { // +0x53: the staff competition's continent
+201	0x53	sink(p, NewsPost::Continent(read_usize(staff_comp + 0x53)));
+205	0x53	if comp == 0 || nation.is_null() || nation.continent() != read_usize(comp + 0x53) {
+223	0x37	let (cn, cg) = (comp + 4, read_i8(comp + 0x37) as i32 as u32);
+275	0x38	let (short_name, sg) = (comp + 0x38, read_i8(comp + 0x52) as i32 as u32);
+275	0x52	let (short_name, sg) = (comp + 0x38, read_i8(comp + 0x52) as i32 as u32);
+321	0x38	exe::text_add_link(text, (comp + 0x38) as *const u8, 0x7d4, comp);

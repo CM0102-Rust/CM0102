@@ -188,21 +188,21 @@ pub(crate) unsafe fn year_award_post_winner_news_with(this: usize, record: usize
                 sink(p, NewsPost::Club(c));
             }
         }
-    } else if staff_comp != 0 && read_usize(staff_comp + 0x57) != 0 { // +0x57: the staff competition's nation
+    } else if staff_comp != 0 && read_usize(staff_comp + staff_comp::NATION) != 0 { // +0x57: the staff competition's nation
         covered!("sx05b_3 news to the nation");
-        sink(p, NewsPost::Nation(read_usize(staff_comp + 0x57)));
+        sink(p, NewsPost::Nation(read_usize(staff_comp + staff_comp::NATION)));
         for &c in interested {
             let comp = read_usize(this + award_base::STAFF_COMP);
-            if comp == 0 || read_usize(c + club::NATION) != read_usize(comp + 0x57) {
+            if comp == 0 || read_usize(c + club::NATION) != read_usize(comp + staff_comp::NATION) {
                 sink(p, NewsPost::Club(c));
             }
         }
-    } else if staff_comp != 0 && read_usize(staff_comp + 0x53) != 0 { // +0x53: the staff competition's continent
-        sink(p, NewsPost::Continent(read_usize(staff_comp + 0x53)));
+    } else if staff_comp != 0 && read_usize(staff_comp + staff_comp::CONTINENT) != 0 { // +0x53: the staff competition's continent
+        sink(p, NewsPost::Continent(read_usize(staff_comp + staff_comp::CONTINENT)));
         for &c in interested {
             let comp = read_usize(this + award_base::STAFF_COMP);
             let nation = Nation(read_usize(c + club::NATION));
-            if comp == 0 || nation.is_null() || nation.continent() != read_usize(comp + 0x53) {
+            if comp == 0 || nation.is_null() || nation.continent() != read_usize(comp + staff_comp::CONTINENT) {
                 sink(p, NewsPost::Club(c));
             }
         }
@@ -220,7 +220,7 @@ pub(crate) unsafe fn year_news_body(this: usize, n: &mut YearNews) {
     let fmt = news_text_format();
     let buf = NEWS_TEXT_BUFFER;
     let comp = read_usize(this + award_base::STAFF_COMP);
-    let (cn, cg) = (comp + 4, read_i8(comp + 0x37) as i32 as u32);
+    let (cn, cg) = (comp + 4, read_i8(comp + staff_comp::GENDER_NAME) as i32 as u32);
     let (n1, n2, n3, short) = (n.name(0), n.name(1), n.name(2), n.winner_short.as_ptr() as usize);
     let (period, pos) = (n.period.as_ptr() as usize, n.position.as_ptr() as usize);
     let pg = n.position_gender as i8 as i32 as u32;
@@ -272,7 +272,7 @@ pub(crate) unsafe fn year_news_headline(this: usize, n: &YearNews) {
     let fmt = news_text_format();
     let buf = NEWS_TEXT_BUFFER;
     let comp = read_usize(this + award_base::STAFF_COMP);
-    let (short_name, sg) = (comp + 0x38, read_i8(comp + 0x52) as i32 as u32);
+    let (short_name, sg) = (comp + staff_comp::SHORT_NAME, read_i8(comp + staff_comp::SHORT_GENDER_NAME) as i32 as u32);
     let short = n.winner_short.as_ptr() as usize;
     let pick = if read_u32(comp) == read_u32(KEY_STAFF_COMP_FRENCH_MOST_UNPOPULAR_PLAYER_OF_THE_YEAR) {
         -1
@@ -318,7 +318,7 @@ pub(crate) unsafe fn year_news_links(this: usize, n: &YearNews, text: usize) {
     }
     let comp = read_usize(this + award_base::STAFF_COMP);
     exe::text_add_link(text, (comp + 4) as *const u8, 0x7d4, comp);
-    exe::text_add_link(text, (comp + 0x38) as *const u8, 0x7d4, comp);
+    exe::text_add_link(text, (comp + staff_comp::SHORT_NAME) as *const u8, 0x7d4, comp);
 }
 
 /// `YEAR_AWARD::post_winner_news(record)` (0x9304f0, thiscall, ret 4), called by `year_award_record_winners` through the

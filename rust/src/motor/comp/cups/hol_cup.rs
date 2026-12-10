@@ -621,7 +621,7 @@ pub(crate) unsafe extern "thiscall" fn compare_hol_cup_select_entrants(this: usi
 /// Original: `HolCup::update_for_date` (0x5f4020, hol_cup.cpp, thiscall, ret 8).
 pub(crate) unsafe extern "thiscall" fn hol_cup_update_for_date(this: usize, today: usize, full: u32) -> u32 {
     let t = League(this);
-    if t.active() == 0 && read_u16(read_usize(G_UEFA_SEEDING) + 0x439) as i32 == t.year() as i32 && full != 0 { // sbF7: the Dutch Cup season
+    if t.active() == 0 && read_u16(read_usize(G_UEFA_SEEDING) + uefa_seeding::SEASON_YEAR) as i32 == t.year() as i32 && full != 0 { // sbF7: the Dutch Cup season
         covered!("sbF_7 dutch cup set up");
         let call = |f: usize| {
             let f: unsafe extern "thiscall" fn(usize) -> u32 = core::mem::transmute(f);
@@ -658,7 +658,7 @@ pub(crate) unsafe extern "thiscall" fn compare_hol_cup_update_for_date(this: usi
     let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32) -> u32>(IDX_HOL_CUP_UPDATE_FOR_DATE);
     let t = League(this);
     let before = t.active();
-    let set_up = before == 0 && read_u16(read_usize(G_UEFA_SEEDING) + 0x439) as i32 == t.year() as i32 && full != 0;
+    let set_up = before == 0 && read_u16(read_usize(G_UEFA_SEEDING) + uefa_seeding::SEASON_YEAR) as i32 == t.year() as i32 && full != 0;
     let r = o(this, today, full);
     let ok = if set_up {
         t.active() == 1 && read_usize(this + ita_cup_fields::ENTRANT_CLUBS) != 0 && (0..0x13usize).all(|g| read_usize(t.stages() + 4 * g) != 0) && t.current_stage() == 0x12

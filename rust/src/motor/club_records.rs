@@ -549,8 +549,8 @@ pub(crate) unsafe extern "thiscall" fn club_records_update_career_records(this: 
         show_error_at(0x98b6a0, 0x702);
         return 0;
     }
-    for (tipo, campo, n) in [(0x17u32, 0x247usize, games as i16), (0x18, 0x261, goals as i16)] {
-        if exe::club_records_record_type_applies(tipo, club, 1) != 0 {
+    for (kind, campo, n) in [(0x17u32, 0x247usize, games as i16), (0x18, 0x261, goals as i16)] {
+        if exe::club_records_record_type_applies(kind, club, 1) != 0 {
             let v = read_i16(r + campo);
             if v == -1 || n > v {
                 write_i16(r + campo, n);
@@ -1343,7 +1343,7 @@ pub(crate) unsafe extern "thiscall" fn write_record_news_text(_this: usize, news
         }
         // the average attendance
         6 => {
-            let value = read_i32(r + 0x77);
+            let value = read_i32(r + club_match_records::AVERAGE_ATTENDANCE);
             if value > -1 {
                 fmt(tp, 0x98da2c, gender, gender, name, value);
                 set(out);
@@ -1409,14 +1409,14 @@ pub(crate) unsafe extern "thiscall" fn write_record_news_text(_this: usize, news
         // the player records with a count: goals, league goals, assists, man of the match, cards, career
         16 | 17 | 19 | 21 | 22 | 23 | 24 | 27 => {
             let (count, holder) = match kind {
-                16 => (read_i8(r + 0x168) as i32, 0x169),
-                17 => (read_i8(r + 0x183) as i32, 0x184),
-                19 => (read_i8(r + 0x1d6) as i32, 0x1d7),
-                21 => (read_i8(r + 0x210) as i32, 0x211),
-                22 => (read_i8(r + 0x22b) as i32, 0x22d),
-                23 => (read_i16(r + 0x247) as i32, 0x249),
-                24 => (read_i16(r + 0x261) as i32, 0x263),
-                _ => (read_i16(r + 0x2f9) as i32, 0x2fb),
+                16 => (read_i8(r + club_match_records::TOP_SCORER) as i32, 0x169),
+                17 => (read_i8(r + club_match_records::TOP_LEAGUE_SCORER) as i32, 0x184),
+                19 => (read_i8(r + club_match_records::ASSISTS) as i32, 0x1d7),
+                21 => (read_i8(r + club_match_records::MAN_OF_MATCH) as i32, 0x211),
+                22 => (read_i8(r + club_match_records::DISCIPLINE) as i32, 0x22d),
+                23 => (read_i16(r + club_record::LEAGUE_APPEARANCES) as i32, 0x249),
+                24 => (read_i16(r + club_record::LEAGUE_GOALS) as i32, 0x263),
+                _ => (read_i16(r + club_record::INTERNATIONAL_CAPS) as i32, 0x2fb),
             };
             if count > -1 {
                 let h = RecordHolder(r + holder);
@@ -1427,7 +1427,7 @@ pub(crate) unsafe extern "thiscall" fn write_record_news_text(_this: usize, news
                     17 => fmt(tp, 0x98ce44, 0x64, gender, gender, player, count, name),
                     19 => fmt(tp, 0x98cbb4, 0x64, gender, gender, count, player, name),
                     21 => fmt(tp, 0x98ca88, 0x64, gender, gender, count, player, name),
-                    22 => fmt(tp, 0x98c9fc, 0x64, gender, gender, player, count, read_i8(r + 0x22c) as i32, name),
+                    22 => fmt(tp, 0x98c9fc, 0x64, gender, gender, player, count, read_i8(r + club_match_records::DISCIPLINE + 1) as i32, name),
                     23 => fmt(tp, 0x98c980, 0x64, gender, gender, count, player, name),
                     24 => fmt(tp, 0x98c90c, 0x64, gender, gender, count, player, name),
                     _ => fmt(tp, 0x98c668, gender, gender, player, name, count),
@@ -1439,11 +1439,11 @@ pub(crate) unsafe extern "thiscall" fn write_record_news_text(_this: usize, news
         }
         // the goals in one match
         18 => {
-            let goals = read_i8(r + 0x19e) as i32;
+            let goals = read_i8(r + club_match_records::GOALS_IN_MATCH) as i32;
             if goals > -1 {
-                let h = RecordHolder(r + 0x19f);
+                let h = RecordHolder(r + club_match_records::GOALS_IN_MATCH + 1);
                 h.name(&mut b1);
-                let m = RecordMatch(r + 0x1b7);
+                let m = RecordMatch(r + club_match_records::GOALS_IN_MATCH + 0x19);
                 let opp = m.opponent();
                 let og = (opp.short_gender_name() as i8) as i32;
                 let oname = opp.addr() + club::SHORT_NAME;
@@ -1461,7 +1461,7 @@ pub(crate) unsafe extern "thiscall" fn write_record_news_text(_this: usize, news
         20 => {
             let rating = read_f32(r + club_record::SEASON_RATING);
             if rating as f64 > read_f64(rdata::F64_NEG_1) {
-                let h = RecordHolder(r + 0x1f5);
+                let h = RecordHolder(r + club_record::SEASON_RATING + 4);
                 h.name(&mut b1);
                 fmt(tp, 0x98cb10, 0x64, gender, gender, rating as f64, b1.as_ptr() as usize, read_i8(r + club_record::SEASON_RATING_GAMES) as i32, name);
                 set(out);
@@ -1472,7 +1472,7 @@ pub(crate) unsafe extern "thiscall" fn write_record_news_text(_this: usize, news
         // the youngest and the oldest appearance
         25 | 26 => {
             let base = if kind == 25 { 0x27b } else { 0x2ba };
-            let m = RecordMatch(r + base + 0x20);
+            let m = RecordMatch(r + base + club_match_records::AGE_MATCH);
             if m.comp_index() > -1 {
                 let h = RecordHolder(r + base + 8);
                 h.name(&mut b1);
@@ -1498,11 +1498,11 @@ pub(crate) unsafe extern "thiscall" fn write_record_news_text(_this: usize, news
             if fee > -1 {
                 let h = RecordHolder(r + base + 4);
                 h.name(&mut b1);
-                let other = club_at(read_i32(r + base + 0x1c) as isize);
+                let other = club_at(read_i32(r + base + transfer_fee_record::OTHER_CLUB_ID) as isize);
                 let xg = (other.short_gender_name() as i8) as i32;
                 let xname = other.addr() + club::SHORT_NAME;
                 record_money_text(fee as u32, 6, &mut b2);
-                let exchange = read_u8(r + base + 0x28) != 0;
+                let exchange = read_u8(r + base + transfer_fee_record::FLAG) != 0;
                 let (money, player) = (b2.as_ptr() as usize, b1.as_ptr() as usize);
                 if kind == 28 {
                     let template = if exchange { 0x98c5d8 } else { 0x98c554 };
@@ -1530,7 +1530,7 @@ pub(crate) unsafe extern "thiscall" fn write_record_news_text(_this: usize, news
         // the fans' player of the year
         _ => {
             let h = RecordHolder(r + club_record::FANS_PLAYER);
-            if read_i32(h.0 + 0xc) > -1 {
+            if read_i32(h.0 + record_holder::STAFF_ID) > -1 {
                 h.name(&mut b1);
                 let long_name = club.addr() + club::NAME;
                 let lg = club.gender_name() as i32;
@@ -1576,8 +1576,8 @@ pub(crate) unsafe extern "thiscall" fn compare_write_record_news_text(this: usiz
 /// Original: `season_history_entry_construct` (0x448260, club_records.cpp, thiscall).
 pub(crate) unsafe extern "thiscall" fn season_history_entry_construct(this: usize) -> usize {
     let mtch: unsafe extern "thiscall" fn(usize) -> usize = core::mem::transmute(record_news_fns::DATE_CONSTRUCT_645800);
-    exe::date_date_54a110(this + 0x12);
-    exe::date_date_54a110(this + 0x35);
+    exe::date_date_54a110(this + club_match_records::HIGHEST_ATTENDANCE + 4);
+    exe::date_date_54a110(this + club_match_records::HIGHEST_GATE + 4);
     for o in [0x58, 0x7d, 0x9c, 0xbb, 0xda, 0xf9] {
         mtch(this + o);
     }
@@ -1587,7 +1587,7 @@ pub(crate) unsafe extern "thiscall" fn season_history_entry_construct(this: usiz
     for o in [0x169, 0x184, 0x19f] {
         record_holder_construct(this + o);
     }
-    mtch(this + 0x1b7);
+    mtch(this + club_match_records::GOALS_IN_MATCH + 0x19);
     for o in [0x1d7, 0x1f5, 0x211, 0x22d, 0x249, 0x263] {
         record_holder_construct(this + o);
     }
@@ -1595,12 +1595,12 @@ pub(crate) unsafe extern "thiscall" fn season_history_entry_construct(this: usiz
         covered!("sma_3 season snapshot");
         exe::date_date_54a110(this + b);
         record_holder_construct(this + b + 8); // sma3: the holder of the block
-        mtch(this + b + 0x20);
+        mtch(this + b + club_match_records::AGE_MATCH);
     }
-    record_holder_construct(this + 0x2fb);
-    transfer_fee_record_construct(this + 0x313);
-    transfer_fee_record_construct_2(this + 0x33c);
-    record_holder_construct(this + 0x371);
+    record_holder_construct(this + club_record::INTERNATIONAL_CAPS + 2);
+    transfer_fee_record_construct(this + club_record::FEE_PAID);
+    transfer_fee_record_construct_2(this + club_record::FEE_RECEIVED);
+    record_holder_construct(this + club_record::FANS_PLAYER);
     this
 }
 
@@ -1910,7 +1910,7 @@ pub(crate) unsafe fn update_player_match_records(c: PlayerRecordsCtx, f: Fixture
         if c.applies(k::GOALS_IN_MATCH) && PlayerRecordsCtx::byte_beats(c.season + r::GOALS_IN_MATCH, goals) {
             write_u8(c.season + r::GOALS_IN_MATCH, goals);
             exe::fill_staff_name_ref(person, c.season + r::GOALS_IN_MATCH + r::HOLDER);
-            match_record_assign(c.season + r::GOALS_IN_MATCH + 0x19, c.view);
+            match_record_assign(c.season + r::GOALS_IN_MATCH + goals_in_match_record::MATCH, c.view);
             if PlayerRecordsCtx::byte_beats(c.all_time + r::GOALS_IN_MATCH, goals) {
                 if goals >= 4 {
                     covered!("gra_15 goals in a match ever");
@@ -1919,7 +1919,7 @@ pub(crate) unsafe fn update_player_match_records(c: PlayerRecordsCtx, f: Fixture
                 }
                 write_u8(c.all_time + r::GOALS_IN_MATCH, goals);
                 exe::fill_staff_name_ref(person, c.all_time + r::GOALS_IN_MATCH + r::HOLDER);
-                match_record_assign(c.all_time + r::GOALS_IN_MATCH + 0x19, c.view);
+                match_record_assign(c.all_time + r::GOALS_IN_MATCH + goals_in_match_record::MATCH, c.view);
             }
         }
     }
@@ -2387,26 +2387,26 @@ impl RecordMatch {
         read_usize(G_CLUB_COMP_TABLE).wrapping_add((self.comp_index() as usize).wrapping_mul(0x6b))
     }
     pub(crate) unsafe fn venue(self) -> u8 {
-        read_u8(self.0 + 0x10)
+        read_u8(self.0 + club_match_record::VENUE)
     }
     pub(crate) unsafe fn opponent(self) -> Club {
-        club_at(read_i32(self.0 + 0x15) as isize)
+        club_at(read_i32(self.0 + club_match_record::OPPONENT_ID) as isize)
     }
     pub(crate) unsafe fn goals(self) -> (i8, i8) {
-        (read_i8(self.0 + 0x19), read_i8(self.0 + 0x1a))
+        (read_i8(self.0 + club_match_record::GOALS_FOR), read_i8(self.0 + club_match_record::GOALS_AGAINST))
     }
     /// The round label (`exe::comp_util_format_comp_stage_round_label`, form 2, 200 bytes) and its gender
     /// (`exe::comp_util_get_label_gender`).
     pub(crate) unsafe fn round_label(self, label: &mut [u8; 0xc8]) -> i32 {
-        let (round, stage) = (read_u32(self.0 + 0xc), read_u32(self.0 + 0xe));
+        let (round, stage) = (read_u32(self.0 + club_match_record::ROUND_PREFIX), read_u32(self.0 + club_match_record::ROUND_NAME));
         exe::comp_util_format_comp_stage_round_label(self.comp(), round, stage, 2, label.as_mut_ptr(), 0xc8);
         exe::comp_util_get_label_gender(self.comp() as u32, round, stage, 2) as i8 as i32
     }
     /// The score's link (0x7d3) when the fixture still matches (`exe::match_stats_fixture_entry_matches`).
     pub(crate) unsafe fn link_score(self, out: usize, score: &[u8]) {
         let (day, year) = (read_u16(self.0) as i32, read_u16(self.0 + 2) as i32);
-        let fixture = read_i32(self.0 + 0x1b);
-        if exe::match_stats_fixture_entry_matches(read_usize(G_MATCH_STATS), fixture, read_i32(self.0 + 0x11), read_i32(self.0 + 0x15), day, year) != 0 {
+        let fixture = read_i32(self.0 + club_match_record::MATCH_STATS_SLOT);
+        if exe::match_stats_fixture_entry_matches(read_usize(G_MATCH_STATS), fixture, read_i32(self.0 + club_match_record::CLUB_ID), read_i32(self.0 + club_match_record::OPPONENT_ID), day, year) != 0 {
             exe::text_add_link(out, score.as_ptr(), 0x7d3, fixture as u32 as usize);
         }
     }
@@ -2518,7 +2518,7 @@ pub(crate) unsafe extern "thiscall" fn compare_club_records_end_season_for_natio
     for &club in &clubs {
         let entry = club_records_entry(this, club.addr());
         regions.push((entry, 8));
-        regions.push((entry + 0x10, 0x6a - 0x10));
+        regions.push((entry + club_record_entry::SEASON_GAMES, 0x6a - 0x10));
         for r in [club_season_record(this, club.addr(), 0), club_all_time_record(this, club.addr(), 0)] {
             if r != 0 {
                 regions.push((r, RECORD_SET_SIZE));
@@ -2594,15 +2594,15 @@ pub(crate) unsafe fn end_club_season(this: usize, club: Club, nation: KeyNationR
     let entry = ClubRecordEntry(club_records_entry(this, club.addr()));
     let year = exe::key_nation_get_club_season_year(club);
     if exe::club_records_record_type_applies(RECORD_AVERAGE_ATTENDANCE as u32, club, 1) != 0 && season != 0 {
-        let average = read_i32(season + 0x77); // the average attendance record
+        let average = read_i32(season + club_match_records::AVERAGE_ATTENDANCE); // the average attendance record
         if average > -1 {
-            let best = read_i32(all_team + 0x77);
+            let best = read_i32(all_team + club_match_records::AVERAGE_ATTENDANCE);
             if best == -1 || average > best {
                 if all_team == 0 {
                     all_team = club_all_time_record(this, club.addr(), 1);
                 }
-                write_i32(all_team + 0x77, average);
-                write_u16(all_team + 0x7b, year); // its year
+                write_i32(all_team + club_match_records::AVERAGE_ATTENDANCE, average);
+                write_u16(all_team + club_match_records::AVERAGE_ATTENDANCE_YEAR, year); // its year
                 queue_season_end_news(this, club, entry, RECORD_AVERAGE_ATTENDANCE, plan.as_deref_mut());
             }
         }
@@ -2644,7 +2644,7 @@ pub(crate) unsafe fn end_club_season(this: usize, club: Club, nation: KeyNationR
 
 /// The newest record in a club's history file (`exe::file_llist_get_nodes` from the entry's offsets), or none.
 pub(crate) unsafe fn newest_season_history(this: usize, entry: usize) -> Option<Vec<u8>> {
-    let nodes = exe::file_llist_get_nodes(read_usize(this), read_u32(entry + 8), read_u32(entry + 0xc));
+    let nodes = exe::file_llist_get_nodes(read_usize(this), read_u32(entry + club_record_entry::HISTORY_START), read_u32(entry + club_record_entry::HISTORY_LAST));
     if nodes == 0 {
         return None;
     }
@@ -2700,7 +2700,7 @@ pub(crate) unsafe fn archive_season(this: usize, entry: ClubRecordEntry, season:
     match plan {
         Some(plan) => plan.archived.push((entry.addr(), record)),
         None => {
-            exe::file_llist_add_node(read_usize(this), entry.addr() + 8, entry.addr() + 0xc, record.as_ptr());
+            exe::file_llist_add_node(read_usize(this), entry.addr() + club_record_entry::HISTORY_START, entry.addr() + club_record_entry::HISTORY_LAST, record.as_ptr());
         }
     }
 }
@@ -2712,7 +2712,7 @@ pub(crate) unsafe fn close_club_season(entry: ClubRecordEntry) {
     covered!("sx06_1 seasons counted");
     entry.set_seasons(entry.seasons().wrapping_add(1)); // sx06: one more season
     entry.set_season_games(0);
-    write_u8(entry.addr() + 0x11, 0);
+    write_u8(entry.addr() + club_entry_runs::HOME_GAMES, 0);
     for o in [0x14, 0x18, 0x2c, 0x40, 0x54] {
         write_u32(entry.addr() + o, 0); // the season's running counts
     }
@@ -2969,8 +2969,8 @@ pub(crate) unsafe fn reset_club_record_entry(e: usize) {
         write_u32(e + k, u32::MAX);
     }
     write_u8(e + club_record_entry::SEASON_GAMES, 0);
-    write_u8(e + 0x11, 0); // a second season counter [inference]
-    write_u16(e + 0x12, 0);
+    write_u8(e + club_entry_runs::HOME_GAMES, 0); // a second season counter [inference]
+    write_u16(e + club_entry_runs::HOME_GAMES_TOTAL, 0);
     for k in [0x14usize, 0x18, 0x2c, 0x40, 0x54] {
         write_u32(e + k, 0);
     }
@@ -3010,7 +3010,7 @@ pub(crate) unsafe fn club_record_entry_is_valid(this: usize, e: usize) -> bool {
     use club_records_fields as f;
     let (all_time, season) = (read_i32(e), read_i32(e + club_record_entry::SEASON_INDEX));
     season < read_i32(this + f::SEASON_CAPACITY) && season >= -1 && all_time < read_i32(this + f::ALL_TIME_CAPACITY)
-        && all_time >= -1 && read_i32(e + 8) >= -1 && read_i32(e + 0xc) >= -1
+        && all_time >= -1 && read_i32(e + club_record_entry::HISTORY_START) >= -1 && read_i32(e + club_record_entry::HISTORY_LAST) >= -1
 }
 
 /// `zwrite_or_stop` with club_records.cpp's boxes.
@@ -3183,11 +3183,11 @@ pub(crate) unsafe extern "thiscall" fn season_history_entry_assign(this: usize, 
     w(0xb);
     b(0xd);
     d(0xe);
-    match_record_assign(this + 0x12, source + 0x12);
+    match_record_assign(this + club_match_records::HIGHEST_ATTENDANCE + 4, source + club_match_records::HIGHEST_ATTENDANCE + 4);
     d(0x31);
-    match_record_assign(this + 0x35, source + 0x35);
+    match_record_assign(this + club_match_records::HIGHEST_GATE + 4, source + club_match_records::HIGHEST_GATE + 4);
     d(0x54);
-    match_record_assign(this + 0x58, source + 0x58);
+    match_record_assign(this + club_match_records::LOWEST_ATTENDANCE + 4, source + club_match_records::LOWEST_ATTENDANCE + 4);
     d(0x77);
     w(0x7b);
     for o in [0x7d, 0x9c, 0xbb, 0xda, 0xf9] {
@@ -3204,7 +3204,7 @@ pub(crate) unsafe extern "thiscall" fn season_history_entry_assign(this: usize, 
     w(0x19c);
     b(0x19e);
     holder(0x19f);
-    match_record_assign(this + 0x1b7, source + 0x1b7);
+    match_record_assign(this + club_match_records::GOALS_IN_MATCH + 0x19, source + club_match_records::GOALS_IN_MATCH + 0x19);
     b(0x1d6);
     holder(0x1d7);
     w(0x1ef);
@@ -3223,12 +3223,12 @@ pub(crate) unsafe extern "thiscall" fn season_history_entry_assign(this: usize, 
     holder(0x249);
     w(0x261);
     holder(0x263);
-    player_age_record_assign(this + 0x27b, source + 0x27b);
-    player_age_record_assign(this + 0x2ba, source + 0x2ba);
+    player_age_record_assign(this + club_match_records::YOUNGEST, source + club_match_records::YOUNGEST);
+    player_age_record_assign(this + club_match_records::OLDEST, source + club_match_records::OLDEST);
     w(0x2f9);
     holder(0x2fb);
-    transfer_fee_record_assign(this + 0x313, source + 0x313);
-    transfer_fee_record_assign(this + 0x33c, source + 0x33c);
+    transfer_fee_record_assign(this + club_record::FEE_PAID, source + club_record::FEE_PAID);
+    transfer_fee_record_assign(this + club_record::FEE_RECEIVED, source + club_record::FEE_RECEIVED);
     d(0x365);
     w(0x369);
     d(0x36b);
@@ -3286,7 +3286,7 @@ pub(crate) unsafe extern "thiscall" fn build_history_list(this: usize, club: usi
     }
     write_u32(count, 2);
     let club_entry = read_usize(this + club_records_fields::CLUB_ENTRIES).wrapping_add((read_i32(club) as usize).wrapping_mul(0x6a));
-    let nodes = exe::file_llist_get_nodes(read_usize(this), read_u32(club_entry + 8), read_u32(club_entry + 0xc)); // the club's span in the history file
+    let nodes = exe::file_llist_get_nodes(read_usize(this), read_u32(club_entry + club_record_entry::HISTORY_START), read_u32(club_entry + club_record_entry::HISTORY_LAST)); // the club's span in the history file
     if nodes == 0 {
         return list;
     }
@@ -3462,10 +3462,10 @@ pub(crate) unsafe fn club_record_set_copy(this: usize, source: usize) {
     w(0xb);
     b(0xd);
     d(0xe);
-    match_record_assign(this + 0x12, source + 0x12);
+    match_record_assign(this + club_match_records::HIGHEST_ATTENDANCE + 4, source + club_match_records::HIGHEST_ATTENDANCE + 4);
     d(0x31);
-    match_record_assign(this + 0x35, source + 0x35);
-    attendance_record_assign(this + 0x54, source + 0x54);
+    match_record_assign(this + club_match_records::HIGHEST_GATE + 4, source + club_match_records::HIGHEST_GATE + 4);
+    attendance_record_assign(this + club_match_records::LOWEST_ATTENDANCE, source + club_match_records::LOWEST_ATTENDANCE);
     d(0x77);
     w(0x7b);
     for o in [0x7d, 0x9c, 0xbb, 0xda, 0xf9] {
@@ -3474,25 +3474,25 @@ pub(crate) unsafe fn club_record_set_copy(this: usize, source: usize) {
     for o in [0x118, 0x12c, 0x140, 0x154] {
         run_record_assign(this + o, source + o);
     }
-    man_of_match_record_assign(this + 0x168, source + 0x168);
-    man_of_match_record_assign(this + 0x183, source + 0x183);
-    goals_in_match_record_assign(this + 0x19e, source + 0x19e);
-    man_of_match_record_assign(this + 0x1d6, source + 0x1d6);
-    rating_record_assign(this + 0x1f1, source + 0x1f1);
-    man_of_match_record_assign(this + 0x210, source + 0x210);
-    discipline_record_assign(this + 0x22b, source + 0x22b);
-    count_record_assign(this + 0x247, source + 0x247);
-    count_record_assign(this + 0x261, source + 0x261);
-    player_age_record_assign(this + 0x27b, source + 0x27b);
-    player_age_record_assign(this + 0x2ba, source + 0x2ba);
-    count_record_assign(this + 0x2f9, source + 0x2f9);
-    transfer_fee_record_assign(this + 0x313, source + 0x313);
-    transfer_fee_record_assign(this + 0x33c, source + 0x33c);
+    man_of_match_record_assign(this + club_match_records::TOP_SCORER, source + club_match_records::TOP_SCORER);
+    man_of_match_record_assign(this + club_match_records::TOP_LEAGUE_SCORER, source + club_match_records::TOP_LEAGUE_SCORER);
+    goals_in_match_record_assign(this + club_match_records::GOALS_IN_MATCH, source + club_match_records::GOALS_IN_MATCH);
+    man_of_match_record_assign(this + club_match_records::ASSISTS, source + club_match_records::ASSISTS);
+    rating_record_assign(this + club_record::SEASON_RATING, source + club_record::SEASON_RATING);
+    man_of_match_record_assign(this + club_match_records::MAN_OF_MATCH, source + club_match_records::MAN_OF_MATCH);
+    discipline_record_assign(this + club_match_records::DISCIPLINE, source + club_match_records::DISCIPLINE);
+    count_record_assign(this + club_record::LEAGUE_APPEARANCES, source + club_record::LEAGUE_APPEARANCES);
+    count_record_assign(this + club_record::LEAGUE_GOALS, source + club_record::LEAGUE_GOALS);
+    player_age_record_assign(this + club_match_records::YOUNGEST, source + club_match_records::YOUNGEST);
+    player_age_record_assign(this + club_match_records::OLDEST, source + club_match_records::OLDEST);
+    count_record_assign(this + club_record::INTERNATIONAL_CAPS, source + club_record::INTERNATIONAL_CAPS);
+    transfer_fee_record_assign(this + club_record::FEE_PAID, source + club_record::FEE_PAID);
+    transfer_fee_record_assign(this + club_record::FEE_RECEIVED, source + club_record::FEE_RECEIVED);
     d(0x365);
     w(0x369);
     d(0x36b);
     w(0x36f);
-    fans_player_record_assign(this + 0x371, source + 0x371);
+    fans_player_record_assign(this + club_record::FANS_PLAYER, source + club_record::FANS_PLAYER);
 }
 
 /// A run record (types 12..15) at `run`, ongoing in the club's current run at `current` (only the unbeaten and winless
@@ -3580,11 +3580,11 @@ pub(crate) unsafe fn format_screen_record(this: usize, club: usize, r: usize, ki
         }
         // the average attendance
         6 => {
-            let value = read_i32(r + 0x77);
+            let value = read_i32(r + club_match_records::AVERAGE_ATTENDANCE);
             if value <= -1 {
                 return;
             }
-            match screen_record_season(club, read_u16(r + 0x7b), &mut season) {
+            match screen_record_season(club, read_u16(r + club_match_records::AVERAGE_ATTENDANCE_YEAR), &mut season) {
                 Some(s) => fmt(tp, 0x98c120, value, s),
                 None => crt_format(tp, 0x98c11c, value), // "%ld"
             };
@@ -3645,8 +3645,8 @@ pub(crate) unsafe fn format_screen_record(this: usize, club: usize, r: usize, ki
                 (21, Some(s)) => fmt(tp, 0x98bd44, count, player, s),
                 (21, None) => fmt(tp, 0x98bd18, count, player),
                 // the cards: the yellow (+0x22b) and the red (+0x22c)
-                (_, Some(s)) => fmt(tp, 0x98bca8, player, count, read_i8(r + 0x22c) as i32, s),
-                (_, None) => fmt(tp, 0x98bc54, player, count, read_i8(r + 0x22c) as i32),
+                (_, Some(s)) => fmt(tp, 0x98bca8, player, count, read_i8(r + club_match_records::DISCIPLINE + 1) as i32, s),
+                (_, None) => fmt(tp, 0x98bc54, player, count, read_i8(r + club_match_records::DISCIPLINE + 1) as i32),
             };
             set();
             h.link(out, &name);
@@ -3678,7 +3678,7 @@ pub(crate) unsafe fn format_screen_record(this: usize, club: usize, r: usize, ki
             if !(rating as f64 > read_f64(rdata::F64_NEG_1)) {
                 return;
             }
-            let h = screen_holder_name(r + 0x1f5, 1, &mut name);
+            let h = screen_holder_name(r + club_record::SEASON_RATING + 4, 1, &mut name);
             let (player, games) = (name.as_ptr() as usize, read_i8(r + club_record::SEASON_RATING_GAMES) as i32);
             match screen_record_season(club, read_u16(r + club_record::SEASON_RATING_YEAR), &mut season) {
                 Some(s) => fmt(tp, 0x98bdd0, rating as f64, player, games, s),
@@ -3689,12 +3689,12 @@ pub(crate) unsafe fn format_screen_record(this: usize, club: usize, r: usize, ki
         }
         // the goals in one match
         18 => {
-            let goals = read_i8(r + 0x19e) as i32;
+            let goals = read_i8(r + club_match_records::GOALS_IN_MATCH) as i32;
             if goals <= -1 {
                 return;
             }
-            let h = screen_holder_name(r + 0x19f, 2, &mut name);
-            let s = ScreenMatch::read(r + 0x1b7, true);
+            let h = screen_holder_name(r + club_match_records::GOALS_IN_MATCH + 1, 2, &mut name);
+            let s = ScreenMatch::read(r + club_match_records::GOALS_IN_MATCH + 0x19, true);
             fmt(tp, 0x98be98, s.opponent_gender, s.label_gender, s.label_gender, 0x64, goals, name.as_ptr() as usize, s.opponent_name(), s.venue(), s.label(), s.date());
             set();
             s.link(out);
@@ -3703,14 +3703,14 @@ pub(crate) unsafe fn format_screen_record(this: usize, club: usize, r: usize, ki
         // the youngest and the oldest player, with his age at the match
         25 | 26 => {
             let base = if kind == 25 { 0x27b } else { 0x2ba };
-            if RecordMatch(r + base + 0x20).comp_index() <= -1 {
+            if RecordMatch(r + base + club_match_records::AGE_MATCH).comp_index() <= -1 {
                 return;
             }
             let h = screen_holder_name(r + base + 8, 2, &mut name);
             let mut age = [0u8; 0x14];
             let years: unsafe extern "C" fn(usize, usize, usize, i32) -> u32 = core::mem::transmute(FN_DATABASE_FORMAT_YEARS_BETWEEN_DATES);
-            years(r + base + 0x20, r + base, age.as_mut_ptr() as usize, 5);
-            let s = ScreenMatch::read(r + base + 0x20, true);
+            years(r + base + club_match_records::AGE_MATCH, r + base, age.as_mut_ptr() as usize, 5);
+            let s = ScreenMatch::read(r + base + club_match_records::AGE_MATCH, true);
             fmt(tp, 0x98bb7c, s.opponent_gender, s.label_gender, s.label_gender, 0x64, name.as_ptr() as usize, age.as_ptr() as usize, s.opponent_name(), s.venue(), s.label(), s.date());
             set();
             s.link(out);

@@ -99,10 +99,10 @@ pub(crate) unsafe fn asian_cup_winners_finalists(this: Cup) -> [usize; 4] {
     let mut v = [0usize; 4];
     let mut n = 0i16;
     let teams = this.team_count();
-    for tabela in [this.team_table(), read_usize(read_usize(this.stages()) + cup::TEAM_TABLE)] {
+    for table in [this.team_table(), read_usize(read_usize(this.stages()) + cup::TEAM_TABLE)] {
         let mut i = 0i16;
         while i < teams && n < 4 {
-            let e = tabela + i as usize * 6;
+            let e = table + i as usize * 6;
             if read_u8(e + 5) == 1 {
                 v[n as usize] = read_usize(e);
                 n += 1;
@@ -207,7 +207,7 @@ pub(crate) unsafe extern "thiscall" fn asia_cup_winner_update_staff_records_for_
             0 => {
                 covered!("cqx_10 cup winners cup zone qualified");
                 let weight = scale_by_round(1, 0x50, g.round_number(), 3);
-                let name = read_u16(Cup(this).round_table().wrapping_add((g.round_number() as isize * cup_round::SIZE as isize) as usize) + 0x6f) as u32;
+                let name = read_u16(Cup(this).round_table().wrapping_add((g.round_number() as isize * cup_round::SIZE as isize) as usize) + cup_round::ROUND_CODE + 0x68) as u32;
                 european_cup_add_qualified_record(club, comp, g.round_prefix() as u16 as u32, name, weight);
             }
             1 => european_cup_add_qualified_record(club, comp, 0, 0x82, 0x5a),
@@ -264,11 +264,11 @@ pub(crate) unsafe extern "thiscall" fn compare_construct_asia_cup_winner(this: u
 /// even when the zone is full. Returns 1. (Stack frame 0x1598.)
 /// Original: `AsiaCupWinner::select_qualified_clubs` (0x40d830, asia_cup_winner.cpp, thiscall, ret 0).
 pub(crate) unsafe extern "thiscall" fn asia_cup_winner_select_qualified_clubs(this: usize) -> u32 {
-    write_u32(this + 0xb6, 0x20);
+    write_u32(this + asia_club_champ_fields::QUALIFIED_CLUB_COUNT, 0x20);
     let east: [u32; 23] = core::array::from_fn(|i| read_usize(ASIAN_CUP_WINNERS_EAST_ZONE_KEYS[i]) as u32);
     let west: [u32; 19] = core::array::from_fn(|i| read_usize(ASIAN_CUP_WINNERS_WEST_ZONE_KEYS[i]) as u32);
     let list = exe::crt_calloc(0x20, 4);
-    write_usize(this + 0xb2, list);
+    write_usize(this + asia_club_champ_fields::QUALIFIED_CLUBS, list);
     if list == 0 {
         show_error_at(0x987b60, 0x241);
         return 0;
@@ -338,7 +338,7 @@ pub(crate) unsafe extern "thiscall" fn compare_asia_cup_winner_select_qualified_
     let o = original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_ASIA_CUP_WINNER_SELECT_QUALIFIED_CLUBS);
     let r = o(this);
     if r == 1 {
-        let list = read_usize(this + 0xb2);
+        let list = read_usize(this + asia_club_champ_fields::QUALIFIED_CLUBS);
         let mut nations: Vec<i32> = Vec::new();
         let mut error = 0usize;
         for k in 0..32usize {
@@ -359,8 +359,8 @@ pub(crate) unsafe extern "thiscall" fn compare_asia_cup_winner_select_qualified_
             }
             nations.push(nation);
         }
-        let ok = list != 0 && read_usize(this + 0xb6) == 0x20 && error == 0;
-        SCOREBOARD.record(ok, || format!("asia_cup_winner_select_qualified_clubs({:#x}): list {:#x} +0xb6 {} wrong place {}", this, list, read_usize(this + 0xb6), error));
+        let ok = list != 0 && read_usize(this + asia_club_champ_fields::QUALIFIED_CLUB_COUNT) == 0x20 && error == 0;
+        SCOREBOARD.record(ok, || format!("asia_cup_winner_select_qualified_clubs({:#x}): list {:#x} +0xb6 {} wrong place {}", this, list, read_usize(this + asia_club_champ_fields::QUALIFIED_CLUB_COUNT), error));
     }
     r
 }
@@ -409,7 +409,7 @@ pub(crate) unsafe fn asia_cup_winner_national_cup_club(this: usize, nation_key: 
         return None;
     }
     let cup_record = comp_record_of_key(cup_key);
-    let list = read_usize(this + 0xb2);
+    let list = read_usize(this + asia_club_champ_fields::QUALIFIED_CLUBS);
     let c = exe::comp_util_get_latest_placed_club(cup_record, 0); // cqu11: the cup winner
     if c != read_usize(list) && c != read_usize(list + 0x40) && !asia_cup_winner_in_champions_league(c) {
         return if c != 0 { Some(c) } else { None };
@@ -467,7 +467,7 @@ pub(crate) unsafe extern "C" fn asia_cup_winner_club_in_club_championship(club: 
             let continent = read_usize(entry + 4);
             if continent != 0 && read_usize(continent) == read_usize(KEY_CONTINENT_ASIA) && read_usize(entry) == 0 {
                 covered!("cx03_17 asian club championship found");
-                champ = read_usize(read_usize(entry + 0x10)); // the entry's competition object
+                champ = read_usize(read_usize(entry + key_nation_record::COMP_LIST)); // the entry's competition object
                 write_usize(0xad9c5c, champ);
                 break;
             }

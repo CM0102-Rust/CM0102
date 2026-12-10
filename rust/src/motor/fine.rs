@@ -613,7 +613,7 @@ pub(crate) unsafe extern "thiscall" fn fine_daily_update(this: usize) {
             if fine == 0 {
                 return;
             }
-            if exe::date_operator_3e(G_CURRENT_DATE, read_u32(fine + 6), read_u32(fine + 0xa)) != 0 { // +6: the fine's end date
+            if exe::date_operator_3e(G_CURRENT_DATE, read_u32(fine + 6), read_u32(fine + fine_record::END_DATE_LEAP_YEAR)) != 0 { // +6: the fine's end date
                 covered!("sx09c_1 expired fine dropped");
                 exe::llist_remove(fines, fine);
                 break;
@@ -635,7 +635,7 @@ pub(crate) unsafe extern "thiscall" fn fine_daily_update(this: usize) {
         if entry == 0 {
             return;
         }
-        if exe::date_operator_3e(G_CURRENT_DATE, read_u32(entry + 9), read_u32(entry + 0xd)) != 0 { // +9: the report date
+        if exe::date_operator_3e(G_CURRENT_DATE, read_u32(entry + 9), read_u32(entry + coach_fine_feedback::REPORT_DATE_LEAP_YEAR)) != 0 { // +9: the report date
             let first = staff_at(read_i32(entry) as isize); // +0: the club's assistant manager at the fine
             let player = staff_at(read_i32(entry + 4) as isize); // +4: the fined player
             if exe::date_days_since(G_CURRENT_DATE, first.date_joined_club() as u32, first.date_joined_club_leap_year() as u32) > 0x1e
@@ -874,7 +874,7 @@ pub(crate) unsafe fn fine_rating_justified(player: Staff, reason: i8) -> bool {
     if sheet.is_null() {
         return false;
     }
-    let stats = read_usize(read_usize(G_PLAYER_STATS) + 0x30).wrapping_add((read_u32(sheet.addr()) as usize).wrapping_mul(0x27)); // the stats rows
+    let stats = read_usize(read_usize(G_PLAYER_STATS) + player_stats_fields::PLAYER_ENTRIES).wrapping_add((read_u32(sheet.addr()) as usize).wrapping_mul(0x27)); // the stats rows
     if stats == 0 {
         return false;
     }
@@ -1319,7 +1319,7 @@ pub(crate) unsafe fn fine_effects(player: Staff, club: Club, contract: Contract,
                     effects |= 2;
                 }
             }
-            let row = read_usize(G_STAFF_STATE_TABLE).wrapping_add((read_u32(player.addr()) as usize).wrapping_mul(staff_state::SIZE)) + 0xa;
+            let row = read_usize(G_STAFF_STATE_TABLE).wrapping_add((read_u32(player.addr()) as usize).wrapping_mul(staff_state::SIZE)) + staff_state::INJURY_COUNTER;
             let r = exe::utils_random(0x1e);
             if player.pressure() as i32 > r && read_u8(row) > 0xc {
                 write_u8(row, ftol(read_u8(row) as f64 * read_f64(rdata::F64_0_5)) as u8);
@@ -1404,7 +1404,7 @@ pub(crate) unsafe fn fine_last_match_team(club: Club, contract: usize, list: usi
     }
     write_u32(list + llist::CURSOR, read_u32(list + llist::TAIL));
     let mut fixture = exe::llist_get_prev(list);
-    while fixture != 0 && read_i8(fixture + 0x43) <= -1 {
+    while fixture != 0 && read_i8(fixture + fixture::HOME_GOALS) <= -1 {
         // +0x43: negative until the match is played
         fixture = exe::llist_get_prev(list);
     }

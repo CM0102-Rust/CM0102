@@ -358,8 +358,8 @@ pub(crate) unsafe extern "thiscall" fn usa_mls_all_stars_select_squads(this: usi
 /// the injury and duty checks and the position picker only read.
 pub(crate) unsafe extern "thiscall" fn compare_usa_mls_all_stars_select_squads(this: usize) {
     let o = original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_USA_MLS_ALL_STARS_SELECT_SQUADS);
-    let east = club_at(read_usize(G_KEY_CLUB_MLS_ALL_STARS_EAST) as isize).addr() + 0xd7;
-    let west = club_at(read_usize(G_KEY_CLUB_MLS_ALL_STARS_WEST) as isize).addr() + 0xd7;
+    let east = club_at(read_usize(G_KEY_CLUB_MLS_ALL_STARS_EAST) as isize).addr() + club::SQUAD;
+    let west = club_at(read_usize(G_KEY_CLUB_MLS_ALL_STARS_WEST) as isize).addr() + club::SQUAD;
     let (_, _, same, mo, mc) = crate::comparison::side_by_side(&[(east, 200), (west, 200), (0xb67a34, 4)], || o(this), || usa_mls_all_stars_select_squads(this));
     SCOREBOARD.record(same, || format!("usa_mls_all_stars_select_squads({:#x}): original {:x?} copy {:x?}", this, mo, mc));
 }
@@ -409,7 +409,7 @@ pub(crate) unsafe fn collect_all_star_candidates(list: &mut [usize], first: Leag
 pub(crate) unsafe fn fill_all_star_squad(list: &mut [usize], n: i16, key: usize, row: u32) {
     let club = club_at(read_usize(key) as isize);
     for slot in 0..50usize {
-        write_usize(club.addr() + 0xd7 + slot * 4, 0); // the squad slots
+        write_usize(club.addr() + club::SQUAD + slot * 4, 0); // the squad slots
     }
     exe::crt_qsort(list.as_mut_ptr() as usize, n as i32 as u32, 4, 0x5402f0usize);
     let mut n = n;
@@ -419,7 +419,7 @@ pub(crate) unsafe fn fill_all_star_squad(list: &mut [usize], n: i16, key: usize,
         show_error_at(0xaa20a0, row);
     }
     exe::match_man_assign_players_to_positions(list.as_mut_ptr() as usize, n as i32 as u32, ALL_STAR_SQUAD_POSITIONS.as_ptr() as usize, 0x14, 0,
-        club.addr() + 0xd7, 2, 0usize, 0, 0, 0, 0, 0, 0, 0);
+        club.addr() + club::SQUAD, 2, 0usize, 0, 0, 0, 0, 0, 0, 0);
 }
 
 /// The 20 position masks of an All-Star squad, in the order `match_man_assign_players_to_positions` fills them.

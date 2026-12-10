@@ -85,8 +85,8 @@ pub(crate) unsafe fn eng_auto_cup_select_section_clubs(this: usize) -> u32 {
             }
         }
     }
-    let nacao = Nation(read_usize(read_usize(this + 4) + competition::NATION));
-    if nacao.league_selected() & league_selected::LOWER_DIVISIONS_LOADED != 0 {
+    let comp_nation = Nation(read_usize(read_usize(this + 4) + competition::NATION));
+    if comp_nation.league_selected() & league_selected::LOWER_DIVISIONS_LOADED != 0 {
         // 3a) the Conference by category
         let mut cat: i8 = 6;
         if k < read_usize(this + eng_auto_cup::SELECTED_COUNT) as i32 {
@@ -360,8 +360,8 @@ pub(crate) unsafe extern "thiscall" fn eng_auto_cup_rank_teams(this: usize) {
         exe::comp_stats_set_club_final_position(read_usize(this.addr() + 8), a, 2);
         exe::comp_stats_set_club_final_position(read_usize(this.addr() + 8), read_usize(v + this.team_count() as i32 as usize * 4), 1);
     }
-    for lado in 0..2u8 {
-        let mut k: i16 = if lado == 0 { 1 } else { this.team_count().wrapping_add(1) };
+    for side in 0..2u8 {
+        let mut k: i16 = if side == 0 { 1 } else { this.team_count().wrapping_add(1) };
         let mut pos: u8 = 3;
         let last = this.round_count().wrapping_sub(1);
         if last < 0 {
@@ -577,7 +577,7 @@ pub(crate) unsafe extern "thiscall" fn eng_auto_cup_update_staff_records_for_sta
             }
             0 => {
                 let weight = scale_by_round(1, 0x50, g.round_number(), 5);
-                let name = read_u16(Cup(this).round_table().wrapping_add((g.round_number() as isize * cup_round::SIZE as isize) as usize) + 0x6f) as u32;
+                let name = read_u16(Cup(this).round_table().wrapping_add((g.round_number() as isize * cup_round::SIZE as isize) as usize) + cup_round::ROUND_CODE + 0x68) as u32;
                 european_cup_add_qualified_record(club, comp, g.round_prefix() as u16 as u32, name, weight);
             }
             1 => european_cup_add_qualified_record(club, comp, 0, 0x96, 0x5a),
@@ -786,11 +786,11 @@ pub(crate) unsafe extern "thiscall" fn eng_auto_cup_build_fate_news_text(this: u
         covered!("cx02_5 auto windscreens section winner");
         let competition = League(this).competition();
         let club = club_at(club_id as isize);
-        let (club_gender, comp_gender) = (read_i8(club.addr() + 0x52) as i32, read_i8(competition.addr() + league::SQUAD_FLAGS) as i32); // the names' gender bytes
-        story_lang!(0xde1f64, 0x9c41bc, club_gender, club_gender, comp_gender, comp_gender, club.addr() + 0x38, competition.addr() + league::ENTRANT_CAPACITY);
+        let (club_gender, comp_gender) = (read_i8(club.addr() + club::SHORT_GENDER_NAME) as i32, read_i8(competition.addr() + league::SQUAD_FLAGS) as i32); // the names' gender bytes
+        story_lang!(0xde1f64, 0x9c41bc, club_gender, club_gender, comp_gender, comp_gender, club.addr() + club::SHORT_NAME, competition.addr() + league::ENTRANT_CAPACITY);
         exe::text_set_string(text, 0xde1f64usize as *const u8);
         let club = club_at(club_id as isize);
-        exe::text_add_link(text, (club.addr() + 0x38) as *const u8, 0x7d5, club);
+        exe::text_add_link(text, (club.addr() + club::SHORT_NAME) as *const u8, 0x7d5, club);
         exe::text_add_link(text, (competition.addr() + league::ENTRANT_CAPACITY) as *const u8, 0x7d0, competition);
         return;
     }

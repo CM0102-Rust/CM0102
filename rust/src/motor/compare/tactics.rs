@@ -21,10 +21,10 @@ pub(crate) unsafe extern "thiscall" fn compare_stored_taker(this: usize, club: u
 }
 
 /// Comparer for `store_instructions`.
-pub(crate) unsafe extern "thiscall" fn compare_store_instructions(this: usize, club: usize, person: u32, usar: u32, volta: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn compare_store_instructions(this: usize, club: usize, person: u32, usar: u32, restore: u32) -> u32 {
     let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, u32, u32) -> u32>(IDX_STORE_INSTRUCTIONS);
     if is_recording_top_level() || club == 0 {
-        return o(this, club, person, usar, volta);
+        return o(this, club, person, usar, restore);
     }
     let row: unsafe extern "stdcall" fn(usize, u32) -> i32 = core::mem::transmute(FN_TACTICS_GET_CLUB_TACTICS_INDEX);
     let k = row(club, person);
@@ -33,8 +33,8 @@ pub(crate) unsafe extern "thiscall" fn compare_store_instructions(this: usize, c
     if k != -1 {
         reg.push((read_usize(this + tactics_fields::ROWS).wrapping_add(k as usize * 0x91 + 2), 80));
     }
-    let (r, n, igual, mo, mr) = crate::comparison::side_by_side(&reg, || o(this, club, person, usar, volta), || store_instructions(this, club, person, usar, volta));
-    SCOREBOARD.record(igual && r == n, || format!("store_instructions(usar {} return {}) original={} rust={} {:x?} x {:x?}", usar, volta, r, n, mo, mr));
+    let (r, n, igual, mo, mr) = crate::comparison::side_by_side(&reg, || o(this, club, person, usar, restore), || store_instructions(this, club, person, usar, restore));
+    SCOREBOARD.record(igual && r == n, || format!("store_instructions(usar {} return {}) original={} rust={} {:x?} x {:x?}", usar, restore, r, n, mo, mr));
     r
 }
 

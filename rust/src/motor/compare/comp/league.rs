@@ -176,12 +176,12 @@ pub(crate) unsafe extern "thiscall" fn compare_league_update_staff_records_for_s
 /// Comparer for `announce_team_status`.
 pub(crate) unsafe extern "thiscall" fn compare_announce_team_status(league: usize, club: usize, status: u32, stage: u32, a: u32, b: u32) -> u32 {
     let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, u32, u32, u32) -> u32>(IDX_ANNOUNCE_TEAM_STATUS);
-    let Some(regioes) = (*core::ptr::addr_of!(STATUS_ANNOUNCE_RECORD)).clone() else {
+    let Some(regions) = (*core::ptr::addr_of!(STATUS_ANNOUNCE_RECORD)).clone() else {
         return o(league, club, status, stage, a, b);
     };
-    let before = crate::comparison::MemorySnapshot::read(&regioes);
+    let before = crate::comparison::MemorySnapshot::read(&regions);
     let r = o(league, club, status, stage, a, b);
-    let after = crate::comparison::MemorySnapshot::read(&regioes);
+    let after = crate::comparison::MemorySnapshot::read(&regions);
     let mut bytes = Vec::new();
     for ((base, x), (_, y)) in before.0.iter().zip(after.0.iter()) {
         bytes.extend((0..x.len()).filter(|&k| x[k] != y[k]).map(|k| (base + k, y[k])));

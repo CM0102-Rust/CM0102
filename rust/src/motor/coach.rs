@@ -218,7 +218,7 @@ pub(crate) unsafe extern "C" fn compare_coach_report_request_handle_action(item:
 /// present, with a non-player record (`staff::NON_PLAYER`) and not the player himself; returns the count and the list.
 pub(crate) unsafe fn coach_report_candidates(club: usize, player: usize) -> (i8, [usize; 6]) {
     let (mut n, mut list) = (0i8, [0usize; 6]);
-    for at in core::iter::once(club + 0xd3).chain((0..5).map(|k| club + 0x19f + k * 4)) {
+    for at in core::iter::once(club + club::ASSISTANT_MANAGER).chain((0..5).map(|k| club + club::COACHES + k * 4)) {
         let c = Staff(read_usize(at));
         if !c.is_null() && c.non_player().addr() != 0 && c.addr() != player {
             list[n as usize] = c.addr();
@@ -470,7 +470,7 @@ pub(crate) unsafe extern "thiscall" fn coach_post_report_news(this: usize, coach
     let mut news = [0u32; 0x3a]; // the local news item (0xe0 bytes in the original)
     let n = news.as_mut_ptr() as usize;
     exe::new_newsitem(n, COACH_REPORT_NEWS, 0);
-    let name_id = |s: Staff, field: usize| read_u32(read_usize(s.addr() + field) + 0x33); // the name record's id
+    let name_id = |s: Staff, field: usize| read_u32(read_usize(s.addr() + field) + names::ID); // the name record's id
     let club = coach.club_job().addr();
     let sheet = player.player().addr();
     let slots = [read_u32(coach.addr()), name_id(coach, staff::FIRST_NAME), name_id(coach, staff::SECOND_NAME), name_id(coach, staff::COMMON_NAME),
@@ -747,8 +747,8 @@ pub(crate) unsafe fn coach_soften_verdicts(coach: Staff, player: Staff, sheet: u
     let rating = exe::playerstats_get_stat(stats, sheet, 6, 0x11, 6.5);
     if appearances > read_f32(rdata::F32_2) {
         let norm = || {
-            let games = read_f64(stats + 0x18); // the league's rated appearances
-            if games != read_f64(rdata::F64_0) { read_f64(stats + 0x10) / games } else { read_f64(rdata::F64_6_8) }
+            let games = read_f64(stats + player_stats_fields::RATED_COUNT); // the league's rated appearances
+            if games != read_f64(rdata::F64_0) { read_f64(stats + player_stats_fields::RATING_SUM) / games } else { read_f64(rdata::F64_6_8) }
         };
         if norm() + read_f64(rdata::F64_0_5) < rating {
             covered!("rx08b_1 player in form");

@@ -228,7 +228,7 @@ pub(crate) unsafe extern "thiscall" fn fill_match_record(stats: usize, m: usize,
         let s = m.addr() + side_stats::SIZE * t + engine::SIDE_STATS;
         let id = d(reg.addr() + match_record::AWAY_CLUB_ID * t) as i32;
         let club = (d(G_CLUB_TABLE) as i32 + id * (club::SIZE as i32)) as usize;
-        let uses = b(game() + 0x40 + t) != 0 && exe::squad_manager_club_uses_squad_numbers(d(G_SQUAD_MANAGER) as usize, club, 0) != 0;
+        let uses = b(game() + fixture::HOME_SIDE_MARK + t) != 0 && exe::squad_manager_club_uses_squad_numbers(d(G_SQUAD_MANAGER) as usize, club, 0) != 0;
         for (o, de) in [(0, 1), (1, 0), (3, 4), (4, 5), (2, 6), (5, 7), (6, 8), (7, 9), (8, 2), (9, 3), (0xa, 0xb),
                         (0xb, 0xa), (0xc, 0xc), (0xd, 0xd), (0xe, 0xe), (0xf, 0x10), (0x10, 0xf)] {
             pb(tm + o, b(s + de));
@@ -244,8 +244,8 @@ pub(crate) unsafe extern "thiscall" fn fill_match_record(stats: usize, m: usize,
         }
         pb(tm + match_record_team::KIT, b(m.addr() + engine::SIDE_KIT + t));
         if sem_renda != 0 {
-            let away = (b(game() + 0x40 + t) == 0) as i32;
-            let c = exe::tactics_find_captain_slot(d(G_TACTICS) as usize, d(game() + 0x1c + 4 * t) as usize, (away) as u32, (0) as u32) as i32;
+            let away = (b(game() + fixture::HOME_SIDE_MARK + t) == 0) as i32;
+            let c = exe::tactics_find_captain_slot(d(G_TACTICS) as usize, d(game() + fixture::HOME_CLUB + 4 * t) as usize, (away) as u32, (0) as u32) as i32;
             pb(tm + match_record_team::CAPTAIN, b(m.player(t as i8, c as usize).addr()));
         } else {
             pb(tm + match_record_team::CAPTAIN, b(s + side_stats::CAPTAIN));
@@ -257,9 +257,9 @@ pub(crate) unsafe extern "thiscall" fn fill_match_record(stats: usize, m: usize,
         }
         pd(tm + match_record_team::TACTICS_FLAGS, d(f + engine::TACTICS_BACKUP_FLAGS));
         let g = Engine(m.addr() + 0xd0 * t);
-        let tecnico = (g.side0_manager().addr() as u32) as usize;
-        let last = if tecnico != 0 {
-            pd(tm + match_record_team::MANAGER_ID, d(tecnico));
+        let side_manager = (g.side0_manager().addr() as u32) as usize;
+        let last = if side_manager != 0 {
+            pd(tm + match_record_team::MANAGER_ID, d(side_manager));
             pw(tm + match_record_team::MANAGER_CURRENT_REPUTATION, g.match_managers());
             pw(tm + match_record_team::MANAGER_HOME_REPUTATION, g.side0_manager_home_reputation() as u16);
             g.side0_manager_world_reputation() as u16 
@@ -856,8 +856,8 @@ pub(crate) unsafe extern "C" fn handle_match_screen_input(item: u32) -> i32 {
         if !to_play && mode == 4 {
             to_play = true;
         }
-        let lance: unsafe extern "thiscall" fn(usize, usize) -> u32 = core::mem::transmute(FN_MATCH_DAY_STEP_LIVE_MATCH);
-        if to_play && lance(read_usize(G_MATCH_DAY), p.addr()) != 0 {
+        let play: unsafe extern "thiscall" fn(usize, usize) -> u32 = core::mem::transmute(FN_MATCH_DAY_STEP_LIVE_MATCH);
+        if to_play && play(read_usize(G_MATCH_DAY), p.addr()) != 0 {
             let marks = || rb(m);
             if marks() & 1 != 0 {
                 por(G_MATCH_SCREEN_VIEW_CHANGED_FLAG, 1);
@@ -881,8 +881,8 @@ pub(crate) unsafe extern "C" fn handle_match_screen_input(item: u32) -> i32 {
                     por(G_MATCH_SCREEN_PANEL_REFRESHED_FLAG, 1);
                 }
                 set_screen_param(7, 1);
-                let lance = rd(m + 1);
-                let code = read_u16(lance);
+                let play = rd(m + 1);
+                let code = read_u16(play);
                 if matches!(code, 0x1ff8 | 0x1ff7 | 0x1ff5 | 0x1ff6 | 0x1f56) {
                     let t = t_of_menu(0x1c);
                     if pm.r#match() != 0 && t != 0 && rb(rd(m + 1) + 6) == 0 {
@@ -2111,7 +2111,7 @@ pub(crate) unsafe extern "C" fn match_screens_draw_team_selection() {
     let bench = || ((game.squad_rules() as u8) & 0xf) as i8;
     let competition = || game.competition();
 
-    let (mut starters, mut reservas, mut fora) = (0i8, 0i8, 0i8);
+    let (mut starters, mut reservas, mut away) = (0i8, 0i8, 0i8);
     let mut convocados = ([0usize; 20], 0i8);
     let mut emprestados = ([0usize; 20], 0i8);
     let mut indisponiveis = ([0usize; 20], 0i8);
@@ -2136,7 +2136,7 @@ pub(crate) unsafe extern "C" fn match_screens_draw_team_selection() {
         } else if v < bench() + 0xb {
             reservas += 1;
         } else {
-            fora += 1;
+            away += 1;
         }
         if v >= bench() + 0xb {
             continue;
@@ -2250,13 +2250,13 @@ pub(crate) unsafe extern "C" fn match_screens_draw_team_selection() {
         show_selection_warning(tu, m, true, false);
     } else if starters < 11 {
         set_selection_subtitle(0xa17b64);
-        let (mut maximo, mut quantos) = ([0u8; 0xc8], [0u8; 0xc8]);
+        let (mut maximo, mut how_many) = ([0u8; 0xc8], [0u8; 0xc8]);
         exe::utils_number_to_words((bench() + 0xb) as i32, maximo.as_mut_ptr(), 0xc8, 1);
-        exe::utils_number_to_words(starters as i32, quantos.as_mut_ptr(), 0xc8, 1);
+        exe::utils_number_to_words(starters as i32, how_many.as_mut_ptr(), 0xc8, 1);
         match starters {
             0 => text(mu, 0xa17150, maximo.as_ptr()),
             1 => text(mu, 0xa170cc, maximo.as_ptr()),
-            _ => text(mu, 0xa17038, quantos.as_ptr(), maximo.as_ptr()),
+            _ => text(mu, 0xa17038, how_many.as_ptr(), maximo.as_ptr()),
         };
         show_selection_warning(tu, m, false, true);
     } else {
@@ -2316,9 +2316,9 @@ pub(crate) unsafe extern "C" fn match_screens_draw_team_selection() {
             };
             append(BUF);
         }
-        if fora > 0 {
-            exe::utils_number_to_words(fora as i32, name.as_mut_ptr(), 0xc8, 1);
-            if fora == 1 {
+        if away > 0 {
+            exe::utils_number_to_words(away as i32, name.as_mut_ptr(), 0xc8, 1);
+            if away == 1 {
                 text(BUF, 0xa16e14);
             } else {
                 text(BUF, 0xa16dcc, name.as_ptr());
@@ -3456,10 +3456,10 @@ pub(crate) unsafe extern "C" fn draw_match_report_panel(top: *mut i32, base: *mu
     const SEM_RELATORIO: usize = 0xa16900;
 
     let p0 = get_screen_param(0);
-    let (dados, partida, relatorio);
+    let (dados, fixture, relatorio);
     if p0 == 0 {
         dados = get_screen_param(0x20);
-        partida = get_screen_param(0x1f);
+        fixture = get_screen_param(0x1f);
         if read_u8(dados + match_record::NO_STATISTICS) != 0 {
             covered!("screens match report panel");
             return show_panel_empty_message(top, base, SEM_RELATORIO);
@@ -3488,7 +3488,7 @@ pub(crate) unsafe extern "C" fn draw_match_report_panel(top: *mut i32, base: *mu
         }
     } else {
         dados = read_usize(get_screen_param(0) + live_match::RECORD);
-        partida = get_screen_param(0) + 4;
+        fixture = get_screen_param(0) + 4;
         relatorio = read_usize(read_usize(get_screen_param(0) + live_match::ENGINE) + engine::COMMENTATOR);
     }
     if relatorio == 0 {
@@ -3518,7 +3518,7 @@ pub(crate) unsafe extern "C" fn draw_match_report_panel(top: *mut i32, base: *mu
             let mut first: i32 = -1;
             let mut j: u32 = 0;
             loop {
-                let id = if partida != 0 { read_u32(partida) } else { u32::MAX };
+                let id = if fixture != 0 { read_u32(fixture) } else { u32::MAX };
                 let t = exe::match_events_build_report_text(relatorio, entry, dados, id, j);
                 j += 1;
                 if t == 0 {
@@ -3782,7 +3782,7 @@ pub(crate) unsafe extern "C" fn build_day_fixtures_screen() {
         rolar(get_screen_param(2));
         set_screen_param(3, item as i32 as usize);
     }
-    *((group as isize + 0x14 + *(G_SCREEN_MANAGER_CURRENT_SLOT as *const i16) as isize * 4) as *mut u32) = 1;
+    *((group as isize + (day_competition::FIXTURES_SEEN as isize) + *(G_SCREEN_MANAGER_CURRENT_SLOT as *const i16) as isize * 4) as *mut u32) = 1;
 }
 
 /// Saves into `copia` (screen parameter 0x1d) the match state `estado` (0xd7a bytes), as the three values routines do
@@ -4454,7 +4454,7 @@ pub(crate) unsafe extern "C" fn match_screens_handle_continue_command(item: u32)
                 loop {
                     let e = (base as isize + i as isize * 0x54) as usize;
                     if core::ptr::read_unaligned((e + field) as *const u32) != 0
-                        && core::ptr::read_unaligned((e as isize + human() as isize * 4 + 0x14) as *const u32) == 0
+                        && core::ptr::read_unaligned((e as isize + human() as isize * 4 + (day_competition::FIXTURES_SEEN as isize)) as *const u32) == 0
                     {
                         exe::open_day_fixtures_screen((current_human_screen_person()) as u32, e);
                         return -4;
@@ -4593,8 +4593,8 @@ pub(crate) unsafe extern "thiscall" fn match_player_row_assign(this: usize, src:
     let this = MatchRecordRow(this);
     let src = MatchRecordRow(src);
     copy_fields(this.addr(), src.addr(), 0, 0x14, 4);
-    let mut volta = [0u8; 8];
-    exe::date_operator_3d(this.addr() + match_record_row::DATE_OF_BIRTH, (&mut volta) as *mut [u8; 8] as usize, src.addr() + match_record_row::DATE_OF_BIRTH);
+    let mut date_buf = [0u8; 8];
+    exe::date_operator_3d(this.addr() + match_record_row::DATE_OF_BIRTH, (&mut date_buf) as *mut [u8; 8] as usize, src.addr() + match_record_row::DATE_OF_BIRTH);
     copy_fields(this.addr(), src.addr(), 0x1c, 0x36, 1);
     copy_fields(this.addr(), src.addr(), 0x36, 0x3e, 2);
     copy_fields(this.addr(), src.addr(), 0x3e, 0x49, 1);
@@ -4629,18 +4629,18 @@ pub(crate) unsafe extern "C" fn match_screens_tally_live_score(fixture: usize, i
     if game.is_null() {
         return;
     }
-    let mut lance = game.addr() + match_record::EVENT_KIND;
+    let mut play = game.addr() + match_record::EVENT_KIND;
     for _ in 0..0x32 {
-        let side = read_u8(lance - 2);
+        let side = read_u8(play - 2);
         if side == 0xff {
             break;
         }
         let ao_vivo = MatchRecord(fixture.record());
         if fixture.state() != live_match_state::NOT_LIVE
             && !ao_vivo.is_null()
-            && *((lance + 1) as *const u8) as i16 <= ao_vivo.minute()
+            && *((play + 1) as *const u8) as i16 <= ao_vivo.minute()
         {
-            let kind = read_u8(lance);
+            let kind = read_u8(play);
             let field = match kind {
                 1 | 3 => Some(if side == 0 { 0x43 } else { 0x44 }),
                 2 => Some(if side == 0 { 0x44 } else { 0x43 }),
@@ -4653,7 +4653,7 @@ pub(crate) unsafe extern "C" fn match_screens_tally_live_score(fixture: usize, i
                 write_u8(res.addr() + k, if read_u8(res.addr() + k) == 0xff { 1 } else { read_u8(res.addr() + k) + 1 });
             }
         }
-        lance += 4;
+        play += 4;
     }
 }
 
@@ -6230,7 +6230,7 @@ pub(crate) unsafe fn club_screen_no_last_match_box(texts: &NoLastMatchTexts, clu
 /// stats index +8, its two clubs +0xc and +0x10 and its two date words +0x2a and +0x28; the original passes the words
 /// in dword slots whose high halves are register leftovers, 0 here: the callee compares words).
 pub(crate) unsafe fn club_screen_last_match_found(last_match: usize) -> bool {
-    exe::match_stats_fixture_entry_matches(read_usize(G_MATCH_STATS), read_i32(last_match + 8), read_i32(last_match + 0xc), read_i32(last_match + 0x10), read_u16(last_match + 0x2a) as i32, read_u16(last_match + 0x28) as i32) != 0
+    exe::match_stats_fixture_entry_matches(read_usize(G_MATCH_STATS), read_i32(last_match + 8), read_i32(last_match + fixture::HOME_CLUB_ID), read_i32(last_match + fixture::AWAY_CLUB_ID), read_u16(last_match + fixture::DAY) as i32, read_u16(last_match + fixture::YEAR) as i32) != 0
 }
 
 /// The squad tab's squad number drags (the current human's numbers, `G_HUMAN_MANAGER`): action 0x23 dropped on another

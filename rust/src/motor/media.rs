@@ -3279,16 +3279,16 @@ pub(crate) unsafe extern "C" fn media_response_screen_draw() {
         }
         MediaQuestion::Club(f, plain) => {
             if person > -1 {
-                text(JOB_TEXT, f, g(club, 0x52), g(club, 0x52), n, club + 0x38);
+                text(JOB_TEXT, f, g(club, 0x52), g(club, 0x52), n, club + club::SHORT_NAME);
             } else {
-                text(JOB_TEXT, plain, g(club, 0x52), g(club, 0x52), club + 0x38);
+                text(JOB_TEXT, plain, g(club, 0x52), g(club, 0x52), club + club::SHORT_NAME);
             }
         }
         MediaQuestion::ClubOrNation(f, nation_text) => {
             if person > -1 {
-                text(JOB_TEXT, f, g(club, 0x52), g(club, 0x52), n, club + 0x38);
+                text(JOB_TEXT, f, g(club, 0x52), g(club, 0x52), n, club + club::SHORT_NAME);
             } else {
-                let nation = read_usize(read_usize(club + 0x53) + 0x71);
+                let nation = read_usize(read_usize(club + club::NATION) + nation::CONTINENT);
                 text(JOB_TEXT, nation_text, g(nation, 0x1e), g(nation, 0x1e), nation + 4);
             }
         }
@@ -4256,14 +4256,14 @@ pub(crate) unsafe fn media_log_response(person: usize, club: usize, code: u32, k
     let k = key.as_mut_ptr() as usize;
     exe::date_date_54a110(k);
     write_u32(k + 8, if person != 0 { read_u32(person) } else { u32::MAX });
-    write_u32(k + 0xc, if club != 0 { read_u32(club) } else { u32::MAX });
-    write_u8(k + 0x10, 0);
-    write_u16(k + 0x11, code as u8 as i8 as i16 as u16);
-    write_u32(k + 0x13, kind);
+    write_u32(k + story_log_entry::PERSON_B, if club != 0 { read_u32(club) } else { u32::MAX });
+    write_u8(k + story_log_entry::RESPONSE, 0);
+    write_u16(k + story_log_entry::SUBTYPE, code as u8 as i8 as i16 as u16);
+    write_u32(k + story_log_entry::TYPE, kind);
     let average = read_usize(G_MEDIA);
     let found = exe::crt_bsearch(k, read_usize(average), read_u32(average + 8), 0x17, 0x757ee0usize);
     if found != 0 {
-        write_u8(found + 0x10, response as u8);
+        write_u8(found + story_log_entry::RESPONSE, response as u8);
     }
 }
 
@@ -4368,7 +4368,7 @@ pub(crate) unsafe fn nma3_text_contents(t: usize) -> (Vec<u8>, Vec<(Vec<u8>, u32
             if e == 0 {
                 break;
             }
-            links.push((text(e), read_u32(e + 0xc8), read_u32(e + 0xcc)));
+            links.push((text(e), read_u32(e + text_link::KIND), read_u32(e + text_link::DATA)));
         }
     }
     (text(read_usize(t)), links)
@@ -4754,10 +4754,10 @@ pub(crate) unsafe fn praise_links(p: &mut Praise, out: usize) {
     let rec = p.record.as_ptr() as usize;
     if p.has_match != 0 {
         // Match_Stats::fixture_entry_matches(index, club a, club b, day, year) (thiscall, ret 0x14; the dwords pushed)
-        if exe::match_stats_fixture_entry_matches(read_usize(G_MATCH_STATS), read_i32(rec + 0x1b), read_i32(rec + 0x11), read_i32(rec + 0x15), read_i32(rec), read_i32(rec + 2)) != 0 {
-            link(p.at(0x4c), 0x7d3, read_usize(rec + 0x1b));
+        if exe::match_stats_fixture_entry_matches(read_usize(G_MATCH_STATS), read_i32(rec + club_match_record::MATCH_STATS_SLOT), read_i32(rec + club_match_record::CLUB_ID), read_i32(rec + club_match_record::OPPONENT_ID), read_i32(rec), read_i32(rec + 2)) != 0 {
+            link(p.at(0x4c), 0x7d3, read_usize(rec + club_match_record::MATCH_STATS_SLOT));
         }
-        let c = club_of(read_i32(rec + 0x15));
+        let c = club_of(read_i32(rec + club_match_record::OPPONENT_ID));
         link(c + club::NAME, 0x7d5, c);
     }
     if p.player > -1 && p.player < read_i32(G_STAFF_COUNT)
@@ -4832,18 +4832,18 @@ pub(crate) unsafe fn nma4_links(text: usize) -> Vec<(Vec<u8>, u32, u32)> {
     if list == 0 {
         return v;
     }
-    let saved = read_u32(list + 0xa);
-    write_u32(list + 0xa, read_u32(list + 2));
+    let saved = read_u32(list + llist::CURSOR);
+    write_u32(list + llist::CURSOR, read_u32(list + 2));
     loop {
-        let node = read_usize(list + 0xa);
+        let node = read_usize(list + llist::CURSOR);
         if node == 0 {
             break;
         }
         let link = read_usize(node);
-        write_u32(list + 0xa, read_u32(node + 6));
-        v.push((nma4_c_text(link), read_u32(link + 0xc8), read_u32(link + 0xcc)));
+        write_u32(list + llist::CURSOR, read_u32(node + 6));
+        v.push((nma4_c_text(link), read_u32(link + text_link::KIND), read_u32(link + text_link::DATA)));
     }
-    write_u32(list + 0xa, saved);
+    write_u32(list + llist::CURSOR, saved);
     v
 }
 
@@ -5163,7 +5163,7 @@ pub(crate) unsafe fn nma5_text_contents(t: usize) -> (Vec<u8>, Vec<(Vec<u8>, u32
             if e == 0 {
                 break;
             }
-            links.push((text(e), read_u32(e + 0xc8), read_u32(e + 0xcc)));
+            links.push((text(e), read_u32(e + text_link::KIND), read_u32(e + text_link::DATA)));
         }
     }
     (text(read_usize(t)), links)
@@ -5926,20 +5926,20 @@ pub(crate) unsafe fn praise_body_competition(p: &mut Praise) {
     }
     p.describe_keep();
     let rec = p.record.as_ptr() as usize;
-    let (a, b) = (read_i8(rec + 0x19), read_i8(rec + 0x1a));
+    let (a, b) = (read_i8(rec + club_match_record::GOALS_FOR), read_i8(rec + club_match_record::GOALS_AGAINST));
     let sprintf: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF);
     let score = p.at(0x4c);
     sprintf(score, 0x98c114, a.max(b) as i32, a.min(b) as i32); // "%d-%d"
     let comp = read_usize(G_CLUB_COMP_TABLE).wrapping_add((read_u32(rec + 8) as usize).wrapping_mul(0x6b));
     let stage = p.at(praise_frame::EXTRA);
-    exe::comp_util_format_comp_stage_round_label(comp, read_u32(rec + 0xc), read_u32(rec + 0xe), 1, stage as *mut u8, 0xc8);
+    exe::comp_util_format_comp_stage_round_label(comp, read_u32(rec + club_match_record::ROUND_PREFIX), read_u32(rec + club_match_record::ROUND_NAME), 1, stage as *mut u8, 0xc8);
     if praise_same_text(stage, 0x9db958) {
         write_u8(stage, b'f'); // "Friendly"
     } else if praise_same_text(stage, 0x9b5b40) {
         write_u8(stage, b'r'); // "Reserve"
     }
-    p.job_gender = exe::comp_util_get_label_gender(comp as u32, read_u32(rec + 0xc), read_u32(rec + 0xe), 1);
-    let rc = Club(read_usize(G_CLUB_TABLE).wrapping_add((read_u32(rec + 0x15) as usize).wrapping_mul(club::SIZE)));
+    p.job_gender = exe::comp_util_get_label_gender(comp as u32, read_u32(rec + club_match_record::ROUND_PREFIX), read_u32(rec + club_match_record::ROUND_NAME), 1);
+    let rc = Club(read_usize(G_CLUB_TABLE).wrapping_add((read_u32(rec + club_match_record::OPPONENT_ID) as usize).wrapping_mul(club::SIZE)));
     let m = PraiseMatch { rg: rc.gender_name() as i32, rname: rc.addr() + club::NAME, sg: p.jg(), score, stage };
     let won = a > b;
     let ended = match p.variant {
@@ -10474,7 +10474,7 @@ impl TeamText {
     /// The continent of the club's nation: its name (+4) and that name's gender byte (+0x1e).
     pub(crate) unsafe fn continent(&self) -> (usize, i32) {
         let c = read_usize(self.nation() + nation::CONTINENT);
-        (c + 4, read_i8(c + 0x1e) as i32)
+        (c + 4, read_i8(c + continent::GENDER_NAME) as i32)
     }
     pub(crate) unsafe fn gf(&self) -> i32 {
         self.record[club_match_record::GOALS_FOR] as i8 as i32
@@ -10802,10 +10802,10 @@ pub(crate) unsafe extern "thiscall" fn create_player_outburst_story(this: usize,
     if club.nation().is_null() {
         return;
     }
-    let other_id = read_i32(story + 0xf); // the other person's staff id
+    let other_id = read_i32(story + player_outburst::OTHER_PERSON_ID); // the other person's staff id
     let other = if other_id > -1 { staff_at(other_id as isize) } else { Staff(0) };
-    let report = read_u8(story + 0xe) != 0; // the assistant's report flag
-    let kind = read_u16(story + 0x13) as u32; // the story kind
+    let report = read_u8(story + player_outburst::ASSISTANT_REPORT) != 0; // the assistant's report flag
+    let kind = read_u16(story + player_outburst::KIND) as u32; // the story kind
     if !report && exe::media_has_logged_story(this, player, club, 0xbd9, kind, core::ptr::null()) != 0 {
         return;
     }
@@ -10821,7 +10821,7 @@ pub(crate) unsafe extern "thiscall" fn create_player_outburst_story(this: usize,
     s.put(read_i8(story + 0xc) as i32 as u32);
     s.put(kind as u16 as i16 as i32 as u32);
     s.put(exe::utils_random(2) as u32);
-    s.put(read_i8(story + 0xe) as i32 as u32);
+    s.put(read_i8(story + player_outburst::ASSISTANT_REPORT) as i32 as u32);
     s.put(0x1e);
     let ai = media_is_human_club(club.addr(), 0, 1) == 0 && !report;
     s.put(if ai { exe::media_pick_ai_manager_response(this, club.manager(), player, kind) } else { 0 });
@@ -10856,7 +10856,7 @@ pub(crate) unsafe extern "thiscall" fn create_player_outburst_story(this: usize,
             exe::news_send_to_club_manager(read_usize(G_NEWS), s.n, c);
         }
         exe::media_apply_squad_reaction_to_player_story(this, kind, player, club, core::ptr::null_mut(), u32::MAX);
-        log_story(this, player.addr(), club.addr(), 0xbd9, read_u8(story + 0x13) as u32, 0);
+        log_story(this, player.addr(), club.addr(), 0xbd9, read_u8(story + player_outburst::KIND) as u32, 0);
     }
     if media_is_human_club(club.addr(), 0, 1) == 0 && !report {
         exe::media_apply_player_story_response(this, player, club, kind, 0);
@@ -11014,13 +11014,13 @@ pub(crate) unsafe fn team_story_promotion_reply(s: &TeamStory) -> bool {
     }
     if (exe::utils_random(100) as f64) < f && s.expectations() & 0x40 != 0 {
         let o = s.competition_object();
-        if read_i32(o + 0x1c) != -1 && read_u8(o + 0xbf) != 0 {
+        if read_i32(o + league::UPPER_DIVISION_ID) != -1 && read_u8(o + league::PROMOTION_PLAYOFF_COUNT) != 0 {
             // +0x1c and +0xbf of the division's competition object, unnamed
             s.swap_expectations(0, 0x40, 8);
             return true;
         }
     }
-    if (exe::utils_random(100) as f64) < f && s.expectations() & 0x40 != 0 && read_i32(s.competition_object() + 0x1c) == -1 {
+    if (exe::utils_random(100) as f64) < f && s.expectations() & 0x40 != 0 && read_i32(s.competition_object() + league::UPPER_DIVISION_ID) == -1 {
         s.swap_expectations(0, 0x40, 1);
         return true;
     }
@@ -11572,7 +11572,7 @@ pub(crate) unsafe fn media_convert_old_story_log(this: usize, old: usize) {
         let mut date = [0u8; 8];
         exe::date_operator_3d(n, date.as_mut_ptr() as usize, o);
         write_i16(n + 0x11, read_i8(o + 0x11) as i16);
-        write_u32(n + 0x13, read_u32(o + 0x12));
+        write_u32(n + story_log_entry::TYPE, read_u32(o + story_log_entry_old::TYPE));
         write_u8(n + 0x10, read_u8(o + 0x10));
         write_u32(n + 8, read_u32(o + 8));
     }
@@ -11638,7 +11638,7 @@ pub(crate) unsafe extern "thiscall" fn post_player_praise_story(this: usize, pla
     let mut contract = Contract(0);
     if exe::database_is_national_team(club) == 0 {
         let division = club.division();
-        if division.is_null() || read_i32(division.addr()) == read_i32(0x9cf764) {
+        if division.is_null() || read_i32(division.addr()) == read_i32(KEY_CLUB_COMP_A_LOWER_DIVISION) {
             return; // 0x9cf764: the id of a division that gets no praise
         }
         contract = Contract(exe::contract_manager_get_contract_for_club(read_usize(G_CONTRACT_MANAGER), player, club));
@@ -12325,8 +12325,8 @@ pub(crate) unsafe fn post_player_outburst_record(this: usize, player: Staff, clu
     let r = story.as_mut_ptr() as usize;
     write_u32(r, read_u32(player.addr()));
     write_u32(r + 4, read_u32(club.addr()));
-    write_u32(r + 0xf, u32::MAX);
-    write_u16(r + 0x13, kind);
+    write_u32(r + player_outburst::OTHER_PERSON_ID, u32::MAX);
+    write_u16(r + player_outburst::KIND, kind);
     let f: unsafe extern "thiscall" fn(usize, usize, usize) = core::mem::transmute(FN_MEDIA_CREATE_PLAYER_OUTBURST_STORY);
     f(this, r, 0);
 }
@@ -14846,7 +14846,7 @@ pub(crate) unsafe fn sent_off_reply(news: usize, reply: &mut [u8; 0x1400], names
 /// The name of a club's stadium record (`club::STADIUM`: +4 the name, +0x37 its gender byte).
 pub(crate) unsafe fn club_stadium_name(c: Club) -> (i32, usize) {
     let stadium = c.stadium().addr();
-    (read_i8(stadium + 0x37) as i32, stadium + 4)
+    (read_i8(stadium + stadium::GENDER_NAME) as i32, stadium + 4)
 }
 
 /// The board's second paragraph: the template and its arguments (0 none, 1 the manager's short name, 2 the club's
@@ -15208,7 +15208,7 @@ pub(crate) struct TrophyText {
 
 impl TrophyText {
     pub(crate) unsafe fn standing(&self) -> i32 {
-        read_i16(self.comp + 0x69) as i32
+        read_i16(self.comp + competition::REPUTATION) as i32
     }
 }
 

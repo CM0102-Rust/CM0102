@@ -1,0 +1,28 @@
+[
+ {
+  "line": 241,
+  "offset": "0xf7",
+  "base": "out (caller's path buffer)",
+  "module": "",
+  "verdict": "not_field",
+  "name": "",
+  "width": 0,
+  "rust_type": "",
+  "description": "",
+  "confidence": "verified",
+  "evidence": "position in the 0x100-byte output text buffer (last 8 chars of the path)"
+ },
+ {
+  "line": 242,
+  "offset": "0xff",
+  "base": "out (caller's path buffer)",
+  "module": "",
+  "verdict": "not_field",
+  "name": "",
+  "width": 0,
+  "rust_type": "",
+  "description": "",
+  "confidence": "verified",
+  "evidence": "terminator of the 0x100-byte output text buffer"
+ }
+]

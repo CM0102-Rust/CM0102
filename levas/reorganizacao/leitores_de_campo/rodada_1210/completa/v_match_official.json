@@ -1,0 +1,41 @@
+[
+ {
+  "line": 61,
+  "offset": "0xf",
+  "base": "read_i8(person + official::REFEREEING)",
+  "module": "",
+  "verdict": "not_field",
+  "name": "",
+  "width": 0,
+  "rust_type": "",
+  "description": "",
+  "confidence": "verified",
+  "evidence": "arithmetic: random(refereeing + 15)"
+ },
+ {
+  "line": 231,
+  "offset": "0x19",
+  "base": "read_i8(person + official::RUNNING_LINE)",
+  "module": "",
+  "verdict": "not_field",
+  "name": "",
+  "width": 0,
+  "rust_type": "",
+  "description": "",
+  "confidence": "verified",
+  "evidence": "arithmetic: random(running line + 25)"
+ },
+ {
+  "line": 383,
+  "offset": "0xf",
+  "base": "read_i8(arb + official::REFEREEING)",
+  "module": "",
+  "verdict": "not_field",
+  "name": "",
+  "width": 0,
+  "rust_type": "",
+  "description": "",
+  "confidence": "verified",
+  "evidence": "arithmetic: random(refereeing + 15)"
+ }
+]

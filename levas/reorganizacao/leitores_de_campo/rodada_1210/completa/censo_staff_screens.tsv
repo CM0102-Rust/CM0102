@@ -1,0 +1,121 @@
+509	0x1fc	screen.push((block + 0x1fc, 4));
+550	0xb8	all.push((block + 0xb8, 0x200 - 0xb8));
+709	0x856	exe::shortlist_manager_squad_status_text(read_usize(read_usize(G_TRANSFER_MANAGER) + 0x856), (contract.squad_status() >> 4) as u32, JOB_TEXT + 2, 2000);
+1103	0x14	let view_area = tel26_add_area(current_human_display(), [0x6e, top as u32, 0x168, (top + 0x14) as u32, 2, 0, 1, 0, 1, 0, u32::MAX]);
+1153	0x19	add_text(G_SCREEN_MANAGER, 0x6e, top + 0x19, 0x30c, top + 0x37, 2, 0, 0xc, 3, job_colour(G_GUI_COLOUR_YELLOW), title.as_ptr() as usize, 1);
+1153	0x37	add_text(G_SCREEN_MANAGER, 0x6e, top + 0x19, 0x30c, top + 0x37, 2, 0, 0xc, 3, job_colour(G_GUI_COLOUR_YELLOW), title.as_ptr() as usize, 1);
+1154	0x3c	let top = top + 0x3c;
+1227	0x1f	exe::award_shortlist_cast_vote(read_usize(shortlist + 0x1f), manager, p);
+1278	0xd	let award = read_usize(read_usize(read_usize(G_AWARD_MANAGER) + 8) + (read_i32(entry + 0xd) as usize).wrapping_mul(4));
+1284	0x12	} else if read_u8(award + 0x12) == 1 {
+1285	0xe	exe::database_get_club_kit_colours((exe::database_get_national_team((read_u32(award + 0xe)) as u32 as usize) as u32) as usize, 1, &mut c1, &mut c2);
+1305	0x52	let g = read_i8(club_out + 0x52) as i32;
+1307	0x38	let text = lang(JOB_TEXT, 0xa8b2ccusize, g, g, club_out + 0x38, 0u32, c1, c2, 0x27u32) as u32 as usize;
+1313	0x856	if tm != 0 && read_usize(tm + 0x856) != 0 {
+1315	0x856	shortlist(read_usize(tm + 0x856), p.addr(), 1);
+1346	0x19f	other = read_usize(club + 0x19f + 4 * k);
+1370	0x1cf	other = read_usize(club + 0x1cf + 4 * k);
+1401	0x52	let g = read_i8(club_out + 0x52) as i32;
+1403	0x38	let text = lang(JOB_TEXT, 0xa8b23cusize, g, g, nm, club_out + 0x38, 0u32, c1, c2, 0x3cu32) as u32 as usize;
+1453	0x2c	if read_u8(offer + 0x2c) == 2 {
+1455	0x24	f(offer, read_u32(offer + 0x24));
+1686	0x1f	exe::award_shortlist_cast_vote(read_usize(get_screen_param(0xd) + 0x1f), human, person);
+1736	0xd	let award = read_usize(read_usize(read_usize(G_AWARD_MANAGER) + 8) + read_u32(entry + 0xd) as usize * 4);
+1742	0x12	} else if read_u8(award + 0x12) == 1 {
+1743	0xe	exe::database_get_club_kit_colours(exe::database_get_national_team(read_usize(award + 0xe)), 1, &mut colours.0, &mut colours.1);
+1769	0x856	if tm != 0 && read_usize(tm + 0x856) != 0 {
+1771	0x856	add(read_usize(tm + 0x856), person.addr(), 1);
+2445	0x1f	if exe::award_shortlist_get_vote_status(read_usize(shortlist + 0x1f), st.viewer) == 0xffff {
+2513	0xcc	write_u32(item(0) + 0xcc, 0x11);
+2517	0xcc	write_u32(item(0) + 0xcc, 0);
+2522	0xd0	write_u32(item(0) + 0xd0, 1);
+2526	0xcc	write_u32(item(k) + 0xcc, 0);
+2529	0xcc	write_u32(item(k) + 0xcc, 0x11);
+2533	0xd0	write_u32(item(k) + 0xd0, 2); // tel07_3 the Injuries & Bans tab
+2536	0xcc	write_u32(item(k) + 0xcc, 0x11);
+2542	0xd0	write_u32(item(k) + 0xd0, 3);
+2545	0xcc	write_u32(item(k) + 0xcc, 0x11);
+2550	0xd0	write_u32(item(k) + 0xd0, 4);
+2553	0xcc	write_u32(item(k) + 0xcc, 0x11);
+2558	0xd0	write_u32(item(k) + 0xd0, 5);
+2696	0xeb	let from_history = st.tab == 5 && st.flags & 2 != 0 && st.history != 0 && read_i16(st.history + 0xeb) != -1;
+2751	0xeb	if st.tab == 5 && st.flags & 2 != 0 && st.history != 0 && read_i16(st.history + 0xeb) != -1 {
+2848	0x1a	if read_u8(injury + 0x1a) == 0xff {
+3320	0xe	exe::format_venue_marker(read_u8(e + 0xe) as u32, vb, 0xc8);
+3330	0xa	&& exe::match_stats_fixture_entry_matches(read_usize(G_MATCH_STATS), read_i32(e + 0xa), read_i32(own.addr()), opposition, read_u16(e) as i32, read_u16(e + 2) as i32) != 0
+3332	0xa	exe::text_add_link(t as usize, sb as *const u8, 0x7d3, read_usize(e + 0xa));
+3341	0x26	let scored = read_u8(e + 0x26);
+3345	0x27	format(JOB_TEXT, 0x99cc58usize, scored as u32, read_u8(e + 0x27) as u32); // "%d (%d)"
+3353	0xf	format(JOB_TEXT, 0x98806cusize, read_u8(e + 0xf) as u32); // "%d" the rating
+3523	0x856	let shortlists = read_usize(read_usize(G_TRANSFER_MANAGER) + 0x856);
+3532	0xa	write_u32(st.list + 0xa, read_u32(st.list + 2));
+3605	0x2ee	&& pl.current_reputation() as i32 > club.reputation() as i32 + 0x2ee
+3717	0xd9	let mut e = career + 0xd9;
+3724	0x38	staff_tab_format()(JOB_TEXT, 0x987ff0usize, club + 0x38); // "  %s"
+3740	0x12	if read_i16(e + 0x12) >= 0 {
+3753	0x12	add(14, read_i16(e + 0x12) as i32);
+3755	0x3c	let a = t + 0x3c + 2 * w;
+3756	0x14	write_i16(a, read_i16(a).wrapping_add(read_i16(e + 0x14 + 2 * w)));
+3758	0x20	add(18, read_i32(e + 0x20));
+3771	0x12	if read_i16(e + 0x12) < 0 {
+3804	0x38	if read_i32(t + 0x38) < 0 && k >= 2 {
+3829	0xa	write_u32(list + 0xa, read_u32(list + 6));
+3841	0x20	history_tab_date(e + 0x20, JOB_TEXT);
+3847	0x1a	if read_u8(e + 0x1a) != 0xff {
+3853	0x28	exe::format_duration_text(read_i16(e + 0x28) as i32, JOB_TEXT, 2000, 0);
+3877	0xa	write_u32(list + 0xa, read_u32(list + 6));
+3917	0x8c	history_tab_stat_row(area, &mut row, 0xa8b02c, || history_tab_number(read_i16(r + 0x8c) as i32)); // "  Leagues won"
+3918	0x8a	history_tab_stat_row(area, &mut row, 0xa8b020, || history_tab_number(read_i16(r + 0x8a) as i32)); // "  Cups won"
+3919	0x9e	history_tab_stat_row(area, &mut row, 0xa8b010, || history_tab_number(read_i16(r + 0x9e) as i32)); // "  Awards won"
+3920	0xba	history_tab_stat_row(area, &mut row, 0xa8affc, || history_tab_number(read_i32(r + 0xba))); // "  Manager points"
+3921	0x8e	history_tab_stat_row(area, &mut row, 0xa8afec, || history_tab_number(read_i16(r + 0x8e) as i32)); // "  Games played"
+3922	0x90	history_tab_stat_row(area, &mut row, 0xa8afe0, || history_tab_number(read_i16(r + 0x90) as i32)); // "  Games won"
+3923	0x92	history_tab_stat_row(area, &mut row, 0xa8afd0, || history_tab_number(read_i16(r + 0x92) as i32)); // "  Games drawn"
+3924	0x94	history_tab_stat_row(area, &mut row, 0xa8afc0, || history_tab_number(read_i16(r + 0x94) as i32)); // "  Games lost"
+3925	0x96	history_tab_stat_row(area, &mut row, 0xa8afb0, || history_tab_number(read_i32(r + 0x96))); // "  Goals scored"
+3926	0x9a	history_tab_stat_row(area, &mut row, 0xa8af9c, || history_tab_number(read_i32(r + 0x9a))); // "  Goals conceded"
+3928	0xa0	history_tab_stat_row(area, &mut row, 0xa8af88, || history_tab_deals(read_i16(r + 0xa0), read_u32(r + 0xa4), 0xa8af4c));
+3928	0xa4	history_tab_stat_row(area, &mut row, 0xa8af88, || history_tab_deals(read_i16(r + 0xa0), read_u32(r + 0xa4), 0xa8af4c));
+3930	0xa2	history_tab_stat_row(area, &mut row, 0xa8af3c, || history_tab_deals(read_i16(r + 0xa2), read_u32(r + 0xac), 0xa8af04));
+3930	0xac	history_tab_stat_row(area, &mut row, 0xa8af3c, || history_tab_deals(read_i16(r + 0xa2), read_u32(r + 0xac), 0xa8af04));
+3950	0x6e	let x1 = (width * 8 - 0x370) / 0x17 + 0x6e;
+3952	0xa	write_u32(list + 0xa, read_u32(list + 6));
+3963	0x38	staff_tab_format()(JOB_TEXT, 0x987ff0usize, club + 0x38); // "  %s"
+4181	0xa	write_u32(list + 0xa, read_u32(list + 2));
+4383	0x36	let under23 = || read_u8(read_usize(read_usize(G_NATIONAL_TEAMS) + 0x36).wrapping_add(read_i32(nation) as usize)) != 0;
+4841	0xa	write_u32(list + 0xa, read_u32(list + 2)); // the list's cursor back to its head
+4972	0x24	let fee = read_i32(e + 0x24);
+4973	0x28	let kind = read_u8(e + 0x28) & 7;
+5330	0xf	let before = (day < read_i16(t + 0xf) && year == read_u16(t + 0x11)) || year < read_u16(t + 0x11);
+5330	0x11	let before = (day < read_i16(t + 0xf) && year == read_u16(t + 0x11)) || year < read_u16(t + 0x11);
+5330	0x11	let before = (day < read_i16(t + 0xf) && year == read_u16(t + 0x11)) || year < read_u16(t + 0x11);
+5401	0x18	let d = read_f64(stats + 0x18);
+5402	0x10	if !(d < 0.0 || d > 0.0) { read_f64(rdata::F64_6_8) } else { read_f64(stats + 0x10) / d }
+5618	0x5a	&& pl.current_ability() as i32 + p.ambition() as i32 > p.professionalism() as i32 + 0x5a
+5773	0x4e2	} else if pl.current_reputation() as i32 > club.reputation() as i32 + 0x4e2 && p.ambition() > 10 && p.professionalism() < 10 {
+5865	0x2ee	&& club.reputation() as i32 + 0x2ee < club_at(read_i32(read_usize(slot) + offer::BUYER_CLUB_ID) as isize).reputation() as i32
+5905	0x7d	} else if c.morale() > 0x19 && c.grievances() == 2 && st.days_to_expiry() < p.loyalty() as i32 * 10 + 0x7d {
+6223	0xfa	&& pl.current_reputation() as i32 > club.reputation() as i32 + 0xfa
+6858	0x1e	&& st.days_to_expiry() < p.pressure() as i32 + 0x1e
+7473	0x64	write_u8(COMPARE_TABLE_DIFF + 0x64 + k, v1.wrapping_sub(v2));
+7474	0x64	write_u8(COMPARE_TABLE_SECOND + 0x64 + k, exe::staff_get_player_attribute_for_viewer(viewer, p2, attr));
+7476	0x64	write_u8(COMPARE_TABLE_FIRST + 0x64 + k, v1);
+7478	0x64	if read_i8(COMPARE_TABLE_SECOND + 0x64 + k) < 0 {
+7485	0x64	write_u8(COMPARE_TABLE_DIFF + 0x64 + k, v1.wrapping_sub(v2));
+7486	0x64	write_u8(COMPARE_TABLE_SECOND + 0x64 + k, exe::staff_compute_player_attribute(p2, p2.player().addr(), attr));
+7487	0x64	write_u8(COMPARE_TABLE_FIRST + 0x64 + k, exe::staff_compute_player_attribute(p1, p1.player().addr(), attr));
+7492	0x64	let d = read_i8(COMPARE_TABLE_FIRST + 0x64 + k) as i16 - read_i8(COMPARE_TABLE_SECOND + 0x64 + k) as i16;
+7492	0x64	let d = read_i8(COMPARE_TABLE_FIRST + 0x64 + k) as i16 - read_i8(COMPARE_TABLE_SECOND + 0x64 + k) as i16;
+7679	0x64	write_u8(COMPARE_TABLE_DIFF + 0x64 + k, v1.wrapping_sub(v2));
+7680	0x64	write_u8(COMPARE_TABLE_SECOND + 0x64 + k, exe::staff_get_player_attribute_for_viewer(viewer, c2, attr));
+7682	0x64	write_u8(COMPARE_TABLE_FIRST + 0x64 + k, v1);
+7684	0x64	if read_i8(COMPARE_TABLE_SECOND + 0x64 + k) < 0 {
+7691	0x64	write_u8(COMPARE_TABLE_DIFF + 0x64 + k, v1.wrapping_sub(v2));
+7692	0x64	write_u8(COMPARE_TABLE_SECOND + 0x64 + k, exe::staff_compute_player_attribute(c2, c2.player().addr(), attr));
+7693	0x64	write_u8(COMPARE_TABLE_FIRST + 0x64 + k, exe::staff_compute_player_attribute(c1, c1.player().addr(), attr));
+7705	0x64	write_u8(COMPARE_TABLE_FIRST + r * COMPARE_ROW + 0x64, code);
+7709	0x64	write_u8(COMPARE_TABLE_FIRST + 35 * COMPARE_ROW + 0x64, 0xf8);
+7712	0x64	write_u8(COMPARE_TABLE_FIRST + 35 * COMPARE_ROW + 0x64, 0xf4);
+7716	0x64	write_u8(COMPARE_TABLE_FIRST + r * COMPARE_ROW + 0x64, code);
+7738	0x64	let code = read_u8(COMPARE_TABLE_FIRST + 0x64 + k);
+7772	0x64	let d = read_i8(COMPARE_TABLE_DIFF + 0x64 + k);

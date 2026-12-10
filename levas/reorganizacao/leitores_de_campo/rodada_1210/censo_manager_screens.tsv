@@ -1,0 +1,65 @@
+151	0x38	tel26_copy_text(JOB_TEXT as *mut u8, (read_usize(G_NATION_TABLE) + nation as usize * 0x122 + 0x38) as *const u8);
+197	0x71	if club_nation == 0 || read_usize(club_nation + 0x71) == 0 {
+201	0x57	let comp = read_usize(club + 0x57);
+213	0x88	if read_i32(read_usize(club + club::NATION) + 0x88) < minimum {
+220	0xcf	let manager = read_usize(club + 0xcf);
+299	0x52	let c = read_u8(club + 0x52) as i8 as i32;
+300	0x38	text(JOB_TEXT, 0xa153c0, c, c, club + 0x38);
+302	0x38	tel26_copy_text(JOB_TEXT as *mut u8, (club + 0x38) as *const u8);
+307	0x38	tel26_area_button([area, 2, r, 1, 0, 1, 2, job_colour(JOB_COLOUR_BDEC), (read_usize(club + club::NATION) + 0x38) as u32, 0x7d5, team]);
+308	0x57	let comp = read_usize(club + 0x57);
+309	0x53	tel26_area_button([area, 3, r, 1, 0, 1, 2, job_colour(JOB_COLOUR_BDD4), (comp + 0x53) as u32, 0x7d0, comp as u32]);
+311	0x71	tel26_area_text([area, 2, r, 1, 0, 1, 2, job_colour(JOB_COLOUR_BDEC), (read_usize(read_usize(club + club::NATION) + 0x71) + 4) as u32]);
+547	0x40	let years = (read_u16(0xae2c92) as i32).wrapping_sub(read_u16(manager + 0x40) as i32);
+548	0x3e	let days = years.wrapping_mul(365).wrapping_sub(read_i16(manager + 0x3e) as i32).wrapping_add(read_i16(0xae2c90) as i32);
+889	0x38	text(JOB_TEXT, 0xa15590, gender(club, 0x52), gender(club, 0x52), gender(nation, 0x52), gender(nation, 0x52), club + 0x38, nation + 0x38);
+889	0x38	text(JOB_TEXT, 0xa15590, gender(club, 0x52), gender(club, 0x52), gender(nation, 0x52), gender(nation, 0x52), club + 0x38, nation + 0x38);
+1088	0x86	let id_a = read_i32(a + 0x86);
+1094	0x86	let id_b = read_i32(b + 0x86);
+1112	0xb6	read_i32(b + 0xb6).wrapping_sub(read_i32(a + 0xb6))
+1112	0xb6	read_i32(b + 0xb6).wrapping_sub(read_i32(a + 0xb6))
+1115	0xc2	if read_i32(b + 0xc2) == nation {
+1116	0xba	d = read_i32(b + 0xba);
+1118	0xc6	if read_i32(b + 0xc6) == nation {
+1119	0xbe	d = d.wrapping_add(read_i32(b + 0xbe));
+1121	0xc2	if read_i32(a + 0xc2) == nation {
+1122	0xba	d = d.wrapping_sub(read_i32(a + 0xba));
+1124	0xc6	if read_i32(a + 0xc6) == nation {
+1125	0xbe	d = d.wrapping_sub(read_i32(a + 0xbe));
+1133	0x3e	d = manager_stats_days(G_CURRENT_DATE, pb + 0x3e);
+1140	0xb5	4 => read_u8(b + 0xb5) as i32 - read_u8(a + 0xb5) as i32 - read_u8(a + 0xb4) as i32 + read_u8(b + 0xb4) as i32,
+1140	0xb5	4 => read_u8(b + 0xb5) as i32 - read_u8(a + 0xb5) as i32 - read_u8(a + 0xb4) as i32 + read_u8(b + 0xb4) as i32,
+1140	0xb4	4 => read_u8(b + 0xb5) as i32 - read_u8(a + 0xb5) as i32 - read_u8(a + 0xb4) as i32 + read_u8(b + 0xb4) as i32,
+1140	0xb4	4 => read_u8(b + 0xb5) as i32 - read_u8(a + 0xb5) as i32 - read_u8(a + 0xb4) as i32 + read_u8(b + 0xb4) as i32,
+1143	0x5e	if read_i32(b + 0x5e) > -1 {
+1144	0x6a	d = manager_stats_days(b + 0x6a, b + 0x62);
+1144	0x62	d = manager_stats_days(b + 0x6a, b + 0x62);
+1146	0x5e	if read_i32(a + 0x5e) > -1 {
+1147	0x6a	d = d.wrapping_sub(manager_stats_days(a + 0x6a, a + 0x62));
+1147	0x62	d = d.wrapping_sub(manager_stats_days(a + 0x6a, a + 0x62));
+1153	0x72	if read_i32(b + 0x72) > -1 {
+1154	0x7e	d = manager_stats_days(b + 0x7e, b + 0x76).wrapping_neg();
+1154	0x76	d = manager_stats_days(b + 0x7e, b + 0x76).wrapping_neg();
+1156	0x72	if read_i32(a + 0x72) > -1 {
+1157	0x7e	d = d.wrapping_add(manager_stats_days(a + 0x7e, a + 0x76));
+1157	0x76	d = d.wrapping_add(manager_stats_days(a + 0x7e, a + 0x76));
+1161	0x8a	7 => read_i16(b + 0x8a) as i32 - read_i16(a + 0x8a) as i32,
+1161	0x8a	7 => read_i16(b + 0x8a) as i32 - read_i16(a + 0x8a) as i32,
+1162	0x8c	8 => read_i16(b + 0x8c) as i32 - read_i16(a + 0x8c) as i32,
+1162	0x8c	8 => read_i16(b + 0x8c) as i32 - read_i16(a + 0x8c) as i32,
+1163	0x9e	9 => read_i16(b + 0x9e) as i32 - read_i16(a + 0x9e) as i32,
+1163	0x9e	9 => read_i16(b + 0x9e) as i32 - read_i16(a + 0x9e) as i32,
+1165	0xa0	0xb => read_i16(b + 0xa0) as i32 - read_i16(a + 0xa0) as i32,
+1165	0xa0	0xb => read_i16(b + 0xa0) as i32 - read_i16(a + 0xa0) as i32,
+1166	0xa2	0xc => read_i16(b + 0xa2) as i32 - read_i16(a + 0xa2) as i32,
+1166	0xa2	0xc => read_i16(b + 0xa2) as i32 - read_i16(a + 0xa2) as i32,
+1167	0x18	0xd => read_i32(b + 0x18).wrapping_sub(read_i32(a + 0x18)),
+1167	0x18	0xd => read_i32(b + 0x18).wrapping_sub(read_i32(a + 0x18)),
+1168	0x3d	0xe => read_i32(b + 0x3d).wrapping_sub(read_i32(a + 0x3d)),
+1168	0x3d	0xe => read_i32(b + 0x3d).wrapping_sub(read_i32(a + 0x3d)),
+1179	0x86	let pb = read_usize(G_STAFF_TABLE).wrapping_add((read_u32(b + 0x86)).wrapping_mul(staff::SIZE as u32) as usize);
+1287	0x37	let gender = read_u8(club + 0x37) as i8 as i32;
+1460	0x2904	list = exe::crt_realloc(list, (count as usize * MANAGER_STATS_RECORD_SIZE + 0x2904) as u32);
+1620	0x8e	let unknown = if id < limit { (person.age() as i8) < 0x23 } else { read_i16(row + 0x8e) < 0x32 };
+1632	0x8e	let games = read_i16(row + 0x8e);
+1636	0x90	let share = (read_i16(row + 0x90) as i32 * 100) / games as i32;

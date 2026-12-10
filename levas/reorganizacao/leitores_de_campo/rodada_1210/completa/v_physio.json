@@ -1,0 +1,60 @@
+[
+ {
+  "line": 259,
+  "offset": "0x1e",
+  "base": "ids % 35 + base",
+  "verdict": "not_field",
+  "name": null,
+  "description": "assessment days: plus 30",
+  "evidence": "arithmetic"
+ },
+ {
+  "line": 305,
+  "offset": "0x4b",
+  "base": "id % 40 - proneness",
+  "verdict": "not_field",
+  "name": null,
+  "description": "threshold plus 75",
+  "evidence": "arithmetic"
+ },
+ {
+  "line": 352,
+  "offset": "0x50",
+  "base": "proneness * 2",
+  "verdict": "not_field",
+  "name": null,
+  "description": "threshold plus 80",
+  "evidence": "arithmetic"
+ },
+ {
+  "line": 361,
+  "offset": "0x50",
+  "base": "fitness * 2",
+  "verdict": "not_field",
+  "name": null,
+  "description": "threshold plus 80",
+  "evidence": "arithmetic"
+ },
+ {
+  "line": 585,
+  "offset": "0x5a",
+  "base": "(21 - adaptability) * 5",
+  "verdict": "not_field",
+  "name": null,
+  "description": "settle days: plus 90",
+  "evidence": "arithmetic"
+ },
+ {
+  "line": 611,
+  "offset": "0x2c",
+  "base": "injury (injury entry)",
+  "module": "injury_entry",
+  "verdict": "existing",
+  "name": "DAYS_LEFT",
+  "width": 2,
+  "rust_type": "i16",
+  "description": "days out still remaining",
+  "confidence": "read",
+  "evidence": "injury_entry::DAYS_LEFT 0x2c; get_player_injury returns the 0x30-byte injury entry"
+ }
+]

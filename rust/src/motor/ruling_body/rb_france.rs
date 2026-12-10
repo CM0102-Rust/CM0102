@@ -35,10 +35,10 @@ pub(crate) unsafe extern "thiscall" fn compare_rb_france_process_match_cards(thi
 /// rule set alone. The original leaves the booking node's flags (+0x13) and its byte +0x6f as stack garbage (or what a
 /// red card's node left there in the same call); here they are 0.
 pub(crate) unsafe fn france_card_verdict(this: usize, row: MatchRecordRow, fixture: usize, entry: usize) -> CardVerdict {
-    let (old, ninth, tenth) = (read_u8(entry + 0xa), read_u8(entry + 0xb), read_u8(entry + 0xc)); // the booking window bytes
+    let (old, ninth, tenth) = (read_u8(entry + ruling_body_entry::RULE_HISTORY), read_u8(entry + ruling_body_entry::RULE_HISTORY + 1), read_u8(entry + ruling_body_entry::RULE_HISTORY + 2)); // the booking window bytes
     let window = (old as u16 | ((ninth as u16 & 1) << 8) | ((tenth as u16 & 1) << 9)) >> 1 | ((tenth as u16 & 1) << 9);
-    write_u8(entry + 0xa, window as u8);
-    write_u8(entry + 0xb, (ninth & 0xfe) | ((window >> 8) as u8 & 1));
+    write_u8(entry + ruling_body_entry::RULE_HISTORY, window as u8);
+    write_u8(entry + ruling_body_entry::RULE_HISTORY + 1, (ninth & 0xfe) | ((window >> 8) as u8 & 1));
     let mut booked = (window & 0x1ff).count_ones() as u8;
     let rules = [FRANCE_RULING_BODY.rule_set, 0xff, 0xff, 0xff];
     let (mut matches, mut reason, mut amount, mut pending) = (0u8, 0xffu8, 0i16, Vec::new());
@@ -50,17 +50,17 @@ pub(crate) unsafe fn france_card_verdict(this: usize, row: MatchRecordRow, fixtu
         amount = 1;
     }
     if row.yellow_cards() != 0 {
-        write_u8(entry + 0xc, read_u8(entry + 0xc) | 1);
+        write_u8(entry + ruling_body_entry::RULE_HISTORY + 2, read_u8(entry + ruling_body_entry::RULE_HISTORY + 2) | 1);
         booked = booked.wrapping_add(1);
         if booked == 3 { // sx18_8: three booked matches in ten
             covered!("sx18_8 french booking ban");
             pending.push(france_booking_node(row, fixture, rules));
-            write_u8(entry + 0xa, 0);
-            write_u8(entry + 0xb, read_u8(entry + 0xb) & 0xfe);
-            write_u8(entry + 0xc, read_u8(entry + 0xc) & 0xfe);
+            write_u8(entry + ruling_body_entry::RULE_HISTORY, 0);
+            write_u8(entry + ruling_body_entry::RULE_HISTORY + 1, read_u8(entry + ruling_body_entry::RULE_HISTORY + 1) & 0xfe);
+            write_u8(entry + ruling_body_entry::RULE_HISTORY + 2, read_u8(entry + ruling_body_entry::RULE_HISTORY + 2) & 0xfe);
         }
     } else {
-        write_u8(entry + 0xc, read_u8(entry + 0xc) & 0xfe);
+        write_u8(entry + ruling_body_entry::RULE_HISTORY + 2, read_u8(entry + ruling_body_entry::RULE_HISTORY + 2) & 0xfe);
     }
     let ban = (matches != 0).then(|| ImmediateBan { matches, reason, amount, rules, start: ban_start_today() });
     CardVerdict { pending, ban }
@@ -83,8 +83,8 @@ pub(crate) unsafe fn france_booking_node(row: MatchRecordRow, fixture: usize, ru
     write_u8(p + ban_record::REASON, 1);
     write_u16(p + ban_record::REASON_AMOUNT, 3);
     let d = first_weekday_after_today(3);
-    copy_record_date(p + 0x14, d.as_ptr() as usize); // the pending ban's start date
-    core::ptr::copy_nonoverlapping(fixture as *const u8, (p + 0x20) as *mut u8, 0x4f); // the match, for the news
+    copy_record_date(p + pending_ban::EFFECTIVE_DATE, d.as_ptr() as usize); // the pending ban's start date
+    core::ptr::copy_nonoverlapping(fixture as *const u8, (p + pending_ban::FIXTURE) as *mut u8, 0x4f); // the match, for the news
     node
 }
 
@@ -109,7 +109,7 @@ pub(crate) unsafe extern "thiscall" fn compare_rb_france_get_name(this: usize, o
 /// Original: `RbFrance::is_one_booking_from_ban` (0x7de260, rb_france.cpp, thiscall, ret 0x10).
 pub(crate) unsafe extern "thiscall" fn rb_france_is_one_booking_from_ban(_this: usize, e: usize, matches: usize, days: usize, _competition: u32) -> u32 {
     one_booking_outputs(matches, days);
-    let window = ((read_u8(e + 0xa) >> 1) as u32).count_ones() + (read_u8(e + 0xb) & 1) as u32 + (read_u8(e + 0xc) & 1) as u32; // the French booking window
+    let window = ((read_u8(e + ruling_body_entry::RULE_HISTORY) >> 1) as u32).count_ones() + (read_u8(e + ruling_body_entry::RULE_HISTORY + 1) & 1) as u32 + (read_u8(e + ruling_body_entry::RULE_HISTORY + 2) & 1) as u32; // the French booking window
     (window as i8 >= 2) as u32
 }
 

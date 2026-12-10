@@ -1,0 +1,8 @@
+48	0x856	let lists = read_usize(read_usize(G_TRANSFER_MANAGER) + 0x856);
+100	0xc	let write: unsafe extern "thiscall" fn(usize, usize, usize, u32) -> u32 = core::mem::transmute(read_usize(read_usize(object) + 0xc));
+274	0xdc	if read_u32(this + 0xdc) != 0 {
+277	0x1c	write_u32(this + 0x1c + k * 4, 0);
+279	0xdc	write_u32(this + 0xdc, 0);
+312	0xd	write_u32(this + 0xd, a1);
+313	0x11	write_u32(this + 0x11, a2);
+915	0x300	let slot_manager = || read_usize(G_SCREEN_RECORDS_MANAGER + 0x300 * read_i16(G_SCREEN_MANAGER_CURRENT_SLOT) as isize as usize);

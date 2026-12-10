@@ -1,0 +1,15 @@
+[
+ {
+  "line": 9,
+  "offset": "0x439",
+  "base": "[G_UEFA_SEEDING]",
+  "module": "uefa_seeding",
+  "verdict": "existing",
+  "name": "SEASON_YEAR",
+  "width": 2,
+  "rust_type": "i16",
+  "description": "year of the last seeding rollover",
+  "confidence": "read",
+  "evidence": "uefa_seeding::SEASON_YEAR compared with the cup year (as v_cmp_comp_cups_spa_cup)"
+ }
+]

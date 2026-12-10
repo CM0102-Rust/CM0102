@@ -103,7 +103,7 @@ pub(crate) unsafe fn build_two_club_cup(this: Cup, year: u32, record: usize, vta
     write_u32(this.addr(), vtable as u32);
     intercontinental_cup_common_fields(this);
     this.set_club_sides(2);
-    write_u8(this.addr() + 0x52, b52);
+    write_u8(this.addr() + league::SQUAD_FLAGS, b52);
     this.set_substitutes_named(7);
     this.set_substitutions_allowed(substitutions);
     this.set_discipline_index(0xff);

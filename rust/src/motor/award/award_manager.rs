@@ -45,7 +45,7 @@ pub(crate) unsafe extern "C" fn award_raise_winner_reputation(person: usize, clu
         }
         add_to_word(p.addr() + player_sheet::CURRENT_REPUTATION, ftol(nation as i32 as f64 * read_f64(rdata::F64_0_1)));
         clamp_word(p.addr() + player_sheet::CURRENT_REPUTATION, nation);
-        let lists = read_usize(read_usize(G_TRANSFER_MANAGER) + 0x856);
+        let lists = read_usize(read_usize(G_TRANSFER_MANAGER) + transfer_manager_fields::SHORTLIST_MANAGER);
         if lists != 0 && !MONTH_AWARD_DRY_RUN.load(Relaxed) {
             exe::shortlist_manager_add_player_to_club_shortlists(lists, person, 1);
         }
@@ -309,8 +309,8 @@ pub(crate) unsafe extern "thiscall" fn construct_award(this: usize, a1: u32, a2:
     } else {
         write_usize(this + 9, read_usize(G_CLUB_COMP_TABLE).wrapping_add((club_comp as usize).wrapping_mul(107)));
     }
-    write_u32(this + 0xd, a1);
-    write_u32(this + 0x11, a2);
+    write_u32(this + award_base::NATION_ID, a1);
+    write_u32(this + award_base::INDEX, a2);
     write_u16(this + award_fields::NATIONAL_REPUTATION, national_reputation as u16); // sx03_1: the national reputation
     write_u16(this + award_fields::WORLD_REPUTATION, world_reputation as u16);
     write_u32(this + award_fields::FOR_PLAYERS, for_players);

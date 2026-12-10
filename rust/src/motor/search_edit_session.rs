@@ -207,9 +207,9 @@ pub(crate) unsafe extern "thiscall" fn compare_remove_player_from_short_list(thi
 /// and the session changed. Returns 1.
 /// Original: `SearchEditSession::unlock_current_search` (0x804750, search_edit_session.cpp, thiscall).
 pub(crate) unsafe extern "thiscall" fn unlock_current_search(this: usize) -> u32 {
-    if read_u8(session_current_search(this) + 0x139) != 0 { // the search's password
+    if read_u8(session_current_search(this) + player_search_fields::PASSWORD) != 0 { // the search's password
         session_take_undo(this);
-        write_u8(session_current_search(this) + 0x139, 0);
+        write_u8(session_current_search(this) + player_search_fields::PASSWORD, 0);
         session_mark_changed(this, read_i8(this) as isize as usize);
     }
     1
@@ -218,7 +218,7 @@ pub(crate) unsafe extern "thiscall" fn unlock_current_search(this: usize) -> u32
 /// Comparer for `unlock_current_search`: only the original runs; checked afterwards: no password left.
 pub(crate) unsafe extern "thiscall" fn compare_unlock_current_search(this: usize) -> u32 {
     let r = original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_UNLOCK_CURRENT_SEARCH)(this);
-    let left = read_u8(session_current_search(this) + 0x139);
+    let left = read_u8(session_current_search(this) + player_search_fields::PASSWORD);
     SCOREBOARD.record(r == 1 && left == 0, || format!("SearchEditSession::unlock_current_search (search screen): password byte {:#x}", left));
     r
 }
@@ -231,7 +231,7 @@ pub(crate) unsafe extern "thiscall" fn compare_unlock_current_search(this: usize
 /// the search and the session changed. Returns 1.
 /// Original: `SearchEditSession::lock_current_search` (0x804810, search_edit_session.cpp, thiscall).
 pub(crate) unsafe extern "thiscall" fn lock_current_search(this: usize) -> u32 {
-    if read_u8(session_current_search(this) + 0x139) == 0 { // the search's password
+    if read_u8(session_current_search(this) + player_search_fields::PASSWORD) == 0 { // the search's password
         change_current_search(this, false, || { current_search_call(this, FN_SEARCH_SET_PASSWORD, 0); });
     }
     1
@@ -240,7 +240,7 @@ pub(crate) unsafe extern "thiscall" fn lock_current_search(this: usize) -> u32 {
 /// Comparer for `lock_current_search`: only the original runs; checked afterwards: an unlocked search got its change
 /// recorded.
 pub(crate) unsafe extern "thiscall" fn compare_lock_current_search(this: usize) -> u32 {
-    let unlocked = read_u8(session_current_search(this) + 0x139) == 0;
+    let unlocked = read_u8(session_current_search(this) + player_search_fields::PASSWORD) == 0;
     let r = original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_LOCK_CURRENT_SEARCH)(this);
     if unlocked {
         compare_current_search_change(this, r, false, "lock_current_search");
@@ -375,7 +375,7 @@ pub(crate) unsafe extern "thiscall" fn compare_clear_current_results(this: usize
 pub(crate) unsafe extern "thiscall" fn set_current_filters(this: usize, filters: usize) {
     change_current_search(this, true, || {
         let s = session_current_search(this);
-        core::ptr::copy(filters as *const u8, (s + 0x1fa) as *mut u8, 0x99); // sx19b_9: the filters (+0x1fa)
+        core::ptr::copy(filters as *const u8, (s + search_filters_fields::FILTERS) as *mut u8, 0x99); // sx19b_9: the filters (+0x1fa)
         write_u32(s + 0x2a4, 0); // the cached count
     });
 }
@@ -385,7 +385,7 @@ pub(crate) unsafe extern "thiscall" fn compare_set_current_filters(this: usize, 
     original_fn::<unsafe extern "thiscall" fn(usize, usize)>(IDX_SET_CURRENT_FILTERS)(this, filters);
     compare_current_search_change(this, 1, true, "set_current_filters");
     let s = session_current_search(this);
-    let same = (0..0x99).all(|k| read_u8(s + 0x1fa + k) == read_u8(filters + k)) && read_u32(s + 0x2a4) == 0;
+    let same = (0..0x99).all(|k| read_u8(s + search_filters_fields::FILTERS + k) == read_u8(filters + k)) && read_u32(s + 0x2a4) == 0;
     SCOREBOARD.record(same, || "SearchEditSession::set_current_filters (search filter screen): the filters differ from the block".to_string());
 }
 

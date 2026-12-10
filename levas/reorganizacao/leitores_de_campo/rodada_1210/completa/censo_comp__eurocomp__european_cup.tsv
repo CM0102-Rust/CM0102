@@ -1,0 +1,27 @@
+754	0x68	let round = read_i16(this.round_table() + cup_round::ROUND_CODE + 0x68) as u16 as u32;
+799	0x30	let knockout = Cup(read_usize(this.stages() + 0x30));
+803	0x68	let round = (this.stages() as u32 & 0xffff_0000) | read_i16(rounds.wrapping_add((r as usize).wrapping_mul(cup_round::SIZE)) + cup_round::ROUND_CODE + 0x68) as u16 as u32;
+841	0x20	Club(read_usize(exe::league_get_table_row(read_usize(this.stages() + 0x20 + 4 * (g as i32 as usize)), (k) as i32)))
+889	0x30	write_usize(this.stages() + 0x30, stage);
+892	0x30	let stage = read_usize(this.stages() + 0x30);
+998	0x60	european_cup_write_entrant(t + 0x60 + o2, c, 8); // cpy5: band 2 enters in round 8
+1006	0xcc	european_cup_write_entrant(t + 0xcc + o3, c, 0xd); // cpy5: band 3 enters in round 0xd
+1014	0x13e	european_cup_write_entrant(t + 0x13e + o4, c, 0); // cpy5: band 4 enters in round 0
+1396	0x30	let w = read_u16(fixture + 0x30) as u32;
+1402	0x52	european_cup_fate_text(text, club_id, 0x9c4a1c, read_u8(comp + 0x52), comp + 0x38, comp);
+1402	0x38	european_cup_fate_text(text, club_id, 0x9c4a1c, read_u8(comp + 0x52), comp + 0x38, comp);
+1404	0x52	european_cup_fate_text(text, club_id, 0x9c49c0, read_u8(uefa + 0x52), uefa + 0x38, uefa); // cqx14: dropped into the UEFA Cup
+1404	0x38	european_cup_fate_text(text, club_id, 0x9c49c0, read_u8(uefa + 0x52), uefa + 0x38, uefa); // cqx14: dropped into the UEFA Cup
+1411	0x37	european_cup_fate_text(text, club_id, 0x9c4940, read_u8(comp + 0x37), comp + 4, comp);
+1413	0x52	european_cup_fate_text(text, club_id, 0x9c49c0, read_u8(uefa + 0x52), uefa + 0x38, comp);
+1413	0x38	european_cup_fate_text(text, club_id, 0x9c49c0, read_u8(uefa + 0x52), uefa + 0x38, comp);
+1421	0x37	european_cup_fate_text(text, club_id, 0x987ae0, read_u8(comp + 0x37), comp + 4, comp);
+1423	0x52	european_cup_fate_text(text, club_id, 0x987a80, read_u8(comp + 0x52), comp + 0x38, comp);
+1423	0x38	european_cup_fate_text(text, club_id, 0x987a80, read_u8(comp + 0x52), comp + 0x38, comp);
+1439	0x30	let w = if fixture != 0 { read_u16(fixture + 0x30) as u32 } else { 0 };
+1542	0x52	let b = read_u8(club + 0x52) as i8 as i32;
+1545	0x38	sprintf(0xde1f64, format, b, b, k, k, club + 0x38, comp_name);
+1547	0x38	exe::text_add_link(text, (club + 0x38) as usize as *const u8, 0x7d5, club); // cqx14: the club link
+2020	0x37	let ag = read_u8(award + 0x37) as i8 as i32; // the award's name gender
+2581	0x37	return if qualified { format(buf, 0x9c4aac, read_u8(comp + 0x37) as i8 as i32, 0xad9c64usize) } else { format(buf, 0x9a6790) }; // "Qualified From Phase 1" / "Phase 1 Group Stage"
+2584	0x37	return if qualified { format(buf, 0x9c4a84, read_u8(comp + 0x37) as i8 as i32, 0xad9c64usize) } else { format(buf, 0x9a677c) }; // "Qualified From Phase 2" / "Phase 2 Group Stage"

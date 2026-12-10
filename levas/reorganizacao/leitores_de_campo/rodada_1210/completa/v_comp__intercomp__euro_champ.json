@@ -1,0 +1,47 @@
+[
+ {
+  "line": 148,
+  "offset": "0x13e",
+  "base": "this (EuroChamp object)",
+  "module": "euro_champ",
+  "verdict": "new",
+  "name": "SEEDING_DAY",
+  "width": 2,
+  "rust_type": "u16",
+  "description": "day of year of the seeding into pots",
+  "confidence": "read",
+  "evidence": "compared with today's day to call EuroChamp::seed_teams; saved/loaded as 2 bytes; local const EURO_CHAMP_SEEDING_DAY",
+  "new_module": true,
+  "record": "EuroChamp object (League subclass, euro_champ.cpp): +0xee 16 seeded 5-byte entries, +0x13e seeding day, +0x140 seeding year offset"
+ },
+ {
+  "line": 149,
+  "offset": "0x140",
+  "base": "this (EuroChamp object)",
+  "module": "euro_champ",
+  "verdict": "new",
+  "name": "SEEDING_YEAR_OFFSET",
+  "width": 2,
+  "rust_type": "u16",
+  "description": "year of the seeding relative to league YEAR",
+  "confidence": "read",
+  "evidence": "added to league.year() and compared with today's year; local const EURO_CHAMP_SEEDING_YEAR_OFFSET",
+  "new_module": true,
+  "record": "EuroChamp object (League subclass, euro_champ.cpp): +0xee 16 seeded 5-byte entries, +0x13e seeding day, +0x140 seeding year offset"
+ },
+ {
+  "line": 362,
+  "offset": "0xee",
+  "base": "this (EuroChamp object)",
+  "module": "euro_champ",
+  "verdict": "new",
+  "name": "SEEDED_LIST",
+  "width": 80,
+  "rust_type": "[u8; 80]",
+  "description": "the 16 seeded nations, 5-byte entries",
+  "confidence": "read",
+  "evidence": "fread 16 records of 5 bytes at +0xee (to +0x13e); local const EURO_CHAMP_SEEDED_LIST",
+  "new_module": true,
+  "record": "EuroChamp object (League subclass, euro_champ.cpp): +0xee 16 seeded 5-byte entries, +0x13e seeding day, +0x140 seeding year offset"
+ }
+]

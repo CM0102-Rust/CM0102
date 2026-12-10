@@ -1,0 +1,15 @@
+[
+ {
+  "line": 751,
+  "offset": "0x24",
+  "base": "slot",
+  "module": "",
+  "verdict": "not_field",
+  "name": "",
+  "width": 0,
+  "rust_type": "",
+  "description": "",
+  "confidence": "verified",
+  "evidence": "arithmetic: (slot + 36) * 25 virtual staff id offset"
+ }
+]

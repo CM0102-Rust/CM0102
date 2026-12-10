@@ -1,0 +1,16 @@
+[
+ {
+  "line": 1466,
+  "offset": "0xa",
+  "base": "t + FREE_TRANSFER_QUEUE (inline LLIST)",
+  "module": "transfer_manager_fields",
+  "verdict": "existing",
+  "name": "FREE_TRANSFER_QUEUE_CURSOR",
+  "width": 4,
+  "rust_type": "usize",
+  "description": "CURSOR of the inline FREE_TRANSFER_QUEUE LLIST",
+  "confidence": "verified",
+  "evidence": "FREE_TRANSFER_QUEUE 0x92c + llist CURSOR 0xa = 0x936; as v_cmp_transfer_manager",
+  "field_offset": "0x936"
+ }
+]

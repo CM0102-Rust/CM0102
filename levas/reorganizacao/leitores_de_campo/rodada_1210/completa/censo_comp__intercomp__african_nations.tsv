@@ -1,0 +1,6 @@
+297	0xc	let stage = read_usize(this.stages() + 0xc);
+345	0x68	let round = read_i16(knockout.round_table().wrapping_add((r as isize * (cup_round::SIZE as isize)) as usize) + cup_round::ROUND_CODE + 0x68) as u16 as u32;
+432	0xee	predicted_by_reputation_of_copy(this, read_usize(this + 0xee), read_i16(this + 0xf2) as i32, &AFRICAN_NATIONS_POSITIONS, 0x9870f8, (0x3f4, 0x3fc))
+432	0xf2	predicted_by_reputation_of_copy(this, read_usize(this + 0xee), read_i16(this + 0xf2) as i32, &AFRICAN_NATIONS_POSITIONS, 0x9870f8, (0x3f4, 0x3fc))
+437	0xee	let (list, n) = (read_usize(this + 0xee), read_i16(this + 0xf2));
+437	0xf2	let (list, n) = (read_usize(this + 0xee), read_i16(this + 0xf2));

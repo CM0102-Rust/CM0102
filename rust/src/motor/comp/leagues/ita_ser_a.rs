@@ -13,9 +13,9 @@ pub(crate) type ItaSerALeagueRound = (i8, i8, i8, i8, i8, &'static [(i8, i8, i8)
 /// push i; push t; add esp -> cdecl: value 0) and the slots (`0x68a1c0`: push 0; push c; push b; push a; push j; push
 /// i; push t; add esp -> cdecl, value 0).
 pub(crate) unsafe fn ita_ser_a_set_league_rounds(t: usize, year: u32, first: i32, table: &[ItaSerALeagueRound]) {
-    for (k, &(dia, mes, anos, semana, codigo, faixas)) in table.iter().enumerate() {
+    for (k, &(day, mes, anos, semana, code, faixas)) in table.iter().enumerate() {
         let i = first + k as i32;
-        exe::league_round_set_date(t, i, dia as i32, mes as i32, anos as i32, semana as i32, codigo as i32, year, 0);
+        exe::league_round_set_date(t, i, day as i32, mes as i32, anos as i32, semana as i32, code as i32, year, 0);
         for (j, &(a, b, c)) in faixas.iter().enumerate() {
             exe::league_round_set_match_slot(t, i, j as i32, a as i32, b as i32, c as i32, 0);
         }
@@ -189,10 +189,10 @@ pub(crate) const SERIE_B_LEAGUE: ItaSerASingleStageLeague = ItaSerASingleStageLe
 /// 21 May), name 0xa0, no draw (0x200), tie-break 3, category 5, two legs (+0x21 = 2) with 3 days between the matches,
 /// no prizes; the teams (2n teams, n matches, 2n new entrants) from the league's byte +0xee (n, signed; arithmetic in
 /// 16 bits as in the original) [inference: the requested play-off ties].
-pub(crate) fn italian_playoff_round(sorteio: (u32, u32, u32, u32), game: (u32, u32, u32, u32, u32, u32), n: i8) -> EngCcCupCupRound {
+pub(crate) fn italian_playoff_round(draw: (u32, u32, u32, u32), game: (u32, u32, u32, u32, u32, u32), n: i8) -> EngCcCupCupRound {
     let n = n as i16;
     let two = n.wrapping_shl(1) as u16;
-    cql10r(sorteio, game, 0xa0, (0, 0x200, 3), 5, (two, n as u16, two, 0), (0, 2, 3), (0, 0, 0))
+    cql10r(draw, game, 0xa0, (0, 0x200, 3), 5, (two, n as u16, two, 0), (0, 2, 3), (0, 0, 0))
 }
 
 /// O que muda entre a Série A e a Série B.
@@ -353,7 +353,7 @@ pub(crate) unsafe extern "thiscall" fn ita_ser_a_update_for_date(this: usize, to
         loop {
             let l = LeagueTableRow(ita_ser_a_table_row(this, i as usize));
             let points = l.points();
-            if points == read_i16(l.addr() + 0x54) && z[(i as usize).min(63)] != z[(i as usize + 1).min(63)] { // cql4: the Serie A pair at the boundary
+            if points == read_i16(l.addr() + league_table_row::POINTS + 0x3b) && z[(i as usize).min(63)] != z[(i as usize + 1).min(63)] { // cql4: the Serie A pair at the boundary
                 exe::ita_league_sort_clubs_level_on_points(this, points as u16 as u32);
                 this.set_stage_count(1);
                 let v = exe::crt_malloc(4);
@@ -451,9 +451,9 @@ pub(crate) unsafe extern "thiscall" fn ita_ser_a_update_staff_records_for_status
                 if below == a || below == b {
                     write_u8(t + i as usize * 0x3b + 4, i as u8);
                     let t2 = this.table();
-                    write_u8(t2 + i as usize * 0x3b + 0x3f, (i as u8).wrapping_add(1));
+                    write_u8(t2 + i as usize * 0x3b + league_table_row::POSITION + 0x3b, (i as u8).wrapping_add(1));
                     write_u8(this.table() + i as usize * league_table_row::SIZE + league_table_row::STATUS, 0xff);
-                    write_u8(this.table() + i as usize * league_table_row::SIZE + 0x72, 0xff);
+                    write_u8(this.table() + i as usize * league_table_row::SIZE + league_table_row::STATUS + 0x3b, 0xff);
                     break;
                 }
             }
@@ -507,12 +507,12 @@ pub(crate) struct ItalianDivision {
 /// (League::create_fixtures `create_fixtures`), the sort (League::sort_table `sort_table`: push 0 -> thiscall, ret 4), the stats
 /// (operator new `exe::crt_operator_new` of 0x5ce: push; add esp, 4 -> cdecl; Comp_Stats::Comp_Stats `exe::new_comp_stats`: push league; mov ecx,
 /// new -> thiscall, ret 4) at +8 and the predicted positions (`league_set_predicted_positions`: mov ecx -> thiscall, ret 0).
-pub(crate) unsafe fn construct_italian_division(this: League, year: u32, registro: usize, p: &ItalianDivision) -> usize {
+pub(crate) unsafe fn construct_italian_division(this: League, year: u32, record: usize, p: &ItalianDivision) -> usize {
     let regras: unsafe extern "thiscall" fn(usize) -> u32 = core::mem::transmute(p.rules);
     let tabela: unsafe extern "thiscall" fn(usize) -> u32 = core::mem::transmute(p.table);
     let fixos: unsafe extern "thiscall" fn(usize) = core::mem::transmute(p.fixed);
     exe::new_league(this);
-    write_usize(this.addr() + league::COMPETITION, registro);
+    write_usize(this.addr() + league::COMPETITION, record);
     write_usize(this.addr(), p.vtabela);
     this.set_year((year as u16) as i16);
     this.set_discipline_rule(discipline_rule::ITALY_LEAGUE); // cqm4: the discipline rule of the Italian leagues
@@ -666,8 +666,8 @@ pub(crate) unsafe fn set_up_fixed_fixtures(this: League, table: &[(u8, u8, u16, 
         show_error_at(file, row);
         return;
     }
-    for (k, &(dia, mes, ano, casa, fora)) in table.iter().enumerate() {
-        exe::fixed_fixture_set_by_club_names(this.fixed_fixtures() + k * 0x10, this, dia as u32, mes as u32, ano as u32, casa, fora); // cqn5: each fixed match
+    for (k, &(day, mes, year, home, away)) in table.iter().enumerate() {
+        exe::fixed_fixture_set_by_club_names(this.fixed_fixtures() + k * 0x10, this, day as u32, mes as u32, year as u32, home, away); // cqn5: each fixed match
     }
     covered!("cqn_5 fixed calendar");
     let n = league_match_count(this);

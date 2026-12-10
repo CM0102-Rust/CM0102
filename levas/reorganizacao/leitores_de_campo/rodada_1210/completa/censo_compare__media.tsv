@@ -1,0 +1,2 @@
+428	0xc8	links.push((text(e), read_u32(e + 0xc8), read_u32(e + 0xcc)));
+428	0xcc	links.push((text(e), read_u32(e + 0xc8), read_u32(e + 0xcc)));

@@ -90,6 +90,7 @@ use super::*;
 
 
 
+
 // The bits of the records' flag fields by name, from the field readers (engenharia-reversa/nomear_bits.py;
 // verdicts in levas/reorganizacao/leitores_de_campo/). Each constant says what the bit means and how far to trust
 // the name: verified (concrete evidence), read (one clear reading), inferred (a guess).
@@ -285,7 +286,7 @@ pub(crate) mod request_state {
 #[allow(dead_code)]
 pub(crate) mod search_result_flags {
     /// contains_player returns 0 for a found result with bit 0 set (the port calls it removed). Name: inferred.
-    pub(crate) const REMOVED: u32 = 0x1;
+    pub(crate) const PENDING_REPORT: u32 = 0x1;
 }
 
 /// Bits of `shortlist_slot::FLAGS`.

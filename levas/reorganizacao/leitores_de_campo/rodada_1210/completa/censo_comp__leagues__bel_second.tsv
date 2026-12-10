@@ -1,0 +1,4 @@
+367	0xc	write_usize(this.stages() + 0xc, s);
+370	0xc	if read_usize(this.stages() + 0xc) == 0 {
+379	0xc	let s = read_usize(League(this).stages() + 0xc);
+600	0x34	1 if read_u16(fixture + 0x34) == 2 => plan(BelSecondRows::First(0xfe), BelSecondRecord::None, 0, 0), // +0x34: the match's leg count [inference]

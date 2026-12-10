@@ -262,7 +262,7 @@ pub(crate) unsafe extern "C" fn apply_obscene_gesture_ban(person: usize, club: u
         return;
     }
     let own = person.club_job().addr();
-    if own == 0 || read_usize(own + 0x57) == 0 {
+    if own == 0 || read_usize(own + club::DIVISION) == 0 {
         return;
     }
     let comp_id = fixture.comp_id();
@@ -391,11 +391,11 @@ pub(crate) unsafe extern "C" fn printouts_compare_by_date(a: *const usize, b: *c
     if b == 0 {
         return -1;
     }
-    if exe::date_operator_3c(a + 0x1d, read_u32(b + 0x1d), read_u32(b + 0x21)) != 0 {
+    if exe::date_operator_3c(a + past_transfer::DATE, read_u32(b + past_transfer::DATE), read_u32(b + past_transfer::DATE + 4)) != 0 {
         covered!("tel25_3 transfer earlier");
         return -1;
     }
-    (exe::date_operator_3e(a + 0x1d, read_u32(b + 0x1d), read_u32(b + 0x21)) != 0) as i32
+    (exe::date_operator_3e(a + past_transfer::DATE, read_u32(b + past_transfer::DATE), read_u32(b + past_transfer::DATE + 4)) != 0) as i32
 }
 
 /// Rule: a competition's printout: its tables and statistics written to a file (by default "~printout.txt"), then
@@ -534,7 +534,7 @@ pub(crate) unsafe extern "C" fn printouts_write_comp_stat_table(comp: usize, tab
         0xc => { comp_lang_format()(t, 0xa7843c); }
         _ => printout_copy(t, 0xa14f84),
     }
-    let national = read_u8(object + 0x42) == PRINTOUT_NATIONAL_COMP;
+    let national = read_u8(object + league::CLUB_SIDES) == PRINTOUT_NATIONAL_COMP;
     printout_write_titles(file, if national { 0xa79150 } else { 0xa790fc }, t, 0xa790b0);
     let mut count = 0i32;
     let rows = printout_sorted_stat_table(stats, table, &mut count, 0x1e, 0xffff_ffff);
@@ -610,15 +610,15 @@ pub(crate) unsafe extern "C" fn printouts_write_league_tables(comp: usize, file:
         return 0;
     }
     let mut leagues = 0i8;
-    if read_i32(object + 0x30) >= -1 {
+    if read_i32(object + league::CURRENT_STAGE) >= -1 {
         let mut s = -1i8;
         loop {
             let stage = get_stage(object, s as i32);
-            if stage != 0 && read_u8(stage + 0x43) == PRINTOUT_LEAGUE_STAGE {
+            if stage != 0 && read_u8(stage + league::COMP_TYPE) == PRINTOUT_LEAGUE_STAGE {
                 leagues = leagues.wrapping_add(1);
             }
             s = s.wrapping_add(1);
-            if s as i32 > read_i32(object + 0x30) {
+            if s as i32 > read_i32(object + league::CURRENT_STAGE) {
                 break;
             }
         }
@@ -628,14 +628,14 @@ pub(crate) unsafe extern "C" fn printouts_write_league_tables(comp: usize, file:
     printout_comp_season(read_u16(PRINTOUT_PERIOD_START + 2) as u32, comp, t, 0xc8);
     comp_lang_format()(PRINTOUT_LINE, if leagues > 1 { 0xa79084 } else { 0xa7906c }, t);
     printout_write_heading(file);
-    if read_i32(object + 0x30) >= -1 {
+    if read_i32(object + league::CURRENT_STAGE) >= -1 {
         let mut s = -1i8;
         loop {
             let stage = get_stage(object, s as i32);
-            if stage != 0 && read_u8(stage + 0x43) == PRINTOUT_LEAGUE_STAGE {
+            if stage != 0 && read_u8(stage + league::COMP_TYPE) == PRINTOUT_LEAGUE_STAGE {
                 covered!("tel25_7 league table");
                 if leagues > 1 {
-                    let name = read_u16(stage + 0x3a);
+                    let name = read_u16(stage + league::STAGE_ID);
                     if name != 0 {
                         exe::comp_util_get_stage_name(PRINTOUT_LINE as *mut u8, 0xc8, name as u32, 0);
                     } else {
@@ -643,14 +643,14 @@ pub(crate) unsafe extern "C" fn printouts_write_league_tables(comp: usize, file:
                     }
                     printout_write_all(file, &[PRINTOUT_LINE, PRINTOUT_NEWLINE, PRINTOUT_NEWLINE]);
                 }
-                let flags = read_u16(stage + 0xab);
+                let flags = read_u16(stage + league::MATCH_RULES);
                 let titles = if flags & 0x20 != 0 { 0xa79008 } else if flags & 1 != 0 { 0xa78fa4 } else { 0xa78f40 };
                 printout_write_titles(file, titles, 0, PRINTOUT_WIDE_DASHES);
-                let draw_day = read_u16(stage + 0xb6);
+                let draw_day = read_u16(stage + league::NEXT_DRAW_DAY);
                 let mut not_drawn = false;
                 if draw_day != 0xffff {
                     let mut date = [0u8; 8];
-                    let year = read_u16(stage + 0xb8).wrapping_add(read_u16(stage + 0x40));
+                    let year = read_u16(stage + league::NEXT_DRAW_YEAR_OFFSET).wrapping_add(read_u16(stage + league::YEAR));
                     let d = exe::new_date(date.as_mut_ptr() as usize, draw_day as u32, year as u32);
                     let (today_day, today_year) = (read_i16(G_CURRENT_DATE), read_u16(G_CURRENT_DATE + 2));
                     not_drawn = today_year < read_u16(d + 2) || (today_year == read_u16(d + 2) && today_day < read_i16(d));
@@ -660,11 +660,11 @@ pub(crate) unsafe extern "C" fn printouts_write_league_tables(comp: usize, file:
                     comp_lang_format()(PRINTOUT_LINE, 0xa78f2c);
                     printout_write_row(file);
                 } else {
-                    write_u32(stage + 0xad, 0);
+                    write_u32(stage + league::TABLE_COLUMN, 0);
                     sort_table(stage, 0);
                     let mut k = 0i8;
-                    while (k as i16) < read_i16(stage + 0x3e) {
-                        if printout_table_rule_before(stage, k, read_i16(stage + 0x3e)) {
+                    while (k as i16) < read_i16(stage + league::CLUB_COUNT) {
+                        if printout_table_rule_before(stage, k, read_i16(stage + league::CLUB_COUNT)) {
                             printout_write_all(file, &[PRINTOUT_WIDE_DASHES, PRINTOUT_NEWLINE]);
                         }
                         let row = league_record(stage, k as i32);
@@ -674,14 +674,14 @@ pub(crate) unsafe extern "C" fn printouts_write_league_tables(comp: usize, file:
                         printouts_pad_string(t, 4);
                         printout_append(PRINTOUT_LINE, t);
                         printout_append(PRINTOUT_LINE, PRINTOUT_PAGE_BREAK);
-                        printout_table_mark(read_u8(row + 0x37), t);
+                        printout_table_mark(read_u8(row + league_table_row::STATUS), t);
                         printouts_pad_string(t, 2);
                         printout_append(PRINTOUT_LINE, t);
                         printout_append(PRINTOUT_LINE, PRINTOUT_PAGE_BREAK);
                         printout_copy(t, team.addr() + club::SHORT_NAME);
                         printout_column(t, 0x19);
                         let nation = team.nation();
-                        if read_u8(object + 0x42) == PRINTOUT_CLUBS_OF_NATIONS_COMP && !nation.is_null() {
+                        if read_u8(object + league::CLUB_SIDES) == PRINTOUT_CLUBS_OF_NATIONS_COMP && !nation.is_null() {
                             printout_copy(t, nation.addr() + nation::THREE_LETTER_NAME);
                         } else {
                             write_u8(t, 0);
@@ -700,7 +700,7 @@ pub(crate) unsafe extern "C" fn printouts_write_league_tables(comp: usize, file:
                 printout_write(file, PRINTOUT_NEWLINE);
             }
             s = s.wrapping_add(1);
-            if s as i32 > read_i32(object + 0x30) {
+            if s as i32 > read_i32(object + league::CURRENT_STAGE) {
                 break;
             }
         }
@@ -1531,13 +1531,13 @@ pub(crate) unsafe fn printout_format_stat(stats: usize, row: usize, stat: u32, o
 /// places (`+0xc1`) [inference from the row marks].
 pub(crate) unsafe fn printout_table_rule_before(stage: usize, k: i8, rows: i16) -> bool {
     let (k, rows) = (k as i32, rows as i32);
-    let up = read_i8(stage + 0xbe) as i32;
-    if up == 0 && read_u8(stage + 0xd9) & 1 != 0 && k == 1 {
+    let up = read_i8(stage + league::PROMOTED_COUNT) as i32;
+    if up == 0 && read_u8(stage + league::LEAGUE_FLAGS) & 1 != 0 && k == 1 {
         return true;
     }
-    let playoff = read_i8(stage + 0xbf) as i32;
-    let down_playoff = read_i8(stage + 0xc0) as i32;
-    let down = read_i8(stage + 0xc1) as i32;
+    let playoff = read_i8(stage + league::PROMOTION_PLAYOFF_COUNT) as i32;
+    let down_playoff = read_i8(stage + league::RELEGATION_PLAYOFF_COUNT) as i32;
+    let down = read_i8(stage + league::RELEGATED_COUNT) as i32;
     (up > 0 && k == up) || (playoff > 0 && k == playoff + up) || (down_playoff > 0 && k == rows - down - down_playoff) || (down > 0 && k == rows - down)
 }
 
@@ -1582,7 +1582,7 @@ pub(crate) unsafe fn printout_list_peek(list: usize) -> usize {
 }
 
 pub(crate) unsafe fn printout_list_rewind(list: usize) {
-    write_u32(list + 0xa, read_u32(list + 2));
+    write_u32(list + llist::CURSOR, read_u32(list + 2));
 }
 
 /// The squad number column of a squad row: the absolute number when the club uses squad numbers and the player has

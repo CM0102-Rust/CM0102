@@ -1,0 +1,30 @@
+68	0x74040	write_u16(pool.wrapping_add(offset as usize) + 0x74040, 0);
+279	0x74040	reg.push((pool.wrapping_add(channel.wrapping_mul(0x3a021).wrapping_mul(2) as usize) + 0x74040, 2));
+560	0x24	write_i32(bar + 0x24, at(0x24).wrapping_add(delta));
+561	0x28	write_i32(bar + 0x28, at(0x28).wrapping_add(delta));
+562	0x2c	if read_usize(bar + 0x2c) != 0 {
+563	0x2c	display_restore_image(at(0), at(4), read_usize(bar + 0x2c));
+564	0x2c	exe::gui_free_image(read_usize(bar + 0x2c));
+565	0x2c	write_usize(bar + 0x2c, 0);
+572	0x1c	write_i32(bar + 0x1c, position);
+872	0x30	let saved_part = read_u8(bar + 0x30);
+873	0x30	write_u8(bar + 0x30, 0);
+879	0x1c	write_i32(bar + 0x1c, (at(0x1c) - 1).max(0));
+880	0x30	write_u8(bar + 0x30, 1);
+882	0x1c	write_i32(bar + 0x1c, (at(0x1c) + 1).min(at(0x18)));
+883	0x30	write_u8(bar + 0x30, 2);
+885	0x1c	write_i32(bar + 0x1c, (at(0x1c) - rows).max(0));
+887	0x1c	write_i32(bar + 0x1c, (at(0x1c) + rows).min(at(0x18)));
+896	0x2c	if read_usize(bar + 0x2c) != 0 {
+897	0x2c	display_restore_image(at(0), at(4), read_usize(bar + 0x2c));
+898	0x2c	exe::gui_free_image(read_usize(bar + 0x2c));
+899	0x2c	write_usize(bar + 0x2c, 0);
+907	0x24	write_i32(bar + 0x24, top);
+908	0x28	write_i32(bar + 0x28, top + at(0x20) - 1);
+913	0x30	if read_u8(bar + 0x30) != saved_part {
+1022	0x14	0 => read_i32(bar + 0x14).wrapping_add(2),
+1024	0x28	2 => read_i32(bar + 0x28).wrapping_add(2),
+1025	0x10	3 => read_i32(bar + 0x10).wrapping_add(1),
+1045	0xc3a5a	if session == 0 || read_u32(session + 0xc3a5a) == 0 {
+1060	0x12e99e	format(JOB_TEXT, 0x9c3764, total, display, read_i16(d + 0x12e99e) as i32, areas, read_i16(d + display_list::ITEM_COUNT) as i32, widgets, draw);
+1973	0xd9	reg.push((display_area_at(d, count), display_list::AREA_SIZE + 0xd9));

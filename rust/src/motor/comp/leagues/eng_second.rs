@@ -13,9 +13,9 @@ pub(crate) type EngSecondScheduleRound = (i8, i8, i8, i8, i8, &'static [(i8, i8,
 /// i; push t; add esp -> cdecl: value 0) and the slots (`store_round_match`: push 0; push c; push b; push a; push j; push i; push
 /// t; add esp -> cdecl, value 0).
 pub(crate) unsafe fn eng_second_set_league_rounds(t: usize, year: u32, first: i32, table: &[EngSecondScheduleRound]) {
-    for (k, &(dia, mes, anos, semana, codigo, faixas)) in table.iter().enumerate() {
+    for (k, &(day, mes, anos, semana, code, faixas)) in table.iter().enumerate() {
         let i = first + k as i32;
-        exe::league_round_set_date(t, i, dia as i32, mes as i32, anos as i32, semana as i32, codigo as i32, year, 0);
+        exe::league_round_set_date(t, i, day as i32, mes as i32, anos as i32, semana as i32, code as i32, year, 0);
         for (j, &(a, b, c)) in faixas.iter().enumerate() {
             exe::league_round_set_match_slot(t, i, j as i32, a as i32, b as i32, c as i32, 0);
         }

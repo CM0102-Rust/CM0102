@@ -918,8 +918,8 @@ pub(crate) unsafe extern "C" fn compare_resolve_database_indexes(leniente: u32) 
     let o = original_fn::<unsafe extern "C" fn(u32)>(IDX_RESOLVE_DATABASE_INDEXES);
     let gi = |a: usize| read_i32(a);
     let rd = |a: usize| read_usize(a);
-    let (pessoas, n) = (rd(G_STAFF_TABLE), gi(G_STAFF_COUNT));
-    let caixa = (0..n.max(0) as usize).any(|i| PERSON_RANGE_CHECK_FIELDS.iter().any(|&(d, teto, ..)| gi(pessoas + i * staff::SIZE + d) >= gi(teto)));
+    let (persons, n) = (rd(G_STAFF_TABLE), gi(G_STAFF_COUNT));
+    let caixa = (0..n.max(0) as usize).any(|i| PERSON_RANGE_CHECK_FIELDS.iter().any(|&(d, teto, ..)| gi(persons + i * staff::SIZE + d) >= gi(teto)));
     if caixa {
         return o(leniente);
     }
@@ -1667,7 +1667,7 @@ pub(crate) unsafe extern "thiscall" fn compare_ball_out(this: usize, l: u8) -> u
     if is_recording() {
         return call_recording(FN_CM3_MATCH_ENGINE_BALL_OUT_OF_PLAY, this.addr(), [l as u32, 0, 0, 0, 0], || o(this.addr(), l) as u32) as u8;
     }
-    let mut extra = vec![(this.addr() + engine::SHOOTOUT_KICKS_TAKEN + 1, 0x20), (this.addr() + engine::BALL_RECEIVER + 2, 0x10), (this.addr() + engine::FORMATION_TABLE + 2, 0x20), (this.addr() + engine::PENDING_INCIDENTS + 0xef, 0x10)];
+    let mut extra = vec![(this.addr() + engine::SHOOTOUT_KICKS_TAKEN + 1, 0x20), (this.addr() + engine::BALL_RECEIVER + 2, 0x10), (this.addr() + engine::FORMATION_TABLE + 2, 0x20), (this.addr() + engine::PENDING_INCIDENTS + engine::PENDING_INCIDENTS + 0xef, 0x10)];
     let owner = this.ball_holder();
     if !owner.is_null() {
         extra.extend([(owner.addr() + match_player::SPACE_ON_BALL, 2), (owner.addr() + match_player::BALL_CONTROL, 2)]);

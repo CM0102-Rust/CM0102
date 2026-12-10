@@ -1,0 +1,15 @@
+[
+ {
+  "line": 33,
+  "offset": "0x54",
+  "base": "table row i",
+  "module": "league_table_row",
+  "verdict": "existing",
+  "name": "POINTS + 0x3b",
+  "width": 2,
+  "rust_type": "i16",
+  "description": "points of the next row",
+  "confidence": "verified",
+  "evidence": "0x54 = 0x3b + 0x19: POINTS of row i+1 (as v_ita_ser_a)"
+ }
+]

@@ -1,0 +1,58 @@
+[
+ {
+  "line": 282,
+  "offset": "0xc",
+  "base": "mgr + screen_history::DEFAULT_BUILD",
+  "module": "screen_manager",
+  "verdict": "new",
+  "name": "DEFAULT_LEAVE",
+  "width": 4,
+  "rust_type": "usize",
+  "description": "leave function of the default screen",
+  "confidence": "read",
+  "evidence": "DEFAULT_BUILD 0x37d4 + 0xc; set_default_screen stores build, input, flag, leave, exit; same as v_club_screens",
+  "field_offset": "0x37e0"
+ },
+ {
+  "line": 283,
+  "offset": "0x10",
+  "base": "mgr + screen_history::DEFAULT_BUILD",
+  "module": "screen_manager",
+  "verdict": "new",
+  "name": "DEFAULT_EXIT",
+  "width": 4,
+  "rust_type": "usize",
+  "description": "exit function of the default screen",
+  "confidence": "read",
+  "evidence": "DEFAULT_BUILD 0x37d4 + 0x10; same as v_club_screens",
+  "field_offset": "0x37e4"
+ },
+ {
+  "line": 435,
+  "offset": "0xc",
+  "base": "mgr + screen_history::DEFAULT_BUILD",
+  "module": "screen_manager",
+  "verdict": "new",
+  "name": "DEFAULT_LEAVE",
+  "width": 4,
+  "rust_type": "usize",
+  "description": "leave function of the default screen (set)",
+  "confidence": "read",
+  "evidence": "set_default_screen writes its leave argument here",
+  "field_offset": "0x37e0"
+ },
+ {
+  "line": 436,
+  "offset": "0x10",
+  "base": "mgr + screen_history::DEFAULT_BUILD",
+  "module": "screen_manager",
+  "verdict": "new",
+  "name": "DEFAULT_EXIT",
+  "width": 4,
+  "rust_type": "usize",
+  "description": "exit function of the default screen (set)",
+  "confidence": "read",
+  "evidence": "set_default_screen writes its exit argument here",
+  "field_offset": "0x37e4"
+ }
+]

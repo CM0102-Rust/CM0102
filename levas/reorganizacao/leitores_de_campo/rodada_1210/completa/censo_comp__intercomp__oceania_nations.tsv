@@ -1,0 +1,27 @@
+17	0xf2	let n = read_i16(this.addr() + 0xf2) as i32;
+22	0xee	core::ptr::copy_nonoverlapping(read_usize(this.addr() + 0xee) as *const u8, v as *mut u8, ((n << 2) as u32) as usize);
+34	0xee	if this.comp_stats() == 0 || read_usize(this.addr() + 0xee) == 0 || read_i16(this.addr() + 0xf2) != 6 {
+34	0xf2	if this.comp_stats() == 0 || read_usize(this.addr() + 0xee) == 0 || read_i16(this.addr() + 0xf2) != 6 {
+37	0xee	let mut v: Vec<usize> = (0..6).map(|i| read_usize(read_usize(this.addr() + 0xee) + i * 4)).collect();
+128	0xee	write_u32(teams + i * 4, read_u32(read_usize(this.addr() + 0xee) + 0xc + i * 4));
+128	0xc	write_u32(teams + i * 4, read_u32(read_usize(this.addr() + 0xee) + 0xc + i * 4));
+163	0xee	let list = read_usize(this + 0xee);
+224	0xee	exe::crt_free(read_usize(this.addr() + 0xee));
+225	0xee	write_u32(this.addr() + 0xee, 0);
+226	0xf2	write_i16(this.addr() + 0xf2, 0);
+242	0xee	let ok = league.active() == 1 && read_usize(this + 0xee) == 0 && read_i16(this + 0xf2) == 0 && league.table() != 0 && stages != 0 && read_usize(stages) != 0;
+242	0xf2	let ok = league.active() == 1 && read_usize(this + 0xee) == 0 && read_i16(this + 0xf2) == 0 && league.table() != 0 && stages != 0 && read_usize(stages) != 0;
+260	0xf2	write_i16(this + 0xf2, 6);
+262	0xee	write_usize(this + 0xee, list);
+290	0xee	write_usize(read_usize(this + 0xee), exe::database_get_national_team(australia));
+291	0xee	write_usize(read_usize(this + 0xee) + 0xc, exe::database_get_national_team(new_zealand));
+291	0xc	write_usize(read_usize(this + 0xee) + 0xc, exe::database_get_national_team(new_zealand));
+293	0xee	write_usize(read_usize(this + 0xee) + 0xc, exe::database_get_national_team(australia));
+293	0xc	write_usize(read_usize(this + 0xee) + 0xc, exe::database_get_national_team(australia));
+294	0xee	write_usize(read_usize(this + 0xee), exe::database_get_national_team(new_zealand));
+298	0xee	let slot = |k: usize| read_usize(this + 0xee) + k * 4;
+320	0xee	let list = read_usize(this + 0xee);
+321	0xc	let mut a = [read_usize(list), read_usize(list + 0xc)];
+325	0xf2	SCOREBOARD.record(read_i16(this + 0xf2) == 6 && a == b, || format!("oceania_nations_select_and_draw_teams({:#x}): slots 0 and 3 {:x?} expected {:x?}", this, a, b));
+348	0xee	exe::league_init_table_row(league, i as u8 as u32, read_usize(read_usize(this + 0xee) + i as isize as usize * 4), 0, 0);
+357	0xee	let list = read_usize(this + 0xee);

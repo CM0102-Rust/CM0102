@@ -13,9 +13,9 @@ pub(crate) type FraThirdLeagueRound = (i8, i8, i8, i8, i8, &'static [(i8, i8, i8
 /// i; push t; add esp -> cdecl: value 0) and the slots (`store_round_match`: push 0; push c; push b; push a; push j; push i; push
 /// t; add esp -> cdecl, value 0).
 pub(crate) unsafe fn fra_third_write_league_rounds(t: usize, year: u32, first: i32, table: &[FraThirdLeagueRound]) {
-    for (k, &(dia, mes, anos, semana, codigo, faixas)) in table.iter().enumerate() {
+    for (k, &(day, mes, anos, semana, code, faixas)) in table.iter().enumerate() {
         let i = first + k as i32;
-        exe::league_round_set_date(t, i, dia as i32, mes as i32, anos as i32, semana as i32, codigo as i32, year, 0);
+        exe::league_round_set_date(t, i, day as i32, mes as i32, anos as i32, semana as i32, code as i32, year, 0);
         for (j, &(a, b, c)) in faixas.iter().enumerate() {
             exe::league_round_set_match_slot(t, i, j as i32, a as i32, b as i32, c as i32, 0);
         }
@@ -29,7 +29,7 @@ pub(crate) unsafe fn written_league_round_bytes(t: usize, guia: usize, n: usize)
     for r in 0..n {
         let e = t + r * 0x41;
         v.extend_from_slice(core::slice::from_raw_parts(e as *const u8, 5));
-        v.extend_from_slice(core::slice::from_raw_parts((e + 0x3d) as *const u8, 4));
+        v.extend_from_slice(core::slice::from_raw_parts((e + league_round_date::VENUE_VALUE) as *const u8, 4));
         for j in 0..8usize {
             v.extend_from_slice(core::slice::from_raw_parts((e + 5 + j * 7) as *const u8, 7));
             if read_i8(guia + r * 0x41 + 5 + j * 7 + 4) == -1 {

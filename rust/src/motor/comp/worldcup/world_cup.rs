@@ -55,9 +55,9 @@ pub(crate) unsafe extern "thiscall" fn draw_groups(this: usize) -> usize {
             write_u8(list + 4, 1);
             write_u8(this + world_cup_fields::DRAW_SLOT_POT, 0xff);
         } else if s == 2 {
-            write_usize(list + 0xa, read_usize(this + 0xf3));
+            write_usize(list + 0xa, read_usize(this + world_cup_fields::DRAW_SLOT_CLUB + 5));
             write_u8(list + 0xe, 3);
-            write_u8(this + 0xf7, 0xff);
+            write_u8(this + world_cup_fields::DRAW_SLOT_POT + 5, 0xff);
         } else {
             // the loop of the 27/12/2001 crash (0x92ea55): with no standing slot among 2..7, it never ends
             let mut k = exe::utils_random(6).wrapping_add(2) as i16 as i32;
@@ -72,7 +72,7 @@ pub(crate) unsafe extern "thiscall" fn draw_groups(this: usize) -> usize {
         }
         s += 1;
     }
-    let mut src = this + 0x116;
+    let mut src = this + world_cup_fields::DRAW_SLOT_CLUB + 0x28;
     let mut dst = list + 0x28;
     let mut k = 8i32;
     for _ in 0..0x18 {
@@ -522,19 +522,19 @@ pub(crate) unsafe extern "thiscall" fn seed_teams(this: usize) {
     let detentor = exe::comp_util_get_latest_placed_club(read_usize(G_CLUB_COMP_TABLE).wrapping_add((read_usize(KEY_CLUB_COMP_FIFA_WORLD_CUP) as i32).wrapping_mul(0x6b) as usize), 0);
     let mut fixed = 0i8;
     for i in 0..32usize {
-        for (vaga, alvo) in [(0usize, detentor), (1, sede1), (2, sede2)] {
+        for (slot, target) in [(0usize, detentor), (1, sede1), (2, sede2)] {
             let t = this.entrant_book();
             let e = t + i * 6;
-            if read_usize(e) == alvo {
+            if read_usize(e) == target {
                 let (c, w) = (read_usize(e), read_i16(e + 4) as u16);
-                let f = t + vaga * 6;
+                let f = t + slot * 6;
                 write_usize(e, read_usize(f));
                 write_u16(e + 4, read_i16(f + 4) as u16);
-                let t = this.entrant_book() + vaga * 6;
+                let t = this.entrant_book() + slot * 6;
                 write_usize(t, c);
                 write_u16(t + 4, w);
-                if fixed < vaga as i8 + 1 {
-                    fixed = vaga as i8 + 1;
+                if fixed < slot as i8 + 1 {
+                    fixed = slot as i8 + 1;
                 }
             }
         }
@@ -576,7 +576,7 @@ pub(crate) unsafe extern "thiscall" fn seed_teams(this: usize) {
         write_u8(this.entrant_book() + i * 6 + 4, s);
     }
     exe::crt_qsort(this.entrant_book() + 0x30, 0x18, 6, 0x92f660);
-    exe::crt_qsort(this.addr() + 0x116, 0x18, 5, 0x92f660);
+    exe::crt_qsort(this.addr() + world_cup_fields::DRAW_SLOT_CLUB + 0x28, 0x18, 5, 0x92f660);
 }
 
 /// Moves the World Cup on to its next stage; entering stage 7 builds the knockout stage. Past the last stage it is an

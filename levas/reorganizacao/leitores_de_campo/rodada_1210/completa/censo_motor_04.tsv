@@ -1,0 +1,100 @@
+16627	0x138	write_u32(e + 0x138, read_u32(glyph + 0x48));
+16627	0x48	write_u32(e + 0x138, read_u32(glyph + 0x48));
+16628	0x13c	write_u16(e + 0x13c, read_u16(glyph + 0x34));
+16628	0x34	write_u16(e + 0x13c, read_u16(glyph + 0x34));
+16629	0x13e	write_u16(e + 0x13e, 0);
+16630	0x140	write_u32(e + 0x140, read_u32(glyph + 0x38));
+16630	0x38	write_u32(e + 0x140, read_u32(glyph + 0x38));
+16631	0x144	write_u32(e + 0x144, read_u32(glyph + 0x3c));
+16631	0x3c	write_u32(e + 0x144, read_u32(glyph + 0x3c));
+16632	0x148	write_usize(e + 0x148, flags);
+16634	0x4c	write_u32(old_x + 4 * k, read_u32(read_usize(glyph + 0x4c) + 4 * k));
+16638	0x50	write_u32(old_y + 4 * k, read_u32(read_usize(glyph + 0x50) + 4 * k));
+16640	0x134	stretch_originals(read_usize(e + 0x134), read_i32(e + tt_exec::GLOBAL + 0xbc), n);
+16640	0xbc	stretch_originals(read_usize(e + 0x134), read_i32(e + tt_exec::GLOBAL + 0xbc), n);
+16641	0x130	stretch_originals(read_usize(e + 0x130), read_i32(e + tt_exec::GLOBAL + 0xb8), n);
+16641	0xb8	stretch_originals(read_usize(e + 0x130), read_i32(e + tt_exec::GLOBAL + 0xb8), n);
+16642	0x36	let last = read_i16(glyph + 0x36) as usize;
+16643	0x4c	round_phantom_pair(read_usize(glyph + 0x4c) + 4 * last);
+16644	0x50	round_phantom_pair(read_usize(glyph + 0x50) + 4 * last + 8);
+16646	0x24	copy_graphics_state(g + 0x24, g + 0x58);
+16646	0x58	copy_graphics_state(g + 0x24, g + 0x58);
+16647	0xc9	write_u8(g + 0xc9, 0);
+16648	0xc8	write_u8(g + 0xc8, 0);
+16649	0x60	let code = read_usize(glyph + 0x60);
+16650	0x64	t2k_run_program(e + tt_exec::TWILIGHT_ARRAYS, code, code + read_usize(glyph + 0x64), g);
+16750	0xc	let mut end = table + 0xc;
+16773	0x14	let record = read_usize(read_usize(c + 8) + 4 * read_i16(c + 0x14) as usize);
+16774	0xc	read_usize(record + 4).wrapping_add(read_usize(c + 0xc)).wrapping_add(2)
+16782	0xc	let s = t2k_stream_open(read_usize(font + tt_font::MEM), read_usize(font + tt_font::STREAM), read_u32(entry + 0xc), read_u32(entry + 0x10));
+16782	0x10	let s = t2k_stream_open(read_usize(font + tt_font::MEM), read_usize(font + tt_font::STREAM), read_u32(entry + 0xc), read_u32(entry + 0x10));
+16796	0x16	cmap_glyph_index(read_i16(cmap + 0x16), cmap_subtable(cmap), c as u16)
+16824	0x10	write_i32(c + 0x10, size);
+16826	0xc	write_usize(c + 0xc, data);
+16827	0x10	input_stream_read_bytes(s, data, read_i32(c + 0x10));
+16828	0x14	write_i16(c + 0x14, 0);
+16831	0x16	write_i16(c + 0x16, format as i16);
+16836	0x16	let g = cmap_glyph_index(read_i16(c + 0x16), cmap_subtable(c), b'0' as u16 + digit);
+16837	0x18	write_u16(c + 0x18 + 2 * digit as usize, if g == 0 { 0xffff } else { g });
+16847	0xc	let format = be16(read_usize(record + 4).wrapping_add(read_usize(c + 0xc))) as i16;
+16855	0x14	write_i16(c + 0x14, k as i16);
+16876	0x18	(0..10).any(|k| read_i16(cmap + 0x18 + 2 * k) == glyph as i16) as i32
+16891	0x64	if glyf == 0 || loca == 0 || (hmtx == 0 && vmtx == 0) || index < 0 || index >= read_i32(font + 0x64) {
+16899	0x10	(read_u16(read_usize(hmtx + 0x10) + 2 * index as usize), read_u16(read_usize(hmtx + 0xc) + 2 * index as usize))
+16899	0xc	(read_u16(read_usize(hmtx + 0x10) + 2 * index as usize), read_u16(read_usize(hmtx + 0xc) + 2 * index as usize))
+16905	0x10	height = read_u16(read_usize(vmtx + 0x10) + 2 * index as usize);
+16906	0xc	top = read_u16(read_usize(vmtx + 0xc) + 2 * index as usize) as u32;
+16910	0xc	height = read_u16(hhea + 0xc).wrapping_sub(read_u16(hhea + 0xa)).wrapping_add(read_u16(hhea + 8));
+16910	0xa	height = read_u16(hhea + 0xc).wrapping_sub(read_u16(hhea + 0xa)).wrapping_add(read_u16(hhea + 8));
+16915	0xc	let s = t2k_stream_open_scratch(mem, read_usize(font + tt_font::STREAM), read_u32(glyf + 0xc).wrapping_add(from), to - from);
+16916	0x38	let g = if read_i16(read_usize(font + tt_font::HEAD) + 0x38) == GLYPH_FORMAT_T2K {
+16917	0x60	glyph_outline_read_from_stream(mem, s, read_hints, bearing as i32, advance as i32, top as i32, height as i32, read_usize(font + 0x60))
+16922	0x3c	let style = read_usize(font + 0x3c);
+17150	0xc	write_usize(ttc + 0xc, lib_ctx_alloc(mem, n.wrapping_mul(4)));
+17153	0xc	write_u32(read_usize(ttc + 0xc) + 4 * k as usize, input_stream_read_int32(s));
+17160	0xc	input_stream_seek(s, read_u32(read_usize(ttc + 0xc) + 4 * ttc_index as usize));
+17165	0xc	let t = t2k_stream_open(read_usize(font + tt_font::MEM), s, read_u32(head + 0xc), read_u32(head + 0x10));
+17165	0x10	let t = t2k_stream_open(read_usize(font + tt_font::MEM), s, read_u32(head + 0xc), read_u32(head + 0x10));
+17175	0xc	let t = t2k_stream_open(read_usize(font + tt_font::MEM), s, read_u32(e + 0xc), read_u32(e + 0x10));
+17175	0x10	let t = t2k_stream_open(read_usize(font + tt_font::MEM), s, read_u32(e + 0xc), read_u32(e + 0x10));
+17181	0xc	let t = t2k_stream_open(read_usize(font + tt_font::MEM), s, read_u32(e + 0xc), read_u32(e + 0x10));
+17181	0x10	let t = t2k_stream_open(read_usize(font + tt_font::MEM), s, read_u32(e + 0xc), read_u32(e + 0x10));
+17196	0xc	let t = t2k_stream_open(read_usize(font + tt_font::MEM), s, read_u32(kern + 0xc), read_u32(kern + 0x10));
+17196	0x10	let t = t2k_stream_open(read_usize(font + tt_font::MEM), s, read_u32(kern + 0xc), read_u32(kern + 0x10));
+17207	0xc	input_stream_seek(s, read_u32(post + 0xc).wrapping_add(8));
+17230	0x10	write_usize(d + 0x10, lib_ctx_alloc(mem, (read_i16(d + 8) as i32).wrapping_shl(2) as u32));
+17233	0x10	write_usize(read_usize(d + 0x10) + 4 * k as usize, tt_read_table_directory_entry(mem, s));
+17246	0xc	let t = t2k_stream_open(read_usize(font + tt_font::MEM), s, read_u32(e + 0xc), read_u32(e + 0x10));
+17246	0x10	let t = t2k_stream_open(read_usize(font + tt_font::MEM), s, read_u32(e + 0xc), read_u32(e + 0x10));
+17248	0x36	let format = read_i16(read_usize(font + tt_font::HEAD) + 0x36);
+17250	0x10	let n = read_i32(e + 0x10) >> ((format as u32).wrapping_add(1) & 0x1f);
+17252	0xc	write_i16(l + 0xc, format);
+17274	0xc	let t = t2k_stream_open(read_usize(font + tt_font::MEM), s, read_u32(e + 0xc), read_u32(e + 0x10));
+17274	0x10	let t = t2k_stream_open(read_usize(font + tt_font::MEM), s, read_u32(e + 0xc), read_u32(e + 0x10));
+17276	0x26	let metrics = read_u16(read_usize(font + header) + 0x26) as i32;
+17298	0x10	let e = read_usize(read_usize(d + 0x10) + 4 * k as usize);
+17335	0xa	let sub = read_usize(read_usize(kern + 0xa) + 4 * k as usize);
+17337	0xc	tt_kern_free_format0_table(read_usize(sub + 0xc));
+17529	0xa	write_u32(g + 0xa, 0);
+17530	0xe	write_u32(g + 0xe, 0);
+17541	0x10	write_usize(g + t2k_glyph::Y, block + 0x10);
+17542	0x20	write_usize(g + t2k_glyph::OOX, block + 0x20);
+17544	0x28	write_usize(g + t2k_glyph::OOY, block + 0x28);
+17545	0x30	write_usize(g + t2k_glyph::ON_CURVE, block + 0x30);
+17691	0x10	let ys = xs + 0x10 + 4 * nn;
+17692	0x10	let oox = ys + 0x10 + 4 * nn;
+17767	0x10	let ys = block + 0x10 + 4 * nn;
+17769	0x10	let oox = ys + 0x10 + 4 * nn;
+17790	0xc	if read_usize(g + t2k_glyph::HINTS) == read_usize(mem + t2k_ctx::SCRATCH + 0xc) {
+17791	0xc	write_u32(mem + t2k_ctx::SCRATCH_FREE + 0xc, 1);
+17850	0x10	let at = read_usize(m + 0x10) + 2 * k;
+18059	0x10	let (_, _, same, _, _) = crate::comparison::side_by_side(&[(read_usize(m + 0x10), bytes)], || o(m, mem, units, strength),
+18130	0x38	if read_u32(font + 0x38) == 0 {
+18134	0x38	let err = set(read_usize(t + t2k_scaler::HINTER), read_usize(read_usize(t + t2k_scaler::FONT) + 0x38), read_u32(t + t2k_scaler::HINT_MODE));
+18159	0x3c	let table = if read_u32(font + 0x3c) == 0 { tt_open_table_stream(font, TAG_T2KG) } else { 0 };
+18170	0x38	write_usize(read_usize(t + t2k_scaler::FONT) + 0x38, block);
+18172	0x38	write_u32(read_usize(read_usize(t + t2k_scaler::FONT) + 0x38) + 4 * k, *v);
+18187	0x14	let slot5 = mem + t2k_ctx::SCRATCH + 0x14;
+18189	0x14	write_u32(mem + t2k_ctx::SCRATCH_FREE + 0x14, 1);
+18195	0x14	if level > 99 && read_u32(mem + t2k_ctx::SCRATCH_SIZE + 0x14) > 0x100 {
+18196	0x14	lib_ctx_free(mem, read_usize(mem + t2k_ctx::SCRATCH + 0x14));

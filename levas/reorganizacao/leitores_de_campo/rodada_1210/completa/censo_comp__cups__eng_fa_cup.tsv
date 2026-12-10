@@ -1,0 +1,1 @@
+297	0x58	let club_list: unsafe extern "thiscall" fn(usize, *mut usize, u32) -> i32 = core::mem::transmute(read_usize(read_usize(found) + 0x58));

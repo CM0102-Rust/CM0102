@@ -1,0 +1,2 @@
+241	0xf7	exe::at_9466d0(out + 0xf7, (path + n - 8) as *const u8, 8);
+242	0xff	write_u8(out + 0xff, 0);

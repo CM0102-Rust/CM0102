@@ -5,8 +5,8 @@ use super::*;
 /// Original: `MiniCup::save_extra_data` (0x7664c0, mini_cup.cpp, thiscall, ret 4).
 pub(crate) unsafe extern "thiscall" fn mini_cup_save_extra_data(this: usize, file: usize) -> u32 {
     covered!("cx05_14 mini cup saved");
-    exe::crt_fwrite(this + 0xb2, 8, 1, file); // cx05_14: the mini cup's start date
-    exe::crt_fwrite(this + 0xba, 2, 1, file) // the tie rules word
+    exe::crt_fwrite(this + mini_cup::START_DATE, 8, 1, file); // cx05_14: the mini cup's start date
+    exe::crt_fwrite(this + mini_cup::TIE_RULES, 2, 1, file) // the tie rules word
 }
 
 pub(crate) unsafe extern "thiscall" fn compare_mini_cup_save_extra_data(this: usize, file: usize) -> u32 {
@@ -17,10 +17,10 @@ pub(crate) unsafe extern "thiscall" fn compare_mini_cup_save_extra_data(this: us
 /// bytes at +0xba); a short read shows the box (lines 0x13b and 0x143) and ends the game (`fatal_error_at`). Returns 1.
 /// Original: `MiniCup::load_extra_data` (0x766380, mini_cup.cpp, thiscall, ret 4).
 pub(crate) unsafe extern "thiscall" fn mini_cup_load_extra_data(this: usize, file: usize) -> u32 {
-    if exe::crt_fread(this + 0xb2, 8, 1, file) != 1 { // cx05_15: the mini cup's start date
+    if exe::crt_fread(this + mini_cup::START_DATE, 8, 1, file) != 1 { // cx05_15: the mini cup's start date
         fatal_error_at(0xa5ab00, 0x13b);
     }
-    if exe::crt_fread(this + 0xba, 2, 1, file) != 1 {
+    if exe::crt_fread(this + mini_cup::TIE_RULES, 2, 1, file) != 1 {
         fatal_error_at(0xa5ab00, 0x143);
     }
     covered!("cx05_15 mini cup loaded");
@@ -39,7 +39,7 @@ pub(crate) unsafe extern "thiscall" fn compare_mini_cup_load_extra_data(this: us
 pub(crate) unsafe extern "thiscall" fn load_mini_cup(this: usize, record: usize) -> usize {
     let this = League(this);
     exe::new_cup(this);
-    exe::date_date_54a110(this.addr() + 0xb2); // the start date
+    exe::date_date_54a110(this.addr() + mini_cup::START_DATE); // the start date
     write_usize(this.addr(), 0x96d8ac); // the mini cup's vtable
     write_usize(this.addr() + league::COMPETITION, record); // cx05_16: the mini cup's competition record
     covered!("cx05_16 mini cup loaded");
@@ -254,7 +254,7 @@ pub(crate) unsafe extern "thiscall" fn compare_mini_cup_set_up_clubs(this: usize
 /// A club's stadium id for the competition's fixed venue: the id (+0) of the stadium record at +0x69, or −1 without
 /// one [inference: +0x69 is the club's stadium pointer].
 pub(crate) unsafe fn venue_of_club(club: usize) -> i32 {
-    let stadium = read_usize(club + 0x69); // the club's stadium record
+    let stadium = read_usize(club + club::STADIUM); // the club's stadium record
     if stadium != 0 { read_i32(stadium) } else { -1 }
 }
 
@@ -274,17 +274,17 @@ pub(crate) unsafe fn mini_cup_round(t: usize, draw: (u16, u8), date: (u16, u8), 
     write_u16(t + cup_round::TIE_RULES, tie_rules);
     write_u16(t + cup_round::TWO_LEG_TIE_RULES, 0);
     write_u32(t + cup_round::VENUE_VALUE, b13);
-    write_u8(t + 0x17, 1);
-    write_u16(t + 0x18, teams);
-    write_u16(t + 0x1a, ties);
-    write_u16(t + 0x1c, new_teams);
-    write_u16(t + 0x1e, 0);
-    write_u8(t + 0x20, 0);
-    write_u8(t + 0x21, 1); // one leg
-    write_u8(t + 0x22, 0);
-    write_u32(t + 0x5c, 0);
-    write_u32(t + 0x60, 0);
-    write_u32(t + 0x64, 0);
+    write_u8(t + cup_round::MATCH_CATEGORY, 1);
+    write_u16(t + cup_round::TEAMS, teams);
+    write_u16(t + cup_round::TIES, ties);
+    write_u16(t + cup_round::NEW_TEAMS, new_teams);
+    write_u16(t + cup_round::FIRST_NEW_TEAM, 0);
+    write_u8(t + cup_round::SINGLE_LEG_FLAG, 0);
+    write_u8(t + cup_round::LEGS, 1); // one leg
+    write_u8(t + cup_round::LEG_GAP_DAYS, 0);
+    write_u32(t + cup_round::ROUND_REACHED_PRIZE, 0);
+    write_u32(t + cup_round::WINNER_PRIZE, 0);
+    write_u32(t + cup_round::LOSER_PRIZE, 0);
 }
 
 /// The mini cup's vtable.

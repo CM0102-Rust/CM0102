@@ -1,0 +1,70 @@
+[
+ {
+  "line": 319,
+  "offset": "0x3b",
+  "base": "l (table row i)",
+  "module": null,
+  "verdict": "not_field",
+  "name": null,
+  "width": null,
+  "rust_type": null,
+  "description": "row stride to row i+1 (league_table_row::SIZE)",
+  "confidence": "read",
+  "evidence": "0x3b-byte rows of league::TABLE; + POINTS gives row i+1 POINTS (as v_ita_ser_a)"
+ },
+ {
+  "line": 356,
+  "offset": "0x54",
+  "base": "l (table row i)",
+  "module": "league_table_row",
+  "verdict": "existing",
+  "name": "POINTS + 0x3b",
+  "width": 2,
+  "rust_type": "i16",
+  "description": "points of the next row",
+  "confidence": "read",
+  "evidence": "0x54 = 0x3b + 0x19: row i+1 POINTS (as v_ita_ser_a)",
+  "field_offset": "0x19"
+ },
+ {
+  "line": 450,
+  "offset": "0x3b",
+  "base": "l (table row i)",
+  "module": null,
+  "verdict": "not_field",
+  "name": null,
+  "width": null,
+  "rust_type": null,
+  "description": "row stride: the club of row i+1",
+  "confidence": "read",
+  "evidence": "read_usize(l + 0x3b) is CLUB of row i+1 (as v_ita_ser_a)"
+ },
+ {
+  "line": 454,
+  "offset": "0x3f",
+  "base": "t2 + i*0x3b (table row i)",
+  "module": "league_table_row",
+  "verdict": "existing",
+  "name": "POSITION + 0x3b",
+  "width": 1,
+  "rust_type": "u8",
+  "description": "position of the next row",
+  "confidence": "read",
+  "evidence": "0x3f = 0x3b + 4: row i+1 POSITION = i+1 (as v_ita_ser_a)",
+  "field_offset": "0x4"
+ },
+ {
+  "line": 456,
+  "offset": "0x72",
+  "base": "table + i*0x3b (table row i)",
+  "module": "league_table_row",
+  "verdict": "existing",
+  "name": "STATUS + 0x3b",
+  "width": 1,
+  "rust_type": "u8",
+  "description": "status of the next row",
+  "confidence": "read",
+  "evidence": "0x72 = 0x3b + 0x37: row i+1 STATUS = 0xff (as v_ita_ser_a)",
+  "field_offset": "0x37"
+ }
+]

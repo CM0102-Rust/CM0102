@@ -1,0 +1,21 @@
+754	0x1e	} else if v as i32 + 0x1e < level as i32 {
+921	0x438	if exe::crt_fread(this + 0x438, 1, 1, f) != 1 {
+925	0x438	if exe::crt_fread(this, 0x12, read_u8(this + 0x438) as i8 as i32 as u32, f) as i32 != read_u8(this + 0x438) as i8 as i32 {
+925	0x438	if exe::crt_fread(this, 0x12, read_u8(this + 0x438) as i8 as i32 as u32, f) as i32 != read_u8(this + 0x438) as i8 as i32 {
+929	0x439	if exe::crt_fread(this + 0x439, 2, 1, f) != 1 {
+935	0x438	while k < read_u8(this + 0x438) as i8 {
+936	0x12	let e = this + 0x12 * k as usize;
+940	0x43f	if exe::crt_fread(this + 0x43f, 1, 1, f) != 1 {
+944	0x43f	if read_u8(this + 0x43f) != 0 {
+945	0x43b	if read_usize(this + 0x43b) != 0 {
+946	0x43b	exe::crt_free(read_usize(this + 0x43b));
+949	0x43b	write_usize(this + 0x43b, l);
+954	0x43f	if exe::crt_fread(l, 4, read_u8(this + 0x43f) as i8 as i32 as u32, f) as i32 != read_u8(this + 0x43f) as i8 as i32 {
+954	0x43f	if exe::crt_fread(l, 4, read_u8(this + 0x43f) as i8 as i32 as u32, f) as i32 != read_u8(this + 0x43f) as i8 as i32 {
+959	0x440	if exe::crt_fread(this + 0x440, 0xc, 0x32, f) != 0x32 {
+975	0x43b	let l = read_usize(this + 0x43b);
+977	0x43f	v.extend((0..4 * (read_u8(this + 0x43f) as i8).max(0) as usize).map(|k| read_u8(l + k)));
+1005	0x440	let e = read_u32(this + 0x440 + 12 * k as usize);
+1018	0x440	let e = this + 0x440 + 12 * slot as usize;
+1029	0x440	let original = crate::comparison::MemorySnapshot::read(&[(this + 0x440, 0x258)]);
+1031	0x440	let copy = crate::comparison::MemorySnapshot::read(&[(this + 0x440, 0x258)]);

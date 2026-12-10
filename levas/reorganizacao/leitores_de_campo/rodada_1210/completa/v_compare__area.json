@@ -1,0 +1,15 @@
+[
+ {
+  "line": 29,
+  "offset": "0xff",
+  "base": "area",
+  "module": null,
+  "verdict": "not_field",
+  "name": null,
+  "width": null,
+  "rust_type": null,
+  "description": null,
+  "confidence": "read",
+  "evidence": "region length 0xbcb + 0xff (whole area), arithmetic"
+ }
+]

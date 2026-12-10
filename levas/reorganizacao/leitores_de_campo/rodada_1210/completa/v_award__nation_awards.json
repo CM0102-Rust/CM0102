@@ -1,0 +1,15 @@
+[
+ {
+  "line": 276,
+  "offset": "0xa0",
+  "base": "vtable of the league object",
+  "module": null,
+  "verdict": "not_field",
+  "name": null,
+  "width": null,
+  "rust_type": null,
+  "description": "vtable slot 0x28: get_clubs(out clubs, out count)",
+  "confidence": "read",
+  "evidence": "read_usize(read_usize(league) + 0xa0) called as a thiscall method"
+ }
+]

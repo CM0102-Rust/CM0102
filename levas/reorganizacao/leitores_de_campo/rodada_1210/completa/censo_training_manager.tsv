@@ -1,0 +1,30 @@
+106	0x15	0 => (non_player_attribute_rating(f, 0x10) - b(non_player::COACHING_TECHNIQUE) + 0x15) / 2, // cqf7: the goalkeeping rating
+379	0xe	if friendly_random((v as i32).abs() * 2 + 0xe) < 10 {
+389	0x3c	if friendly_random(weight as i32 + 0x3c) >= 0x14 || v <= -7 || v <= floor {
+392	0xe	if friendly_random((v as i32).abs() * 2 + 0xe) < 10 {
+509	0x60e	return this.wrapping_add(0x4d8 + 0x60e * k as usize);
+725	0x9b	this + training_manager_fields::HUMAN_SCHEDULES + 0x9b * slot + 0x60e * v as usize
+725	0x60e	this + training_manager_fields::HUMAN_SCHEDULES + 0x9b * slot + 0x60e * v as usize
+742	0x9b	exe::training_schedule_set_type(this + 0x9b, 1, 1); // cpu8: the general computer programme
+744	0x9b	exe::training_schedule_set_type(this + 0x9b * k as usize, k, k);
+1198	0x6529	let count = read_u32(this + 0x6529);
+1208	0x6529	if exe::zread(items, 8, read_u32(this + 0x6529), z) != read_u32(this + 0x6529) {
+1208	0x6529	if exe::zread(items, 8, read_u32(this + 0x6529), z) != read_u32(this + 0x6529) {
+1255	0x6529	if exe::zwrite(items, 8, read_u32(this + 0x6529), z) != read_u32(this + 0x6529) {
+1255	0x6529	if exe::zwrite(items, 8, read_u32(this + 0x6529), z) != read_u32(this + 0x6529) {
+1305	0x6529	(this + 0x6529, 4, 1, 0xab, 0x106), // the position training count as saved
+1334	0x6529	write_u32(this + 0x6529, 0); // unnamed dword after the position training count
+1361	0x6529	let rest = read_u32(this + tm::POSITION_TRAINING_ITEMS) == 0 && read_u32(this + tm::POSITION_TRAINING_COUNT) == 0 && read_u32(this + 0x6529) == 0 && read_u16(this + tm::WEEK_COUNTER) == 0;
+1375	0x18	header(this + 0x18);
+1376	0x2e	write_u8(this + 0x2e, 0);
+1377	0x16	write_u16(this + 0x16, 0);
+1378	0x97	write_u32(this + 0x97, 0);
+1379	0x29	write_u32(this + 0x29, 0x200cb); // sx21b_4: the schedule file magic
+1380	0x2d	write_u8(this + 0x2d, 1);
+1381	0x93	write_u32(this + 0x93, 1);
+1581	0x16	update_position_training_pass(this, Staff(player), first, count, read_u16(schedule + 0x16) & 0x207f, 0x207f, 0x2000);
+1582	0x16	update_position_training_pass(this, Staff(player), first, count, read_u16(schedule + 0x16) & 0x4a80, 0x4a80, 0x4000);
+1662	0x6529	if read_u32(this + 0x6529) == read_u32(this + tm::POSITION_TRAINING_COUNT) {
+1663	0x6529	let capacity = read_u32(this + 0x6529).wrapping_add(0xa); // sx21b_7: ten more items
+1664	0x6529	write_u32(this + 0x6529, capacity);
+1712	0x93	write_u32(this + 0x93, 0); // sx21b_7: no longer as saved

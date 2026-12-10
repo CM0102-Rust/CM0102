@@ -1,0 +1,28 @@
+[
+ {
+  "line": 81,
+  "offset": "0xe8",
+  "base": "utils_random(0xc)",
+  "module": null,
+  "verdict": "not_field",
+  "name": null,
+  "width": null,
+  "rust_type": null,
+  "description": null,
+  "confidence": "read",
+  "evidence": "arithmetic: random index 0..11 plus 0xe8 (232), one of the last 12 slots of the pool"
+ },
+ {
+  "line": 83,
+  "offset": "0xe8",
+  "base": "utils_random(0xc)",
+  "module": null,
+  "verdict": "not_field",
+  "name": null,
+  "width": null,
+  "rust_type": null,
+  "description": null,
+  "confidence": "read",
+  "evidence": "arithmetic: same index as line 81"
+ }
+]

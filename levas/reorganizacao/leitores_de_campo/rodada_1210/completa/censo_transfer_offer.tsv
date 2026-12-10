@@ -1,0 +1,9 @@
+563	0x1c	if read_u8(lc + 0x1c) == 0 { // the loan may not play in other competitions [inference]
+570	0x1d	if read_u8(lc + 0x1d) != 0 { // the loan may play against his own club [inference]
+1308	0xcf	if club != 0 && read_usize(club + 0xcf) != 0 {
+1309	0xcf	regions.push((read_usize(club + 0xcf) + 0x69, 4));
+1309	0x69	regions.push((read_usize(club + 0xcf) + 0x69, 4));
+1340	0xfa0	let mark = exe::utils_random(0xbb8) + 0xfa0;
+1600	0xa	let r = exe::utils_random(0xb) + 0xa;
+1946	0x19	if p.age() as i8 as i32 >= exe::utils_random(4) + 0x19 {
+2050	0xa	r = exe::utils_random(0xb) + 0xa;

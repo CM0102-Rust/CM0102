@@ -222,7 +222,7 @@ pub(crate) unsafe extern "thiscall" fn compare_bra_cup_select_entrants(this: usi
     let before = read_usize(this + cup::ENTRANT_BOOK);
     let book_original = core::cell::Cell::new(0usize);
     let book_rust = core::cell::Cell::new(0usize);
-    let (_, _, same, _, _) = crate::comparison::side_by_side(&[(this + cup::ENTRANT_COUNT, 4usize), (this + 0x4b, 1), (0xb67a34, 4)], || {
+    let (_, _, same, _, _) = crate::comparison::side_by_side(&[(this + cup::ENTRANT_COUNT, 4usize), (this + league::ENTRANTS_ARE_QUALIFIERS, 1), (0xb67a34, 4)], || {
         o(this);
         book_original.set(read_usize(this + cup::ENTRANT_BOOK));
         write_u32(this + cup::ENTRANT_BOOK, before as u32);
@@ -307,7 +307,7 @@ pub(crate) unsafe fn construct_bra_cup_body(this: usize, year: u32, record: usiz
 
 /// The body of `bra_cup_select_entrants` (also run by its comparer).
 pub(crate) unsafe fn bra_cup_select_entrants_body(this: usize) {
-    write_u8(this + 0x4b, 0xff);
+    write_u8(this + league::ENTRANTS_ARE_QUALIFIERS, 0xff);
     write_u16(this + cup::ENTRANT_CAPACITY, 0x47);
     write_u16(this + cup::ENTRANT_COUNT, 0x47);
     let book = exe::crt_calloc(6, 0x47);

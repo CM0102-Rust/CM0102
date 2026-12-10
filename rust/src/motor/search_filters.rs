@@ -9,7 +9,7 @@ pub(crate) unsafe extern "thiscall" fn search_filters_set_defaults(this: usize) 
     write_u32(this + 4, 0x44aaa884);
     search_attribute_defaults(this, SEARCH_PLAYER_MINIMUMS, SEARCH_PLAYER_ATTRIBUTES, SEARCH_PLAYER_RANGES_SET, SEARCH_PLAYER_RANGES_SHOWN);
     search_attribute_defaults(this, SEARCH_STAFF_MINIMUMS, SEARCH_STAFF_ATTRIBUTES, SEARCH_STAFF_RANGES_SET, SEARCH_STAFF_RANGES_SHOWN);
-    write_u8(this + 0x7f, 0);
+    write_u8(this + search_filters_block::TEXT, 0);
 }
 
 /// Resets the general search options: the default bit of each option group (`set_option_flag` with the fifteen
@@ -22,7 +22,7 @@ pub(crate) unsafe extern "thiscall" fn search_filters_reset_general_filters(this
         search_set_option_flag(this, low, high);
     }
     search_general_defaults(this);
-    write_u8(this + 0x7f, 0);
+    write_u8(this + search_filters_block::TEXT, 0);
 }
 
 /// Resets both attribute range tables: the player ranges' option bit (high 0x20000), the player table, the
@@ -236,11 +236,11 @@ pub(crate) unsafe extern "thiscall" fn search_filters_set_option_flag(this: usiz
         (1 | 2 | 4 | 8 | 0x10 | 0x20 | 0x40, 0) => {
             covered!("r7_07_2 nationality option");
             let (low, high) = if low == 0x40 {
-                (read_u32(this + 8), read_u32(this + 0xc))
+                (read_u32(this + 8), read_u32(this + search_filters_block::NATIONALITY_OPTION_HIGH))
             } else {
                 if matches!(low, 4 | 8 | 0x10 | 0x20) {
                     write_u32(this + 8, low);
-                    write_u32(this + 0xc, 0);
+                    write_u32(this + search_filters_block::NATIONALITY_OPTION_HIGH, 0);
                 }
                 (low, high)
             };
@@ -255,11 +255,11 @@ pub(crate) unsafe extern "thiscall" fn search_filters_set_option_flag(this: usiz
         (0x100000 | 0x200000 | 0x400000 | 0x800000 | 0x1000000 | 0x2000000, 0) => {
             covered!("r7_07_2 based in option");
             let (low, high) = if low == 0x2000000 {
-                (read_u32(this + 0x10), read_u32(this + 0x14))
+                (read_u32(this + search_filters_block::BASED_IN_OPTION), read_u32(this + search_filters_block::BASED_IN_OPTION_HIGH))
             } else {
                 if matches!(low, 0x800000 | 0x1000000) {
-                    write_u32(this + 0x10, low);
-                    write_u32(this + 0x14, 0);
+                    write_u32(this + search_filters_block::BASED_IN_OPTION, low);
+                    write_u32(this + search_filters_block::BASED_IN_OPTION_HIGH, 0);
                 }
                 (low, high)
             };
@@ -328,7 +328,7 @@ pub(crate) unsafe extern "thiscall" fn search_filters_player_matches_filter(this
         return 0;
     }
     covered!("r7_07_2 candidate");
-    let p = staff_at(read_i32(candidate + 0xc) as isize); // +0xc: the candidate's person id
+    let p = staff_at(read_i32(candidate + search_result::STAFF_ID) as isize); // +0xc: the candidate's person id
     if low & 1 == 0 && !search_nationality_matches(this, low, p, manager, home) {
         return 0;
     }
@@ -386,7 +386,7 @@ pub(crate) unsafe extern "thiscall" fn search_filters_player_matches_filter(this
     if high & 0x200000 == 0 && read_u8(this + SEARCH_TEXT) != 0 && !search_text_matches(this, p) {
         return 0;
     }
-    if high & 0x800000 == 0 && ((high & 0x1000000 != 0 && read_u8(candidate + 0x29) == 0) || (high & 0x2000000 != 0 && read_u8(candidate + 0x2a) == 0)) {
+    if high & 0x800000 == 0 && ((high & 0x1000000 != 0 && read_u8(candidate + search_result::CURRENT_GRADE) == 0) || (high & 0x2000000 != 0 && read_u8(candidate + search_result::POTENTIAL_GRADE) == 0)) {
         return 0; // +0x29, +0x2a: the candidate's two flags
     }
     if high & 0x20000 == 0
@@ -429,7 +429,7 @@ pub(crate) unsafe extern "thiscall" fn compare_search_filters_player_matches_fil
     }
     let r = o(this, candidate);
     let n = search_filters_player_matches_filter(this, candidate);
-    SCOREBOARD.record(r == n, || format!("player_matches_filter(person {}, mask {:#x}/{:#x}) original={} rust={}", read_i32(candidate + 0xc), read_u32(this), read_u32(this + 4), r, n));
+    SCOREBOARD.record(r == n, || format!("player_matches_filter(person {}, mask {:#x}/{:#x}) original={} rust={}", read_i32(candidate + search_result::STAFF_ID), read_u32(this), read_u32(this + 4), r, n));
     r
 }
 
@@ -444,9 +444,9 @@ pub(crate) unsafe fn search_set_option_flag(this: usize, low: u32, high: u32) ->
 /// band, job 5, option dwords +8 = 0x10 and +0x10 = 0x800000).
 pub(crate) unsafe fn search_general_defaults(this: usize) {
     write_u32(this + 8, 0x10);
-    write_u32(this + 0x10, 0x800000);
-    write_u32(this + 0xc, 0);
-    write_u32(this + 0x14, 0);
+    write_u32(this + search_filters_block::BASED_IN_OPTION, 0x800000);
+    write_u32(this + search_filters_block::NATIONALITY_OPTION_HIGH, 0);
+    write_u32(this + search_filters_block::BASED_IN_OPTION_HIGH, 0);
     write_i32(this + SEARCH_NATIONALITY_NATION, -1);
     write_i8(this + SEARCH_NATIONALITY_REGION, -1);
     write_u8(this + SEARCH_LANGUAGE, 1);
@@ -751,7 +751,7 @@ pub(crate) unsafe fn search_interest_matches(p: Staff, manager: Staff, job: u8) 
         return false;
     }
     let ceiling = club.reputation() as i32 + 5000;
-    let shortlist = read_usize(read_usize(G_TRANSFER_MANAGER) + 0x856);
+    let shortlist = read_usize(read_usize(G_TRANSFER_MANAGER) + transfer_manager_fields::SHORTLIST_MANAGER);
     let interest = if !p.player().is_null() {
         if read_i16(p.player().addr() + player_sheet::WORLD_REPUTATION) as i32 > ceiling {
             return false; // +0xd: the player's current reputation

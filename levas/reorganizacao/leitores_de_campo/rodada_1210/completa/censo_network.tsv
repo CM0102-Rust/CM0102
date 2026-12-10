@@ -1,0 +1,20 @@
+441	0x54	write_u32(item + 0x54, 0);
+442	0x58	write_u32(item + 0x58, fr.u32(s::TARGET));
+450	0x74040	write_u16(pool + 0x74040, read_u16(d + display_list::ITEM_COUNT));
+474	0x54	write_u32(item + 0x54, fr.u32(s::TARGET));
+475	0x5c	write_u32(item + 0x5c, 0);
+477	0x54	if read_u8(item + display_item::FLAGS) & 8 != 0 && read_usize(item + 0x54) != 0 {
+478	0x54	tel26_copy_text(read_usize(item + 0x54) as *mut u8, (item + display_item::TEXT) as *const u8);
+504	0x54	write_u32(target + 0x54, fr.u32(s::TARGET));
+505	0x5c	write_u32(target + 0x5c, 0);
+539	0x3c	5 => write_u32(item + 0x3c, fr.u32(s::FIELD_3C)),
+543	0x48	_ => write_u32(item + 0x48, fr.u32(s::VALUE)),
+651	0xba6	read_u32(area + 0xba6) != 0 || read_u32(area + 0x200) != 0
+651	0x200	read_u32(area + 0xba6) != 0 || read_u32(area + 0x200) != 0
+996	0x58	fr.set_u32(s::TARGET, read_u32(snap + 0x58));
+1065	0x72	fr.set_u16(s::COLOUR, read_u16(other + 0x72));
+1066	0x74	fr.set_u16(s::HIGHLIGHT_COLOUR, read_u16(other + 0x74));
+1067	0x3c	fr.set_u32(s::FIELD_3C, read_u32(other + 0x3c));
+1069	0x78	fr.set_u16(s::TEXT_COLOUR, read_u16(other + 0x78));
+2032	0xc	exe::screenmanager_open_screen(sm, read_usize(d), read_usize(d + 4), read_u32(d + 8), read_usize(d + 0xc), read_u32(d + 0x10)); // tel46_2: the default screen
+2032	0x10	exe::screenmanager_open_screen(sm, read_usize(d), read_usize(d + 4), read_u32(d + 8), read_usize(d + 0xc), read_u32(d + 0x10)); // tel46_2: the default screen

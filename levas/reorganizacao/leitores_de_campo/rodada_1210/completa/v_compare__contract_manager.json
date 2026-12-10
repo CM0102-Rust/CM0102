@@ -1,0 +1,16 @@
+[
+ {
+  "line": 68,
+  "offset": "0x154",
+  "base": "base = summary + side*0x625 (match record)",
+  "module": "match_record_team",
+  "verdict": "existing",
+  "name": "FORMATION_X",
+  "width": 2,
+  "rust_type": "i16",
+  "description": "formation slot position word of slot k",
+  "confidence": "read",
+  "evidence": "0x154 = HOME_TEAM 0x11f + FORMATION_X 0x35; as v_cmp_contract_manager line 80",
+  "field_offset": "0x35"
+ }
+]

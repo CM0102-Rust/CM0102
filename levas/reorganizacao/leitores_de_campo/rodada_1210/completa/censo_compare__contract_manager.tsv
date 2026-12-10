@@ -1,0 +1,1 @@
+68	0x154	for v in match_bonuses_for_slot(game, Contract(c), slot, read_i16(base + 0x154 + 2 * k)).into_iter().flatten() {

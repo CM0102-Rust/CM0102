@@ -1,0 +1,41 @@
+[
+ {
+  "line": 269,
+  "offset": "0x110",
+  "base": "s (variant array)",
+  "module": "",
+  "verdict": "not_field",
+  "name": "",
+  "width": 0,
+  "rust_type": "",
+  "description": "",
+  "confidence": "verified",
+  "evidence": "stride of the event_variant array (0x110 bytes); same as v_match_events"
+ },
+ {
+  "line": 316,
+  "offset": "0x110",
+  "base": "new (variant array)",
+  "module": "",
+  "verdict": "not_field",
+  "name": "",
+  "width": 0,
+  "rust_type": "",
+  "description": "",
+  "confidence": "verified",
+  "evidence": "variant record size (appending at the end); same as v_match_events"
+ },
+ {
+  "line": 387,
+  "offset": "0x110",
+  "base": "sons(e)",
+  "module": "",
+  "verdict": "not_field",
+  "name": "",
+  "width": 0,
+  "rust_type": "",
+  "description": "",
+  "confidence": "verified",
+  "evidence": "variant record size stride 0x110 * j; same as v_match_events"
+ }
+]

@@ -1195,7 +1195,7 @@ pub(crate) unsafe extern "C" fn comp_util_write_cup_win_or_defeat_news(club: i32
     } else if prefix != 0 {
         exe::comp_util_get_stage_name_gender(prefix as u16 as u32, 0)
     } else if comp != 0 {
-        read_u8(comp + 0x52)
+        read_u8(comp + competition::SHORT_GENDER_NAME)
     } else {
         1
     };
@@ -1249,7 +1249,7 @@ pub(crate) unsafe extern "C" fn comp_util_write_group_qualify_news(club: i32, st
         let mut name = [0u8; 100];
         exe::comp_util_get_stage_name(name.as_mut_ptr(), 100, stage, 0);
         let sg = exe::comp_util_get_stage_name_gender(stage, 0) as i8 as i32;
-        let kg = read_u8(comp + 0x37) as i8 as i32;
+        let kg = read_u8(comp + competition::GENDER_NAME) as i8 as i32;
         lang_sprintf(0xde1f64, if qualified { 0x9a3ed4 } else { 0x9a3fd0 }, cg, cg, sg, sg, kg, kg, team, name.as_ptr() as usize, comp + 4);
         exe::text_set_string(text, 0xde1f64 as *const u8);
         exe::text_add_link(text, team as *const u8, 0x7d5, c);
@@ -1262,11 +1262,11 @@ pub(crate) unsafe extern "C" fn comp_util_write_group_qualify_news(club: i32, st
         exe::text_add_link(text, name.as_ptr(), 0x7e5, data as usize);
     } else {
         covered!("cqy_5 group news without the stage");
-        let kg = read_u8(comp + 0x52) as i8 as i32;
-        lang_sprintf(0xde1f64, if qualified { 0x9a3e74 } else { 0x9a3f68 }, cg, cg, kg, kg, team, comp + 0x38);
+        let kg = read_u8(comp + competition::SHORT_GENDER_NAME) as i8 as i32;
+        lang_sprintf(0xde1f64, if qualified { 0x9a3e74 } else { 0x9a3f68 }, cg, cg, kg, kg, team, comp + competition::SHORT_NAME);
         exe::text_set_string(text, 0xde1f64 as *const u8);
         exe::text_add_link(text, team as *const u8, 0x7d5, c);
-        exe::text_add_link(text, (comp + 0x38) as *const u8, 0x7d0, comp);
+        exe::text_add_link(text, (comp + competition::SHORT_NAME) as *const u8, 0x7d0, comp);
     }
 }
 

@@ -1,0 +1,2 @@
+244	0x3b	let (lt, lc) = (table + 0x3b * i, c + 0x3b * i);
+244	0x3b	let (lt, lc) = (table + 0x3b * i, c + 0x3b * i);

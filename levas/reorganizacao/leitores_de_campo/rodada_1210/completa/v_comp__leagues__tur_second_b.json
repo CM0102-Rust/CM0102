@@ -1,0 +1,54 @@
+[
+ {
+  "line": 441,
+  "offset": "0xd",
+  "base": "row (first phase table row)",
+  "module": "league_table_row",
+  "verdict": "new",
+  "name": "TOTALS",
+  "width": 42,
+  "rust_type": "[u8; 42]",
+  "description": "start of the three 14-byte totals blocks (overall, home, away) of a table row",
+  "confidence": "read",
+  "evidence": "42 bytes from +0xd copied (rep movsd 10 dwords + word); b[4]/b[0x12]/b[0x20] = PLAYED/HOME_PLAYED/AWAY_PLAYED cleared; fields.rs: overall +0xd..+0x1a, home +0x1b..+0x28, away +0x29..+0x36"
+ },
+ {
+  "line": 461,
+  "offset": "0xd",
+  "base": "row (stage table row)",
+  "module": "league_table_row",
+  "verdict": "new",
+  "name": "TOTALS",
+  "width": 42,
+  "rust_type": "[u8; 42]",
+  "description": "start of the three 14-byte totals blocks (overall, home, away) of a table row",
+  "confidence": "read",
+  "evidence": "same 42-byte totals block compared"
+ },
+ {
+  "line": 793,
+  "offset": "0xd",
+  "base": "from (table row)",
+  "module": "league_table_row",
+  "verdict": "new",
+  "name": "TOTALS",
+  "width": 42,
+  "rust_type": "[u8; 42]",
+  "description": "start of the three 14-byte totals blocks (overall, home, away) of a table row",
+  "confidence": "read",
+  "evidence": "carry_first_phase_record copies the totals blocks then clears the three played counts"
+ },
+ {
+  "line": 793,
+  "offset": "0xd",
+  "base": "to (table row)",
+  "module": "league_table_row",
+  "verdict": "new",
+  "name": "TOTALS",
+  "width": 42,
+  "rust_type": "[u8; 42]",
+  "description": "start of the three 14-byte totals blocks (overall, home, away) of a table row",
+  "confidence": "read",
+  "evidence": "destination of the same 42-byte copy"
+ }
+]

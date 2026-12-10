@@ -12,10 +12,10 @@ pub(crate) unsafe extern "thiscall" fn init_strictness(this: usize, engine: u32,
         *v = 0x1388;
         return;
     }
-    for (n, valor) in [(0x15e, 0x1e46u16), (0x12c, 0x1c52), (0xfa, 0x1a5e), (0xc8, 0x186a), (0x96, 0x1676)] {
+    for (n, value) in [(0x15e, 0x1e46u16), (0x12c, 0x1c52), (0xfa, 0x1a5e), (0xc8, 0x186a), (0x96, 0x1676)] {
         let r = random(n);
         if referee.current_ability() as i32 > r {
-            *v = valor;
+            *v = value;
             return;
         }
     }
@@ -35,8 +35,8 @@ pub(crate) unsafe extern "thiscall" fn move_counts(this: usize) -> u8 {
     if owner.is_null() || owner.side() as i32 != (l == 0) as i32 {
         return 1;
     }
-    let (y, linha) = (this.ball_y(), this.pending_play_y());
-    if (y > linha && l == 1) || (y < linha && l == 0) {
+    let (y, row) = (this.ball_y(), this.pending_play_y());
+    if (y > row && l == 1) || (y < row && l == 0) {
         clear_move(this.addr());
         return 0;
     }
@@ -300,7 +300,7 @@ pub(crate) unsafe extern "thiscall" fn card_by_severity(this: usize, j: usize, k
         let a = read_i8(person + official::DISCIPLINE);
         rating = rating.wrapping_add(if a > 18 { 2 } else if a > 12 { 1 } else if a > 6 { 0 } else if a > 2 { 0xff } else { 0xfe });
     }
-    let (soma, codigo) = match severity {
+    let (soma, code) = match severity {
         1 | 6 => (4, 5),
         2 => (10, 8),
         3 => (7, 1),
@@ -319,9 +319,9 @@ pub(crate) unsafe extern "thiscall" fn card_by_severity(this: usize, j: usize, k
             *d = (*d).wrapping_add(-1000);
             *kind = 4;
             let t = j.red_cards() as i32 + j.yellow_cards() as i32;
-            write_u8(j.addr() + if t == 0 { 0x25 } else { 0x26 }, codigo);
-        } else if codigo == 12 || codigo == 8 {
-            record_card_code(j, codigo, true);
+            write_u8(j.addr() + if t == 0 { 0x25 } else { 0x26 }, code);
+        } else if code == 12 || code == 8 {
+            record_card_code(j, code, true);
         }
         return;
     }
@@ -339,7 +339,7 @@ pub(crate) unsafe extern "thiscall" fn card_by_severity(this: usize, j: usize, k
             *n = 1;
             *kind = 2;
         }
-        record_card_code(j, codigo, false);
+        record_card_code(j, code, false);
     } else if active {
         *kind = 9;
     }
@@ -635,38 +635,38 @@ pub(crate) unsafe extern "thiscall" fn construct_referee(a: usize) -> usize {
     a
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_look_for_offside(this: usize, l: i8, linha: i8, y: i8, passador: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn compare_look_for_offside(this: usize, l: i8, row: i8, y: i8, passador: usize) -> usize {
     let o = original_fn::<unsafe extern "thiscall" fn(usize, i8, i8, i8, usize) -> usize>(IDX_LOOK_FOR_OFFSIDE);
     let engine = Engine(read_usize(this));
     let mut reg = vec![(this + 8, 2), (engine.addr() + engine::PENDING_PLAY_KIND, 16)];
     reg.extend(crate::rng::STATE_REGIONS);
-    let (r, n, igual, mo, mr) = crate::comparison::side_by_side(&reg, || o(this, l, linha, y, passador), || crate::rng::without_counting(|| look_for_offside(this, l, linha, y, passador)));
-    SCOREBOARD.record(igual && r == n, || format!("look_for_offside({}, {}, {}, {}) original={:#x} {:x?} rust={:#x} {:x?}", l, linha, y, passador != 0, r, mo, n, mr));
+    let (r, n, igual, mo, mr) = crate::comparison::side_by_side(&reg, || o(this, l, row, y, passador), || crate::rng::without_counting(|| look_for_offside(this, l, row, y, passador)));
+    SCOREBOARD.record(igual && r == n, || format!("look_for_offside({}, {}, {}, {}) original={:#x} {:x?} rust={:#x} {:x?}", l, row, y, passador != 0, r, mo, n, mr));
     r
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_engine_look_for_offside(this: usize, l: i8, linha: i8, y: i8, passador: usize) -> usize {
+pub(crate) unsafe extern "thiscall" fn compare_engine_look_for_offside(this: usize, l: i8, row: i8, y: i8, passador: usize) -> usize {
     let this = Engine(this);
     let o = original_fn::<unsafe extern "thiscall" fn(usize, i8, i8, i8, usize) -> usize>(IDX_ENGINE_LOOK_FOR_OFFSIDE);
     let mut reg = vec![(this.addr() + engine::REFEREE + 8, 2), (this.addr() + engine::PENDING_PLAY_KIND, 16)];
     reg.extend(crate::rng::STATE_REGIONS);
-    let (r, n, igual, mo, mr) = crate::comparison::side_by_side(&reg, || o(this.addr(), l, linha, y, passador), || crate::rng::without_counting(|| engine_look_for_offside(this.addr(), l, linha, y, passador)));
+    let (r, n, igual, mo, mr) = crate::comparison::side_by_side(&reg, || o(this.addr(), l, row, y, passador), || crate::rng::without_counting(|| engine_look_for_offside(this.addr(), l, row, y, passador)));
     SCOREBOARD.record(igual && r == n, || format!("engine_look_for_offside original={:#x} {:x?} rust={:#x} {:x?}", r, mo, n, mr));
     r
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_card_by_severity(this: usize, j: usize, tipo: *mut u8, g: u8, flag: u8) {
+pub(crate) unsafe extern "thiscall" fn compare_card_by_severity(this: usize, j: usize, kind: *mut u8, g: u8, flag: u8) {
     let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, *mut u8, u8, u8)>(IDX_CARD_BY_SEVERITY);
-    let mut reg = vec![(j, 0x40), (tipo as usize, 1)];
+    let mut reg = vec![(j, 0x40), (kind as usize, 1)];
     reg.extend(crate::rng::STATE_REGIONS);
-    let (_, _, igual, mo, mr) = crate::comparison::side_by_side(&reg, || o(this, j, tipo, g, flag), || crate::rng::without_counting(|| card_by_severity(this, j, tipo, g, flag)));
+    let (_, _, igual, mo, mr) = crate::comparison::side_by_side(&reg, || o(this, j, kind, g, flag), || crate::rng::without_counting(|| card_by_severity(this, j, kind, g, flag)));
     SCOREBOARD.record(igual, || format!("card_by_severity(g {}, flag {}) original={:x?} rust={:x?}", g, flag, mo, mr));
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_engine_card_by_severity(this: usize, j: usize, tipo: *mut u8, g: u8, flag: u8) {
+pub(crate) unsafe extern "thiscall" fn compare_engine_card_by_severity(this: usize, j: usize, kind: *mut u8, g: u8, flag: u8) {
     let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, *mut u8, u8, u8)>(IDX_ENGINE_CARD_BY_SEVERITY);
-    let mut reg = vec![(j, 0x40), (tipo as usize, 1)];
+    let mut reg = vec![(j, 0x40), (kind as usize, 1)];
     reg.extend(crate::rng::STATE_REGIONS);
-    let (_, _, igual, mo, mr) = crate::comparison::side_by_side(&reg, || o(this, j, tipo, g, flag), || crate::rng::without_counting(|| engine_card_by_severity(this, j, tipo, g, flag)));
+    let (_, _, igual, mo, mr) = crate::comparison::side_by_side(&reg, || o(this, j, kind, g, flag), || crate::rng::without_counting(|| engine_card_by_severity(this, j, kind, g, flag)));
     SCOREBOARD.record(igual, || format!("engine_card_by_severity original={:x?} rust={:x?}", mo, mr));
 }

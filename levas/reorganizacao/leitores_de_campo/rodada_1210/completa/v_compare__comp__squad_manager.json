@@ -1,0 +1,15 @@
+[
+ {
+  "line": 130,
+  "offset": "0x58",
+  "base": "read_u32(league) (vtable)",
+  "module": null,
+  "verdict": "not_field",
+  "name": null,
+  "width": null,
+  "rust_type": null,
+  "description": "vtable slot +0x58 (club list method)",
+  "confidence": "verified",
+  "evidence": "transmute of [[league] + 0x58] to a thiscall fn; same as v_cmp_comp_squad_manager 157"
+ }
+]

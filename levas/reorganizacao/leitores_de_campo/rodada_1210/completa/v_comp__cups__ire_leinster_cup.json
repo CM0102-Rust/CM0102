@@ -1,0 +1,30 @@
+[
+ {
+  "line": 99,
+  "offset": "0x12",
+  "base": "this.team_table() + slot (slot += 6)",
+  "module": "cup_team_entry",
+  "verdict": "existing",
+  "name": "CLUB + 0x12",
+  "width": 4,
+  "rust_type": "usize",
+  "description": "club of a later 6-byte team table entry",
+  "confidence": "read",
+  "evidence": "0x12 = 3*6: club of entry 3 + slot/6",
+  "field_offset": "0x0"
+ },
+ {
+  "line": 100,
+  "offset": "0x17",
+  "base": "this.team_table() + slot",
+  "module": "cup_team_entry",
+  "verdict": "existing",
+  "name": "STATUS + 0x12",
+  "width": 1,
+  "rust_type": "u8",
+  "description": "status of a later 6-byte team table entry",
+  "confidence": "read",
+  "evidence": "0x17 = 3*6 + 5: status of the same entry zeroed",
+  "field_offset": "0x5"
+ }
+]

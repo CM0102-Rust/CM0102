@@ -1,0 +1,5 @@
+127	0x1c5	let id = read(ts + 0x1c5 + k * 0x49 - 0x35);
+142	0x4	for a in [club.assistant_manager(), read_usize(club.addr() + club::COACHES), g(club.addr() + club::COACHES + 0x4), g(club.addr() + club::COACHES + 0x8), g(club.addr() + club::COACHES + 0xc), g(club.addr() + club::COACHES + 0x10)] {
+142	0x8	for a in [club.assistant_manager(), read_usize(club.addr() + club::COACHES), g(club.addr() + club::COACHES + 0x4), g(club.addr() + club::COACHES + 0x8), g(club.addr() + club::COACHES + 0xc), g(club.addr() + club::COACHES + 0x10)] {
+142	0xc	for a in [club.assistant_manager(), read_usize(club.addr() + club::COACHES), g(club.addr() + club::COACHES + 0x4), g(club.addr() + club::COACHES + 0x8), g(club.addr() + club::COACHES + 0xc), g(club.addr() + club::COACHES + 0x10)] {
+142	0x10	for a in [club.assistant_manager(), read_usize(club.addr() + club::COACHES), g(club.addr() + club::COACHES + 0x4), g(club.addr() + club::COACHES + 0x8), g(club.addr() + club::COACHES + 0xc), g(club.addr() + club::COACHES + 0x10)] {

@@ -1,0 +1,59 @@
+[
+ {
+  "line": 837,
+  "offset": "0xa",
+  "base": "record (TrueType name record)",
+  "module": "ttf_name_record",
+  "verdict": "new",
+  "name": "STRING_OFFSET",
+  "width": 2,
+  "rust_type": "u16",
+  "description": "offset of the string from the start of the name table storage area",
+  "confidence": "verified",
+  "evidence": "TrueType spec NameRecord.offset at +10; added to storage for the fseek; ttf_swap_name_record swaps the six words",
+  "new_module": true,
+  "record": "TrueType 'name' table NameRecord (12 bytes, six big-endian words): +0 platform id, +2 encoding id, +4 language id, +6 name id, +8 string length, +0xa string offset from the storage area"
+ },
+ {
+  "line": 1095,
+  "offset": "0x30",
+  "base": "read_usize(scaler + t2k_scaler::SETTINGS) (T2K sfntClass)",
+  "module": "tt_font",
+  "verdict": "existing",
+  "name": "CMAP_PLATFORM",
+  "width": 2,
+  "rust_type": "i16",
+  "description": "cmap platform asked for (3 = Microsoft)",
+  "confidence": "verified",
+  "evidence": "t2k_scaler::SETTINGS (+0x139) is the TrueType font (sfntClass); tt_font::CMAP_PLATFORM = 0x30, i16",
+  "module_in": "motor.rs"
+ },
+ {
+  "line": 1096,
+  "offset": "0x32",
+  "base": "read_usize(scaler + t2k_scaler::SETTINGS) (T2K sfntClass)",
+  "module": "tt_font",
+  "verdict": "existing",
+  "name": "CMAP_ENCODING",
+  "width": 2,
+  "rust_type": "i16",
+  "description": "cmap encoding asked for (1 = Unicode BMP)",
+  "confidence": "verified",
+  "evidence": "tt_font::CMAP_ENCODING = 0x32; written with CMAP_PLATFORM 3 on the line before",
+  "module_in": "motor.rs"
+ },
+ {
+  "line": 1445,
+  "offset": "0x103",
+  "base": "ff::FOLDER (global char[0x104])",
+  "module": "font_files",
+  "verdict": "existing",
+  "name": "FOLDER + 0x103",
+  "width": 1,
+  "rust_type": "u8",
+  "description": "last byte of the FONTS folder path, zeroed after the 0x104-byte strncpy",
+  "confidence": "verified",
+  "evidence": "font_files::FOLDER is char[0x104]; at_9466d0(FOLDER, path, 0x104) then FOLDER+0x103 = 0",
+  "module_in": "motor.rs"
+ }
+]

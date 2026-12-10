@@ -1,0 +1,2 @@
+32	0x64	send(this, p, (n + 0x64) as u32, NETWORK_PORT, 0, 0, 0); // tel40_2: the goodbye datagram
+1113	0x64	send(this, p, (n + 0x64) as u32, NETWORK_PORT, to, a, b);

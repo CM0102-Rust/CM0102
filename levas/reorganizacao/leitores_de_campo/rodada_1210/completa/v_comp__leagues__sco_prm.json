@@ -1,0 +1,28 @@
+[
+ {
+  "line": 306,
+  "offset": "0x11",
+  "base": "table + k*0x3b",
+  "module": "league_table_row",
+  "verdict": "existing",
+  "name": "PLAYED",
+  "width": 1,
+  "rust_type": "i8",
+  "description": "games played",
+  "confidence": "verified",
+  "evidence": "0x3b-byte table row; games played compared with 33 for the split"
+ },
+ {
+  "line": 717,
+  "offset": "0x20",
+  "base": "[row + POSITION_HISTORY]",
+  "module": null,
+  "verdict": "not_field",
+  "name": null,
+  "width": null,
+  "rust_type": null,
+  "description": null,
+  "confidence": "read",
+  "evidence": "index 0x20 (round 33) into the per-round position byte array pointed to by league_table_row::POSITION_HISTORY"
+ }
+]

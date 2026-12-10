@@ -1,0 +1,44 @@
+[
+ {
+  "line": 58,
+  "offset": "0x1e",
+  "base": "l (cup team table, calloc team_count*6)",
+  "module": "cup_team_entry",
+  "verdict": "existing",
+  "name": "CLUB + 0x1e",
+  "width": 4,
+  "rust_type": "usize",
+  "description": "club of a later 6-byte team table entry",
+  "confidence": "read",
+  "evidence": "entry 5 (5*6) +0: the German Cup's latest placed club",
+  "field_offset": "0x0"
+ },
+ {
+  "line": 59,
+  "offset": "0x1e",
+  "base": "this.team_table()",
+  "module": "cup_team_entry",
+  "verdict": "existing",
+  "name": "CLUB + 0x1e",
+  "width": 4,
+  "rust_type": "usize",
+  "description": "club of a later 6-byte team table entry",
+  "confidence": "read",
+  "evidence": "entry 5 club read back, 0 = error box",
+  "field_offset": "0x0"
+ },
+ {
+  "line": 66,
+  "offset": "0x1e",
+  "base": "this.team_table()",
+  "module": "cup_team_entry",
+  "verdict": "existing",
+  "name": "CLUB + 0x1e",
+  "width": 4,
+  "rust_type": "usize",
+  "description": "club of a later 6-byte team table entry",
+  "confidence": "read",
+  "evidence": "entry 5 club excluded from the slots filled next",
+  "field_offset": "0x0"
+ }
+]

@@ -1,0 +1,30 @@
+[
+ {
+  "line": 339,
+  "offset": "0xb6",
+  "base": "this",
+  "module": "wc_cup_turnover_consts",
+  "verdict": "new",
+  "name": "AFRICAN_PLACES",
+  "width": 4,
+  "rust_type": "u32",
+  "description": "number of slots of the entrant list CUP_ENTRANT_LIST (+0xb2)",
+  "confidence": "read",
+  "evidence": "qsort count of the entrant list; place_first_round_winners bounds it; local const AFRICAN_PLACES = 0xb6 in wc_african_cup.rs",
+  "module_in": "motor.rs"
+ },
+ {
+  "line": 662,
+  "offset": "0xb6",
+  "base": "this",
+  "module": "wc_cup_turnover_consts",
+  "verdict": "new",
+  "name": "AFRICAN_PLACES",
+  "width": 4,
+  "rust_type": "i32",
+  "description": "number of slots of the entrant list CUP_ENTRANT_LIST (+0xb2)",
+  "confidence": "read",
+  "evidence": "loop bound over the entrant list slots (same field as line 339)",
+  "module_in": "motor.rs"
+ }
+]

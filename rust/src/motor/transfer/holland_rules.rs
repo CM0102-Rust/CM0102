@@ -1,5 +1,8 @@
 use super::*;
 
+/// bytes at VA 0x9cf04c in cm0102.exe (.data starts 0x987000; the lowest fixed key in chaves_uso.csv is 0x9cf178 (KEY_COLOUR_BLACK), whose initial bytes  (string in .data)
+pub(crate) const HOLLAND_RULES_CPP: usize = 0x9cf04c;
+
 /// The Netherlands' transfer windows: one window, from 8 June (moved to the Saturday [inference]) to 4 April (moved to
 /// the Friday [inference]).
 pub(crate) const HOLLAND_TRANSFER_WINDOWS: [[u8; 6]; 2] = [
@@ -13,7 +16,7 @@ pub(crate) const HOLLAND_TRANSFER_WINDOWS: [[u8; 6]; 2] = [
 /// Original: `HOLLAND_RULES::HOLLAND_RULES` (0x5f9690, holland_rules.cpp, thiscall, ret 0x14).
 pub(crate) unsafe extern "thiscall" fn construct_holland_rules(this: usize, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32) -> usize {
     covered!("cqm_1 netherlands");
-    construct_nation_rules(this, [a1, a2, a3, a4, a5], 0x96ba88, 1, &HOLLAND_TRANSFER_WINDOWS, 0x9cf04c, 0x52);
+    construct_nation_rules(this, [a1, a2, a3, a4, a5], 0x96ba88, 1, &HOLLAND_TRANSFER_WINDOWS, HOLLAND_RULES_CPP, 0x52);
     write_u8(this + transfer_rules::FOREIGN_PLAYER_LIMIT, 50);
     write_u8(this + transfer_rules::NON_EU_PLAYER_LIMIT, 50);
     this

@@ -200,7 +200,7 @@ pub(crate) const RUSSIAN_PREMIER_LEAGUE: LeagueDivision = LeagueDivision {
 /// Original: `RusPrm::save_extra_data` (0x7ec1f0, rus_prm.cpp, thiscall, ret 4).
 pub(crate) unsafe extern "thiscall" fn rus_prm_save_extra_data(this: usize, file: usize) -> u32 {
     covered!("cx13_10 russian play-off count saved");
-    exe::crt_fwrite(this + 0xee, 1, 1, file) // cx13_10: the play-off pair count
+    exe::crt_fwrite(this + rus_prm::TITLE_PLAYOFF_PAIR_COUNT, 1, 1, file) // cx13_10: the play-off pair count
 }
 
 /// Comparer for `rus_prm_save_extra_data`: only the original (it writes the saved game).
@@ -273,7 +273,7 @@ pub(crate) unsafe extern "thiscall" fn rus_prm_create_title_playoff_stage(this: 
         write_u8(t + league_table_row::STATUS, 1);
         write_u8(t + league_table_row::SIZE + league_table_row::STATUS, 1);
     }
-    write_u8(this.addr() + 0xee, (n / 2) as u8); // the play-off pair count
+    write_u8(this.addr() + rus_prm::TITLE_PLAYOFF_PAIR_COUNT, (n / 2) as u8); // the play-off pair count
     if n == 0 {
         l.set_stage_count(0);
         l.set_current_stage(0xffff_ffff);
@@ -309,7 +309,7 @@ pub(crate) unsafe extern "thiscall" fn compare_rus_prm_create_title_playoff_stag
     let l = League(this);
     let plan = top_two_level(l) as u8;
     original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_RUS_PRM_CREATE_TITLE_PLAYOFF_STAGE)(this);
-    let n = read_u8(this + 0xee);
+    let n = read_u8(this + rus_prm::TITLE_PLAYOFF_PAIR_COUNT);
     let ok = n == plan && (plan == 0 || read_usize(l.stages()) != 0);
     SCOREBOARD.record(ok, || format!("rus_prm_create_title_playoff_stage({:#x}) pairs {} plan {}", this, n, plan));
 }

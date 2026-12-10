@@ -1,0 +1,52 @@
+[
+ {
+  "line": 119,
+  "offset": "0xc",
+  "base": "f (crt_fopen result)",
+  "module": "crt_file",
+  "verdict": "existing",
+  "name": "FLAGS",
+  "width": 4,
+  "rust_type": "i32",
+  "description": "CRT stream flags (_flag)",
+  "confidence": "verified",
+  "evidence": "f = crt_fopen; MSVC FILE _flag at +0xc; bit 0x10 (_IOEOF) ends the pics.cfg loop; crt_file::FLAGS"
+ },
+ {
+  "kind": "bit",
+  "line": 119,
+  "value": "0x10",
+  "field": "crt_file::FLAGS",
+  "name": "EOF",
+  "confidence": "verified",
+  "evidence": "MSVC _IOEOF = 0x10; the pics.cfg read loop stops on it; same as v_match_events"
+ },
+ {
+  "line": 543,
+  "offset": "0x6e",
+  "base": "record (TClub)",
+  "module": "club",
+  "verdict": "new",
+  "name": "RESERVE_STADIUM",
+  "width": 4,
+  "rust_type": "usize",
+  "description": "second (reserve) stadium of the club (stadium pointer)",
+  "confidence": "verified",
+  "evidence": "docs/FORMATOS TClub +0x6e ReserveStadium (int); 0x41c317 mov eax,[edi+0x6e] tried after +0x69 STADIUM as a stadium picture"
+ },
+ {
+  "line": 564,
+  "offset": "0x57",
+  "base": "record (TStaffComp, the award)",
+  "module": "staff_comp",
+  "verdict": "new",
+  "name": "NATION",
+  "width": 4,
+  "rust_type": "usize",
+  "description": "nation (pointer) of the staff competition",
+  "confidence": "verified",
+  "evidence": "docs/FORMATOS TStaffComp +0x57 Nation; 0x41c5ed mov eax,[esi+0x57] passed to find_nation_picture; same as v_award__year_award",
+  "new_module": true,
+  "record": "TStaffComp record (staff_comp.dat, 101 bytes: +0 id, +4 name, +0x37 gender, +0x38 short name, +0x52 short gender, +0x53 continent, +0x57 nation, +0x5b/+0x5f colours, +0x63 reputation)"
+ }
+]

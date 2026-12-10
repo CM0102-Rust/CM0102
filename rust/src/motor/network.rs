@@ -447,7 +447,7 @@ pub(crate) unsafe fn command_add_items(d: usize, session: usize, player: u32, r:
         }
     }
     let pool = read_usize(DISPLAY_SNAPSHOT_POOL);
-    write_u16(pool + 0x74040, read_u16(d + display_list::ITEM_COUNT));
+    write_u16(pool + guio_snapshot_slot::ITEM_COUNT, read_u16(d + display_list::ITEM_COUNT));
     let size = (read_i16(d + display_list::ITEM_COUNT) as i32 * display_list::ITEM_SIZE as i32) as u32;
     core::ptr::copy((d + display_list::ITEMS) as *const u8, read_usize(DISPLAY_SNAPSHOT_POOL) as *mut u8, size as usize);
     answer_screen_section(d, session, player, 3, 1);
@@ -648,7 +648,7 @@ pub(crate) unsafe fn packet_check(d: usize, buf: usize, command: i8) -> PacketCh
             let count = read_i16(d + display_life::WORD_53B).max(0);
             let images = (0..count).any(|a| {
                 let area = display_area_at(d, a);
-                read_u32(area + 0xba6) != 0 || read_u32(area + 0x200) != 0
+                read_u32(area + area_fields::SCROLLBAR + 0x2c) != 0 || read_u32(area + area_fields::SAVED_IMAGE) != 0
             });
             if images {
                 return PacketCheck::OriginalOnly;

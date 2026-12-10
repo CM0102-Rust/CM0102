@@ -228,15 +228,15 @@ pub(crate) unsafe extern "thiscall" fn recalculate_scores(this: usize) {
         let after = by > ry || (by == ry && i16::from_le_bytes([base[0], base[1]]) > read_i16(r));
         if after && read_i16(e + fifa_ranking_entry::HISTORY_COUNT) < 9 {
             let c = read_i16(e + fifa_ranking_entry::HISTORY_COUNT);
-            let v18 = read_i32(e + 0x18);
+            let v18 = read_i32(e + fifa_ranking_entry::YEAR_TOTALS + 4);
             write_i32(e + fifa_ranking_entry::YEAR_TOTALS, if c != 0 { (v18.wrapping_add(oito) / (c as i32 + 8)).wrapping_shl(3) } else { v18 });
         }
         let t = |o: usize| read_i32(e + o);
-        let sum = (t(fifa_ranking_entry::YEAR_TOTALS + 0x10).wrapping_mul(2) / 6)
-            .wrapping_add(t(fifa_ranking_entry::YEAR_TOTALS + 0xc).wrapping_mul(3) / 6)
-            .wrapping_add(t(fifa_ranking_entry::YEAR_TOTALS + 0x8).wrapping_mul(4) / 6)
-            .wrapping_add(t(fifa_ranking_entry::YEAR_TOTALS + 0x4).wrapping_mul(5) / 6)
-            .wrapping_add(t(fifa_ranking_entry::YEAR_TOTALS + 0x14) / 6)
+        let sum = (t(fifa_ranking_entry::YEAR_TOTALS + fifa_ranking_entry::YEAR_TOTALS + 0x10).wrapping_mul(2) / 6)
+            .wrapping_add(t(fifa_ranking_entry::YEAR_TOTALS + fifa_ranking_entry::YEAR_TOTALS + 0xc).wrapping_mul(3) / 6)
+            .wrapping_add(t(fifa_ranking_entry::YEAR_TOTALS + fifa_ranking_entry::YEAR_TOTALS + 0x8).wrapping_mul(4) / 6)
+            .wrapping_add(t(fifa_ranking_entry::YEAR_TOTALS + fifa_ranking_entry::YEAR_TOTALS + 0x4).wrapping_mul(5) / 6)
+            .wrapping_add(t(fifa_ranking_entry::YEAR_TOTALS + fifa_ranking_entry::YEAR_TOTALS + 0x14) / 6)
             .wrapping_add(t(fifa_ranking_entry::YEAR_TOTALS));
         write_f32(e + fifa_ranking_entry::SCORE, (sum as f64 * factor) as f32);
         i += 1;
@@ -930,7 +930,7 @@ pub(crate) unsafe fn fifa_result_points(this: usize, fixture: Fixture) -> Result
         return Ok(None);
     }
     let comp = fixture.competition();
-    let f = if hn.continent() == an.continent() { read_f64(hn.continent() + 0xbe) } else { 1.0 }; // the continent's weight
+    let f = if hn.continent() == an.continent() { read_f64(hn.continent() + continent::REGIONAL_STRENGTH) } else { 1.0 }; // the continent's weight
     let th = get_nation_strength_tier(this, hn.addr()) as i8 as i32;
     let ta = get_nation_strength_tier(this, an.addr()) as i8 as i32;
     let code = if th - 1 > ta {

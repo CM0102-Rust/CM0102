@@ -1,0 +1,2 @@
+279	0x1a	while k < read_i16(cup.round_table().wrapping_add(r * cup_round::SIZE) + 0x1a) {
+361	0x52	write_u8(this + 0x52, 3);

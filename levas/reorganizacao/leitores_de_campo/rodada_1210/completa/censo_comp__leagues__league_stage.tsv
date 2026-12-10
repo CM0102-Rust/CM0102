@@ -1,0 +1,17 @@
+161	0x18	let v = read_usize(this.addr() + 0x18);
+164	0x18	write_usize(this.addr() + 0x18, 0);
+172	0x18	SCOREBOARD.record(read_usize(this + 0x18) == 0, || format!("destroy_league_stage({:#x}): +0x18 = {:#x}", this, read_usize(this + 0x18)));
+172	0x18	SCOREBOARD.record(read_usize(this + 0x18) == 0, || format!("destroy_league_stage({:#x}): +0x18 = {:#x}", this, read_usize(this + 0x18)));
+286	0x18	read(this.addr() + 0x18, 4, 1); // +0x18: the 0x13-byte records of the competition base
+287	0x34	read(this.addr() + 0x34, 2, 1); // +0x34: their count (word)
+288	0x18	if read_usize(this.addr() + 0x18) != 0 && read_u16(this.addr() + 0x34) != 0 {
+288	0x34	if read_usize(this.addr() + 0x18) != 0 && read_u16(this.addr() + 0x34) != 0 {
+289	0x34	let n = read_i16(this.addr() + 0x34) as i32;
+291	0x18	write_usize(this.addr() + 0x18, p);
+355	0xe	league_load_club_from_id(read_usize(row(k) + league_table_row::H2H_ENTRIES) + 0xe * j as usize);
+413	0x18	write(this.addr() + 0x18, 4, 1); // +0x18: the 0x13-byte records of the competition base
+414	0x34	write(this.addr() + 0x34, 2, 1); // +0x34: their count (word)
+415	0x18	let records = read_usize(this.addr() + 0x18);
+417	0x34	write(records, 0x13, read_i16(this.addr() + 0x34) as i32 as u32);
+436	0xe	to_id(read_usize(row(k) + league_table_row::H2H_ENTRIES) + 0xe * j as usize);
+472	0xe	league_load_club_from_id(read_usize(row(k) + league_table_row::H2H_ENTRIES) + 0xe * j as usize);

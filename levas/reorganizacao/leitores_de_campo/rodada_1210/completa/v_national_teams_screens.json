@@ -1,0 +1,28 @@
+[
+ {
+  "line": 32,
+  "offset": "0x64",
+  "base": "n (text length)",
+  "module": "",
+  "verdict": "not_field",
+  "name": "",
+  "width": 0,
+  "rust_type": "",
+  "description": "",
+  "confidence": "verified",
+  "evidence": "datagram length: text + 100 bytes (two SERVER_TEXT blocks)"
+ },
+ {
+  "line": 1113,
+  "offset": "0x64",
+  "base": "n (text length)",
+  "module": "",
+  "verdict": "not_field",
+  "name": "",
+  "width": 0,
+  "rust_type": "",
+  "description": "",
+  "confidence": "verified",
+  "evidence": "datagram length: text + address + name (2 x 0x32)"
+ }
+]

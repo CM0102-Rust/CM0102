@@ -1,0 +1,3 @@
+213	0xee	write_i32(this.addr() + 0xee + s * 5, -1);
+485	0x37	if read_u8(row + 0x37) == 1 {
+493	0x37	if read_u8(exe::league_get_table_row(p, k) + 0x37) == 2 {

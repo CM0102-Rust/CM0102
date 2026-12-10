@@ -1,0 +1,28 @@
+[
+ {
+  "line": 225,
+  "offset": "0x4b",
+  "base": "this (BraCup object, Comp base)",
+  "module": "league",
+  "verdict": "existing",
+  "name": "ENTRANTS_ARE_QUALIFIERS",
+  "width": 1,
+  "rust_type": "u8",
+  "description": "Comp base qualifiers byte",
+  "confidence": "read",
+  "evidence": "Comp base field +0x4b (league::ENTRANTS_ARE_QUALIFIERS, also used for cups in cup.rs); compared as 1 byte next to ENTRANT_COUNT/CAPACITY"
+ },
+ {
+  "line": 310,
+  "offset": "0x4b",
+  "base": "this (BraCup object, Comp base)",
+  "module": "league",
+  "verdict": "existing",
+  "name": "ENTRANTS_ARE_QUALIFIERS",
+  "width": 1,
+  "rust_type": "u8",
+  "description": "Comp base qualifiers byte (set to 0xff here)",
+  "confidence": "read",
+  "evidence": "Comp base field +0x4b written 0xff by select_entrants with the entrant book counts; the 0xff value (not 1) is not explained"
+ }
+]

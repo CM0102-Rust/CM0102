@@ -1,0 +1,40 @@
+111	0x10	exe::date_date_54a110(reg + scout_report::PLAYER_NAME_REF + 0x10);
+112	0x10	exe::date_date_54a110(reg + scout_report::SCOUT_NAME_REF + 0x10);
+283	0xc	pr(&mut idx, read_usize(p + 0xc) as u32);
+287	0x26	pr(&mut idx, ((read_u8(p + 0x26) as i8 as i32) + (read_u8(p + 0x25) as i8 as i32) * 8) as u32);
+287	0x25	pr(&mut idx, ((read_u8(p + 0x26) as i8 as i32) + (read_u8(p + 0x25) as i8 as i32) * 8) as u32);
+406	0x191	(read_usize(search_record(s, read_i8(s) as i32) + 0x191) as i32 == -2) as u32
+427	0x191	(0..10).any(|k| read_usize(search_record(s, k) + 0x191) == id) as u32
+734	0x300	read_usize((0xb74c26isize + 0x300 * k) as usize)
+868	0x11	write_u32(r, read_u32(r + 0x11));
+869	0x15	write_u32(r + 4, read_u32(r + 0x15));
+871	0x19	exe::date_operator_3d(r + 8, (&mut local) as *mut [u8; 8] as usize, r + 0x19);
+872	0x21	write_u8(r + scout_request::REPORT_COUNT, read_u8(r + 0x21));
+1054	0x300	let human = Staff(read_ptr(G_SCREEN_RECORDS_MANAGER + 0x300 * (read_i16(G_SCREEN_MANAGER_CURRENT_SLOT) as isize as usize)));
+1161	0x68	write_u32(this + 0x68 + m * 4, 0); // compare player 1 of human manager m
+1162	0xa8	write_u32(this + 0xa8 + m * 4, 0); // compare player 2
+1174	0x60	write_u32(this + 0x60, 0); // the scout request capacity
+1185	0xb	scout_manager_write_list_name(k as u32, s + 0xb, 100); // the list name (+0xb)
+1251	0x60	write_u32(this + 0x60, requests); // the scout request capacity
+1278	0x60	let (n, c) = (read_u32(this + scout_manager_fields::SCOUT_REQUEST_COUNT), read_u32(this + 0x60));
+1420	0xc	gender = exe::write_player_description(read_i32(r.person.as_ptr() as usize + 0xc), r.position, r.strengths, pp, 0xc8,
+1440	0x11	if exe::match_stats_fixture_entry_matches(read_usize(G_MATCH_STATS), r.game.fixture() as i32, read_i32(g + 0x11), read_i32(g + 0x15),
+1440	0x15	if exe::match_stats_fixture_entry_matches(read_usize(G_MATCH_STATS), r.game.fixture() as i32, read_i32(g + 0x11), read_i32(g + 0x15),
+1506	0xc	let staged = read_u16(g + 0xc) != 0 || read_u16(g + 0xe) != 0 || r.reserve_match != 0;
+1506	0xe	let staged = read_u16(g + 0xc) != 0 || read_u16(g + 0xe) != 0 || r.reserve_match != 0;
+1534	0xc	let (round, phase) = (read_u32(g + 0xc), read_u32(g + 0xe));
+1534	0xe	let (round, phase) = (read_u32(g + 0xc), read_u32(g + 0xe));
+1794	0xc	staff_at(read_i32(self.person.as_ptr() as usize + 0xc) as isize)
+1800	0xc	exe::database_format_name_from_ids(read_u32(p), read_u32(p + 4), read_u32(p + 8), buf.as_mut_ptr(), 0xc8, style, read_u32(p + 0xc));
+1806	0xc	read_i32(p + 0xc) > -1 && exe::database_staff_matches_names(self.player(), read_u32(p), read_u32(p + 4), read_u32(p + 8), p + 0x10) != 0
+1806	0x10	read_i32(p + 0xc) > -1 && exe::database_staff_matches_names(self.player(), read_u32(p), read_u32(p + 4), read_u32(p + 8), p + 0x10) != 0
+1918	0x68	let (a, b) = (this + 0x68 + i * 4, this + 0xa8 + i * 4); // compare players 1 and 2 of the slot
+1918	0xa8	let (a, b) = (this + 0x68 + i * 4, this + 0xa8 + i * 4); // compare players 1 and 2 of the slot
+1933	0x68	let (a, b) = (this + 0x68 + i * 4, this + 0xa8 + i * 4);
+1933	0xa8	let (a, b) = (this + 0x68 + i * 4, this + 0xa8 + i * 4);
+2066	0x53	let mut nation = if job.is_null() { 0 } else { read_usize(job.addr() + 0x53) }; // the club's nation
+2068	0x1a	nation = read_usize(person + 0x1a); // the person's nation
+2122	0x60	let capacity = this + 0x60; // the scout request capacity
+2353	0xc	let first = date_bytes(exe::new_date(tmp.as_mut_ptr() as usize, read_u16(dates + 0xc) as u32, read_u16(dates + 0xe) as u32));
+2353	0xe	let first = date_bytes(exe::new_date(tmp.as_mut_ptr() as usize, read_u16(dates + 0xc) as u32, read_u16(dates + 0xe) as u32));
+2430	0x10	exe::date_operator_3d(e + 0x10, tmp.as_mut_ptr() as usize, default_date.as_ptr() as usize);

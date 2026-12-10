@@ -1,0 +1,38 @@
+75	0x44	write_u8(person_block(this, person, k) + 0x44, 1);
+80	0x44	read_i8(person_block(this, person, k) + 0x44) as i32
+85	0x3a	person_block(this, person, k) + 0x3a
+593	0x15	let base = reg + national_squad_record::RESERVE_GROUPS + 0x15 * k;
+857	0x42	exe::national_teams_get_squad_size_limits(p, kind, r + 0x42, r + national_squad_record::CALLED_UP_MARK);
+884	0x44	write_u8(r + 0x44, 0);
+889	0x42	let size = r + 0x42;
+1105	0xa	let (dia, year) = (read_u16(e + 8) as i16, read_u16(e + 0xa));
+1278	0x11	if d <= 0xe && read_u8(base + 0x11) != 0 && extra() {
+1583	0x44	write_u8(reg + 0x44, 0);
+1745	0xc	if read_usize(e) == read_usize(club.addr()) && exe::date_operator_3e(G_CURRENT_DATE, read_usize(e + 8) as u32, read_usize(e + 0xc) as u32) != 0 {
+1761	0x45	let a = (slot + 0x45) as *mut u8;
+1809	0xc	if read_usize(e) == read_usize(club.addr()) && exe::date_operator_3e(G_CURRENT_DATE, read_usize(e + 8) as u32, read_usize(e + 0xc) as u32) != 0 {
+1959	0x42	let ceiling = read_u8(e + 0x42) as i8;
+1975	0x45	if read_u8(e + 0x45) != 0 && entrando != 0 {
+1978	0x44	if read_u8(e + 0x44) == 0 {
+2559	0x6e	let current = read_usize(this + national_teams_fields::NATION_RECORDS) + 0x6e * i as usize + 4;
+2570	0x6e	if v != -1 && *((read_usize(this + national_teams_fields::NATION_RECORDS) + 0x6e * i as usize + 4) as *const i32) == -1 {
+2572	0x6e	write_i32(read_usize(this + national_teams_fields::NATION_RECORDS) + 0x6e * i as usize + 4, v);
+2621	0x45	let slot = rec.wrapping_add((20 * t as i32) as usize) + 0x45;
+2661	0x3a	let data = rec.wrapping_add((20 * other as i32) as usize) + 0x3a;
+2766	0x6e	let r = read_usize(this + national_teams_fields::NATION_RECORDS) + 0x6e * i as usize + 4 * k;
+3174	0x14	write_u32(this + 0x14, senior);
+3181	0x18	write_u32(this + 0x18, senior);
+3200	0x56	write_u8(rec + 0x56, 0x18); // sma4: the B squad's largest size
+3201	0x57	write_u8(rec + 0x57, 0);
+3220	0x1d	ok &= read_u32(rec + national_squad_record::RESERVE_START) == senior && read_u32(rec + 0x1d) == u21;
+3221	0xc	ok &= read_u8(rec + 0xc) == count.clamp(10, 100) as u8 && read_u8(rec + 0x21) == count.clamp(10, 0x32) as u8;
+3221	0x21	ok &= read_u8(rec + 0xc) == count.clamp(10, 100) as u8 && read_u8(rec + 0x21) == count.clamp(10, 0x32) as u8;
+3222	0xc	senior += read_u8(rec + 0xc) as u32;
+3223	0x21	u21 += read_u8(rec + 0x21) as u32;
+3225	0x14	ok &= read_u32(this + 0x14) == senior && read_u32(this + 0x18) == senior;
+3225	0x18	ok &= read_u32(this + 0x14) == senior && read_u32(this + 0x18) == senior;
+3226	0x14	SCOREBOARD.record(ok, || format!("nationalteams_init_tables: totals {} / {} against {} / {}", read_u32(this + 0x14), read_u32(this + 0x18), senior, u21));
+3226	0x18	SCOREBOARD.record(ok, || format!("nationalteams_init_tables: totals {} / {} against {} / {}", read_u32(this + 0x14), read_u32(this + 0x18), senior, u21));
+3995	0xc	let (comp, round, stage) = (r.record().comp(), read_u32(r.record().0 + 0xc), read_u32(r.record().0 + 0xe));
+3995	0xe	let (comp, round, stage) = (r.record().comp(), read_u32(r.record().0 + 0xc), read_u32(r.record().0 + 0xe));
+4478	0x11	(club_at(read_i32(record.0 + 0x11) as isize), record.opponent())

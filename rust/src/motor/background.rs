@@ -116,7 +116,7 @@ pub(crate) unsafe extern "C" fn setup_background_system() {
     let mut line = [0u8; 0x800];
     let mut name = [0u8; 0x800];
     let mut picture = [0u8; 0x800];
-    while read_u8(f + 0xc) & 0x10 == 0 {
+    while read_u8(f + crt_file::FLAGS) & 0x10 == 0 {
         if exe::utils_read_config_line(f, line.as_mut_ptr()) == 0 {
             break;
         }
@@ -540,7 +540,7 @@ pub(crate) unsafe extern "C" fn background_set_club_picture(record: usize, secon
     let record = Club(record);
     background_set_for(record.addr(), second, exact, background_find_club_picture, |attempt| {
         attempt(background_find_stadium_picture, record.stadium().addr())
-            || attempt(background_find_stadium_picture, read_usize(record.addr() + 0x6e))
+            || attempt(background_find_stadium_picture, read_usize(record.addr() + club::RESERVE_STADIUM))
             || attempt(background_find_comp_picture, record.division().addr())
             || attempt(background_find_nation_picture, record.nation().addr())
     })
@@ -561,7 +561,7 @@ pub(crate) unsafe extern "C" fn background_set_comp_picture(record: usize, secon
 /// Original: `background_set_award_picture` (0x41c560, background.cpp, cdecl).
 pub(crate) unsafe extern "C" fn background_set_award_picture(record: usize, second: u32, exact: u32) -> u32 {
     background_set_for(record, second, exact, background_find_award_picture, |attempt| {
-        attempt(background_find_nation_picture, read_usize(record + 0x57))
+        attempt(background_find_nation_picture, read_usize(record + staff_comp::NATION))
     })
 }
 

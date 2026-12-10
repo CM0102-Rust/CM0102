@@ -40,14 +40,14 @@ pub(crate) unsafe fn fra_super_write_cup_round(t: usize, i: u32, r: &FraSuperCup
     w(cup_round::DRAW_RULES, r.bits.0);
     w(cup_round::TIE_RULES, r.bits.1);
     w(cup_round::TWO_LEG_TIE_RULES, r.bits.2);
-    write_u8(e + 0x17, r.category);
+    write_u8(e + cup_round::MATCH_CATEGORY, r.category);
     w(cup_round::TEAMS, r.teams.0);
     w(cup_round::TIES, r.teams.1);
     w(cup_round::NEW_TEAMS, r.teams.2);
     w(cup_round::FIRST_NEW_TEAM, r.teams.3);
-    write_u8(e + 0x20, r.tie.0);
-    write_u8(e + 0x21, r.tie.1);
-    write_u8(e + 0x22, r.tie.2);
+    write_u8(e + cup_round::SINGLE_LEG_FLAG, r.tie.0);
+    write_u8(e + cup_round::LEGS, r.tie.1);
+    write_u8(e + cup_round::LEG_GAP_DAYS, r.tie.2);
     d(0x5c, r.prizes.0);
     d(cup_round::WINNER_PRIZE, r.prizes.1);
     d(cup_round::LOSER_PRIZE, r.prizes.2);

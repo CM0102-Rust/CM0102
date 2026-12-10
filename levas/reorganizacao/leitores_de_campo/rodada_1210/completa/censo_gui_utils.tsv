@@ -1,0 +1,11 @@
+257	0x12e99e	let before = read_i16(d + 0x12e99e);
+259	0x12e99e	let (after, full) = (read_i16(d + 0x12e99e), read_u32(d + 0x12f54d));
+259	0x12f54d	let (after, full) = (read_i16(d + 0x12e99e), read_u32(d + 0x12f54d));
+362	0x14	text_item(SCREEN_MANAGER, left, y, x, y + 0x14, 2, 0, 0xc, 2, read_u16(G_GUI_COLOUR_YELLOW) as u32, GUI_SCRATCH_TEXT, 1);
+383	0x7fc	read_usize(screen_record(G_SCREEN_MANAGER) + 0x7fc)
+484	0x14	button(SCREEN_MANAGER, right - 0x14, y, right, y + 0x14, 0x30, read_u16(G_GUI_COLOUR_DARK_BLUE) as u32, 0xc, style,
+499	0x12e99e	let (count, area_count) = (read_i16(d + display_list::ITEM_COUNT), read_i16(d + 0x12e99e));
+507	0x12e99e	Some(vec![(d + display_list::ITEM_COUNT, 2), (d + 0x12e99e, 2), (d + display_list::ITEM_ORDER_COUNT, 2), (d + display_list::AREA_ORDER_COUNT, 2),
+508	0x12f54d	(d + display_list::OVERFLOW, 4), (d + 0x12f54d, 4), (DISPLAY_PACKET_BUFFER, 12), (network_buffer_cursor(DISPLAY_PACKET_BUFFER), room),
+509	0xd9	(display_item_at(d, count), items * display_list::ITEM_SIZE), (display_area_at(d, area_count), areas * display_list::AREA_SIZE + 0xd9),
+532	0x12e99e	let ac = read_i16(d + 0x12e99e);

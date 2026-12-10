@@ -1053,9 +1053,9 @@ pub(crate) unsafe extern "thiscall" fn set_year(this: usize, year: u32) -> u32 {
         }
     }
     let n = || read_u8(G_KEY_NATION_ACTIVE_COUNT) as i8;
-    for dia in 0..0x16eusize {
+    for day in 0..0x16eusize {
         if n() > 0 {
-            let base = this + 8 + dia * 0xc;
+            let base = this + 8 + day * 0xc;
             let mut k: i16 = 0;
             loop {
                 for p in [base - 8, base - 4, base] {
@@ -1082,9 +1082,9 @@ pub(crate) unsafe extern "thiscall" fn set_year(this: usize, year: u32) -> u32 {
     write_u16(this + fixture_manager::YEAR, a);
     write_u8(this + fixture_manager::LEAP_YEAR, (exe::date_is_leap_year(year) != 0) as u8);
     covered!("cqc_4 calendar new year");
-    for dia in 0..0x16eusize {
+    for day in 0..0x16eusize {
         if n() > 0 {
-            let e = this + dia * 0xc;
+            let e = this + day * 0xc;
             let mut k: i16 = 0;
             loop {
                 let desloc = (k as i32 as usize).wrapping_mul(4);
@@ -1242,8 +1242,8 @@ pub(crate) unsafe extern "thiscall" fn resolve_same_day_clash(this: usize, game:
         }
         return 1;
     }
-    let (mut novo, mut velho) = ([0u8; 0x50], [0u8; 0x50]);
-    core::ptr::copy_nonoverlapping(game as *const u8, novo.as_mut_ptr(), 0x4f);
+    let (mut new_fixture, mut velho) = ([0u8; 0x50], [0u8; 0x50]);
+    core::ptr::copy_nonoverlapping(game as *const u8, new_fixture.as_mut_ptr(), 0x4f);
     core::ptr::copy_nonoverlapping(other.addr() as *const u8, velho.as_mut_ptr(), 0x4f);
     let (mut tmp, mut tmp2) = ([0u8; 8], [0u8; 8]);
     // simplification: the high bytes of the two 16-bit pushes do not count (0x549ef0 reads the word)
@@ -1258,7 +1258,7 @@ pub(crate) unsafe extern "thiscall" fn resolve_same_day_clash(this: usize, game:
     };
     covered!("cqb_13 target day");
     exe::date_get_nearest_weekday((&mut a) as *mut [u8; 8] as usize, target, (&mut b) as *mut [u8; 8] as usize); // cqb13: the target weekday
-    let n = Fixture(novo.as_mut_ptr() as usize);
+    let n = Fixture(new_fixture.as_mut_ptr() as usize);
     let v = Fixture(velho.as_mut_ptr() as usize);
     let mut pn = read_i16(n.competition().addr() + competition::REPUTATION);
     let mut pv = v.competition().reputation();
@@ -1856,11 +1856,11 @@ pub(crate) unsafe extern "thiscall" fn find_fixtures(this: usize, dia0: u32, ano
             return total & 0xffff; // past the last day
         }
         for fatia in 0..3u32 {
-            for &nacao in &nations[..n] {
-                if nacao == 0xff {
+            for &nation in &nations[..n] {
+                if nation == 0xff {
                     continue;
                 }
-                let l = fix_man_get_fixture_list(this, ano, dia, fatia, nacao as u32);
+                let l = fix_man_get_fixture_list(this, ano, dia, fatia, nation as u32);
                 if l == 0 {
                     continue;
                 }
@@ -2011,11 +2011,11 @@ pub(crate) unsafe fn list_next_item(l: usize) -> usize {
 
 /// Fixture passes find_next_fixture's filter: competition (+0), stage (+0x34) and both clubs (home +0xc or away +0x10),
 /// each -1 = any.
-pub(crate) unsafe fn fixture_matches_next_filter(f: Fixture, comp: i32, stage: i32, clube_a: i32, club_b: i32) -> bool {
+pub(crate) unsafe fn fixture_matches_next_filter(f: Fixture, comp: i32, stage: i32, club_a: i32, club_b: i32) -> bool {
     let club = |c: i32| c == -1 || c == (f.home_club_id() as i32) || c == (f.away_club_id() as i32);
     (comp == -1 || comp == f.comp_id()) // the competition
         && (stage == -1 || stage == f.round_number() as i32)
-        && club(clube_a)
+        && club(club_a)
         && club(club_b)
 }
 

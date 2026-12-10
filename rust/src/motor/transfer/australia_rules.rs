@@ -10,7 +10,7 @@ use super::*;
 pub(crate) unsafe extern "thiscall" fn australia_rules(this: usize, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32) -> usize {
     covered!("cqk_1 australia");
     construct_nation_rules(this, [a1, a2, a3, a4, a5], 0x967830, 1, &AUSTRALIA_TRANSFER_WINDOWS, 0x987cfc, 0x51);
-    write_u8(this + 0x13, 6);
+    write_u8(this + transfer_rules::FOREIGN_PLAYER_LIMIT, 6);
     this
 }
 

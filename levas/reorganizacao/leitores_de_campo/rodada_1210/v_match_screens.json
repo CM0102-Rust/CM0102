@@ -1,0 +1,877 @@
+[
+ {
+  "line": 231,
+  "offset": "0x40",
+  "verdict": "existing",
+  "base": "game() (fixture)",
+  "module": "fixture",
+  "name": "HOME_SIDE_MARK",
+  "width": 1,
+  "rust_type": "u8",
+  "description": "per-side byte of the home club; +t gives AWAY_SIDE_MARK",
+  "confidence": "read",
+  "evidence": "game() = m.match() (the engine's fixture; same base reads fixture::HOME_CLUB_ID/DAY/YEAR above); per-side byte indexed by side t; nonzero gates squad numbers"
+ },
+ {
+  "line": 247,
+  "offset": "0x40",
+  "verdict": "existing",
+  "base": "game() (fixture)",
+  "module": "fixture",
+  "name": "HOME_SIDE_MARK",
+  "width": 1,
+  "rust_type": "u8",
+  "description": "per-side byte of the home club; +t gives AWAY_SIDE_MARK",
+  "confidence": "read",
+  "evidence": "game() = m.match() (the engine's fixture; same base reads fixture::HOME_CLUB_ID/DAY/YEAR above); same per-side byte, ==0 passed to tactics_find_captain_slot"
+ },
+ {
+  "line": 248,
+  "offset": "0x1c",
+  "verdict": "existing",
+  "base": "game() (fixture)",
+  "module": "fixture",
+  "name": "HOME_CLUB",
+  "width": 4,
+  "rust_type": "usize",
+  "description": "home club pointer; +4t gives AWAY_CLUB",
+  "confidence": "read",
+  "evidence": "game() = m.match() (the engine's fixture; same base reads fixture::HOME_CLUB_ID/DAY/YEAR above); dword indexed 4*t passed as the club to tactics_find_captain_slot"
+ },
+ {
+  "line": 253,
+  "offset": "0x18e3",
+  "verdict": "not_field",
+  "base": "m (engine)",
+  "module": null,
+  "name": null,
+  "evidence": "stride between the two sides' blocks in the engine (m + 0x18e3*t, then f + engine::TACTICS_BACKUP)"
+ },
+ {
+  "line": 259,
+  "offset": "0xd0",
+  "verdict": "not_field",
+  "base": "m (engine)",
+  "module": null,
+  "name": null,
+  "evidence": "stride between the two sides' manager blocks in the engine (Engine(m + 0xd0*t).side0_manager())"
+ },
+ {
+  "line": 275,
+  "offset": "0x1c",
+  "verdict": "existing",
+  "base": "tm + match_record_team::ROWS + 0x49k (row)",
+  "module": "match_record_row",
+  "name": "SHIRT_NUMBER",
+  "width": 1,
+  "rust_type": "u8",
+  "description": "shirt number of the row",
+  "confidence": "read",
+  "evidence": "row + 0x1c: pb(x, squad number) or row index + 1; matches match_record_row::SHIRT_NUMBER",
+  "field_offset": "0x1c"
+ },
+ {
+  "line": 275,
+  "offset": "0x49",
+  "verdict": "not_field",
+  "base": "tm",
+  "module": null,
+  "name": null,
+  "evidence": "row stride (match_record_row::SIZE = 0x49) times k, an index"
+ },
+ {
+  "line": 314,
+  "offset": "0x1a",
+  "verdict": "existing",
+  "base": "x = team + match_record_team::ROWS + 0x1c + 0x49k (row base + 0x1c)",
+  "module": "match_record_row",
+  "name": "STAMINA_CEILING",
+  "width": 2,
+  "rust_type": "u16",
+  "description": "stamina ceiling copied truncated",
+  "confidence": "read",
+  "evidence": "row+0x1c+0x1a = 0x36 <- ftol(f32 at match_player 0x69-0x18 = 0x51 STAMINA_CEILING)",
+  "field_offset": "0x36"
+ },
+ {
+  "line": 315,
+  "offset": "0x15",
+  "verdict": "existing",
+  "base": "x = team + match_record_team::ROWS + 0x1c + 0x49k (row base + 0x1c)",
+  "module": "match_record_row",
+  "name": "MATCH_FORM",
+  "width": 1,
+  "rust_type": "u8",
+  "description": "in-match form byte",
+  "confidence": "read",
+  "evidence": "row+0x31 <- match_player 0x69-0x52 = 0x17 MATCH_FORM",
+  "field_offset": "0x31"
+ },
+ {
+  "line": 316,
+  "offset": "0x18",
+  "verdict": "existing",
+  "base": "x = team + match_record_team::ROWS + 0x1c + 0x49k (row base + 0x1c)",
+  "module": "match_record_row",
+  "name": "MINUTE_LEFT_PITCH",
+  "width": 1,
+  "rust_type": "u8",
+  "description": "minute he left the pitch",
+  "confidence": "read",
+  "evidence": "row+0x34 <- match_player 0x69-0x48 = 0x21 MINUTE_LEFT_PITCH",
+  "field_offset": "0x34"
+ },
+ {
+  "line": 317,
+  "offset": "0x1c",
+  "verdict": "existing",
+  "base": "x = team + match_record_team::ROWS + 0x1c + 0x49k (row base + 0x1c)",
+  "module": "match_record_row",
+  "name": "CURRENT_REPUTATION",
+  "width": 2,
+  "rust_type": "u16",
+  "description": "current reputation after the match",
+  "confidence": "read",
+  "evidence": "row+0x38 <- match_player 0x69-0x22 = 0x47 NEW_CURRENT_REPUTATION",
+  "field_offset": "0x38"
+ },
+ {
+  "line": 318,
+  "offset": "0x1e",
+  "verdict": "existing",
+  "base": "x = team + match_record_team::ROWS + 0x1c + 0x49k (row base + 0x1c)",
+  "module": "match_record_row",
+  "name": "HOME_REPUTATION",
+  "width": 2,
+  "rust_type": "u16",
+  "description": "home reputation after the match",
+  "confidence": "read",
+  "evidence": "row+0x3a <- match_player 0x69-0x20 = 0x49 NEW_HOME_REPUTATION",
+  "field_offset": "0x3a"
+ },
+ {
+  "line": 319,
+  "offset": "0x20",
+  "verdict": "existing",
+  "base": "x = team + match_record_team::ROWS + 0x1c + 0x49k (row base + 0x1c)",
+  "module": "match_record_row",
+  "name": "WORLD_REPUTATION",
+  "width": 2,
+  "rust_type": "u16",
+  "description": "world reputation after the match",
+  "confidence": "read",
+  "evidence": "row+0x3c <- match_player 0x69-0x1e = 0x4b NEW_WORLD_REPUTATION",
+  "field_offset": "0x3c"
+ },
+ {
+  "line": 320,
+  "offset": "0x19",
+  "verdict": "existing",
+  "base": "x = team + match_record_team::ROWS + 0x1c + 0x49k (row base + 0x1c)",
+  "module": "match_record_row",
+  "name": "MATCH_GRADE",
+  "width": 1,
+  "rust_type": "u8",
+  "description": "match rating",
+  "confidence": "read",
+  "evidence": "row+0x35 <- match_player 0x69-0x4e = 0x1b MATCH_GRADE",
+  "field_offset": "0x35"
+ },
+ {
+  "line": 322,
+  "offset": "0x22",
+  "verdict": "existing",
+  "base": "x = team + match_record_team::ROWS + 0x1c + 0x49k (row base + 0x1c)",
+  "module": "match_record_row",
+  "name": "PASS_TACKLE_COUNTS",
+  "width": 1,
+  "rust_type": "u8",
+  "description": "9 counters copied from match_player +1..+9 (element k2)",
+  "confidence": "read",
+  "evidence": "row+0x3e+k2 <- match_player 0x69-0x68+k2 = +1+k2 (PASSES..)",
+  "field_offset": "0x3e"
+ },
+ {
+  "line": 324,
+  "offset": "0x2b",
+  "verdict": "existing",
+  "base": "x = team + match_record_team::ROWS + 0x1c + 0x49k (row base + 0x1c)",
+  "module": "match_record_row",
+  "name": "BALLS_CONTESTED",
+  "width": 1,
+  "rust_type": "u8",
+  "description": "loose balls contested",
+  "confidence": "read",
+  "evidence": "row+0x47 <- match_player 0x69-0x57 = 0x12 BALLS_CONTESTED",
+  "field_offset": "0x47"
+ },
+ {
+  "line": 1285,
+  "offset": "0x115",
+  "verdict": "not_field",
+  "base": "top/y/t/x/p",
+  "module": null,
+  "name": null,
+  "evidence": "screen coordinate arithmetic (pixel position, height or scaled bar), not a record access"
+ },
+ {
+  "line": 1401,
+  "offset": "0x23",
+  "verdict": "not_field",
+  "base": "top/y/t/x/p",
+  "module": null,
+  "name": null,
+  "evidence": "screen coordinate arithmetic (pixel position, height or scaled bar), not a record access"
+ },
+ {
+  "line": 1432,
+  "offset": "0x46",
+  "verdict": "not_field",
+  "base": "top/y/t/x/p",
+  "module": null,
+  "name": null,
+  "evidence": "screen coordinate arithmetic (pixel position, height or scaled bar), not a record access"
+ },
+ {
+  "line": 1437,
+  "offset": "0x46",
+  "verdict": "not_field",
+  "base": "top/y/t/x/p",
+  "module": null,
+  "name": null,
+  "evidence": "screen coordinate arithmetic (pixel position, height or scaled bar), not a record access"
+ },
+ {
+  "line": 1456,
+  "offset": "0x23",
+  "verdict": "not_field",
+  "base": "top/y/t/x/p",
+  "module": null,
+  "name": null,
+  "evidence": "screen coordinate arithmetic (pixel position, height or scaled bar), not a record access"
+ },
+ {
+  "line": 1466,
+  "offset": "0xf",
+  "verdict": "not_field",
+  "base": "text width/height",
+  "module": null,
+  "name": null,
+  "evidence": "pixel padding added to a measured text width or height"
+ },
+ {
+  "line": 1471,
+  "offset": "0x6e",
+  "verdict": "not_field",
+  "base": "top/y/t/x/p",
+  "module": null,
+  "name": null,
+  "evidence": "screen coordinate arithmetic (pixel position, height or scaled bar), not a record access"
+ },
+ {
+  "line": 1471,
+  "offset": "0x14",
+  "verdict": "not_field",
+  "base": "top/y/t/x/p",
+  "module": null,
+  "name": null,
+  "evidence": "screen coordinate arithmetic (pixel position, height or scaled bar), not a record access"
+ },
+ {
+  "line": 1491,
+  "offset": "0xf",
+  "verdict": "not_field",
+  "base": "text width/height",
+  "module": null,
+  "name": null,
+  "evidence": "pixel padding added to a measured text width or height"
+ },
+ {
+  "line": 1500,
+  "offset": "0x14",
+  "verdict": "not_field",
+  "base": "top/y/t/x/p",
+  "module": null,
+  "name": null,
+  "evidence": "screen coordinate arithmetic (pixel position, height or scaled bar), not a record access"
+ },
+ {
+  "line": 1503,
+  "offset": "0x14",
+  "verdict": "not_field",
+  "base": "top/y/t/x/p",
+  "module": null,
+  "name": null,
+  "evidence": "screen coordinate arithmetic (pixel position, height or scaled bar), not a record access"
+ },
+ {
+  "line": 1641,
+  "offset": "0x73",
+  "verdict": "not_field",
+  "base": "text width/height",
+  "module": null,
+  "name": null,
+  "evidence": "pixel padding added to a measured text width or height"
+ },
+ {
+  "line": 1708,
+  "offset": "0x46",
+  "verdict": "not_field",
+  "base": "top/y/t/x/p",
+  "module": null,
+  "name": null,
+  "evidence": "screen coordinate arithmetic (pixel position, height or scaled bar), not a record access"
+ },
+ {
+  "line": 1761,
+  "offset": "0x1c",
+  "verdict": "not_field",
+  "base": "s (local frame)",
+  "module": null,
+  "name": null,
+  "evidence": "s = the routine's local frame array (quadro), mirroring the original's [esp+N] slots: a stack local, not a record field"
+ },
+ {
+  "line": 1763,
+  "offset": "0x90",
+  "verdict": "not_field",
+  "base": "s (local frame)",
+  "module": null,
+  "name": null,
+  "evidence": "s = the routine's local frame array (quadro), mirroring the original's [esp+N] slots: a stack local, not a record field"
+ },
+ {
+  "line": 1765,
+  "offset": "0x1d0",
+  "verdict": "not_field",
+  "base": "s (local frame)",
+  "module": null,
+  "name": null,
+  "evidence": "s = the routine's local frame array (quadro), mirroring the original's [esp+N] slots: a stack local, not a record field"
+ },
+ {
+  "line": 1766,
+  "offset": "0x1d0",
+  "verdict": "not_field",
+  "base": "s (local frame)",
+  "module": null,
+  "name": null,
+  "evidence": "s = the routine's local frame array (quadro), mirroring the original's [esp+N] slots: a stack local, not a record field"
+ },
+ {
+  "line": 1769,
+  "offset": "0x14",
+  "verdict": "not_field",
+  "base": "s (local frame)",
+  "module": null,
+  "name": null,
+  "evidence": "s = the routine's local frame array (quadro), mirroring the original's [esp+N] slots: a stack local, not a record field"
+ },
+ {
+  "line": 1779,
+  "offset": "0x40",
+  "verdict": "not_field",
+  "base": "s (local frame)",
+  "module": null,
+  "name": null,
+  "evidence": "s = the routine's local frame array (quadro), mirroring the original's [esp+N] slots: a stack local, not a record field"
+ },
+ {
+  "line": 1801,
+  "offset": "0x180",
+  "verdict": "not_field",
+  "base": "s (local frame)",
+  "module": null,
+  "name": null,
+  "evidence": "s = the routine's local frame array (quadro), mirroring the original's [esp+N] slots: a stack local, not a record field"
+ },
+ {
+  "line": 1818,
+  "offset": "0x30",
+  "verdict": "not_field",
+  "base": "s (local frame)",
+  "module": null,
+  "name": null,
+  "evidence": "s = the routine's local frame array (quadro), mirroring the original's [esp+N] slots: a stack local, not a record field"
+ },
+ {
+  "line": 1819,
+  "offset": "0x38",
+  "verdict": "not_field",
+  "base": "s (local frame)",
+  "module": null,
+  "name": null,
+  "evidence": "s = the routine's local frame array (quadro), mirroring the original's [esp+N] slots: a stack local, not a record field"
+ },
+ {
+  "line": 1820,
+  "offset": "0x3a",
+  "verdict": "not_field",
+  "base": "s (local frame)",
+  "module": null,
+  "name": null,
+  "evidence": "s = the routine's local frame array (quadro), mirroring the original's [esp+N] slots: a stack local, not a record field; TCMDate words (day/year) of the local dates at s+0x30 and s+0x38"
+ },
+ {
+  "line": 1820,
+  "offset": "0x32",
+  "verdict": "not_field",
+  "base": "s (local frame)",
+  "module": null,
+  "name": null,
+  "evidence": "s = the routine's local frame array (quadro), mirroring the original's [esp+N] slots: a stack local, not a record field; TCMDate words (day/year) of the local dates at s+0x30 and s+0x38"
+ },
+ {
+  "line": 1821,
+  "offset": "0x38",
+  "verdict": "not_field",
+  "base": "s (local frame)",
+  "module": null,
+  "name": null,
+  "evidence": "s = the routine's local frame array (quadro), mirroring the original's [esp+N] slots: a stack local, not a record field; TCMDate words (day/year) of the local dates at s+0x30 and s+0x38"
+ },
+ {
+  "line": 1821,
+  "offset": "0x30",
+  "verdict": "not_field",
+  "base": "s (local frame)",
+  "module": null,
+  "name": null,
+  "evidence": "s = the routine's local frame array (quadro), mirroring the original's [esp+N] slots: a stack local, not a record field; TCMDate words (day/year) of the local dates at s+0x30 and s+0x38"
+ },
+ {
+  "line": 1830,
+  "offset": "0x23",
+  "verdict": "not_field",
+  "base": "top/y/t/x/p",
+  "module": null,
+  "name": null,
+  "evidence": "screen coordinate arithmetic (pixel position, height or scaled bar), not a record access"
+ },
+ {
+  "line": 1831,
+  "offset": "0x28",
+  "verdict": "not_field",
+  "base": "top/y/t/x/p",
+  "module": null,
+  "name": null,
+  "evidence": "screen coordinate arithmetic (pixel position, height or scaled bar), not a record access"
+ },
+ {
+  "line": 1835,
+  "offset": "0x30",
+  "verdict": "not_field",
+  "base": "s (local frame)",
+  "module": null,
+  "name": null,
+  "evidence": "s = the routine's local frame array (quadro), mirroring the original's [esp+N] slots: a stack local, not a record field"
+ },
+ {
+  "line": 1835,
+  "offset": "0x3d0",
+  "verdict": "not_field",
+  "base": "s (local frame)",
+  "module": null,
+  "name": null,
+  "evidence": "s = the routine's local frame array (quadro), mirroring the original's [esp+N] slots: a stack local, not a record field"
+ },
+ {
+  "line": 1836,
+  "offset": "0x30",
+  "verdict": "not_field",
+  "base": "s (local frame)",
+  "module": null,
+  "name": null,
+  "evidence": "s = the routine's local frame array (quadro), mirroring the original's [esp+N] slots: a stack local, not a record field"
+ },
+ {
+  "line": 1838,
+  "offset": "0x3d0",
+  "verdict": "not_field",
+  "base": "s (local frame)",
+  "module": null,
+  "name": null,
+  "evidence": "s = the routine's local frame array (quadro), mirroring the original's [esp+N] slots: a stack local, not a record field"
+ },
+ {
+  "line": 1846,
+  "offset": "0xba0",
+  "verdict": "not_field",
+  "base": "s (local frame)",
+  "module": null,
+  "name": null,
+  "evidence": "s = the routine's local frame array (quadro), mirroring the original's [esp+N] slots: a stack local, not a record field"
+ },
+ {
+  "line": 1847,
+  "offset": "0x3d0",
+  "verdict": "not_field",
+  "base": "s (local frame)",
+  "module": null,
+  "name": null,
+  "evidence": "s = the routine's local frame array (quadro), mirroring the original's [esp+N] slots: a stack local, not a record field"
+ },
+ {
+  "line": 1854,
+  "offset": "0x23",
+  "verdict": "not_field",
+  "base": "top/y/t/x/p",
+  "module": null,
+  "name": null,
+  "evidence": "screen coordinate arithmetic (pixel position, height or scaled bar), not a record access"
+ },
+ {
+  "line": 1855,
+  "offset": "0x28",
+  "verdict": "not_field",
+  "base": "top/y/t/x/p",
+  "module": null,
+  "name": null,
+  "evidence": "screen coordinate arithmetic (pixel position, height or scaled bar), not a record access"
+ },
+ {
+  "line": 1869,
+  "offset": "0x10",
+  "verdict": "not_field",
+  "base": "text width/height",
+  "module": null,
+  "name": null,
+  "evidence": "pixel padding added to a measured text width or height"
+ },
+ {
+  "line": 1875,
+  "offset": "0x1c",
+  "verdict": "not_field",
+  "base": "s (local frame)",
+  "module": null,
+  "name": null,
+  "evidence": "s = the routine's local frame array (quadro), mirroring the original's [esp+N] slots: a stack local, not a record field"
+ },
+ {
+  "line": 1926,
+  "offset": "0x14",
+  "verdict": "not_field",
+  "base": "s (local frame)",
+  "module": null,
+  "name": null,
+  "evidence": "s = the routine's local frame array (quadro), mirroring the original's [esp+N] slots: a stack local, not a record field"
+ },
+ {
+  "line": 1928,
+  "offset": "0x14",
+  "verdict": "not_field",
+  "base": "s (local frame)",
+  "module": null,
+  "name": null,
+  "evidence": "s = the routine's local frame array (quadro), mirroring the original's [esp+N] slots: a stack local, not a record field"
+ },
+ {
+  "line": 1938,
+  "offset": "0x38",
+  "verdict": "not_field",
+  "base": "s (local frame)",
+  "module": null,
+  "name": null,
+  "evidence": "s = the routine's local frame array (quadro), mirroring the original's [esp+N] slots: a stack local, not a record field"
+ },
+ {
+  "line": 1954,
+  "offset": "0x38",
+  "verdict": "not_field",
+  "base": "s (local frame)",
+  "module": null,
+  "name": null,
+  "evidence": "s = the routine's local frame array (quadro), mirroring the original's [esp+N] slots: a stack local, not a record field"
+ },
+ {
+  "line": 2136,
+  "offset": "0xb",
+  "verdict": "not_field",
+  "base": "bench()/squad rules",
+  "module": null,
+  "name": null,
+  "evidence": "arithmetic: named reserves + 11 = squad size"
+ },
+ {
+  "line": 2141,
+  "offset": "0xb",
+  "verdict": "not_field",
+  "base": "bench()/squad rules",
+  "module": null,
+  "name": null,
+  "evidence": "arithmetic: named reserves + 11 = squad size"
+ },
+ {
+  "line": 2254,
+  "offset": "0xb",
+  "verdict": "not_field",
+  "base": "bench()/squad rules",
+  "module": null,
+  "name": null,
+  "evidence": "arithmetic: named reserves + 11 = squad size"
+ },
+ {
+  "line": 2920,
+  "offset": "0x7d",
+  "verdict": "not_field",
+  "base": "text width/height",
+  "module": null,
+  "name": null,
+  "evidence": "pixel padding added to a measured text width or height"
+ },
+ {
+  "line": 3355,
+  "offset": "0x14",
+  "verdict": "not_field",
+  "base": "top/y/t/x/p",
+  "module": null,
+  "name": null,
+  "evidence": "screen coordinate arithmetic (pixel position, height or scaled bar), not a record access"
+ },
+ {
+  "line": 3389,
+  "offset": "0x19",
+  "verdict": "not_field",
+  "base": "top/y/t/x/p",
+  "module": null,
+  "name": null,
+  "evidence": "screen coordinate arithmetic (pixel position, height or scaled bar), not a record access"
+ },
+ {
+  "line": 3394,
+  "offset": "0x19",
+  "verdict": "not_field",
+  "base": "top/y/t/x/p",
+  "module": null,
+  "name": null,
+  "evidence": "screen coordinate arithmetic (pixel position, height or scaled bar), not a record access"
+ },
+ {
+  "line": 3736,
+  "offset": "0x73",
+  "verdict": "not_field",
+  "base": "text width/height",
+  "module": null,
+  "name": null,
+  "evidence": "pixel padding added to a measured text width or height"
+ },
+ {
+  "line": 3785,
+  "offset": "0x14",
+  "verdict": "existing",
+  "base": "group (screen param 1: day competition; +0 comp id, +4/+8 first/last match)",
+  "module": "day_competition",
+  "name": "PANEL",
+  "width": 4,
+  "rust_type": "u32",
+  "description": "per-human-slot u32: set to 1 when the human has seen the competition's day fixtures",
+  "confidence": "read",
+  "evidence": "group +4/+8 iterate MATCHES like day_competition FIRST/LAST_MATCH, +0 comp id; writes 1 at +0x14 + 4*current slot; existing name PANEL kept"
+ },
+ {
+  "line": 3991,
+  "offset": "0xd4",
+  "verdict": "not_field",
+  "base": "top/y/t/x/p",
+  "module": null,
+  "name": null,
+  "evidence": "screen coordinate arithmetic (pixel position, height or scaled bar), not a record access"
+ },
+ {
+  "line": 4271,
+  "offset": "0xb",
+  "verdict": "not_field",
+  "base": "bench()/squad rules",
+  "module": null,
+  "name": null,
+  "evidence": "arithmetic: named reserves + 11 = squad size"
+ },
+ {
+  "line": 4457,
+  "offset": "0x14",
+  "verdict": "existing",
+  "base": "e (day competition: G_MATCH_DAY COMPETITIONS + 0x54i)",
+  "module": "day_competition",
+  "name": "PANEL",
+  "width": 4,
+  "rust_type": "u32",
+  "description": "per-human-slot u32 (4h): 0 = this human has not yet seen the day fixtures of the competition",
+  "confidence": "read",
+  "evidence": "e + 4*human + 0x14 == 0 opens the day fixtures screen; build_day_fixtures_screen (line 3785) sets group + 0x14 + 4*slot = 1; existing name PANEL kept"
+ },
+ {
+  "line": 5396,
+  "offset": "0x23",
+  "verdict": "not_field",
+  "base": "top/y/t/x/p",
+  "module": null,
+  "name": null,
+  "evidence": "screen coordinate arithmetic (pixel position, height or scaled bar), not a record access"
+ },
+ {
+  "line": 5398,
+  "offset": "0x23",
+  "verdict": "not_field",
+  "base": "top/y/t/x/p",
+  "module": null,
+  "name": null,
+  "evidence": "screen coordinate arithmetic (pixel position, height or scaled bar), not a record access"
+ },
+ {
+  "line": 5405,
+  "offset": "0x2d",
+  "verdict": "not_field",
+  "base": "top/y/t/x/p",
+  "module": null,
+  "name": null,
+  "evidence": "screen coordinate arithmetic (pixel position, height or scaled bar), not a record access"
+ },
+ {
+  "line": 5407,
+  "offset": "0x2d",
+  "verdict": "not_field",
+  "base": "top/y/t/x/p",
+  "module": null,
+  "name": null,
+  "evidence": "screen coordinate arithmetic (pixel position, height or scaled bar), not a record access"
+ },
+ {
+  "line": 5414,
+  "offset": "0x14",
+  "verdict": "not_field",
+  "base": "top/y/t/x/p",
+  "module": null,
+  "name": null,
+  "evidence": "screen coordinate arithmetic (pixel position, height or scaled bar), not a record access"
+ },
+ {
+  "line": 5414,
+  "offset": "0x19",
+  "verdict": "not_field",
+  "base": "top/y/t/x/p",
+  "module": null,
+  "name": null,
+  "evidence": "screen coordinate arithmetic (pixel position, height or scaled bar), not a record access"
+ },
+ {
+  "line": 5480,
+  "offset": "0x19",
+  "verdict": "not_field",
+  "base": "top/y/t/x/p",
+  "module": null,
+  "name": null,
+  "evidence": "screen coordinate arithmetic (pixel position, height or scaled bar), not a record access"
+ },
+ {
+  "line": 5481,
+  "offset": "0x19",
+  "verdict": "not_field",
+  "base": "top/y/t/x/p",
+  "module": null,
+  "name": null,
+  "evidence": "screen coordinate arithmetic (pixel position, height or scaled bar), not a record access"
+ },
+ {
+  "line": 5482,
+  "offset": "0x19",
+  "verdict": "not_field",
+  "base": "top/y/t/x/p",
+  "module": null,
+  "name": null,
+  "evidence": "screen coordinate arithmetic (pixel position, height or scaled bar), not a record access"
+ },
+ {
+  "line": 6233,
+  "offset": "0xc",
+  "verdict": "existing",
+  "base": "last_match (club screen param 2, a fixture)",
+  "module": "fixture",
+  "name": "HOME_CLUB_ID",
+  "width": 4,
+  "rust_type": "i32",
+  "description": "home club id",
+  "confidence": "read",
+  "evidence": "same call as club_screens.rs:1203 match_stats_fixture_entry_matches(slot +8, HOME_CLUB_ID, AWAY_CLUB_ID, DAY, YEAR) on a fixture"
+ },
+ {
+  "line": 6233,
+  "offset": "0x10",
+  "verdict": "existing",
+  "base": "last_match (club screen param 2, a fixture)",
+  "module": "fixture",
+  "name": "AWAY_CLUB_ID",
+  "width": 4,
+  "rust_type": "i32",
+  "description": "away club id",
+  "confidence": "read",
+  "evidence": "same call as club_screens.rs:1203 on fixture::AWAY_CLUB_ID"
+ },
+ {
+  "line": 6233,
+  "offset": "0x2a",
+  "verdict": "existing",
+  "base": "last_match (club screen param 2, a fixture)",
+  "module": "fixture",
+  "name": "DAY",
+  "width": 2,
+  "rust_type": "u16",
+  "description": "day of year of the fixture date",
+  "confidence": "read",
+  "evidence": "same call as club_screens.rs:1203 on fixture::DAY"
+ },
+ {
+  "line": 6233,
+  "offset": "0x28",
+  "verdict": "existing",
+  "base": "last_match (club screen param 2, a fixture)",
+  "module": "fixture",
+  "name": "YEAR",
+  "width": 2,
+  "rust_type": "u16",
+  "description": "year of the fixture date",
+  "confidence": "read",
+  "evidence": "same call as club_screens.rs:1203 on fixture::YEAR"
+ },
+ {
+  "line": 5926,
+  "offset": "0x8",
+  "literal": "last_match + 8",
+  "verdict": "existing",
+  "base": "last_match (fixture)",
+  "module": "fixture",
+  "name": "MATCH_STATS_SLOT",
+  "width": 4,
+  "rust_type": "i32",
+  "description": "slot of the match statistics record",
+  "confidence": "read",
+  "evidence": "census missed the decimal +8: first argument of match_stats_fixture_entry_matches / match id for tactics and match details, as fixture::MATCH_STATS_SLOT in club_screens.rs:1203"
+ },
+ {
+  "line": 5939,
+  "offset": "0x8",
+  "literal": "last_match + 8",
+  "verdict": "existing",
+  "base": "last_match (fixture)",
+  "module": "fixture",
+  "name": "MATCH_STATS_SLOT",
+  "width": 4,
+  "rust_type": "i32",
+  "description": "slot of the match statistics record",
+  "confidence": "read",
+  "evidence": "census missed the decimal +8: first argument of match_stats_fixture_entry_matches / match id for tactics and match details, as fixture::MATCH_STATS_SLOT in club_screens.rs:1203"
+ },
+ {
+  "line": 6233,
+  "offset": "0x8",
+  "literal": "last_match + 8",
+  "verdict": "existing",
+  "base": "last_match (fixture)",
+  "module": "fixture",
+  "name": "MATCH_STATS_SLOT",
+  "width": 4,
+  "rust_type": "i32",
+  "description": "slot of the match statistics record",
+  "confidence": "read",
+  "evidence": "census missed the decimal +8: first argument of match_stats_fixture_entry_matches / match id for tactics and match details, as fixture::MATCH_STATS_SLOT in club_screens.rs:1203"
+ }
+]

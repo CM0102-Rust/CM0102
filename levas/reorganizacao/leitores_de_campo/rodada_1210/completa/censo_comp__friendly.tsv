@@ -1,0 +1,22 @@
+892	0x69	let t = this + 0x69 * i + friendly::TOURNAMENT_SLOTS;
+1035	0x69	(0..0x7fusize).map(|i| this + 0x69 * i + friendly::TOURNAMENT_SLOTS).find(|&t| read_usize(t) == 0).unwrap_or(0)
+1054	0xd	write_u8(t + 0xd, a as u8);
+1056	0xe	write_u8(t + 0xe, b as u8);
+1063	0x2d	write_u32(t + 0x2d, 0);
+1644	0x15	let s = item + 0x15 + k * 0x19;
+2780	0x21	write_u8(agenda + 25 * i as usize + 0x21, 1);
+2799	0x65	let p = friendly.addr() + friendly::TOURNAMENT_SLOTS + 0x65 + i * 0x69;
+2867	0x14	let id = (*array + 8 + 0x14 * i as usize) as *mut u32;
+3496	0x53	copy_c_string(record + 0x53, FRIENDLY_TOURNAMENT_TAG); // the short tag
+3523	0xe	let tiebreaks = [read_u8(t + 0xe), 1, 2, 3]; // +0xe: the first tie-break code
+3528	0xd	build(p, count as u16 as u32, places, record, start, read_u8(t + 0xd) as u32, 1, tiebreaks.as_ptr() as usize, promotion.as_ptr() as usize, year, sides, flags) // +0xd: the win points
+3920	0x103	if read_usize(request) == club && read_usize(request + 0x103) != 0 { // cx05_20: the request still open
+4005	0x103	write_u32(request + 0x103, 0); // cx05_20: the request starts closed
+4011	0xc	write_usize(slot + 0xc, club);
+4012	0x10	write_u32(slot + 0x10, 0);
+4013	0x14	write_usize(slot + 0x14, club);
+4014	0x18	write_u8(slot + 0x18, 1);
+4041	0x103	let ok = read_usize(r) == club && read_u32(r + 4) == value && read_u8(r + 8) == count as u8 && read_u32(r + 0x103) == 0;
+4347	0x64	write_u8(slot + 0x64, k as u8); // +0x64: the slot index
+4348	0x65	write_u32(slot + 0x65, 0); // +0x65: the created competition
+4854	0x18	write_u8(TS_TEXT + 0x18, 0);

@@ -1,0 +1,7 @@
+616	0xa	if exe::date_operator_3e(G_CURRENT_DATE, read_u32(fine + 6), read_u32(fine + 0xa)) != 0 { // +6: the fine's end date
+638	0xd	if exe::date_operator_3e(G_CURRENT_DATE, read_u32(entry + 9), read_u32(entry + 0xd)) != 0 { // +9: the report date
+877	0x30	let stats = read_usize(read_usize(G_PLAYER_STATS) + 0x30).wrapping_add((read_u32(sheet.addr()) as usize).wrapping_mul(0x27)); // the stats rows
+1304	0xe	let limit = period + 0xe;
+1322	0xa	let row = read_usize(G_STAFF_STATE_TABLE).wrapping_add((read_u32(player.addr()) as usize).wrapping_mul(staff_state::SIZE)) + 0xa;
+1353	0x4e2	if (q.player().current_reputation() as i16 as i32) + 0x4e2 < own as i32 {
+1407	0x43	while fixture != 0 && read_i8(fixture + 0x43) <= -1 {

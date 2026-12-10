@@ -1,0 +1,2 @@
+50	0x68	(read_u8(e.addr() + cup_round::YEAR_OFFSET + 0x68) as i8 as i32 + this.year() as i32, read_i16(e.addr() + cup_round::DAY + 0x68) as i32)
+50	0x68	(read_u8(e.addr() + cup_round::YEAR_OFFSET + 0x68) as i8 as i32 + this.year() as i32, read_i16(e.addr() + cup_round::DAY + 0x68) as i32)

@@ -74,10 +74,10 @@ pub(crate) unsafe extern "thiscall" fn construct_cup_stage(this: usize, parent: 
         write_u8(this.team_table() + e + 4, s);
         i += 1;
     }
-    let (map, linha) = if arvore != 0 { (0x5241e0usize, 0x62) } else { (0x518790usize, 0x6a) };
+    let (map, row) = if arvore != 0 { (0x5241e0usize, 0x62) } else { (0x518790usize, 0x6a) };
     let map: unsafe extern "thiscall" fn(usize) -> i32 = core::mem::transmute(map);
     if map(this.addr()) < 0 {
-        show_error_at(F, linha);
+        show_error_at(F, row);
     }
     this.addr()
 }

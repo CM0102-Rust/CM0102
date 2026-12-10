@@ -1,0 +1,72 @@
+185	0x1d4c	if ((random(0x5dc) + 0x1d4c) as f64) < f as f64 {
+222	0x14	let r1 = random((a * b as i32 * c as i32 + 0x14) * 100);
+223	0x32	if r1 < random(x + 0x32) {
+1433	0x794	let year: u32 = if a18 > 0x76c && a18 < 0x7af { a18 as u16 as u32 } else { (exe::utils_random(0x1a) + 0x794) as u32 };
+2606	0x21	if q & 1 == 0 && age > person % 3 + 0x21 {
+2612	0x12	if age < person % 3 + 0x12 && p.int_apps() == 0 {
+3341	0x14	} else if read(staff_state::OPINION_LINK_FLAG + 0x14) == target {
+3342	0x14	read(staff_state::OPINION_LINK_STAFF_ID + 0x14) // (dbt)
+5128	0x794	let year = exe::utils_random(0x1a) + 0x794; // 1940 + up to 25
+5588	0x52d	if v > gi(G_STAFF_COUNT) + 0x52d {
+6003	0x37	let cut = (ability as i32 / 2 - f(t, 0x969528) + 0x37) / 2;
+8512	0xc	&& read_u32(t + 0xc) == read_u32(G_NATION_COUNT)
+8513	0x10	&& read_u32(t + 0x10) == read_u32(G_CITY_COUNT)
+8514	0x14	&& read_u32(t + 8).wrapping_add(read_u32(t + 0x14)) == read_u32(G_CLUB_COMP_COUNT).wrapping_sub(0x7f)
+8515	0x18	&& read_u32(t + 0x18) == read_u32(G_STADIUM_COUNT)
+8516	0x1c	&& read_u32(t + 0x1c) == read_u32(0xae2388) // staff competition count
+8629	0x33	write_u8(s + stadium::GENDER_NAME, read_u8(row + 0x33));
+8638	0x33	write_u8(c + city::GENDER_NAME, read_u8(row + 0x33));
+8711	0x33	write_u8(rec + competition::GENDER_NAME, read_u8(row + 0x33));
+8712	0x34	if read_u8(row + 0x34) == 0 {
+8714	0x51	write_u8(rec + 0x51, 0); // the short name's last byte
+8717	0x34	lng_strncpy(rec + competition::SHORT_NAME, row + 0x34, 0x1a);
+8718	0x4e	write_u8(rec + competition::SHORT_GENDER_NAME, read_u8(row + 0x4e));
+8726	0x4f	if read_u8(row + 0x4f) != 0 {
+8727	0x53	lng_strncpy(comp + 0x53, row + 0x4f, 4); // three-letter name
+8727	0x4f	lng_strncpy(comp + 0x53, row + 0x4f, 4); // three-letter name
+8793	0x1e	write_u8(c + 0x1e, read_u8(row + 0x1a)); // name gender
+8793	0x1a	write_u8(c + 0x1e, read_u8(row + 0x1a)); // name gender
+8794	0x1f	if read_u8(row + 0x1f) != 0 {
+8795	0x23	lng_strncpy(c + 0x23, row + 0x1f, 0x1a); // continental name
+8795	0x1f	lng_strncpy(c + 0x23, row + 0x1f, 0x1a); // continental name
+8797	0x1b	if read_u8(row + 0x1b) != 0 {
+8798	0x1f	lng_strncpy(c + 0x1f, row + 0x1b, 4); // three-letter name
+8798	0x1b	lng_strncpy(c + 0x1f, row + 0x1b, 4); // three-letter name
+8800	0x39	if read_u8(row + 0x39) != 0 {
+8801	0x3d	lng_strncpy(c + 0x3d, row + 0x39, 0x65); // federation name
+8801	0x39	lng_strncpy(c + 0x3d, row + 0x39, 0x65); // federation name
+8803	0xa2	write_u8(c + 0xa2, read_u8(row + 0x9e)); // federation name gender
+8803	0x9e	write_u8(c + 0xa2, read_u8(row + 0x9e)); // federation name gender
+8804	0x9f	if read_u8(row + 0x9f) != 0 {
+8805	0xa3	lng_strncpy(c + 0xa3, row + 0x9f, 0x1a); // federation short name
+8805	0x9f	lng_strncpy(c + 0xa3, row + 0x9f, 0x1a); // federation short name
+8807	0xbd	write_u8(c + 0xbd, read_u8(row + 0xb9)); // federation short name gender
+8807	0xb9	write_u8(c + 0xbd, read_u8(row + 0xb9)); // federation short name gender
+8808	0x1e	lng_clamp_gender(c + 0x1e);
+8816	0x4f	if read_u8(row + 0x4f) != 0 {
+8817	0x4f	lng_strncpy(n.addr() + nation::THREE_LETTER_NAME, row + 0x4f, 4);
+8819	0x53	if read_u8(row + 0x53) != 0 {
+8820	0x53	lng_strncpy(n.addr() + nation::NATIONALITY, row + 0x53, 0x1a);
+8853	0x34	if read_u8(row + 0x34) == 0 && read_u8(row) != 0 && lng_c_str(c.addr() + club::NAME) == lng_c_str(c.addr() + club::SHORT_NAME) && lng_c_str(row).len() < 0x1a {
+8860	0x33	c.set_gender_name((read_u8(row + 0x33)) as i8);
+8861	0x34	if read_u8(row + 0x34) != 0 {
+8862	0x34	lng_strncpy(c.addr() + club::SHORT_NAME, row + 0x34, 0x1a);
+8863	0x4e	c.set_short_gender_name(read_u8(row + 0x4e));
+8867	0x51	write_u8(c.addr() + 0x51, 0); // the short name's last byte
+8869	0x4e	} else if c.short_name() == read_u8(c.addr() + club::NAME) && read_u8(row + 0x4e) == 0xff {
+8872	0x4e	c.set_short_gender_name(read_u8(row + 0x4e));
+9034	0x28	trim_offer_to_list(l, l + 0x28, l + 0x2c, trim_nation_weight(nation) * 10 / 15, read_i32(p), own, non_player_ability);
+9034	0x2c	trim_offer_to_list(l, l + 0x28, l + 0x2c, trim_nation_weight(nation) * 10 / 15, read_i32(p), own, non_player_ability);
+9040	0x30	trim_offer_to_list(l + 0x30, l + 0x1c0, l + 0x1c4, weight * 100 / 15, read_i32(p), own, player_ability);
+9040	0x1c0	trim_offer_to_list(l + 0x30, l + 0x1c0, l + 0x1c4, weight * 100 / 15, read_i32(p), own, player_ability);
+9040	0x1c4	trim_offer_to_list(l + 0x30, l + 0x1c0, l + 0x1c4, weight * 100 / 15, read_i32(p), own, player_ability);
+9047	0x28	for (ids, count) in [(l, l + 0x28), (l + 0x30, l + 0x1c0)] {
+9047	0x30	for (ids, count) in [(l, l + 0x28), (l + 0x30, l + 0x1c0)] {
+9047	0x1c0	for (ids, count) in [(l, l + 0x28), (l + 0x30, l + 0x1c0)] {
+9276	0x52d	if virtual_staff + kept + 0x52d > old_count {
+9277	0x52d	virtual_staff = old_count + kept + 0x52d;
+9288	0x52d	(G_STAFF_TABLE, exe::crt_realloc(read_usize(G_STAFF_TABLE), (count(G_STAFF_COUNT) + 0x52d).wrapping_mul(staff::SIZE as u32))),
+9289	0x52d	(G_PLAYER_DATA_TABLE, exe::crt_realloc(read_usize(G_PLAYER_DATA_TABLE), (count(G_PLAYER_DATA_COUNT) + 0x52d).wrapping_mul(0x46))),
+9354	0x60	write_u8(s.addr() + 0x60, 0); // the byte after the classification
+9809	0x10	(nation::FOREGROUND_COLOUR1, 1, 0), (nation::FOREGROUND_COLOUR1 + 8, 1, 0), (nation::FOREGROUND_COLOUR1 + 0x10, 1, 0),
+9810	0x10	(nation::BACKGROUND_COLOUR1, 1, 0), (nation::BACKGROUND_COLOUR1 + 8, 1, 0), (nation::BACKGROUND_COLOUR1 + 0x10, 1, 0),

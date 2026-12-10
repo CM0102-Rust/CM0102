@@ -96,8 +96,8 @@ pub(crate) unsafe fn select_leinster_cup_clubs(this: Cup) -> (i32, i32) {
                 n += 1;
             } else if (id == read_usize(KEY_CLUB_COMP_IRISH_PREMIER_DIVISION) || id == read_usize(KEY_CLUB_COMP_IRISH_FIRST_DIVISION)) && ire_club_is_in_leinster(c) && slot < 0x4e {
                 slot += 6;
-                write_usize(this.team_table() + slot + 0x12, c.addr()); // mwa2: the League of Ireland clubs from Leinster
-                write_u8(this.team_table() + slot + 0x17, 0);
+                write_usize(this.team_table() + slot + cup_team_entry::CLUB + 0x12, c.addr()); // mwa2: the League of Ireland clubs from Leinster
+                write_u8(this.team_table() + slot + cup_team_entry::STATUS + 0x12, 0);
             }
         }
         i += 1;

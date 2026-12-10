@@ -1,0 +1,80 @@
+[
+ {
+  "line": 297,
+  "offset": "0xc",
+  "base": "stage array (league::STAGES)",
+  "module": null,
+  "verdict": "not_field",
+  "name": null,
+  "width": null,
+  "rust_type": null,
+  "description": "element 3 of the stage pointer array (the knockout)",
+  "confidence": null,
+  "evidence": ""
+ },
+ {
+  "line": 345,
+  "offset": "0x68",
+  "base": "knockout ROUND_TABLE",
+  "module": null,
+  "verdict": "not_field",
+  "name": null,
+  "width": null,
+  "rust_type": null,
+  "description": "stride of the next round record (cup_round::SIZE): ROUND_CODE of round r + 1",
+  "confidence": null,
+  "evidence": ""
+ },
+ {
+  "line": 432,
+  "offset": "0xee",
+  "base": "this (AfricanNations)",
+  "module": "african_nations",
+  "verdict": "existing",
+  "name": "DRAWN_CLUBS",
+  "width": 4,
+  "rust_type": "usize",
+  "description": "the drawn national teams given predicted positions by reputation",
+  "confidence": "read",
+  "evidence": "pointer to the club/team pointer list"
+ },
+ {
+  "line": 432,
+  "offset": "0xf2",
+  "base": "this (AfricanNations)",
+  "module": "african_nations",
+  "verdict": "existing",
+  "name": "DRAWN_CLUB_COUNT",
+  "width": 2,
+  "rust_type": "u16",
+  "description": "number of entries in DRAWN_CLUBS (word)",
+  "confidence": "read",
+  "evidence": "count of DRAWN_CLUBS"
+ },
+ {
+  "line": 437,
+  "offset": "0xee",
+  "base": "this (AfricanNations)",
+  "module": "african_nations",
+  "verdict": "existing",
+  "name": "DRAWN_CLUBS",
+  "width": 4,
+  "rust_type": "usize",
+  "description": "list read by the comparer",
+  "confidence": "read",
+  "evidence": "pointer to the club/team pointer list"
+ },
+ {
+  "line": 437,
+  "offset": "0xf2",
+  "base": "this (AfricanNations)",
+  "module": "african_nations",
+  "verdict": "existing",
+  "name": "DRAWN_CLUB_COUNT",
+  "width": 2,
+  "rust_type": "u16",
+  "description": "count read by the comparer (word)",
+  "confidence": "read",
+  "evidence": "count of DRAWN_CLUBS"
+ }
+]

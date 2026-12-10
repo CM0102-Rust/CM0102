@@ -1,0 +1,36 @@
+154	0x14	let button = tel26_add_button([0x6e, y as u32, 0xeb, (y + 0x14) as u32, 0x30, job_colour(JOB_COLOUR_317E), 0xc, 1,
+164	0x38	let src = if read_i32(other + AWARD_NATION_INDEX) == 1 { staff_comp + 4 } else { staff_comp + 0x38 };
+181	0x14	tel26_add_button([0x28f, y as u32, 0x30c, (y + 0x14) as u32, 0x30, job_colour(JOB_COLOUR_317E), 0xc, 1,
+186	0x10	let refresh: unsafe extern "thiscall" fn(usize, usize) = core::mem::transmute(read_usize(read_usize(group) + 0x10));
+208	0x10	if read_usize(read_usize(group) + 0x10) != NATION_AWARDS_NOOP_REFRESH {
+278	0xa	write_usize(list + 0xa, read_usize(list + 6));
+286	0x23	comp_text_item([0x6e, *py as u32, 0x30c, (*py + 0x23) as u32, 2, 0, 0xc, 3, job_colour(JOB_COLOUR_BDE8), JOB_TEXT as u32, 1]);
+288	0x10	let height = exe::font_get_height(3) * 3 + 0x10;
+356	0x10	let mut formation = vec![0u8; formation_fields::SIZE + 0x10];
+373	0xa	write_usize(list + 0xa, read_usize(list + 6));
+380	0x1f4	let label = if read_i16(rec + 0x1f4) == -1 {
+381	0x1f6	award_season_text(read_u16(rec + 0x1f6) as u32, read_i8(award + TEAM_AWARD_SEASON_SPAN));
+384	0x1fe	if read_u16(rec + 0x1fe) == read_u16(rec + 0x1f6) && read_u16(rec + 0x1fc) == read_u16(rec + 0x1f4) {
+384	0x1f6	if read_u16(rec + 0x1fe) == read_u16(rec + 0x1f6) && read_u16(rec + 0x1fc) == read_u16(rec + 0x1f4) {
+384	0x1fc	if read_u16(rec + 0x1fe) == read_u16(rec + 0x1f6) && read_u16(rec + 0x1fc) == read_u16(rec + 0x1f4) {
+384	0x1f4	if read_u16(rec + 0x1fe) == read_u16(rec + 0x1f6) && read_u16(rec + 0x1fc) == read_u16(rec + 0x1f4) {
+385	0x1f4	exe::date_get_long_date_string(rec + 0x1f4, JOB_TEXT, 0x7d0, 0xff);
+388	0x1f4	(exe::date_get_short_date_string(rec + 0x1f4, (from.as_mut_ptr()) as *mut u8 as usize, 0xc8, 0xff) as u32);
+389	0x1fc	(exe::date_get_short_date_string(rec + 0x1fc, (to.as_mut_ptr()) as *mut u8 as usize, 0xc8, 0xff) as u32);
+394	0x23	comp_text_item([0x6e, *py as u32, 0x1d6, (*py + 0x23) as u32, 2, 0, 0xc, 3, job_colour(JOB_COLOUR_BDE8), JOB_TEXT as u32, 1]);
+419	0xb	while (k as i32) < read_i8(award + TEAM_AWARD_SUBSTITUTES) as i32 + 0xb {
+422	0x14	let number = read_i8(entry + 0x14);
+428	0x10	let club_id = read_i32(entry + 0x10);
+437	0xc	exe::database_format_name_from_ids(read_u32(entry + 4), read_u32(entry + 8), read_u32(entry + 0xc), JOB_TEXT as *mut u8, 0x7d0, 1, read_u32(entry));
+438	0xc	if exe::database_staff_matches_names(person, read_u32(entry + 4), read_u32(entry + 8), read_u32(entry + 0xc), 0usize) != 0 {
+933	0xc	let id = read_i32(rec + 0xc);
+955	0xc	exe::database_format_name_from_ids(read_u32(place), read_u32(place + 4), read_u32(place + 8), name.as_mut_ptr(), 0xc8, 1, read_u32(place + 0xc));
+962	0x14	let club_id = read_i32(place + 0x14);
+970	0x10	comp_crt_format()(JOB_TEXT, 0x98806c, read_i32(place + 0x10));
+985	0x10	let club_id = read_i32(entry + 0x10);
+997	0x14	let number = read_i8(entry + 0x14);
+999	0xd	tel26_add_item(current_human_display(), [1, (x - 0xd) as u32, (y - 0x12) as u32, (x + 0xd) as u32, (y + 8) as u32, 0, 0, 0x10030,
+1001	0xc	exe::database_format_name_from_ids(read_u32(entry + 4), read_u32(entry + 8), read_u32(entry + 0xc), JOB_TEXT as *mut u8, 0x7d0, 5, read_u32(entry));
+1002	0x23	let rect = [(x - 0x23) as u32, (y + 6) as u32, (x + 0x23) as u32, (y + 0x10) as u32];
+1002	0x10	let rect = [(x - 0x23) as u32, (y + 6) as u32, (x + 0x23) as u32, (y + 0x10) as u32];
+1003	0xc	if exe::database_staff_matches_names(person, read_u32(entry + 4), read_u32(entry + 8), read_u32(entry + 0xc), 0usize) != 0 {

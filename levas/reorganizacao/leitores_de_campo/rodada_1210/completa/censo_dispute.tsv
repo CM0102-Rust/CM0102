@@ -1,0 +1,2 @@
+247	0x10	if read_u8(e + 0x10) != 0 { // +0x10: the player stays at his club
+544	0x10	write_u8(r + 0x10, if keep != 0 && exe::utils_random(10) != 0 { keep } else { 0 });

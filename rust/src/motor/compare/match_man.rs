@@ -159,8 +159,8 @@ pub(crate) unsafe extern "thiscall" fn compare_choose_formation(c: usize, sheets
     let taticas = read_usize(G_TACTICS);
     let row: unsafe extern "stdcall" fn(usize, u32) -> i32 = core::mem::transmute(FN_TACTICS_GET_CLUB_TACTICS_INDEX);
     let club = c.club();
-    for humano in 0..2u32 {
-        let l = if club.is_null() { -1 } else { row(club.addr(), humano) };
+    for human in 0..2u32 {
+        let l = if club.is_null() { -1 } else { row(club.addr(), human) };
         if l != -1 {
             reg.push((read_usize(taticas + tactics_fields::ROWS).wrapping_add((l as usize).wrapping_mul(0x91)), 0x91));
         }
@@ -188,8 +188,8 @@ pub(crate) unsafe extern "thiscall" fn compare_instructions(c: usize) {
     let taticas = read_usize(G_TACTICS);
     let row: unsafe extern "stdcall" fn(usize, u32) -> i32 = core::mem::transmute(FN_TACTICS_GET_CLUB_TACTICS_INDEX);
     let club = c.club();
-    for humano in 0..2u32 {
-        let l = if club.is_null() { -1 } else { row(club.addr(), humano) };
+    for human in 0..2u32 {
+        let l = if club.is_null() { -1 } else { row(club.addr(), human) };
         if l != -1 {
             reg.push((read_usize(taticas + tactics_fields::ROWS).wrapping_add((l as usize).wrapping_mul(0x91)), 0x91));
         }

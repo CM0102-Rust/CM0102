@@ -508,7 +508,7 @@ pub(crate) unsafe fn german_regional_clubs() -> (Vec<usize>, i8) {
 pub(crate) unsafe fn club_city(club: usize) -> usize {
     let club = Club(club);
     let stadium = club.stadium().addr();
-    if stadium == 0 { 0 } else { read_usize(stadium + 0x38) } // stadium +0x38: the city [inference]
+    if stadium == 0 { 0 } else { read_usize(stadium + stadium::CITY) } // stadium +0x38: the city [inference]
 }
 
 /// Puts `club` in a section list of at most 18 (`list`); false when the list is full.

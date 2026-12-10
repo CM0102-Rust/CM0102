@@ -284,19 +284,19 @@ pub(crate) unsafe extern "thiscall" fn compare_player_stats_record_match(this: u
     }
     let simulated = read_usize(p) as i32 == -2;
     let mut regions = vec![(this + player_stats_fields::RATING_SUM, 0x20)];
-    for lado in 0..2usize {
+    for side in 0..2usize {
         let cats: Vec<u8> = if simulated {
             vec![2, 3, 6]
         } else {
             let mut error = false;
-            let c = match_stats_category(Fixture(p), lado as i32, false, &mut error);
+            let c = match_stats_category(Fixture(p), side as i32, false, &mut error);
             if error {
                 return o(this, p, game); // simplification: the box, original only
             }
             stats_categories_for(c).into_iter().flatten().collect()
         };
         for k in 0..20usize {
-            let Some((e, pessoa, dados)) = match_lineup_row(game, lado, k) else { continue };
+            let Some((e, person, dados)) = match_lineup_row(game, side, k) else { continue };
             for &c in &cats {
                 let r = player_category_record(this, dados, c);
                 if r == 0 {
@@ -305,7 +305,7 @@ pub(crate) unsafe extern "thiscall" fn compare_player_stats_record_match(this: u
                 regions.push((r, 0x20));
             }
             regions.push((read_usize(this + player_stats_fields::PLAYER_ENTRIES).wrapping_add(read_usize(e + lineup_row::PLAYER_ID).wrapping_mul(0x27)) + player_stats_entry::CLUB_LEAGUE_GAMES, 7));
-            let ct = contract_of_staff(pessoa);
+            let ct = contract_of_staff(person);
             if !ct.is_null() {
                 regions.push((ct.addr() + contract::CLUB_APPEARANCES, 2));
             }

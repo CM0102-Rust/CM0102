@@ -1,0 +1,28 @@
+[
+ {
+  "line": 18,
+  "offset": "0xee",
+  "base": "this (fra_first league)",
+  "module": "fra_first",
+  "verdict": "existing",
+  "name": "CFA_MARKER",
+  "width": 4,
+  "rust_type": "usize",
+  "description": "pointer to the marker competition of the CFA",
+  "confidence": "verified",
+  "evidence": "fra_first::CFA_MARKER; as v_cmp_comp_leagues_fra_first"
+ },
+ {
+  "line": 18,
+  "offset": "0xf2",
+  "base": "this (fra_first league)",
+  "module": "fra_first",
+  "verdict": "existing",
+  "name": "LOWER_MARKER",
+  "width": 4,
+  "rust_type": "usize",
+  "description": "pointer to the marker competition of the French lower division",
+  "confidence": "verified",
+  "evidence": "fra_first::LOWER_MARKER; as v_cmp_comp_leagues_fra_first"
+ }
+]

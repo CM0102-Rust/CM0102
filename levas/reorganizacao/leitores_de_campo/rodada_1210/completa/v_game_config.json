@@ -1,0 +1,43 @@
+[
+ {
+  "line": 27,
+  "offset": "0x112",
+  "base": "this (Config)",
+  "module": "config_offsets",
+  "verdict": "existing",
+  "name": "DATA_FOLDER + 0x103",
+  "width": 1,
+  "rust_type": "u8",
+  "description": "last byte of the data folder path (terminator)",
+  "confidence": "verified",
+  "evidence": "0x5d7b19 mov byte [esi+0x112],0 after strncpy(+0xf, 0x103); config_offsets::DATA_FOLDER = 0xf",
+  "module_in": "motor.rs"
+ },
+ {
+  "line": 29,
+  "offset": "0x212",
+  "base": "this (Config)",
+  "module": "config",
+  "verdict": "existing",
+  "name": "SAVE_NAME + 0xff",
+  "width": 1,
+  "rust_type": "u8",
+  "description": "last byte of the save name (terminator)",
+  "confidence": "verified",
+  "evidence": "0x5d7b25 mov byte [esi+0x212],0 after strncpy(+0x113, 0xff); config::SAVE_NAME = 0x113"
+ },
+ {
+  "line": 33,
+  "offset": "0x31a",
+  "base": "this (Config)",
+  "module": "config_offsets",
+  "verdict": "existing",
+  "name": "FONT_NAME + 0xff",
+  "width": 1,
+  "rust_type": "u8",
+  "description": "last byte of the font name (terminator)",
+  "confidence": "verified",
+  "evidence": "0x5d7b5f mov byte [esi+0x31a],0 after strncpy(+0x21b, 0xff); config_offsets::FONT_NAME = 0x21b",
+  "module_in": "motor.rs"
+ }
+]

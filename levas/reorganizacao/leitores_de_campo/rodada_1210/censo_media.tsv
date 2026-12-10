@@ -1,0 +1,73 @@
+267	0x28	if happy > s + 0x28 && friendly_random(0x1e) == 0 {
+992	0xf	if days(G_CURRENT_DATE, read_usize(m + staff::DATE_JOINED_CLUB) as u32, read_usize(m + staff::DATE_JOINED_CLUB_LEAP_YEAR) as u32) <= read_i8_as_i32(m + staff::PRESSURE) + 0xf {
+1047	0x2ee	if rp as i32 + 0x2ee > new.reputation() as i32 || rp > 0x222e {
+1061	0x2ee	&& sheet.current_reputation() as i32 + 0x2ee > new.reputation() as i32
+1191	0x2ee	&& sheet.current_reputation() as i32 + 0x2ee > old.reputation() as i32
+2166	0x28	(s + 0x28) as u32
+2854	0x1f4	if player.player().current_reputation() as i32 <= club.reputation() as i32 + 0x1f4 {
+2887	0xf	let y = exe::utils_random(base + 0xf);
+3074	0x2ee	if injury_word_0c(club) + 0x2ee >= injury_word_0c(r) {
+3282	0x38	text(JOB_TEXT, f, g(club, 0x52), g(club, 0x52), n, club + 0x38);
+3284	0x38	text(JOB_TEXT, plain, g(club, 0x52), g(club, 0x52), club + 0x38);
+3289	0x38	text(JOB_TEXT, f, g(club, 0x52), g(club, 0x52), n, club + 0x38);
+3291	0x53	let nation = read_usize(read_usize(club + 0x53) + 0x71);
+3291	0x71	let nation = read_usize(read_usize(club + 0x53) + 0x71);
+3441	0xf9	p == q || (at >= areas && at < areas + 0xf9 * 0xbf1 && (0xbad..0xbe9).contains(&((at - areas) % 0xbf1)))
+3845	0x1194	let tone: u32 = if (club.reputation() as i32) > exe::utils_random(0x5dc) + 0x1194 || national() {
+4259	0xc	write_u32(k + 0xc, if club != 0 { read_u32(club) } else { u32::MAX });
+4260	0x10	write_u8(k + 0x10, 0);
+4261	0x11	write_u16(k + 0x11, code as u8 as i8 as i16 as u16);
+4262	0x13	write_u32(k + 0x13, kind);
+4266	0x10	write_u8(found + 0x10, response as u8);
+4371	0xc8	links.push((text(e), read_u32(e + 0xc8), read_u32(e + 0xcc)));
+4371	0xcc	links.push((text(e), read_u32(e + 0xc8), read_u32(e + 0xcc)));
+4757	0x1b	if exe::match_stats_fixture_entry_matches(read_usize(G_MATCH_STATS), read_i32(rec + 0x1b), read_i32(rec + 0x11), read_i32(rec + 0x15), read_i32(rec), read_i32(rec + 2)) != 0 {
+4757	0x11	if exe::match_stats_fixture_entry_matches(read_usize(G_MATCH_STATS), read_i32(rec + 0x1b), read_i32(rec + 0x11), read_i32(rec + 0x15), read_i32(rec), read_i32(rec + 2)) != 0 {
+4757	0x15	if exe::match_stats_fixture_entry_matches(read_usize(G_MATCH_STATS), read_i32(rec + 0x1b), read_i32(rec + 0x11), read_i32(rec + 0x15), read_i32(rec), read_i32(rec + 2)) != 0 {
+4758	0x1b	link(p.at(0x4c), 0x7d3, read_usize(rec + 0x1b));
+4760	0x15	let c = club_of(read_i32(rec + 0x15));
+4835	0xa	let saved = read_u32(list + 0xa);
+4836	0xa	write_u32(list + 0xa, read_u32(list + 2));
+4838	0xa	let node = read_usize(list + 0xa);
+4843	0xa	write_u32(list + 0xa, read_u32(node + 6));
+4844	0xc8	v.push((nma4_c_text(link), read_u32(link + 0xc8), read_u32(link + 0xcc)));
+4844	0xcc	v.push((nma4_c_text(link), read_u32(link + 0xc8), read_u32(link + 0xcc)));
+4846	0xa	write_u32(list + 0xa, saved);
+5166	0xc8	links.push((text(e), read_u32(e + 0xc8), read_u32(e + 0xcc)));
+5166	0xcc	links.push((text(e), read_u32(e + 0xc8), read_u32(e + 0xcc)));
+5206	0x1f40	if (club.reputation() as i32) > exe::utils_random(0xbb8) + 0x1f40 - bonus {
+5929	0x19	let (a, b) = (read_i8(rec + 0x19), read_i8(rec + 0x1a));
+5929	0x1a	let (a, b) = (read_i8(rec + 0x19), read_i8(rec + 0x1a));
+5935	0xc	exe::comp_util_format_comp_stage_round_label(comp, read_u32(rec + 0xc), read_u32(rec + 0xe), 1, stage as *mut u8, 0xc8);
+5935	0xe	exe::comp_util_format_comp_stage_round_label(comp, read_u32(rec + 0xc), read_u32(rec + 0xe), 1, stage as *mut u8, 0xc8);
+5941	0xc	p.job_gender = exe::comp_util_get_label_gender(comp as u32, read_u32(rec + 0xc), read_u32(rec + 0xe), 1);
+5941	0xe	p.job_gender = exe::comp_util_get_label_gender(comp as u32, read_u32(rec + 0xc), read_u32(rec + 0xe), 1);
+5942	0x15	let rc = Club(read_usize(G_CLUB_TABLE).wrapping_add((read_u32(rec + 0x15) as usize).wrapping_mul(club::SIZE)));
+10477	0x1e	(c + 4, read_i8(c + 0x1e) as i32)
+10805	0xf	let other_id = read_i32(story + 0xf); // the other person's staff id
+10807	0xe	let report = read_u8(story + 0xe) != 0; // the assistant's report flag
+10808	0x13	let kind = read_u16(story + 0x13) as u32; // the story kind
+10821	0xc	s.put(read_i8(story + 0xc) as i32 as u32);
+10824	0xe	s.put(read_i8(story + 0xe) as i32 as u32);
+10859	0x13	log_story(this, player.addr(), club.addr(), 0xbd9, read_u8(story + 0x13) as u32, 0);
+11017	0x1c	if read_i32(o + 0x1c) != -1 && read_u8(o + 0xbf) != 0 {
+11017	0xbf	if read_i32(o + 0x1c) != -1 && read_u8(o + 0xbf) != 0 {
+11023	0x1c	if (exe::utils_random(100) as f64) < f && s.expectations() & 0x40 != 0 && read_i32(s.competition_object() + 0x1c) == -1 {
+11571	0xc	write_u32(n + 0xc, read_u32(o + 0xc));
+11571	0xc	write_u32(n + 0xc, read_u32(o + 0xc));
+11574	0x11	write_i16(n + 0x11, read_i8(o + 0x11) as i16);
+11574	0x11	write_i16(n + 0x11, read_i8(o + 0x11) as i16);
+11575	0x13	write_u32(n + 0x13, read_u32(o + 0x12));
+11575	0x12	write_u32(n + 0x13, read_u32(o + 0x12));
+11576	0x10	write_u8(n + 0x10, read_u8(o + 0x10));
+11576	0x10	write_u8(n + 0x10, read_u8(o + 0x10));
+11902	0x1e	let days = exe::utils_random(0x96) + 0x1e;
+12050	0x12	&& (player.age() as i8 as i32) < exe::utils_random(2) + 0x12
+12302	0x9b	&& sheet.current_ability() as i32 > exe::utils_random(0x14) + 0x9b
+12304	0x1964	&& club_reputation > exe::utils_random(2000) + 0x1964
+12312	0xaf	&& sheet.current_ability() as i32 > exe::utils_random(0x14) + 0xaf
+12313	0x1d4c	&& club_reputation > exe::utils_random(2000) + 0x1d4c
+12328	0xf	write_u32(r + 0xf, u32::MAX);
+12329	0x13	write_u16(r + 0x13, kind);
+14849	0x37	(read_i8(stadium + 0x37) as i32, stadium + 4)
+15211	0x69	read_i16(self.comp + 0x69) as i32

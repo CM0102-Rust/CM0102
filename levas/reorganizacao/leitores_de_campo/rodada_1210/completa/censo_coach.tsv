@@ -1,0 +1,8 @@
+221	0xd3	for at in core::iter::once(club + 0xd3).chain((0..5).map(|k| club + 0x19f + k * 4)) {
+221	0x19f	for at in core::iter::once(club + 0xd3).chain((0..5).map(|k| club + 0x19f + k * 4)) {
+355	0x1e	ids.wrapping_rem(0x23) + base + 0x1e
+464	0x5a	let settle_days = (0x15 - player.adaptability() as i32) * 5 + 0x5a;
+473	0x33	let name_id = |s: Staff, field: usize| read_u32(read_usize(s.addr() + field) + 0x33); // the name record's id
+676	0x50	np != 0 && read_i16(np + non_player::CURRENT_ABILITY) as i32 > read_i32(player.addr()).wrapping_rem(0x28) + 0x50
+750	0x18	let games = read_f64(stats + 0x18); // the league's rated appearances
+751	0x10	if games != read_f64(rdata::F64_0) { read_f64(stats + 0x10) / games } else { read_f64(rdata::F64_6_8) }

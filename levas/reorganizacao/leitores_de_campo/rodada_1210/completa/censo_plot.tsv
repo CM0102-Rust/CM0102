@@ -1,0 +1,6 @@
+196	0x14	plot_label(x0, y1 + 0x14, x1, y1 + 0x1e, 0xc, x_title);
+196	0x1e	plot_label(x0, y1 + 0x14, x1, y1 + 0x1e, 0xc, x_title);
+226	0x14	plot_label(left, y1, right, y1 + 0x14, 0xc, text);
+229	0x14	plot_label(centre - 10, y1, centre + 10, y1 + 0x14, 0xc, text); // tel38_8: an x number
+303	0x14	let (left, right) = (x0.min(x1) + 0x14, x0.max(x1));
+304	0x14	let (top, bottom) = (y0.min(y1) + 0x14, y0.max(y1) - 0x1e);

@@ -158,8 +158,8 @@ pub(crate) unsafe fn set_up_fixed_fixtures_body(this: League, table: &[(u8, u8, 
         show_error_at(file, row);
         return;
     }
-    for (k, &(dia, mes, ano, casa, fora)) in table.iter().enumerate() {
-        exe::fixed_fixture_set_by_club_names(this.fixed_fixtures() + k * 0x10, this, dia as u32, mes as u32, ano as u32, casa, fora); // cqn6: each fixed match
+    for (k, &(day, mes, year, home, away)) in table.iter().enumerate() {
+        exe::fixed_fixture_set_by_club_names(this.fixed_fixtures() + k * 0x10, this, day as u32, mes as u32, year as u32, home, away); // cqn6: each fixed match
     }
     covered!("cqn_6 fixed calendar");
     let n = league_match_count(this);

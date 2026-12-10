@@ -1,5 +1,8 @@
 use super::*;
 
+/// bytes at VA 0x9cf088 in cm0102.exe (.data starts 0x987000; the lowest fixed key in chaves_uso.csv is 0x9cf178 (KEY_COLOUR_BLACK), whose initial bytes  (string in .data)
+pub(crate) const LOAN_DEADLINE_PASSED_MSG: usize = 0x9cf088;
+
 /// Constructs a nation's transfer rules: base TRANSFER_RULES ctor, the nation vtable and the transfer windows.
 pub(crate) unsafe fn construct_nation_rules(this: usize, a: [u32; 5], vtable: u32, n: u8, t: &[[u8; 6]], file: usize, row: u32) {
     exe::new_transfer_rules(this, a[0], a[1], a[2], a[3], a[4]);
@@ -56,7 +59,7 @@ pub(crate) unsafe extern "thiscall" fn norway_rules_can_loan_player(this: usize,
         let text: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF);
         let mut adjective = [0u8; 100];
         exe::nation_get_nationality_adjective(read_usize(this + transfer_rules::NATION_ID), adjective.as_mut_ptr() as usize, 100, 2);
-        text(msg, 0x9cf088, 100, 100, adjective.as_ptr());
+        text(msg, LOAN_DEADLINE_PASSED_MSG, 100, 100, adjective.as_ptr());
     }
     if !reason.is_null() {
         *reason = 9;

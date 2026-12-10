@@ -1,0 +1,4 @@
+132	0x12	if read_u8(e + host_entry::CHOSEN_BID) != 0xfd && (read_usize(e + 0x12) as u32 != u32::MAX || read_usize(e + 0x1a) as u32 != u32::MAX) {
+132	0x1a	if read_u8(e + host_entry::CHOSEN_BID) != 0xfd && (read_usize(e + 0x12) as u32 != u32::MAX || read_usize(e + 0x1a) as u32 != u32::MAX) {
+134	0x12	write_u32(read_usize(this) + o + 0x12, u32::MAX);
+135	0x1a	write_u32(read_usize(this) + o + 0x1a, u32::MAX);

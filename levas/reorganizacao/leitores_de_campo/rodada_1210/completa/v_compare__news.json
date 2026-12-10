@@ -1,0 +1,41 @@
+[
+ {
+  "line": 72,
+  "offset": "0x63",
+  "base": "inicio (ring index)",
+  "module": null,
+  "verdict": "not_field",
+  "name": null,
+  "width": null,
+  "rust_type": null,
+  "description": null,
+  "confidence": "read",
+  "evidence": "index start + 99, as v_cmp_news"
+ },
+ {
+  "line": 83,
+  "offset": "0x64",
+  "base": "inicio (ring index)",
+  "module": null,
+  "verdict": "not_field",
+  "name": null,
+  "width": null,
+  "rust_type": null,
+  "description": null,
+  "confidence": "read",
+  "evidence": "wraps the position at start + 100, as v_cmp_news"
+ },
+ {
+  "line": 295,
+  "offset": "0x63",
+  "base": "ring index",
+  "module": null,
+  "verdict": "not_field",
+  "name": null,
+  "width": null,
+  "rust_type": null,
+  "description": null,
+  "confidence": "read",
+  "evidence": "k = start + 99, as v_cmp_news"
+ }
+]

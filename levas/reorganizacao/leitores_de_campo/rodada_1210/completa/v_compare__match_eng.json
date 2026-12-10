@@ -1,0 +1,72 @@
+[
+ {
+  "line": 405,
+  "offset": "0xef",
+  "base": "this / m (match engine)",
+  "module": "engine",
+  "verdict": "existing",
+  "name": "PENDING_INCIDENTS + 0xef",
+  "width": 48,
+  "rust_type": "[u8]",
+  "description": "compared window from the end of the pending incidents (count, shot and shoot-out bytes follow)",
+  "confidence": "read",
+  "evidence": "engine PENDING_INCIDENTS 0xb1 (22 entries of 11 bytes up to PENDING_INCIDENT_COUNT 0x1a3); 0x1a0 = +0xef, as v_cmp_match_eng/v_cmp_database",
+  "field_offset": "0xb1"
+ },
+ {
+  "line": 796,
+  "offset": "0xef",
+  "base": "this / m (match engine)",
+  "module": "engine",
+  "verdict": "existing",
+  "name": "PENDING_INCIDENTS + 0xef",
+  "width": 48,
+  "rust_type": "[u8]",
+  "description": "compared window from the end of the pending incidents (count, shot and shoot-out bytes follow)",
+  "confidence": "read",
+  "evidence": "engine PENDING_INCIDENTS 0xb1 (22 entries of 11 bytes up to PENDING_INCIDENT_COUNT 0x1a3); 0x1a0 = +0xef, as v_cmp_match_eng/v_cmp_database",
+  "field_offset": "0xb1"
+ },
+ {
+  "line": 823,
+  "offset": "0xef",
+  "base": "this / m (match engine)",
+  "module": "engine",
+  "verdict": "existing",
+  "name": "PENDING_INCIDENTS + 0xef",
+  "width": 48,
+  "rust_type": "[u8]",
+  "description": "compared window from the end of the pending incidents (count, shot and shoot-out bytes follow)",
+  "confidence": "read",
+  "evidence": "engine PENDING_INCIDENTS 0xb1 (22 entries of 11 bytes up to PENDING_INCIDENT_COUNT 0x1a3); 0x1a0 = +0xef, as v_cmp_match_eng/v_cmp_database",
+  "field_offset": "0xb1"
+ },
+ {
+  "line": 846,
+  "offset": "0xef",
+  "base": "this / m (match engine)",
+  "module": "engine",
+  "verdict": "existing",
+  "name": "PENDING_INCIDENTS + 0xef",
+  "width": 48,
+  "rust_type": "[u8]",
+  "description": "compared window from the end of the pending incidents (count, shot and shoot-out bytes follow)",
+  "confidence": "read",
+  "evidence": "engine PENDING_INCIDENTS 0xb1 (22 entries of 11 bytes up to PENDING_INCIDENT_COUNT 0x1a3); 0x1a0 = +0xef, as v_cmp_match_eng/v_cmp_database",
+  "field_offset": "0xb1"
+ },
+ {
+  "line": 868,
+  "offset": "0xef",
+  "base": "this / m (match engine)",
+  "module": "engine",
+  "verdict": "existing",
+  "name": "PENDING_INCIDENTS + 0xef",
+  "width": 48,
+  "rust_type": "[u8]",
+  "description": "compared window from the end of the pending incidents (count, shot and shoot-out bytes follow)",
+  "confidence": "read",
+  "evidence": "engine PENDING_INCIDENTS 0xb1 (22 entries of 11 bytes up to PENDING_INCIDENT_COUNT 0x1a3); 0x1a0 = +0xef, as v_cmp_match_eng/v_cmp_database",
+  "field_offset": "0xb1"
+ }
+]

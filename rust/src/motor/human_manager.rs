@@ -1,5 +1,16 @@
 use super::*;
 
+/// bytes at VA 0x9cf11c in cm0102.exe (.data starts 0x987000; the lowest fixed key in chaves_uso.csv is 0x9cf178 (KEY_COLOUR_BLACK), whose initial bytes  (string in .data)
+pub(crate) const HUMAN_MANAGER_CPP: usize = 0x9cf11c;
+/// bytes at VA 0x9cf14c in cm0102.exe (.data starts 0x987000; the lowest fixed key in chaves_uso.csv is 0x9cf178 (KEY_COLOUR_BLACK), whose initial bytes  (string in .data)
+pub(crate) const HUMAN_MANAGER_PRINT_FOLDER: usize = 0x9cf14c;
+/// bytes at VA 0x9cf154 in cm0102.exe (.data starts 0x987000; the lowest fixed key in chaves_uso.csv is 0x9cf178 (KEY_COLOUR_BLACK), whose initial bytes  (string in .data)
+pub(crate) const HUMAN_MANAGER_SEARCH_FOLDER: usize = 0x9cf154;
+/// bytes at VA 0x9cf15c in cm0102.exe (.data starts 0x987000; the lowest fixed key in chaves_uso.csv is 0x9cf178 (KEY_COLOUR_BLACK), whose initial bytes  (string in .data)
+pub(crate) const HUMAN_MANAGER_TACTICS_FOLDER: usize = 0x9cf15c;
+/// bytes at VA 0x9cf164 in cm0102.exe (.data starts 0x987000; the lowest fixed key in chaves_uso.csv is 0x9cf178 (KEY_COLOUR_BLACK), whose initial bytes  (string in .data)
+pub(crate) const HUMAN_MANAGER_DAT: usize = 0x9cf164;
+
 /// Is the club run by a human manager who decides for it? The manager (`pessoa`, or the club's manager +0xcf) must be
 /// the club's and one of the 16 human managers; unless `sem_tatica`, managers letting the computer decide (+0x9ace or
 /// +0x9a01) are excluded; `forcar` or `qualquer` then means yes, else the national-team or reserve-team control flag
@@ -410,13 +421,13 @@ pub(crate) unsafe extern "thiscall" fn is_watching_fixture(this: usize, fixture:
         Ok(0) => return 0,
         Ok(r) => r,
     };
-    let same = fixture.time_slice() == read_u8(r + 0x9b13)
-        && fixture.day() == read_u16(r + 0x9afe)
-        && fixture.year() == read_u16(r + 0x9afc)
+    let same = fixture.time_slice() == read_u8(r + human_manager_record::WATCHED_FIXTURE_TIME_SLICE)
+        && fixture.day() == read_u16(r + human_manager_record::WATCHED_FIXTURE_DAY)
+        && fixture.year() == read_u16(r + human_manager_record::WATCHED_FIXTURE_YEAR)
         && (fixture.comp_id() as u32) == read_u32(r + human_manager_record::WATCHED_FIXTURE)
-        && (fixture.round_number() as u16) == read_u16(r + 0x9b08)
-        && (fixture.home_club_id() as u32) == read_u32(r + 0x9ae0)
-        && (fixture.away_club_id() as u32) == read_u32(r + 0x9ae4);
+        && (fixture.round_number() as u16) == read_u16(r + human_manager_record::WATCHED_FIXTURE_ROUND_NUMBER)
+        && (fixture.home_club_id() as u32) == read_u32(r + human_manager_record::WATCHED_FIXTURE_HOME_CLUB_ID)
+        && (fixture.away_club_id() as u32) == read_u32(r + human_manager_record::WATCHED_FIXTURE_AWAY_CLUB_ID);
     if same { 1 } else { 0 } // another match
 }
 
@@ -436,7 +447,7 @@ pub(crate) unsafe extern "thiscall" fn is_watching_fixture(this: usize, fixture:
 pub(crate) unsafe extern "thiscall" fn can_watch_fixture(_this: usize, fixture: usize, human: usize) -> u32 {
     let fixture = Fixture(fixture);
     if fixture.is_null() {
-        show_error_at(0x9cf11c, 0x707);
+        show_error_at(HUMAN_MANAGER_CPP, 0x707);
         return 0;
     }
     let mut human = human;
@@ -620,13 +631,13 @@ pub(crate) unsafe extern "thiscall" fn set_on_holiday(this: usize, holiday: u32,
     if t == 0 {
         t = read_usize(G_SCREEN_RECORDS_MANAGER + 0x300 * (read_i16(G_SCREEN_MANAGER_CURRENT_SLOT) as isize as usize));
         if t == 0 {
-            show_error_at(0x9cf11c, 0x41c);
+            show_error_at(HUMAN_MANAGER_CPP, 0x41c);
             return;
         }
     }
     let i = (read_usize(t) as i32).wrapping_sub(read_usize(G_STAFF_COUNT) as i32).wrapping_add(0x10);
     if i < 0 || i > (read_usize(this + 4) as i32).wrapping_sub(1) {
-        show_error_at(0x9cf11c, 0x428);
+        show_error_at(HUMAN_MANAGER_CPP, 0x428);
         return;
     }
     let mark = read_usize(this).wrapping_add((i as usize).wrapping_mul(0xa6ef)).wrapping_add(0x9a01);
@@ -672,12 +683,12 @@ pub(crate) unsafe extern "thiscall" fn set_on_holiday(this: usize, holiday: u32,
 /// record, the last three tactic slots (3 × 0x1ecd from slot 2, +0x3d9a), the item closed, 1.
 /// Original: `HUMAN_MANAGER::save` (0x5ff9e0, human_manager.cpp, thiscall, ret 4).
 pub(crate) unsafe extern "thiscall" fn human_manager_save(this: usize, save: usize) -> u32 {
-    const FILE: usize = 0x9cf11c; // "...\human_manager.cpp"
+    const FILE: usize = HUMAN_MANAGER_CPP; // "...\human_manager.cpp"
     if save == 0 {
         show_error_at(FILE, 0x916);
         return 0;
     }
-    let mut z = exe::zopen(save, 0x9cf164usize, 1, 0x16, 4); // "human_manager.dat"
+    let mut z = exe::zopen(save, HUMAN_MANAGER_DAT, 1, 0x16, 4); // "human_manager.dat"
     if z == 0 {
         show_error_at(FILE, 0x91e);
         return 0;
@@ -727,7 +738,7 @@ pub(crate) unsafe extern "thiscall" fn human_manager_save(this: usize, save: usi
     if exe::zwrite(this + 8, 4, 1, z) != 1 {
         return failed(&mut z, 0x94d);
     }
-    if exe::zwrite(this + 0xc, 4, 1, z) != 1 {
+    if exe::zwrite(this + human_manager_fields::HOLIDAY_COUNT, 4, 1, z) != 1 {
         return failed(&mut z, 0x955);
     }
     for k in 0..read_i32(this + 4).max(0) as usize {
@@ -766,11 +777,11 @@ pub(crate) unsafe extern "thiscall" fn reset_human_record(this: usize, manager: 
     defaults(view.as_mut_ptr());
     let m = manager_or_current_human(manager);
     if m == 0 {
-        show_error_at(0x9cf11c, 0xae); // "...\human_manager.cpp"
+        show_error_at(HUMAN_MANAGER_CPP, 0xae); // "...\human_manager.cpp"
         return 0;
     }
     let Some(k) = human_manager_human_manager_index(this, m) else {
-        show_error_at(0x9cf11c, 0xba);
+        show_error_at(HUMAN_MANAGER_CPP, 0xba);
         return 0;
     };
     let record = human_manager_record_at(this, k);
@@ -780,10 +791,10 @@ pub(crate) unsafe extern "thiscall" fn reset_human_record(this: usize, manager: 
         build(name, path.as_mut_ptr());
         path
     };
-    let tactics = folder(0x9cf15c); // "tactics"
-    let search = folder(0x9cf154); // "search"
+    let tactics = folder(HUMAN_MANAGER_TACTICS_FOLDER); // "tactics"
+    let search = folder(HUMAN_MANAGER_SEARCH_FOLDER); // "search"
     let training = folder(0x9898f4); // "training"
-    let print = folder(0x9cf14c); // "print"
+    let print = folder(HUMAN_MANAGER_PRINT_FOLDER); // "print"
     for k in 0..5 {
         reset_tactic_slot(record + k * 0x1ecd, &tactics);
     }
@@ -792,38 +803,38 @@ pub(crate) unsafe extern "thiscall" fn reset_human_record(this: usize, manager: 
         write_u32(this + 8, read_u32(this + 8).wrapping_sub(1));
     }
     if read_u32(record + human_manager_record::ON_HOLIDAY) != 0 {
-        write_u32(this + 0xc, read_u32(this + 0xc).wrapping_sub(1));
+        write_u32(this + human_manager_fields::HOLIDAY_COUNT, read_u32(this + human_manager_fields::HOLIDAY_COUNT).wrapping_sub(1));
     }
-    drop_record_offer(record + 0x9a59);
-    drop_record_offer(record + 0x9a5d);
+    drop_record_offer(record + human_manager_record::BID_OFFER);
+    drop_record_offer(record + human_manager_record::CONFIRM_OFFER);
     write_u32(record + human_manager_record::ON_HOLIDAY, 0);
     write_u8(record + human_manager_record::CONTROLS_RESERVE_TEAM, 0);
-    let draft = record + 0x9a09; // the draft contract
+    let draft = record + human_manager_record::DRAFT_CONTRACT; // the draft contract
     let c = contract.as_ptr() as usize;
     core::ptr::copy_nonoverlapping(c as *const u8, draft as *mut u8, 0x25);
     let mut t = [0u8; 8];
-    exe::date_operator_3d(draft + 0x25, t.as_mut_ptr() as usize, c + 0x25);
-    exe::date_operator_3d(draft + 0x2d, t.as_mut_ptr() as usize, c + 0x2d);
-    core::ptr::copy_nonoverlapping((c + 0x35) as *const u8, (draft + 0x35) as *mut u8, 0x1b);
+    exe::date_operator_3d(draft + contract::DATE_STARTED, t.as_mut_ptr() as usize, c + contract::DATE_STARTED);
+    exe::date_operator_3d(draft + contract::CONTRACT_EXPIRES, t.as_mut_ptr() as usize, c + contract::CONTRACT_EXPIRES);
+    core::ptr::copy_nonoverlapping((c + contract::CONTRACT_TYPE) as *const u8, (draft + contract::CONTRACT_TYPE) as *mut u8, 0x1b);
     for at in [0x9a59, 0x9a5d, 0x9a61, human_manager_record::HOLIDAY_STAMP] {
         write_u32(record + at, 0);
     }
     write_u8(record + human_manager_record::ACTIVE_TACTIC_SLOT, 0);
-    write_u8(record + 0x9a6a, 0); // the password
-    write_u8(record + 0x9a9c, 0); // the typed password
+    write_u8(record + human_manager_record::PASSWORD, 0); // the password
+    write_u8(record + human_manager_record::PASSWORD_ENTRY, 0); // the typed password
     write_u32(record + human_manager_record::COMPUTER_CONTROLLED, 0);
-    write_u16(record + 0x9ad2, 0x7d); // sx12_6: the commentary speed, Slow
+    write_u16(record + human_manager_record::COMMENTARY_SPEED, 0x7d); // sx12_6: the commentary speed, Slow
     core::ptr::write_bytes((record + human_manager_record::WATCHED_FIXTURE) as *mut u8, 0, 0x4f);
     for (at, path) in [(0x9ba8, &search), (0xa0bc, &training)] {
         exe::at_9466d0(record + at, path.as_ptr(), 0x104);
         write_u8(record + at + 0x103, 0);
         core::ptr::write_bytes((record + at + 0x104) as *mut u8, 0, 0x410); // no recent files
     }
-    exe::at_9466d0(record + 0xa5d0, print.as_ptr(), 0x104);
+    exe::at_9466d0(record + human_manager_record::PRINT_FOLDER, print.as_ptr(), 0x104);
     write_u8(record + 0xa6d3, 0);
-    core::ptr::copy_nonoverlapping(view.as_ptr(), (record + 0xa6d4) as *mut u8, 0xf); // the squad view
+    core::ptr::copy_nonoverlapping(view.as_ptr(), (record + human_manager_record::SQUAD_VIEW_SETTINGS) as *mut u8, 0xf); // the squad view
     write_u32(record + human_manager_record::NICKNAMES, 0);
-    write_u32(record + 0xa6e7, 0);
+    write_u32(record + human_manager_record::NICKNAME_CAPACITY, 0);
     write_u32(record + human_manager_record::NICKNAME_COUNT, 0);
     1
 }
@@ -837,14 +848,14 @@ pub(crate) unsafe extern "thiscall" fn compare_reset_human_record(this: usize, m
         return o(this, manager);
     };
     let record = human_manager_record_at(this, k);
-    if read_usize(record + 0x9a59) != 0 || read_usize(record + 0x9a5d) != 0 {
+    if read_usize(record + human_manager_record::BID_OFFER) != 0 || read_usize(record + human_manager_record::CONFIRM_OFFER) != 0 {
         covered!("sx12_6 reset with offers only in the original");
         return o(this, manager);
     }
     // the draft contract (+0x9a09, 0x50 bytes) is left out: STAFF_CONTRACT::STAFF_CONTRACT (0x85e410) sets only a few
     // fields (+4, +8, the dates, +0x3b, +0x40, +0x45, +0x49..+0x4e) and the original copies the rest of that local, stack
     // leftovers, into the record (DEFEITOS_DO_ORIGINAL); the copy starts from a zeroed contract
-    let regions = [(record, 0x9a09), (record + 0x9a59, 0xa6ef - 0x9a59), (this + 8, 8)];
+    let regions = [(record, 0x9a09), (record + human_manager_record::BID_OFFER, 0xa6ef - 0x9a59), (this + 8, 8)];
     let (r, n, equal, mo, mr) = crate::comparison::side_by_side(&regions, || o(this, manager), || reset_human_record(this, manager));
     SCOREBOARD.record(equal && r == n, || format!("HUMAN_MANAGER::reset_human_record(record {}) original {} rust {}: {:?}", k, r, n, first_differences(&mo, &mr)));
     r
@@ -858,13 +869,13 @@ pub(crate) unsafe fn reset_tactic_slot(slot: usize, tactics_folder: &[u8; 0x104]
     for at in [0x18e3, 0x18e5, 0x18e7, 0x18e9] {
         write_u16(slot + at, 0); // the zone selections
     }
-    write_u8(slot + 0x18eb, 1); // the view mode: overview
-    write_u8(slot + 0x18ec, 1); // the previous view mode
-    write_u32(slot + 0x18ed, 0); // Show Runs off
-    exe::at_9466d0(slot + 0x18f1, tactics_folder.as_ptr(), 0x104); // strncpy: the tactics folder
+    write_u8(slot + human_tactic_slot::VIEW_MODE, 1); // the view mode: overview
+    write_u8(slot + human_tactic_slot::PREV_VIEW_MODE, 1); // the previous view mode
+    write_u32(slot + human_tactic_slot::SHOW_RUNS, 0); // Show Runs off
+    exe::at_9466d0(slot + human_tactic_slot::TACTICS_FOLDER, tactics_folder.as_ptr(), 0x104); // strncpy: the tactics folder
     write_u8(slot + 0x19f4, 0);
-    core::ptr::write_bytes((slot + 0x19f5) as *mut u8, 0, 0x410); // no recent files
-    core::ptr::write_bytes((slot + 0x1e05) as *mut u8, 0xff, 0xc8); // 50 empty entries (-1)
+    core::ptr::write_bytes((slot + human_tactic_slot::RECENT_TACTICS_FILES) as *mut u8, 0, 0x410); // no recent files
+    core::ptr::write_bytes((slot + human_tactic_slot::SQUAD_NUMBERS) as *mut u8, 0xff, 0xc8); // 50 empty entries (-1)
 }
 
 /// Destroys a pending transfer offer of the record (the pointer at `at`): clears its first dword, then the offer's
@@ -907,12 +918,12 @@ pub(crate) const FN_UTILS_BUILD_FOLDER_PATH: usize = 0x90bea0;
 /// item open; the old [this] table is not freed.
 /// Original: `HUMAN_MANAGER::load` (0x5fee50, human_manager.cpp, thiscall, ret 4).
 pub(crate) unsafe extern "thiscall" fn human_manager_load(this: usize, save: usize) -> u32 {
-    const FILE: usize = 0x9cf11c; // "...\human_manager.cpp"
+    const FILE: usize = HUMAN_MANAGER_CPP; // "...\human_manager.cpp"
     if save == 0 {
         show_error_at(FILE, 0x828);
         return 0;
     }
-    let mut z = exe::zopen(save, 0x9cf164usize, 0, 0x16, 4); // "human_manager.dat"
+    let mut z = exe::zopen(save, HUMAN_MANAGER_DAT, 0, 0x16, 4); // "human_manager.dat"
     if z == 0 {
         show_error_at(FILE, 0x830);
         return 0;
@@ -950,7 +961,7 @@ pub(crate) unsafe extern "thiscall" fn human_manager_load(this: usize, save: usi
             exe::zread(record, 0x1ecd, 2, z);
         }
         for k in 0..2 {
-            if read_i32(record + k * 0x1ecd + 0x584) < 0x8000 { // sx12b_4: +0x584, the team instruction word
+            if read_i32(record + k * 0x1ecd + formation_fields::FLAGS) < 0x8000 { // sx12b_4: +0x584, the team instruction word
                 exe::formation_set_team_instruction(record + k * 0x1ecd, 0x20000);
             }
         }
@@ -971,8 +982,8 @@ pub(crate) unsafe extern "thiscall" fn human_manager_load(this: usize, save: usi
             show_error_at(FILE, 0x892); // the original leaves the item open here
             return 0;
         }
-        write_u32(record + 0xa6e7, read_u32(record + human_manager_record::NICKNAME_COUNT)); // the nickname capacity
-        let n = read_u32(record + 0xa6e7);
+        write_u32(record + human_manager_record::NICKNAME_CAPACITY, read_u32(record + human_manager_record::NICKNAME_COUNT)); // the nickname capacity
+        let n = read_u32(record + human_manager_record::NICKNAME_CAPACITY);
         if n != 0 {
             let list = exe::crt_malloc(n.wrapping_mul(0x1e));
             write_usize(record + human_manager_record::NICKNAMES, list);
@@ -990,20 +1001,20 @@ pub(crate) unsafe extern "thiscall" fn human_manager_load(this: usize, save: usi
     }
     for i in 0..record_count() {
         let record = human_manager_record_at(this, i);
-        write_u32(record + 0x9a59, 0); // the bid offer
-        write_u32(record + 0x9a5d, 0); // the confirm offer
-        if read_usize(record + 0x9ae8) != 0 {
+        write_u32(record + human_manager_record::BID_OFFER, 0); // the bid offer
+        write_u32(record + human_manager_record::CONFIRM_OFFER, 0); // the confirm offer
+        if read_usize(record + human_manager_record::WATCHED_FIXTURE_COMPETITION) != 0 {
             // the watched fixture's pointers from the indices the save keeps
-            write_usize(record + 0x9ae8, read_usize(G_CLUB_COMP_TABLE).wrapping_add((read_u32(record + human_manager_record::WATCHED_FIXTURE) as usize).wrapping_mul(0x6b)));
-            write_usize(record + 0x9af0, club_at(read_i32(record + 0x9ae0) as isize).0);
-            write_usize(record + 0x9af4, club_at(read_i32(record + 0x9ae4) as isize).0);
-            write_usize(record + 0x9aec, read_usize(G_STADIUM_TABLE).wrapping_add((read_u32(record + 0x9ad8) as usize).wrapping_mul(stadium::SIZE)));
+            write_usize(record + human_manager_record::WATCHED_FIXTURE_COMPETITION, read_usize(G_CLUB_COMP_TABLE).wrapping_add((read_u32(record + human_manager_record::WATCHED_FIXTURE) as usize).wrapping_mul(0x6b)));
+            write_usize(record + human_manager_record::WATCHED_FIXTURE_HOME_CLUB, club_at(read_i32(record + human_manager_record::WATCHED_FIXTURE_HOME_CLUB_ID) as isize).0);
+            write_usize(record + human_manager_record::WATCHED_FIXTURE_AWAY_CLUB, club_at(read_i32(record + human_manager_record::WATCHED_FIXTURE_AWAY_CLUB_ID) as isize).0);
+            write_usize(record + human_manager_record::WATCHED_FIXTURE_STADIUM, read_usize(G_STADIUM_TABLE).wrapping_add((read_u32(record + human_manager_record::WATCHED_FIXTURE_STADIUM_ID) as usize).wrapping_mul(stadium::SIZE)));
         }
     }
     if saved_data_version() < 0x3e001 {
         let staff = read_i32(G_STAFF_COUNT);
         for row in staff - 0x10..staff {
-            write_u8(read_usize(G_STAFF_TABLE).wrapping_add((row as usize).wrapping_mul(staff::SIZE)) + 0x59, 0x14);
+            write_u8(read_usize(G_STAFF_TABLE).wrapping_add((row as usize).wrapping_mul(staff::SIZE)) + staff::LOYALTY, 0x14);
         }
     }
     if exe::zread(this + 8, 4, 1, z) != 1 {
@@ -1054,12 +1065,12 @@ pub(crate) unsafe fn read_old_tactic_slot(z: usize, buffer: usize, slot: usize, 
     core::ptr::copy(old as *const u8, slot as *mut u8, 0x188b);
     for j in 0..11usize {
         let legacy = read_u32(slot + 0x588 + 4 * which);
-        write_u32(slot + 0x188b + 8 * j, legacy);
-        write_u32(slot + 0x188f + 8 * j, 0);
+        write_u32(slot + formation_fields::PLAYER_INSTRUCTIONS + 8 * j, legacy);
+        write_u32(slot + formation_fields::PLAYER_INSTRUCTIONS + 4 + 8 * j, 0);
         exe::formation_set_player_instruction(slot, j as i8, 8u64 << 32);
         exe::formation_set_player_instruction(slot, j as i8, 2u64 << 32);
     }
-    core::ptr::copy((old + 0x188b) as *const u8, (slot + 0x18e3) as *mut u8, 0x642);
+    core::ptr::copy((old + 0x188b) as *const u8, (slot + human_tactic_slot::ZONE_SELECTION) as *mut u8, 0x642);
 }
 
 /// The static buffer the human manager loader reads an old-layout tactic slot into (three of 0x1e75 bytes).
@@ -1110,7 +1121,7 @@ pub(crate) unsafe extern "thiscall" fn construct_human_manager(this: usize, stre
     };
     write_usize(this, records);
     if records == 0 {
-        show_error_at(0x9cf11c, 0x4b); // "...\human_manager.cpp"
+        show_error_at(HUMAN_MANAGER_CPP, 0x4b); // "...\human_manager.cpp"
         return this;
     }
     let count = read_i32(this + human_manager_fields::RECORD_COUNT);
@@ -1133,9 +1144,9 @@ pub(crate) unsafe extern "thiscall" fn construct_human_manager(this: usize, stre
 /// Original: `HUMAN_RECORD::HUMAN_RECORD` (0x5fb690, human_manager.cpp, thiscall).
 pub(crate) unsafe extern "thiscall" fn construct_human_record(this: usize) -> usize {
     exe::crt_vector_constructor_iterator(this, HUMAN_TACTIC_SLOT_SIZE, 5, FN_HUMAN_TACTIC_SLOT_CONSTRUCTOR, 0x5a53c0usize); // the empty destructor
-    exe::new_staff_contract(this + 0x9a09); // the draft contract
+    exe::new_staff_contract(this + human_manager_record::DRAFT_CONTRACT); // the draft contract
     let defaults: unsafe extern "thiscall" fn(usize) -> usize = core::mem::transmute(FN_SQUAD_VIEW_SETTINGS_CONSTRUCT); // SQUAD_VIEW_SETTINGS::SQUAD_VIEW_SETTINGS
-    defaults(this + 0xa6d4); // sx12b_2: the squad view settings
+    defaults(this + human_manager_record::SQUAD_VIEW_SETTINGS); // sx12b_2: the squad view settings
     covered!("sx12b_2 human record");
     this
 }
@@ -1215,7 +1226,7 @@ pub(crate) unsafe extern "thiscall" fn get_commentary_speed(this: usize, manager
         return 0;
     };
     covered!("sx12_4 commentary speed");
-    read_u16(record + 0x9ad2) // sx12_4: the commentary speed word
+    read_u16(record + human_manager_record::COMMENTARY_SPEED) // sx12_4: the commentary speed word
 }
 
 /// Stores the human manager's match commentary speed (the word at +0x9ad2 of his record); no manager or out of range:
@@ -1224,7 +1235,7 @@ pub(crate) unsafe extern "thiscall" fn get_commentary_speed(this: usize, manager
 pub(crate) unsafe extern "thiscall" fn set_commentary_speed(this: usize, speed: u16, manager: usize) {
     if let Some(record) = human_record_or_error(this, manager, 0x3c1, 0x3cd) {
         covered!("sx12_4 set commentary speed");
-        write_u16(record + 0x9ad2, speed); // sx12_4: the commentary speed word
+        write_u16(record + human_manager_record::COMMENTARY_SPEED, speed); // sx12_4: the commentary speed word
     }
 }
 
@@ -1235,7 +1246,7 @@ pub(crate) unsafe extern "thiscall" fn get_contract_offer(this: usize, manager: 
         return 0;
     };
     covered!("sx12_4 contract offer");
-    record + 0x9a09 // sx12_4: the contract offer
+    record + human_manager_record::DRAFT_CONTRACT // sx12_4: the contract offer
 }
 
 /// Returns the address of the manager's pending transfer bid offer pointer (+0x9a59) used by the bid screen; no manager or out of range: the "Error" box (lines 0x533, 0x53f) and 0.
@@ -1244,7 +1255,7 @@ pub(crate) unsafe extern "thiscall" fn get_bid_offer_slot(this: usize, manager: 
     let Some(record) = human_record_or_error(this, manager, 0x533, 0x53f) else {
         return 0;
     };
-    record + 0x9a59
+    record + human_manager_record::BID_OFFER
 }
 
 /// Returns the address of the manager's transfer offer pointer (+0x9a5d) used by the confirm transfer screen; no manager or out of range: the "Error" box (lines 0x559, 0x565) and 0.
@@ -1253,7 +1264,7 @@ pub(crate) unsafe extern "thiscall" fn get_confirm_offer_slot(this: usize, manag
     let Some(record) = human_record_or_error(this, manager, 0x559, 0x565) else {
         return 0;
     };
-    record + 0x9a5d
+    record + human_manager_record::CONFIRM_OFFER
 }
 
 /// Returns the address of the manager's password string (+0x9a6a), which the setup name screens and the file password checks use; no manager or out of range: the "Error" box (lines 0x5cf, 0x5db) and 0.
@@ -1263,7 +1274,7 @@ pub(crate) unsafe extern "thiscall" fn get_password(this: usize, manager: usize)
         return 0;
     };
     covered!("sx12_4 password");
-    record + 0x9a6a // sx12_4: the password
+    record + human_manager_record::PASSWORD // sx12_4: the password
 }
 
 /// Returns the address of the manager's 50-byte typed password buffer (+0x9a9c), which the password boxes compare with the stored password; no manager or out of range: the "Error" box (lines 0x5f5, 0x601) and 0.
@@ -1272,7 +1283,7 @@ pub(crate) unsafe extern "thiscall" fn get_password_entry(this: usize, manager: 
     let Some(record) = human_record_or_error(this, manager, 0x5f5, 0x601) else {
         return 0;
     };
-    record + 0x9a9c
+    record + human_manager_record::PASSWORD_ENTRY
 }
 
 /// Returns the address of the 15-byte block (+0xa6d4) where the manager keeps the squad screen view settings between visits; no manager or out of range: the "Error" box (lines 0x76a, 0x776) and 0.
@@ -1282,7 +1293,7 @@ pub(crate) unsafe extern "thiscall" fn get_squad_view_settings(this: usize, mana
         return 0;
     };
     covered!("sx12_4 squad view");
-    record + 0xa6d4 // sx12_4: the squad view
+    record + human_manager_record::SQUAD_VIEW_SETTINGS // sx12_4: the squad view
 }
 
 /// Comparer for `get_tactic_zone_selection_ptr`.
@@ -1328,7 +1339,7 @@ pub(crate) unsafe extern "thiscall" fn compare_set_commentary_speed(this: usize,
         return o(this, speed, manager);
     }
     let k = human_manager_human_manager_index(this, manager_or_current_human(manager)).unwrap_or(0);
-    let at = human_manager_record_at(this, k) + 0x9ad2;
+    let at = human_manager_record_at(this, k) + human_manager_record::COMMENTARY_SPEED;
     let (_, _, equal, mo, mr) = crate::comparison::side_by_side(&[(at, 2)], || o(this, speed, manager), || set_commentary_speed(this, speed, manager));
     SCOREBOARD.record(equal, || format!("HUMAN_MANAGER::set_commentary_speed({}) {:x?} x {:x?}", speed, mo, mr));
 }
@@ -1383,7 +1394,7 @@ pub(crate) unsafe extern "thiscall" fn compare_get_squad_view_settings(this: usi
 pub(crate) unsafe extern "thiscall" fn prune_squad_numbers(this: usize) {
     let human = Staff(manager_or_current_human(0));
     if human.is_null() {
-        show_error_at(0x9cf11c, 0xb90); // "...\human_manager.cpp"
+        show_error_at(HUMAN_MANAGER_CPP, 0xb90); // "...\human_manager.cpp"
         return;
     }
     let k = read_i32(human.addr()).wrapping_sub(read_i32(G_STAFF_COUNT)).wrapping_add(0x10) as usize;
@@ -1425,7 +1436,7 @@ pub(crate) unsafe extern "thiscall" fn get_squad_number_player(this: usize, numb
         return 0;
     };
     if !valid_squad_number(number) {
-        show_error_at(0x9cf11c, 0xc09);
+        show_error_at(HUMAN_MANAGER_CPP, 0xc09);
         return 0;
     }
     let id = read_i32(table + 4 * number as usize);
@@ -1447,10 +1458,10 @@ pub(crate) unsafe extern "thiscall" fn set_squad_number_player(this: usize, numb
         return;
     };
     if !valid_squad_number(number) {
-        return show_error_at(0x9cf11c, 0xc49);
+        return show_error_at(HUMAN_MANAGER_CPP, 0xc49);
     }
     if player == 0 {
-        return show_error_at(0x9cf11c, 0xc50);
+        return show_error_at(HUMAN_MANAGER_CPP, 0xc50);
     }
     covered!("sx12_8 set squad number");
     write_i32(table + 4 * number as usize, read_i32(player)); // sx12_8: the player's id
@@ -1466,7 +1477,7 @@ pub(crate) unsafe extern "thiscall" fn clear_player_squad_number(this: usize, pl
         return;
     };
     if player == 0 {
-        return show_error_at(0x9cf11c, 0xc88);
+        return show_error_at(HUMAN_MANAGER_CPP, 0xc88);
     }
     let id = read_i32(player);
     if let Some(n) = (0..0x32usize).find(|&n| read_i32(table + 4 * n) == id) {
@@ -1485,7 +1496,7 @@ pub(crate) unsafe extern "thiscall" fn clear_squad_number(this: usize, number: i
         return;
     };
     if !valid_squad_number(number) {
-        return show_error_at(0x9cf11c, 0xcc8);
+        return show_error_at(HUMAN_MANAGER_CPP, 0xcc8);
     }
     write_i32(table + 4 * number as usize, -1);
 }
@@ -1500,7 +1511,7 @@ pub(crate) unsafe extern "thiscall" fn swap_squad_numbers(this: usize, a: i8, b:
         return;
     };
     if !valid_squad_number(a) || !valid_squad_number(b) {
-        return show_error_at(0x9cf11c, 0xd03);
+        return show_error_at(HUMAN_MANAGER_CPP, 0xd03);
     }
     covered!("sx12_8 swap squad numbers");
     let (pa, pb) = (table + 4 * a as usize, table + 4 * b as usize);
@@ -1519,7 +1530,7 @@ pub(crate) unsafe extern "thiscall" fn get_player_squad_number(this: usize, play
         return -1;
     };
     if player == 0 {
-        show_error_at(0x9cf11c, 0xd3d);
+        show_error_at(HUMAN_MANAGER_CPP, 0xd3d);
         return -1;
     }
     let id = read_i32(player);
@@ -1657,10 +1668,10 @@ pub(crate) unsafe extern "thiscall" fn get_folder_path(this: usize, manager: usi
         return 0;
     };
     match kind {
-        FILE_KIND_TACTICS => record.wrapping_add(active_slot_offset(record)) + 0x18f1,
-        FILE_KIND_TRAINING => record + 0xa0bc,
-        2 => record + 0x9ba8, // sx12b_8: the search folder
-        _ => record + 0xa5d0,
+        FILE_KIND_TACTICS => record.wrapping_add(active_slot_offset(record)) + human_tactic_slot::TACTICS_FOLDER,
+        FILE_KIND_TRAINING => record + human_manager_record::TRAINING_FOLDER,
+        2 => record + human_manager_record::SEARCH_FOLDER, // sx12b_8: the search folder
+        _ => record + human_manager_record::PRINT_FOLDER,
     }
 }
 
@@ -1677,7 +1688,7 @@ pub(crate) unsafe extern "thiscall" fn get_folder_path(this: usize, manager: usi
 /// Original: `HUMAN_MANAGER::get_recent_file` (0x5fc760, human_manager.cpp, thiscall, ret 0x18).
 pub(crate) unsafe extern "thiscall" fn get_recent_file(this: usize, index: i8, out: usize, size: i32, strip: u32, manager: usize,
                                                        kind: i8) -> u32 {
-    const FILE: usize = 0x9cf11c; // "...\human_manager.cpp"
+    const FILE: usize = HUMAN_MANAGER_CPP; // "...\human_manager.cpp"
     if out == 0 || size < PATH_SIZE as i32 {
         show_error_at(FILE, 0x286);
         return 0;
@@ -1707,9 +1718,9 @@ pub(crate) unsafe extern "thiscall" fn get_recent_file(this: usize, index: i8, o
         let mut where_ = [0u8; 0x104];
         exe::crt_makepath(where_.as_mut_ptr(), drive.as_ptr() as usize, dir.as_ptr() as usize, 0xad9c64usize, 0xad9c64usize); // "" ""
         let folder = match kind {
-            FILE_KIND_TACTICS => record.wrapping_add(active_slot_offset(record)) + 0x18f1,
-            FILE_KIND_TRAINING => record + 0xa0bc,
-            _ => record + 0x9ba8,
+            FILE_KIND_TACTICS => record.wrapping_add(active_slot_offset(record)) + human_tactic_slot::TACTICS_FOLDER,
+            FILE_KIND_TRAINING => record + human_manager_record::TRAINING_FOLDER,
+            _ => record + human_manager_record::SEARCH_FOLDER,
         };
         let mut own = [0u8; 0x108];
         match_screens_c_strcpy(own.as_mut_ptr(), folder as *const u8);
@@ -1734,7 +1745,7 @@ pub(crate) unsafe extern "thiscall" fn get_recent_file(this: usize, index: i8, o
 /// list case blind (`stricmp`).
 /// Original: `HUMAN_MANAGER::add_recent_file` (0x5fcb60, human_manager.cpp, thiscall, ret 0xc).
 pub(crate) unsafe extern "thiscall" fn add_recent_file(this: usize, path: usize, manager: usize, kind: i8) -> u32 {
-    const FILE: usize = 0x9cf11c; // "...\human_manager.cpp"
+    const FILE: usize = HUMAN_MANAGER_CPP; // "...\human_manager.cpp"
     if path == 0 {
         show_error_at(FILE, 0x328);
         return 0;
@@ -1814,7 +1825,7 @@ pub(crate) unsafe extern "thiscall" fn set_watched_fixture(this: usize, fixture:
         return 0;
     }
     let Some(k) = human_manager_human_manager_index(this, m) else {
-        show_error_at(0x9cf11c, 0x6d9); // "...\human_manager.cpp"
+        show_error_at(HUMAN_MANAGER_CPP, 0x6d9); // "...\human_manager.cpp"
         return 0;
     };
     let watched = human_manager_record_at(this, k) + human_manager_record::WATCHED_FIXTURE;
@@ -1849,7 +1860,7 @@ pub(crate) unsafe extern "thiscall" fn human_manager_set_holiday_option(this: us
     };
     let m = manager_or_current_human(manager);
     write_u8(record.wrapping_add(option as isize as usize) + human_manager_record::HOLIDAY_OPTIONS, value as u8);
-    let club = read_usize(m + 0x39); // the manager's club
+    let club = read_usize(m + staff::CLUB_JOB); // the manager's club
     if option != 3 || value == 0 || club == 0 {
         return;
     }
@@ -1857,7 +1868,7 @@ pub(crate) unsafe extern "thiscall" fn human_manager_set_holiday_option(this: us
     let tactic = exe::tactics_get_club_tactic(read_usize(G_TACTICS), club, 0);
     for k in 0..0x10u32 {
         let pair = record + human_manager_record::SAVED_LINEUP + 8 * k as usize;
-        let player = exe::tactics_get_selected_player(read_usize(G_TACTICS), read_usize(m + 0x39), k, 0);
+        let player = exe::tactics_get_selected_player(read_usize(G_TACTICS), read_usize(m + staff::CLUB_JOB), k, 0);
         if player == 0 {
             write_u32(pair, u32::MAX);
             write_u32(pair + 4, u32::MAX);
@@ -1965,25 +1976,25 @@ pub(crate) unsafe extern "thiscall" fn add_nickname(this: usize, person: usize, 
         return;
     };
     if nickname_too_long(text) {
-        show_error_at(0x9cf11c, 0x9c7); // "...\human_manager.cpp"
+        show_error_at(HUMAN_MANAGER_CPP, 0x9c7); // "...\human_manager.cpp"
         return;
     }
     if read_usize(record + human_manager_record::NICKNAMES) == 0 {
         let list = exe::crt_malloc(10 * NICKNAME_SIZE as u32);
         write_usize(record + human_manager_record::NICKNAMES, list);
         if list == 0 {
-            fatal_error_at(0x9cf11c, 0x9d4);
+            fatal_error_at(HUMAN_MANAGER_CPP, 0x9d4);
         }
-        write_u32(record + 0xa6e7, 10); // the nickname capacity
+        write_u32(record + human_manager_record::NICKNAME_CAPACITY, 10); // the nickname capacity
     }
-    if read_u32(record + 0xa6e7) == read_u32(record + human_manager_record::NICKNAME_COUNT) {
+    if read_u32(record + human_manager_record::NICKNAME_CAPACITY) == read_u32(record + human_manager_record::NICKNAME_COUNT) {
         let list = exe::crt_realloc(read_usize(record + human_manager_record::NICKNAMES),
-            read_u32(record + 0xa6e7).wrapping_add(10).wrapping_mul(NICKNAME_SIZE as u32));
+            read_u32(record + human_manager_record::NICKNAME_CAPACITY).wrapping_add(10).wrapping_mul(NICKNAME_SIZE as u32));
         write_usize(record + human_manager_record::NICKNAMES, list);
         if list == 0 {
-            fatal_error_at(0x9cf11c, 0x9e0);
+            fatal_error_at(HUMAN_MANAGER_CPP, 0x9e0);
         }
-        write_u32(record + 0xa6e7, read_u32(record + 0xa6e7).wrapping_add(10));
+        write_u32(record + human_manager_record::NICKNAME_CAPACITY, read_u32(record + human_manager_record::NICKNAME_CAPACITY).wrapping_add(10));
     }
     let n = read_u32(record + human_manager_record::NICKNAME_COUNT) as usize;
     let entry = read_usize(record + human_manager_record::NICKNAMES) + n * NICKNAME_SIZE;
@@ -2057,7 +2068,7 @@ pub(crate) unsafe extern "thiscall" fn set_nickname(this: usize, person: usize, 
         return;
     };
     if nickname_too_long(text) {
-        show_error_at(0x9cf11c, 0xade);
+        show_error_at(HUMAN_MANAGER_CPP, 0xade);
         return;
     }
     if read_usize(record + human_manager_record::NICKNAMES) == 0 {
@@ -2145,13 +2156,13 @@ pub(crate) unsafe extern "C" fn compare_compare_int_keys(a: usize, b: usize) -> 
 pub(crate) unsafe fn human_record_or_error(this: usize, manager: usize, missing: u32, out_of_range: u32) -> Option<usize> {
     let m = manager_or_current_human(manager);
     if m == 0 {
-        show_error_at(0x9cf11c, missing); // "...\human_manager.cpp"
+        show_error_at(HUMAN_MANAGER_CPP, missing); // "...\human_manager.cpp"
         return None;
     }
     match human_manager_human_manager_index(this, m) {
         Some(k) => Some(human_manager_record_at(this, k)),
         None => {
-            show_error_at(0x9cf11c, out_of_range);
+            show_error_at(HUMAN_MANAGER_CPP, out_of_range);
             None
         }
     }
@@ -2195,7 +2206,7 @@ pub(crate) unsafe fn squad_number_table(record: usize) -> usize {
     if slot == 1 {
         slot = 0; // the reserves use the first team's numbers
     }
-    record.wrapping_add((slot as isize * 0x1ecd) as usize) + 0x1e05
+    record.wrapping_add((slot as isize * 0x1ecd) as usize) + human_tactic_slot::SQUAD_NUMBERS
 }
 
 /// The squad number table of a human manager (null: the current human), or `None` after the "Error" box
@@ -2229,9 +2240,9 @@ pub(crate) unsafe fn active_slot_offset(record: usize) -> usize {
 /// +0xa1c0; the others, the search list +0x9cac).
 pub(crate) unsafe fn recent_files(record: usize, kind: i8) -> usize {
     match kind {
-        FILE_KIND_TACTICS => record.wrapping_add(active_slot_offset(record)) + 0x19f5,
-        FILE_KIND_TRAINING => record + 0xa1c0,
-        _ => record + 0x9cac,
+        FILE_KIND_TACTICS => record.wrapping_add(active_slot_offset(record)) + human_tactic_slot::RECENT_TACTICS_FILES,
+        FILE_KIND_TRAINING => record + human_manager_record::TRAINING_RECENT_FILES,
+        _ => record + human_manager_record::SEARCH_RECENT_FILES,
     }
 }
 
@@ -2250,8 +2261,8 @@ pub(crate) unsafe fn set_option_byte(this: usize, value: u8, manager: usize, opt
 /// Whether a fixture (0x4f bytes) is one of the live match day's: its day (+0x2a), year (+0x28) and time slice (+0x3f)
 /// are today's (`G_CURRENT_DATE`, `G_CURRENT_DAY_SLICE`), with a match day running and its screen not showing.
 pub(crate) unsafe fn is_live_fixture(fixture: usize) -> bool {
-    read_u16(fixture + 0x2a) as i32 == read_i16(G_CURRENT_DATE) as i32 && read_u16(fixture + 0x28) == read_u16(G_CURRENT_DATE_YEAR)
-        && read_u8(fixture + 0x3f) == read_u8(G_CURRENT_DAY_SLICE) && read_usize(G_MATCH_DAY) != 0
+    read_u16(fixture + fixture::DAY) as i32 == read_i16(G_CURRENT_DATE) as i32 && read_u16(fixture + fixture::YEAR) == read_u16(G_CURRENT_DATE_YEAR)
+        && read_u8(fixture + fixture::TIME_SLICE) == read_u8(G_CURRENT_DAY_SLICE) && read_usize(G_MATCH_DAY) != 0
         && read_u32(G_MATCH_DAY_SCREEN_SHOWING_FLAG) == 0
 }
 
@@ -2297,7 +2308,7 @@ pub(crate) unsafe fn nickname_regions(this: usize, manager: usize) -> Option<Vec
     let mut regions = vec![(record + human_manager_record::NICKNAMES, 12)];
     let list = read_usize(record + human_manager_record::NICKNAMES);
     if list != 0 {
-        regions.push((list, read_u32(record + 0xa6e7) as usize * NICKNAME_SIZE));
+        regions.push((list, read_u32(record + human_manager_record::NICKNAME_CAPACITY) as usize * NICKNAME_SIZE));
     }
     Some(regions)
 }

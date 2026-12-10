@@ -315,7 +315,7 @@ pub(crate) unsafe extern "thiscall" fn drop_pol_first(this: usize) {
     let l = League(this);
     write_usize(this, 0x96e360);
     exe::league_free_table(l, 0);
-    let clubs = read_usize(this + 0xee); // the 16 clubs sorted by strength (set_predicted_positions)
+    let clubs = read_usize(this + pol_first::CLUB_LIST); // the 16 clubs sorted by strength (set_predicted_positions)
     if clubs != 0 {
         exe::crt_free(clubs);
     }
@@ -354,9 +354,9 @@ pub(crate) unsafe extern "thiscall" fn pol_first_set_predicted_positions(this: u
         return;
     }
     covered!("cx13_5 polish predicted positions");
-    exe::crt_qsort(read_usize(this + 0xee), 0x10, 4, 0x4b07d0); // the 16 clubs by strength
+    exe::crt_qsort(read_usize(this + pol_first::CLUB_LIST), 0x10, 4, 0x4b07d0); // the 16 clubs by strength
     for k in 0..0x10u32 {
-        let club = read_usize(read_usize(this + 0xee) + 4 * k as usize);
+        let club = read_usize(read_usize(this + pol_first::CLUB_LIST) + 4 * k as usize);
         exe::comp_stats_set_club_final_position(l.comp_stats(), club, k); // cx13_5: the predicted place
     }
 }
@@ -365,7 +365,7 @@ pub(crate) unsafe extern "thiscall" fn pol_first_set_predicted_positions(this: u
 /// predicted place in its statistics entry (only the original without statistics, a list or an entry).
 pub(crate) unsafe extern "thiscall" fn compare_pol_first_set_predicted_positions(this: usize) {
     let o = original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_POL_FIRST_SET_PREDICTED_POSITIONS);
-    let (stats, list) = (League(this).comp_stats(), read_usize(this + 0xee));
+    let (stats, list) = (League(this).comp_stats(), read_usize(this + pol_first::CLUB_LIST));
     if stats == 0 || list == 0 {
         return o(this);
     }

@@ -1,0 +1,15 @@
+[
+ {
+  "line": 969,
+  "offset": "0x3e",
+  "base": "stage (cup stage)",
+  "module": "cup",
+  "verdict": "existing",
+  "name": "TEAM_COUNT",
+  "width": 2,
+  "rust_type": "i16",
+  "description": "number of teams in the cup team table",
+  "confidence": "verified",
+  "evidence": "stage 1 is a cup stage; count bounds the 6-byte team table walk"
+ }
+]

@@ -1,0 +1,21 @@
+257	0xf3	write_u32(this.addr() + 0xf3, 10);
+294	0xf3	write_u32(this.addr() + 0xf3, n as u32);
+296	0xef	write_u32(this.addr() + 0xef, list as u32);
+308	0xf3	if continent != 0 && read_usize(continent) == read_usize(KEY_CONTINENT_OCEANIA) && !excluded && k < read_usize(this.addr() + 0xf3) as i32 {
+313	0xef	write_u32(read_usize(this.addr() + 0xef) + k as usize * 4, team as u32);
+319	0xf3	if k != read_usize(this.addr() + 0xf3) as i32 {
+322	0xef	exe::crt_qsort(read_usize(this.addr() + 0xef), k as u32, 4, 0x4b07d0); // cqw11: the ten by reputation
+333	0xf3	let n = read_usize(this + 0xf3) as i32;
+334	0xef	let list = read_usize(this + 0xef);
+421	0xf3	let n = read_usize(this + 0xf3) as i32;
+423	0xef	predicted_by_reputation_of_copy(this, read_usize(this + 0xef), n, &WC_OCEANIA_LEAGUE_POSITIONS[..k], 0xad4afc, (0x52a, 0x532))
+428	0xef	let (list, n) = (read_usize(this + 0xef), read_usize(this + 0xf3) as i32);
+428	0xf3	let (list, n) = (read_usize(this + 0xef), read_usize(this + 0xf3) as i32);
+472	0xf3	while (k as i32) < read_usize(this.addr() + 0xf3) as i32 {
+473	0xef	let e = Club(read_usize(read_usize(this.addr() + 0xef) + k as usize * 4));
+529	0xef	exe::league_init_table_row(this, i as u8 as u32, read_usize(read_usize(this.addr() + 0xef) + i as isize as usize * 8), 0, 0);
+539	0xef	let list = read_usize(this.addr() + 0xef);
+585	0xef	write_usize(teams + i * 4, read_usize(read_usize(this.addr() + 0xef) + i * 8 + 4)); // cqu12: the national team in place i of the second group
+637	0xef	let list = read_usize(this.addr() + 0xef);
+1023	0xf3	if exe::crt_fread(this + 0xf3, 4, 1, file) != 1 {
+1027	0xf3	let n = read_u32(this + 0xf3);

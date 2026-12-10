@@ -117,8 +117,8 @@ pub(crate) unsafe fn collect_presidents_cup_entrants(this: Cup) -> (i32, i32) {
     }
     write_u8(t + 4, 0);
     write_u8(t + 5, 0);
-    write_u8(t + 0xa, 0);
-    write_u8(t + 0xb, 0);
+    write_u8(t + cup_team_entry::SEED_LEVEL + 6, 0);
+    write_u8(t + cup_team_entry::STATUS + 6, 0);
     (1, 2)
 }
 

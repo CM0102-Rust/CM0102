@@ -1,0 +1,11 @@
+88	0x108	write_i32_at(area, c as isize * 4 + (area_fields::COLUMN_STARTS as isize), read_i32_at(area, c as isize * 4 + 0x108).wrapping_add(2));
+110	0x180	write_i32_at(area, l as isize * 4 + (area_fields::ROW_STARTS as isize), read_i32_at(area, l as isize * 4 + 0x180).wrapping_add(2));
+186	0x210	write_i16(area + 0x210, -1);
+437	0xc	let y2 = read_i32(area + 0xc).wrapping_sub(my);
+505	0xc	let (x1, y1, x2, y2) = (read_i32(area), read_i32(area + 4), read_i32(area + 8), read_i32(area + 0xc));
+573	0xc	if x < 0 || read_i32(area + 8).wrapping_add(dx) > (0x403b02 as *const i32).read_unaligned() || y < 0 || read_i32(area + 0xc).wrapping_add(dy) > (0x403bde as *const i32).read_unaligned() {
+583	0xc	write_i32(area + 0xc, read_i32(area + 0xc).wrapping_add(dy)); // tel29_2: the bottom moves with the top
+583	0xc	write_i32(area + 0xc, read_i32(area + 0xc).wrapping_add(dy)); // tel29_2: the bottom moves with the top
+591	0xc	if x < 0 || read_i32(area + 8).wrapping_add(dx) > (0x403b02 as *const i32).read_unaligned() || y < 0 || read_i32(area + 0xc).wrapping_add(dy) > (0x403bde as *const i32).read_unaligned() {
+734	0xc	display_rect_call(0x5e2eb0, read_i32(area), read_i32(area + 4), read_i32(area + 8).wrapping_sub(0x16), read_i32(area + 0xc));
+850	0xc	display_rect_call(0x5e2eb0, read_i32(area), read_i32(area + 4), read_i32(area + 8), read_i32(area + 0xc));

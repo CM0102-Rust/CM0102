@@ -2564,12 +2564,12 @@ pub(crate) unsafe extern "thiscall" fn allocate_transfer_budget(this: usize, clu
             if target > -1 || t == 7 {
                 continue;
             }
-            let lance = read_i32(v + shortlist_slot::OFFER_REF);
-            if lance > -1 {
+            let play = read_i32(v + shortlist_slot::OFFER_REF);
+            if play > -1 {
                 if target == -1 {
                     write_i32(v + shortlist_slot::OFFER_REF, -1);
                 } else if t == 0xb {
-                    let l = Offer(read_usize(exe::transfer_manager_get_offer_slot(read_usize(G_TRANSFER_MANAGER), lance)));
+                    let l = Offer(read_usize(exe::transfer_manager_get_offer_slot(read_usize(G_TRANSFER_MANAGER), play)));
                     if !l.is_null() {
                         rest = rest.wrapping_sub(l.fee() as i32);
                     }
@@ -2872,10 +2872,10 @@ pub(crate) unsafe extern "thiscall" fn add_player_to_club_shortlists(this: usize
         let mut t = [0u32; 2];
         let p = exe::date_sub_days(G_CURRENT_DATE, (t.as_mut_ptr()) as *mut u32 as usize, 200);
         let lo = read_usize(p) as u32;
-        let (dia, ano) = (lo as u16 as i16, (lo >> 16) as u16);
+        let (day, year) = (lo as u16 as i16, (lo >> 16) as u16);
         let year_j = player.date_joined_club_year();
         let day_j = player.date_joined_club() as i16;
-        let recente = if ano != year_j { ano < year_j } else { dia < day_j };
+        let recente = if year != year_j { year < year_j } else { day < day_j };
         if recente {
             let c = get_contract(player.addr());
             if !c.is_null() && c.squad_status() & 0xf0 != 0x70 && (c.grievances() as usize) == 0 {
@@ -3089,23 +3089,23 @@ pub(crate) unsafe extern "thiscall" fn build_position_lists(this: usize, _not_us
 /// reputation below 6000, or no contract; otherwise the contract's `.happiness()`.
 /// Original: `Shortlist_Manager::sort_position_lists` (0x83a780, shortlist_manager.cpp, thiscall, ret 0).
 pub(crate) unsafe extern "thiscall" fn sort_position_lists(this: usize) {
-    for vaga in 0..16usize {
+    for slot in 0..16usize {
         let mut j = 0i32;
         let mut o = 0usize;
-        while j < read_i32(this + shortlist_manager_fields::POSITION_LIST_COUNTS + vaga * 4) {
-            let p = Staff((staff_records_staff_by_id(read_usize(read_usize(this + shortlist_manager_fields::POSITION_LISTS_BY_PERSON + vaga * 4) + o))).addr());
+        while j < read_i32(this + shortlist_manager_fields::POSITION_LIST_COUNTS + slot * 4) {
+            let p = Staff((staff_records_staff_by_id(read_usize(read_usize(this + shortlist_manager_fields::POSITION_LISTS_BY_PERSON + slot * 4) + o))).addr());
             let k = contract_with_own_club(p);
-            if vaga == 15 {
-                write_u32(read_usize(this + shortlist_manager_fields::POSITION_LISTS_BY_PERSON + 0x3c) + o + 8, p.value() as u32);
+            if slot == 15 {
+                write_u32(read_usize(this + shortlist_manager_fields::POSITION_LISTS_BY_PERSON + shortlist_manager_fields::POSITION_LISTS_BY_PERSON + 0x3c) + o + 8, p.value() as u32);
                 j += 1;
                 o += 12;
                 continue;
             }
             if k != 0 && exe::staff_contract_get_expiry_band(k) == 0 {
-                write_u32(read_usize(this + shortlist_manager_fields::POSITION_LISTS_BY_PERSON + vaga * 4) + o + 8, p.value() as u32);
+                write_u32(read_usize(this + shortlist_manager_fields::POSITION_LISTS_BY_PERSON + slot * 4) + o + 8, p.value() as u32);
                 let club = p.club_job();
                 if !club.is_null() && exe::human_manager_is_human_club(club, 0, 1, (0) as u32, 0) != 0 && exe::staff_is_transfer_listed(p, 0) != 0 {
-                    let e = read_usize(this + shortlist_manager_fields::POSITION_LISTS_BY_PERSON + vaga * 4) + o + 8;
+                    let e = read_usize(this + shortlist_manager_fields::POSITION_LISTS_BY_PERSON + slot * 4) + o + 8;
                     write_u32(e, read_i32(e).wrapping_add(-0x16e360) as u32);
                     let third = (p.value() as i32) / 3;
                     if read_i32(e) < third {
@@ -3116,10 +3116,10 @@ pub(crate) unsafe extern "thiscall" fn sort_position_lists(this: usize) {
                 if k != 0 {
                     covered!("cpo_8 contract band");
                 }
-                write_u32(read_usize(this + shortlist_manager_fields::POSITION_LISTS_BY_PERSON + vaga * 4) + o + 8, 0);
+                write_u32(read_usize(this + shortlist_manager_fields::POSITION_LISTS_BY_PERSON + slot * 4) + o + 8, 0);
             }
             // a segunda lista
-            let p2 = Staff((staff_records_staff_by_id(read_usize(read_usize(this + shortlist_manager_fields::POSITION_LISTS_BY_KEY + vaga * 4) + o))).addr());
+            let p2 = Staff((staff_records_staff_by_id(read_usize(read_usize(this + shortlist_manager_fields::POSITION_LISTS_BY_KEY + slot * 4) + o))).addr());
             let k2 = Contract(contract_with_own_club(p2));
             let club = p2.club_job();
             let key: i32 = if p2.player().is_null() || club.is_null() || club.division().addr() == 0 {
@@ -3137,14 +3137,14 @@ pub(crate) unsafe extern "thiscall" fn sort_position_lists(this: usize) {
             } else {
                 (k2.happiness() as u8) as i8 as i32
             };
-            write_u32(read_usize(this + shortlist_manager_fields::POSITION_LISTS_BY_KEY + vaga * 4) + o + 8, key as u32);
+            write_u32(read_usize(this + shortlist_manager_fields::POSITION_LISTS_BY_KEY + slot * 4) + o + 8, key as u32);
             j += 1;
             o += 12;
         }
-        let n = read_usize(this + shortlist_manager_fields::POSITION_LIST_COUNTS + vaga * 4) as u32;
-        exe::crt_qsort(read_usize(this + shortlist_manager_fields::POSITION_LISTS_BY_PERSON + vaga * 4), n, 12, 0x83b670);
-        let n = read_usize(this + shortlist_manager_fields::POSITION_LIST_COUNTS + vaga * 4) as u32;
-        exe::crt_qsort(read_usize(this + shortlist_manager_fields::POSITION_LISTS_BY_KEY + vaga * 4), n, 12, 0x83b670);
+        let n = read_usize(this + shortlist_manager_fields::POSITION_LIST_COUNTS + slot * 4) as u32;
+        exe::crt_qsort(read_usize(this + shortlist_manager_fields::POSITION_LISTS_BY_PERSON + slot * 4), n, 12, 0x83b670);
+        let n = read_usize(this + shortlist_manager_fields::POSITION_LIST_COUNTS + slot * 4) as u32;
+        exe::crt_qsort(read_usize(this + shortlist_manager_fields::POSITION_LISTS_BY_KEY + slot * 4), n, 12, 0x83b670);
     }
 }
 
@@ -3702,9 +3702,9 @@ pub(crate) unsafe extern "thiscall" fn try_loan_offer_for_player(this: usize, pl
     let day = exe::date_get_day_of_month(G_CURRENT_DATE) as i16;
     // the original rereads the day (second call) when it is not above 28
     let day = if day > 0x1c { 0x1c } else { exe::date_get_day_of_month(G_CURRENT_DATE) as i16 as i32 };
-    let mut volta = [0u16; 4];
-    exe::date_date_549f70(&mut volta, (day) as i32 as u32, month_return as u32, slot, 0xffff_ffff);
-    let v = volta.as_ptr() as usize;
+    let mut return_date = [0u16; 4];
+    exe::date_date_549f70(&mut return_date, (day) as i32 as u32, month_return as u32, slot, 0xffff_ffff);
+    let v = return_date.as_ptr() as usize;
     if exe::transfer_manager_can_end_loan(read_usize(G_TRANSFER_MANAGER), club, player, 0, v, 1) == 0 {
         return -1;
     }
@@ -6845,14 +6845,14 @@ impl FillSlotState {
 /// (`Date::Date`) in its field at +0x1a. Returns the record.
 /// Original: `ShortlistOldSlot::ShortlistOldSlot` (0x83b360, shortlist_manager.cpp, thiscall).
 pub(crate) unsafe extern "thiscall" fn shortlist_old_slot_shortlist_old_slot(this: usize) -> usize {
-    exe::date_date_54a110(this + 0x1a);
+    exe::date_date_54a110(this + shortlist_old_slot::DATE);
     this
 }
 
 /// Comparer for `shortlist_old_slot_shortlist_old_slot`: side by side over the record's date (8 bytes at +0x1a).
 pub(crate) unsafe extern "thiscall" fn compare_shortlist_old_slot_shortlist_old_slot(this: usize) -> usize {
     let original = original_fn::<unsafe extern "thiscall" fn(usize) -> usize>(IDX_SHORTLIST_OLD_SLOT_SHORTLIST_OLD_SLOT);
-    let (r, c, same, mo, mr) = crate::comparison::side_by_side(&[(this + 0x1a, 8)], || original(this), || shortlist_old_slot_shortlist_old_slot(this));
+    let (r, c, same, mo, mr) = crate::comparison::side_by_side(&[(this + shortlist_old_slot::DATE, 8)], || original(this), || shortlist_old_slot_shortlist_old_slot(this));
     SCOREBOARD.record(same && r == c, || format!("shortlist_old_slot_shortlist_old_slot({:#x}) {:?}", this, first_differences(&mo, &mr)));
     r
 }
@@ -7661,20 +7661,20 @@ pub(crate) unsafe fn shortlist_convert_old_slots(slots: usize, z: usize) -> bool
             continue;
         }
         let o = old.as_ptr() as usize + j * SHORTLIST_OLD_SLOT_SIZE;
-        let old_flags = read_u8(o + 0x23);
+        let old_flags = read_u8(o + shortlist_old_slot::FLAGS);
         slot.set_position(read_i16(o));
         slot.set_valuation(read_i32(o + 2));
         slot.set_max_price(read_i32(o + 6));
-        slot.set_price(read_i32(o + 0xa));
-        slot.set_target_staff_id(read_usize(o + 0xe));
-        slot.set_replacement_staff_id(read_u32(o + 0x12));
+        slot.set_price(read_i32(o + shortlist_old_slot::PRICE));
+        slot.set_target_staff_id(read_usize(o + shortlist_old_slot::TARGET_STAFF_ID));
+        slot.set_replacement_staff_id(read_u32(o + shortlist_old_slot::REPLACEMENT_STAFF_ID));
         slot.set_flags(slot.flags() & !0x1e | old_flags & 0x1e);
-        slot.set_offer_ref(read_i32(o + 0x16));
+        slot.set_offer_ref(read_i32(o + shortlist_old_slot::OFFER_REF));
         slot.set_flags(slot.flags() & !1 | old_flags & 1);
-        slot.set_index(read_i8(o + 0x22));
+        slot.set_index(read_i8(o + shortlist_old_slot::INDEX));
         slot.set_flags(slot.flags() & !0x20 | old_flags & 0x20);
         let mut scratch = [0u8; 8];
-        exe::date_operator_3d(slot.date_addr(), scratch.as_mut_ptr() as usize, o + 0x1a);
+        exe::date_operator_3d(slot.date_addr(), scratch.as_mut_ptr() as usize, o + shortlist_old_slot::DATE);
     }
     true
 }

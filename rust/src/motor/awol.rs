@@ -260,9 +260,9 @@ pub(crate) unsafe fn awol_llist_rewind(list: usize) {
 
 /// True if today is after date d (day signed +0, year unsigned +2).
 pub(crate) unsafe fn date_has_passed(d: usize) -> bool {
-    let (dia, ano) = (read_i16(G_CURRENT_DATE), read_i16(G_CURRENT_DATE_YEAR) as u16);
+    let (day, year) = (read_i16(G_CURRENT_DATE), read_i16(G_CURRENT_DATE_YEAR) as u16);
     let a = read_i16(d + 2) as u16;
-    ano > a || (ano == a && dia > read_i16(d))
+    year > a || (year == a && day > read_i16(d))
 }
 
 /// True if date d plus `semanas` weeks (Date add_weeks) has passed.

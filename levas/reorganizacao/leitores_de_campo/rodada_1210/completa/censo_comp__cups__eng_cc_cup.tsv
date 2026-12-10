@@ -1,0 +1,3 @@
+391	0x70	let c = read_usize(read_usize(this.addr() + eng_auto_cup::SELECTED_CLUBS) + 0x70 + k as usize * 4); // cqm10: the k-th of the second half
+453	0xa	write_u8(l + 0xa, 0);
+454	0xb	write_u8(l + 0xb, 0);

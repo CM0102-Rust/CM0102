@@ -1,0 +1,68 @@
+[
+ {
+  "line": 132,
+  "offset": "0x16",
+  "base": "out (42-byte squad restrictions)",
+  "module": "squad_restrictions",
+  "verdict": "unknown",
+  "name": null,
+  "width": 1,
+  "rust_type": null,
+  "description": "byte written 21 for Premier reserves (age limit?)",
+  "confidence": "inferred",
+  "evidence": "42-byte squad restriction record filled by fill_squad_restrictions; only the first six bytes have a known reader (get_player_status_code: foreign limits); the docs mark +0x16/+0x17/+0x26 as inference"
+ },
+ {
+  "line": 133,
+  "offset": "0x17",
+  "base": "out (42-byte squad restrictions)",
+  "module": "squad_restrictions",
+  "verdict": "unknown",
+  "name": null,
+  "width": 1,
+  "rust_type": null,
+  "description": "byte written 3 (how many older?)",
+  "confidence": "inferred",
+  "evidence": "42-byte squad restriction record filled by fill_squad_restrictions; only the first six bytes have a known reader (get_player_status_code: foreign limits); the docs mark +0x16/+0x17/+0x26 as inference"
+ },
+ {
+  "line": 134,
+  "offset": "0x26",
+  "base": "out (42-byte squad restrictions)",
+  "module": "squad_restrictions",
+  "verdict": "unknown",
+  "name": null,
+  "width": 4,
+  "rust_type": null,
+  "description": "dword written with a competition key value",
+  "confidence": "inferred",
+  "evidence": "42-byte squad restriction record filled by fill_squad_restrictions; only the first six bytes have a known reader (get_player_status_code: foreign limits); the docs mark +0x16/+0x17/+0x26 as inference"
+ },
+ {
+  "line": 141,
+  "offset": "0x26",
+  "base": "out (42-byte squad restrictions)",
+  "module": "squad_restrictions",
+  "verdict": "unknown",
+  "name": null,
+  "width": 4,
+  "rust_type": null,
+  "description": "dword written with a competition key value",
+  "confidence": "inferred",
+  "evidence": "42-byte squad restriction record filled by fill_squad_restrictions; only the first six bytes have a known reader (get_player_status_code: foreign limits); the docs mark +0x16/+0x17/+0x26 as inference"
+ },
+ {
+  "line": 162,
+  "offset": "0x1c",
+  "base": "entry (comp stats player entry)",
+  "module": "comp_stats_player",
+  "verdict": "existing",
+  "name": "NEW_MARK",
+  "width": 1,
+  "rust_type": "u8",
+  "description": "round number of the player's last appearance in the competition (0xff new entry)",
+  "confidence": "read",
+  "evidence": "entry from comp_stats_find_player_entry (cup_tied_entry); record_player_row writes fixture.round_number() into comp_stats_player::NEW_MARK; read signed + 2 against the round number",
+  "module_in": "motor.rs"
+ }
+]

@@ -1,0 +1,43 @@
+[
+ {
+  "line": 213,
+  "offset": "0xee",
+  "base": "this (Irish Premier Division object)",
+  "module": "ire_prm",
+  "verdict": "new",
+  "name": "FIXED_DRAW_SLOTS",
+  "width": 50,
+  "rust_type": "[u8; 50]",
+  "description": "10 fixed draw slot entries of 5 bytes (+0 club id, -1 free; +4 slot)",
+  "confidence": "verified",
+  "evidence": "community names IrePrm::get_fixed_draw_slot 0x63aba0 / set_fixed_draw_slot 0x63abe0 scan the 10 entries; save/load 10x5 bytes; local const IRE_DRAW_SLOTS = 0xee; first dword reset to -1 here",
+  "new_module": true,
+  "record": "IrePrm object (League subclass, ire_prm.cpp): +0xee the fixed draw slot table"
+ },
+ {
+  "line": 485,
+  "offset": "0x37",
+  "base": "row (table + k*0x3b)",
+  "module": "league_table_row",
+  "verdict": "existing",
+  "name": "STATUS",
+  "width": 1,
+  "rust_type": "u8",
+  "description": "decided table status (1 = play-off place)",
+  "confidence": "read",
+  "evidence": "league_table_row::STATUS; status 1 = the First Division play-off club"
+ },
+ {
+  "line": 493,
+  "offset": "0x37",
+  "base": "league_get_table_row(p, k)",
+  "module": "league_table_row",
+  "verdict": "existing",
+  "name": "STATUS",
+  "width": 1,
+  "rust_type": "u8",
+  "description": "decided table status (2 = the Premier play-off club)",
+  "confidence": "read",
+  "evidence": "league_table_row::STATUS of a row from League::get_table_row"
+ }
+]

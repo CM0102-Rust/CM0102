@@ -1,0 +1,30 @@
+[
+ {
+  "line": 108,
+  "offset": "0xa",
+  "base": "t (cup team table)",
+  "module": "cup_team_entry",
+  "verdict": "existing",
+  "name": "SEED_LEVEL + 6",
+  "width": 1,
+  "rust_type": "u8",
+  "description": "seed level of a later 6-byte team table entry",
+  "confidence": "read",
+  "evidence": "second entry +4 = the class of the second club",
+  "field_offset": "0x4"
+ },
+ {
+  "line": 109,
+  "offset": "0xb",
+  "base": "t (cup team table)",
+  "module": "cup_team_entry",
+  "verdict": "existing",
+  "name": "STATUS + 6",
+  "width": 1,
+  "rust_type": "u8",
+  "description": "status of a later 6-byte team table entry",
+  "confidence": "read",
+  "evidence": "second entry +5 zeroed",
+  "field_offset": "0x5"
+ }
+]

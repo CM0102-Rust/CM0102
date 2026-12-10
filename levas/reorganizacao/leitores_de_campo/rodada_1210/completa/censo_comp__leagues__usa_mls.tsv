@@ -1,0 +1,2 @@
+158	0xc	write_usize(this.stages() + 0xc, stage);
+160	0xc	let stage = read_usize(this.stages() + 0xc);

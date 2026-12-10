@@ -1,0 +1,1 @@
+515	0x16	let reg = candidate_regions((0..(n as i32).max(0) as usize).map(|i| list + 0x16 * i));

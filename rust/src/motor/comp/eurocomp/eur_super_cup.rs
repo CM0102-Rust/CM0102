@@ -185,7 +185,7 @@ pub(crate) unsafe fn construct_eur_super_cup_body(this: usize, year: u32, record
     cup.set_stage_count(0);
     cup.set_current_stage(0xffff_ffff);
     cup.set_club_sides(2);
-    write_u8(this + 0x52, 3);
+    write_u8(this + league::SQUAD_FLAGS, 3);
     cup.set_substitutes_named(7);
     cup.set_substitutions_allowed(3);
     cup.set_discipline_index(1);

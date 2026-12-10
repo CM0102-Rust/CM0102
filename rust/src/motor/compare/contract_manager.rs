@@ -52,18 +52,18 @@ pub(crate) unsafe extern "thiscall" fn compare_update_after_match(this: usize, g
     }
     let mut plan: [(usize, i32, i32); 2] = [(0, 0, 0); 2];
     let mut eh_a = 0u32;
-    for (lado, pl) in plan.iter_mut().enumerate() {
-        let club = match_clubs_by_side(game, lado).0;
-        if (exe::club_get_linked_b_team(club, &mut eh_a, 1) != 0 && eh_a == 0) || skip_side_by_reputation(game, lado) || exe::database_is_national_team(club) != 0 {
+    for (side, pl) in plan.iter_mut().enumerate() {
+        let club = match_clubs_by_side(game, side).0;
+        if (exe::club_get_linked_b_team(club, &mut eh_a, 1) != 0 && eh_a == 0) || skip_side_by_reputation(game, side) || exe::database_is_national_team(club) != 0 {
             continue;
         }
         let fin = exe::financetable_get_club_finance(read_usize(G_FINANCE_TABLE), club);
-        let base = summary + lado * 0x625;
+        let base = summary + side * 0x625;
         let mut total = 0i32;
         for k in 0..20usize {
             let slot = base + match_record::ROW_STAFF_ID + k * 0x49;
-            let Some(pessoa) = staff_of_summary_slot(slot) else { continue };
-            let c = exe::contract_manager_get_contract_for_club(this, pessoa, club);
+            let Some(person) = staff_of_summary_slot(slot) else { continue };
+            let c = exe::contract_manager_get_contract_for_club(this, person, club);
             if c != 0 {
                 for v in match_bonuses_for_slot(game, Contract(c), slot, read_i16(base + 0x154 + 2 * k)).into_iter().flatten() {
                     total = total.wrapping_add(v);

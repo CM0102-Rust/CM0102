@@ -1,0 +1,15 @@
+[
+ {
+  "line": 284,
+  "offset": "0x46",
+  "base": "G_PLAYER_DATA_TABLE",
+  "module": null,
+  "verdict": "not_field",
+  "name": null,
+  "width": null,
+  "rust_type": null,
+  "description": null,
+  "confidence": "read",
+  "evidence": "0x46 * k: player sheet stride (70-byte records)"
+ }
+]

@@ -1,0 +1,4 @@
+101	0xc	let is_league: unsafe extern "thiscall" fn(usize) -> u8 = core::mem::transmute(read_usize(read_usize(comp.addr()) + 0xc));
+213	0xd	write_u8(rec as usize + 7 + i, read_u8(row + 0xd + i));
+232	0x10	let over: unsafe extern "thiscall" fn(usize, u32, u32) -> u8 = core::mem::transmute(read_usize(read_usize(league) + 0x10));
+729	0xd	*b = read_u8(row + 0xd + i);

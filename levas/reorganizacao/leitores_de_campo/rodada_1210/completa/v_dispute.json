@@ -1,0 +1,32 @@
+[
+ {
+  "line": 247,
+  "offset": "0x10",
+  "base": "e (hearing list item)",
+  "module": "dispute_hearing",
+  "verdict": "new",
+  "name": "PLAYER_STAYS",
+  "width": 1,
+  "rust_type": "u8",
+  "description": "nonzero: the player stays at his club after the hearing",
+  "confidence": "read",
+  "evidence": "0x569f6d mov al,[ebp+0x10]; nonzero posts the 'stays' news, zero queues a free transfer; written by the complaint routine (line 544)",
+  "new_module": true,
+  "record": "Dispute hearing record (0x11 bytes, LLIST item of DISPUTE [this]): +0 player staff id, +4 club id, +8 TCMDate of the hearing, +0x10 player-stays byte"
+ },
+ {
+  "line": 544,
+  "offset": "0x10",
+  "base": "r (new hearing record)",
+  "module": "dispute_hearing",
+  "verdict": "new",
+  "name": "PLAYER_STAYS",
+  "width": 1,
+  "rust_type": "u8",
+  "description": "keep value (90% of the time) or 0",
+  "confidence": "read",
+  "evidence": "record of 0x11 bytes added with llist_add_tail; read back by process_hearings (line 247)",
+  "new_module": true,
+  "record": "Dispute hearing record (0x11 bytes, LLIST item of DISPUTE [this]): +0 player staff id, +4 club id, +8 TCMDate of the hearing, +0x10 player-stays byte"
+ }
+]

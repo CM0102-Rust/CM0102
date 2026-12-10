@@ -36,9 +36,9 @@ pub(crate) unsafe fn ruling_body_class_fields(this: usize, class: &RulingBodyCla
     write_u8(this + ruling_body::BAN_SCALE, class.scale);
     write_u32(this + ruling_body::NATION_ID, ruling_body_key(class.nation));
     write_u32(this + ruling_body::CONTINENT_ID, ruling_body_key(class.continent));
-    write_u8(this + 0x1f, class.league_rule); // the area's league ruling body
-    write_u8(this + 0x20, class.cup_rule); // the area's cup ruling body
-    write_u8(this + 0x21, class.continental_rule); // the area's continental ruling body
+    write_u8(this + ruling_body::LEAGUE_RULE_SET, class.league_rule); // the area's league ruling body
+    write_u8(this + ruling_body::CUP_RULE_SET, class.cup_rule); // the area's cup ruling body
+    write_u8(this + ruling_body::CONTINENTAL_RULE_SET, class.continental_rule); // the area's continental ruling body
     write_u8(this + 0x22, 0); // a flag byte, cleared
     this
 }
@@ -188,7 +188,7 @@ pub(crate) unsafe fn compare_entry_card_rules(this: usize, row: usize, original:
     });
     original();
     let e = ruling_body_entry(this, id);
-    let counts = |p: usize| [read_u16(p + ruling_body_entry::YELLOW_CARDS), read_u16(p + 8), read_u16(p + 0xa), read_u16(p + 0xc)];
+    let counts = |p: usize| [read_u16(p + ruling_body_entry::YELLOW_CARDS), read_u16(p + 8), read_u16(p + ruling_body_entry::RULE_HISTORY), read_u16(p + ruling_body_entry::RULE_HISTORY + 2)];
     let (got, expected) = (if e != 0 { counts(e) } else { [0; 4] }, counts(local.as_ptr() as usize));
     let mut ok = e != 0 && got == expected && read_u16(list + llist::COUNT) == queued.wrapping_add(v.pending.len() as u16);
     if let (Some(SuspensionPlan::Estender { s, games, days }), true) = (&plan, ok) {

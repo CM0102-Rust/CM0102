@@ -244,7 +244,7 @@ pub(crate) unsafe extern "thiscall" fn process_hearings(this: usize) {
             let person = staff_at(id as isize);
             let club = person.club_job();
             if !club.is_null() && read_i32(club.addr()) == read_i32(e + 4) {
-                if read_u8(e + 0x10) != 0 { // +0x10: the player stays at his club
+                if read_u8(e + dispute_hearing::PLAYER_STAYS) != 0 { // +0x10: the player stays at his club
                     covered!("sx09b_5 hearing keeps the player");
                     post(this, person.addr(), club.addr(), 1, 0, 0);
                 } else {
@@ -541,7 +541,7 @@ pub(crate) unsafe extern "thiscall" fn file_complaint(this: usize, person: usize
     let mut later = [0u8; 8];
     let hearing = exe::date_add_days(r + 8, later.as_mut_ptr() as usize, days as u32);
     exe::date_operator_3d(r + 8, scratch.as_mut_ptr() as usize, hearing);
-    write_u8(r + 0x10, if keep != 0 && exe::utils_random(10) != 0 { keep } else { 0 });
+    write_u8(r + dispute_hearing::PLAYER_STAYS, if keep != 0 && exe::utils_random(10) != 0 { keep } else { 0 });
     exe::llist_add_tail(read_usize(this), r, 0x11);
     let news_club = if club == 0 { person.club_job().addr() } else { club };
     let post: unsafe extern "thiscall" fn(usize, usize, usize, u32, u32, u32) = core::mem::transmute(FN_DISPUTE_POST_COMPLAINT_NEWS);

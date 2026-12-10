@@ -1,0 +1,19 @@
+38	0xa	let (old, ninth, tenth) = (read_u8(entry + 0xa), read_u8(entry + 0xb), read_u8(entry + 0xc)); // the booking window bytes
+38	0xb	let (old, ninth, tenth) = (read_u8(entry + 0xa), read_u8(entry + 0xb), read_u8(entry + 0xc)); // the booking window bytes
+38	0xc	let (old, ninth, tenth) = (read_u8(entry + 0xa), read_u8(entry + 0xb), read_u8(entry + 0xc)); // the booking window bytes
+40	0xa	write_u8(entry + 0xa, window as u8);
+41	0xb	write_u8(entry + 0xb, (ninth & 0xfe) | ((window >> 8) as u8 & 1));
+53	0xc	write_u8(entry + 0xc, read_u8(entry + 0xc) | 1);
+53	0xc	write_u8(entry + 0xc, read_u8(entry + 0xc) | 1);
+58	0xa	write_u8(entry + 0xa, 0);
+59	0xb	write_u8(entry + 0xb, read_u8(entry + 0xb) & 0xfe);
+59	0xb	write_u8(entry + 0xb, read_u8(entry + 0xb) & 0xfe);
+60	0xc	write_u8(entry + 0xc, read_u8(entry + 0xc) & 0xfe);
+60	0xc	write_u8(entry + 0xc, read_u8(entry + 0xc) & 0xfe);
+63	0xc	write_u8(entry + 0xc, read_u8(entry + 0xc) & 0xfe);
+63	0xc	write_u8(entry + 0xc, read_u8(entry + 0xc) & 0xfe);
+86	0x14	copy_record_date(p + 0x14, d.as_ptr() as usize); // the pending ban's start date
+87	0x20	core::ptr::copy_nonoverlapping(fixture as *const u8, (p + 0x20) as *mut u8, 0x4f); // the match, for the news
+112	0xa	let window = ((read_u8(e + 0xa) >> 1) as u32).count_ones() + (read_u8(e + 0xb) & 1) as u32 + (read_u8(e + 0xc) & 1) as u32; // the French booking window
+112	0xb	let window = ((read_u8(e + 0xa) >> 1) as u32).count_ones() + (read_u8(e + 0xb) & 1) as u32 + (read_u8(e + 0xc) & 1) as u32; // the French booking window
+112	0xc	let window = ((read_u8(e + 0xa) >> 1) as u32).count_ones() + (read_u8(e + 0xb) & 1) as u32 + (read_u8(e + 0xc) & 1) as u32; // the French booking window

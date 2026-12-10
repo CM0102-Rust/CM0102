@@ -1,0 +1,2 @@
+61	0xa	let history = read_u8(entry + 0xa); // the five-match card history
+63	0xa	write_u8(entry + 0xa, history);

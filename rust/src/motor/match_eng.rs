@@ -498,17 +498,17 @@ pub(crate) unsafe extern "thiscall" fn pressure_in_box(this: usize, side_b: i8) 
     let mut sum: i32 = 0;
     let cell = |base: usize, column: usize| read_i8(base + column * 0x438) as i16 as i32;
     if side_b == 0 {
-        for linha in (0..=5i32).rev() {
-            let base = this + 0x2379 - (5 - linha) as usize * 0x5a;
+        for row in (0..=5i32).rev() {
+            let base = this + 0x2379 - (5 - row) as usize * 0x5a;
             for c in 0..9 {
-                sum = sum.wrapping_add((cell(base, c) * (6 - linha)) as i16 as i32);
+                sum = sum.wrapping_add((cell(base, c) * (6 - row)) as i16 as i32);
             }
         }
     } else {
-        for linha in 6..12i32 {
-            let base = this + 0x23d2 + (linha - 6) as usize * 0x5a;
+        for row in 6..12i32 {
+            let base = this + 0x23d2 + (row - 6) as usize * 0x5a;
             for c in 0..9 {
-                sum = sum.wrapping_add((cell(base, c) * (linha - 5)) as i16 as i32);
+                sum = sum.wrapping_add((cell(base, c) * (row - 5)) as i16 as i32);
             }
         }
     }
@@ -850,7 +850,7 @@ pub(crate) unsafe extern "thiscall" fn choose_standout(this: usize) {
     let this = Engine(this);
     let fixture = Fixture(this.r#match());
     let n = ((fixture.squad_rules() as i8) & 0xf) + 0xb;
-    let (mut melhor, mut pontos, mut valor) = (0usize, 0i16, 0i16);
+    let (mut melhor, mut pontos, mut value) = (0usize, 0i16, 0i16);
     for l in 0..2usize {
         for k in 0..n.max(0) as usize {
             let p = this.player(l as i8, k);
@@ -864,10 +864,10 @@ pub(crate) unsafe extern "thiscall" fn choose_standout(this: usize) {
                 .wrapping_add(125i16.wrapping_mul(u(match_player::ASSISTS).wrapping_add(2 * u(0x0c))))
                 .wrapping_add(50i16.wrapping_mul(u(0x03)))
                 .wrapping_add(35i16.wrapping_mul(u(0x06)));
-            if melhor == 0 || (pt > pontos && v >= valor) {
+            if melhor == 0 || (pt > pontos && v >= value) {
                 melhor = p.addr();
                 pontos = pt;
-                valor = v;
+                value = v;
             }
         }
     }
@@ -1489,11 +1489,11 @@ pub(crate) unsafe fn score_cell_for_player(engine: Engine, j: MatchPlayer, x: i8
         m * m + base as f64
     };
     let (l, yj) = (side_of_player(j), j.cell_y());
-    let mut volta = false;
+    let mut early_return = false;
     if (l == 0 && y < yj) || (l == 1 && y > yj) {
         if flags & 8 == 0 {
             s -= read_f64(rdata::F64_4_5);
-            volta = true;
+            early_return = true;
         }
     } else {
         s += if y == jy { read_f64(rdata::F64_0_5) } else { read_f64(rdata::F64_4) };
@@ -1501,7 +1501,7 @@ pub(crate) unsafe fn score_cell_for_player(engine: Engine, j: MatchPlayer, x: i8
     if d > 0 {
         s -= (d as i32 * 4) as f64;
     }
-    if volta {
+    if early_return {
         return Some(s);
     }
     if (!flag2 || flags & 1 != 0) && !(3..=8).contains(&y) && x < 6 && x > 2 {
@@ -1556,9 +1556,9 @@ pub(crate) unsafe extern "thiscall" fn choose_square(this: usize, j: usize, sx: 
     let (y0, y1) = (jy.wrapping_sub(1), jy.wrapping_add(1));
     let mut y = y0;
     while y0 <= y1 {
-        'linha: {
+        'row: {
             if !(0..12).contains(&y) {
-                break 'linha;
+                break 'row;
             }
             let mut d: i8 = -10;
             if fl & 4 != 0 {
@@ -1580,7 +1580,7 @@ pub(crate) unsafe extern "thiscall" fn choose_square(this: usize, j: usize, sx: 
                     }
                 }
                 if d > 2 {
-                    break 'linha;
+                    break 'row;
                 }
             }
             let (x0, x1) = (jx.wrapping_sub(1), jx.wrapping_add(1));
@@ -1707,8 +1707,8 @@ pub(crate) unsafe extern "thiscall" fn trace_move(this: usize, x0: i8, y0: i8, x
 /// On the tape, the commentary's 6th argument goes in byte 1 of the 5th (0x6d6f70 reads both as bytes; only byte 0 is
 /// checked).
 pub(crate) unsafe fn apply_substitutions_with(m: Engine, call: &mut dyn FnMut(usize, usize, [u32; 5]) -> u32) {
-    for lado in 0..2i8 {
-        let lu = lado as usize;
+    for side in 0..2i8 {
+        let lu = side as usize;
         let mut marked = 0u8;
         for k in 0..20 {
             let j = m.player(lu as i8, k);
@@ -1753,7 +1753,7 @@ pub(crate) unsafe fn apply_substitutions_with(m: Engine, call: &mut dyn FnMut(us
         let p = base.side0_manager();
         let q = *(G_STAFF_COUNT as *const i32);
         if p != Staff(0) && *(p.addr() as *const i32) >= q - 0x10 && *(p.addr() as *const i32) < q && (p.classification() as i8) != 0 && exe::human_manager_is_on_holiday(read_usize(G_HUMAN_MANAGER + 0), p) == 0 {
-            if base.side0_manager_tactic_slot() == 0 || exe::database_is_national_team(club_of(lado)) != 0 || exe::human_manager_controls_reserve_team(read_usize(G_HUMAN_MANAGER + 0), base.side0_manager()) != 0 {
+            if base.side0_manager_tactic_slot() == 0 || exe::database_is_national_team(club_of(side)) != 0 || exe::human_manager_controls_reserve_team(read_usize(G_HUMAN_MANAGER + 0), base.side0_manager()) != 0 {
                 continue;
             }
         }
@@ -1762,19 +1762,19 @@ pub(crate) unsafe fn apply_substitutions_with(m: Engine, call: &mut dyn FnMut(us
             call(FN_MATCH_MAN_MAKE_SUBSTITUTIONS, staff, [0, 0, 0, 0, 0]);
         } else {
             call(FN_MATCH_MAN_REASSIGN_POSITIONS, staff, [0, 0, 0, 0, 0]);
-            let main = if lado != 0 { t.away_side_mark() } else { t.home_side_mark() as i8  } == 0;
-            let v = exe::tactics_find_captain_slot(read_usize(G_TACTICS + 0), club_of(lado), main as u32, 0);
-            let jv = m.player(lado, v as usize);
+            let main = if side != 0 { t.away_side_mark() } else { t.home_side_mark() as i8  } == 0;
+            let v = exe::tactics_find_captain_slot(read_usize(G_TACTICS + 0), club_of(side), main as u32, 0);
+            let jv = m.player(side, v as usize);
             if jv.position() < 0 {
-                let main = if lado != 0 { t.away_side_mark() } else { t.home_side_mark() as i8  } == 0;
+                let main = if side != 0 { t.away_side_mark() } else { t.home_side_mark() as i8  } == 0;
                 let k = exe::match_man_find_captain_slot(staff);
-                call(FN_TACTICS_SET_CAPTAIN_FROM_SLOT, read_usize(G_TACTICS + 0), [club_of(lado).addr() as u32, k as u8 as u32, main as u32, 0, 0]);
+                call(FN_TACTICS_SET_CAPTAIN_FROM_SLOT, read_usize(G_TACTICS + 0), [club_of(side).addr() as u32, k as u8 as u32, main as u32, 0, 0]);
             }
-            *((m.addr() + if lado == 0 { 0xf59e } else { 0xf5a2 }) as *mut usize) = 0;
-            exe::cm3_match_engine_get_goalkeeper(m, lado);
+            *((m.addr() + if side == 0 { 0xf59e } else { 0xf5a2 }) as *mut usize) = 0;
+            exe::cm3_match_engine_get_goalkeeper(m, side);
         }
-        *((m.addr() as isize + lado as isize * 2 + (engine::LAST_SUBSTITUTION_TICK as isize)) as *mut i16) = m.clock();
-        exe::cm3_match_engine_recalc_side_score(m, lado);
+        *((m.addr() as isize + side as isize * 2 + (engine::LAST_SUBSTITUTION_TICK as isize)) as *mut i16) = m.clock();
+        exe::cm3_match_engine_recalc_side_score(m, side);
         exe::cm3_match_engine_assign_marking_targets(m);
     }
     m.set_substitution_pending((0) as i8);
@@ -1928,8 +1928,8 @@ pub(crate) unsafe fn apply_pending_punishments_with(m: Engine, first: usize, cal
         k = k.wrapping_add(1);
     }
     m.set_pending_incident_count((0) as i8);
-    for lado in 0..2i8 {
-        let lu = lado as usize;
+    for team_side in 0..2i8 {
+        let lu = team_side as usize;
         if read_i8(m.addr() + (0x1cb + lu)) != 0 {
             let base = Engine(m.addr() + 0xd0 * lu);
             let t = Fixture(m.r#match());
@@ -1937,21 +1937,21 @@ pub(crate) unsafe fn apply_pending_punishments_with(m: Engine, first: usize, cal
             let p = base.side0_manager();
             let q = *(G_STAFF_COUNT as *const i32);
             let skips = p != Staff(0) && *(p.addr() as *const i32) >= q - 0x10 && *(p.addr() as *const i32) < q && (p.classification() as i8) != 0 && exe::human_manager_is_on_holiday(read_usize(G_HUMAN_MANAGER + 0), p) == 0
-                && (base.side0_manager_tactic_slot() == 0 || exe::database_is_national_team(club_of(lado)) != 0 || exe::human_manager_controls_reserve_team(read_usize(G_HUMAN_MANAGER + 0), base.side0_manager()) != 0);
+                && (base.side0_manager_tactic_slot() == 0 || exe::database_is_national_team(club_of(team_side)) != 0 || exe::human_manager_controls_reserve_team(read_usize(G_HUMAN_MANAGER + 0), base.side0_manager()) != 0);
             if !skips {
                 let staff = base.addr() + engine::MATCH_MANAGERS;
                 if base.side0_manager_substitutions_left() != 0 {
                     call(FN_MATCH_MAN_MAKE_SUBSTITUTIONS, staff, [1, 0, 0, 0, 0]);
                 } else {
                     call(FN_MATCH_MAN_REASSIGN_POSITIONS, staff, [0, 0, 0, 0, 0]);
-                    let main = if lado != 0 { t.away_side_mark() } else { t.home_side_mark() as i8  } == 0;
+                    let main = if team_side != 0 { t.away_side_mark() } else { t.home_side_mark() as i8  } == 0;
                     let k = exe::match_man_find_captain_slot(staff);
-                    call(FN_TACTICS_SET_CAPTAIN_FROM_SLOT, read_usize(G_TACTICS + 0), [club_of(lado).addr() as u32, k as u8 as u32, main as u32, 0, 0]);
-                    *((m.addr() + if lado == 0 { 0xf59e } else { 0xf5a2 }) as *mut usize) = 0;
-                    exe::cm3_match_engine_get_goalkeeper(m, lado);
+                    call(FN_TACTICS_SET_CAPTAIN_FROM_SLOT, read_usize(G_TACTICS + 0), [club_of(team_side).addr() as u32, k as u8 as u32, main as u32, 0, 0]);
+                    *((m.addr() + if team_side == 0 { 0xf59e } else { 0xf5a2 }) as *mut usize) = 0;
+                    exe::cm3_match_engine_get_goalkeeper(m, team_side);
                 }
-                *((m.addr() as isize + lado as isize * 2 + (engine::LAST_SUBSTITUTION_TICK as isize)) as *mut i16) = m.clock();
-                exe::cm3_match_engine_recalc_side_score(m, lado);
+                *((m.addr() as isize + team_side as isize * 2 + (engine::LAST_SUBSTITUTION_TICK as isize)) as *mut i16) = m.clock();
+                exe::cm3_match_engine_recalc_side_score(m, team_side);
                 exe::cm3_match_engine_assign_marking_targets(m);
             }
         }
@@ -2129,11 +2129,11 @@ pub(crate) unsafe fn penalty_shootout_step_with(m: Engine, mode: u32, call: &mut
             if let Some(f) = factor {
                 strength = strength.wrapping_add(random(ftol(strength as f64 * f)));
             }
-            let (mut tipo, mut som) = (0x33i8, 0u16);
+            let (mut kind, mut som) = (0x33i8, 0u16);
             if mode as u8 == 3 {
-                let v = exe::match_player_get_shot_score(j, &mut tipo, &mut som) as i16 as i32;
+                let v = exe::match_player_get_shot_score(j, &mut kind, &mut som) as i16 as i32;
                 let r = random(strength);
-                call(FN_MATCH_PLAYER_TAKE_SHOT, j.addr(), [tipo as u8 as u32, v.wrapping_sub(r) as u32, som as u32, 3, 0]);
+                call(FN_MATCH_PLAYER_TAKE_SHOT, j.addr(), [kind as u8 as u32, v.wrapping_sub(r) as u32, som as u32, 3, 0]);
             } else {
                 let (dir, a_j, a_g, a_o) = if side == 0 { (0u16, 7u32, (4u32, 0xbu32), (0u32, 0u32)) } else { (0xb4, 4, (4, 0), (8, 0xb)) };
                 j.set_facing((dir) as i16);
@@ -2175,9 +2175,9 @@ pub(crate) unsafe fn penalty_shootout_step_with(m: Engine, mode: u32, call: &mut
                     }
                 }
                 if m.ball_holder() == j && m.restart_type() == restart::OPEN_PLAY && (m.ball_height() as u8) != ball_height::HELD_BY_GOALKEEPER as u8 {
-                    tipo = -1;
-                    let v = exe::match_player_get_shot_score(j, &mut tipo, &mut som) as i16 as i32;
-                    call(FN_MATCH_PLAYER_TAKE_SHOT, j.addr(), [tipo as u8 as u32, v as u32, som as u32, 4, 0]);
+                    kind = -1;
+                    let v = exe::match_player_get_shot_score(j, &mut kind, &mut som) as i16 as i32;
+                    call(FN_MATCH_PLAYER_TAKE_SHOT, j.addr(), [kind as u8 as u32, v as u32, som as u32, 4, 0]);
                 }
             }
             *((m.addr() + (0x8ea1 + lu) as usize) as *mut u8) = read_i8(m.addr() + ((0x8ea1 + lu) as usize)).wrapping_sub(1) as u8;
@@ -2719,14 +2719,14 @@ pub(crate) unsafe fn tackle_contest_with(m: Engine, x: i8, y: i8, call: &mut dyn
             return 0;
         }
         // in mode 1 the extra commentaries look at who conceded (”side 0”) and mark his +0x16
-        let (alvo, lado_extra) = if modo == 1 { (v, zero(MatchPlayer(v))) } else { (f, (read_u8(f + match_player::SIDE) as u32)) };
+        let (target, lado_extra) = if modo == 1 { (v, zero(MatchPlayer(v))) } else { (f, (read_u8(f + match_player::SIDE) as u32)) };
         if random(9) == 0 {
             narrate(call, event::HARSH_DECISION, u32::MAX, lado_extra, u32::MAX);
             if random(3) == 0 {
                 narrate(call, event::REFEREES_A_WANKER, u32::MAX, lado_extra, u32::MAX);
             }
             if sent_off || sound == 0x1f7a {
-                write_u8(alvo + match_player::SENT_OFF, 1);
+                write_u8(target + match_player::SENT_OFF, 1);
                 if random(7) == 0 {
                     narrate(call, event::TEAM_ARGUES_WITH_REFEREE, u32::MAX, lado_extra, u32::MAX);
                 }
@@ -2913,13 +2913,13 @@ pub(crate) unsafe fn restart_play_with(m: Engine, call: &mut dyn FnMut(usize, us
     // the first player out of stamina
     if minute > 0x3c && random(6) == 0 {
         covered!("restart out of breath");
-        'achou: for side in 0..2 {
+        'found: for side in 0..2 {
             for k in 0..20 {
                 let j = player(side, k);
                 if read_i8(j + match_player::POSITION) >= 0 && read_f32(j + match_player::STAMINA) < 6750.0 && read_i8(j + match_player::MOMENT_WORK_RATE) == 0 {
                     let l = exe::match_player_get_side(j) as u32;
                     narr(call, event::PLAYER_KNACKERED, *((j + match_player::COMMENTARY_ID) as *const u8) as u32, l, u32::MAX, 0);
-                    break 'achou;
+                    break 'found;
                 }
             }
         }
@@ -2930,10 +2930,10 @@ pub(crate) unsafe fn restart_play_with(m: Engine, call: &mut dyn FnMut(usize, us
             break;
         }
         let new = exe::match_man_choose_mentality(m.addr() + engine::MATCH_MANAGERS + side * 0xd0);
-        let velha = *b(0x1ab + side);
-        if new != velha || *w(engine::CLOCK) <= 1 {
+        let old_value = *b(0x1ab + side);
+        if new != old_value || *w(engine::CLOCK) <= 1 {
             changed[side] = true;
-            old[side] = velha;
+            old[side] = old_value;
             *b(0x1ab + side) = new;
         }
     }
@@ -3287,9 +3287,9 @@ pub(crate) unsafe fn update_nearest_to_ball(m: Engine) {
     let (bx, by) = (m.ball_x(), m.ball_y());
     let a1 = (2..=6).contains(&bx) && (10..=11).contains(&by);
     m.set_nearest_to_ball_side1(call_thiscall4(FN_CM3_MATCH_ENGINE_FIND_NEAREST_OUTFIELD_PLAYER, m.addr(), 1, bx as u8 as u32, by as u8 as u32, !a1 as u32) as usize);
-    for (lado, campo) in [(0u32, 0x8eac), (1, 0x8ead)] {
+    for (side, campo) in [(0u32, 0x8eac), (1, 0x8ead)] {
         let (bx, by) = (m.ball_x(), m.ball_y());
-        let g = call_thiscall1(FN_CM3_MATCH_ENGINE_GET_GOALKEEPER, m.addr(), lado);
+        let g = call_thiscall1(FN_CM3_MATCH_ENGINE_GET_GOALKEEPER, m.addr(), side);
         write_u8(m.addr() + campo, call_thiscall3(FN_CM3_MATCH_ENGINE_IS_CLOSEST_TEAMMATE_TO_CELL, m.addr(), g, bx as u8 as u32, by as u8 as u32) as u8);
     }
 }
@@ -3691,12 +3691,12 @@ pub(crate) unsafe extern "thiscall" fn engine_loop(m: usize, n_in: u32) -> u32 {
 /// side, level
 /// Original: `behind_on_aggregate` (0x6d5950, match_eng.cpp, thiscall, ret 4).
 pub(crate) unsafe extern "thiscall" fn behind_on_aggregate(m: usize, side: i8) -> u8 {
-    let (mut casa, mut fora, mut classificado, mut ida, mut fase3) = (0i8, 0i8, 0u8, 0u8, 0u8);
-    aggregate_score(m, side, &mut casa, &mut fora, &mut classificado, &mut ida, &mut fase3, 0);
-    if casa < fora {
+    let (mut home, mut away, mut classificado, mut ida, mut fase3) = (0i8, 0i8, 0u8, 0u8, 0u8);
+    aggregate_score(m, side, &mut home, &mut away, &mut classificado, &mut ida, &mut fase3, 0);
+    if home < away {
         return 1;
     }
-    (ida != 0 && fase3 == 0 && classificado == 0 && casa <= fora) as u8
+    (ida != 0 && fase3 == 0 && classificado == 0 && home <= away) as u8
 }
 
 /// the first active teammate in the deep attack (`player_limit`), central (`x_off_centre`) and unpressed
@@ -4169,7 +4169,7 @@ pub(crate) fn shot_commentary_by_class(sound: u32, class: u8) -> u32 {
 /// The challenger's foul on the shot (part of `shoot`): penalty or free kick, card, narration and disposition loss for
 /// the fouled player.
 #[allow(clippy::too_many_arguments)]
-pub(crate) unsafe fn shot_foul_with(m: Engine, e: MatchPlayer, p: MatchPlayer, kind: u8, grav: i8, advantage: u8, lance: i8, weight: f32, call: &mut dyn FnMut(usize, usize, [u32; 5]) -> u32) {
+pub(crate) unsafe fn shot_foul_with(m: Engine, e: MatchPlayer, p: MatchPlayer, kind: u8, grav: i8, advantage: u8, play: i8, weight: f32, call: &mut dyn FnMut(usize, usize, [u32; 5]) -> u32) {
     let side = p.side();
     let n7 = |call: &mut dyn FnMut(usize, usize, [u32; 5]) -> u32, code: u32, a3: u32, a4: u32| narrate_packed7(call, m.addr(), code, a3, a4, 0xff, 0xff, 0);
     let na = |call: &mut dyn FnMut(usize, usize, [u32; 5]) -> u32, code: u32, a3: u32, a4: u32| narrate_packed7(call, m.addr(), code, a3, a4, 0xff, 0xff, 0);
@@ -4260,7 +4260,7 @@ pub(crate) unsafe fn shot_foul_with(m: Engine, e: MatchPlayer, p: MatchPlayer, k
             }
         }
     }
-    if special_code(lance) == 0 {
+    if special_code(play) == 0 {
         let extra = sent_off || sound == 0x1f7a;
         let zero = (side == 0) as u32;
         if advantage != 0 {
@@ -4294,16 +4294,16 @@ pub(crate) unsafe fn shot_foul_with(m: Engine, e: MatchPlayer, p: MatchPlayer, k
 /// incident's threshold (`exe::cm3_match_engine_move_ball_to_cell`) or he aims for the side of the pitch; then the gains and the +0x2b of the player who
 /// shot.
 #[allow(clippy::too_many_arguments)]
-pub(crate) unsafe fn shot_tackled_with(m: Engine, p: MatchPlayer, e: MatchPlayer, lance: i8, rating: i16, v: i32, a: u8, advantage: u8, penalty: bool, call: &mut dyn FnMut(usize, usize, [u32; 5]) -> u32) {
+pub(crate) unsafe fn shot_tackled_with(m: Engine, p: MatchPlayer, e: MatchPlayer, play: i8, rating: i16, v: i32, a: u8, advantage: u8, penalty: bool, call: &mut dyn FnMut(usize, usize, [u32; 5]) -> u32) {
     let side = p.side();
     let n7 = |call: &mut dyn FnMut(usize, usize, [u32; 5]) -> u32, code: u32, a3: u32, a4: u32, a5: u32, a6: u32| narrate_packed7(call, m.addr(), code, a3, a4, a5, a6, 0);
     let nb = |call: &mut dyn FnMut(usize, usize, [u32; 5]) -> u32, code: u32, a4: u32| narrate_packed7(call, m.addr(), code, 0xff, a4, 0xff, 0xff, 0);
-    let narrated = (special_code(lance) != 0 || advantage != 0 || random(e.match_temper() as i32) < -10)
+    let narrated = (special_code(play) != 0 || advantage != 0 || random(e.match_temper() as i32) < -10)
         && player_band(e.addr(), e.side() as u8) as u8 != 0
         && random(2) == 0;
     if narrated {
         covered!("shot tackle narrated in the box");
-        n7(call, foul_commentary_code(lance), e.commentary_id() as u32 , (e.side() as u8) as u32 , p.commentary_id() as u32 , (p.side() as u8) as u32);
+        n7(call, foul_commentary_code(play), e.commentary_id() as u32 , (e.side() as u8) as u32 , p.commentary_id() as u32 , (p.side() as u8) as u32);
         let zero = (e.side() == 0) as u32;
         match random(0x32) {
             0 => nb(call, event::PENALTY_APPEAL_GIVEN_BUT_OVERULED_BY_LINESMAN, zero),
@@ -4311,7 +4311,7 @@ pub(crate) unsafe fn shot_tackled_with(m: Engine, p: MatchPlayer, e: MatchPlayer
             _ => nb(call, event::PENALTY_APPEAL_TURNED_DOWN, zero),
         }
     } else {
-        let code = match lance {
+        let code = match play {
             1 => {
                 covered!("shot goalkeeper tackle");
                 if save_shot_injected(e, (rating as i32).wrapping_sub(v) as i16, call) == 0 {
@@ -4336,7 +4336,7 @@ pub(crate) unsafe fn shot_tackled_with(m: Engine, p: MatchPlayer, e: MatchPlayer
     call(FN_MATCH_PLAYER_TAKE_POSSESSION, e.addr(), [0; 5]);
     write_19c(e.addr(), (rating as i32).wrapping_sub(v).wrapping_sub(200) as i16);
     let mut controlled = false;
-    let limit: i16 = match lance {
+    let limit: i16 = match play {
         0x13 => 400,
         0x21 | 0x2d => 0xfa,
         _ => 100,
@@ -5574,8 +5574,8 @@ pub(crate) unsafe fn compare_shoot_tape(p: MatchPlayer, a1: u32, a2: u32, a3: u3
         reg.push((a6 as usize, 14));
     }
     let t = Fixture(m.r#match());
-    for clube in [t.home_club(), t.away_club()] {
-        reg.extend(club_rows(clube.addr()));
+    for club in [t.home_club(), t.away_club()] {
+        reg.extend(club_rows(club.addr()));
     }
     let write = RECORD_716.swap(true, Relaxed);
     let a7 = RECORD_A7.swap(true, Relaxed);
@@ -5590,8 +5590,8 @@ pub(crate) unsafe fn compare_shoot_tape(p: MatchPlayer, a1: u32, a2: u32, a3: u3
                 // the interception runs inside (its comparer does not write a unit): the plays are the units
                 0x6cc540 => {
                     let mut play = |q: usize, a: [u32; 4]| chamar(FN_MATCH_PLAYER_TRY_BLOCK_SHOT, q, [a[0], a[1], a[2], a[3], 0], [u32::MAX, u32::MAX, 0xff, u32::MAX, 0]) as u8;
-                    find_interception_with(Engine(this), args[0] as u8 as i8, (args[0] >> 8) as u8 as i8, args[1], args[2] as u8 as i8, args[3], args[4], &mut |lado, grupo, v, a3, a5, a6| {
-                        try_side_block_with(Engine(this), lado, grupo, v, a3, 1, a5, a6, &mut play)
+                    find_interception_with(Engine(this), args[0] as u8 as i8, (args[0] >> 8) as u8 as i8, args[1], args[2] as u8 as i8, args[3], args[4], &mut |side, group, v, a3, a5, a6| {
+                        try_side_block_with(Engine(this), side, group, v, a3, 1, a5, a6, &mut play)
                     }) as u32
                 }
                 _ => {
@@ -5853,9 +5853,9 @@ pub(crate) unsafe fn prepare_match_with(m: usize, game: usize, fast: u8, comment
         write_u8(m + engine::OWNS_COMMENTATOR, 0);
     }
     write_u8(m + engine::LIVE_MATCH, ao_vivo);
-    let (casa, fora) = (read_usize(game + fixture::HOME_CLUB), read_usize(game + fixture::AWAY_CLUB));
-    write_u8(m + engine::SIDE_KIT, kit(casa, fora, 1));
-    write_u8(m + 0x8d50, kit(fora, casa, 0));
+    let (home, away) = (read_usize(game + fixture::HOME_CLUB), read_usize(game + fixture::AWAY_CLUB));
+    write_u8(m + engine::SIDE_KIT, kit(home, away, 1));
+    write_u8(m + 0x8d50, kit(away, home, 0));
     let x2e = read_i16(game + fixture::REFEREE);
     let referee = if read_u32(G_OFFICIALS_MANAGER) != 0 && *(game as *const i32) != -2 && x2e > -1 {
         read_u32(G_OFFICIAL_TABLE).wrapping_add((x2e as i32 * 0x2b) as u32) as usize
@@ -5887,8 +5887,8 @@ pub(crate) unsafe fn prepare_match_with(m: usize, game: usize, fast: u8, comment
         let a = (ga * read_f64(rdata::F64_0_0001) + read_f64(rdata::F64_5)) - x * read_f64(rdata::F64_0_3333333333);
         let a = if !(a > read_f64(rdata::F64_10)) && a < read_f64(rdata::F64_0) { read_f64(rdata::F64_0) } else if a > read_f64(rdata::F64_10) { read_f64(rdata::F64_10) } else { a };
         write_u8(m + engine::SIDE_PITCH_HANDICAP, ftol(a) as u8);
-        let stadium = read_usize(casa + club::STADIUM);
-        let base = if stadium == read_usize(game + fixture::STADIUM) || stadium == read_usize(fora + club::STADIUM) { read_f32(rdata::F32_1) } else { read_f32(rdata::F32_0) } as f64;
+        let stadium = read_usize(home + club::STADIUM);
+        let base = if stadium == read_usize(game + fixture::STADIUM) || stadium == read_usize(away + club::STADIUM) { read_f32(rdata::F32_1) } else { read_f32(rdata::F32_0) } as f64;
         let c = (g6 * read_f64(rdata::F64_0_0001) + read_f64(rdata::F64_5)) - t as f64 * read_f64(rdata::F64_0_3333333333);
         let cf = c as f32 as f64;
         let smaller = if c > read_f64(rdata::F64_10) { read_f64(rdata::F64_10) } else { cf };
@@ -5915,11 +5915,11 @@ pub(crate) unsafe fn prepare_match_with(m: usize, game: usize, fast: u8, comment
         exe::gui_show_message_box(0x9870e0, 0xae24d0, 0);
         write_u32(G_MOUSE_LEFT_BUTTON_DOWN, 0);
     };
-    let nc = exe::match_man_init(m + engine::MATCH_MANAGERS, m, read_usize(casa + club::MANAGER), casa + club::SQUAD, m + engine::PLAYERS, 0, casa, fora, game, &mut n_casa);
+    let nc = exe::match_man_init(m + engine::MATCH_MANAGERS, m, read_usize(home + club::MANAGER), home + club::SQUAD, m + engine::PLAYERS, 0, home, away, game, &mut n_casa);
     if nc < 0xb {
         pouco(nc, 0x264, 0xa158b0);
     }
-    let nf = exe::match_man_init(m + engine::MATCH_MANAGERS_SIDE1, m, read_usize(fora + club::MANAGER), fora + club::SQUAD, m + engine::PLAYERS_SIDE1, 1, fora, casa, game, &mut n_fora);
+    let nf = exe::match_man_init(m + engine::MATCH_MANAGERS_SIDE1, m, read_usize(away + club::MANAGER), away + club::SQUAD, m + engine::PLAYERS_SIDE1, 1, away, home, game, &mut n_fora);
     if nf < 0xb {
         pouco(nf, 0x28c, 0xa15858);
     }
@@ -5967,7 +5967,7 @@ pub(crate) unsafe fn prepare_match_with(m: usize, game: usize, fast: u8, comment
     let list = if p != 0 { exe::new_llist(p) } else { 0 };
     write_u32(m + engine::EVENT_LIST, list as u32);
     'eventos: {
-        if list == 0 || is_national_team(casa) != 0 {
+        if list == 0 || is_national_team(home) != 0 {
             break 'eventos;
         }
         if read_u8(m + 0) != 0 {
@@ -6011,19 +6011,19 @@ pub(crate) unsafe fn add_prematch_player_events(m: Engine, game: Fixture) {
         let d = read_f64(t + player_stats_fields::RATED_COUNT);
         if d == read_f64(rdata::F64_0) { read_f64(rdata::F64_6_8) } else { read_f64(t + player_stats_fields::RATING_SUM) / d }
     };
-    for lado in 0..2i8 {
+    for side in 0..2i8 {
         let starter_of_the_slot = |j: usize| {
-            let (c, marca) = if lado == 0 { (game.home_club(), game.home_side_mark()) } else { (game.away_club(), (game.away_side_mark() as u8)) };
+            let (c, marca) = if side == 0 { (game.home_club(), game.home_side_mark()) } else { (game.away_club(), (game.away_side_mark() as u8)) };
             let k = marked_slot(slots, c.addr(), (marca == 0) as u32, 0);
-            (j == m.player(lado as i8, k as usize).addr()) as u8
+            (j == m.player(side as i8, k as usize).addr()) as u8
         };
         for k in 0..20usize {
-            let j = m.player(lado, k).addr();
+            let j = m.player(side, k).addr();
             if read_i8(j + match_player::POSITION) < 0 {
                 continue;
             }
             let f = Staff(read_usize(j + match_player::STAFF));
-            let club = Club(if lado != 0 { game.away_club().addr() } else { game.home_club().addr() });
+            let club = Club(if side != 0 { game.away_club().addr() } else { game.home_club().addr() });
             if is_national_team(club.addr()) != 0 || club.nation().addr() == 0 {
                 break;
             }
@@ -6121,7 +6121,7 @@ pub(crate) unsafe fn add_prematch_player_events(m: Engine, game: Fixture) {
                 let x = random(read_i16(read_usize(j + match_player::PLAYER) + player_sheet::CURRENT_REPUTATION) as i32);
                 if random(club.reputation() as i32) < x && *((c + contract::GRIEVANCES) as *const u32) & 0x2f7a0b != 0 {
                     covered!("prematch interest");
-                    push_prematch_event(m, f, club, read_u32(c + contract::GRIEVANCES), starter_of_the_slot(j), lado as u8, 0x1e);
+                    push_prematch_event(m, f, club, read_u32(c + contract::GRIEVANCES), starter_of_the_slot(j), side as u8, 0x1e);
                 }
             }
             // a forma
@@ -6170,7 +6170,7 @@ pub(crate) unsafe fn add_prematch_player_events(m: Engine, game: Fixture) {
                     && (m2 as f64) < index()
                 {
                     covered!("prematch form down");
-                    push_prematch_event(m, f, club, read_u32(c + contract::GRIEVANCES), starter_of_the_slot(j), lado as u8, 5);
+                    push_prematch_event(m, f, club, read_u32(c + contract::GRIEVANCES), starter_of_the_slot(j), side as u8, 5);
                 }
             } else if form > 0x20 {
                 let m1 = exe::playerstats_get_stat(sheet_average, sheet_61, 6, 1, 6.5) as f32;
@@ -6182,7 +6182,7 @@ pub(crate) unsafe fn add_prematch_player_events(m: Engine, game: Fixture) {
                     }
                     if m2 < index() - read_f64(rdata::F64_1) + z {
                         covered!("prematch form up");
-                        push_prematch_event(m, f, club, read_u32(c + contract::GRIEVANCES), starter_of_the_slot(j), lado as u8, 4);
+                        push_prematch_event(m, f, club, read_u32(c + contract::GRIEVANCES), starter_of_the_slot(j), side as u8, 4);
                     }
                 }
             }
@@ -6194,7 +6194,7 @@ pub(crate) unsafe fn add_prematch_player_events(m: Engine, game: Fixture) {
                     let g = read_i8(c + contract::MATCHES_LEFT_OUT);
                     if (g as i32) > random(4) + 2 {
                         covered!("prematch end of contract");
-                        push_prematch_event(m, f, club, read_u32(c + contract::GRIEVANCES), starter_of_the_slot(j), lado as u8, 6);
+                        push_prematch_event(m, f, club, read_u32(c + contract::GRIEVANCES), starter_of_the_slot(j), side as u8, 6);
                     }
                 }
             }
@@ -6338,7 +6338,7 @@ pub(crate) const RISK_BY_MOVE: [u8; 0x2f] = [0, 10, 10, 10, 10, 10, 10, 10, 10, 
 /// factor), incident 5 divides by +0x79; an injured player picks the type by severity (with the other player, 1..=9;
 /// without, 1..=5) or at random, and incident 5 has its own types (6, 9, 10).
 #[allow(clippy::too_many_arguments)]
-pub(crate) unsafe fn tackle_injury_with(m: Engine, a: MatchPlayer, tipo_a: i16, b: usize, kind_b: i16, direct: u8, call: &mut dyn FnMut(usize, usize, [u32; 5]) -> u32) {
+pub(crate) unsafe fn tackle_injury_with(m: Engine, a: MatchPlayer, kind_a: i16, b: usize, kind_b: i16, direct: u8, call: &mut dyn FnMut(usize, usize, [u32; 5]) -> u32) {
     let injuries = read_usize(G_INJURY);
     let f4 = |a: usize| read_f32(a.addr()) as f64;
     let d8 = |a: usize| read_f64(a.addr());
@@ -6409,7 +6409,7 @@ pub(crate) unsafe fn tackle_injury_with(m: Engine, a: MatchPlayer, tipo_a: i16, 
         return;
     }
     let jog = [a.addr(), b];
-    let code = [tipo_a, kind_b];
+    let code = [kind_a, kind_b];
     for i in 0..2 {
         let p = jog[i];
         if p == 0 {
@@ -7602,14 +7602,14 @@ pub(crate) unsafe fn deflect_ball_with(this: Engine, x: i8, y: i8, spread: i8, m
 /// the game's real calls.
 #[allow(clippy::too_many_arguments)]
 pub(crate) unsafe extern "thiscall" fn deflect_ball(this: usize, x: i8, y: i8, spread: i8, side: i8, inside: u8, cansa: u8, shooter: usize) {
-    deflect_ball_with(Engine(this), x, y, spread, side, inside, cansa, MatchPlayer(shooter), &mut |rotina, alvo, a| match rotina {
+    deflect_ball_with(Engine(this), x, y, spread, side, inside, cansa, MatchPlayer(shooter), &mut |rotina, target, a| match rotina {
         0x6cd490 => {
             let f: unsafe extern "thiscall" fn(usize, u8) -> u8 = core::mem::transmute(FN_CM3_MATCH_ENGINE_BALL_OUT_OF_PLAY);
-            f(alvo, a[0] as u8) as u32
+            f(target, a[0] as u8) as u32
         }
         _ => {
             let f: unsafe extern "thiscall" fn(usize, f32) = core::mem::transmute(rotina);
-            f(alvo, f32::from_bits(a[0]));
+            f(target, f32::from_bits(a[0]));
             0
         }
     })
@@ -7836,8 +7836,8 @@ pub(crate) unsafe fn find_interception_with(this: Engine, x: i8, y: i8, a3: u32,
         let group = this.cell(cx as i8, cy as i8).addr();
         let v = grid_distance_or_1000(cx as i32 - x as i32, cy as i32 - y as i32).to_bits();
         let moeda = random(2) as i8;
-        for lado in [moeda, (moeda == 0) as i8] {
-            let r = procurar(lado, group, v, a3, a5, a6);
+        for side in [moeda, (moeda == 0) as i8] {
+            let r = procurar(side, group, v, a3, a5, a6);
             if r != 0 {
                 return Some(r);
             }
@@ -7885,7 +7885,7 @@ pub(crate) unsafe fn find_interception_with(this: Engine, x: i8, y: i8, a3: u32,
 /// Bresenham-style trying both sides; returns the first non-zero code, else 0. Calls find_interception_with with the
 /// game's shot-block search.
 pub(crate) unsafe extern "thiscall" fn intercept(this: usize, x: i8, y: i8, a3: u32, goal: i8, a5: u32, a6: u32) -> u8 {
-    find_interception_with(Engine(this), x, y, a3, goal, a5, a6, &mut |lado, grupo, v, a3, a5, a6| exe::cm3_match_engine_try_cell_shot_block(this, lado, grupo, v, a3, 1, a5, a6))
+    find_interception_with(Engine(this), x, y, a3, goal, a5, a6, &mut |side, group, v, a3, a5, a6| exe::cm3_match_engine_try_cell_shot_block(this, side, group, v, a3, 1, a5, a6))
 }
 
 /// `exe::cm3_match_engine_try_cell_shot_block` with the play (`exe::match_player_try_block_shot` try_block_shot) injected: walks the side's list in the cell group; mode 2 counts,
@@ -8789,8 +8789,8 @@ pub(crate) unsafe extern "thiscall" fn player_order(m: usize) {
     let list = (m.addr() + engine::ACTIVE_LIST) as *mut usize;
     for i in 0..20usize {
         let first = random(2) as i8;
-        for lado in [(first as isize) as usize, (first == 0) as usize] {
-            let p = m.player(lado as i8, i);
+        for side in [(first as isize) as usize, (first == 0) as usize] {
+            let p = m.player(side as i8, i);
             if p.position() >= 0 {
                 *list.offset(*n as isize) = p.addr();
                 *n = (*n).wrapping_add(1);
@@ -8813,8 +8813,8 @@ pub(crate) unsafe extern "thiscall" fn penalty_order(m: usize) {
     core::ptr::write_bytes((m.addr() + engine::SHOOTOUT_TAKEN) as *mut u8, 0, 40);
     core::ptr::write_bytes((m.addr() + engine::PENALTY_TAKER_ORDER) as *mut u8, 0xff, 22);
     let h = *(G_HUMAN_MANAGER as *const usize);
-    for lado in 0..2i8 {
-        let l = lado as usize;
+    for side in 0..2i8 {
+        let l = side as usize;
         let mut team = 0i8;
         while team < 11 {
             let manager = Staff(*((m.addr() + engine::SIDE0_MANAGER + 208 * l) as *const usize));
@@ -8825,19 +8825,19 @@ pub(crate) unsafe extern "thiscall" fn penalty_order(m: usize) {
                 && exe::human_manager_is_on_holiday(h, manager) == 0
                 && (read_i8(m.addr() + 208 * l + engine::SIDE0_MANAGER_TACTIC_SLOT) == 0 || {
                     let fixture = m.r#match();
-                    exe::database_is_national_team(*((fixture + if lado == 0 { 0x1c } else { 0x20 }) as *const usize)) != 0
+                    exe::database_is_national_team(*((fixture + if side == 0 { 0x1c } else { 0x20 }) as *const usize)) != 0
                         || exe::human_manager_controls_reserve_team(h, *((m.addr() + engine::SIDE0_MANAGER + 208 * l) as *const usize)) != 0
                 });
             let chosen = if by_table {
                 let fixture = m.r#match();
-                let (marca, clube) = if lado == 0 {
+                let (marca, club) = if side == 0 {
                     (read_i8(fixture + fixture::HOME_SIDE_MARK), *((fixture + fixture::HOME_CLUB) as *const usize))
                 } else {
                     (read_i8(fixture + fixture::AWAY_SIDE_MARK), *((fixture + fixture::AWAY_CLUB) as *const usize))
                 };
-                Some(exe::tactics_get_shootout_taker_slot(*(G_TACTICS as *const usize), clube, team, (marca == 0) as u32) as i8)
+                Some(exe::tactics_get_shootout_taker_slot(*(G_TACTICS as *const usize), club, team, (marca == 0) as u32) as i8)
             } else {
-                let c = exe::cm3_match_engine_pick_restart_taker(m, lado, 5, m.addr() + engine::SHOOTOUT_TAKEN);
+                let c = exe::cm3_match_engine_pick_restart_taker(m, side, 5, m.addr() + engine::SHOOTOUT_TAKEN);
                 if c == 0 {
                     team = team.wrapping_sub(1);
                     core::ptr::write_bytes((m.addr() + engine::SHOOTOUT_TAKEN + 20 * l) as *mut u8, 0, 20);
@@ -9471,8 +9471,8 @@ pub(crate) unsafe extern "C" fn player_reputation(reg: usize, my: usize, other: 
         v.min(20)
     };
     let ceiling = |rep: i32, minimum: i8| ((rep / 1000) as i8).wrapping_add(16).max(minimum) as i16;
-    let (atual, casa, mundo) = ((st.home_reputation() as i32), (st.current_reputation() as i32), (st.world_reputation() as i32));
-    let n_home = ceiling(casa, 22).wrapping_sub(level as i16);
+    let (atual, home, mundo) = ((st.home_reputation() as i32), (st.current_reputation() as i32), (st.world_reputation() as i32));
+    let n_home = ceiling(home, 22).wrapping_sub(level as i16);
     let national_team = is_national_team(my.addr()) != 0;
     let club_p = p.nation();
     let (mut f_atual, mut f_mundo) = (2i32, 2i32);
@@ -9506,7 +9506,7 @@ pub(crate) unsafe extern "C" fn player_reputation(reg: usize, my: usize, other: 
     let dif = (value as f64 - global_stats_ratio(alt != 0)) * read_f32(rdata::F32_1_299999952) as f64;
     let g = (nv as f64 * read_f64(rdata::F64_0_5) + read_f64(rdata::F64_5)) * dif * read_f64(rdata::F64_50);
     let mut new_current = ftol(atual as f64 + g) as i16;
-    let mut new_home = ftol(casa as f64 + g) as i16;
+    let mut new_home = ftol(home as f64 + g) as i16;
     let mut new_world = ftol(mundo as f64 + g) as i16;
     if bonus != 0 {
         let mut t = ftol((nv * 250) as f64 * value as f64 / global_stats_ratio(alt != 0));
@@ -9535,12 +9535,12 @@ pub(crate) unsafe extern "C" fn player_reputation(reg: usize, my: usize, other: 
         };
         ftol(v) as i16
     };
-    let r_home = band(casa, read_f32(rdata::F32_250) as f64, read_f32(rdata::F32_300) as f64, average(n_home, casa, new_home));
+    let r_home = band(home, read_f32(rdata::F32_250) as f64, read_f32(rdata::F32_300) as f64, average(n_home, home, new_home));
     let r_current = band(atual, read_f32(rdata::F32_250) as f64, read_f32(rdata::F32_375) as f64, average(n_current, atual, new_current));
     let r_world = band(mundo, read_f32(rdata::F32_500) as f64, (nv * 100) as f64, average(n_world, mundo, new_world));
     let c = nv.wrapping_mul(400);
     let cap = |x: i32, floor: i32, r: i32| (x.clamp(floor, 10000) as i16).max(r as i16);
-    write_i16(reg.addr(), r_home.min(cap(c, 5000, casa)).max(1));
+    write_i16(reg.addr(), r_home.min(cap(c, 5000, home)).max(1));
     reg.set_manager_home_reputation(r_current.min(cap(c / f_atual, 5000, atual)).max(1));
     reg.set_manager_world_reputation(r_world.min(cap(c / f_mundo, 3000, mundo)).max(1));
 }
@@ -9880,10 +9880,10 @@ pub(crate) unsafe extern "thiscall" fn fine_positions(this: usize, out: *mut u8)
             let home = this.cell(x, y).addr();
             let mut occupied = [0i8; 9];
             let first = random(2) as i8;
-            for lado in [first, (first == 0) as i8] {
+            for side in [first, (first == 0) as i8] {
                 let mut k: i8 = 0;
-                while k < read_i8(home + (0x58 + lado as usize)) {
-                    let p = MatchPlayer(*((home as isize + 4 * (k as isize + 11 * lado as isize)) as *const usize));
+                while k < read_i8(home + (0x58 + side as usize)) {
+                    let p = MatchPlayer(*((home as isize + 4 * (k as isize + 11 * side as isize)) as *const usize));
                     let pos = p.position();
                     if pos < 0 {
                         *(G_MOUSE_LEFT_BUTTON_DOWN as *mut u32) = 0;
@@ -9912,7 +9912,7 @@ pub(crate) unsafe extern "thiscall" fn fine_positions(this: usize, out: *mut u8)
                             break (r + bx - 1, c + by - 1);
                         }
                     };
-                    let e = out.offset(6 * (pos as isize + 11 * lado as isize));
+                    let e = out.offset(6 * (pos as isize + 11 * side as isize));
                     *e.add(2) = fx as u8;
                     *e.add(3) = fy as u8;
                     *e.add(4) = *(p.addr() as *const u8);
@@ -10008,8 +10008,8 @@ pub(crate) unsafe extern "thiscall" fn kick_off(this: usize) {
             if pos < 0 {
                 continue;
             }
-            let (tabela, campo) = if read_i8(p + match_player::SIDE) == 1 { (0xf572, 0xa6) } else { (0xf56e, 0x9e) };
-            let home = *((*((this.addr() + tabela) as *const usize) as isize + 216 * pos + campo) as *const u8);
+            let (table, campo) = if read_i8(p + match_player::SIDE) == 1 { (0xf572, 0xa6) } else { (0xf56e, 0x9e) };
+            let home = *((*((this.addr() + table) as *const usize) as isize + 216 * pos + campo) as *const u8);
             x = (home & 0xf) as i8;
             y = (home >> 4) as i8;
             if read_i8(p + match_player::SIDE) == 1 {
@@ -10306,15 +10306,15 @@ pub(crate) unsafe extern "thiscall" fn team_strength(this: usize, side_b: i8) {
     if aplica {
         *w(engine::TEAM_STRENGTH_2) = ftol((this.team_strength_2() as i16) as f64 * read_f32(rdata::F32_1_100000024) as f64) as i16;
     }
-    let (casa, fora) = (fixture.home_club(), fixture.away_club());
-    if !casa.is_null() && !fora.is_null() && casa.reputation() < 0x9c4 {
+    let (home, away) = (fixture.home_club(), fixture.away_club());
+    if !home.is_null() && !away.is_null() && home.reputation() < 0x9c4 {
         *w(engine::TEAM_STRENGTH_2) = ftol(*w(engine::TEAM_STRENGTH_2) as f64 * read_f32(rdata::F32_1_039999962) as f64) as i16;
         *w(engine::TEAM_STRENGTH + 0x8) = ftol(*w(engine::TEAM_STRENGTH + 0x8) as f64 * read_f32(rdata::F32_1_149999976) as f64) as i16;
     }
-    if fixture.is_null() || casa.is_null() || fora.is_null() {
+    if fixture.is_null() || home.is_null() || away.is_null() {
         return;
     }
-    let dif = (casa.reputation()).wrapping_sub(fora.reputation());
+    let dif = (home.reputation()).wrapping_sub(away.reputation());
     let (kf88, kafa8) = (read_f64(rdata::F64_1_02), read_f64(rdata::F64_1_01));
     if side_b == 0 {
         if dif > 1000 {
@@ -10503,8 +10503,8 @@ pub(crate) unsafe extern "thiscall" fn context_commentary(m: usize, side: u32, e
     if (c.competition().addr() as u32) == 0 {
         return 0;
     }
-    let (mut casa, mut fora, mut classificado, mut ida, mut fase3) = (0i8, 0i8, 0u8, 0u8, 0u8);
-    let aggregate = aggregate_score(m.addr(), l, &mut casa, &mut fora, &mut classificado, &mut ida, &mut fase3, 0) as i8 as i32;
+    let (mut home, mut away, mut classificado, mut ida, mut fase3) = (0i8, 0i8, 0u8, 0u8, 0u8);
+    let aggregate = aggregate_score(m.addr(), l, &mut home, &mut away, &mut classificado, &mut ida, &mut fase3, 0) as i8 as i32;
     let competition = *((*(G_COMP_OBJECT_TABLE as *const usize)) as *const usize).add(*(c.addr() as *const u32) as usize);
     let club = Club(*((c.addr() + if l != 0 { 0x20 } else { 0x1c }) as *const usize));
     let mut row = 0usize;
@@ -10845,12 +10845,12 @@ pub(crate) unsafe extern "thiscall" fn can_choose(this: usize, j: usize, b: i8, 
     (exe::match_player_get_marking_rating(j) != 0 && this.restart_type() == restart::OPEN_PLAY) as u32
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_remove_from_list(this: usize, alvo: usize) -> u8 {
+pub(crate) unsafe extern "thiscall" fn compare_remove_from_list(this: usize, target: usize) -> u8 {
     let this = MatchPlayer(this);
     let f = original_fn::<unsafe extern "thiscall" fn(usize, usize) -> u8>(IDX_REMOVE_FROM_LIST);
     let n = this.marker_count().max(0) as usize;
     let reg = [(this.addr() + match_player::MARKER_COUNT, 1), (this.addr() + match_player::MARKERS, 4 * n)];
-    let (r, x, igual, mo, mr) = crate::comparison::side_by_side(&reg, || f(this.addr(), alvo), || remove_from_list(this.addr(), alvo));
+    let (r, x, igual, mo, mr) = crate::comparison::side_by_side(&reg, || f(this.addr(), target), || remove_from_list(this.addr(), target));
     SCOREBOARD.record(igual && r == x, || format!("remove_from_list(n {}) original={} {:x?} rust={} {:x?}", n, r, mo, x, mr));
     r
 }
@@ -10931,12 +10931,12 @@ pub(crate) unsafe extern "thiscall" fn compare_choose_by_condition(this: usize, 
     r
 }
 
-pub(crate) unsafe extern "thiscall" fn compare_engine_decide_foul(this: usize, j: usize, code: u16, tipo: *mut u8, valor: *mut u8) -> u8 {
+pub(crate) unsafe extern "thiscall" fn compare_engine_decide_foul(this: usize, j: usize, code: u16, kind: *mut u8, value: *mut u8) -> u8 {
     let this = Engine(this);
     let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u16, *mut u8, *mut u8) -> u8>(IDX_ENGINE_DECIDE_FOUL);
-    let mut reg = vec![(this.addr() + engine::REFEREE + 8, 2), (tipo as usize, 1), (valor as usize, 1), (this.addr() + engine::PENDING_PLAY_KIND, 16)];
+    let mut reg = vec![(this.addr() + engine::REFEREE + 8, 2), (kind as usize, 1), (value as usize, 1), (this.addr() + engine::PENDING_PLAY_KIND, 16)];
     reg.extend(crate::rng::STATE_REGIONS);
-    let (r, n, igual, mo, mr) = crate::comparison::side_by_side(&reg, || o(this.addr(), j, code, tipo, valor), || crate::rng::without_counting(|| engine_decide_foul(this.addr(), j, code, tipo, valor)));
+    let (r, n, igual, mo, mr) = crate::comparison::side_by_side(&reg, || o(this.addr(), j, code, kind, value), || crate::rng::without_counting(|| engine_decide_foul(this.addr(), j, code, kind, value)));
     SCOREBOARD.record(igual && r == n, || format!("engine_decide_foul original={} {:x?} rust={} {:x?}", r, mo, n, mr));
     r
 }
@@ -11028,29 +11028,29 @@ pub(crate) unsafe extern "C" fn compare_round_below_1000(v: i32) -> i32 {
 }
 
 /// The player's value in a table of 11 words (one per side), by the player's position (0..=10).
-pub(crate) unsafe fn table_by_position(this: usize, jogador: MatchPlayer, field: usize) -> u16 {
-    let posicao = jogador.position();
+pub(crate) unsafe fn table_by_position(this: usize, player: MatchPlayer, field: usize) -> u16 {
+    let posicao = player.position();
     if !(0..=10).contains(&posicao) {
         return 0;
     }
-    let lado = jogador.side() as isize;
+    let lado = player.side() as isize;
     let table = *((this as isize + field as isize + lado * 4) as *const usize) as *const u16;
     *table.add(posicao as usize)
 }
 
-pub(crate) unsafe fn card_regions(engine: usize, j: usize, tipo: *mut u8, weight: *mut f32) -> Vec<(usize, usize)> {
-    let mut reg = vec![(j, 0x40), (tipo as usize, 1), (weight as usize, 4), ((engine as isize + 0xf5c9 + 54 * side_of_player(MatchPlayer(j)) as isize) as usize, 1)];
+pub(crate) unsafe fn card_regions(engine: usize, j: usize, kind: *mut u8, weight: *mut f32) -> Vec<(usize, usize)> {
+    let mut reg = vec![(j, 0x40), (kind as usize, 1), (weight as usize, 4), ((engine as isize + 0xf5c9 + 54 * side_of_player(MatchPlayer(j)) as isize) as usize, 1)];
     reg.extend(crate::rng::STATE_REGIONS);
     reg
 }
 
 /// The rows of the staff's club in the tactics bank (0x8982b0 for human manager or not).
-pub(crate) unsafe fn club_rows(clube: usize) -> Vec<(usize, usize)> {
+pub(crate) unsafe fn club_rows(club: usize) -> Vec<(usize, usize)> {
     let taticas = read_usize(G_TACTICS);
-    let linha: unsafe extern "stdcall" fn(usize, u32) -> i32 = core::mem::transmute(FN_TACTICS_GET_CLUB_TACTICS_INDEX);
+    let row: unsafe extern "stdcall" fn(usize, u32) -> i32 = core::mem::transmute(FN_TACTICS_GET_CLUB_TACTICS_INDEX);
     let mut v = Vec::new();
-    for humano in 0..2u32 {
-        let l = if clube == 0 || taticas == 0 { -1 } else { linha(clube, humano) };
+    for human in 0..2u32 {
+        let l = if club == 0 || taticas == 0 { -1 } else { row(club, human) };
         if l != -1 {
             v.push((read_usize(taticas + tactics_fields::ROWS).wrapping_add((l as usize).wrapping_mul(0x91)), 0x91));
         }
@@ -11060,9 +11060,9 @@ pub(crate) unsafe fn club_rows(clube: usize) -> Vec<(usize, usize)> {
 
 /// Comparison of the set pieces of the 57th batch: whole engine and RNG.
 pub(crate) unsafe fn compare_restart(nome: &str, this: usize, o: unsafe extern "thiscall" fn(usize), r: unsafe extern "thiscall" fn(usize)) {
-    let mut regioes = vec![(this, ENGINE_SIZE), (G_MOUSE_LEFT_BUTTON_DOWN, 4)];
-    regioes.extend(crate::rng::STATE_REGIONS);
-    let (_, _, igual, mo, mr) = crate::comparison::side_by_side(&regioes, || o(this), || crate::rng::without_counting(|| r(this)));
+    let mut regions = vec![(this, ENGINE_SIZE), (G_MOUSE_LEFT_BUTTON_DOWN, 4)];
+    regions.extend(crate::rng::STATE_REGIONS);
+    let (_, _, igual, mo, mr) = crate::comparison::side_by_side(&regions, || o(this), || crate::rng::without_counting(|| r(this)));
     SCOREBOARD.record(igual, || {
         let (a, b) = (&mo.0, &mr.0);
         let dif: Vec<usize> = (0..a.len()).flat_map(|q| (0..a[q].1.len()).filter(move |&i| a[q].1[i] != b[q].1[i]).map(move |i| a[q].0 + i)).take(16).collect();

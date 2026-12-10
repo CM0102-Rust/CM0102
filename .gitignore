@@ -45,3 +45,8 @@ levas/**/*.log
 # the screens batch test (22/11/2026): the script and the mutations launcher for the hand-played session stay local
 levas/318/ROTEIRO_TESTE.md
 levas/318/JOGAR_MUTACOES.bat
+
+# frozen copies of the engine used by the field readers (stay on disk)
+levas/reorganizacao/leitores_de_campo/rodada_*/**/*.rs
+levas/reorganizacao/leitores_de_campo/rodada_*/*.rs
+levas/reorganizacao/leitores_de_campo/rodada_*/aplicar/

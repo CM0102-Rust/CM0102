@@ -1,0 +1,4 @@
+43	0x17	write_u8(e + 0x17, r.category);
+48	0x20	write_u8(e + 0x20, r.tie.0);
+49	0x21	write_u8(e + 0x21, r.tie.1);
+50	0x22	write_u8(e + 0x22, r.tie.2);

@@ -14,7 +14,7 @@ pub(crate) unsafe extern "thiscall" fn record_events(e: usize, desc: *mut u32, h
         return 0;
     }
     let (um, dois) = match_event_files(human != 0);
-    let (mut versao, mut quantos, mut numero) = (0i32, 0i32, 0i32);
+    let (mut versao, mut how_many, mut numero) = (0i32, 0i32, 0i32);
     let mut ids = [-1i32, -1];
     let mut aberto = 0usize;
     for (k, name) in [um, dois].into_iter().enumerate() {
@@ -25,14 +25,14 @@ pub(crate) unsafe extern "thiscall" fn record_events(e: usize, desc: *mut u32, h
         exe::crt_fseek(f, 0, 0);
         exe::crt_fread((&mut versao) as *mut i32 as usize, 4, 1, f);
         exe::crt_fread((&mut ids[k]) as *mut i32 as usize, 4, 1, f);
-        exe::crt_fread((&mut quantos) as *mut i32 as usize, 4, 1, f);
+        exe::crt_fread((&mut how_many) as *mut i32 as usize, 4, 1, f);
         numero = ids[k];
         if versao != 1 {
             show_error_at(0xa159b0, if k == 0 { 0xb5c } else { 0xb7b });
             exe::crt_fclose(f);
             return 0;
         }
-        if quantos < 0x9c4 {
+        if how_many < 0x9c4 {
             covered!("events file with space");
             aberto = f;
             break;
@@ -50,13 +50,13 @@ pub(crate) unsafe extern "thiscall" fn record_events(e: usize, desc: *mut u32, h
         }
         versao = 1;
         covered!("events new file");
-        quantos = 0;
+        how_many = 0;
         let r = *(G_MATCH_STATS as *const usize) + match_stats::EVENT_FILE_NUMBER;
         numero = *(r as *const i32) + 1;
         *(r as *mut i32) = numero;
         exe::crt_fwrite(&versao as *const i32 as usize, 4, 1, f);
         exe::crt_fwrite(&numero as *const i32 as usize, 4, 1, f);
-        exe::crt_fwrite(&quantos as *const i32 as usize, 4, 1, f);
+        exe::crt_fwrite(&how_many as *const i32 as usize, 4, 1, f);
         f
     };
     exe::crt_fseek(f, 0, 2);
@@ -66,9 +66,9 @@ pub(crate) unsafe extern "thiscall" fn record_events(e: usize, desc: *mut u32, h
     *desc.add(2) = numero as u32;
     *(desc.add(3) as *mut u8) = human;
     let r = exe::crt_fwrite(e + match_events_fields::ENTRIES, 0xe, *((e + 6) as *const i16) as i32 as u32, f);
-    quantos += 1;
+    how_many += 1;
     exe::crt_fseek(f, 8, 0);
-    exe::crt_fwrite(&quantos as *const i32 as usize, 4, 1, f);
+    exe::crt_fwrite(&how_many as *const i32 as usize, 4, 1, f);
     exe::crt_fclose(f);
     (r != 0) as u8
 }
@@ -550,9 +550,9 @@ pub(crate) unsafe extern "stdcall" fn event_text(ev: usize, ctx: usize, comp: i3
                 let x = t(pos + 1) as i8 as i32;
                 match x as u8 {
                     b'P' | b'p' => {
-                        let (lado, idx) = if t(pos + 2) == b'1' && b(5) != 0xff { (b(5), b(6)) } else { (b(7), b(8)) };
-                        if lado != 0xff {
-                            exe::match_events_format_player_name(ctx, lado as i8 as i32, idx as i8 as i32, name.as_mut_ptr(), 0xc8, 0, 0, 1);
+                        let (side, idx) = if t(pos + 2) == b'1' && b(5) != 0xff { (b(5), b(6)) } else { (b(7), b(8)) };
+                        if side != 0xff {
+                            exe::match_events_format_player_name(ctx, side as i8 as i32, idx as i8 as i32, name.as_mut_ptr(), 0xc8, 0, 0, 1);
                             sufixo(pos + 3, &mut suf);
                             let r = exe::langlib_apply_grammar_modifier(name.as_ptr() as usize, 0xad9c64 as *const u8, suf.as_ptr(), 0x64, 0x64);
                             if t(pos + 3) == b'C' || t(pos + 3) == b'c' {
@@ -1606,8 +1606,8 @@ pub(crate) unsafe fn probe_context_commentary(m: Engine, o: unsafe extern "thisc
         for cenario in 0..3 {
             write_usize(G_MEDIA, if cenario == 0 { average } else { falsa.as_ptr() as usize });
             m.set_clock(if cenario == 2 { 31 * 11 } else { minute });
-            for lado in 0..2u32 {
-                let notes: Vec<(usize, usize)> = (0..20).map(|k| (m.player(lado as i8, k).addr() + match_player::MATCH_RATING, 2)).collect();
+            for side in 0..2u32 {
+                let notes: Vec<(usize, usize)> = (0..20).map(|k| (m.player(side as i8, k).addr() + match_player::MATCH_RATING, 2)).collect();
                 let guardadas = crate::comparison::MemorySnapshot::read(&notes);
                 for limit in [None, Some(0x1d4di16), Some(0x1b59), Some(8000), Some(0x1e46), Some(0x1a2b)] {
                     if let Some(v) = limit {
@@ -1620,8 +1620,8 @@ pub(crate) unsafe fn probe_context_commentary(m: Engine, o: unsafe extern "thisc
                         let ps = &mut out as *mut i32;
                         let mut reg = crate::rng::STATE_REGIONS.to_vec();
                         reg.push((ps as usize, 4));
-                        let (r, n, igual, mo, mr) = crate::comparison::side_by_side(&reg, || o(m.addr(), lado, evento, ps), || context_commentary(m.addr(), lado, evento, ps));
-                        SCOREBOARD.record(igual && r == n, || format!("sonda context_commentary(cenario {}, {}, {:#x}, average {:?}) original={} rust={} {:x?} x {:x?}", cenario, lado, evento, limit, r, n, mo, mr));
+                        let (r, n, igual, mo, mr) = crate::comparison::side_by_side(&reg, || o(m.addr(), side, evento, ps), || context_commentary(m.addr(), side, evento, ps));
+                        SCOREBOARD.record(igual && r == n, || format!("sonda context_commentary(cenario {}, {}, {:#x}, average {:?}) original={} rust={} {:x?} x {:x?}", cenario, side, evento, limit, r, n, mo, mr));
                     }
                 }
                 guardadas.write_back();
@@ -1789,8 +1789,8 @@ pub(crate) unsafe extern "system" fn event_variant(e: *const i16, sides: u32, ki
         return n;
     }
     if matches!(sides as u8, 2..=4) {
-        let lance: &[(i16, i16)] = &[(0x2112, 0x2196), (0x1fa6, 0x2194), (0x1f8b, 0x218b), (0x1fbf, 0x218c), (0x211f, 0x217f)];
-        if let Some(&(_, n)) = lance.iter().find(|&&(de, _)| de == v) {
+        let play: &[(i16, i16)] = &[(0x2112, 0x2196), (0x1fa6, 0x2194), (0x1f8b, 0x218b), (0x1fbf, 0x218c), (0x211f, 0x217f)];
+        if let Some(&(_, n)) = play.iter().find(|&&(de, _)| de == v) {
             return n;
         }
     }

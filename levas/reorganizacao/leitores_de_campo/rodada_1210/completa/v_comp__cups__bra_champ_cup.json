@@ -1,0 +1,15 @@
+[
+ {
+  "line": 86,
+  "offset": "0x3d",
+  "base": "t + r*0x41",
+  "module": "league_round_date",
+  "verdict": "existing",
+  "name": "VENUE_VALUE",
+  "width": 4,
+  "rust_type": "u32",
+  "description": "venue value of the round",
+  "confidence": "read",
+  "evidence": "0x41-byte round date entries; 4 bytes at +0x3d (as v_ita_cup, v_goldcup)"
+ }
+]

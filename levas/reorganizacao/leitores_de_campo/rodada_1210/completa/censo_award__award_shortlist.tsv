@@ -1,0 +1,2 @@
+303	0xd	let capacity = read_i8(scope + 0xd) as i16; // mwg16: the shortlist's size from its scope
+331	0xd	let ok = r == this && read_i16(this + asl::CAPACITY) == read_i8(scope + 0xd) as i16 && read_i16(this + asl::COUNT) == 0

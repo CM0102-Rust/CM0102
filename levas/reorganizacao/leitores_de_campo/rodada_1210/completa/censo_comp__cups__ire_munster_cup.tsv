@@ -1,0 +1,2 @@
+102	0x60	write_usize(this.team_table() + taken + 0x60, c.addr());
+103	0x65	write_u8(this.team_table() + taken + 0x65, 0);

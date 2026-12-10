@@ -1,0 +1,28 @@
+[
+ {
+  "line": 61,
+  "offset": "0xa",
+  "base": "entry",
+  "module": "ruling_body_entry",
+  "verdict": "new",
+  "name": "RULE_HISTORY",
+  "width": 3,
+  "rust_type": "u8",
+  "description": "rule-specific history bytes +0xa..+0xc of the entry, kept across seasons (France: ten-match booking window; Ireland: five-match card history; Scotland league: points bans of past seasons +0xa and this season +0xb)",
+  "confidence": "read",
+  "evidence": "ireland_card_verdict: entry from rulingbody_find_or_add_discipline_entry; +0xa bits 0..4 five-match card history, shifted each match"
+ },
+ {
+  "line": 63,
+  "offset": "0xa",
+  "base": "entry",
+  "module": "ruling_body_entry",
+  "verdict": "new",
+  "name": "RULE_HISTORY",
+  "width": 3,
+  "rust_type": "u8",
+  "description": "rule-specific history bytes +0xa..+0xc of the entry, kept across seasons (France: ten-match booking window; Ireland: five-match card history; Scotland league: points bans of past seasons +0xa and this season +0xb)",
+  "confidence": "read",
+  "evidence": "ireland_card_verdict: entry from rulingbody_find_or_add_discipline_entry; +0xa bits 0..4 five-match card history, shifted each match"
+ }
+]

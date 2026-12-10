@@ -429,12 +429,12 @@ pub(crate) unsafe extern "thiscall" fn compare_construct_african_nations(this: u
 /// (`predicted_by_reputation_of_copy`): 1, 2, 3, 4, four 5s, four 9s and four 13s (boxes at lines 0x3f4 and 0x3fc).
 /// Original: `AfricanNations::set_predicted_positions` (0x4027d0, african_nations.cpp, thiscall, ret 0).
 pub(crate) unsafe extern "thiscall" fn african_nations_set_predicted_positions(this: usize) {
-    predicted_by_reputation_of_copy(this, read_usize(this + 0xee), read_i16(this + 0xf2) as i32, &AFRICAN_NATIONS_POSITIONS, 0x9870f8, (0x3f4, 0x3fc))
+    predicted_by_reputation_of_copy(this, read_usize(this + african_nations::DRAWN_CLUBS), read_i16(this + african_nations::DRAWN_CLUB_COUNT) as i32, &AFRICAN_NATIONS_POSITIONS, 0x9870f8, (0x3f4, 0x3fc))
 }
 
 pub(crate) unsafe extern "thiscall" fn compare_african_nations_set_predicted_positions(this: usize) {
     let o = original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_AFRICAN_NATIONS_SET_PREDICTED_POSITIONS);
-    let (list, n) = (read_usize(this + 0xee), read_i16(this + 0xf2));
+    let (list, n) = (read_usize(this + african_nations::DRAWN_CLUBS), read_i16(this + african_nations::DRAWN_CLUB_COUNT));
     let clubs: Vec<usize> = if list != 0 && (0..=64).contains(&n) { (0..n as usize).map(|k| read_usize(list + k * 4)).collect() } else { Vec::new() };
     o(this);
     predicted_by_reputation_check("african_nations_set_predicted_positions", this, &clubs, &AFRICAN_NATIONS_POSITIONS);

@@ -7,22 +7,22 @@ use super::*;
 ///
 /// Without a human or with a national team's club: side by side only on the mark. A manager outside the 16 humans
 /// (`0x8b4cd0` shows the box and the original routine would write to null): only the original routine.
-pub(crate) unsafe extern "thiscall" fn compare_update_coach_assignments(this: usize, club: usize, tecnico: usize) {
+pub(crate) unsafe extern "thiscall" fn compare_update_coach_assignments(this: usize, club: usize, manager_arg: usize) {
     let club = Club(club);
     let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, usize)>(IDX_UPDATE_COACH_ASSIGNMENTS);
     if club.is_null() {
-        return o(this, club.addr(), tecnico);
+        return o(this, club.addr(), manager_arg);
     }
     let mut reg = vec![(club.addr() + club::HAS_LINKED_CLUB, 1)];
-    if (tecnico != 0 || exe::human_manager_is_human_club(club, 1, (1) as u32, (0) as u32, 0) != 0) && exe::database_is_national_team(club) == 0 {
-        let manager = if tecnico == 0 { club.manager().addr() } else { tecnico };
+    if (manager_arg != 0 || exe::human_manager_is_human_club(club, 1, (1) as u32, (0) as u32, 0) != 0) && exe::database_is_national_team(club) == 0 {
+        let manager = if manager_arg == 0 { club.manager().addr() } else { manager_arg };
         if manager == 0 || !(0..0x10).contains(&read_i32(G_STAFF_COUNT).wrapping_sub(read_i32(manager)).wrapping_sub(1)) {
-            return o(this, club.addr(), tecnico);
+            return o(this, club.addr(), manager_arg);
         }
         reg.push((this + training_manager_fields::COACH_ASSIGNMENTS + 54 * read_i32(G_STAFF_COUNT).wrapping_sub(read_i32(manager)).wrapping_sub(1) as usize, 54));
     }
-    let (_, _, igual, mo, mr) = crate::comparison::side_by_side(&reg, || o(this, club.addr(), tecnico), || update_coach_assignments(this, club.addr(), tecnico));
-    SCOREBOARD.record(igual, || format!("update_coach_assignments(club {:x}, manager {:x}) {:x?} x {:x?}", club.addr(), tecnico, mo.0, mr.0));
+    let (_, _, igual, mo, mr) = crate::comparison::side_by_side(&reg, || o(this, club.addr(), manager_arg), || update_coach_assignments(this, club.addr(), manager_arg));
+    SCOREBOARD.record(igual, || format!("update_coach_assignments(club {:x}, manager {:x}) {:x?} x {:x?}", club.addr(), manager_arg, mo.0, mr.0));
 }
 
 /// Comparer for `reassign_squad_schedules`.

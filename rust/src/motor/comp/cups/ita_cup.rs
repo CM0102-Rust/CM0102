@@ -465,8 +465,8 @@ pub(crate) unsafe fn create_schedule(this: League, stage: u32, rounds: *mut i16,
         // the year goes with garbage in the high bytes in the original (the previous register with the word +0x40 over it); the
         // 0x68a160 only uses the low 16 bits: the copy passes the clean year
         let year = (this.year() as u16) as u32;
-        for (r, &(dia, mes, semana, codigo)) in groups.iter().enumerate() {
-            exe::league_round_set_date(t, r as i32, dia as i32, mes as i32, 0, semana as i32, codigo as i32, year, 0);
+        for (r, &(day, mes, semana, code)) in groups.iter().enumerate() {
+            exe::league_round_set_date(t, r as i32, day as i32, mes as i32, 0, semana as i32, code as i32, year, 0);
             exe::league_round_set_match_slot(t, r as i32, 0, -1, -1, -1, 0);
         }
         return t;
@@ -1051,11 +1051,11 @@ pub(crate) unsafe extern "thiscall" fn ita_cup_build_fate_news_text(this: usize,
             }
             covered!("cqx_7 coppa italia through to first round");
             let club = read_usize(G_CLUB_TABLE).wrapping_add((club_id as usize).wrapping_mul(club::SIZE));
-            let b = read_u8(club + 0x52) as i8 as i32;
+            let b = read_u8(club + club::SHORT_GENDER_NAME) as i8 as i32;
             let sprintf: unsafe extern "C" fn(usize, usize, i32, i32, usize) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF);
-            sprintf(0xde1f64, 0x9ea270, b, b, club + 0x38);
+            sprintf(0xde1f64, 0x9ea270, b, b, club + club::SHORT_NAME);
             exe::text_set_string(text, (0xde1f64) as usize as *const u8);
-            exe::text_add_link(text, (club + 0x38) as usize as *const u8, 0x7d5, club); // cqx7: the club link
+            exe::text_add_link(text, (club + club::SHORT_NAME) as usize as *const u8, 0x7d5, club); // cqx7: the club link
         } else if d == 0xfe {
             exe::comp_util_write_group_qualify_news(club_id, a4, comp, -2, news, text);
         }
@@ -1214,7 +1214,7 @@ pub(crate) unsafe fn italian_cup_staff_records(this: usize, club: usize, outcome
                 let weight = scale_by_round(0x32, 0x64, game.round_number(), 5);
                 let knockout = read_usize(read_usize(this + cup::STAGES) + limit as usize * 4);
                 let r = game.round_number() as isize;
-                let name = read_u16(read_usize(knockout + cup::ROUND_TABLE).wrapping_add((r * cup_round::SIZE as isize) as usize) + 0x6f) as u32;
+                let name = read_u16(read_usize(knockout + cup::ROUND_TABLE).wrapping_add((r * cup_round::SIZE as isize) as usize) + cup_round::ROUND_CODE + 0x68) as u32;
                 european_cup_add_qualified_record(club, comp, game.round_prefix() as u16 as u32, (knockout as u32 & 0xffff_0000) | name, weight);
             }
             1 => cup_record_final_result(0x86a800, club, game, final_),

@@ -13,8 +13,8 @@ pub(crate) unsafe extern "thiscall" fn compare_shot(j: usize, strength: u32, x: 
     let mut reg = crate::rng::STATE_REGIONS.to_vec();
     reg.extend([(m.addr(), ENGINE_SIZE), (G_MOUSE_LEFT_BUTTON_DOWN, 4), (G_CONTRACT_LOOKUP_RESULT, 4)]);
     let t = Fixture(m.r#match());
-    for clube in [t.home_club(), t.away_club()] {
-        reg.extend(club_rows(clube.addr()));
+    for club in [t.home_club(), t.away_club()] {
+        reg.extend(club_rows(club.addr()));
     }
     let write = RECORD_716.swap(true, std::sync::atomic::Ordering::Relaxed);
     let (_, _, igual, sequencia, k) = compare_com_fita(reg, || o(j.addr(), strength, x, y), |chamar| {
@@ -352,8 +352,8 @@ pub(crate) unsafe extern "thiscall" fn compare_tackle(j: usize, strong: u32) {
     let mut reg = crate::rng::STATE_REGIONS.to_vec();
     reg.extend([(m.addr(), ENGINE_SIZE), (G_MOUSE_LEFT_BUTTON_DOWN, 4), (G_CONTRACT_LOOKUP_RESULT, 4)]);
     let t = Fixture(m.r#match());
-    for clube in [t.home_club(), t.away_club()] {
-        reg.extend(club_rows(clube.addr()));
+    for club in [t.home_club(), t.away_club()] {
+        reg.extend(club_rows(club.addr()));
     }
     let write = RECORD_716.swap(true, std::sync::atomic::Ordering::Relaxed);
     let (_, _, igual, sequencia, k) = compare_com_fita(reg, || o(j.addr(), strong), |chamar| {
@@ -392,7 +392,7 @@ pub(crate) unsafe extern "thiscall" fn compare_save_shot(j: usize, strength: i16
     }
     let m = j.engine();
     let mut reg = crate::rng::STATE_REGIONS.to_vec();
-    reg.extend([(m.addr() + 0x1a0, 0x30), (m.addr() + engine::GRID, 0x8f00 - 0x215e), (m.addr() + engine::FORMATION_TABLE, 0xa0)]);
+    reg.extend([(m.addr() + engine::PENDING_INCIDENTS + 0xef, 0x30), (m.addr() + engine::GRID, 0x8f00 - 0x215e), (m.addr() + engine::FORMATION_TABLE, 0xa0)]);
     let (r, n, igual, sequencia, k) = compare_com_fita(reg, || o(j.addr(), strength), |chamar| {
         save_shot_injected(j, strength, &mut |rotina, this, args| {
             chamar(rotina, this, args, if rotina == 0x6d6f70 { [0xffff, u32::MAX, 0xff, 0xff, 0xff] } else { [0xff, 0xff, 0xffff, 0xff, u32::MAX] })
@@ -411,7 +411,7 @@ pub(crate) unsafe extern "thiscall" fn compare_long_ball(j: usize, mode: i8, ref
     }
     let m = j.engine();
     let mut reg = crate::rng::STATE_REGIONS.to_vec();
-    reg.extend([(m.addr() + 0x1a0, 0x30), (m.addr() + engine::GRID, 0x8f00 - 0x215e), (m.addr() + engine::FORMATION_TABLE, 0xa0)]);
+    reg.extend([(m.addr() + engine::PENDING_INCIDENTS + 0xef, 0x30), (m.addr() + engine::GRID, 0x8f00 - 0x215e), (m.addr() + engine::FORMATION_TABLE, 0xa0)]);
     const MASCARAS: [(usize, [u32; 5]); 3] = [
         (0x6fad40, [0xff, 0xff, u32::MAX, u32::MAX, 0xff]),
         (0x6d6f70, [0xffff, u32::MAX, 0xff, 0xff, 0xff]),
@@ -438,7 +438,7 @@ pub(crate) unsafe extern "thiscall" fn compare_pass_ball(j: usize, kind: u8, rec
     }
     let m = j.engine();
     let mut reg = crate::rng::STATE_REGIONS.to_vec();
-    reg.extend([(m.addr() + 0x1a0, 0x30), (m.addr() + engine::GRID, 0x8f00 - 0x215e), (m.addr() + engine::FORMATION_TABLE, 0xa0)]);
+    reg.extend([(m.addr() + engine::PENDING_INCIDENTS + 0xef, 0x30), (m.addr() + engine::GRID, 0x8f00 - 0x215e), (m.addr() + engine::FORMATION_TABLE, 0xa0)]);
     const MASCARAS: [(usize, [u32; 5]); 3] = [
         (0x6fad40, [0xff, 0xff, 0xff, u32::MAX, u32::MAX]),
         (0x6d6f70, [0xffff, u32::MAX, 0xff, 0xff, 0xff]),
@@ -467,7 +467,7 @@ pub(crate) unsafe extern "thiscall" fn compare_decide_player(j: usize) {
     let m = j.engine();
     let mut reg = crate::rng::STATE_REGIONS.to_vec();
     // what the decision writes and what it rereads after carrying the ball (ball owner, +0x8eb2, side’s situation)
-    reg.extend([(m.addr() + 0x1a0, 0x30), (m.addr() + engine::GRID, 0x8f00 - 0x215e), (m.addr() + engine::FORMATION_TABLE, 0x48)]);
+    reg.extend([(m.addr() + engine::PENDING_INCIDENTS + 0xef, 0x30), (m.addr() + engine::GRID, 0x8f00 - 0x215e), (m.addr() + engine::FORMATION_TABLE, 0x48)]);
     let (_, _, igual, sequencia, k) = compare_com_fita(reg, || o(j.addr()), |chamar| {
         player_decide_injected(j, &mut |rotina, this, args| chamar(rotina, this, args, if rotina == 0x713fc0 { [u32::MAX, 0, 0, 0, 0] } else { [0; 5] }))
     });
@@ -489,7 +489,7 @@ pub(crate) unsafe extern "thiscall" fn compare_move_off_ball(j: usize) {
     // the Rust copy runs after the whole original: the recorded calls (0x6f09f0 decides and moves the
     // other players) change what it reads before them; all players, the grid and the ball go in
     let m = j.engine();
-    reg.extend([(m.addr() + 0x1a0, 0x30), (m.addr() + engine::GRID, 0x8f00 - 0x215e), (m.addr() + engine::FORMATION_TABLE, 0x48)]);
+    reg.extend([(m.addr() + engine::PENDING_INCIDENTS + 0xef, 0x30), (m.addr() + engine::GRID, 0x8f00 - 0x215e), (m.addr() + engine::FORMATION_TABLE, 0x48)]);
     const MASCARAS: [(usize, [u32; 5]); 5] = [
         (0x6f09f0, XY_ARG_MASK),
         (0x6f46b0, XY_ARG_MASK),
@@ -523,7 +523,7 @@ pub(crate) unsafe extern "thiscall" fn compare_decide_off_ball(j: usize, a: u32)
     let m = j.engine();
     let mut reg = crate::rng::STATE_REGIONS.to_vec();
     // the written 0x6f09f0 also moves the other players (decides for them): all of them go in
-    reg.extend([(m.addr() + 0x1a0, 0x30), (m.addr() + engine::GRID, 0x8f00 - 0x215e), (m.addr() + engine::FORMATION_TABLE, 0x48)]);
+    reg.extend([(m.addr() + engine::PENDING_INCIDENTS + 0xef, 0x30), (m.addr() + engine::GRID, 0x8f00 - 0x215e), (m.addr() + engine::FORMATION_TABLE, 0x48)]);
     // 0x6f09f0 e 0x6f46b0 leem x e y como bytes; 0x6f5b80, so o `direto`
     const MASCARAS: [(usize, [u32; 5]); 3] = [(0x6f09f0, XY_ARG_MASK), (0x6f46b0, XY_ARG_MASK), (0x6f5b80, [0xff, 0, 0, 0, 0])];
     let (_, _, igual, sequencia, k) = compare_com_fita(reg, || o(j.addr(), a), |chamar| {

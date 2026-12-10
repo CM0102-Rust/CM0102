@@ -1,0 +1,15 @@
+[
+ {
+  "line": 253,
+  "offset": "0x76",
+  "base": "t",
+  "module": null,
+  "verdict": "not_field",
+  "name": null,
+  "width": null,
+  "rust_type": null,
+  "description": null,
+  "confidence": "read",
+  "evidence": "stride of the 0x76-byte comp_stats_club entries (as v_bra_reg_rio)"
+ }
+]

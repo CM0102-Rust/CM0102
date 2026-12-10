@@ -1495,11 +1495,11 @@ pub(crate) unsafe fn fill_retirement_entry(person: Staff, out: usize, reason: u8
 /// Sets both output dates (+8 and +0x10) to tomorrow (day + 1, current year).
 pub(crate) unsafe fn set_dates_tomorrow(out: usize) {
     let out = RetirementEntry(out);
-    let (dia, ano) = (read_u16(G_CURRENT_DATE).wrapping_add(1), read_u16(G_CURRENT_DATE_YEAR));
-    out.set_announce_date(dia);
-    out.set_announce_year(ano);
-    out.set_retire_date(dia);
-    out.set_retire_year(ano);
+    let (day, year) = (read_u16(G_CURRENT_DATE).wrapping_add(1), read_u16(G_CURRENT_DATE_YEAR));
+    out.set_announce_date(day);
+    out.set_announce_year(year);
+    out.set_retire_date(day);
+    out.set_retire_year(year);
 }
 
 /// For age retirement without a valid key nation: both dates today + random(20), wrapping to random(10) of next year.
@@ -1989,12 +1989,12 @@ pub(crate) unsafe extern "stdcall" fn player_regen_retire_from_non_playing_staff
 
 /// Does leaving jobs only touch the person and the two clubs (not a club manager nor coach/scout jobs of a human club)?
 pub(crate) unsafe fn job_exit_is_memory_only(person: usize) -> bool {
-    for (campo, tipo) in [(0x39usize, 0x3dusize), (0x24, 0x28)] {
+    for (campo, kind) in [(0x39usize, 0x3dusize), (0x24, 0x28)] {
         let c = Club(read_usize(person + campo));
         if c.is_null() {
             continue;
         }
-        match read_i8(person + tipo) {
+        match read_i8(person + kind) {
             5 | 12 if c.manager().addr() == person => return false,
             8 | 15 | 9 if exe::human_manager_is_human_club(c, 1, (1) as u32, (0) as u32, 0) != 0 => return false,
             _ => {}
@@ -2082,9 +2082,9 @@ pub(crate) unsafe extern "stdcall" fn player_regen_score_non_player_candidate(pe
 /// Effective date of a retirement list entry: announcement (+8) if not yet past the game date, else retirement (+0x10).
 pub(crate) unsafe fn entry_effective_date(e: usize) -> usize {
     let e = RetirementEntry(e);
-    let (dia, ano) = (read_i16_as_i32(G_CURRENT_DATE), read_u16(G_CURRENT_DATE_YEAR));
+    let (day, year) = (read_i16_as_i32(G_CURRENT_DATE), read_u16(G_CURRENT_DATE_YEAR));
     let a = e.announce_year();
-    if a < ano || (a == ano && ((e.announce_date() as i16) as i32) < dia) {
+    if a < year || (a == year && ((e.announce_date() as i16) as i32) < day) {
         e.addr() + retirement_entry::RETIRE_DATE
     } else {
         e.addr() + retirement_entry::ANNOUNCE_DATE
@@ -2872,10 +2872,10 @@ pub(crate) unsafe extern "thiscall" fn retire_record_assign(this: usize, source:
 /// eax from strncmp).
 /// Original: `player_setup_injury_from_name` (0x7a32e0, player_regen.cpp, cdecl).
 pub(crate) unsafe extern "C" fn player_setup_injury_from_name(name: usize) -> u32 {
-    for &(n, texto, tipo) in INJURY_NAMES.iter() {
+    for &(n, texto, kind) in INJURY_NAMES.iter() {
         if strncmp(name, texto, n) == 0 {
             covered!("cqf_9 injury by name");
-            return tipo as u32; // cqf9: the injury type by name
+            return kind as u32; // cqf9: the injury type by name
         }
     }
     if strncmp(name, 0xa6b3a8, 8) == 0 { 0x4c } else { 0x4b }

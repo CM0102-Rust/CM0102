@@ -1,0 +1,4 @@
+441	0xd	let mut b = if row != 0 { core::slice::from_raw_parts((row + 0xd) as *const u8, 0x2a).to_vec() } else { Vec::new() };
+461	0xd	i.is_some_and(|i| core::slice::from_raw_parts((row + 0xd) as *const u8, 0x2a) == &records[i][..])
+793	0xd	core::ptr::copy_nonoverlapping((from + 0xd) as *const u8, (to + 0xd) as *mut u8, 0x2a);
+793	0xd	core::ptr::copy_nonoverlapping((from + 0xd) as *const u8, (to + 0xd) as *mut u8, 0x2a);

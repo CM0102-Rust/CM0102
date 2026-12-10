@@ -63,7 +63,7 @@ pub(crate) unsafe extern "thiscall" fn spain_rules_can_loan_player(this: usize, 
         let v = exe::playerstats_get_stat(read_usize(G_PLAYER_STATS), player.player(), 2, 1, 6.5);
         if v > read_f32(rdata::F32_5) as f64 {
             covered!("cqe_6 spain same division");
-            return refuse_loan(msg, reason, 0xa82b00, read_usize(this + 0xa), 0x1f);
+            return refuse_loan(msg, reason, 0xa82b00, read_usize(this + transfer_rules::NATION_ID), 0x1f);
         }
     }
     1

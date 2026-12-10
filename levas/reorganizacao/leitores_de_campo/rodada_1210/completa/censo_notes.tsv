@@ -1,0 +1,3 @@
+639	0xfe	write_u8(out + 0xfe, 0);
+688	0xfe	write_u8(buf + 0xfe, 0);
+925	0x102	write_u8(r + 0x102, 0); // the text's last byte

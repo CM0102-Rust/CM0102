@@ -1,0 +1,28 @@
+192	0x80a	exe::drop_llist(this + 0x80a);
+193	0xfa	exe::crt_vector_destructor_iterator(this + 0xfa, TRAINING_SCHEDULE_SIZE as u32, 0xb, 0x5a53c0usize);
+287	0xfa	let source = session + 0xfa + read_i8(session + 0x7d9) as isize as usize * TRAINING_SCHEDULE_SIZE;
+287	0x7d9	let source = session + 0xfa + read_i8(session + 0x7d9) as isize as usize * TRAINING_SCHEDULE_SIZE;
+307	0xfa	let source = session + 0xfa + read_i8(session + 0x7d9) as isize as usize * TRAINING_SCHEDULE_SIZE;
+307	0x7d9	let source = session + 0xfa + read_i8(session + 0x7d9) as isize as usize * TRAINING_SCHEDULE_SIZE;
+354	0x15	write_u8(schedule + 0x15, 8);
+355	0x93	write_u32(schedule + 0x93, 0);
+595	0x15	if read_u8(schedule + 0x15) == 7 {
+602	0xfa	let title = session + 0xfa + read_i8(session + 0x7d9) as isize as usize * TRAINING_SCHEDULE_SIZE + 9;
+602	0x7d9	let title = session + 0xfa + read_i8(session + 0x7d9) as isize as usize * TRAINING_SCHEDULE_SIZE + 9;
+691	0x18	write_usize(TRAINING_SQUAD_VIEW, training_current_schedule(session) + 0x18);
+710	0x14	let top_area = tel26_add_area(current_human_display(), [0x6e, top as u32, 0x1e5, (top + 0x14) as u32, 3, 0, 1, 0, 1, 0, u32::MAX]);
+744	0x818	let mut extra = vec![(session, 0xfa), (session + 0x818, 1), (TRAINING_SQUAD_VIEW, 4), (TRAINING_ATTRIBUTE_GROUPS, 0x48),
+808	0x18	write_usize(TRAINING_SQUAD_VIEW, training_current_schedule(session) + 0x18);
+992	0x18	let filter_on = read_u32(training_current_schedule(session) + 0x18 + TRAINING_VIEW_FILTER) & value != 0;
+1008	0x18	let view = training_current_schedule(session) + 0x18;
+1009	0x818	let regions = [(session, 0x80a), (session + 0x818, 1), (view, 0x7d), (TRAINING_SQUAD_VIEW, 4)];
+1132	0xcc	write_u32(table + 0xcc, 1);
+1133	0xd0	write_i32(table + 0xd0, k as i32);
+1235	0x14	let area = tel26_add_area(current_human_display(), [0x212, top as u32, 0x30c, (top + 0x14) as u32, 2, 0, 1, 0, 1, 0, u32::MAX]);
+1249	0x14	let owner = tel26_add_button([0x28f, top as u32, 0x30c, (top + 0x14) as u32, 0x30, job_colour(G_GUI_COLOUR_GREY), 0xc, 1,
+1337	0x7cf	write_u8(TRAINING_TEXT_BUFFER + 0x7cf, 0);
+1338	0x23	comp_text_item([0x6e, y as u32, 0x30c, (y + 0x23) as u32, 2, 0, 0xc, 3, job_colour(G_GUI_COLOUR_YELLOW), TRAINING_TEXT_BUFFER as u32, 1]);
+1341	0x14	let mut area = tel26_add_area(current_human_display(), [0x6e, y as u32, 0x30c, (y + 0x14) as u32, 9, 0, 1, 0, 1, 0, u32::MAX]);
+1353	0xa	write_u32(squad + 0xa, read_u32(squad + 2));
+1415	0xa	write_u32(shown + 0xa, read_u32(shown + if reversed { 6 } else { 2 }));
+1877	0xd	write_u32(this + 0xd, 0x21); // tel45_2: the last default

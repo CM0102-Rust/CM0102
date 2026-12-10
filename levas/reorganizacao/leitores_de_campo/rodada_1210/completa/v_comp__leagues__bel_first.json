@@ -1,0 +1,15 @@
+[
+ {
+  "line": 416,
+  "offset": "0x24",
+  "base": "third.stages()",
+  "module": null,
+  "verdict": "not_field",
+  "name": null,
+  "width": null,
+  "rust_type": null,
+  "description": null,
+  "confidence": "read",
+  "evidence": "index 9 of the stage pointer array (4 bytes per stage)"
+ }
+]

@@ -1,0 +1,28 @@
+[
+ {
+  "line": 186,
+  "offset": "0x3c",
+  "base": "vt",
+  "module": null,
+  "verdict": "not_field",
+  "name": null,
+  "width": null,
+  "rust_type": null,
+  "description": null,
+  "confidence": "read",
+  "evidence": "vtable slot +0x3c (comp_vtable::CREATE_SCHEDULE)"
+ },
+ {
+  "line": 196,
+  "offset": "0x30",
+  "base": "vt",
+  "module": null,
+  "verdict": "not_field",
+  "name": null,
+  "width": null,
+  "rust_type": null,
+  "description": null,
+  "confidence": "read",
+  "evidence": "vtable slot +0x30 (record_season_honours)"
+ }
+]

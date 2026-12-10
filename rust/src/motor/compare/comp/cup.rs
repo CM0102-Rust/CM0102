@@ -550,7 +550,7 @@ pub(crate) unsafe extern "thiscall" fn compare_map_fixture_tree(this: usize) -> 
     let nr = this.round_count();
     let m = (if read_i16(comp_cup_round(this, nr as i32).wrapping_sub(0x61)) == 0x8c { nr.wrapping_sub(1) } else { nr }) as i32;
     let mut error: Option<(i32, i32)> = None;
-    'fora: for rd in 0..(m - 1).max(0) {
+    'away: for rd in 0..(m - 1).max(0) {
         for p in 0..read_i16(comp_cup_round(this, rd) + cup_round::TIES) as i32 {
             let c = CupTie(cup_tie(this, rd, p));
             let target = (c.feeder_round() as i16) as i32;
@@ -561,7 +561,7 @@ pub(crate) unsafe extern "thiscall" fn compare_map_fixture_tree(this: usize) -> 
             };
             if !ok {
                 error = Some((rd, p));
-                break 'fora;
+                break 'away;
             }
         }
     }

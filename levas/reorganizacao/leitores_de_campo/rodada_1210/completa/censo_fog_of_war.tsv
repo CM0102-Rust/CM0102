@@ -1,0 +1,4 @@
+837	0xa	|| exe::crt_fseek(f, (read_u16(record + 0xa) as u32).wrapping_add(storage) as i32, 0) != 0
+1095	0x30	write_u16(read_usize(scaler + t2k_scaler::SETTINGS) + 0x30, 3);
+1096	0x32	write_u16(read_usize(scaler + t2k_scaler::SETTINGS) + 0x32, 1);
+1445	0x103	write_u8(ff::FOLDER + 0x103, 0);

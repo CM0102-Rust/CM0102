@@ -1,0 +1,32 @@
+[
+ {
+  "line": 303,
+  "offset": "0xd",
+  "base": "scope (14-byte shortlist scope record, copied to award_shortlist_fields::SCOPE)",
+  "module": "award_shortlist_fields",
+  "verdict": "new",
+  "name": "SCOPE_CAPACITY",
+  "width": 1,
+  "rust_type": "i8",
+  "description": "capacity of the shortlist given by its scope (copy at +0x28 + 0xd)",
+  "confidence": "read",
+  "evidence": "construct_award_shortlist: capacity = signed byte scope +0xd, malloc(14 x capacity) entries; the 14-byte scope is copied to +0x28 (award_shortlist_fields comment: +0xd the capacity)",
+  "field_offset": "0x35",
+  "module_in": "motor.rs"
+ },
+ {
+  "line": 331,
+  "offset": "0xd",
+  "base": "scope (14-byte shortlist scope record)",
+  "module": "award_shortlist_fields",
+  "verdict": "new",
+  "name": "SCOPE_CAPACITY",
+  "width": 1,
+  "rust_type": "i8",
+  "description": "scope capacity checked against the built shortlist",
+  "confidence": "read",
+  "evidence": "construct_award_shortlist: capacity = signed byte scope +0xd, malloc(14 x capacity) entries; the 14-byte scope is copied to +0x28 (award_shortlist_fields comment: +0xd the capacity)",
+  "field_offset": "0x35",
+  "module_in": "motor.rs"
+ }
+]

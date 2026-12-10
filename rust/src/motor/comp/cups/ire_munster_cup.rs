@@ -99,8 +99,8 @@ pub(crate) unsafe fn collect_munster_cup_entrants(this: Cup) -> (i32, i32) {
             } else if id == read_usize(KEY_CLUB_COMP_IRISH_PREMIER_DIVISION) || id == read_usize(KEY_CLUB_COMP_IRISH_FIRST_DIVISION) {
                 let name = exe::club_get_english_name(c);
                 if MUNSTER_LEAGUE_OF_IRELAND_CLUBS.iter().any(|x| c_string_is(name, x)) && taken < 0x18 { // mwa3: the four Munster clubs of the League of Ireland
-                    write_usize(this.team_table() + taken + 0x60, c.addr());
-                    write_u8(this.team_table() + taken + 0x65, 0);
+                    write_usize(this.team_table() + taken + cup_team_entry::CLUB + 0x60, c.addr());
+                    write_u8(this.team_table() + taken + cup_team_entry::STATUS + 0x60, 0);
                     taken += 6;
                 }
             }

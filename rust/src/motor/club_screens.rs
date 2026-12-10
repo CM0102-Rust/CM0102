@@ -33,7 +33,7 @@ pub(crate) unsafe extern "thiscall" fn squad_view_settings_construct(this: usize
     covered!("tel39_4 squad view settings");
     write_u32(this, 0x41);
     write_u32(this + 4, 8);
-    write_u8(this + 0xc, 6);
+    write_u8(this + squad_view_settings::STATS_CATEGORY, 6);
     // tel39_4: the default view word
     write_u32(this + 8, 0x154a21);
     write_u8(this + 0xd, 0xff);
@@ -336,10 +336,10 @@ pub(crate) unsafe extern "C" fn compare_open_manager_club_screen(manager: Staff,
         return;
     }
     let block = read_usize(G_SCREEN_MANAGER + screen_manager::PARAM_BLOCK + slot as usize * 0x300);
-    if block == 0 || read_u32(block + 0x14) != plan[0] {
+    if block == 0 || read_u32(block + screen_node::PARAMS) != plan[0] {
         return;
     }
-    let differ: Vec<usize> = (0..0x23).filter(|&k| k != 7 || set_flag_0x800 == 0).filter(|&k| read_u32(block + 0x14 + 8 * k) != plan[k]).collect();
+    let differ: Vec<usize> = (0..0x23).filter(|&k| k != 7 || set_flag_0x800 == 0).filter(|&k| read_u32(block + screen_node::PARAMS + 8 * k) != plan[k]).collect();
     SCOREBOARD.record(differ.is_empty(), || format!("open_manager_club_screen (club screen): parameters {:x?} differ from the plan", differ));
 }
 
@@ -401,7 +401,7 @@ pub(crate) unsafe extern "C" fn club_screen_build() {
     let mut colour = get_screen_param(6) as u32;
     let mut view = get_screen_param(7) as u32;
     if club == 0 {
-        let human = Staff(read_usize(sm + 0x7d6 + read_i16(sm + screen_manager::CURRENT_SLOT) as isize as usize * 0x300));
+        let human = Staff(read_usize(sm + screen_manager::HUMAN_MANAGER + read_i16(sm + screen_manager::CURRENT_SLOT) as isize as usize * 0x300));
         if !human.is_null() {
             club = human.club_job().addr();
             if club == 0 {
@@ -433,10 +433,10 @@ pub(crate) unsafe extern "C" fn club_screen_build() {
             read_u32(club), list.as_mut_ptr() as usize, u32::MAX, (-2i32) as u32, (reserves == 0) as u32);
         let l = list.as_mut_ptr() as usize;
         if read_u16(l) != 0 {
-            write_u32(l + 0xa, read_u32(l + 6));
+            write_u32(l + llist::CURSOR, read_u32(l + 6));
             let mut f = exe::llist_get_prev(l);
             while f != 0 {
-                if read_i8(f + 0x43) > -1 {
+                if read_i8(f + fixture::HOME_GOALS) > -1 {
                     covered!("tel01_2 last match");
                     set_screen_param(2, club_screens_copy_fixture(f));
                     break;
@@ -455,10 +455,10 @@ pub(crate) unsafe extern "C" fn club_screen_build() {
             read_u32(club), list.as_mut_ptr() as usize, u32::MAX, (-2i32) as u32, (reserves == 0) as u32);
         let l = list.as_mut_ptr() as usize;
         if read_u16(l) != 0 {
-            write_u32(l + 0xa, read_u32(l + 2));
+            write_u32(l + llist::CURSOR, read_u32(l + 2));
             let mut f = exe::llist_get_next(l);
             while f != 0 {
-                if read_i8(f + 0x43) == -1 {
+                if read_i8(f + fixture::HOME_GOALS) == -1 {
                     covered!("tel01_2 next match");
                     set_screen_param(3, club_screens_copy_fixture(f));
                     break;
@@ -489,8 +489,8 @@ pub(crate) unsafe extern "C" fn club_screen_build() {
     exe::screenmanager_add_screen_title(sm, colour, colour_text, 0xde1f64usize);
     exe::menubar_build(4, 0);
     let set_table = |tabs: &mut [u8; CLUB_TAB_SIZE * 0x19], k: usize, kind: u32, link: u32| {
-        write_u32(table_at(tabs, k) + 0xcc, kind);
-        write_u32(table_at(tabs, k) + 0xd0, link);
+        write_u32(table_at(tabs, k) + gui_tab::LINK_ID, kind);
+        write_u32(table_at(tabs, k) + gui_tab::LINK_DATA, link);
     };
     let grey = |tabs: &mut [u8; CLUB_TAB_SIZE * 0x19], k: usize| write_u16(table_at(tabs, k) + 2, read_u16(0xae317e));
     text(table_at(&mut tabs, 0) + 4, 0x98e88c); // "Squad"
@@ -520,12 +520,12 @@ pub(crate) unsafe extern "C" fn club_screen_build() {
     set_table(&mut tabs, 5, 3, 0);
     text(table_at(&mut tabs, 6) + 4, 0x98e834); // "Training"
     if exe::human_manager_current_controls_club(club, 0, 1) != 0 && exe::database_is_national_team(club) == 0 {
-        write_u32(table_at(&mut tabs, 6) + 0xcc, 4);
+        write_u32(table_at(&mut tabs, 6) + gui_tab::LINK_ID, 4);
     } else {
         grey(&mut tabs, 6);
-        write_u32(table_at(&mut tabs, 6) + 0xcc, 0);
+        write_u32(table_at(&mut tabs, 6) + gui_tab::LINK_ID, 0);
     }
-    write_u32(table_at(&mut tabs, 6) + 0xd0, 0);
+    write_u32(table_at(&mut tabs, 6) + gui_tab::LINK_DATA, 0);
     text(table_at(&mut tabs, 7) + 4, 0x98e828); // "Last Match"
     set_table(&mut tabs, 7, 5, 0);
     let mut record = [0u8; 0x20];
@@ -534,17 +534,17 @@ pub(crate) unsafe extern "C" fn club_screen_build() {
         let comp = read_usize(G_CLUB_COMP_TABLE) + read_u32(record.as_ptr() as usize) as usize * 0x6b;
         let division = table_at(&mut tabs, 8) + 4;
         if (record[0xb] as i8) > 0 {
-            let g = read_i8(comp + 0x52) as i32;
+            let g = read_i8(comp + competition::SHORT_GENDER_NAME) as i32;
             let ordinal = exe::utils_format_ordinal(read_i8(record.as_ptr() as usize + 6) as i32 + 1, -1);
-            text(division, 0x98e800, g, g, ordinal, comp + 0x53);
+            text(division, 0x98e800, g, g, ordinal, comp + competition::THREE_LETTER_NAME);
         } else {
-            copy_text(division as *mut u8, (comp + 0x38) as *const u8);
+            copy_text(division as *mut u8, (comp + competition::SHORT_NAME) as *const u8);
             if club_screens_text_length(division as *const u8) > 0x14 {
-                copy_text(division as *mut u8, (comp + 0x53) as *const u8);
+                copy_text(division as *mut u8, (comp + competition::THREE_LETTER_NAME) as *const u8);
             }
         }
         if stage != 0 {
-            let link = ((read_u32(comp) << 0xb) | (read_u16(stage + 0x3a) as u32 & 0x7ff)) << 0xb;
+            let link = ((read_u32(comp) << 0xb) | (read_u16(stage + league::STAGE_ID) as u32 & 0x7ff)) << 0xb;
             set_table(&mut tabs, 8, 0x7e5, link);
         } else {
             set_table(&mut tabs, 8, 0x7d0, 0);
@@ -679,7 +679,7 @@ pub(crate) unsafe extern "C" fn club_screen_draw_squad_tab(top: i32, bottom: i32
         other: [5, 5, 0x18, 8, 6, 6, 6, 0xa, 0xc, 6, 0, 0, 0xa],
         selection: [5, 5, 0x18, 0xe, 0xa, 0xc, 6, 6, 6, 0, 0, 0, 0xa],
     };
-    t.human = read_usize(sm + 0x7d6 + read_i16(sm + screen_manager::CURRENT_SLOT) as isize as usize * 0x300);
+    t.human = read_usize(sm + screen_manager::HUMAN_MANAGER + read_i16(sm + screen_manager::CURRENT_SLOT) as isize as usize * 0x300);
     t.club = get_screen_param(0);
     t.reserves = get_screen_param(1) as u32;
     t.last_match = get_screen_param(2);
@@ -695,7 +695,7 @@ pub(crate) unsafe extern "C" fn club_screen_draw_squad_tab(top: i32, bottom: i32
         let v = club_screens_squad_view_settings();
         write_u32(v, t.view);
         write_u32(v + 4, t.sort);
-        write_u8(v + 0xc, t.category);
+        write_u8(v + squad_view_settings::STATS_CATEGORY, t.category);
         write_u32(v + 8, t.filter);
         write_u8(v + 0xd, t.p19);
         write_u8(v + 0xe, t.p1a);
@@ -1526,7 +1526,7 @@ pub(crate) unsafe extern "C" fn club_screen_draw_fixtures_tab(top: i32, bottom: 
             read_u32(club.addr()), list, u32::MAX, 0xffff_fffe, (read_only == 0) as u32);
     }
     let mut next_row: i32 = -1;
-    write_u32(list + 0xa, read_u32(list + 2)); // the list cursor back to the first node
+    write_u32(list + llist::CURSOR, read_u32(list + 2)); // the list cursor back to the first node
     let mut fx = exe::llist_get_next(list);
     let friendly = read_usize(G_FRIENDLY);
     loop {
@@ -2001,7 +2001,7 @@ pub(crate) unsafe extern "thiscall" fn compare_display_set_area_scroll_row(this:
     if area as i16 == -1 {
         return o(this, area, row);
     }
-    let scroll = (this as isize + (area as i16) as isize * 0xbf1 + 4 + 0x1fc) as usize;
+    let scroll = (this as isize + (area as i16) as isize * 0xbf1 + 4 + (area_fields::SCROLL_ROW as isize)) as usize;
     let (_, _, igual, mo, mr) = crate::comparison::side_by_side(&[(scroll, 4)], || o(this, area, row), || display_set_area_scroll_row(this, area, row));
     SCOREBOARD.record(igual, || format!("display_set_area_scroll_row(area {}, row {}): {:?} x {:?}", area as i16, row, mo, mr));
 }
@@ -2664,7 +2664,7 @@ pub(crate) unsafe extern "C" fn club_screen_fixtures_tab_input(widget: u32) -> i
                 let gender = read_i8(other + club::SHORT_GENDER_NAME) as i32;
                 // "Cancel the friendly match against {}<%s - club>{} on {}<%s - date> ?" (and the other text for a
                 // friendly with a stage byte at +0x42)
-                let text = if read_u8(copy + 0x42) == 0xff { 0x990a38 } else { 0x9909c8 };
+                let text = if read_u8(copy + fixture::STAGE_INDEX) == 0xff { 0x990a38 } else { 0x9909c8 };
                 lang(CLUB_TABS_TEXT, text, gender, gender, 0x64, other + club::SHORT_NAME, date.as_ptr() as usize);
                 club_fixtures_confirm(0x9909a8, CLUB_TABS_TEXT, colours, 0x12); // "Cancel Friendly"
                 return -4;
@@ -2673,9 +2673,9 @@ pub(crate) unsafe extern "C" fn club_screen_fixtures_tab_input(widget: u32) -> i
                 set_screen_param(0xe, 0);
                 let p = club_tabs_value(w);
                 set_screen_param(0x1e, p);
-                let mut other = read_usize(p + 0x10);
+                let mut other = read_usize(p + friendly_match::HOME_CLUB);
                 if club == other {
-                    other = read_usize(p + 0x14);
+                    other = read_usize(p + friendly_match::AWAY_CLUB);
                 }
                 club_fixtures_long_date(p, &mut date);
                 exe::database_get_club_kit_colours(club, 1, &mut colours.0, &mut colours.1);
@@ -2711,7 +2711,7 @@ pub(crate) unsafe extern "C" fn club_screen_fixtures_tab_input(widget: u32) -> i
                     club_fixtures_long_date(p + 4, &mut date);
                     exe::database_get_club_kit_colours(club, 1, &mut colours.0, &mut colours.1);
                     // "Cancel the <%s - competition> tournament which starts on {}<%s - date> ?"
-                    lang(CLUB_TABS_TEXT, 0x990870, 0x64, p + 0x31, date.as_ptr() as usize);
+                    lang(CLUB_TABS_TEXT, 0x990870, 0x64, p + tournament_slot::NAME, date.as_ptr() as usize);
                     club_fixtures_confirm(0x99085c, CLUB_TABS_TEXT, colours, 0x15); // "Cancel Tournament"
                     return -4;
                 }
@@ -2758,7 +2758,7 @@ pub(crate) unsafe extern "C" fn club_screen_fixtures_tab_input(widget: u32) -> i
                 set_screen_param(0, tour);
                 set_screen_param(1, 0);
                 set_screen_param(2, 0);
-                write_u32(tour + 0x103, 1);
+                write_u32(tour + friendly_dates_request::AWAITING_OPPONENTS, 1);
             }
             -4
         }
@@ -2959,11 +2959,11 @@ pub(crate) unsafe extern "C" fn past_meetings_screen_build() {
     }
     let table = read_usize(cache + past_meetings_cache::TABLE);
     if table != 0 {
-        write_u32(table + 0xad, 0);
+        write_u32(table + league::TABLE_COLUMN, 0);
         exe::league_sort_table(table, 0usize);
         let mut k: i8 = 0;
         let mut row = 0u32;
-        while (k as i16) < read_i16(read_usize(cache + past_meetings_cache::TABLE) + 0x3e) {
+        while (k as i16) < read_i16(read_usize(cache + past_meetings_cache::TABLE) + league::CLUB_COUNT) {
             let r = exe::league_get_table_row(read_usize(cache + past_meetings_cache::TABLE), k as i32);
             row += 1;
             let place = exe::utils_format_ordinal(k as i32 + 1, -1);
@@ -2972,18 +2972,18 @@ pub(crate) unsafe extern "C" fn past_meetings_screen_build() {
             let colour = if exe::human_manager_is_human_club(c, 0, 1, 0, 0) != 0 { job_colour(G_GUI_COLOUR_YELLOW) } else { pale };
             tel26_area_button([table_area, 2, row, 1, 0, 1, 3, colour, (c + club::SHORT_NAME) as u32, 0x7d5, c as u32]);
             let figures = [
-                read_i8(r + 0x11) as i32,
-                read_i8(r + 0x12) as i32,
-                read_i8(r + 0x13) as i32,
-                read_i8(r + 0x14) as i32,
-                read_i16(r + 0x15) as i32,
-                read_i16(r + 0x17) as i32,
+                read_i8(r + league_table_row::PLAYED) as i32,
+                read_i8(r + league_table_row::WON) as i32,
+                read_i8(r + league_table_row::DRAWN) as i32,
+                read_i8(r + league_table_row::LOST) as i32,
+                read_i16(r + league_table_row::GOALS_FOR) as i32,
+                read_i16(r + league_table_row::GOALS_AGAINST) as i32,
             ];
             for (n, v) in figures.iter().enumerate() {
                 format(JOB_TEXT, 0x98806c, *v); // "%d"
                 tel26_area_text([table_area, 4 + n as u32, row, 1, 0, 0xc, 2, pale, JOB_TEXT as u32]);
             }
-            format(JOB_TEXT, 0x98806c, read_i16(r + 0x19) as i32);
+            format(JOB_TEXT, 0x98806c, read_i16(r + league_table_row::POINTS) as i32);
             tel26_area_text([table_area, 10, row, 0x30, job_colour(0xae3192), 0xc, 1, pale, JOB_TEXT as u32]);
             k = k.wrapping_add(1);
         }
@@ -3021,7 +3021,7 @@ pub(crate) unsafe extern "C" fn past_meetings_screen_build() {
                     (read_i8(f + screen_fixture::HOME_GOALS), read_i8(f + screen_fixture::AWAY_GOALS))
                 };
                 lang(JOB_TEXT, 0x990bb4, h as i32, a as i32); // "<%d - home score>:<%d - away score>"
-                let stats = exe::match_stats_fixture_entry_matches(read_usize(G_MATCH_STATS), read_i32(f + screen_fixture::MATCH_ID), read_i32(f + 0xc), read_i32(f + 0x10),
+                let stats = exe::match_stats_fixture_entry_matches(read_usize(G_MATCH_STATS), read_i32(f + screen_fixture::MATCH_ID), read_i32(f + fixture::HOME_CLUB_ID), read_i32(f + fixture::AWAY_CLUB_ID),
                     read_u16(f + screen_fixture::DAY) as i32, read_u16(f + screen_fixture::YEAR) as i32);
                 if stats != 0 {
                     tel26_area_button([area, 2, row, 2, 0, 0xc, 2, yellow, JOB_TEXT as u32, 0x7d3, read_u32(f + screen_fixture::MATCH_ID)]);
@@ -3188,7 +3188,7 @@ pub(crate) unsafe extern "C" fn arrange_friendly_dates_screen_build() {
             lang(JOB_TEXT, 0x990d4c, c, c, tour.addr() + nation::SHORT_NAME); // "Arrange Tour Of {}<%s - nation>{}"
         }
         _ => {
-            lang(JOB_TEXT, if read_u8(settings + 0xc8) == 2 { 0x990d34usize } else { 0x990d1c }); // League / Cup
+            lang(JOB_TEXT, if read_u8(settings + tournament_settings::TOURNAMENT_TYPE) == 2 { 0x990d34usize } else { 0x990d1c }); // League / Cup
         }
     }
     club_pages_title(club, JOB_TEXT);
@@ -3349,7 +3349,7 @@ pub(crate) unsafe extern "C" fn arrange_friendly_dates_screen_input(widget: u32)
             }
             let days: unsafe extern "thiscall" fn(usize, u32) -> i8 = core::mem::transmute(FN_FRIENDLY_GET_REST_DAYS_FOR_KIND);
             let mut k: i8 = 0;
-            while k < days(read_usize(G_FRIENDLY), read_u8(settings + 0xc8) as u32) {
+            while k < days(read_usize(G_FRIENDLY), read_u8(settings + tournament_settings::TOURNAMENT_TYPE) as u32) {
                 let mut later = [0u32; 2];
                 let r = club_pages_add_days(d, later.as_mut_ptr(), k as i16);
                 club_pages_copy_date(friendly_dates_slot(chosen, k as i32), r);
@@ -3451,7 +3451,7 @@ pub(crate) unsafe extern "C" fn compare_open_arrange_friendly_screen(club: usize
         let mut expected = [0u8; 0xd1];
         friendly_new_cup_settings(expected.as_mut_ptr() as usize);
         ok = settings != 0 && core::slice::from_raw_parts(settings as *const u8, 0xd1)[..7] == expected[..7]
-            && core::slice::from_raw_parts((settings + 0xc8) as *const u8, 9) == &expected[0xc8..];
+            && core::slice::from_raw_parts((settings + tournament_settings::TOURNAMENT_TYPE) as *const u8, 9) == &expected[0xc8..];
     } else {
         plan[9] = 0;
         plan[10] = 0;
@@ -3576,7 +3576,7 @@ pub(crate) unsafe extern "C" fn friendly_tour_nation_screen_build() {
         } else {
             tel26_area_text([area, col, row, 1, 0, 1, 3, grey, JOB_TEXT as u32]);
         }
-        tel26_area_text([area, col + 1, row, 1, 0, 0xc, 2, yellow, (read_usize(n + nation::CONTINENT) + 0x1f) as u32]);
+        tel26_area_text([area, col + 1, row, 1, 0, 0xc, 2, yellow, (read_usize(n + nation::CONTINENT) + continent::THREE_LETTER_NAME) as u32]);
         col += 2;
         if col > 3 {
             col = 0;
@@ -3681,13 +3681,13 @@ pub(crate) unsafe extern "C" fn friendly_tour_club_screen_build() {
         tel26_area_button([area, col, row, 1, 0, 1, 3, colour, JOB_TEXT as u32, 0x7d5, c as u32]);
         let n = read_usize(c + club::NATION);
         let team = exe::database_get_national_team(n);
-        tel26_area_button([area, col + 1, row, 1, 0, 0xc, 2, yellow, (n + 0x53) as u32, 0x7d5, team as u32]);
+        tel26_area_button([area, col + 1, row, 1, 0, 0xc, 2, yellow, (n + nation::THREE_LETTER_NAME) as u32, 0x7d5, team as u32]);
         let division = read_usize(c + club::DIVISION);
         if division != 0 {
             if read_u32(read_usize(G_COMP_OBJECT_TABLE) + read_u32(division) as usize * 4) == 0 {
-                tel26_area_text([area, col + 2, row, 1, 0, 0xc, 2, job_colour(0xaebdd4), (division + 0x53) as u32]);
+                tel26_area_text([area, col + 2, row, 1, 0, 0xc, 2, job_colour(0xaebdd4), (division + competition::THREE_LETTER_NAME) as u32]);
             } else {
-                tel26_area_button([area, col + 2, row, 1, 0, 0xc, 2, job_colour(0xaebdd4), (division + 0x53) as u32, 0x7d0, division as u32]);
+                tel26_area_button([area, col + 2, row, 1, 0, 0xc, 2, job_colour(0xaebdd4), (division + competition::THREE_LETTER_NAME) as u32, 0x7d0, division as u32]);
             }
         }
         col += 3;
@@ -3707,7 +3707,7 @@ pub(crate) unsafe extern "C" fn friendly_tour_club_screen_handle_event(widget: u
     let tour = get_screen_param(0);
     club_pages_save_scroll(widget, 1, 2);
     if club_pages_id(widget) == 1 {
-        write_u32(tour + 0x103, 0);
+        write_u32(tour + friendly_dates_request::AWAITING_OPPONENTS, 0);
         return -9;
     }
     club_pages_menu_bar(widget)
@@ -3755,13 +3755,13 @@ pub(crate) unsafe extern "C" fn configure_tournament_screen_build() {
     let arg = get_screen_param(1);
     let s = get_screen_param(2);
     covered!("tel04_2 tournament settings build");
-    let kind = read_u8(s + 0xc8);
+    let kind = read_u8(s + tournament_settings::TOURNAMENT_TYPE);
     if kind == 1 {
-        if read_u16(s + 0xcd) == 0 {
-            write_u16(s + 0xcd, 1);
+        if read_u16(s + tournament_settings::DECIDER) == 0 {
+            write_u16(s + tournament_settings::DECIDER, 1);
         }
-        if read_u16(s + 0xcf) == 3 {
-            write_u16(s + 0xcf, 4); // tel04_2 a cup's teams
+        if read_u16(s + tournament_settings::TEAM_COUNT) == 3 {
+            write_u16(s + tournament_settings::TEAM_COUNT, 4); // tel04_2 a cup's teams
         }
     }
     exe::background_set_picture(0usize);
@@ -3788,7 +3788,7 @@ pub(crate) unsafe extern "C" fn configure_tournament_screen_build() {
     tel26_area_text([names, 0, 0, 1, 0, 1, 3, label, JOB_TEXT as u32]);
     club_pages_item([0x80018, 0, 0, 0, 0, 1, 0, 1, 0, 0, 1, 2, job_colour(0xad9db6), s as u32, 0xf, 0, 0, names]);
     let t = club_pages_area([0xc3, 0xd9, 0x2b6, 0x18c, 4, table_weights.as_ptr() as u32, 7, 0, 1, 0, u32::MAX]);
-    let (c9, ca, cb, cd, cf) = (read_u8(s + 0xc9), read_u8(s + 0xca), read_u16(s + 0xcb), read_u16(s + 0xcd), read_u16(s + 0xcf));
+    let (c9, ca, cb, cd, cf) = (read_u8(s + tournament_settings::WIN_POINTS), read_u8(s + tournament_settings::TIEBREAK), read_u16(s + tournament_settings::EXTRA_TIME), read_u16(s + tournament_settings::DECIDER), read_u16(s + tournament_settings::TEAM_COUNT));
     let cup = kind == 1;
     let title = |row: u32, text: usize, arg: usize| {
         if arg != 0 {
@@ -3857,27 +3857,27 @@ pub(crate) unsafe extern "C" fn configure_tournament_screen_handle_event(widget:
             -9
         }
         3 => {
-            write_u8(copy + 0xc8, value as u8);
+            write_u8(copy + tournament_settings::TOURNAMENT_TYPE, value as u8);
             -11
         }
         4 => {
-            write_u8(copy + 0xc9, value as u8);
+            write_u8(copy + tournament_settings::WIN_POINTS, value as u8);
             -11
         }
         5 => {
-            write_u8(copy + 0xca, value as u8);
+            write_u8(copy + tournament_settings::TIEBREAK, value as u8);
             -11
         }
         6 => {
-            write_u16(copy + 0xcb, value as u16);
+            write_u16(copy + tournament_settings::EXTRA_TIME, value as u16);
             -11
         }
         7 => {
-            write_u16(copy + 0xcd, value as u16); // tel04_2 the decider
+            write_u16(copy + tournament_settings::DECIDER, value as u16); // tel04_2 the decider
             -11
         }
         8 => {
-            write_u16(copy + 0xcf, value as u16);
+            write_u16(copy + tournament_settings::TEAM_COUNT, value as u16);
             -11
         }
         _ => 0,
@@ -3927,7 +3927,7 @@ pub(crate) unsafe extern "C" fn compare_friendly_tour_club_screen_build() {
 pub(crate) unsafe extern "C" fn compare_friendly_tour_club_screen_handle_event(widget: u32) -> i32 {
     let tour = get_screen_param(0);
     let both = tour != 0 && club_pages_id(widget) == 1;
-    club_pages_compare_input("friendly tour club screen input", widget, original_fn(IDX_FRIENDLY_TOUR_CLUB_SCREEN_HANDLE_EVENT), friendly_tour_club_screen_handle_event, both, &[(tour + 0x103, 4)])
+    club_pages_compare_input("friendly tour club screen input", widget, original_fn(IDX_FRIENDLY_TOUR_CLUB_SCREEN_HANDLE_EVENT), friendly_tour_club_screen_handle_event, both, &[(tour + friendly_dates_request::AWAITING_OPPONENTS, 4)])
 }
 
 /// Comparer for `open_configure_tournament_screen`: only the original runs (it allocates the copy); the params and
@@ -3986,8 +3986,8 @@ pub(crate) unsafe extern "C" fn open_tournament_invitations_screen(t: usize, arg
     set_screen_param(0, t);
     set_screen_param(1, host as usize);
     if host {
-        write_u32(t + 0x29, 1);
-        write_u32(t + 0x2d, arg);
+        write_u32(t + tournament_slot::IN_USE, 1);
+        write_u32(t + tournament_slot::INVITE_SCREEN_ARG, arg);
     }
 }
 
@@ -4010,13 +4010,13 @@ pub(crate) unsafe extern "C" fn tournament_invitations_screen_build() {
     let club = read_usize(t);
     covered!("tel04_3 invitations build");
     exe::background_set_club_picture(club, 0, 0);
-    club_pages_title(club, t + 0x31);
+    club_pages_title(club, t + tournament_slot::NAME);
     lang(JOB_TEXT, if exe::database_is_national_team(club) != 0 { 0x990fe8usize } else { 0x990fd8 }); // Invited Nations / Clubs
     exe::screenmanager_add_screen_subtitle(G_SCREEN_MANAGER, JOB_TEXT, 1);
     exe::menubar_build(4, 0);
     let (grey, pale, yellow) = (job_colour(G_GUI_COLOUR_GREY), job_colour(G_GUI_COLOUR_PALE_GREY), job_colour(G_GUI_COLOUR_YELLOW));
-    let slots = |t: usize| read_i16(t + 0x13);
-    let slot = |t: usize, k: i8| read_usize(t + 0x15 + k as isize as usize * 4);
+    let slots = |t: usize| read_i16(t + tournament_slot::TEAM_COUNT);
+    let slot = |t: usize, k: i8| read_usize(t + tournament_slot::INVITED_CLUBS + k as isize as usize * 4);
     let mut taken: i8 = 0;
     let mut k: i8 = 0;
     while (k as i16) < slots(t) {
@@ -4054,15 +4054,15 @@ pub(crate) unsafe extern "C" fn tournament_invitations_screen_build() {
                 let division = c.division().addr();
                 if division != 0 {
                     if read_u32(read_usize(G_COMP_OBJECT_TABLE) + read_u32(division) as usize * 4) != 0 {
-                        tel26_area_button([area, 2, row, 1, 0, 1, 2, job_colour(0xaebdd4), (division + 0x38) as u32, 0x7d0, division as u32]);
+                        tel26_area_button([area, 2, row, 1, 0, 1, 2, job_colour(0xaebdd4), (division + competition::SHORT_NAME) as u32, 0x7d0, division as u32]);
                     } else {
-                        tel26_area_text([area, 2, row, 1, 0, 1, 2, job_colour(0xaebdd4), (division + 0x38) as u32]);
+                        tel26_area_text([area, 2, row, 1, 0, 1, 2, job_colour(0xaebdd4), (division + competition::SHORT_NAME) as u32]);
                     }
                 }
             }
             let status = if k == 0 {
                 0x990fc0usize // "Hosts"
-            } else if read_u8(t + 0x25 + k as isize as usize) == 3 {
+            } else if read_u8(t + tournament_slot::INVITE_PENDING + k as isize as usize) == 3 {
                 0x990fac // "Accepted Invitation"
             } else {
                 0x990f98 // "Waiting For Reply"
@@ -4097,8 +4097,8 @@ pub(crate) unsafe extern "C" fn tournament_invitations_screen_handle_event(widge
     let club = Club(read_usize(t));
     match club_pages_id(widget) {
         2 => {
-            write_u32(t + 0x29, 0); // tel04_3 the invite session
-            write_u32(t + 0x2d, 0);
+            write_u32(t + tournament_slot::IN_USE, 0); // tel04_3 the invite session
+            write_u32(t + tournament_slot::INVITE_SCREEN_ARG, 0);
             -9
         }
         1 => {
@@ -4139,10 +4139,10 @@ pub(crate) unsafe extern "C" fn open_friendly_invitation_screen(manager: usize, 
 pub(crate) unsafe extern "C" fn friendly_invitation_screen_build() {
     let lang = club_pages_lang();
     let fixture = get_screen_param(2);
-    let inviter = Club(read_usize(fixture + 0xc));
-    let mut club = read_usize(fixture + 0x10);
+    let inviter = Club(read_usize(fixture + friendly_match::REQUESTING_CLUB));
+    let mut club = read_usize(fixture + friendly_match::HOME_CLUB);
     if inviter.addr() == club {
-        club = read_usize(fixture + 0x14);
+        club = read_usize(fixture + friendly_match::AWAY_CLUB);
     }
     covered!("tel04_3 friendly invitation build");
     exe::background_set_club_picture(club, 0, 0);
@@ -4173,19 +4173,19 @@ pub(crate) unsafe extern "C" fn friendly_invitation_screen_handle_event(widget: 
     match answer {
         1 => -9,
         2 | 3 => {
-            write_u8(fixture + 0x18, if answer == 3 { 3 } else { 4 }); // tel04_3 the friendly reply
-            let reply = read_i8(fixture + 0x18) as i32 as u32;
+            write_u8(fixture + friendly_match::STATUS, if answer == 3 { 3 } else { 4 }); // tel04_3 the friendly reply
+            let reply = read_i8(fixture + friendly_match::STATUS) as i32 as u32;
             club_pages_set_news_slot(manager, id, 5, reply);
             club_pages_set_news_slot(manager, id, 6, 0);
             let mut item = [0u32; 0x40];
             let it = club_pages_news_item(&mut item, 7, 0);
-            exe::newsitem_set_slot(it, 0, read_u32(read_usize(fixture + 0x10)));
-            exe::newsitem_set_slot(it, 1, read_u32(read_usize(fixture + 0x14)));
-            exe::newsitem_set_slot(it, 2, read_u32(read_usize(fixture + 0xc)));
+            exe::newsitem_set_slot(it, 0, read_u32(read_usize(fixture + friendly_match::HOME_CLUB)));
+            exe::newsitem_set_slot(it, 1, read_u32(read_usize(fixture + friendly_match::AWAY_CLUB)));
+            exe::newsitem_set_slot(it, 2, read_u32(read_usize(fixture + friendly_match::REQUESTING_CLUB)));
             exe::newsitem_set_slot(it, 3, read_i16(fixture) as i32 as u32);
             exe::newsitem_set_slot(it, 4, read_u16(fixture + 2) as u32);
-            exe::newsitem_set_slot(it, 5, read_i8(fixture + 0x18) as i32 as u32);
-            exe::news_send_to_club_manager(read_usize(G_NEWS), it, read_usize(fixture + 0xc));
+            exe::newsitem_set_slot(it, 5, read_i8(fixture + friendly_match::STATUS) as i32 as u32);
+            exe::news_send_to_club_manager(read_usize(G_NEWS), it, read_usize(fixture + friendly_match::REQUESTING_CLUB));
             exe::friendly_process_friendly_reply(read_usize(G_FRIENDLY), fixture, 0);
             -9
         }
@@ -4225,13 +4225,13 @@ pub(crate) unsafe extern "C" fn tournament_invitation_screen_build() {
     }
     covered!("tel04_3 tournament invitation build");
     exe::background_set_club_picture(club, 0, 0);
-    club_pages_title(club, t + 0x31);
+    club_pages_title(club, t + tournament_slot::NAME);
     lang(JOB_TEXT, 0x99104c); // "Invitation"
     exe::screenmanager_add_screen_subtitle(G_SCREEN_MANAGER, JOB_TEXT, 1);
     exe::menubar_build(4, 0);
     let mut date = [0u8; 0xc8];
     exe::date_get_long_date_string(t + 4, date.as_mut_ptr() as usize, 0xc8, 0xff);
-    lang(JOB_TEXT, 0x991068, 100, t + 0x31, date.as_ptr()); // "Accept the invitation to the <tournament> tournament ..."
+    lang(JOB_TEXT, 0x991068, 100, t + tournament_slot::NAME, date.as_ptr()); // "Accept the invitation to the <tournament> tournament ..."
     tel26_text_area([0x6e, 0x91, 0x30c, 0x217, 2, 0, 0x10, 4, job_colour(G_GUI_COLOUR_PALE_GREY), JOB_TEXT as u32, 0]);
     invitation_answer_buttons();
 }
@@ -4255,13 +4255,13 @@ pub(crate) unsafe extern "C" fn tournament_invitation_screen_handle_event(widget
         1 => -9,
         2 | 3 => {
             let mut k: i8 = 0;
-            while (k as i16) < read_i16(t + 0x13) {
-                let slot = t + 0x15 + k as isize as usize * 4;
+            while (k as i16) < read_i16(t + tournament_slot::TEAM_COUNT) {
+                let slot = t + tournament_slot::INVITED_CLUBS + k as isize as usize * 4;
                 if read_usize(slot) == club {
                     if answer == 3 {
-                        write_u8(t + 0x25 + k as isize as usize, 3);
+                        write_u8(t + tournament_slot::INVITE_PENDING + k as isize as usize, 3);
                     } else {
-                        write_u8(t + 0x25 + k as isize as usize, 0);
+                        write_u8(t + tournament_slot::INVITE_PENDING + k as isize as usize, 0);
                         write_u32(slot, 0);
                     }
                     break;
@@ -4277,7 +4277,7 @@ pub(crate) unsafe extern "C" fn tournament_invitation_screen_handle_event(widget
             exe::newsitem_set_slot(it, 2, read_i16(t + 4) as i32 as u32);
             exe::newsitem_set_slot(it, 3, read_u16(t + 6) as u32);
             exe::newsitem_set_slot(it, 4, reply); // tel04_3 the tournament reply
-            exe::newsitem_set_slot(it, 5, read_i8(t + 0x64) as i32 as u32);
+            exe::newsitem_set_slot(it, 5, read_i8(t + tournament_slot::SLOT_INDEX) as i32 as u32);
             exe::news_send_to_club_manager(read_usize(G_NEWS), it, read_usize(t));
             exe::friendly_process_tournament_replies(read_usize(G_FRIENDLY), t, 0, 0);
             -9
@@ -4295,22 +4295,22 @@ pub(crate) unsafe extern "C" fn tournament_invitation_screen_handle_event(widget
 /// player who no longer belongs is taken out of the selection. Otherwise 0.
 /// Original: `open_squad_numbers_screen_for_match` (0x474e00, club_screens.cpp, cdecl).
 pub(crate) unsafe extern "C" fn open_squad_numbers_screen_for_match(context: usize) -> u32 {
-    let club = read_usize(context + 0xe6);
-    let fixture = read_usize(read_usize(context + 0xe2));
-    let flag = if club == read_usize(fixture + screen_fixture::HOME) { read_u8(fixture + 0x40) } else { read_u8(fixture + 0x41) };
+    let club = read_usize(context + human_manager_sheet::CLUB);
+    let fixture = read_usize(read_usize(context + human_manager_sheet::LIVE_MATCH));
+    let flag = if club == read_usize(fixture + screen_fixture::HOME) { read_u8(fixture + fixture::HOME_SIDE_MARK) } else { read_u8(fixture + fixture::AWAY_SIDE_MARK) };
     if flag == 0 || exe::squad_manager_club_uses_squad_numbers(read_usize(G_SQUAD_MANAGER), club, 0) == 0 {
         return 0;
     }
     let mut k: i8 = 0;
-    while (k as i32) < ((read_u8(fixture + 0x4d) & 0xf) as i32 + 0xb) {
+    while (k as i32) < ((read_u8(fixture + fixture::SQUAD_RULES) & 0xf) as i32 + 0xb) {
         // the slot goes in the high bytes of the original's argument slot (the context pointer): the same dword here
         let slot = (context as u32 & 0xffff_ff00) | k as u8 as u32;
         let p = exe::tactics_get_selected_player(read_usize(G_TACTICS), club, slot, 0);
         if p != 0 && read_i32(p) < read_i32(G_STAFF_COUNT) {
             let belongs_to = if exe::database_is_national_team(club) != 0 {
-                Some(read_usize(p + 0x24))
+                Some(read_usize(p + staff::NATIONAL_JOB))
             } else if read_usize(G_NATIONAL_TEAMS) != 0 && exe::nationalteams_is_national_or_all_star_team(read_usize(G_NATIONAL_TEAMS), club) == 0 {
-                Some(read_usize(p + 0x39))
+                Some(read_usize(p + staff::CLUB_JOB))
             } else {
                 None
             };
@@ -4365,7 +4365,7 @@ pub(crate) unsafe extern "C" fn compare_open_tournament_invitations_screen(t: us
     let host = t != 0 && tournament_hosted_here(t);
     original_fn::<unsafe extern "C" fn(usize, u32)>(IDX_OPEN_TOURNAMENT_INVITATIONS_SCREEN)(t, arg);
     if t != 0 && get_screen_param(0) == t {
-        let ok = get_screen_param(1) == host as usize && (!host || (read_u32(t + 0x29) == 1 && read_u32(t + 0x2d) == arg));
+        let ok = get_screen_param(1) == host as usize && (!host || (read_u32(t + tournament_slot::IN_USE) == 1 && read_u32(t + tournament_slot::INVITE_SCREEN_ARG) == arg));
         SCOREBOARD.record(ok, || format!("tournament invitations screen (open {:#x}): host {} params {:x?}", t, host, club_pages_params(2)));
     }
 }
@@ -4381,7 +4381,7 @@ pub(crate) unsafe extern "C" fn compare_tournament_invitations_screen_build() {
 pub(crate) unsafe extern "C" fn compare_tournament_invitations_screen_handle_event(widget: u32) -> i32 {
     let t = get_screen_param(0);
     let both = t != 0 && club_pages_id(widget) == 2;
-    club_pages_compare_input("tournament invitations screen input", widget, original_fn(IDX_TOURNAMENT_INVITATIONS_SCREEN_HANDLE_EVENT), tournament_invitations_screen_handle_event, both, &[(t + 0x29, 8)])
+    club_pages_compare_input("tournament invitations screen input", widget, original_fn(IDX_TOURNAMENT_INVITATIONS_SCREEN_HANDLE_EVENT), tournament_invitations_screen_handle_event, both, &[(t + tournament_slot::IN_USE, 8)])
 }
 
 /// Comparer for `open_friendly_invitation_screen`: only the original runs; the params checked against the plan.
@@ -4441,7 +4441,7 @@ pub(crate) unsafe extern "C" fn compare_open_squad_numbers_screen_for_match(cont
     let r = original_fn::<unsafe extern "C" fn(usize) -> u32>(IDX_OPEN_SQUAD_NUMBERS_SCREEN_FOR_MATCH)(context);
     if r == 1 {
         let manager = read_usize((G_SCREEN_RECORDS_MANAGER as isize + read_i16(G_SCREEN_MANAGER_CURRENT_SLOT) as isize * 0x300) as usize);
-        let plan = squad_numbers_plan(manager, usize::MAX, 1, 1, [0, 0, 0], read_usize(read_usize(context + 0xe2)));
+        let plan = squad_numbers_plan(manager, usize::MAX, 1, 1, [0, 0, 0], read_usize(read_usize(context + human_manager_sheet::LIVE_MATCH)));
         let got = club_pages_params(0x13);
         SCOREBOARD.record(got == plan, || format!("squad numbers screen (open for the match): params {:x?} x plan {:x?}", got, plan));
     }
@@ -4545,7 +4545,7 @@ pub(crate) unsafe extern "C" fn squad_numbers_screen_handle_event(widget: u32) -
     let squad = get_screen_param(0x11);
     let fixture = Fixture(get_screen_param(0x12));
     let news = || read_usize(G_NEWS);
-    if read_u32(G_SCREEN_MANAGER + 0x3834) != 0 {
+    if read_u32(G_SCREEN_MANAGER + screen_manager::PENDING_COMMAND_DISPATCH) != 0 {
         // the confirmation boxes' answers (pending command and argument)
         let code = read_u32(G_PENDING_COMMAND_CODE);
         if code == 0x16 {
@@ -5524,7 +5524,7 @@ pub(crate) unsafe extern "C" fn build_club_squad_navigation_menu(club: usize, co
                     squad_menu_entry(area, JOB_TEXT, alt_handler, 0);
                     count = 1;
                 }
-                let under_23 = read_u8(read_usize(read_usize(G_NATIONAL_TEAMS) + 0x36) + read_u32(nation) as usize) != 0;
+                let under_23 = read_u8(read_usize(read_usize(G_NATIONAL_TEAMS) + national_teams_fields::OLYMPIC_NATION_MARKS) + read_u32(nation) as usize) != 0;
                 lang(JOB_TEXT, if under_23 { 0x991534usize } else { 0x991524 });
                 let side = exe::database_get_national_u21_team(nation);
                 squad_menu_entry(area, JOB_TEXT, squad_handler, side);
@@ -5686,14 +5686,14 @@ pub(crate) unsafe extern "C" fn handle_club_screen_action(widget: u32) -> i32 {
             covered!("tel06_2 friendly invitation");
             let c = get_screen_param(0);
             if club_action_free(c, value, 0, 1) {
-                club_action_friendly_box(c, value, read_usize(value + 0xc), read_u32(value + 0x10) != 0, 0xc, true);
+                club_action_friendly_box(c, value, read_usize(value + friendly_match::REQUESTING_CLUB), read_u32(value + friendly_match::HOME_CLUB) != 0, 0xc, true);
             } else {
                 if read_u16(value + 2) < 0x7d1 {
                     let (mut later, mut result) = ([0u8; 8], [0u8; 8]);
                     let p = exe::date_add_days(G_CURRENT_DATE, later.as_mut_ptr() as usize, 7);
                     exe::date_operator_3d(value, result.as_mut_ptr() as usize, p);
                 }
-                club_action_friendly_box(c, value, read_usize(value + 0xc), true, 0, true);
+                club_action_friendly_box(c, value, read_usize(value + friendly_match::REQUESTING_CLUB), true, 0, true);
             }
             -4
         }
@@ -5704,7 +5704,7 @@ pub(crate) unsafe extern "C" fn handle_club_screen_action(widget: u32) -> i32 {
             if last >= 0 {
                 for k in (0..=last as isize).rev() {
                     let e = (value as isize + 25 * k + 9) as usize;
-                    if read_u32(e + 0x10) == 0 {
+                    if read_u32(e + scheduled_friendly_slot::OPPONENT) == 0 {
                         let mut result = [0u8; 8];
                         exe::date_operator_3d(date.as_mut_ptr() as usize, result.as_mut_ptr() as usize, e);
                     }
@@ -5724,7 +5724,7 @@ pub(crate) unsafe extern "C" fn handle_club_screen_action(widget: u32) -> i32 {
         0x69 => {
             covered!("tel06_2 tournament invitation");
             let c = get_screen_param(0);
-            let kind = read_u8(value + 0xc) as u32;
+            let kind = read_u8(value + tournament_slot::KIND) as u32;
             if club_action_free(c, value + 4, kind, 0) {
                 club_action_tournament_box(c, value, 0x991620, 0x9909b8, 0x991608, 1, 0xf); // "Invite To Tournament"
             } else {
@@ -5832,8 +5832,8 @@ pub(crate) unsafe extern "C" fn part_exchange_screen_handle_event(widget: u32) -
                 write_usize(offer + 4, if l != 0 { exe::new_llist(l) } else { 0 });
             }
             exe::llist_add_tail(read_usize(offer + 4), record.as_ptr() as usize, 7);
-            let cash = read_i32(offer + 0x1b).wrapping_sub(player.value() as i32);
-            write_i32(offer + 0x1b, if cash < 0 { 0 } else { cash });
+            let cash = read_i32(offer + offer::FEE).wrapping_sub(player.value() as i32);
+            write_i32(offer + offer::FEE, if cash < 0 { 0 } else { cash });
             return -9;
         }
         0xa => {
@@ -5913,7 +5913,7 @@ pub(crate) unsafe extern "C" fn add_club_screen_action_button(club: usize, colou
         let national = |c: usize| exe::database_is_national_team(c) != 0;
         const INVITE: usize = 0x99157c; // "Invite Club"
         let m = find(0x5c68b0);
-        if m != 0 && national(read_usize(m + 0xc)) == national(club.addr()) {
+        if m != 0 && national(read_usize(m + friendly_match::REQUESTING_CLUB)) == national(club.addr()) {
             club_action_button(colour, colour_text, INVITE, 0x66, m);
             return 1;
         }
@@ -5925,11 +5925,11 @@ pub(crate) unsafe extern "C" fn add_club_screen_action_button(club: usize, colou
         let t = find(0x5c6830);
         if t != 0 && national(club.addr()) == national(read_usize(t)) {
             covered!("tel06_3 tournament button");
-            let n = read_i16(t + 0x13);
+            let n = read_i16(t + tournament_slot::TEAM_COUNT);
             let mut invited = false;
             let mut k = 0i8;
             while n > 0 && !invited {
-                if read_usize((t as isize + 0x15 + 4 * k as isize) as usize) == club.addr() {
+                if read_usize((t as isize + (tournament_slot::INVITED_CLUBS as isize) + 4 * k as isize) as usize) == club.addr() {
                     invited = true;
                 }
                 k = k.wrapping_add(1);
@@ -5994,7 +5994,7 @@ pub(crate) unsafe extern "C" fn compare_players_by_selection_slot_then_name(pa: 
         }
         let (ida, idb) = (read_u32(a), read_u32(b));
         let half = (read_u32(club) == read_u32(sheet)) as usize;
-        let mut entry = sheet + half * 0x625 + 0x190;
+        let mut entry = sheet + half * 0x625 + match_record::ROW_STAFF_ID;
         for k in 0u8..0x14 {
             let id = read_u32(entry);
             if id == ida {
@@ -6130,7 +6130,7 @@ pub(crate) unsafe extern "C" fn compare_players_by_club_name_then_name(pa: *cons
     if cb == 0 {
         return -1;
     }
-    let r = exe::utils_string_compare((ca + 0x38) as *const u8, (cb + 0x38) as *const u8, 1, 0);
+    let r = exe::utils_string_compare((ca + club::SHORT_NAME) as *const u8, (cb + club::SHORT_NAME) as *const u8, 1, 0);
     if r != 0 {
         return r;
     }
@@ -6161,10 +6161,10 @@ pub(crate) unsafe extern "C" fn compare_players_by_squad_status_then_name(pa: *c
     let (mut sa, mut sb) = (100u8, 100u8);
     if exe::human_manager_current_controls_club(side, 0, 1) != 0 {
         if ca != 0 {
-            sa = read_u8(ca + 0x4f) >> 4;
+            sa = read_u8(ca + contract::SQUAD_STATUS) >> 4;
         }
         if cb != 0 {
-            sb = read_u8(cb + 0x4f) >> 4;
+            sb = read_u8(cb + contract::SQUAD_STATUS) >> 4;
         }
     }
     let d = sa as i8 as i32 - sb as i8 as i32;
@@ -6629,7 +6629,7 @@ pub(crate) unsafe extern "C" fn compare_players_by_wage_then_name(pa: *const usi
     if cb == 0 {
         return -1;
     }
-    let d = read_i32(cb + 0xc).wrapping_sub(read_i32(ca + 0xc));
+    let d = read_i32(cb + contract::WAGE).wrapping_sub(read_i32(ca + contract::WAGE));
     if d != 0 {
         return d;
     }
@@ -6983,7 +6983,7 @@ pub(crate) unsafe extern "C" fn club_screens_exit_match_record() {
 /// `match_team_block_construct` and `match_team_block_destruct`); returns the record.
 /// Original: `match_team_pair_construct` (0x453be0, club_screens.cpp, thiscall).
 pub(crate) unsafe extern "thiscall" fn match_team_pair_construct(this: usize) -> usize {
-    exe::crt_vector_constructor_iterator(this + 0x11f, 0x625, 2, 0x453c30usize, 0x453c10usize);
+    exe::crt_vector_constructor_iterator(this + match_record::HOME_TEAM, 0x625, 2, 0x453c30usize, 0x453c10usize);
     this
 }
 
@@ -6991,14 +6991,14 @@ pub(crate) unsafe extern "thiscall" fn match_team_pair_construct(this: usize) ->
 /// empty 0x5a53c0).
 /// Original: `match_team_block_destruct` (0x453c10, club_screens.cpp, thiscall).
 pub(crate) unsafe extern "thiscall" fn match_team_block_destruct(this: usize) {
-    exe::crt_vector_destructor_iterator(this + 0x71, 0x49, 0x14, 0x5a53c0usize);
+    exe::crt_vector_destructor_iterator(this + match_record_team::ROWS, 0x49, 0x14, 0x5a53c0usize);
 }
 
 /// Builds a team block: its 20 rating records of 0x49 bytes from +0x71 (`rating_record_construct` 0x453c50, the
 /// empty 0x5a53c0 as destructor); returns the block.
 /// Original: `match_team_block_construct` (0x453c30, club_screens.cpp, thiscall).
 pub(crate) unsafe extern "thiscall" fn match_team_block_construct(this: usize) -> usize {
-    exe::crt_vector_constructor_iterator(this + 0x71, 0x49, 0x14, 0x453c50usize, 0x5a53c0usize);
+    exe::crt_vector_constructor_iterator(this + match_record_team::ROWS, 0x49, 0x14, 0x453c50usize, 0x5a53c0usize);
     this
 }
 
@@ -7015,7 +7015,7 @@ pub(crate) unsafe extern "C" fn club_screens_init_history_states() {
 /// Original: `club_history_state_construct` (0x453c90, club_screens.cpp, thiscall).
 pub(crate) unsafe extern "thiscall" fn club_history_state_construct(this: usize) -> usize {
     exe::date_date_54a110(this);
-    exe::new_llist(this + 0x18);
+    exe::new_llist(this + past_meetings_cache::LIST);
     core::ptr::write_bytes(this as *mut u8, 0, 0x2a);
     this
 }
@@ -7024,12 +7024,12 @@ pub(crate) unsafe extern "thiscall" fn club_history_state_construct(this: usize)
 /// (slot 0 of its vtable, with 1), then the list at +0x18 (`LLIST::~LLIST`).
 /// Original: `club_history_state_destruct` (0x453cf0, club_screens.cpp, thiscall).
 pub(crate) unsafe extern "thiscall" fn club_history_state_destruct(this: usize) {
-    let object = read_usize(this + 0x26);
+    let object = read_usize(this + past_meetings_cache::TABLE);
     if object != 0 {
         let destroy: unsafe extern "thiscall" fn(usize, u32) = core::mem::transmute(read_usize(read_usize(object)));
         destroy(object, 1);
     }
-    exe::drop_llist(this + 0x18);
+    exe::drop_llist(this + past_meetings_cache::LIST);
 }
 
 /// Destroys the 16 club history states (`eh vector destructor iterator` with `club_history_state_destruct`).
@@ -7076,7 +7076,7 @@ pub(crate) unsafe extern "C" fn open_club_squad_screen(club: usize, reserve: u32
     let table = |a: usize, b: usize| if tab5 != 0 { a } else { b };
     let params: [(u32, usize); 32] = [
         (0, club), (1, reserve as usize), (2, 0), (3, 0), (4, table(5, 1)), (5, 0), (6, 0), (7, read_usize(view)),
-        (8, read_usize(view + 4)), (9, read_i8(view + 0xc) as i32 as usize), (0xa, 0), (0xb, 0), (0xc, year), (0xd, 0),
+        (8, read_usize(view + 4)), (9, read_i8(view + squad_view_settings::STATS_CATEGORY) as i32 as usize), (0xa, 0), (0xb, 0), (0xc, year), (0xd, 0),
         (0xe, 0), (0xf, 1), (0x10, 0), (0x11, 0), (0x12, 1), (0x13, 0), (0x14, 0), (0x15, 0), (0x16, 0), (0x17, year),
         (0x18, read_usize(view + 8)), (0x19, read_i8(view + 0xd) as i32 as usize), (0x1a, read_i8(view + 0xe) as i32 as usize),
         (0x1b, table(2, 1)), (0x1c, 0), (0x1d, 0), (0x1e, 0), (0x1f, 0),
@@ -7170,19 +7170,19 @@ pub(crate) unsafe extern "C" fn club_screen_collect_squad_stats(club: usize, res
         }
         let contract = exe::contract_manager_get_contract_for_club(read_usize(G_CONTRACT_MANAGER), p, side);
         if contract != 0 {
-            let wage = read_i32(contract + 0xc);
+            let wage = read_i32(contract + contract::WAGE);
             write_i32(out + s::WAGES, read_i32(out + s::WAGES).wrapping_add(wage));
             if exe::tactics_find_selection_slot(read_usize(G_TACTICS), side, p, 0) != 0xff {
-                write_i32(out + s::SELECTED_WAGES, read_i32(out + s::SELECTED_WAGES).wrapping_add(read_i32(contract + 0xc)));
+                write_i32(out + s::SELECTED_WAGES, read_i32(out + s::SELECTED_WAGES).wrapping_add(read_i32(contract + contract::WAGE)));
             }
-            if read_usize(out + s::BEST_PAID) == 0 || read_i32(contract + 0xc) > read_i32(out + s::BEST_WAGE) {
+            if read_usize(out + s::BEST_PAID) == 0 || read_i32(contract + contract::WAGE) > read_i32(out + s::BEST_WAGE) {
                 write_usize(out + s::BEST_PAID, p);
-                write_i32(out + s::BEST_WAGE, read_i32(contract + 0xc));
+                write_i32(out + s::BEST_WAGE, read_i32(contract + contract::WAGE));
             }
-            if read_u8(contract + 0x35) & 0x3f != 6
-                && (read_usize(out + s::WORST_PAID) == 0 || read_i32(contract + 0xc) < read_i32(out + s::WORST_WAGE)) {
+            if read_u8(contract + contract::CONTRACT_TYPE) & 0x3f != 6
+                && (read_usize(out + s::WORST_PAID) == 0 || read_i32(contract + contract::WAGE) < read_i32(out + s::WORST_WAGE)) {
                 write_usize(out + s::WORST_PAID, p);
-                write_i32(out + s::WORST_WAGE, read_i32(contract + 0xc));
+                write_i32(out + s::WORST_WAGE, read_i32(contract + contract::WAGE));
             }
         }
         let birth = p + staff::DATE_OF_BIRTH;
@@ -7404,7 +7404,7 @@ pub(crate) unsafe fn open_manager_club_screen_plan(manager: Staff, squad_param: 
     p[4] = if open_table_5 != 0 { 5 } else { 1 };
     p[7] = read_u32(view);
     p[8] = read_u32(view + 4);
-    p[9] = read_i8(view + 0xc) as i32 as u32;
+    p[9] = read_i8(view + squad_view_settings::STATS_CATEGORY) as i32 as u32;
     p[0xc] = year;
     p[0xf] = 1;
     p[0x12] = 1;
@@ -7536,7 +7536,7 @@ pub(crate) unsafe fn club_screen_draw_transfers_tab(top: i32, bottom: i32) {
         covered!("tel01_2 transfers season arrows");
         let arrows = add_area(screens_current_display(sm), 0x6e, top as u32, 0x168, (top + 0x14) as u32, 2, 0, 1, 0, 1, 0, u32::MAX);
         current_year = read_u16(G_CURRENT_DATE + 2) as u32;
-        if read_u32(knr + 0x17) != 0 && (read_i16(G_CURRENT_DATE) as i32) < read_u16(knr + 0x15) as i32 {
+        if read_u32(knr + key_nation_record::SPLIT_SEASON_FLAG) != 0 && (read_i16(G_CURRENT_DATE) as i32) < read_u16(knr + key_nation_record::SEASON_END_DAY) as i32 {
             season_year = season_year.wrapping_add(0xffff);
             current_year = current_year.wrapping_add(0xffff);
         }
@@ -7569,8 +7569,8 @@ pub(crate) unsafe fn club_screen_draw_transfers_tab(top: i32, bottom: i32) {
         }
     }
     let mut tmp = [0u8; 8];
-    if read_u32(knr + 0x17) != 0 {
-        club_screens_date(&mut tmp, read_u16(knr + 0x15) as u32, season_year);
+    if read_u32(knr + key_nation_record::SPLIT_SEASON_FLAG) != 0 {
+        club_screens_date(&mut tmp, read_u16(knr + key_nation_record::SEASON_END_DAY) as u32, season_year);
     } else {
         club_screens_date(&mut tmp, 0, season_year);
     }
@@ -7608,16 +7608,16 @@ pub(crate) unsafe fn club_screen_draw_transfers_tab(top: i32, bottom: i32) {
         let mut k = 0i32;
         while k < count {
             let rec = future + k as usize * 0x1b;
-            let mut shown = read_u8(rec + 0x1a) != 0 || read_u8(rec + 0x19) == 6 || exe::human_manager_current_controls_club(club, 0, 1) != 0;
+            let mut shown = read_u8(rec + future_transfer_line::SHOWN) != 0 || read_u8(rec + future_transfer_line::STAGE) == 6 || exe::human_manager_current_controls_club(club, 0, 1) != 0;
             if !shown {
-                let other = read_i32(rec + 0xc);
+                let other = read_i32(rec + future_transfer_line::OTHER_CLUB_ID);
                 shown = other != -1 && exe::human_manager_current_controls_club(club_screens_club(other), 0, 1) != 0;
             }
             if !shown {
                 k += 1;
                 continue;
             }
-            match read_u8(rec + 0x19) {
+            match read_u8(rec + future_transfer_line::STAGE) {
                 0 => { text(0xde1f64, 0x98e6e8); } // "Offer"
                 1 => { text(0xde1f64, 0x98e6dc); } // "Negotiation"
                 2 => { text(0xde1f64, 0x98e6d0); } // "Contract"
@@ -7631,15 +7631,15 @@ pub(crate) unsafe fn club_screen_draw_transfers_tab(top: i32, bottom: i32) {
             exe::database_format_staff_name(person, title.as_mut_ptr() as usize, 0xc8, 1);
             format(0xde1f64, 0x987ff0, title.as_ptr());
             area_button(sm, area as usize, 1, row, 1, 0, 1, 3, w(0xae3184), 0xde1f64, 0x7db, person);
-            let other = read_i32(rec + 0xc);
-            if read_u32(rec + 0x10) != 0 {
+            let other = read_i32(rec + future_transfer_line::OTHER_CLUB_ID);
+            if read_u32(rec + future_transfer_line::OUTGOING) != 0 {
                 let c = club_screens_club(other);
                 let g = read_i8(c + club::SHORT_GENDER_NAME) as i32;
                 text(0xde1f64, 0x98e684, g, g, c + club::SHORT_NAME);
                 // the fee counts once per player (an earlier line with the same person does not add it again)
                 let seen = (0..k).any(|j| read_i32(future + j as usize * 0x1b + 8) == read_i32(rec + 8));
                 if !seen {
-                    total = total.wrapping_add(read_i32(rec + 0x14));
+                    total = total.wrapping_add(read_i32(rec + future_transfer_line::FEE));
                 }
             } else {
                 if other == -1 {
@@ -7649,15 +7649,15 @@ pub(crate) unsafe fn club_screen_draw_transfers_tab(top: i32, bottom: i32) {
                     let g = read_i8(c + club::SHORT_GENDER_NAME) as i32;
                     text(0xde1f64, 0x98e644, g, g, c + club::SHORT_NAME);
                 }
-                total = total.wrapping_sub(read_i32(rec + 0x14));
+                total = total.wrapping_sub(read_i32(rec + future_transfer_line::FEE));
             }
             if other == -1 {
                 area_text(sm, area as usize, 2, row, 1, 0, 1, 2, w(0xaebdec), 0xde1f64);
             } else {
                 area_button(sm, area as usize, 2, row, 1, 0, 1, 2, w(0xaebdec), 0xde1f64, 0x7d5, club_screens_club(other));
             }
-            let fee = read_i32(rec + 0x14);
-            if fee != 0 && read_u8(rec + 0x18) == 1 {
+            let fee = read_i32(rec + future_transfer_line::FEE);
+            if fee != 0 && read_u8(rec + future_transfer_line::TRANSFER_TYPE) == 1 {
                 let amount = fee;
                 let v = exe::cash_get_display_amount(&amount as *const i32 as *const u32, 5);
                 exe::cash_format_money(title.as_mut_ptr() as usize, 0xc8, v, 5);
@@ -7665,7 +7665,7 @@ pub(crate) unsafe fn club_screen_draw_transfers_tab(top: i32, bottom: i32) {
             } else if fee != 0 {
                 club_screens_format_cash(fee, 0xde1f64, 0x7d0, 5);
             } else {
-                text(0xde1f64, club_screens_free_kind(read_u8(rec + 0x18), false));
+                text(0xde1f64, club_screens_free_kind(read_u8(rec + future_transfer_line::TRANSFER_TYPE), false));
             }
             area_text(sm, area as usize, 3, row, 0x30, w(0xae3192), 0xc, 1, w(0xae3184), 0xde1f64);
             row += 1;
@@ -7707,17 +7707,17 @@ pub(crate) unsafe fn club_screen_draw_transfers_tab(top: i32, bottom: i32) {
         while i < past_count {
             let rec = past + i as usize * 0x25;
             i += 1;
-            let kind = read_u8(rec + 0x1c);
-            if flags & 0x51 != 0 && read_u32(rec + 0x10) != id {
+            let kind = read_u8(rec + past_transfer::MOVE_TYPE);
+            if flags & 0x51 != 0 && read_u32(rec + past_transfer::TO_CLUB_ID) != id {
                 continue;
             }
-            if flags & 0xa2 != 0 && read_u32(rec + 0x14) != id {
+            if flags & 0xa2 != 0 && read_u32(rec + past_transfer::FROM_CLUB_ID) != id {
                 continue;
             }
             if (flags & 0x33 != 0 && kind == 5) || (flags & 0xc0 != 0 && kind != 5) || (flags & 0x30 != 0 && kind != 2) || (flags & 3 != 0 && kind == 2) {
                 continue;
             }
-            if exe::date_operator_3c(rec + 0x1d, start_lo, start_hi) != 0 || exe::date_operator_3e(rec + 0x1d, end_lo, end_hi) != 0 {
+            if exe::date_operator_3c(rec + past_transfer::DATE, start_lo, start_hi) != 0 || exe::date_operator_3e(rec + past_transfer::DATE, end_lo, end_hi) != 0 {
                 continue;
             }
             write_usize(picked + n as usize * 4, rec);
@@ -7727,18 +7727,18 @@ pub(crate) unsafe fn club_screen_draw_transfers_tab(top: i32, bottom: i32) {
         let mut row = 0usize;
         for k in 0..n as usize {
             let rec = read_usize(picked + k * 4);
-            club_screens_short_date(rec + 0x1d, 0xde1f64, 0x7d0, 0xff);
+            club_screens_short_date(rec + past_transfer::DATE, 0xde1f64, 0x7d0, 0xff);
             area_text(sm, area as usize, 0, row, 0x30, w(0xaebe04), 0xc, 1, w(0xae3184), 0xde1f64);
-            exe::database_format_name_from_ids(read_u32(rec + 4), read_u32(rec + 8), read_u32(rec + 0xc), title.as_mut_ptr(), 0xc8, 1, read_u32(rec));
+            exe::database_format_name_from_ids(read_u32(rec + 4), read_u32(rec + 8), read_u32(rec + past_transfer::COMMON_NAME_ID), title.as_mut_ptr(), 0xc8, 1, read_u32(rec));
             format(0xde1f64, 0x987ff0, title.as_ptr());
             let person = club_screens_staff(read_i32(rec));
-            if exe::database_staff_matches_names(person, read_u32(rec + 4), read_u32(rec + 8), read_u32(rec + 0xc), 0usize) != 0 {
+            if exe::database_staff_matches_names(person, read_u32(rec + 4), read_u32(rec + 8), read_u32(rec + past_transfer::COMMON_NAME_ID), 0usize) != 0 {
                 area_button(sm, area as usize, 1, row, 1, 0, 1, 3, w(0xae3184), 0xde1f64, 0x7d7, person);
             } else {
                 area_text(sm, area as usize, 1, row, 1, 0, 1, 3, w(0xae3184), 0xde1f64);
             }
-            let other = if flags & 0x51 != 0 { read_i32(rec + 0x14) } else { read_i32(rec + 0x10) };
-            total = total.wrapping_add(read_i32(rec + 0x18));
+            let other = if flags & 0x51 != 0 { read_i32(rec + past_transfer::FROM_CLUB_ID) } else { read_i32(rec + past_transfer::TO_CLUB_ID) };
+            total = total.wrapping_add(read_i32(rec + past_transfer::FEE));
             if other > -1 {
                 let c = club_screens_club(other);
                 copy_text(0xde1f64 as *mut u8, (c + club::SHORT_NAME) as *const u8);
@@ -7747,14 +7747,14 @@ pub(crate) unsafe fn club_screen_draw_transfers_tab(top: i32, bottom: i32) {
                 text(0xde1f64, 0x98e604); // "Free Transfer"
                 area_text(sm, area as usize, 2, row, 1, 0, 1, 2, w(0xaebdec), 0xde1f64);
             }
-            let fee = read_i32(rec + 0x18);
-            if fee != 0 && read_u8(rec + 0x1c) == 1 {
+            let fee = read_i32(rec + past_transfer::FEE);
+            if fee != 0 && read_u8(rec + past_transfer::MOVE_TYPE) == 1 {
                 club_screens_format_cash(fee, title.as_mut_ptr() as usize, 0xc8, 5);
                 text(0xde1f64, 0x98e628, title.as_ptr());
             } else if fee != 0 {
                 club_screens_format_cash(fee, 0xde1f64, 0x7d0, 5);
             } else {
-                text(0xde1f64, club_screens_free_kind(read_u8(rec + 0x1c), true));
+                text(0xde1f64, club_screens_free_kind(read_u8(rec + past_transfer::MOVE_TYPE), true));
             }
             area_text(sm, area as usize, 3, row, 0x30, w(0xae3192), 0xc, 1, w(0xae3184), 0xde1f64);
             row += 1;
@@ -7892,13 +7892,13 @@ pub(crate) unsafe fn club_screen_squad_tab_menus(t: &mut SquadTab) {
     t.menu_item(filter_menu, f & 0x2000 != 0, 8, if f & 0x2000 != 0 { 0x800 } else { 0x2000 });
     let club = t.club;
     if exe::database_is_national_team(club) == 0 {
-        let nation = read_usize(club + 0x53);
-        if nation != 0 && read_usize(nation + 0x71) != 0 && read_u32(read_usize(nation + 0x71)) == read_u32(0x9cfa10) {
-            let european = if read_i32(club + 0x1db) != -1 {
+        let nation = read_usize(club + club::NATION);
+        if nation != 0 && read_usize(nation + nation::CONTINENT) != 0 && read_u32(read_usize(nation + nation::CONTINENT)) == read_u32(KEY_CONTINENT_EUROPE) {
+            let european = if read_i32(club + club::CONTINENTAL_COMP_ID) != -1 {
                 true
             } else {
                 let b = exe::club_get_linked_b_team(club, core::ptr::null_mut(), 1);
-                b != 0 && read_i32(b + 0x1db) != -1
+                b != 0 && read_i32(b + club::CONTINENTAL_COMP_ID) != -1
             };
             if european {
                 t.separator(filter_menu);
@@ -7986,7 +7986,7 @@ pub(crate) unsafe fn club_screen_squad_tab_selection(t: &mut SquadTab) {
             let mut slots = [0u8; 0xc];
             let order: unsafe extern "thiscall" fn(usize, *mut u8, u32) = core::mem::transmute(FN_FORMATION_GET_SLOTS_IN_POSITION_ORDER);
             order(tactic, slots.as_mut_ptr(), 0xb);
-            let shown = if t.next_match != 0 { (read_u8(t.next_match + 0x4d) & 0xf).wrapping_add(0xb) } else { 0x14 } as i8;
+            let shown = if t.next_match != 0 { (read_u8(t.next_match + fixture::SQUAD_RULES) & 0xf).wrapping_add(0xb) } else { 0x14 } as i8;
             for k in 0u8..0x14 {
                 if k < 0xb {
                     let pos = exe::formation_get_slot_position(tactic, slots[k as usize] as u32, 0);
@@ -8192,7 +8192,7 @@ pub(crate) unsafe fn club_screen_squad_tab_header(t: &mut SquadTab, w: &mut Squa
 /// a player of a club the human runs), one per row.
 pub(crate) unsafe fn club_screen_squad_tab_rows(t: &mut SquadTab, area: u32) {
     let l = t.list.as_mut_ptr() as usize;
-    write_u32(l + 0xa, read_u32(l + 2));
+    write_u32(l + llist::CURSOR, read_u32(l + 2));
     let (mut row, mut col) = (0i32, 0i32);
     let club = t.club;
     let positions_view = t.view & 1 != 0;
@@ -8238,7 +8238,7 @@ pub(crate) unsafe fn club_screen_squad_tab_rows(t: &mut SquadTab, area: u32) {
                 (squad_colour(0xae317e), 0x7d7)
             } else if national {
                 (if starred { squad_colour(0xae31a2) } else { squad_colour(0xae3184) }, 0x7dc)
-            } else if (contract_club != 0 && read_u8(contract_club + 0x35) & 0x3f == 5)
+            } else if (contract_club != 0 && read_u8(contract_club + contract::CONTRACT_TYPE) & 0x3f == 5)
                 || exe::contract_manager_get_loan_contract(read_usize(G_CONTRACT_MANAGER), player) != 0 {
                 (if club_job == club { squad_colour(0xae3152) } else { squad_colour(0xaebdde) }, 0x7d7)
             } else {
@@ -8415,7 +8415,7 @@ pub(crate) unsafe fn info_tab_general_view(f: &mut InfoTabFrame) {
         text(t, 0x990444); // "Secure"
     } else if band() == 0 {
         text(t, 0x990428, INFO_TAB_NO_COMMENT); // "Ok<%s - COMMENT - finances>"
-    } else if band() != -1 && read_u8(fin + 0x165) == 1 {
+    } else if band() != -1 && read_u8(fin + finance::CRISIS_STATE) == 1 {
         if band() == -2 {
             text(t, 0x99041c); // "Bankrupt"
         }
@@ -9411,7 +9411,7 @@ pub(crate) unsafe fn history_competitions_league_table(club: usize, view: i32, t
         heading(4);
         write_u32(leagues + llist::CURSOR, read_u32(leagues + llist::HEAD));
         let first = read_usize(exe::llist_get_current(leagues));
-        if read_u8(read_usize(read_usize(G_COMP_OBJECT_TABLE) + first * 4) + 0xab) & 0x20 != 0 {
+        if read_u8(read_usize(read_usize(G_COMP_OBJECT_TABLE) + first * 4) + league::MATCH_RULES) & 0x20 != 0 {
             lang(HISTORY_TAB_TEXT, 0x990b18); // "SOW"
         } else {
             lang(HISTORY_TAB_TEXT, 0x990b14); // "Drn"
@@ -9442,18 +9442,18 @@ pub(crate) unsafe fn history_competitions_league_table(club: usize, view: i32, t
                     history_tab_cell(area, 2, r, 2, 0, 1, 2, colour_word(G_GUI_COLOUR_YELLOW), HISTORY_TAB_TEXT);
                 }
                 let numbers = [
-                    read_i8(node + 0xb) as i32,
-                    read_i8(node + 0xc) as i32,
-                    read_i8(node + 0xd) as i32,
-                    read_i8(node + 0xe) as i32,
-                    read_i16(node + 0xf) as i32,
-                    read_i16(node + 0x11) as i32,
+                    read_i8(node + league_history_record::PLAYED) as i32,
+                    read_i8(node + league_history_record::WON) as i32,
+                    read_i8(node + league_history_record::DRAWN) as i32,
+                    read_i8(node + league_history_record::LOST) as i32,
+                    read_i16(node + league_history_record::GOALS_FOR) as i32,
+                    read_i16(node + league_history_record::GOALS_AGAINST) as i32,
                 ];
                 for (k, &n) in numbers.iter().enumerate() {
                     format(HISTORY_TAB_TEXT, 0x98806c, n); // "%d"
                     history_tab_cell(area, 3 + k as u32, r, 2, 0, 0xc, 2, pale, HISTORY_TAB_TEXT);
                 }
-                format(HISTORY_TAB_TEXT, 0x98806c, read_i16(node + 0x13) as i32); // "%d"
+                format(HISTORY_TAB_TEXT, 0x98806c, read_i16(node + league_history_record::POINTS) as i32); // "%d"
                 history_tab_cell(area, 9, r, 0x30, colour_word(0xae3192), 0xc, 1, pale, HISTORY_TAB_TEXT);
                 r += 1;
             }
@@ -9794,7 +9794,7 @@ pub(crate) unsafe fn past_meetings_at(club: usize) {
         let c = (club.short_gender_name() as i8) as i32;
         lang(JOB_TEXT, 0x990c00, c, c, club.addr() + club::SHORT_NAME); // "At {}<%s - club>{}"
     } else {
-        let c = read_i8(stadium + 0x37) as i32;
+        let c = read_i8(stadium + stadium::GENDER_NAME) as i32;
         lang(JOB_TEXT, 0x990c14, c, c, stadium + 4); // "At {}<%s - stadium>{}"
     }
 }
@@ -9885,12 +9885,12 @@ pub(crate) unsafe fn past_meetings_search(cache: usize, club: usize, opposition:
 /// a win (+0xc9), goal difference (+0xca), no extra time (+0xcb), no decider (+0xcd) and 4 teams (+0xcf).
 pub(crate) unsafe fn friendly_new_cup_settings(s: usize) {
     club_pages_lang()(s, 0x990cb4); // "CM Cup"
-    write_u8(s + 0xc8, 2);
-    write_u8(s + 0xc9, 3);
-    write_u8(s + 0xca, 1);
-    write_u16(s + 0xcb, 0);
-    write_u16(s + 0xcd, 0);
-    write_u16(s + 0xcf, 4);
+    write_u8(s + tournament_settings::TOURNAMENT_TYPE, 2);
+    write_u8(s + tournament_settings::WIN_POINTS, 3);
+    write_u8(s + tournament_settings::TIEBREAK, 1);
+    write_u16(s + tournament_settings::EXTRA_TIME, 0);
+    write_u16(s + tournament_settings::DECIDER, 0);
+    write_u16(s + tournament_settings::TEAM_COUNT, 4);
 }
 
 /// One row of the friendly dates calendar: the date, then by the date's status for the club
@@ -9904,7 +9904,7 @@ pub(crate) unsafe fn friendly_dates_status_row(area: u32, row: u32, date: *mut u
     let format = club_pages_format();
     let (pale, yellow, dark_blue) = (job_colour(G_GUI_COLOUR_PALE_GREY), job_colour(G_GUI_COLOUR_YELLOW), job_colour(G_GUI_COLOUR_DARK_BLUE));
     let code = match kind {
-        10 => read_u8(settings + 0xc8) as u32,
+        10 => read_u8(settings + tournament_settings::TOURNAMENT_TYPE) as u32,
         3 | 4 => 0,
         _ => kind as u32,
     };
@@ -9919,9 +9919,9 @@ pub(crate) unsafe fn friendly_dates_status_row(area: u32, row: u32, date: *mut u
     tel26_area_text([area, 0, row, 0x30, dark_blue, 0xc, 1, pale, JOB_TEXT as u32]);
     match s {
         5 => {
-            let mut opponent = read_usize(fixture + 0x10);
+            let mut opponent = read_usize(fixture + friendly_match::HOME_CLUB);
             if club.addr() == opponent {
-                opponent = read_usize(fixture + 0x14);
+                opponent = read_usize(fixture + friendly_match::AWAY_CLUB);
             }
             format(JOB_TEXT, 0x98f898, opponent + club::SHORT_NAME); // "  %s ?"
             let colour = if exe::human_manager_is_human_club(opponent, 0, 1, 0, 0) != 0 { yellow } else { pale };
@@ -9929,9 +9929,9 @@ pub(crate) unsafe fn friendly_dates_status_row(area: u32, row: u32, date: *mut u
             let nation = read_usize(opponent + club::NATION);
             if exe::database_is_national_team(opponent) == 0 && nation != club.nation().addr() {
                 let team = exe::database_get_national_team(nation);
-                tel26_area_button([area, 2, row, 1, 0, 1, 2, yellow, (nation + 0x53) as u32, 0x7d5, team as u32]);
+                tel26_area_button([area, 2, row, 1, 0, 1, 2, yellow, (nation + nation::THREE_LETTER_NAME) as u32, 0x7d5, team as u32]);
             }
-            lang(JOB_TEXT, if club.addr() == read_usize(fixture + 0x10) { 0x98f880usize } else { 0x98f868 }, 0xad9c64usize); // H / A
+            lang(JOB_TEXT, if club.addr() == read_usize(fixture + friendly_match::HOME_CLUB) { 0x98f880usize } else { 0x98f868 }, 0xad9c64usize); // H / A
             tel26_area_text([area, 3, row, 1, 0, 0xc, 2, job_colour(0xaebde8), JOB_TEXT as u32]);
             lang(JOB_TEXT, 0x98f85c); // "  Friendly"
             tel26_area_text([area, 4, row, 1, 0, 1, 2, job_colour(SCREEN_COLOUR_BDDE), JOB_TEXT as u32]);
@@ -9941,7 +9941,7 @@ pub(crate) unsafe fn friendly_dates_status_row(area: u32, row: u32, date: *mut u
             tel26_area_text([area, 1, row, 1, 0, 1, 3, pale, JOB_TEXT as u32]);
             let nation = read_usize(request + 4);
             let team = exe::database_get_national_team(nation);
-            tel26_area_button([area, 2, row, 1, 0, 1, 2, yellow, (nation + 0x53) as u32, 0x7d5, team as u32]);
+            tel26_area_button([area, 2, row, 1, 0, 1, 2, yellow, (nation + nation::THREE_LETTER_NAME) as u32, 0x7d5, team as u32]);
             lang(JOB_TEXT, 0x98f868, 0xad9c64usize); // "A"
             tel26_area_text([area, 3, row, 1, 0, 0xc, 2, job_colour(0xaebde8), JOB_TEXT as u32]);
             let c = read_i8(nation + nation::SHORT_GENDER_NAME) as i32;
@@ -9953,8 +9953,8 @@ pub(crate) unsafe fn friendly_dates_status_row(area: u32, row: u32, date: *mut u
             tel26_area_text([area, 1, row, 1, 0, 1, 3, pale, JOB_TEXT as u32]);
             lang(JOB_TEXT, if club.addr() == read_usize(tournament) { 0x98f880usize } else { 0x98f868 }, 0xad9c64usize);
             tel26_area_text([area, 3, row, 1, 0, 0xc, 2, job_colour(0xaebde8), JOB_TEXT as u32]);
-            format(JOB_TEXT, 0x987ff0, tournament + 0x31); // "  %s"
-            let comp = read_usize(tournament + 0x65);
+            format(JOB_TEXT, 0x987ff0, tournament + tournament_slot::NAME); // "  %s"
+            let comp = read_usize(tournament + tournament_slot::COMPETITION);
             if comp != 0 {
                 tel26_area_button([area, 4, row, 1, 0, 1, 2, job_colour(SCREEN_COLOUR_BDDE), JOB_TEXT as u32, 0x7d0, read_u32(comp + 4)]);
             } else {
@@ -10017,8 +10017,8 @@ pub(crate) unsafe fn friendly_dates_next(club: usize, chosen: usize, count: i8, 
     let invites: [usize; 4] = [club.addr(), 0, 0, 0];
     type AddTournament = unsafe extern "thiscall" fn(usize, usize, u32, usize, u32, u32, u32, u32, u32, *const usize, usize) -> usize;
     let add: AddTournament = core::mem::transmute(FN_FRIENDLY_ADD_TOURNAMENT);
-    let made = add(read_usize(G_FRIENDLY), club.addr(), read_u8(settings + 0xc8) as u32, chosen, read_u8(settings + 0xc9) as u32, read_u8(settings + 0xca) as u32,
-        read_u16(settings + 0xcb) as u32, read_u16(settings + 0xcd) as u32, read_u16(settings + 0xcf) as u32, invites.as_ptr(), settings);
+    let made = add(read_usize(G_FRIENDLY), club.addr(), read_u8(settings + tournament_settings::TOURNAMENT_TYPE) as u32, chosen, read_u8(settings + tournament_settings::WIN_POINTS) as u32, read_u8(settings + tournament_settings::TIEBREAK) as u32,
+        read_u16(settings + tournament_settings::EXTRA_TIME) as u32, read_u16(settings + tournament_settings::DECIDER) as u32, read_u16(settings + tournament_settings::TEAM_COUNT) as u32, invites.as_ptr(), settings);
     if made == 0 {
         club_pages_error_box(0x3252);
         return 0;
@@ -10284,7 +10284,7 @@ pub(crate) unsafe fn part_exchange_header(s: &mut PartExchange, text: usize) {
     s.option8 = get_screen_param(8) as u8;
     s.filter = get_screen_param(9) as u32;
     s.club = club_screens_club(read_i32(s.bid + 8));
-    s.player = club_screens_staff(read_i32(s.bid + 0xc));
+    s.player = club_screens_staff(read_i32(s.bid + offer::TARGET_STAFF_ID));
     let contract = Contract(exe::contract_manager_get_contract(read_usize(G_CONTRACT_MANAGER), s.player));
     write_usize(G_CONTRACT_LOOKUP_RESULT, contract.addr());
     s.seller = if !contract.is_null() { club_screens_club(contract.club() as i32) } else { 0 };
@@ -10416,7 +10416,7 @@ pub(crate) unsafe fn part_exchange_candidates(s: &mut PartExchange) {
             }
             let slot_fn: unsafe extern "thiscall" fn(usize, u32) -> usize = core::mem::transmute(slot_of);
             let slot = slot_fn(tm(), read_u32(e));
-            if slot != 0 && read_usize(slot) != 0 && read_u32(s.bid + 0xc) != read_u32(read_usize(slot) + 0xc) {
+            if slot != 0 && read_usize(slot) != 0 && read_u32(s.bid + offer::TARGET_STAFF_ID) != read_u32(read_usize(slot) + offer::TARGET_STAFF_ID) {
                 continue;
             }
         }
@@ -10424,7 +10424,7 @@ pub(crate) unsafe fn part_exchange_candidates(s: &mut PartExchange) {
             continue;
         }
         if read_usize(s.human + staff::CLUB_JOB) == s.club && exe::human_manager_is_human_club(seller, 0, 1, 0, 0) == 0
-            && exe::shortlist_manager_club_wants_player(read_usize(tm() + 0x856), p, seller, 0, 0) == 0 {
+            && exe::shortlist_manager_club_wants_player(read_usize(tm() + transfer_manager_fields::SHORTLIST_MANAGER), p, seller, 0, 0) == 0 {
             covered!("tel05_2 not interested");
             s.not_interested = s.not_interested.wrapping_add(1);
             continue;
@@ -11005,7 +11005,7 @@ pub(crate) unsafe fn squad_numbers_build_rows(s: &mut SquadNumbersScreen, area: 
         let p = Staff(read_usize(exe::llist_get_next(list)));
         if s.mode == 1 && s.fixture != 0 {
             let slot = exe::tactics_find_selection_slot(read_usize(G_TACTICS), club, p, s.side) as i8;
-            if slot < 0 || slot as i32 >= (read_u8(s.fixture + 0x4d) & 0xf) as i32 + 0xb || squad_numbers_number(p.addr(), club) < 0 {
+            if slot < 0 || slot as i32 >= (read_u8(s.fixture + fixture::SQUAD_RULES) & 0xf) as i32 + 0xb || squad_numbers_number(p.addr(), club) < 0 {
                 continue;
             }
         }
@@ -11259,7 +11259,7 @@ pub(crate) unsafe fn status_code(p: usize, club: usize, fixture: usize, interest
     if !fixture.is_null() {
         exe::transfer_manager_fill_squad_restrictions(tm, fixture, restrictions.as_mut_ptr(), 1);
     }
-    exe::shortlist_manager_collect_interested_clubs(read_usize(tm + 0x856), p, interested, 1, 2, 0);
+    exe::shortlist_manager_collect_interested_clubs(read_usize(tm + transfer_manager_fields::SHORTLIST_MANAGER), p, interested, 1, 2, 0);
     let cm = read_usize(G_CONTRACT_MANAGER);
     let real = read_i32(p.addr()) < read_i32(G_STAFF_COUNT);
     let mut contract = 0usize;
@@ -11510,11 +11510,11 @@ pub(crate) unsafe fn club_action_dialog_answer() -> Option<i32> {
     let tournament_answer = |add: u32| {
         let t = club_action_friendly_find(0x5c6830);
         exe::friendly_set_tournament_invite(f, get_screen_param(0), add);
-        write_u32(t + 0x29, 0);
-        if read_u32(t + 0x2d) != 0 {
+        write_u32(t + tournament_slot::IN_USE, 0);
+        if read_u32(t + tournament_slot::INVITE_SCREEN_ARG) != 0 {
             write_u32(G_PENDING_COMMAND_CODE, 0x10);
             write_usize(G_PENDING_COMMAND_ARG, t);
-            write_u32(t + 0x2d, 0);
+            write_u32(t + tournament_slot::INVITE_SCREEN_ARG, 0);
         }
         -10
     };
@@ -11535,10 +11535,10 @@ pub(crate) unsafe fn club_action_dialog_answer() -> Option<i32> {
                 write_u32(G_PENDING_COMMAND_ARG, 0);
                 let m = club_action_friendly_find(0x5c68b0);
                 let club = get_screen_param(0);
-                if read_u32(m + 0x10) == read_u32(m + 0xc) {
-                    write_usize(m + 0x14, club);
+                if read_u32(m + friendly_match::HOME_CLUB) == read_u32(m + friendly_match::REQUESTING_CLUB) {
+                    write_usize(m + friendly_match::AWAY_CLUB, club);
                 } else {
-                    write_usize(m + 0x10, club);
+                    write_usize(m + friendly_match::HOME_CLUB, club);
                 }
                 exe::friendly_send_friendly_request(f, m);
                 write_u32(m + 8, 0);
@@ -11565,7 +11565,7 @@ pub(crate) unsafe fn club_action_dialog_answer() -> Option<i32> {
                     }
                     k = k.wrapping_add(1);
                 }
-                write_u32(r + 0x103, 0);
+                write_u32(r + friendly_dates_request::AWAITING_OPPONENTS, 0);
                 return Some(-10);
             }
             write_u32(G_PENDING_COMMAND_ARG, 0);
@@ -11632,7 +11632,7 @@ pub(crate) unsafe fn club_action_tournament_box(club: usize, t: usize, format: u
     let gender = (club.short_gender_name() as i8) as i32;
     exe::date_get_long_date_string(t + 4, d, 0xc8, 0xff);
     let (fg, bg) = club_action_kit(read_usize(t));
-    let text = lang(JOB_TEXT, format, gender, gender, 0x64, club.addr() + club::SHORT_NAME, t + 0x31, d);
+    let text = lang(JOB_TEXT, format, gender, gender, 0x64, club.addr() + club::SHORT_NAME, t + tournament_slot::NAME, d);
     let hd = if heading_format == 0x9916f8 { lang(h, heading_format, 0xad9c64usize) } else { lang(h, heading_format) };
     let tt = lang(tb, title_format);
     club_action_confirm(tt, hd, text, buttons, fg, bg, code);
@@ -11802,7 +11802,7 @@ pub(crate) fn staff_sort_job(job: i8) -> i32 {
 pub(crate) unsafe fn club_squad_stars(club: usize) -> (i8, [usize; 3]) {
     let (mut count, mut best, mut score) = (0i8, [0usize; 3], [-10000i16; 3]);
     for k in 0..0x32 {
-        let p = Staff(read_usize(club + 0xd7 + k * 4));
+        let p = Staff(read_usize(club + club::SQUAD + k * 4));
         if p.is_null() || p.player().addr() == 0 {
             continue;
         }
@@ -11838,16 +11838,16 @@ pub(crate) unsafe fn screens_forwarder_regions(sm: usize) -> Vec<(usize, usize)>
     }
     let display = screens_current_display(sm);
     if display != 0 {
-        r.push((display + 0x12e99e, 4));
-        let areas = read_i16(display + 0x12e99e);
+        r.push((display + display::AREA_COUNT, 4));
+        let areas = read_i16(display + display::AREA_COUNT);
         if (0..0xf9).contains(&areas) {
             r.push((display + 4 + areas as usize * DISPLAY_AREA_SIZE, DISPLAY_AREA_SIZE));
         }
-        let items = read_i16(display + 0x12e9a0);
+        let items = read_i16(display + display::ITEM_COUNT);
         if (0..0x4af).contains(&items) {
-            r.push((display + 0xba95e + items as usize * 0x18c, 0x18c));
+            r.push((display + display::ITEMS + items as usize * 0x18c, 0x18c));
         }
-        r.push((display + 0x12f549, 8));
+        r.push((display + display::ITEM_OVERFLOW, 8));
     }
     r
 }
@@ -12144,7 +12144,7 @@ pub(crate) unsafe fn club_screen_squad_tab_sort_cell(t: &mut SquadTab, area: u32
             let nation = player.nation().addr();
             if nation != 0 {
                 let team = exe::database_get_national_team(nation);
-                t.button(area, c, row, 1, 0, 0xc, 2, cbdec, nation + 0x53, 0x7d5, team);
+                t.button(area, c, row, 1, 0, 0xc, 2, cbdec, nation + nation::THREE_LETTER_NAME, 0x7d5, team);
             }
         } else {
             let club_job = player.club_job().addr();
@@ -12153,7 +12153,7 @@ pub(crate) unsafe fn club_screen_squad_tab_sort_cell(t: &mut SquadTab, area: u32
             }
         }
     } else if sort & 0x4000 != 0 {
-        squad_number_text(0x98806c, read_i8(player.addr() + 0x18) as i32);
+        squad_number_text(0x98806c, read_i8(player.addr() + staff::AGE) as i32);
         cell(t, 0xc, 2);
     } else if sort & 0x8000 != 0 {
         squad_number_text(0x98806c, player.int_apps() as i32);
@@ -12309,9 +12309,9 @@ pub(crate) unsafe fn club_screen_squad_tab_view_cells(t: &mut SquadTab, area: u3
         let nation = player.nation().addr();
         if nation != 0 {
             let team = exe::database_get_national_team(nation);
-            t.button(area, col + 3, row, 1, 0, 0xc, 2, cbde8, nation + 0x53, 0x7d5, team);
+            t.button(area, col + 3, row, 1, 0, 0xc, 2, cbde8, nation + nation::THREE_LETTER_NAME, 0x7d5, team);
         }
-        squad_number_text(0x98806c, read_i8(player.addr() + 0x18) as i32);
+        squad_number_text(0x98806c, read_i8(player.addr() + staff::AGE) as i32);
         cell(t, 4, 0xc, 2, cbde8, 0xde1f64);
         squad_number_text(0x98806c, player.int_apps() as i32);
         cell(t, 5, 0xc, 2, cbde8, 0xde1f64);
@@ -12360,14 +12360,14 @@ pub(crate) unsafe fn money_view_format(cash: &u32, buf: usize, size: u32, flags:
 /// receipts, +0x34, prize money, season tickets, +0x40, other income, TV, merchandising), wrapping 32-bit.
 pub(crate) unsafe fn money_view_income_total(fin: Finance, block: usize) -> u32 {
     let b = fin.addr() + block;
-    (0..8).fold(read_u32(b + 8), |s, k| s.wrapping_add(read_u32(b + 0x30 + 4 * k)))
+    (0..8).fold(read_u32(b + 8), |s, k| s.wrapping_add(read_u32(b + finance_period::GATE_RECEIPTS + 4 * k)))
 }
 
 /// A finance block's expenditure: the low dword of the players bought (+0, an i64) plus the eight dwords +0x10..+0x2c
 /// (other costs, +0x14, fines, ground, wages, dividends, bonuses, signing-on fees), wrapping 32-bit.
 pub(crate) unsafe fn money_view_expenditure_total(fin: Finance, block: usize) -> u32 {
     let b = fin.addr() + block;
-    (0..8).fold(read_u32(b), |s, k| s.wrapping_add(read_u32(b + 0x10 + 4 * k)))
+    (0..8).fold(read_u32(b), |s, k| s.wrapping_add(read_u32(b + finance_period::OTHER_COSTS + 4 * k)))
 }
 
 /// A row title in column 0: the translated `fmt` (with `arg`) in pale grey, left aligned (1), font 3.
@@ -12477,9 +12477,9 @@ pub(crate) unsafe fn history_tab_link_cell(area: usize, col: u32, row: i32, colo
 /// 0 winner, 1 runner-up, 2 third, counting the partner club too (West Germany's national team for Germany's).
 pub(crate) unsafe fn history_honours_place(row: usize, club: usize, partner: usize) -> u8 {
     let is = |c: usize| c == club || (partner != 0 && c == partner);
-    if is(read_usize(row + 0xa)) {
+    if is(read_usize(row + comp_history_row::CHAMPION)) {
         0
-    } else if is(read_usize(row + 0xe)) {
+    } else if is(read_usize(row + comp_history_row::RUNNER_UP)) {
         1
     } else {
         2
@@ -12516,7 +12516,7 @@ pub(crate) unsafe fn part_exchange_sprintf() -> unsafe extern "C" fn(usize, usiz
 
 /// Puts a local list's walk back at its head (the iterator +0xa takes the head +2).
 pub(crate) unsafe fn part_exchange_rewind(l: usize) {
-    write_u32(l + 0xa, read_u32(l + 2));
+    write_u32(l + llist::CURSOR, read_u32(l + 2));
 }
 
 /// The player's value as money into 0xde1f64 (`Cash::get_display_amount` 5 on a local amount, then
@@ -12752,7 +12752,7 @@ pub(crate) unsafe fn squad_list_sort_cell(r: &SquadListRules, area: u32, player:
             let nation = player.nation().addr();
             if nation != 0 {
                 let team = exe::database_get_national_team(nation);
-                tel26_area_button([area, c, row, 1, 0, 0xc, 2, cbdec, (nation + 0x53) as u32, 0x7d5, team as u32]);
+                tel26_area_button([area, c, row, 1, 0, 0xc, 2, cbdec, (nation + nation::THREE_LETTER_NAME) as u32, 0x7d5, team as u32]);
             }
         } else {
             let club_job = player.club_job().addr();
@@ -12908,7 +12908,7 @@ pub(crate) unsafe fn squad_list_view_cells(r: &SquadListRules, area: u32, player
         let nation = player.nation().addr();
         if nation != 0 {
             let team = exe::database_get_national_team(nation);
-            tel26_area_button([area, col + 3, row, 1, 0, 0xc, 2, cbde8, (nation + 0x53) as u32, 0x7d5, team as u32]);
+            tel26_area_button([area, col + 3, row, 1, 0, 0xc, 2, cbde8, (nation + nation::THREE_LETTER_NAME) as u32, 0x7d5, team as u32]);
         }
         number((player.age() as i8) as i32 as u32);
         cell(4, 0xc, 2, cbde8, 0xde1f64);

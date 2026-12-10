@@ -159,7 +159,7 @@ pub(crate) unsafe extern "thiscall" fn compare_scotland_rules_fill_squad_restric
 /// Original: `SCOTLAND_RULES::get_ineligibility_code` (0x7f65d0, scotland_rules.cpp, thiscall, ret 8, al).
 pub(crate) unsafe extern "thiscall" fn scotland_rules_get_ineligibility_code(this: usize, player: usize, fixture: usize) -> u32 {
     let entry = cup_tied_entry(player, fixture, &[KEY_CLUB_COMP_SCOTTISH_CUP, KEY_CLUB_COMP_SCOTTISH_LEAGUE_CUP]);
-    if entry != 0 && (Fixture(fixture).round_number() as i32) < read_u8(entry + 0x1c) as i8 as i32 + 2 { // sx21_17: two rounds later
+    if entry != 0 && (Fixture(fixture).round_number() as i32) < read_u8(entry + comp_stats_player::NEW_MARK) as i8 as i32 + 2 { // sx21_17: two rounds later
         covered!("sx21_17 scotland cup-tied");
         return 1;
     }

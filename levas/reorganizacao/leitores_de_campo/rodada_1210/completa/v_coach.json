@@ -1,0 +1,94 @@
+[
+ {
+  "line": 221,
+  "offset": "0xd3",
+  "base": "club",
+  "module": "club",
+  "verdict": "existing",
+  "name": "ASSISTANT_MANAGER",
+  "width": 4,
+  "rust_type": "usize",
+  "description": "the club's assistant manager (staff pointer)",
+  "confidence": "verified",
+  "evidence": "club::ASSISTANT_MANAGER 0xd3; 0x48bddc mov eax,[edx+ecx*4+0xd3] (club id * 0x245)"
+ },
+ {
+  "line": 221,
+  "offset": "0x19f",
+  "base": "club",
+  "module": "club",
+  "verdict": "existing",
+  "name": "COACHES",
+  "width": 20,
+  "rust_type": "[usize; 5]",
+  "description": "the club's five coaches",
+  "confidence": "verified",
+  "evidence": "club::COACHES 0x19f; 0x48bdf9 lea ecx,[edi+0x19f], loop of 5"
+ },
+ {
+  "line": 355,
+  "offset": "0x1e",
+  "base": "ids % 35 + base",
+  "verdict": "not_field",
+  "name": null,
+  "description": "assessment days: plus 30",
+  "evidence": "arithmetic"
+ },
+ {
+  "line": 464,
+  "offset": "0x5a",
+  "base": "(21 - adaptability) * 5",
+  "verdict": "not_field",
+  "name": null,
+  "description": "settle days: plus 90",
+  "evidence": "arithmetic"
+ },
+ {
+  "line": 473,
+  "offset": "0x33",
+  "base": "[staff + FIRST/SECOND/COMMON_NAME] (TNames record)",
+  "module": "names",
+  "verdict": "existing",
+  "name": "ID",
+  "width": 4,
+  "rust_type": "u32",
+  "description": "the name record's id",
+  "confidence": "verified",
+  "evidence": "names::ID 0x33 (docs/FORMATOS TNames)"
+ },
+ {
+  "line": 676,
+  "offset": "0x50",
+  "base": "player id % 40",
+  "verdict": "not_field",
+  "name": null,
+  "description": "ability threshold: plus 80",
+  "evidence": "arithmetic"
+ },
+ {
+  "line": 750,
+  "offset": "0x18",
+  "base": "stats (G_PLAYER_STATS object)",
+  "module": "player_stats_fields",
+  "verdict": "existing",
+  "name": "RATED_COUNT",
+  "width": 8,
+  "rust_type": "f64",
+  "description": "double count of the ratings added to RATING_SUM",
+  "confidence": "read",
+  "evidence": "player_stats_fields::RATED_COUNT 0x18; divides RATING_SUM for the average rating"
+ },
+ {
+  "line": 751,
+  "offset": "0x10",
+  "base": "stats (G_PLAYER_STATS object)",
+  "module": "player_stats_fields",
+  "verdict": "existing",
+  "name": "RATING_SUM",
+  "width": 8,
+  "rust_type": "f64",
+  "description": "double sum of the match ratings",
+  "confidence": "read",
+  "evidence": "player_stats_fields::RATING_SUM 0x10; / RATED_COUNT = average rating"
+ }
+]

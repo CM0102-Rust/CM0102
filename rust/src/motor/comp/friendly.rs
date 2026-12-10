@@ -364,9 +364,9 @@ pub(crate) unsafe fn link_nations_near_date(this: usize, datas: usize, usadas: u
     exe::date_operator_3d(py, pu, exe::date_add_days(data, pt, 4)); // the last one: 4 days later
     while read_u16(py + 2) > read_u16(px + 2) || (read_u16(py + 2) == read_u16(px + 2) && read_i16(py) >= read_i16(px)) {
         for fatia in 0u32..3 {
-            for grupo in 0u32..2 {
+            for group in 0u32..2 {
                 // simplification: the original pushes the two bytes with stack leftovers on top; 0x5abf10 only reads the byte
-                let l = Llist(list_of(px, fatia, grupo));
+                let l = Llist(list_of(px, fatia, group));
                 if let Some(e) = ens.as_deref_mut() {
                     let mut in_the = l.head();
                     while in_the != 0 {
@@ -810,17 +810,17 @@ pub(crate) unsafe extern "thiscall" fn build_international_date_table(this: usiz
         this.set_intl_date_count(0xc8);
         return original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_BUILD_INTERNATIONAL_DATE_TABLE)(this.addr());
     }
-    for (k, &(semana, dia, mes, ano, continente, competicao)) in INTERNATIONAL_DATES.iter().enumerate() {
+    for (k, &(semana, day, mes, ano, continente, competicao)) in INTERNATIONAL_DATES.iter().enumerate() {
         let e = this.intl_date_table() + k * 0x14;
         let comp = if competicao == 0 { -1 } else { read_i32(competicao) };
         if k >= 105 {
             // simplification: the original pushes whole registers (ecx, edx, ebx) with the right byte at the bottom; 0x5cb9b0
             // only reads the bytes: here, the clean bytes
-            exe::friendly_international_date_set(e, semana as u32, dia as u32, mes as u32, ano as u32, read_i32(continente) as u32, comp as u32);
+            exe::friendly_international_date_set(e, semana as u32, day as u32, mes as u32, ano as u32, read_i32(continente) as u32, comp as u32);
             continue;
         }
         write_u8(e, semana);
-        write_u8(e + intl_date_entry::DAY, dia);
+        write_u8(e + intl_date_entry::DAY, day);
         write_u8(e + intl_date_entry::MONTH, mes);
         write_u8(e + intl_date_entry::YEAR_OFFSET, ano); // cqb3: the year to add to the Cup’s
         write_i32(e + intl_date_entry::CONTINENT_ID, read_i32(continente));
@@ -902,16 +902,16 @@ compare_value!(compare_find_human_club_tournament, find_human_club_tournament, I
 
 /// True if the 8-byte date at `a` is before the current game date (G_CURRENT_DATE / G_CURRENT_DATE_YEAR).
 pub(crate) unsafe fn is_before_today(a: usize) -> bool {
-    let (ano, hoje) = (read_i16(G_CURRENT_DATE_YEAR) as u16, read_i16(G_CURRENT_DATE));
+    let (year, hoje) = (read_i16(G_CURRENT_DATE_YEAR) as u16, read_i16(G_CURRENT_DATE));
     let y = read_i16(a + 2) as u16;
-    y < ano || (y == ano && read_i16(a) < hoje)
+    y < year || (y == year && read_i16(a) < hoje)
 }
 
 /// True if the 8-byte date at `a` is after the current game date.
 pub(crate) unsafe fn is_after_today(a: usize) -> bool {
-    let (ano, hoje) = (read_i16(G_CURRENT_DATE_YEAR) as u16, read_i16(G_CURRENT_DATE));
+    let (year, hoje) = (read_i16(G_CURRENT_DATE_YEAR) as u16, read_i16(G_CURRENT_DATE));
     let y = read_i16(a + 2) as u16;
-    y > ano || (y == ano && read_i16(a) > hoje)
+    y > year || (y == year && read_i16(a) > hoje)
 }
 
 /// `this.plan_club_friendlies(entries, ordenados, count)`, called by the AI pre-season plan
@@ -1051,16 +1051,16 @@ pub(crate) unsafe extern "thiscall" fn add_tournament(this: usize, host: usize, 
         return 0;
     }
     write_u8(t + tournament_slot::KIND, kind as u8);
-    write_u8(t + 0xd, a as u8);
+    write_u8(t + tournament_slot::WIN_POINTS, a as u8);
     write_usize(t, host);
-    write_u8(t + 0xe, b as u8);
+    write_u8(t + tournament_slot::FIRST_TIEBREAK, b as u8);
     let mut tmp = [0u8; 8];
     exe::date_operator_3d(t + tournament_slot::START_DATE, (&mut tmp) as *mut [u8; 8] as usize, start);
     write_u16(t + tournament_slot::COMP_FLAGS_B, d as u16);
     write_u16(t + tournament_slot::TEAM_COUNT, e as u16);
     write_u32(t + tournament_slot::COMPETITION, 0);
     write_u32(t + tournament_slot::IN_USE, 0);
-    write_u32(t + 0x2d, 0);
+    write_u32(t + tournament_slot::INVITE_SCREEN_ARG, 0);
     write_u16(t + tournament_slot::COMP_FLAGS_A, c as u16);
     let mut k = 0usize;
     loop {
@@ -2404,16 +2404,16 @@ pub(crate) unsafe extern "thiscall" fn is_comp_current_on_date(this: usize, comp
     if read_usize(e + friendly::TOURNAMENT_SLOTS) == 0 {
         return 0;
     }
-    let (dia, ano) = friendly_date_day_year(data);
+    let (day, year) = friendly_date_day_year(data);
     let mut a = [0u8; 8];
     let (adia, aano) = friendly_date_day_year(exe::date_sub_days(e + friendly::TOURNAMENT_SLOTS + 4, (&mut a) as *mut [u8; 8] as usize, 7));
-    if ano < aano || (ano == aano && dia <= adia) {
+    if year < aano || (year == aano && day <= adia) {
         return 0;
     }
-    let (dia, ano) = friendly_date_day_year(data);
+    let (day, year) = friendly_date_day_year(data);
     let mut b = [0u8; 8];
     let (bdia, bano) = friendly_date_day_year(exe::date_add_days(e + friendly::TOURNAMENT_SLOTS + 4, (&mut b) as *mut [u8; 8] as usize, 7));
-    (ano < bano || (ano == bano && dia < bdia)) as u32
+    (year < bano || (year == bano && day < bdia)) as u32
 }
 
 /// `candidate_has_nearby_date(club, data)` (thiscall without using `this`): returns 1 when the candidate's list of
@@ -2796,7 +2796,7 @@ pub(crate) unsafe extern "thiscall" fn register_comp_objects(friendly: usize) {
     let table = || *(G_COMP_OBJECT_TABLE as *const usize) as isize;
     *((table() + *(KEY_CLUB_COMP_FRIENDLY as *const i32) as isize * 4) as *mut usize) = *(G_FRIENDLY as *const usize);
     for i in 0..0x7fusize {
-        let p = friendly.addr() + friendly::TOURNAMENT_SLOTS + 0x65 + i * 0x69;
+        let p = friendly.addr() + friendly::TOURNAMENT_SLOTS + tournament_slot::COMPETITION + i * 0x69;
         let object = core::ptr::read_unaligned(p as *const usize);
         if core::ptr::read_unaligned((p - 0x65) as *const usize) != 0 && object != 0 {
             let key = friendly.first_tournament_comp_id() as isize + i as isize;
@@ -3493,7 +3493,7 @@ pub(crate) unsafe fn create_friendly_tournament_comp(this: usize, t: usize, host
     let record = read_usize(G_CLUB_COMP_TABLE).wrapping_add((id as usize).wrapping_mul(0x6b));
     copy_c_string(record + competition::NAME, t + tournament_slot::NAME);
     copy_c_string(record + competition::SHORT_NAME, t + tournament_slot::NAME);
-    copy_c_string(record + 0x53, FRIENDLY_TOURNAMENT_TAG); // the short tag
+    copy_c_string(record + competition::THREE_LETTER_NAME, FRIENDLY_TOURNAMENT_TAG); // the short tag
     write_i32(record, id);
     write_usize(record + competition::CONTINENT, continent);
     write_usize(record + competition::NATION, common);
@@ -3520,12 +3520,12 @@ pub(crate) unsafe fn create_friendly_tournament_comp(this: usize, t: usize, host
         }
         r
     } else {
-        let tiebreaks = [read_u8(t + 0xe), 1, 2, 3]; // +0xe: the first tie-break code
+        let tiebreaks = [read_u8(t + tournament_slot::FIRST_TIEBREAK), 1, 2, 3]; // +0xe: the first tie-break code
         let promotion = [0u8; 4];
         let p = exe::crt_operator_new(0xf6);
         let r = if p != 0 {
             let build: unsafe extern "thiscall" fn(usize, u32, usize, usize, usize, u32, u32, usize, usize, u32, u32, u32) -> usize = core::mem::transmute(FN_MINI_LEAGUE_AT);
-            build(p, count as u16 as u32, places, record, start, read_u8(t + 0xd) as u32, 1, tiebreaks.as_ptr() as usize, promotion.as_ptr() as usize, year, sides, flags) // +0xd: the win points
+            build(p, count as u16 as u32, places, record, start, read_u8(t + tournament_slot::WIN_POINTS) as u32, 1, tiebreaks.as_ptr() as usize, promotion.as_ptr() as usize, year, sides, flags) // +0xd: the win points
         } else {
             0
         };
@@ -3917,7 +3917,7 @@ pub(crate) unsafe extern "thiscall" fn find_human_club_open_dates_request(this: 
         if request == 0 {
             return 0;
         }
-        if read_usize(request) == club && read_usize(request + 0x103) != 0 { // cx05_20: the request still open
+        if read_usize(request) == club && read_usize(request + friendly_dates_request::AWAITING_OPPONENTS) != 0 { // cx05_20: the request still open
             return request;
         }
     }
@@ -4002,16 +4002,16 @@ pub(crate) unsafe extern "thiscall" fn add_friendly_dates_request(this: usize, c
     write_usize(request, club);
     write_u32(request + 4, value);
     write_u8(request + 8, n as u8);
-    write_u32(request + 0x103, 0); // cx05_20: the request starts closed
+    write_u32(request + friendly_dates_request::AWAITING_OPPONENTS, 0); // cx05_20: the request starts closed
     for k in 0..n.max(0) as usize {
         let slot = request + 9 + k * 0x19;
         let mut copy = [0u32; 2];
         exe::date_operator_3d(slot, copy.as_mut_ptr() as usize, dates + k * 8);
         write_u32(slot + 8, 0);
-        write_usize(slot + 0xc, club);
-        write_u32(slot + 0x10, 0);
-        write_usize(slot + 0x14, club);
-        write_u8(slot + 0x18, 1);
+        write_usize(slot + scheduled_friendly_slot::REQUESTING_CLUB, club);
+        write_u32(slot + scheduled_friendly_slot::OPPONENT, 0);
+        write_usize(slot + scheduled_friendly_slot::CLUB, club);
+        write_u8(slot + scheduled_friendly_slot::STATUS, 1);
     }
     if Friendly(this).scheduled_slot_list() == 0 {
         let list = alloc_empty_list();
@@ -4038,7 +4038,7 @@ pub(crate) unsafe extern "thiscall" fn add_friendly_dates_request(this: usize, c
 pub(crate) unsafe extern "thiscall" fn compare_add_friendly_dates_request(this: usize, club: usize, value: u32, count: u32, dates: usize) -> usize {
     let r = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, u32, usize) -> usize>(IDX_ADD_FRIENDLY_DATES_REQUEST)(this, club, value, count, dates);
     if r != 0 {
-        let ok = read_usize(r) == club && read_u32(r + 4) == value && read_u8(r + 8) == count as u8 && read_u32(r + 0x103) == 0;
+        let ok = read_usize(r) == club && read_u32(r + 4) == value && read_u8(r + 8) == count as u8 && read_u32(r + friendly_dates_request::AWAITING_OPPONENTS) == 0;
         SCOREBOARD.record(ok, || format!("add_friendly_dates_request({:#x}): the request in the list does not match", club));
     }
     r
@@ -4344,8 +4344,8 @@ pub(crate) unsafe extern "thiscall" fn new_friendly(this: usize) -> usize {
     for k in 0..0x7f {
         let slot = this.addr() + friendly::TOURNAMENT_SLOTS + k * 0x69;
         write_u32(slot, 0); // +0: the owner
-        write_u8(slot + 0x64, k as u8); // +0x64: the slot index
-        write_u32(slot + 0x65, 0); // +0x65: the created competition
+        write_u8(slot + tournament_slot::SLOT_INDEX, k as u8); // +0x64: the slot index
+        write_u32(slot + tournament_slot::COMPETITION, 0); // +0x65: the created competition
     }
     let mut k = 0usize;
     while (k as i32) < read_i32(G_NATION_COUNT) {

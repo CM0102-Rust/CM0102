@@ -96,8 +96,8 @@ pub(crate) unsafe extern "thiscall" fn wc_asia_league_update_for_date(this: usiz
         }
         let predicted: unsafe extern "thiscall" fn(usize) = core::mem::transmute(read_usize(read_usize(this) + comp_vtable::SET_PREDICTED_POSITIONS));
         predicted(this);
-        exe::crt_free(read_usize(this + 0xf7));
-        write_u32(this + 0xf7, 0);
+        exe::crt_free(read_usize(this + wc_asia_league_fields::DRAWN_TEAMS));
+        write_u32(this + wc_asia_league_fields::DRAWN_TEAMS, 0);
         league.set_active(1);
     }
     exe::league_update_for_date(this, today, full) as u32
@@ -109,7 +109,7 @@ pub(crate) unsafe extern "thiscall" fn compare_wc_asia_league_update_for_date(th
     let draws = full != 0 && league.active() == 0 && qualifying_day_before_draw(league, today).1;
     let r = o(this, today, full);
     if draws {
-        let ok = league.active() == 1 && read_usize(this + 0xf7) == 0 && league.table() != 0;
+        let ok = league.active() == 1 && read_usize(this + wc_asia_league_fields::DRAWN_TEAMS) == 0 && league.table() != 0;
         SCOREBOARD.record(ok, || format!("wc_asia_league_update_for_date({:#x}): the draw did not build the groups", this));
     }
     r
@@ -133,8 +133,8 @@ pub(crate) unsafe extern "thiscall" fn compare_wc_asia_league_update_for_date(th
 /// Original: `WcAsiaLeague::build_entrant_list` (0x913f60, wc_asia_league.cpp, thiscall, ret 0).
 pub(crate) unsafe extern "thiscall" fn wc_asia_league_build_entrant_list(this: usize) -> u32 {
     let league = League(this);
-    let exempt = this + 0xee;
-    write_u32(this + 0xf3, 0x2c);
+    let exempt = this + wc_asia_league_fields::EXEMPT_COUNT;
+    write_u32(this + wc_asia_league_fields::ENTRANT_COUNT, 0x2c);
     write_u8(exempt, 0);
     league.set_games_per_club(-1);
     let mut hosts = [-1i32; 2];
@@ -170,9 +170,9 @@ pub(crate) unsafe extern "thiscall" fn wc_asia_league_build_entrant_list(this: u
         }
     }
     let n = 0x2c - read_u8(exempt) as i8 as i32; // cqz12: 44 places minus the exempt
-    write_u32(this + 0xf3, n as u32);
+    write_u32(this + wc_asia_league_fields::ENTRANT_COUNT, n as u32);
     let list = exe::crt_malloc((n as u32).wrapping_mul(4));
-    write_u32(this + 0xef, list as u32);
+    write_u32(this + wc_asia_league_fields::ENTRANT_LIST, list as u32);
     if list == 0 {
         show_error_at(0xad4680, 0x610);
         return 0;
@@ -183,30 +183,30 @@ pub(crate) unsafe extern "thiscall" fn wc_asia_league_build_entrant_list(this: u
     while (i as i32) < read_usize(G_NATION_COUNT) as i32 {
         let nation = Nation(read_usize(G_NATION_TABLE).wrapping_add((i as isize as usize).wrapping_mul(nation::SIZE)));
         let c = nation.continent();
-        if c != 0 && read_usize(c) == read_usize(KEY_CONTINENT_ASIA) && count < read_u32(this + 0xf3) as i32 {
+        if c != 0 && read_usize(c) == read_usize(KEY_CONTINENT_ASIA) && count < read_u32(this + wc_asia_league_fields::ENTRANT_COUNT) as i32 {
             let team = exe::database_get_national_team(nation);
             let id = read_usize(nation.addr()) as i32;
             if id != hosts[0] && id != hosts[1] && team != winner {
                 count += 1;
-                write_usize(read_usize(this + 0xef) + (count as usize - 1) * 4, team);
+                write_usize(read_usize(this + wc_asia_league_fields::ENTRANT_LIST) + (count as usize - 1) * 4, team);
             }
         }
         i = i.wrapping_add(1);
     }
-    if count != read_u32(this + 0xf3) as i32 {
+    if count != read_u32(this + wc_asia_league_fields::ENTRANT_COUNT) as i32 {
         return 0;
     }
-    exe::crt_qsort(read_usize(this + 0xef), count as u32, 4, 0x4b07d0);
-    let capped = (read_u32(this + 0xf3) as i32).min(0x28) as i16; // cqz12: at most 40 go on
-    write_u32(this + 0xf3, capped as i32 as u32);
+    exe::crt_qsort(read_usize(this + wc_asia_league_fields::ENTRANT_LIST), count as u32, 4, 0x4b07d0);
+    let capped = (read_u32(this + wc_asia_league_fields::ENTRANT_COUNT) as i32).min(0x28) as i16; // cqz12: at most 40 go on
+    write_u32(this + wc_asia_league_fields::ENTRANT_COUNT, capped as i32 as u32);
     1
 }
 
 pub(crate) unsafe extern "thiscall" fn compare_wc_asia_league_build_entrant_list(this: usize) -> u32 {
     let o = original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_WC_ASIA_LEAGUE_BUILD_ENTRANT_LIST);
     let r = o(this);
-    let n = read_u32(this + 0xf3) as i32;
-    let list = read_usize(this + 0xef);
+    let n = read_u32(this + wc_asia_league_fields::ENTRANT_COUNT) as i32;
+    let list = read_usize(this + wc_asia_league_fields::ENTRANT_LIST);
     let ok = r == 0 || (n <= 0x28 && list != 0 && (0..n.max(0) as usize).all(|k| {
         let nation = Club(read_usize(list + k * 4)).nation();
         let c = if nation.is_null() { 0 } else { nation.continent() };
@@ -235,7 +235,7 @@ pub(crate) unsafe extern "thiscall" fn construct_wc_asia_league(this: usize, yea
     start_qualifying_section(league, 0x970b70, record, KEY_CLUB_COMP_WORLD_CUP_CONCACAF_QUALIFYING_SECTION, KEY_CLUB_COMP_WORLD_CUP_OCEANIA_QUALIFYING_SECTION, edition);
     this.set_substitutes_named(7);
     this.set_substitutions_allowed(3);
-    write_u32(this.addr() + 0xf7, 0);
+    write_u32(this.addr() + wc_asia_league_fields::DRAWN_TEAMS, 0);
     league.set_importance(0xa);
     if exe::league_load_from_temp_file(league, 1) != 0 {
         return this.addr();
@@ -1272,7 +1272,7 @@ pub(crate) unsafe extern "thiscall" fn drop_wc_asia_league(this: usize) {
     }
     destroy_owned_stages(l);
     delete_comp_stats(l.comp_stats());
-    let draw = read_usize(this + 0xf7); // the first round group draw (draw_first_round_groups)
+    let draw = read_usize(this + wc_asia_league_fields::DRAWN_TEAMS); // the first round group draw (draw_first_round_groups)
     if draw != 0 {
         exe::crt_free(draw);
     }

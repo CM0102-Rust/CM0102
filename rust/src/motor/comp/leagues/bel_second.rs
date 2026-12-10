@@ -597,7 +597,7 @@ pub(crate) unsafe fn bel_second_status_plan(this: League, club: usize, status: u
                 return plan(BelSecondRows::None, BelSecondRecord::None, 0, -1);
             }
             match status {
-                1 if read_u16(fixture + 0x34) == 2 => plan(BelSecondRows::First(0xfe), BelSecondRecord::None, 0, 0), // +0x34: the match's leg count [inference]
+                1 if read_u16(fixture + fixture::ROUND_NUMBER) == 2 => plan(BelSecondRows::First(0xfe), BelSecondRecord::None, 0, 0), // +0x34: the match's leg count [inference]
                 2 | 0xff => plan(BelSecondRows::First(3), BelSecondRecord::Relegation, 1, 0),
                 _ => plan(BelSecondRows::None, BelSecondRecord::None, 0, 0),
             }

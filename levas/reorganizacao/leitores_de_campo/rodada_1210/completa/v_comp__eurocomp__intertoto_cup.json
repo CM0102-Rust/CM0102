@@ -1,0 +1,67 @@
+[
+ {
+  "line": 65,
+  "offset": "0x52",
+  "base": "m",
+  "module": null,
+  "verdict": "not_field",
+  "name": null,
+  "width": null,
+  "rust_type": null,
+  "description": "arithmetic: 0x52 + half the preliminary count",
+  "confidence": "read",
+  "evidence": "team count of a UEFA Cup round (as v_intertoto_cup)"
+ },
+ {
+  "line": 66,
+  "offset": "0x89",
+  "base": "m",
+  "module": null,
+  "verdict": "not_field",
+  "name": null,
+  "width": null,
+  "rust_type": null,
+  "description": "arithmetic: 0x89 + half the preliminary count",
+  "confidence": "read",
+  "evidence": "team count of a UEFA Cup round (as v_intertoto_cup)"
+ },
+ {
+  "line": 500,
+  "offset": "0x52",
+  "base": "this (Intertoto cup object, Comp base)",
+  "module": "league",
+  "verdict": "existing",
+  "name": "SQUAD_FLAGS",
+  "width": 1,
+  "rust_type": "u8",
+  "description": "Comp base flags byte, set to 3 by the constructor",
+  "confidence": "read",
+  "evidence": "Comp base field +0x52 (league::SQUAD_FLAGS); the European cup constructor writes the same 3 through set_squad_flags(0x3)"
+ },
+ {
+  "line": 592,
+  "offset": "0x52",
+  "base": "uefa (TComp record: G_CLUB_COMP_TABLE + key*size)",
+  "module": "competition",
+  "verdict": "existing",
+  "name": "SHORT_GENDER_NAME",
+  "width": 1,
+  "rust_type": "u8",
+  "description": "gender byte of the competition short name",
+  "confidence": "verified",
+  "evidence": "FORMATOS TComp +0x52 ShortGenderName, passed with the short name +0x38 to the text formatter"
+ },
+ {
+  "line": 592,
+  "offset": "0x38",
+  "base": "uefa (TComp record)",
+  "module": "competition",
+  "verdict": "existing",
+  "name": "SHORT_NAME",
+  "width": 26,
+  "rust_type": "[u8; 26]",
+  "description": "short name of the UEFA Cup",
+  "confidence": "verified",
+  "evidence": "FORMATOS TComp +0x38 ShortName, the link text of the competition"
+ }
+]

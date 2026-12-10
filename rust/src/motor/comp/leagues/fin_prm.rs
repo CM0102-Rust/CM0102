@@ -564,7 +564,7 @@ pub(crate) unsafe extern "thiscall" fn get_max_wage(fin: usize, person: usize, j
     let band: i8 = if fin_prm_is_national_team(club) { 0 } else { wealth_band(fin) };
     let nation = club.nation();
     let e = |g: usize| read_i32(nation.addr()) == read_i32(g);
-    let tabela: usize = if nation.is_null() || e(KEY_NATION_WALES) || e(KEY_NATION_REPUBLIC_OF_IRELAND) || e(KEY_NATION_NORTHERN_IRELAND) || e(KEY_NATION_AUSTRALIA) {
+    let wage_table: usize = if nation.is_null() || e(KEY_NATION_WALES) || e(KEY_NATION_REPUBLIC_OF_IRELAND) || e(KEY_NATION_NORTHERN_IRELAND) || e(KEY_NATION_AUSTRALIA) {
         0x9c8498
     } else if [KEY_NATION_JAPAN, KEY_NATION_SWEDEN, KEY_NATION_CROATIA, KEY_NATION_POLAND, KEY_NATION_NORWAY, KEY_NATION_UNITED_STATES, KEY_NATION_PORTUGAL, KEY_NATION_DENMARK, KEY_NATION_FINLAND, KEY_NATION_SCOTLAND, KEY_NATION_GERMANY].iter().any(|&g| e(g)) {
         0x9c8548
@@ -573,7 +573,7 @@ pub(crate) unsafe extern "thiscall" fn get_max_wage(fin: usize, person: usize, j
     } else {
         0x9c86a8
     };
-    let default = tabela == 0x9c86a8;
+    let default = wage_table == 0x9c86a8;
     match band {
         0 => {
             if rep > 0x1676 {
@@ -698,7 +698,7 @@ pub(crate) unsafe extern "thiscall" fn get_max_wage(fin: usize, person: usize, j
         covered!("cqc_2 ceiling by the table");
         let minus = fin.wage_bill().wrapping_sub(t.wrapping_add(budget) / 52); // cqc2: the payroll and the budget per week
         let idx = ((d16 / 10) * 8) as isize as usize;
-        let vv = read_i64(tabela.wrapping_add(idx)).wrapping_sub(minus as i64) as f64 * f;
+        let vv = read_i64(wage_table.wrapping_add(idx)).wrapping_sub(minus as i64) as f64 * f;
         let floor = read_i64((if default { 0x9c83e8usize } else { 0x9c8338 }).wrapping_add(idx)) as f64 * f;
         r = if vv <= floor { ftol(floor) } else { ftol(vv) };
         if !fin_prm_is_national_team(club) {
@@ -3511,7 +3511,7 @@ pub(crate) unsafe extern "thiscall" fn init_for_club(this: usize, club: usize) {
         _ => 15,
     });
     fin.set_crisis_state(0);
-    core::ptr::write_bytes((fin.addr() + 0x20) as *mut u8, 0, 0x140); // last month, month, season and last season totals
+    core::ptr::write_bytes((fin.addr() + finance::LAST_MONTH_TOTALS) as *mut u8, 0, 0x140); // last month, month, season and last season totals
     fin.set_season_tickets_sold(0);
     fin.set_season_ticket_step(3);
     fin.set_instalment_balance(0);
@@ -3899,7 +3899,7 @@ pub(crate) unsafe fn finance_month_end(this: usize, club: Club, fin: Finance) {
     finance_ground_maintenance(club, fin);
     process_club_finance_events(this, club.addr(), 1);
     let block = fin.addr() + finance::MONTH_PLAYERS_BOUGHT;
-    core::ptr::copy(block as *const u8, (fin.addr() + 0x20) as *mut u8, 0x50); // +0x20: last month's block
+    core::ptr::copy(block as *const u8, (fin.addr() + finance::LAST_MONTH_TOTALS) as *mut u8, 0x50); // +0x20: last month's block
     core::ptr::write_bytes(block as *mut u8, 0, 0x50);
 }
 
@@ -4098,8 +4098,8 @@ pub(crate) unsafe fn finance_bank_interest(club: Club, fin: Finance) {
     let b = read_i64(fin.addr() + finance::BALANCE);
     if b > 0 {
         let v = ftol(b as f64 * read_f64(rdata::F64_0_0025));
-        add_to_i32(fin.addr() + 0x150, v); // season interest received
-        add_to_i32(fin.addr() + 0xb0, v); // month interest received
+        add_to_i32(fin.addr() + finance::SEASON_INTEREST_RECEIVED, v); // season interest received
+        add_to_i32(fin.addr() + finance::MONTH_INTEREST_RECEIVED, v); // month interest received
         add_i32_to_balance(fin.addr(), v);
         return;
     }
@@ -4112,8 +4112,8 @@ pub(crate) unsafe fn finance_bank_interest(club: Club, fin: Finance) {
         0x96a708 // 0.024
     };
     let v = ftol(-(b as f64 * read_f64(rate)));
-    add_to_i32(fin.addr() + 0x84, v); // month interest paid
-    add_to_i32(fin.addr() + 0x124, v); // season interest paid
+    add_to_i32(fin.addr() + finance::MONTH_INTEREST_PAID, v); // month interest paid
+    add_to_i32(fin.addr() + finance::SEASON_INTEREST_PAID, v); // season interest paid
     sub_i32_from_balance(fin, v);
 }
 
@@ -4148,8 +4148,8 @@ pub(crate) unsafe fn finance_other_costs_and_sponsors(club: Club, fin: Finance) 
     } else {
         finance_reputation_income(rep, x, i32::MAX)
     };
-    add_to_i32(fin.addr() + 0xa4, sponsors); // month sponsorship
-    add_to_i32(fin.addr() + 0x144, sponsors); // season sponsorship
+    add_to_i32(fin.addr() + finance::MONTH_SPONSORSHIP, sponsors); // month sponsorship
+    add_to_i32(fin.addr() + finance::SEASON_SPONSORSHIP, sponsors); // season sponsorship
     add_i32_to_balance(fin.addr(), sponsors);
 }
 

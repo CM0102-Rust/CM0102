@@ -1,0 +1,2 @@
+225	0x4b	let (_, _, same, _, _) = crate::comparison::side_by_side(&[(this + cup::ENTRANT_COUNT, 4usize), (this + 0x4b, 1), (0xb67a34, 4)], || {
+310	0x4b	write_u8(this + 0x4b, 0xff);

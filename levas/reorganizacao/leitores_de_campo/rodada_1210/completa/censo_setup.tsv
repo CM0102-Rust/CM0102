@@ -1,0 +1,25 @@
+58	0x14	write_u32(d() + o + c + 0x14 * j, 0xffffffff);
+2910	0xcc	write_u32(item + 0xcc, 0xf);
+2911	0xd0	write_usize(item + 0xd0, n.addr());
+2969	0x48	write_u32(item + 0x48, 0);
+3053	0xcc	write_u32(base + k * 0xd4 + 0xcc, id);
+3390	0x7e	screen_text(sm, 0x6e, 0x91, (w + 0x7e) as usize, 0xa5, 2, 0, 0xc, 2, yellow, SETUP_TEXT, 1);
+3733	0x3c	let a = area(current_human_display(), 0x96, top, 0x2e4, top + 0x3c, 3, columns.as_mut_ptr() as usize, 1, 0, 0x22, dark_blue, usize::MAX);
+4694	0x14	let year = read_u16(tm + 0x14).wrapping_add(0x76c);
+4695	0xc	exe::date_set(date.as_mut_ptr() as usize, read_u16(tm + 0xc) as u32, read_u8(tm + 0x10) as u32, year as u32, -1);
+4695	0x10	exe::date_set(date.as_mut_ptr() as usize, read_u16(tm + 0xc) as u32, read_u8(tm + 0x10) as u32, year as u32, -1);
+4817	0x40	format(drive.as_mut_ptr() as usize, 0x99ec1c, getdrive() + 0x40); // "%c"
+4966	0xbb8	np.set_current_reputation((reputation / 10 + 0xbb8) as i16);
+4967	0xbb8	np.set_home_reputation((reputation / 10 + 0xbb8) as i16);
+6353	0xa	let y = top + 0xa;
+6354	0x2d	(exe::screenmanager_add_text_item(SCREEN_MANAGER, (0x9b) as i32 as u32, (y) as i32 as u32, (0x2de) as i32 as u32, (y + 0x2d) as i32 as u32, 0x30, (black) as usize as u32, 0xc, 4, (pale) as usize as u32, (SETUP_TEXT) as usize as u32, 1) as usize);
+6355	0x37	let y = y + 0x37;
+6363	0x14	(exe::screenmanager_add_text_item(SCREEN_MANAGER, (0xa5) as i32 as u32, (y) as i32 as u32, (0x22b) as i32 as u32, (y + 0x14) as i32 as u32, 1, (0) as usize as u32, 1, 1, (silver) as usize as u32, (SETUP_TEXT) as usize as u32, 1) as usize);
+6365	0x14	exe::screenmanager_add_button_item(SCREEN_MANAGER, 0x261, y, 0x2de, y + 0x14, 0x30, grey, 0xc, 1, pale, SETUP_TEXT, 0x27, 0);
+6373	0x1e	pitch(0xa5, y + 0x1e, 0x2d4, low - 0x32, &mut left, &mut upper, &mut right, &mut lower, 1, bottom_area, 0x40800000);
+6374	0x23	let (list_top, list_bottom) = ((y + 0x23) as usize, (low - 0x37) as usize);
+6520	0xb	let r = row + 0xb;
+6524	0xc	let r = row + 0xc;
+6529	0xd	let r = row + 0xd;
+6723	0x14	write_u32(st + c + 0x14 * j, 0xffffffff);
+6783	0x300	Staff(read_usize((G_SCREEN_RECORDS_MANAGER as isize + 0x300 * read_i16(G_SCREEN_MANAGER_CURRENT_SLOT) as isize) as usize))

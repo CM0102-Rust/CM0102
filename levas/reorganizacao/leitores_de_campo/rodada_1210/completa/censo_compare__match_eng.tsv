@@ -1,0 +1,5 @@
+405	0xef	let extra = [(this + engine::SHOOTOUT_KICKS_TAKEN + 1, 0x40), (this + engine::BALL_RECEIVER + 2, 0x10), (this + engine::FORMATION_TABLE + 2, 0x20), (this + engine::PENDING_INCIDENTS + 0xef, 0x10)];
+796	0xef	reg.extend([(m.addr() + engine::PENDING_INCIDENTS + 0xef, 0x30), (m.addr() + engine::GRID, 0x8f00 - 0x215e), (m.addr() + engine::FORMATION_TABLE, 0xd8), (t.addr() + fixture::TIE_RULES, 0x18)]);
+823	0xef	reg.extend([(this.addr() + engine::PENDING_INCIDENTS + 0xef, 0x30), (this.addr() + engine::GRID, 0x8f00 - 0x215e), (this.addr() + engine::FORMATION_TABLE, 0xa0)]);
+846	0xef	reg.extend([(this.addr() + engine::PENDING_INCIDENTS + 0xef, 0x30), (this.addr() + engine::GRID, 0x8f00 - 0x215e), (this.addr() + engine::FORMATION_TABLE, 0x90)]);
+868	0xef	reg.extend([(this.addr() + engine::PENDING_INCIDENTS + 0xef, 0x30), (this.addr() + engine::GRID, 0x8f00 - 0x215e), (this.addr() + engine::FORMATION_TABLE, 0x48)]);

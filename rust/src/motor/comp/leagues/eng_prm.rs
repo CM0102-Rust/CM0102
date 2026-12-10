@@ -30,11 +30,11 @@ pub(crate) struct EnglishDivision {
 /// predicted positions (League::set_predicted_positions `league_set_predicted_positions`: mov ecx -> thiscall, ret 0).
 ///
 /// Each step that fails shows its line's box and stops. Returns this.
-pub(crate) unsafe fn construct_english_division(this: League, year: u32, registro: usize, p: &EnglishDivision) -> usize {
+pub(crate) unsafe fn construct_english_division(this: League, year: u32, record: usize, p: &EnglishDivision) -> usize {
     let set_up_rules: unsafe extern "thiscall" fn(usize) -> u32 = core::mem::transmute(p.set_up_rules);
     let create_table: unsafe extern "thiscall" fn(usize) -> u32 = core::mem::transmute(p.create_table);
     exe::new_league(this);
-    write_usize(this.addr() + league::COMPETITION, registro);
+    write_usize(this.addr() + league::COMPETITION, record);
     write_usize(this.addr(), p.vtable);
     this.set_year((year as u16) as i16);
     this.set_discipline_rule(discipline_rule::ENGLAND); // cql6: the discipline rule of the English leagues

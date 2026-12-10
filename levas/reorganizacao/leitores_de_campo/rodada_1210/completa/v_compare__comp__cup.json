@@ -1,0 +1,28 @@
+[
+ {
+  "line": 50,
+  "offset": "0x68",
+  "base": "e (cup round record)",
+  "module": null,
+  "verdict": "not_field",
+  "name": null,
+  "width": null,
+  "rust_type": null,
+  "description": null,
+  "confidence": "read",
+  "evidence": "+0x68 = cup_round::SIZE: the same field of the next round record (stride), not a field"
+ },
+ {
+  "line": 50,
+  "offset": "0x68",
+  "base": "e (cup round record)",
+  "module": null,
+  "verdict": "not_field",
+  "name": null,
+  "width": null,
+  "rust_type": null,
+  "description": null,
+  "confidence": "read",
+  "evidence": "+0x68 = cup_round::SIZE: the same field of the next round record (stride), not a field"
+ }
+]

@@ -1,0 +1,56 @@
+[
+ {
+  "line": 12,
+  "offset": "0x69",
+  "base": "base",
+  "module": "",
+  "verdict": "not_field",
+  "name": "",
+  "width": 0,
+  "rust_type": "",
+  "description": "",
+  "confidence": "verified",
+  "evidence": "day match stride (0x69 bytes per match, MATCHES array); same as v_match_day"
+ },
+ {
+  "line": 13,
+  "offset": "0x3b",
+  "base": "game (= match + day_match::HOME_CLUB)",
+  "module": "day_match",
+  "verdict": "existing",
+  "name": "SCOREBOARD",
+  "width": 4,
+  "rust_type": "usize",
+  "description": "humans network scoreboard pointer; with so_marked only matches that have one count",
+  "confidence": "read",
+  "evidence": "game = match + HOME_CLUB (0x20); 0x20 + 0x3b = 0x5b = day_match::SCOREBOARD; same as v_match_day",
+  "field_offset": "0x5b"
+ },
+ {
+  "line": 1164,
+  "offset": "0x625",
+  "base": "t (match record)",
+  "module": "match_record",
+  "verdict": "existing",
+  "name": "SIDE_SIZE",
+  "width": 0,
+  "rust_type": "usize",
+  "description": "stride of the side blocks (0x625 x side)",
+  "confidence": "verified",
+  "evidence": "match_record::SIDE_SIZE used as 0x625 * side; same as v_match_day"
+ },
+ {
+  "line": 1164,
+  "offset": "0x1ce",
+  "base": "t (match record) + side block",
+  "module": "match_record_row",
+  "verdict": "existing",
+  "name": "PASS_TACKLE_COUNTS",
+  "width": 9,
+  "rust_type": "[u8; 9]",
+  "description": "first counter of player row k (passes); nonzero = the row took part",
+  "confidence": "read",
+  "evidence": "row - 0x3e is read as the staff id (ROW_STAFF_ID 0x190), so 0x1ce = row base 0x190 + 0x3e; same as v_match_day",
+  "field_offset": "0x3e"
+ }
+]

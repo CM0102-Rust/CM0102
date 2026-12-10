@@ -334,8 +334,8 @@ pub(crate) unsafe extern "thiscall" fn choose_match_official(this: usize, game: 
     let home = game.home_club();
     let away = game.away_club();
     let comp = game.competition();
-    let band_of_nation = |nacao: i32| {
-        let b = nation_officials_block(this, nacao);
+    let band_of_nation = |nation_id: i32| {
+        let b = nation_officials_block(this, nation_id);
         (read_i32(b + officials_nation_block::FIRST_REFEREE), read_i32(b + officials_nation_block::REFEREE_COUNT))
     };
     let (ini, n) = if comp.is_null() {
@@ -387,7 +387,7 @@ pub(crate) unsafe extern "thiscall" fn choose_match_official(this: usize, game: 
                     covered!("cpy_8 neutral referee");
                     (read_i32(b + officials_nation_block::FIRST_REFEREE).wrapping_sub(ftol(count * -0.75)), ftol(count * 0.25)) // cpy8: the top quarter
                 } else {
-                    let nacao = if !comp.nation().is_null() {
+                    let nation_id = if !comp.nation().is_null() {
                         read_i32(comp.nation().addr())
                     } else if let Some(k) = officials_manager_club_nation_id(home) {
                         k
@@ -396,7 +396,7 @@ pub(crate) unsafe extern "thiscall" fn choose_match_official(this: usize, game: 
                     } else {
                         random(nations)
                     };
-                    let b = nation_officials_block(this, nacao);
+                    let b = nation_officials_block(this, nation_id);
                     let id = read_i32(comp.addr());
                     let mut found = None;
                     for f in 0..read_i16(b + officials_nation_block::COMP_COUNT).max(0) as usize {
@@ -483,8 +483,8 @@ pub(crate) unsafe extern "thiscall" fn renew_officials(this: usize, comp: usize)
     if exe::comp_util_is_league_division(read_i32(comp.addr())) == 0 {
         return 0;
     }
-    let nacao = if !comp.nation().is_null() { read_i32(comp.nation().addr()) } else { random(read_i32(G_NATION_COUNT)) };
-    let b = nation_officials_block(this, nacao);
+    let nation_id = if !comp.nation().is_null() { read_i32(comp.nation().addr()) } else { random(read_i32(G_NATION_COUNT)) };
+    let b = nation_officials_block(this, nation_id);
     let mut band = None;
     for f in 0..read_i16(b + officials_nation_block::COMP_COUNT).max(0) as usize {
         let e = b + officials_nation_block::COMP_SLOTS + f * 0x10;
@@ -684,9 +684,9 @@ pub(crate) unsafe extern "C" fn officials_manager_validate_officials() {
         fix_official_attribute(e, 0x2a, || if random(0x64) != 0 { random_byte_plus(0xa, 0xb) } else { random_byte_plus(0xa, 5) });
         let mut limit = [0u8; 8];
         let d = exe::date_date_549f70((limit.as_mut_ptr()) as *mut u8 as *mut [u16; 4], 1, 1, 0x776, (-1) as i32 as u32) as *const u8;
-        let (dia, ano) = (read_i16(d as usize), read_i16(d as usize + 2) as u16);
+        let (day, year) = (read_i16(d as usize), read_i16(d as usize + 2) as u16);
         let year_and = read_i16(e + official::BIRTH_YEAR) as u16;
-        if ano > year_and || (ano == year_and && dia > read_i16(e + official::BIRTH_DAY)) {
+        if year > year_and || (year == year_and && day > read_i16(e + official::BIRTH_DAY)) {
             write_i16(e + official::BIRTH_YEAR, random(10).wrapping_add(0x7a8) as i16);
             write_i16(e + official::BIRTH_DAY, random(0x12c).wrapping_add(1) as i16);
         }
@@ -935,7 +935,7 @@ pub(crate) unsafe extern "thiscall" fn new_officials_manager(this: usize, save: 
         if save == 0 {
             write_u8(row + official_stats::LAST_GRADE, 0xff);
         }
-        write_u8(row + 0xe, official_harshness(official_record(k))); // the harshness code
+        write_u8(row + official_stats::HARSHNESS, official_harshness(official_record(k))); // the harshness code
     }
     this
 }
@@ -1058,10 +1058,10 @@ pub(crate) unsafe fn officials_convert_old_rows(this: usize, old: usize, count: 
         let (o, n) = (old + k * 0x10, rows + k * OFFICIAL_STATS_SIZE);
         write_u32(n, read_u32(o));
         write_u32(n + official_stats::AVERAGE_GRADE, read_u32(o + 4));
-        write_u16(n + official_stats::GRADE_SUM, read_u16(o + 0xa));
-        write_u16(n + official_stats::MATCHES, read_u16(o + 0xc));
-        write_u8(n + 0xe, read_u8(o + 0xe)); // the harshness code
-        write_u8(n + official_stats::CARDS, read_u8(o + 0xf));
+        write_u16(n + official_stats::GRADE_SUM, read_u16(o + official_stats::GRADE_SUM));
+        write_u16(n + official_stats::MATCHES, read_u16(o + official_stats::MATCHES));
+        write_u8(n + official_stats::HARSHNESS, read_u8(o + official_stats::HARSHNESS)); // the harshness code
+        write_u8(n + official_stats::CARDS, read_u8(o + official_stats::CARDS));
         write_u16(n + official_stats::FOULS, read_u16(o + 8));
         write_u8(n + official_stats::LAST_GRADE, 0xff);
     }

@@ -1,0 +1,28 @@
+[
+ {
+  "line": 106,
+  "offset": "0x11",
+  "base": "t + r*0x68 (round record r)",
+  "module": "cup_round",
+  "verdict": "unknown",
+  "name": null,
+  "width": 2,
+  "rust_type": "u16",
+  "description": "word +0x11 of a round record (between TWO_LEG_TIE_RULES +0xf and VENUE_VALUE +0x13)",
+  "confidence": "inferred",
+  "evidence": "the comparer reads the word +0x11 of rounds 0..3; meaning unknown (FA_TROPHY_ROUND_WORD_11 = 3, 'not named yet')"
+ },
+ {
+  "line": 208,
+  "offset": "0x11",
+  "base": "t + r*0x68 (round record r)",
+  "module": "cup_round",
+  "verdict": "unknown",
+  "name": null,
+  "width": 2,
+  "rust_type": "u16",
+  "description": "word +0x11 of a round record (between TWO_LEG_TIE_RULES +0xf and VENUE_VALUE +0x13)",
+  "confidence": "inferred",
+  "evidence": "written 3 in rounds 0..3 (FA_TROPHY_ROUND_WORD_11); no reader seen"
+ }
+]

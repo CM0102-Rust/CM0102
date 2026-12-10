@@ -1,0 +1,10 @@
+88	0xf2	write_u32(this + 0xf2, 10);
+90	0xee	write_usize(this + 0xee, list);
+103	0xee	write_usize(read_usize(this + 0xee) + (n as usize - 1) * 4, c.addr());
+112	0xee	exe::crt_qsort(read_usize(this + 0xee), n, 4, 0x4b0780usize); // mwf19: by last season's position
+113	0xf2	if (n as i32) < read_i32(this + 0xf2) {
+131	0xee	let list = read_usize(this + 0xee);
+133	0xf2	SCOREBOARD.record(got == plan && read_u32(this + 0xf2) == 10, || format!("kor_league_cup_select_teams({:#x}) plan {:x?} list {:x?}", this, plan, got));
+159	0xee	let slot = read_usize(this.addr() + 0xee) + i as isize as usize * 8; // the even-numbered seeds
+172	0xee	let list = read_usize(this + 0xee);
+422	0xc	write_usize(teams + 0xc, read_usize(group_b));

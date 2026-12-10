@@ -1,0 +1,15 @@
+[
+ {
+  "line": 66,
+  "offset": "0xa",
+  "base": "this (transfer rules)",
+  "module": "transfer_rules",
+  "verdict": "existing",
+  "name": "NATION_ID",
+  "width": 4,
+  "rust_type": "usize",
+  "description": "nation the transfer rules apply to",
+  "confidence": "verified",
+  "evidence": "passed as the nation to refuse_loan like the other nations' text; transfer_rules::NATION_ID"
+ }
+]

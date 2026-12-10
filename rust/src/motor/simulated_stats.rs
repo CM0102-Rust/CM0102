@@ -751,16 +751,16 @@ pub(crate) unsafe extern "stdcall" fn print_text_lines(lines: usize, count: i32,
     let p = pd.as_mut_ptr() as usize;
     write_u32(p, 0x42);
     write_usize(p + 4, read_usize(PRINT_OWNER_WINDOW));
-    write_u32(p + 0x14, 0x100); // PD_RETURNDC
-    write_u16(p + 0x18, 1);
-    write_u16(p + 0x1a, 1);
-    write_u16(p + 0x20, 1);
+    write_u32(p + print_dlg::FLAGS, 0x100); // PD_RETURNDC
+    write_u16(p + print_dlg::FROM_PAGE, 1);
+    write_u16(p + print_dlg::TO_PAGE, 1);
+    write_u16(p + print_dlg::COPIES, 1);
     let print_dlg: unsafe extern "system" fn(usize) -> i32 = core::mem::transmute(read_usize(IAT_PRINT_DLG_A));
     if print_dlg(p) == 0 {
         return;
     }
     covered!("rx13_18 print dialog accepted");
-    let dc = read_usize(p + 0x10);
+    let dc = read_usize(p + print_dlg::DC);
     let doc: [u32; 5] = [0x14, PRINT_DOC_NAME as u32, 0, 0, 0];
     let start_doc: unsafe extern "system" fn(usize, usize) -> i32 = core::mem::transmute(read_usize(IAT_START_DOC_A));
     if start_doc(dc, doc.as_ptr() as usize) <= 0 {

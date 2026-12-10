@@ -1,0 +1,15 @@
+[
+ {
+  "line": 44,
+  "offset": "0xcf",
+  "base": "club (club record)",
+  "module": "club",
+  "verdict": "existing",
+  "name": "MANAGER",
+  "width": 4,
+  "rust_type": "usize",
+  "description": "the club's manager (person pointer in memory)",
+  "confidence": "verified",
+  "evidence": "original 0x42547e mov esi,[edx+ecx*4+0xcf] on the club record; club::MANAGER (TClubs +0xcf); the Rust local is named chairman (CHAIRMAN is +0xbf)"
+ }
+]

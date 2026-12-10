@@ -1,0 +1,33 @@
+88	0x38	if read_u32(s + 0x38) == 0 {
+91	0x30	write_u32(s + 0x30, club as u32);
+92	0x34	write_u32(s + 0x34, person);
+93	0x38	write_u32(s + 0x38, 1);
+95	0x3c	write_u32(s + 0x3c + 4 * i, *instruction(i));
+107	0x38	if read_u32(s + 0x38) != 0 && *((s + 0x30) as *mut u32) == club as u32 && *((s + 0x34) as *mut u32) == person {
+107	0x30	if read_u32(s + 0x38) != 0 && *((s + 0x30) as *mut u32) == club as u32 && *((s + 0x34) as *mut u32) == person {
+107	0x34	if read_u32(s + 0x38) != 0 && *((s + 0x30) as *mut u32) == club as u32 && *((s + 0x34) as *mut u32) == person {
+110	0x3c	*instruction(i) = read_u32(s + 0x3c + 4 * i);
+113	0x38	if read_u32(s + 0x38) != 0 {
+116	0x38	write_u32(s + 0x38, 0);
+123	0x38	if read_u32(s + 0x38) != 0 && *((s + 0x30) as *mut u32) == club as u32 && *((s + 0x34) as *mut u32) == person {
+123	0x30	if read_u32(s + 0x38) != 0 && *((s + 0x30) as *mut u32) == club as u32 && *((s + 0x34) as *mut u32) == person {
+123	0x34	if read_u32(s + 0x38) != 0 && *((s + 0x30) as *mut u32) == club as u32 && *((s + 0x34) as *mut u32) == person {
+125	0x38	write_u32(s + 0x38, 0);
+309	0x18	let r = random((word(engine::TEAM_STRENGTH + 0x18, other) + 100) / 7);
+329	0x10	if random(word(engine::TEAM_STRENGTH + 0x10, other)) > random(0x640) {
+340	0x10	if random(word(engine::TEAM_STRENGTH + 0x10, other)) > random(0x61a8) {
+345	0x10	} else if random(word(engine::TEAM_STRENGTH + 0x10, other)) > random(0x6a4) {
+398	0x18	(word(engine::TEAM_STRENGTH + 0x18, other) as f64 * x * read_f64(rdata::F64_6_1), split_c)
+419	0x14	let a = if c20 { random(word(engine::TEAM_STRENGTH + 0x14, side)) } else { random(word(engine::TEAM_STRENGTH + 0x8, side) * (local_28 as i32 + 1)) };
+419	0x8	let a = if c20 { random(word(engine::TEAM_STRENGTH + 0x14, side)) } else { random(word(engine::TEAM_STRENGTH + 0x8, side) * (local_28 as i32 + 1)) };
+421	0xa5	if us + 0xa5 > random(0x172) + (0x168 - l24 as i32) {
+428	0x2d	if us + 0x2d > random((7 - local_28 as i32 * 3) * word(engine::TEAM_STRENGTH + 0xc, other)) {
+428	0xc	if us + 0x2d > random((7 - local_28 as i32 * 3) * word(engine::TEAM_STRENGTH + 0xc, other)) {
+577	0xfa	let s = if r0 > r1 { Some(0) } else if r0 + 0xfa < r1 { Some(1) } else { None };
+637	0x1770	let n = (ftol((*q as i32 + 0x1770) as f64 * read_f64(rdata::F64_0_0004) + read_f64(rdata::F64_1_83)) as i8).clamp(1, 10);
+1035	0x5c	let a = this + tactics_fields::UNDO_SLOTS + 0x5c * e;
+1213	0x5c	let e = t + tactics_fields::UNDO_SLOTS + 0x5c * k;
+1303	0x5c	write_u32(this + tactics_fields::UNDO_SLOTS + 8 + 0x5c * k, 0);
+1382	0xc	write_u32(this + 0xc + 4 * k, c);
+1410	0x5c	v.extend_from_slice(&read_u32(t + tactics_fields::UNDO_SLOTS + 8 + 0x5c * k).to_le_bytes());
+1825	0x588	write_u32(mark, read_u32(block + 0x588 + position as usize * 4)); // +0x588: the old 4-byte marks

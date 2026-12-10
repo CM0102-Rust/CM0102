@@ -1,0 +1,42 @@
+225	0xbb	cup.set_team_count((0x18i16).wrapping_sub(read_u8(this + 0xbb) as i8 as i16)); // cx16_1: 24 Caribbean places
+289	0xba	write_u8(this + 0xba, 0); // the exempt North Americans
+290	0xbb	write_u8(this + 0xbb, 0); // of them, the Caribbean ones
+291	0xbc	write_u8(this + 0xbc, 0); // and the others
+316	0xb6	write_u32(this + 0xb6, 0x23); // the 35 places
+330	0xbb	let caribbean_places = 0x19 - read_u8(this + 0xbb) as i8 as i32;
+331	0xbc	let other_places = 0xa - read_u8(this + 0xbc) as i8 as i32;
+346	0x64	write_usize(list + 0x64 + others as usize * 4, team);
+361	0x64	exe::crt_qsort(list + 0x64, others as u32, 4, 0x4b0810); // cx16_3: the Central and North American part sorted
+369	0xb2	let list = read_usize(this + 0xb2);
+373	0xb2	let list2 = read_usize(this + 0xb2);
+377	0xb2	write_usize(this + 0xb2, list);
+378	0xba	write_u8(this + 0xba, a.1[0]);
+379	0xbb	write_u8(this + 0xbb, a.1[1]);
+380	0xbc	write_u8(this + 0xbc, a.1[2]);
+381	0xb6	write_u32(this + 0xb6, a.2);
+408	0xbc	let (first, n1, second, n2) = concacaf_group_slots(read_u8(this + 0xbc) as i8);
+438	0xb2	let list = read_usize(this + 0xb2);
+443	0xbc	let (first, n1, second, n2) = concacaf_group_slots(read_u8(this + 0xbc) as i8);
+520	0xb2	let list = read_usize(this.addr() + 0xb2);
+552	0xb2	let (stats, list, n) = (this.comp_stats(), read_usize(this.addr() + 0xb2), read_u32(this.addr() + league::NEXT_DRAW_DAY) as i32);
+582	0xba	write_u8(this + 0xba, read_u8(this + 0xba).wrapping_add(1));
+582	0xba	write_u8(this + 0xba, read_u8(this + 0xba).wrapping_add(1));
+589	0xb2	let list = read_usize(this + 0xb2);
+591	0xba	(r, [read_u8(this + 0xba), read_u8(this + 0xbb), read_u8(this + 0xbc)], read_u32(this + 0xb6), slots)
+591	0xbb	(r, [read_u8(this + 0xba), read_u8(this + 0xbb), read_u8(this + 0xbc)], read_u32(this + 0xb6), slots)
+591	0xbc	(r, [read_u8(this + 0xba), read_u8(this + 0xbb), read_u8(this + 0xbc)], read_u32(this + 0xb6), slots)
+591	0xb6	(r, [read_u8(this + 0xba), read_u8(this + 0xbb), read_u8(this + 0xbc)], read_u32(this + 0xb6), slots)
+756	0xb2	if read_usize(this + 0xb2) == 0 || cup.stages() == 0 || read_usize(cup.stages()) == 0 || read_usize(cup.stages() + 4) == 0 {
+781	0xbc	let (c, b, w) = wc_concacaf_progress_codes(stage as i8, (this.round_dates() as u8) as i8, read_u8(this.addr() + 0xbc) as i8, current as u8, best as u8, worst as u8);
+1015	0xc	write_usize(teams + 0xc, concacaf_semi_final_fourth(this, g));
+1048	0xba	let qualifiers = 3u8.wrapping_sub(read_u8(this + 0xba)); // three places less the exempt nations (+0xba)
+1280	0xba	let read = exe::crt_fread(this + 0xba, 1, 1, file) + exe::crt_fread(this + 0xbb, 1, 1, file) + exe::crt_fread(this + 0xbc, 1, 1, file);
+1280	0xbb	let read = exe::crt_fread(this + 0xba, 1, 1, file) + exe::crt_fread(this + 0xbb, 1, 1, file) + exe::crt_fread(this + 0xbc, 1, 1, file);
+1280	0xbc	let read = exe::crt_fread(this + 0xba, 1, 1, file) + exe::crt_fread(this + 0xbb, 1, 1, file) + exe::crt_fread(this + 0xbc, 1, 1, file);
+1285	0xb6	if exe::crt_fread(this + 0xb6, 4, 1, file) != 1 {
+1295	0xb6	let n = read_u32(this + 0xb6);
+1314	0xb6	exe::crt_fwrite(this + 0xb6, 4, 1, file);
+1316	0xb6	let n = read_u32(this + 0xb6);
+1476	0xbc	let plan = wc_concacaf_cup_stage_plan(stage, read_u8(this + 0xbc) as i8);
+1483	0xbc	let plan = wc_concacaf_cup_stage_plan(stage, read_u8(this + 0xbc) as i8);
+1534	0xbb	wc_concacaf_cup_knockout_fields(read_u8(this + 0xbb) as i8, Cup(this).year())

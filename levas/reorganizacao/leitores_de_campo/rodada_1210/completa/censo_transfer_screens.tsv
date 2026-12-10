@@ -1,0 +1,30 @@
+85	0x35	if c == 0 || read_u8(c + 0x35) & 0x3f == 5 || club_at(read_i32(c + 4) as isize).addr() == 0 {
+131	0x35	let own = if c == 0 || read_u8(c + 0x35) & 0x3f == 5 { 0 } else { club_at(read_i32(c + 4) as isize).addr() };
+181	0x52	exe::cash_format_money(vt, 0x1e, ts_display(read_u32(player + 0x52), 6), 6);
+388	0x52	let v = read_u32(p + 0x52);
+569	0x52	let value_of = |p: usize| read_u32(p + 0x52);
+576	0x35	if c == 0 || read_u8(c + 0x35) & 0x3f == 5 || club_at(read_i32(c + 4) as isize).addr() == 0 {
+764	0x52	let mut f = read_i32(staff_at(read_i32(bid + offer::TARGET_STAFF_ID) as isize).addr() + 0x52) as f64 * read_f64(rdata::F64_0_25);
+898	0x35	if c == 0 || read_u8(c + 0x35) & 0x3f == 5 {
+942	0x52	total = total.wrapping_add(ts_display(read_u32(staff_at(read_i32(node) as isize).addr() + 0x52), 4));
+1549	0x59	if offer_ != 0 && read_i32(offer_ + 0x59) != -1 {
+1550	0x59	let s = exe::transfer_manager_get_offer_slot(read_usize(G_TRANSFER_MANAGER), read_i32(offer_ + 0x59));
+1846	0x35	let seller = Club(if c == 0 || read_u8(c + 0x35) & 0x3f == 5 { 0 } else { club_at(read_i32(c + 4) as isize).addr() });
+1959	0x35	let seller = Club(if c == 0 || read_u8(c + 0x35) & 0x3f == 5 { 0 } else { club_at(read_i32(c + 4) as isize).addr() });
+2066	0x52	let cash: u32 = read_u32(exchange + 0x52).wrapping_add(o.fee() as u32);
+2105	0x52	o.set_fee(((o.fee() as u32).wrapping_add(read_u32(player + 0x52))) as usize);
+2627	0x1388	let r = exe::utils_random(0x7d0) + 0x1388;
+2634	0x856	let sm = read_usize(read_usize(G_TRANSFER_MANAGER) + 0x856);
+2645	0xb	write_i32(d + 0xb, first);
+2650	0xb	write_i32(d + 0xb, -10000);
+2864	0x11c	if n == 0 || read_u8(n + 0x11c) == 0 {
+2875	0x38	format(TS_TEXT, 0x98ed14, n + 0x38);
+2893	0x53	let of_nation = |c: usize| c != 0 && read_usize(c + 0x53) != 0 && read_i32(read_usize(c + 0x53)) == nation;
+2893	0x53	let of_nation = |c: usize| c != 0 && read_usize(c + 0x53) != 0 && read_i32(read_usize(c + 0x53)) == nation;
+2900	0x1c	write_u8(r + 0x1c, read_u8(last + 0x1c));
+2900	0x1c	write_u8(r + 0x1c, read_u8(last + 0x1c));
+3177	0x165	let flagged = club != 0 && read_u8(exe::financetable_get_club_finance(read_usize(G_FINANCE_TABLE), club) + 0x165) == 1;
+3668	0x856	let sm = || read_usize(read_usize(G_TRANSFER_MANAGER) + 0x856);
+4970	0x52	set(read_usize(G_TRANSFER_MANAGER), staff, club, read_u32(staff + 0x52), scratch.as_mut_ptr(), reason_dword, 0, 1);
+4998	0x35	if c == 0 || read_u8(c + 0x35) & 0x3f == 5 {
+5092	0x856	read_usize(read_usize(G_TRANSFER_MANAGER) + 0x856)

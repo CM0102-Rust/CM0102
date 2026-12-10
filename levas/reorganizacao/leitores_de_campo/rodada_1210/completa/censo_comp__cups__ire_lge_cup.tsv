@@ -1,0 +1,17 @@
+345	0x18	exe::comp_util_shuffle_pointer_array(v + 0x18, 6);
+346	0x30	exe::comp_util_shuffle_pointer_array(v + 0x30, 6);
+400	0x68	let round = read_i16(knockout.round_table().wrapping_add((r as isize * (cup_round::SIZE as isize)) as usize) + cup_round::ROUND_CODE + 0x68) as u16 as u32;
+580	0xf2	let v = exe::crt_malloc(read_u32(this + 0xf2) << 2);
+584	0xf2	if read_i32(this + 0xf2) > 0 {
+587	0xee	write_usize(v + 4 * i as usize, read_usize(read_usize(this + 0xee) + 4 * i as usize));
+589	0xf2	if i as i32 >= read_i32(this + 0xf2) {
+594	0xf2	exe::crt_qsort(v, read_u32(this + 0xf2), 4, 0x4b07d0);
+610	0x1a	let ties = table.wrapping_add((r as usize).wrapping_mul(cup_round::SIZE)) + 0x1a;
+628	0xf2	while (idx as i32) < read_i32(this + 0xf2) {
+646	0xee	if read_usize(this + 8) == 0 || read_usize(this + 0xee) == 0 || read_i32(this + 0xf2) <= 0 {
+646	0xf2	if read_usize(this + 8) == 0 || read_usize(this + 0xee) == 0 || read_i32(this + 0xf2) <= 0 {
+671	0xf2	let n = read_i32(this + 0xf2).clamp(0, 0x200) as usize;
+673	0xee	let c = read_usize(read_usize(this + 0xee) + 4 * i);
+783	0x52	let gender = read_i8(club.addr() + 0x52) as i32; // the name's gender byte
+784	0x38	story_lang!(0xde1f64, template, gender, gender, club.addr() + 0x38);
+786	0x38	exe::text_add_link(text, (club.addr() + 0x38) as *const u8, 0x7d5, club);

@@ -1,0 +1,10 @@
+311	0xc	let state = read_usize(G_STAFF_STATE_TABLE).wrapping_add((read_u32(person.addr()) as usize).wrapping_mul(0x4f)) + 0xc;
+761	0xee	write_usize(slot(KEY_CLUB_COMP_FRENCH_CFA), read_usize(french + 0xee)); // the French first division's CFA object
+762	0xf2	write_usize(slot(KEY_CLUB_COMP_FRENCH_LOWER_DIVISION), read_usize(read_usize(slot(KEY_CLUB_COMP_FRENCH_FIRST_DIVISION)) + 0xf2));
+766	0xee	write_usize(slot(KEY_CLUB_COMP_SPANISH_LOWER_DIVISION), read_usize(spanish + 0xee)); // the Spanish first division's lower object
+802	0xa3	let (b, u21) = (read_usize(this + 0xa3), read_usize(this + 0xa7));
+802	0xa7	let (b, u21) = (read_usize(this + 0xa3), read_usize(this + 0xa7));
+808	0xee	ok &= slot(KEY_CLUB_COMP_FRENCH_CFA) == read_usize(french + 0xee) && slot(KEY_CLUB_COMP_FRENCH_LOWER_DIVISION) == read_usize(french + 0xf2);
+808	0xf2	ok &= slot(KEY_CLUB_COMP_FRENCH_CFA) == read_usize(french + 0xee) && slot(KEY_CLUB_COMP_FRENCH_LOWER_DIVISION) == read_usize(french + 0xf2);
+812	0xee	ok &= slot(KEY_CLUB_COMP_SPANISH_LOWER_DIVISION) == read_usize(spanish + 0xee);
+1360	0x37	let (sg, sn) = (read_i8(st + 0x37) as i32, st + 4); // the stadium's gender and name

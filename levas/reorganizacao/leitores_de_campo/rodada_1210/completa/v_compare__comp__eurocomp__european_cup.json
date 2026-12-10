@@ -1,0 +1,15 @@
+[
+ {
+  "line": 146,
+  "offset": "0x30",
+  "base": "this.stages()",
+  "module": null,
+  "verdict": "not_field",
+  "name": null,
+  "width": null,
+  "rust_type": null,
+  "description": "index 12 of the 4-byte stage pointer array",
+  "confidence": "verified",
+  "evidence": "Cup(read_usize(stages + 0x30)); same as v_cmp_comp_eurocomp_european_cup 163"
+ }
+]

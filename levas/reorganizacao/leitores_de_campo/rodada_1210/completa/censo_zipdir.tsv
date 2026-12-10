@@ -1,0 +1,8 @@
+132	0x10c	let item = h + zip_header::CENTRAL_DIRECTORY + 0x10c * i as usize;
+267	0x14	let source = if (i as i32) < read_i32(h + 8) { h + 0x14 + 0x10c * i } else { 0xad6ad8 };
+267	0x10c	let source = if (i as i32) < read_i32(h + 8) { h + 0x14 + 0x10c * i } else { 0xad6ad8 };
+268	0x104	zipdir_c_strcpy((nomes + 0x104 * i) as *mut u8, source as *const u8);
+274	0x104	let name = nomes + 0x104 * i;
+350	0x10c	let size_of_item = zf_read_i32(z, 0x29 + 0x10c * zf_read_i32(z, 0xc) as usize);
+447	0x10c	let item = 0x29 + 0x10c * zf_read_i32(z, 0xc) as usize;
+513	0x10c	if zf_read_i32(z, 4) == 1 && zf_read_i32(z, 0x29 + 0x10c * zf_read_i32(z, 0xc) as usize) != 0 {

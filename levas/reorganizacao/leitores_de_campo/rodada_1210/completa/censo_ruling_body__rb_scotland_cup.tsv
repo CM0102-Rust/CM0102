@@ -1,0 +1,1 @@
+69	0xc	let check: unsafe extern "thiscall" fn(usize, u32, usize) -> u32 = core::mem::transmute(read_usize(read_usize(league) + 0xc)); // slot 0xc: check_points_ban

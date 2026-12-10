@@ -1,0 +1,8 @@
+40	0x28	write_usize(this.stages() + 0x28, stage);
+41	0x28	if read_usize(this.stages() + 0x28) == 0 {
+274	0x3b	r[2 * k + 1] = (read_usize(t + 0x3b), read_i16(t + 0x54));
+274	0x54	r[2 * k + 1] = (read_usize(t + 0x3b), read_i16(t + 0x54));
+306	0x1c	write_usize(this.stages() + 0x1c, stage);
+307	0x1c	if read_usize(this.stages() + 0x1c) == 0 {
+340	0x1c	let second = Cup(read_usize(this.stages() + 0x1c));
+843	0xee	let pool = read_usize(this + 0xee);

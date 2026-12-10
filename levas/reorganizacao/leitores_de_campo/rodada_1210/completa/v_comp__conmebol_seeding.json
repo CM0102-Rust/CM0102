@@ -1,0 +1,15 @@
+[
+ {
+  "line": 324,
+  "offset": "0xa",
+  "base": "this",
+  "module": null,
+  "verdict": "not_field",
+  "name": null,
+  "width": null,
+  "rust_type": null,
+  "description": null,
+  "confidence": "read",
+  "evidence": "stride of the 10-byte nation quota rows (0xa * k)"
+ }
+]

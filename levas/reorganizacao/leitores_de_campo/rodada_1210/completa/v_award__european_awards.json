@@ -1,0 +1,16 @@
+[
+ {
+  "line": 161,
+  "offset": "0x10",
+  "base": "G_AWARD_MANAGER object",
+  "module": "award_manager_fields",
+  "verdict": "new",
+  "name": "WORLD_YEAR_RATINGS",
+  "width": 4,
+  "rust_type": "usize",
+  "description": "the world year ratings (YEAR_RATINGS of every player)",
+  "confidence": "read",
+  "evidence": "award_manager.rs AWARD_MANAGER_WORLD_YEAR_RATINGS = 0x10: built with the day of 20 May 2001 (YEAR_RATINGS(day, file)); process_date 0x413580 resets [ebx+0x10] with reset_if_year; fed every player above 2000 reputation",
+  "module_in": "motor.rs"
+ }
+]

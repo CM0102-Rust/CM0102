@@ -1,0 +1,24 @@
+473	0x2ee	1 => ftol(max_f64(r as f64 * 1.25, (r as i32 + 0x2ee) as f64)) as i16,
+474	0x5dc	2 => ftol(max_f64(r as f64 * 1.5, (r as i32 + 0x5dc) as f64)) as i16,
+492	0x1388	let q = (s as i32 + 0x1388) as f64;
+595	0x465	let lim = p1.loyalty() as i32 * 10 + 0x465;
+599	0x14	if days < id % 0x23 + 0x14
+601	0xaa	&& r1 + p1.ambition() as i32 * 20 < (p1.loyalty() as i32 + 0xaa) * 25 + s
+2226	0x10	let p = exe::crt_bsearch((key.as_ptr()) as usize, read_usize(base), read_usize(base + 0x10) as u32, 8, comparar);
+2231	0x10	while i < read_usize(base + 0x10) as i32 - 1 {
+2238	0x10	let end = read_usize(base).wrapping_add(read_usize(base + 0x10).wrapping_mul(8));
+2241	0x10	write_u32(base + 0x10, (read_usize(base + 0x10) as u32).wrapping_sub(1));
+2241	0x10	write_u32(base + 0x10, (read_usize(base + 0x10) as u32).wrapping_sub(1));
+2658	0x1e	let r = exe::date_sub_days(G_CURRENT_DATE, (&mut buf) as *mut [u8; 8] as usize, (exe::utils_random(100) + 0x1e) as u32);
+3099	0x3c	write_u32(read_usize(this + shortlist_manager_fields::POSITION_LISTS_BY_PERSON + 0x3c) + o + 8, p.value() as u32);
+3820	0x1194	core::ptr::write_unaligned(target, (club.attendance() / 10 + 0x1194) as i16);
+6508	0x1388	let q = (e as i32 + 0x1388) as f64;
+6848	0x1a	exe::date_date_54a110(this + 0x1a);
+6855	0x1a	let (r, c, same, mo, mr) = crate::comparison::side_by_side(&[(this + 0x1a, 8)], || original(this), || shortlist_old_slot_shortlist_old_slot(this));
+7664	0x23	let old_flags = read_u8(o + 0x23);
+7668	0xa	slot.set_price(read_i32(o + 0xa));
+7669	0xe	slot.set_target_staff_id(read_usize(o + 0xe));
+7670	0x12	slot.set_replacement_staff_id(read_u32(o + 0x12));
+7672	0x16	slot.set_offer_ref(read_i32(o + 0x16));
+7674	0x22	slot.set_index(read_i8(o + 0x22));
+7677	0x1a	exe::date_operator_3d(slot.date_addr(), scratch.as_mut_ptr() as usize, o + 0x1a);

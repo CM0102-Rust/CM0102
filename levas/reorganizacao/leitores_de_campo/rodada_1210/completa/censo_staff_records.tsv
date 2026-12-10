@@ -1,0 +1,15 @@
+73	0x49	let id = read_i32(lineup + 0x49 * j);
+736	0x49	let id = read_i32(lineup + 0x49 * j);
+1133	0x4b	let s = v as i32 + 0x4b;
+1727	0xc	let cup = read_i32(s + 0xc);
+1732	0xc	write_usize(s + 0xc, usize::MAX);
+1745	0xc	write_usize(s + 0xc, usize::MAX);
+2360	0xd	let (id, first, second, common) = (read_u32(node + 9), read_u32(node + 0xd), read_u32(node + 0x11), read_u32(node + 0x15));
+2360	0x11	let (id, first, second, common) = (read_u32(node + 9), read_u32(node + 0xd), read_u32(node + 0x11), read_u32(node + 0x15));
+2360	0x15	let (id, first, second, common) = (read_u32(node + 9), read_u32(node + 0xd), read_u32(node + 0x11), read_u32(node + 0x15));
+2361	0x19	let change = read_u8(node + 0x19);
+2482	0x37	let g = read_i8(comp + 0x37) as i32; // the competition's gender
+2530	0x37	let g = read_i8(comp + 0x37) as i32;
+2585	0xc	|| format!("format_staff_history_entry(kind {:#x})", read_u8(node + 0xc)));
+2664	0x37	let g = read_i8(award + 0x37) as i32; // the award's gender
+2812	0xc	read_u8(self.0 + 0xc)

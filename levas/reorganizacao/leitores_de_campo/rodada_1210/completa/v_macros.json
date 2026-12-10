@@ -1,0 +1,15 @@
+[
+ {
+  "line": 57,
+  "offset": "0x35",
+  "base": "Engine(this).player(l, k) (match_player)",
+  "module": "match_player",
+  "verdict": "existing",
+  "name": "MATCH_RATING",
+  "width": 2,
+  "rust_type": "i16",
+  "description": "performance word the split routines change, compared for the 20 players",
+  "confidence": "verified",
+  "evidence": "split_a/b/c spread delta over match_player::MATCH_RATING (+0x35, word); region of 2 bytes"
+ }
+]

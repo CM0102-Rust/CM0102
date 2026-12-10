@@ -103,7 +103,7 @@ pub(crate) unsafe fn con_merc_cup_compare_knockout_stage(name: &str, this: Leagu
     plan.sort_unstable();
     found.sort_unstable();
     let same = plan == found && read_i16(stage + cup::TEAM_COUNT) as usize == teams && read_usize(stage + 4) == this.competition().addr();
-    SCOREBOARD.record(same, || format!("{}({:#x}) plan={:x?} stage={:#x} list={:x?} +0x3e={}", name, this.addr(), pl, stage, ac, read_i16(stage + 0x3e)));
+    SCOREBOARD.record(same, || format!("{}({:#x}) plan={:x?} stage={:#x} list={:x?} +0x3e={}", name, this.addr(), pl, stage, ac, read_i16(stage + cup::TEAM_COUNT)));
 }
 
 /// rule: the Merconorte semi-finals have 4 clubs: the winner (+0xbe = 1) of each of the 4 groups, in a cup stage (stage
@@ -508,7 +508,7 @@ pub(crate) unsafe extern "thiscall" fn con_merc_cup_update_staff_records_for_sta
             0 => {
                 let weight = scale_by_round(0x32, 0x64, g.round_number(), 2);
                 let knockout = read_usize(read_usize(this + cup::STAGES) + 0xc);
-                let name = read_u16(read_usize(knockout + cup::ROUND_TABLE).wrapping_add((g.round_number() as isize * cup_round::SIZE as isize) as usize) + 0x6f) as u32;
+                let name = read_u16(read_usize(knockout + cup::ROUND_TABLE).wrapping_add((g.round_number() as isize * cup_round::SIZE as isize) as usize) + cup_round::ROUND_CODE + 0x68) as u32;
                 european_cup_add_qualified_record(club, comp, g.round_prefix() as u16 as u32, (knockout as u32 & 0xffff_0000) | name, weight);
             }
             1 => cup_record_final_result(0x86a800, club, g, final_),
@@ -627,7 +627,7 @@ pub(crate) unsafe fn con_merc_cup_predicted_positions(this: usize, stage: u32, g
     if read_usize(this + 8) == 0 {
         return show_error_at(file, line);
     }
-    exe::crt_qsort(read_usize(this + 0xee), read_usize(this + 0xf2) as u32, 4, 0x4b07d0usize);
+    exe::crt_qsort(read_usize(this + con_merc_cup::DRAWN_CLUBS), read_usize(this + con_merc_cup::DRAWN_CLUB_COUNT) as u32, 4, 0x4b07d0usize);
     let create_schedule: unsafe extern "thiscall" fn(usize, u32, *mut i16, *mut i16, u32) -> usize = core::mem::transmute(read_usize(read_usize(this) + comp_vtable::CREATE_SCHEDULE));
     let (mut rounds, mut extra) = (0i16, 0i16);
     let table = create_schedule(this, stage, &mut rounds, &mut extra, 0);
@@ -640,8 +640,8 @@ pub(crate) unsafe fn con_merc_cup_predicted_positions(this: usize, stage: u32, g
 pub(crate) unsafe fn con_merc_cup_check_predicted(name: &str, this: usize, _stage: u32, _group: u32, o: impl FnOnce()) {
     o();
     let stats = read_usize(this + 8);
-    let list = read_usize(this + 0xee);
-    let n = read_usize(this + 0xf2) as i32;
+    let list = read_usize(this + con_merc_cup::DRAWN_CLUBS);
+    let n = read_usize(this + con_merc_cup::DRAWN_CLUB_COUNT) as i32;
     if stats == 0 || list == 0 || !(1..=256).contains(&n) {
         return;
     }
@@ -662,7 +662,7 @@ pub(crate) unsafe fn con_merc_cup_check_predicted(name: &str, this: usize, _stag
 /// those remaining go in blocks of `group` with the position of the block's start. Returns (club, position).
 pub(crate) unsafe fn con_merc_cup_predicted_plan(this: usize, table: usize, rounds: i16, group: u32) -> Vec<(usize, u8)> {
     let mut v = Vec::new();
-    let list = read_usize(this + 0xee);
+    let list = read_usize(this + con_merc_cup::DRAWN_CLUBS);
     let mut i: i16 = 0;
     let mut bl: u8 = 1;
     let mut current: u8 = 1;
@@ -689,7 +689,7 @@ pub(crate) unsafe fn con_merc_cup_predicted_plan(this: usize, table: usize, roun
         r -= 1;
     }
     let mut pos = bl;
-    while (i as i32) < read_usize(this + 0xf2) as i32 {
+    while (i as i32) < read_usize(this + con_merc_cup::DRAWN_CLUB_COUNT) as i32 {
         v.push((read_usize(list + i as isize as usize * 4), pos));
         bl = bl.wrapping_add(1);
         if bl as u32 == pos as u32 + group {

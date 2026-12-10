@@ -1,0 +1,45 @@
+[
+ {
+  "line": 312,
+  "offset": "0x18",
+  "base": "second.stages() (stage array)",
+  "module": null,
+  "verdict": "not_field",
+  "name": null,
+  "width": null,
+  "rust_type": null,
+  "description": "index 6 of the stage pointer array",
+  "confidence": "read",
+  "evidence": "stage array slot 6 (6*4) of league/cup STAGES, not a field"
+ },
+ {
+  "line": 332,
+  "offset": "0xee",
+  "base": "second (Swedish Second Division object)",
+  "module": "swe_second",
+  "verdict": "new",
+  "name": "PROMOTED_CLUB_IDS",
+  "width": 48,
+  "rust_type": "[u32; 12]",
+  "description": "ids of the twelve lower-division clubs promoted into the Second Division",
+  "confidence": "read",
+  "evidence": "written by SweSecond::create_relegation_play_off_stage (the first twelve shuffled lower division clubs), moved up here at the turnover",
+  "new_module": true,
+  "record": "SweSecond object (League subclass, swe_second.cpp): +0xee the twelve club ids promoted into it at the turnover"
+ },
+ {
+  "line": 357,
+  "offset": "0xee",
+  "base": "second (Swedish Second Division object)",
+  "module": "swe_second",
+  "verdict": "new",
+  "name": "PROMOTED_CLUB_IDS",
+  "width": 48,
+  "rust_type": "[u32; 12]",
+  "description": "ids of the twelve clubs promoted into the Second Division",
+  "confidence": "read",
+  "evidence": "comparer checks the twelve ids are in the Second Division after the moves",
+  "new_module": true,
+  "record": "SweSecond object (League subclass, swe_second.cpp): +0xee the twelve club ids promoted into it at the turnover"
+ }
+]

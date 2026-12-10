@@ -268,7 +268,7 @@ pub(crate) unsafe extern "thiscall" fn player_highlight(p: usize, code: u32) -> 
             let yes = performance > random(0x7d0) + 0x1c52 && b(match_player::GOALS) == 1 && in_field > 0x41 && b(match_player::DEBUT) != 0;
             if yes {
                 covered!("highlight mark 21b5");
-                *((m.addr() + 0xbf2 + side as usize * 4000) as *mut u32) = 1;
+                *((m.addr() + engine::HIGHLIGHTS_GIVEN + 0x9d4 + side as usize * 4000) as *mut u32) = 1;
             }
             yes
         }
@@ -673,7 +673,7 @@ pub(crate) unsafe fn return_to_training_days(kind: i8, days: i16) -> i16 {
 /// (byte 0xff) of the vector `injury_fields::INJURY_ENTRIES` (count `injury_fields::INJURY_ENTRY_COUNT`) or 100 more
 /// slots (realloc; out of memory, the box for line 0x909 and −1). The type in the slot; the match (through the home
 /// club `home_club()` or the away club `away_club()` that has the person among the 50 of the squad `club::SQUAD`)
-/// writes the match record at +1 (`exe::fill_match_record_from_fixture`), otherwise `injury_entry::MATCH_MARK` = 0xff.
+/// writes the match record at +1 (`exe::fill_match_record_from_fixture`), otherwise `injury_entry::MATCH_GOALS_FOR` = 0xff.
 /// The club's best physio (`exe::non_player_attribute_rating` of the three `club::PHYSIOS` with
 /// `non_player::PHYSIOTHERAPY`). Days = base (`G_INJURY_TYPE_BASE_DAYS`) + variable (`G_INJURY_TYPE_VARIABLE_DAYS`) ×
 /// (35 − best) / 20 (minus a random draw of them if random(best + 5) > random(20); 0 for type 0x51) + the remaining
@@ -804,7 +804,7 @@ pub(crate) unsafe extern "thiscall" fn add_injury(this: usize, kind_arg: u32, re
         }
     }
     if !of_match {
-        write_u8(read_usize(this + injury_fields::INJURY_ENTRIES) + off.addr() + injury_entry::MATCH_MARK, 0xff);
+        write_u8(read_usize(this + injury_fields::INJURY_ENTRIES) + off.addr() + injury_entry::MATCH_GOALS_FOR, 0xff);
     }
     // o melhor fisioterapeuta
     let mut best: i8 = 0;
@@ -883,8 +883,8 @@ pub(crate) unsafe extern "thiscall" fn add_injury(this: usize, kind_arg: u32, re
     write_i16(read_usize(this + injury_fields::INJURY_ENTRIES) + off.addr() + injury_entry::DAYS_OUT, days);
     write_i16(read_usize(this + injury_fields::INJURY_ENTRIES) + off.addr() + injury_entry::DAYS_LEFT, days);
     covered!("cqb_5 back to training");
-    let volta = return_to_training_days(kind, days); // cqb5: the return to training by percentage
-    write_i16(read_usize(this + injury_fields::INJURY_ENTRIES) + off.addr() + injury_entry::TRAINING_RETURN_DAYS, volta);
+    let return_days = return_to_training_days(kind, days); // cqb5: the return to training by percentage
+    write_i16(read_usize(this + injury_fields::INJURY_ENTRIES) + off.addr() + injury_entry::TRAINING_RETURN_DAYS, return_days);
     write_i16(read_usize(this + injury_fields::INJURY_ENTRIES) + off.addr() + injury_entry::TRAINING_DAYS_LEFT, read_i16(read_usize(this + injury_fields::INJURY_ENTRIES) + off.addr() + injury_entry::TRAINING_RETURN_DAYS));
     let mut out = [0u8; 8];
     if retroativa != 0 {
@@ -937,13 +937,13 @@ pub(crate) unsafe extern "thiscall" fn add_injury(this: usize, kind_arg: u32, re
         }
     }
     // retirement by age and by a long return to training
-    let volta = || read_i16(read_usize(this + injury_fields::INJURY_ENTRIES) + off.addr() + injury_entry::TRAINING_RETURN_DAYS) as i32;
+    let return_days = || read_i16(read_usize(this + injury_fields::INJURY_ENTRIES) + off.addr() + injury_entry::TRAINING_RETURN_DAYS) as i32;
     let propensao = || p.player().injury_proneness() as i32;
     let years = || (p.age() as i8) as i32;
-    let encerra = (age > 0x24 && volta() > 0x78 - propensao() - years() && friendly_random(volta()) > 0x5a - years())
-        || (age > 0x21 && volta() > 0x96 - propensao() - years() && friendly_random(volta()) > 0x5a - years())
-        || (age > 0x1f && volta() > 0x12c - years() && friendly_random(volta()) > 0xc8 - years())
-        || (volta() > 0x1f4 && friendly_random((p.player().natural_fitness() as i32) + 5) == 0);
+    let encerra = (age > 0x24 && return_days() > 0x78 - propensao() - years() && friendly_random(return_days()) > 0x5a - years())
+        || (age > 0x21 && return_days() > 0x96 - propensao() - years() && friendly_random(return_days()) > 0x5a - years())
+        || (age > 0x1f && return_days() > 0x12c - years() && friendly_random(return_days()) > 0xc8 - years())
+        || (return_days() > 0x1f4 && friendly_random((p.player().natural_fitness() as i32) + 5) == 0);
     if encerra && read_usize(G_PLAYER_REGEN) != 0 {
         covered!("cqb_5 retires through injury");
         exe::player_regen_schedule_injury_retirement(read_usize(G_PLAYER_REGEN), p, read_i16(read_usize(this + injury_fields::INJURY_ENTRIES) + off.addr() + injury_entry::TRAINING_RETURN_DAYS));
@@ -1349,10 +1349,10 @@ pub(crate) unsafe extern "thiscall" fn post_due_recovery_news(this: usize) {
                 continue;
             }
             let inj = InjuryEntry(read_usize(this + injury_fields::INJURY_ENTRIES).wrapping_add((i as u32).wrapping_mul(0x30) as usize));
-            let (dia, year) = (read_i16(G_CURRENT_DATE), read_u16(G_CURRENT_DATE_YEAR));
+            let (day, year) = (read_i16(G_CURRENT_DATE), read_u16(G_CURRENT_DATE_YEAR));
             let mut t = [0u8; 8];
             let r = exe::date_add_days(inj.addr() + injury_entry::DATE, (t.as_mut_ptr()) as usize, (inj.training_return_days() as u16) as u32);
-            if year == read_u16(r + 2) && dia == read_i16(r) && inj.training_return_days() > 5 {
+            if year == read_u16(r + 2) && day == read_i16(r) && inj.training_return_days() > 5 {
                 let mark = physical_record_by_index(this, read_i32(p)) + physical_record::TRAINING_NEWS_SENT;
                 if read_u8(mark) == 0 {
                     write_u8(mark, 1);
@@ -1384,8 +1384,8 @@ pub(crate) unsafe extern "thiscall" fn post_due_recovery_news(this: usize) {
         if e > read_usize(this + injury_fields::RECOVERY_NEWS_QUEUE) {
             loop {
                 e -= 0x16;
-                let (dia, year) = (read_i16(e), read_u16(e + 2));
-                if year > d1ano || (year == d1ano && dia > d1dia) || exe::date_operator_3e((d1.as_ptr()) as usize, read_usize(e) as u32, read_usize(e + 4) as u32) != 0 {
+                let (day, year) = (read_i16(e), read_u16(e + 2));
+                if year > d1ano || (year == d1ano && day > d1dia) || exe::date_operator_3e((d1.as_ptr()) as usize, read_usize(e) as u32, read_usize(e + 4) as u32) != 0 {
                     e += 0x16;
                     break;
                 }
@@ -1395,8 +1395,8 @@ pub(crate) unsafe extern "thiscall" fn post_due_recovery_news(this: usize) {
             }
         }
         while e <= last() {
-            let (dia, year) = (read_i16(e), read_u16(e + 2));
-            if year > d1ano || (year == d1ano && dia > d1dia) {
+            let (day, year) = (read_i16(e), read_u16(e + 2));
+            if year > d1ano || (year == d1ano && day > d1dia) {
                 break;
             }
             if exe::date_operator_3e((d1.as_ptr()) as usize, read_usize(e) as u32, read_usize(e + 4) as u32) != 0 {
@@ -1417,8 +1417,8 @@ pub(crate) unsafe extern "thiscall" fn post_due_recovery_news(this: usize) {
         return;
     }
     let diferente = |b: usize| {
-        let (dia, year) = (read_i16(b), read_u16(b + 2));
-        year != d2ano || dia != d2dia
+        let (day, year) = (read_i16(b), read_u16(b + 2));
+        year != d2ano || day != d2dia
     };
     if e > read_usize(this + injury_fields::RECOVERY_NEWS_QUEUE) {
         loop {
@@ -1519,11 +1519,11 @@ pub(crate) unsafe extern "thiscall" fn apply_match_effects(this: usize, game: us
     // simplification: the severity is a local of the original that carries over from one hit to the next; with no hit above 51 before,
     // the original reads a stack leftover and the copy uses 0 (the comparer leaves every match with a clash to the original).
     let mut severity: i8 = 0;
-    for lado in 0..2usize {
-        let base = fixture.addr() + match_record::ROW_MINUTE_OFF + match_record::SIDE_SIZE * lado;
+    for side in 0..2usize {
+        let base = fixture.addr() + match_record::ROW_MINUTE_OFF + match_record::SIDE_SIZE * side;
         for k in 0..0x14i8 {
             let slot = base + 0x49 * k as usize;
-            let Some((id, pessoa)) = staff_of_match_slot(slot) else { continue };
+            let Some((id, person)) = staff_of_match_slot(slot) else { continue };
             let mark = (fixture.no_statistics() as i8) != 0;
             let level: i8 = if k < 0xb {
                 if mark { 0x5a } else { slot_rhythm_level(fixture, slot) }
@@ -1539,16 +1539,16 @@ pub(crate) unsafe extern "thiscall" fn apply_match_effects(this: usize, game: us
             if (game.home_side_mark() as i8) == 0 {
                 covered!("cpv_8 half");
                 v = (v as i16 as i32) / 2; // cpv8: without the match mark, half
-            } else if read_i8(pessoa + staff::AGE) as i32 > exe::utils_random(3) + 0x21 {
+            } else if read_i8(person + staff::AGE) as i32 > exe::utils_random(3) + 0x21 {
                 v = ((v as i16 as i32) as f64 * read_f64(rdata::F64_1_25)) as i32;
-            } else if (read_i8(pessoa + staff::AGE) as i32) < 0x17 - exe::utils_random(5) {
+            } else if (read_i8(person + staff::AGE) as i32) < 0x17 - exe::utils_random(5) {
                 covered!("cpv_8 youngster");
                 v = v.wrapping_add(v); // cpv8: the young player counts double
             }
             if exe::date_operator_3e(G_GAME_START_DATE, read_i32(G_CURRENT_DATE) as u32, read_i32(G_CURRENT_DATE_LEAP) as u32) != 0 {
                 v = 0;
             }
-            exe::injury_set_match_condition(this, pessoa, read_i16(slot + 6), v as i16);
+            exe::injury_set_match_condition(this, person, read_i16(slot + 6), v as i16);
             if read_u8(slot - 0x11) == 0 || read_i32(this + injury_fields::MATCH_HIT_LIST) == 0 {
                 continue;
             }
@@ -1557,7 +1557,7 @@ pub(crate) unsafe extern "thiscall" fn apply_match_effects(this: usize, game: us
             let mut e = exe::llist_get_next(read_i32(this + injury_fields::MATCH_HIT_LIST) as usize);
             while e != 0 {
                 let kind = read_i8(e + 4);
-                if read_i32(e) == id && (kind != 7 || read_i8(read_i32(pessoa + staff::PLAYER) as usize + player_sheet::GOALKEEPER) >= 0xf) {
+                if read_i32(e) == id && (kind != 7 || read_i8(read_i32(person + staff::PLAYER) as usize + player_sheet::GOALKEEPER) >= 0xf) {
                     let g = read_i8(e + 5);
                     if g > 0x5f {
                         severity = 2;
@@ -1566,12 +1566,12 @@ pub(crate) unsafe extern "thiscall" fn apply_match_effects(this: usize, game: us
                     } else if g > 0x32 {
                         severity = 0;
                     }
-                    let t = exe::injury_choose_injury_type(this, kind, severity, pessoa);
+                    let t = exe::injury_choose_injury_type(this, kind, severity, person);
                     if (t as i8) >= 0 {
                         covered!("cpv_8 collision becomes injury");
-                        exe::injury_end_player_injury(this, pessoa, 0);
+                        exe::injury_end_player_injury(this, person, 0);
                         let j = if read_i32(game.addr()) == -2 { 0 } else { game.addr() };
-                        exe::injury_add_injury(this, t as u32, 0, pessoa, j as u32, 1, -1, 0, 0);
+                        exe::injury_add_injury(this, t as u32, 0, person, j as u32, 1, -1, 0, 0);
                     }
                 }
                 e = exe::llist_get_next(read_i32(this + injury_fields::MATCH_HIT_LIST) as usize);
@@ -1981,8 +1981,8 @@ pub(crate) unsafe extern "stdcall" fn injury_player_in_close_season(person: usiz
         // simplification: the original pushes the argument’s dword with only the low byte replaced by al; 0x76e040 reads only the byte
         let q = exe::nationalteams_get_squad_slot_record(read_usize(G_NATIONAL_TEAMS), national_team.nation().addr(), k as u32);
         let lo = read_usize(q) as u32;
-        let (ano, ano_h) = ((lo >> 16) as u16, read_i16(G_CURRENT_DATE_YEAR) as u16);
-        called_up = ano > ano_h || (ano == ano_h && (lo as u16 as i16) > read_i16(G_CURRENT_DATE));
+        let (year, ano_h) = ((lo >> 16) as u16, read_i16(G_CURRENT_DATE_YEAR) as u16);
+        called_up = year > ano_h || (year == ano_h && (lo as u16 as i16) > read_i16(G_CURRENT_DATE));
     }
     let club = person.club_job();
     if club.is_null() || called_up || (club.continental_comp_id() as i32) != -1 {
@@ -2197,7 +2197,7 @@ pub(crate) unsafe fn plan_recurring_injury(this: usize, record: usize, injury: *
     if read_i32(G_STAFF_COUNT) <= 0 {
         return RecurringInjuryOutcome::Marcada;
     }
-    let (mut melhor, mut escolhido, mut pessoa) = (0i8, 0usize, 0usize);
+    let (mut melhor, mut escolhido, mut person) = (0i8, 0usize, 0usize);
     let mut r = read_usize(this);
     let mut i = 0i32;
     while i < read_i32(G_STAFF_COUNT) {
@@ -2207,7 +2207,7 @@ pub(crate) unsafe fn plan_recurring_injury(this: usize, record: usize, injury: *
             let player = p.player();
             let rating = if player.is_null() { 0x64 } else { v.wrapping_add(read_u8(r + physical_record::RECURRENCE_GRADE).wrapping_mul(0xfb)).wrapping_sub(player.injury_proneness() as u8) };
             if rating as i8 > melhor {
-                (melhor, escolhido, pessoa) = (rating as i8, r, p.addr());
+                (melhor, escolhido, person) = (rating as i8, r, p.addr());
             }
             if melhor >= 0x5f { // strong enough: stop
                 covered!("cpm_5 strong recurring");
@@ -2220,10 +2220,10 @@ pub(crate) unsafe fn plan_recurring_injury(this: usize, record: usize, injury: *
     if escolhido == 0 {
         return RecurringInjuryOutcome::Marcada;
     }
-    let club = Club(read_usize(pessoa + staff::CLUB_JOB));
-    if read_usize(pessoa + staff::PLAYER) != 0 && !club.is_null() && club.reputation() > 0x109a {
-        if exe::human_manager_is_human_club(club, 0, 1, 0, 0) == 0 && friendly_random(3) == 0 && pessoa != 0 {
-            return RecurringInjuryOutcome::Tratar(pessoa);
+    let club = Club(read_usize(person + staff::CLUB_JOB));
+    if read_usize(person + staff::PLAYER) != 0 && !club.is_null() && club.reputation() > 0x109a {
+        if exe::human_manager_is_human_club(club, 0, 1, 0, 0) == 0 && friendly_random(3) == 0 && person != 0 {
+            return RecurringInjuryOutcome::Tratar(person);
         }
     }
     RecurringInjuryOutcome::Limpar(escolhido)
@@ -2507,10 +2507,10 @@ pub(crate) unsafe extern "thiscall" fn update_player_fitness(this: usize, person
             let k = exe::national_teams_get_squad_slot(national_team, (person.playing_squad() & 8) as u32);
             // simplification: the original pushes the argument with al on top (the rest is the person pointer); only the byte counts
             let d = exe::nationalteams_get_squad_slot_record(read_usize(G_NATIONAL_TEAMS), national_team.nation().addr(), (person.addr() as u32 & 0xffff_ff00) | k as u32);
-            let (ano, hoje) = (read_u16(d + 2), read_u16(G_CURRENT_DATE_YEAR));
-            occupied = if ano > hoje {
+            let (year, hoje) = (read_u16(d + 2), read_u16(G_CURRENT_DATE_YEAR));
+            occupied = if year > hoje {
                 true
-            } else if ano < hoje {
+            } else if year < hoje {
                 false
             } else {
                 read_i16(d) > read_i16(G_CURRENT_DATE)
@@ -3163,10 +3163,10 @@ pub(crate) unsafe extern "thiscall" fn injury_load(this: usize, save: usize) -> 
     } else if exe::zread(entries, 0x30, read_u32(this + f::INJURY_ENTRY_COUNT), z) != read_u32(this + f::INJURY_ENTRY_COUNT) {
         return failed(&mut z, 0x1a5);
     }
-    if exe::zread(this + 0x14, 4, 1, z) != 1 {
+    if exe::zread(this + injury_fields::RECOVERY_NEWS_CAPACITY, 4, 1, z) != 1 {
         return failed(&mut z, 0x1ae); // 0x14: the recovery news capacity [inference]
     }
-    let news = read_u32(this + 0x14);
+    let news = read_u32(this + injury_fields::RECOVERY_NEWS_CAPACITY);
     if news != 0 {
         write_u32(this + f::RECOVERY_NEWS_COUNT, news); // sx12b_4: the recovery news count
         let queue = exe::crt_malloc(news.wrapping_mul(0x16));
@@ -3174,7 +3174,7 @@ pub(crate) unsafe extern "thiscall" fn injury_load(this: usize, save: usize) -> 
         if queue == 0 {
             return failed(&mut z, 0x1bd);
         }
-        if exe::zread(queue, 0x16, read_u32(this + 0x14), z) != read_u32(this + 0x14) {
+        if exe::zread(queue, 0x16, read_u32(this + injury_fields::RECOVERY_NEWS_CAPACITY), z) != read_u32(this + injury_fields::RECOVERY_NEWS_CAPACITY) {
             return failed(&mut z, 0x1c5);
         }
     }
@@ -3318,7 +3318,7 @@ pub(crate) unsafe extern "thiscall" fn get_player_injury_history(this: usize, pe
     }
     let record = read_usize(this + injury_fields::PHYSICAL_RECORDS) + read_u32(person) as usize * 31;
     covered!("sx12b_10 injury history");
-    exe::file_llist_get_nodes(history, read_u32(record + 0x14), read_u32(record + 0x18)) // the history's first node and count
+    exe::file_llist_get_nodes(history, read_u32(record + physical_record::HISTORY_FIRST), read_u32(record + physical_record::HISTORY_LAST)) // the history's first node and count
 }
 
 /// Writes the name of a person's current injury, or "None", into `out`, after his daily fitness update.
@@ -3375,8 +3375,8 @@ pub(crate) unsafe extern "thiscall" fn format_days_out(this: usize, person: usiz
 /// Original: `injury_write_match_injury_text` (0x631dc0, injury.cpp, stdcall).
 pub(crate) unsafe extern "stdcall" fn injury_write_match_injury_text(record: usize, text: usize) {
     let sprintf: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF);
-    let (a, b) = (club_at(read_i32(record + 0x12) as isize), club_at(read_i32(record + 0x16) as isize));
-    let (ga, gb) = (read_i8(record + 0x1a) as i32, read_i8(record + 0x1b) as i32);
+    let (a, b) = (club_at(read_i32(record + injury_entry::MATCH_CLUB_ID) as isize), club_at(read_i32(record + injury_entry::MATCH_OPPONENT_ID) as isize));
+    let (ga, gb) = (read_i8(record + injury_entry::MATCH_GOALS_FOR) as i32, read_i8(record + injury_entry::MATCH_GOALS_AGAINST) as i32);
     let mut score = [0u8; 0xc];
     let (high, low, line) = if ga > gb {
         (ga, gb, 0x9e9cfc) // "... win over ..."
@@ -3386,20 +3386,20 @@ pub(crate) unsafe extern "stdcall" fn injury_write_match_injury_text(record: usi
         (ga, gb, 0x9e9c10) // "... draw with ..." sx12b_10: the result word
     };
     sprintf(score.as_mut_ptr() as usize, 0x9e9d6c, high, low); // "<%d - Team Goals 1>-<%d - Team Goals 2>"
-    let (gender_a, gender_b) = (read_i8(a.0 + 0x52) as i32, read_i8(b.0 + 0x52) as i32); // the short names' gender
-    let (name_a, name_b) = (a.0 + 0x38, b.0 + 0x38); // the short names
+    let (gender_a, gender_b) = (read_i8(a.0 + club::SHORT_GENDER_NAME) as i32, read_i8(b.0 + club::SHORT_GENDER_NAME) as i32); // the short names' gender
+    let (name_a, name_b) = (a.0 + club::SHORT_NAME, b.0 + club::SHORT_NAME); // the short names
     sprintf(0xde1f64, line, gender_a, gender_a, gender_b, gender_b, name_a, score.as_ptr(), name_b);
     exe::text_set_string(text, 0xde1f64 as *const u8);
     exe::text_add_link(text, name_a as *const u8, 0x7d5, a.0);
     exe::text_add_link(text, name_b as *const u8, 0x7d5, b.0);
     let comp = read_usize(G_CLUB_COMP_TABLE).wrapping_add((read_u32(record + 9) as usize).wrapping_mul(0x6b));
     if exe::comp_is_reserve_or_minor_comp(read_usize(G_RESERVE_COMP), comp) != 0 {
-        sprintf(0xde1f64, 0x9e9bf4, comp + 0x38); // " (<%s - Competition Name>)"
+        sprintf(0xde1f64, 0x9e9bf4, comp + competition::SHORT_NAME); // " (<%s - Competition Name>)"
         exe::text_append_string(text, 0xde1f64usize);
     }
-    if exe::match_stats_fixture_entry_matches(read_usize(G_MATCH_STATS), read_i32(record + 0x1c), read_i32(record + 0x12),
-        read_i32(record + 0x16), read_u16(record + 1) as i32, read_u16(record + 3) as i32) != 0 {
-        exe::text_add_link(text, score.as_ptr(), 0x7d3, read_u32(record + 0x1c) as usize);
+    if exe::match_stats_fixture_entry_matches(read_usize(G_MATCH_STATS), read_i32(record + injury_entry::MATCH_STATS_SLOT), read_i32(record + injury_entry::MATCH_CLUB_ID),
+        read_i32(record + injury_entry::MATCH_OPPONENT_ID), read_u16(record + 1) as i32, read_u16(record + 3) as i32) != 0 {
+        exe::text_add_link(text, score.as_ptr(), 0x7d3, read_u32(record + injury_entry::MATCH_STATS_SLOT) as usize);
     }
     covered!("sx12b_10 match injury line");
 }
@@ -3451,7 +3451,7 @@ pub(crate) unsafe extern "stdcall" fn compare_injury_write_match_injury_text(rec
 /// The physical record of a person (31 bytes, `injury_fields::PHYSICAL_RECORDS` by id) and its current injury slot
 /// (+0xe, -1 = none).
 pub(crate) unsafe fn injury_slot_of(this: usize, person: usize) -> i32 {
-    read_i32(read_usize(this + injury_fields::PHYSICAL_RECORDS) + read_u32(person) as usize * 31 + 0xe)
+    read_i32(read_usize(this + injury_fields::PHYSICAL_RECORDS) + read_u32(person) as usize * 31 + physical_record::CURRENT_INJURY)
 }
 
 /// `Injury::update_player_fitness` (thiscall(this, person), ret 4), called through the exe so that its own detour runs.

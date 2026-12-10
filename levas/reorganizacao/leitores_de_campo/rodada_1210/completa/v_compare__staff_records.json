@@ -1,0 +1,30 @@
+[
+ {
+  "line": 269,
+  "offset": "0xc",
+  "base": "s = manager record + SEASON_POINTS (0xba)",
+  "module": "manager_record",
+  "verdict": "existing",
+  "name": "NATIONAL_NATION",
+  "width": 4,
+  "rust_type": "i32",
+  "description": "nation id of NATIONAL_SEASON_POINTS (-1 none)",
+  "confidence": "read",
+  "evidence": "0xba + 0xc = 0xc6; tuple follows SEASON_POINTS, NATIONAL_SEASON_POINTS, SEASON_NATION; as v_cmp_staff_records",
+  "field_offset": "0xc6"
+ },
+ {
+  "line": 286,
+  "offset": "0xc",
+  "base": "s = manager record + SEASON_POINTS (0xba)",
+  "module": "manager_record",
+  "verdict": "existing",
+  "name": "NATIONAL_NATION",
+  "width": 4,
+  "rust_type": "i32",
+  "description": "nation id of NATIONAL_SEASON_POINTS (-1 none)",
+  "confidence": "read",
+  "evidence": "0xba + 0xc = 0xc6; tuple follows SEASON_POINTS, NATIONAL_SEASON_POINTS, SEASON_NATION; as v_cmp_staff_records",
+  "field_offset": "0xc6"
+ }
+]

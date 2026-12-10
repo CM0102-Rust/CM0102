@@ -177,11 +177,11 @@ pub(crate) unsafe extern "thiscall" fn archive_player_stats(this: usize, p: usiz
             true
         } else {
             let t = G_LEAGUE_WORLD_CUP_START_DATE + k as usize * 0x48;
-            let (dia, ano) = (read_i16(G_CURRENT_DATE), read_u16(G_CURRENT_DATE_YEAR));
+            let (day, year) = (read_i16(G_CURRENT_DATE), read_u16(G_CURRENT_DATE_YEAR));
             let (d0, a0) = (read_i16(t), read_u16(t + 2));
             let (d1, a1) = (read_i16(t + 0xf), read_u16(t + 0x11));
-            let after_of_start = (dia > d0 && ano == a0) || ano > a0;
-            let before_of_end = (dia < d1 && ano == a1) || ano < a1;
+            let after_of_start = (day > d0 && year == a0) || year > a0;
+            let before_of_end = (day < d1 && year == a1) || year < a1;
             after_of_start && before_of_end
         }
     };
@@ -410,8 +410,8 @@ pub(crate) unsafe extern "thiscall" fn build_career_history(this: usize, p: usiz
     for i in 0..n {
         let e = buf + i as usize * HISTORY_ENTRY_SIZE;
         if i + 6 < n {
-            write_u32(e + career_entry::TRANSFER_FEE, read_usize(e + 6 * HISTORY_ENTRY_SIZE + 0x26) as u32);
-            write_u8(e + career_entry::KIND, (read_u8(e + career_entry::KIND) & 0xf8) | (read_u8(e + 6 * HISTORY_ENTRY_SIZE + 0x2a) & 7));
+            write_u32(e + career_entry::TRANSFER_FEE, read_usize(e + 6 * HISTORY_ENTRY_SIZE + career_entry::TRANSFER_FEE) as u32);
+            write_u8(e + career_entry::KIND, (read_u8(e + career_entry::KIND) & 0xf8) | (read_u8(e + 6 * HISTORY_ENTRY_SIZE + career_entry::KIND) & 7));
         } else {
             write_u32(e + career_entry::TRANSFER_FEE, 0xffff_ffff);
             write_u8(e + career_entry::KIND, read_u8(e + career_entry::KIND) & 0xf8);
@@ -1050,15 +1050,15 @@ pub(crate) unsafe extern "thiscall" fn player_stats_record_match(this: usize, p:
         cat = if exe::utils_random(9) != 0 { 2 } else { 3 };
     }
     let mut contou = false;
-    for lado in 0..2usize {
+    for side in 0..2usize {
         if !simulated {
             let mut error = false;
-            cat = match_stats_category(Fixture(p), lado as i32, true, &mut error);
+            cat = match_stats_category(Fixture(p), side as i32, true, &mut error);
         }
-        let gf = game + match_stats_record::SIDE_SIZE * lado + match_stats_record::HOME_GOALS;
-        let gc = game + match_stats_record::AWAY_GOALS - match_record::SIDE_SIZE * lado;
+        let gf = game + match_stats_record::SIDE_SIZE * side + match_stats_record::HOME_GOALS;
+        let gc = game + match_stats_record::AWAY_GOALS - match_record::SIDE_SIZE * side;
         for k in 0..20usize {
-            let Some((e, pessoa, dados)) = match_lineup_row(game, lado, k) else { continue };
+            let Some((e, person, dados)) = match_lineup_row(game, side, k) else { continue };
             let rating = read_u8(e + lineup_row::RATING);
             if read_u8(game + match_stats_record::NO_STATISTICS) != 0 {
                 add_f64_at(this + player_stats_fields::FLAGGED_RATING_SUM, rating as i32 as f64);
@@ -1128,8 +1128,8 @@ pub(crate) unsafe extern "thiscall" fn player_stats_record_match(this: usize, p:
             if cat == 2 || (read_usize(p) as i32 > -1 && exe::comp_util_is_league_division(read_usize(p) as i32) != 0) {
                 add_u16_at(reg + player_stats_entry::CLUB_LEAGUE_GAMES, 1);
                 add_u16_at(reg + player_stats_entry::CLUB_LEAGUE_GOALS, read_u8(e + lineup_row::GOALS) as u16);
-                if exe::contract_manager_get_loan_contract(read_usize(G_CONTRACT_MANAGER), pessoa) == 0 && contract_of_staff(pessoa) != Contract(0) {
-                    add_u16_at((contract_of_staff(pessoa)).addr() + contract::CLUB_APPEARANCES, 1);
+                if exe::contract_manager_get_loan_contract(read_usize(G_CONTRACT_MANAGER), person) == 0 && contract_of_staff(person) != Contract(0) {
+                    add_u16_at((contract_of_staff(person)).addr() + contract::CLUB_APPEARANCES, 1);
                 }
             }
             let (f24, f25, f26) = (read_u8(reg + player_stats_entry::RECENT_RATINGS), read_u8(reg + player_stats_entry::RECENT_RATINGS + 1), read_u8(reg + player_stats_entry::LAST_RATING));
@@ -1417,13 +1417,13 @@ pub(crate) unsafe extern "thiscall" fn compare_construct_player_stats(this: usiz
             wrong.push(format!("double +{:#x}", off));
         }
     }
-    if read_u32(this + 0x34) == read_u32(po + 0x34) {
+    if read_u32(this + player_stats_save_consts::ENTRY_COUNT) == read_u32(po + player_stats_save_consts::ENTRY_COUNT) {
         let (eo, ep) = (read_usize(this + player_stats_fields::PLAYER_ENTRIES), read_usize(po + player_stats_fields::PLAYER_ENTRIES));
-        for k in 0..read_i32(po + 0x34).max(0) as usize {
+        for k in 0..read_i32(po + player_stats_save_consts::ENTRY_COUNT).max(0) as usize {
             let (a, b) = (eo + k * 0x27, ep + k * 0x27);
             let same = (0..0x18).chain(0x20..0x27).all(|j| read_u8(a + j) == read_u8(b + j));
             if !same && wrong.len() < 8 {
-                wrong.push(format!("entry {} games {}/{} goals {}/{}", k, read_u16(a + 0x20), read_u16(b + 0x20), read_u16(a + 0x22), read_u16(b + 0x22)));
+                wrong.push(format!("entry {} games {}/{} goals {}/{}", k, read_u16(a + player_stats_entry::CLUB_LEAGUE_GAMES), read_u16(b + player_stats_entry::CLUB_LEAGUE_GAMES), read_u16(a + player_stats_entry::CLUB_LEAGUE_GOALS), read_u16(b + player_stats_entry::CLUB_LEAGUE_GOALS)));
             }
         }
     }
@@ -1503,7 +1503,7 @@ pub(crate) unsafe fn player_stats_init_storage(this: usize) {
         fatal_exit();
     }
     let n = read_i32(G_PLAYER_DATA_COUNT);
-    write_i32(this + 0x34, n); // the number of per-player entries
+    write_i32(this + player_stats_save_consts::ENTRY_COUNT, n); // the number of per-player entries
     let e = exe::crt_malloc((n as u32).wrapping_mul(0x27));
     write_usize(this + player_stats_fields::PLAYER_ENTRIES, e);
     if e == 0 {
@@ -1521,9 +1521,9 @@ pub(crate) unsafe fn player_stats_init_storage(this: usize) {
         }
         write_u16(r + player_stats_entry::CLUB_LEAGUE_GAMES, 0);
         write_u16(r + player_stats_entry::CLUB_LEAGUE_GOALS, 0);
-        write_u8(r + 0x26, 0);
-        write_u8(r + 0x25, 0);
-        write_u8(r + 0x24, 0);
+        write_u8(r + player_stats_entry::LAST_RATING, 0);
+        write_u8(r + player_stats_entry::RECENT_RATINGS + 1, 0);
+        write_u8(r + player_stats_entry::RECENT_RATINGS, 0);
     }
     write_u32(this + player_stats_fields::LANGUAGES, 0);
     write_u32(this + player_stats_fields::LANGUAGE_CAPACITY, 0);
@@ -1616,8 +1616,8 @@ pub(crate) unsafe fn player_stats_real_histories(this: usize, table: usize, thre
             player_stats_history_progress(i, i + 1, count().wrapping_mul(2), &label);
         }
         let r = rec(i);
-        if read_u8(r + 0x10) != 0 && read_u8(r + 0xf) == 0 {
-            write_u8(r + 0x10, 0);
+        if read_u8(r + staff_history::GOALS) != 0 && read_u8(r + staff_history::APPEARANCES) == 0 {
+            write_u8(r + staff_history::GOALS, 0);
         }
         let p = read_usize(r + staff_history::STAFF_ID);
         if p != 0 && !Staff(p).player().is_null() && read_usize(r + staff_history::CLUB) != 0 {
@@ -1634,12 +1634,12 @@ pub(crate) unsafe fn player_stats_real_histories(this: usize, table: usize, thre
             }
             if !plan && exe::crt_strstr(0xae2c98, 0xa782f4) != 0 {
                 let sheet = Staff(p).player();
-                if !sheet.is_null() && exe::formation_get_position_mask(sheet) == 1 && read_u8(r + 0x10) >= 6 {
+                if !sheet.is_null() && exe::formation_get_position_mask(sheet) == 1 && read_u8(r + staff_history::GOALS) >= 6 {
                     player_stats_goalkeeper_goals_box(p);
                 }
             }
-            games = games.wrapping_add(read_u8(r + 0xf) as u16);
-            goals = goals.wrapping_add(read_u8(r + 0x10) as u16);
+            games = games.wrapping_add(read_u8(r + staff_history::APPEARANCES) as u16);
+            goals = goals.wrapping_add(read_u8(r + staff_history::GOALS) as u16);
         }
         i += 1;
     }
@@ -1779,8 +1779,8 @@ pub(crate) unsafe fn player_stats_history_record(this: usize, rec: usize, s: &mu
         s.days = [0; 0x41];
         s.threshold = player_stats_language_threshold(p);
     }
-    let games = read_u8(rec + 0xf);
-    let goals = read_u8(rec + 0x10);
+    let games = read_u8(rec + staff_history::APPEARANCES);
+    let goals = read_u8(rec + staff_history::GOALS);
     let mut node = [0u8; 0x2b];
     node[0..2].copy_from_slice(&year.to_le_bytes());
     let club = read_usize(rec + staff_history::CLUB);
@@ -1793,8 +1793,8 @@ pub(crate) unsafe fn player_stats_history_record(this: usize, rec: usize, s: &mu
     node[0x26..0x2a].copy_from_slice(&0xffff_ffffu32.to_le_bytes());
     if !plan && s.nodes[0] != 0 && s.nodes[1] != 0 {
         for &n in &s.nodes {
-            let b = read_u8(n + 0x2a);
-            write_u8(n + 0x2a, if read_u8(rec + 0xe) != 0 { (b & 0xf9) | 1 } else { b & 0xf8 });
+            let b = read_u8(n + career_entry::KIND);
+            write_u8(n + career_entry::KIND, if read_u8(rec + staff_history::ON_LOAN) != 0 { (b & 0xf9) | 1 } else { b & 0xf8 });
         }
     }
     if !plan && year < s.last_year as u16 {
@@ -2522,7 +2522,7 @@ pub(crate) unsafe extern "thiscall" fn player_stats_load(this: usize, save: usiz
         for k in 0..read_i32(this + f::CATEGORY_COUNT).max(0) as usize {
             let r = read_usize(this + f::CATEGORY_RECORDS) + k * s::CATEGORY_SIZE as usize;
             read(r, c::OLD_CATEGORY_SIZE, 1, 0xd46);
-            core::ptr::write_bytes((r + 0x10) as *mut u8, 0, 0x10); // the fields the old records lack
+            core::ptr::write_bytes((r + player_category_stats::PASSES) as *mut u8, 0, 0x10); // the fields the old records lack
         }
     } else {
         read(records, s::CATEGORY_SIZE, read_u32(this + f::CATEGORY_COUNT), 0xd58);
@@ -2600,7 +2600,7 @@ pub(crate) unsafe fn player_stats_convert_history(this: usize) {
         let (start, last) = (e + player_stats_entry::HISTORY_START, e + player_stats_entry::HISTORY_LAST);
         let nodes = exe::file_llist_get_nodes(read_usize(this + f::HISTORY_FILE), read_u32(start), read_u32(last));
         if nodes != 0 {
-            write_u32(nodes + 0xa, read_u32(nodes + 2)); // the walk starts at the head
+            write_u32(nodes + llist::CURSOR, read_u32(nodes + 2)); // the walk starts at the head
             loop {
                 let old = exe::llist_get_next(nodes);
                 if old == 0 {

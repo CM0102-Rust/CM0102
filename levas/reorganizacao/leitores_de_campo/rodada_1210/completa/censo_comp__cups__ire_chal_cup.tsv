@@ -1,0 +1,2 @@
+104	0x72	write_usize(this.team_table() + slot + 0x72, c.addr()); // mwa1: the League of Ireland clubs from entry 20
+105	0x77	write_u8(this.team_table() + slot + 0x77, 0);

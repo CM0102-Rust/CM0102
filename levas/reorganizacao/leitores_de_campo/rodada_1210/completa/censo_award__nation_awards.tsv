@@ -1,0 +1,1 @@
+276	0xa0	let get_clubs: unsafe extern "thiscall" fn(usize, *mut usize, *mut u32) = core::mem::transmute(read_usize(read_usize(league.addr()) + 0xa0));

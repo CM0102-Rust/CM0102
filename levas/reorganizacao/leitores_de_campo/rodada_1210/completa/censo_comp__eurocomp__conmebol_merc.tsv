@@ -1,0 +1,5 @@
+418	0x10	let knockout = read_usize(read_usize(this + cup::STAGES) + 0x10);
+419	0x6f	let name = read_u16(read_usize(knockout + cup::ROUND_TABLE).wrapping_add((g.round_number() as isize * cup_round::SIZE as isize) as usize) + 0x6f) as u32;
+543	0x10	write_usize(this.stages() + 0x10, quarter_finals);
+546	0x10	let f = read_usize(this.stages() + 0x10);
+571	0x10	let f = read_usize(this.stages() + 0x10);

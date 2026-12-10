@@ -1,0 +1,9 @@
+318	0xee	let clubs = read_usize(this + 0xee); // the 16 clubs sorted by strength (set_predicted_positions)
+357	0xee	exe::crt_qsort(read_usize(this + 0xee), 0x10, 4, 0x4b07d0); // the 16 clubs by strength
+359	0xee	let club = read_usize(read_usize(this + 0xee) + 4 * k as usize);
+368	0xee	let (stats, list) = (League(this).comp_stats(), read_usize(this + 0xee));
+581	0x20	write_usize(list + 4 * k as usize, read_usize(read_usize(this.addr() + POL_FIRST_CLUB_LIST) + 0x20 + 4 * k as usize)); // sbE_10: the second eight
+615	0x20	&& (0..n).all(|k| rows.iter().filter(|&&c| c == read_usize(list + 0x20 + 4 * k)).count() == 1);
+618	0x20	(0..n).map(|k| read_usize(list + 0x20 + 4 * k)).collect::<Vec<_>>()));
+690	0x20	polish_final_group_pass(l, list + 0x20);
+773	0xe	1 | 2 => p + 0xe,

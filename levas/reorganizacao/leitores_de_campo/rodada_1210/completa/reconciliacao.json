@@ -1,0 +1,909 @@
+{
+ "conflicts": [
+  {
+   "module": "crt_tm",
+   "offset": "0xc",
+   "chosen": "DAY_OF_MONTH",
+   "rejected": [
+    "MDAY"
+   ],
+   "kind": "a",
+   "why": "all verified (C struct tm, localtime 0x946c40); meaning-style name as the brief asks, consistent with the same module YEAR/WEEKDAY",
+   "sites": [
+    {
+     "file": "rust/src/motor/hall_of_fame.rs",
+     "line": 686,
+     "frozen_copy": "levas/reorganizacao/leitores_de_campo/rodada_1210/completa/hall_of_fame.rs",
+     "verdict_file": "completa/v_hall_of_fame.json",
+     "name": "MDAY"
+    },
+    {
+     "file": "rust/src/motor/setup.rs",
+     "line": 4695,
+     "frozen_copy": "levas/reorganizacao/leitores_de_campo/rodada_1210/completa/setup.rs",
+     "verdict_file": "completa/v_setup.json",
+     "name": "MDAY"
+    }
+   ]
+  },
+  {
+   "module": "crt_tm",
+   "offset": "0x10",
+   "chosen": "MONTH",
+   "rejected": [
+    "MON"
+   ],
+   "kind": "a",
+   "why": "all verified (tm_mon); meaning-style name, consistent with YEAR/WEEKDAY",
+   "sites": [
+    {
+     "file": "rust/src/motor/hall_of_fame.rs",
+     "line": 686,
+     "frozen_copy": "levas/reorganizacao/leitores_de_campo/rodada_1210/completa/hall_of_fame.rs",
+     "verdict_file": "completa/v_hall_of_fame.json",
+     "name": "MON"
+    },
+    {
+     "file": "rust/src/motor/setup.rs",
+     "line": 4695,
+     "frozen_copy": "levas/reorganizacao/leitores_de_campo/rodada_1210/completa/setup.rs",
+     "verdict_file": "completa/v_setup.json",
+     "name": "MON"
+    }
+   ]
+  },
+  {
+   "module": "engine",
+   "offset": "0x1a4",
+   "chosen": "GOALKEEPER_DRIBBLED",
+   "rejected": [
+    "KEEPER_DRIBBLED"
+   ],
+   "kind": "a",
+   "why": "both inferred from the same evidence (match_pl.rs:3870 writes it when the beaten challenger is the goalkeeper); engine module spells GOALKEEPER (GOALKEEPER, GOALKEEPER_NEAREST)",
+   "sites": [
+    {
+     "file": "rust/src/motor/match_eng.rs",
+     "line": 5120,
+     "frozen_copy": "levas/reorganizacao/leitores_de_campo/rodada_1210/match_eng.rs",
+     "verdict_file": "v_match_eng.json",
+     "name": "KEEPER_DRIBBLED"
+    }
+   ]
+  },
+  {
+   "module": "glyph_hinter",
+   "offset": "0x40",
+   "chosen": "FORWARD_DIR_X",
+   "rejected": [
+    "FORWARD_X"
+   ],
+   "kind": "a",
+   "why": "both read; the field is a pointer to an array of unit direction vectors (2.14), not coordinates; _DIR_ avoids confusion with ORIGINAL_X/MID_X",
+   "sites": [
+    {
+     "file": "rust/src/motor.rs",
+     "line": 11393,
+     "frozen_copy": "levas/reorganizacao/leitores_de_campo/rodada_1210/completa/motor.rs",
+     "verdict_file": "completa/v_motor_00.json",
+     "name": "FORWARD_X"
+    }
+   ]
+  },
+  {
+   "module": "glyph_hinter",
+   "offset": "0x44",
+   "chosen": "FORWARD_DIR_Y",
+   "rejected": [
+    "FORWARD_Y"
+   ],
+   "kind": "a",
+   "why": "as 0x40",
+   "sites": [
+    {
+     "file": "rust/src/motor.rs",
+     "line": 11394,
+     "frozen_copy": "levas/reorganizacao/leitores_de_campo/rodada_1210/completa/motor.rs",
+     "verdict_file": "completa/v_motor_00.json",
+     "name": "FORWARD_Y"
+    }
+   ]
+  },
+  {
+   "module": "glyph_hinter",
+   "offset": "0x48",
+   "chosen": "BACKWARD_DIR_X",
+   "rejected": [
+    "BACKWARD_X"
+   ],
+   "kind": "a",
+   "why": "as 0x40 (2 sites vs 1)",
+   "sites": [
+    {
+     "file": "rust/src/motor.rs",
+     "line": 11395,
+     "frozen_copy": "levas/reorganizacao/leitores_de_campo/rodada_1210/completa/motor.rs",
+     "verdict_file": "completa/v_motor_00.json",
+     "name": "BACKWARD_X"
+    }
+   ]
+  },
+  {
+   "module": "glyph_hinter",
+   "offset": "0x4c",
+   "chosen": "BACKWARD_DIR_Y",
+   "rejected": [
+    "BACKWARD_Y"
+   ],
+   "kind": "a",
+   "why": "as 0x40 (2 sites vs 1)",
+   "sites": [
+    {
+     "file": "rust/src/motor.rs",
+     "line": 11396,
+     "frozen_copy": "levas/reorganizacao/leitores_de_campo/rodada_1210/completa/motor.rs",
+     "verdict_file": "completa/v_motor_00.json",
+     "name": "BACKWARD_Y"
+    }
+   ]
+  },
+  {
+   "module": "glyph_hinter",
+   "offset": "0x58",
+   "chosen": "CONSTRAINT_LIST",
+   "rejected": [
+    "CONSTRAINTS"
+   ],
+   "kind": "a",
+   "why": "both read (2 sites vs 1); matches the neighbours CONSTRAINT_COUNT (+0x50) and CONSTRAINT_CAPACITY (+0x54)",
+   "sites": [
+    {
+     "file": "rust/src/motor.rs",
+     "line": 19801,
+     "frozen_copy": "levas/reorganizacao/leitores_de_campo/rodada_1210/completa/motor.rs",
+     "verdict_file": "completa/v_motor_06.json",
+     "name": "CONSTRAINTS"
+    }
+   ]
+  },
+  {
+   "module": "glyph_hinter",
+   "offset": "0x42e",
+   "chosen": "SCALE_LAST_MISS",
+   "rejected": [
+    "SCALE_MISS"
+   ],
+   "kind": "a",
+   "why": "both read on the same write (0x93413f); the GlyphHinter doc calls it the last miss of the scale search",
+   "sites": [
+    {
+     "file": "rust/src/motor.rs",
+     "line": 11482,
+     "frozen_copy": "levas/reorganizacao/leitores_de_campo/rodada_1210/completa/motor.rs",
+     "verdict_file": "completa/v_motor_00.json",
+     "name": "SCALE_MISS"
+    }
+   ]
+  },
+  {
+   "module": "glyph_hinter",
+   "offset": "0x444",
+   "chosen": "MEM",
+   "rejected": [
+    "MEM_HANDLER"
+   ],
+   "kind": "a",
+   "why": "MEM is verified (glyph_hint_create 0x9365d0 stores its mem argument; 0x9443a0 lib_mem_alloc called with [ebp+0x444]); MEM_HANDLER only read; same spelling as tt_font::MEM",
+   "sites": [
+    {
+     "file": "rust/src/motor.rs",
+     "line": 12776,
+     "frozen_copy": "levas/reorganizacao/leitores_de_campo/rodada_1210/completa/motor.rs",
+     "verdict_file": "completa/v_motor_01.json",
+     "name": "MEM_HANDLER"
+    },
+    {
+     "file": "rust/src/motor.rs",
+     "line": 12866,
+     "frozen_copy": "levas/reorganizacao/leitores_de_campo/rodada_1210/completa/motor.rs",
+     "verdict_file": "completa/v_motor_01.json",
+     "name": "MEM_HANDLER"
+    },
+    {
+     "file": "rust/src/motor.rs",
+     "line": 12888,
+     "frozen_copy": "levas/reorganizacao/leitores_de_campo/rodada_1210/completa/motor.rs",
+     "verdict_file": "completa/v_motor_01.json",
+     "name": "MEM_HANDLER"
+    }
+   ]
+  },
+  {
+   "module": "league",
+   "offset": "0x18",
+   "chosen": "AVERAGE_POINTS",
+   "rejected": [
+    "RELEGATION_AVERAGES"
+   ],
+   "kind": "a",
+   "why": "both verified; AVERAGE_POINTS has 22 sites in 3 files, matches the exe screen tab (Average Points, COMP_SCREEN_AVERAGE_POINTS) and the new average_points_row record already cites league::AVERAGE_POINTS; the table also exists outside relegation use (Comp base, League/Cup save)",
+   "sites": [
+    {
+     "file": "rust/src/motor/comp/leagues/league_stage.rs",
+     "line": 161,
+     "frozen_copy": "levas/reorganizacao/leitores_de_campo/rodada_1210/completa/comp__leagues__league_stage.rs",
+     "verdict_file": "completa/v_comp__leagues__league_stage.json",
+     "name": "RELEGATION_AVERAGES"
+    },
+    {
+     "file": "rust/src/motor/comp/leagues/league_stage.rs",
+     "line": 164,
+     "frozen_copy": "levas/reorganizacao/leitores_de_campo/rodada_1210/completa/comp__leagues__league_stage.rs",
+     "verdict_file": "completa/v_comp__leagues__league_stage.json",
+     "name": "RELEGATION_AVERAGES"
+    },
+    {
+     "file": "rust/src/motor/comp/leagues/league_stage.rs",
+     "line": 172,
+     "frozen_copy": "levas/reorganizacao/leitores_de_campo/rodada_1210/completa/comp__leagues__league_stage.rs",
+     "verdict_file": "completa/v_comp__leagues__league_stage.json",
+     "name": "RELEGATION_AVERAGES"
+    },
+    {
+     "file": "rust/src/motor/comp/leagues/league_stage.rs",
+     "line": 286,
+     "frozen_copy": "levas/reorganizacao/leitores_de_campo/rodada_1210/completa/comp__leagues__league_stage.rs",
+     "verdict_file": "completa/v_comp__leagues__league_stage.json",
+     "name": "RELEGATION_AVERAGES"
+    },
+    {
+     "file": "rust/src/motor/comp/leagues/league_stage.rs",
+     "line": 288,
+     "frozen_copy": "levas/reorganizacao/leitores_de_campo/rodada_1210/completa/comp__leagues__league_stage.rs",
+     "verdict_file": "completa/v_comp__leagues__league_stage.json",
+     "name": "RELEGATION_AVERAGES"
+    },
+    {
+     "file": "rust/src/motor/comp/leagues/league_stage.rs",
+     "line": 291,
+     "frozen_copy": "levas/reorganizacao/leitores_de_campo/rodada_1210/completa/comp__leagues__league_stage.rs",
+     "verdict_file": "completa/v_comp__leagues__league_stage.json",
+     "name": "RELEGATION_AVERAGES"
+    },
+    {
+     "file": "rust/src/motor/comp/leagues/league_stage.rs",
+     "line": 413,
+     "frozen_copy": "levas/reorganizacao/leitores_de_campo/rodada_1210/completa/comp__leagues__league_stage.rs",
+     "verdict_file": "completa/v_comp__leagues__league_stage.json",
+     "name": "RELEGATION_AVERAGES"
+    },
+    {
+     "file": "rust/src/motor/comp/leagues/league_stage.rs",
+     "line": 415,
+     "frozen_copy": "levas/reorganizacao/leitores_de_campo/rodada_1210/completa/comp__leagues__league_stage.rs",
+     "verdict_file": "completa/v_comp__leagues__league_stage.json",
+     "name": "RELEGATION_AVERAGES"
+    }
+   ]
+  },
+  {
+   "module": "league",
+   "offset": "0x34",
+   "chosen": "AVERAGE_POINTS_COUNT",
+   "rejected": [
+    "RELEGATION_AVERAGE_COUNT"
+   ],
+   "kind": "a",
+   "why": "pair of 0x18",
+   "sites": [
+    {
+     "file": "rust/src/motor/comp/leagues/league_stage.rs",
+     "line": 287,
+     "frozen_copy": "levas/reorganizacao/leitores_de_campo/rodada_1210/completa/comp__leagues__league_stage.rs",
+     "verdict_file": "completa/v_comp__leagues__league_stage.json",
+     "name": "RELEGATION_AVERAGE_COUNT"
+    },
+    {
+     "file": "rust/src/motor/comp/leagues/league_stage.rs",
+     "line": 288,
+     "frozen_copy": "levas/reorganizacao/leitores_de_campo/rodada_1210/completa/comp__leagues__league_stage.rs",
+     "verdict_file": "completa/v_comp__leagues__league_stage.json",
+     "name": "RELEGATION_AVERAGE_COUNT"
+    },
+    {
+     "file": "rust/src/motor/comp/leagues/league_stage.rs",
+     "line": 289,
+     "frozen_copy": "levas/reorganizacao/leitores_de_campo/rodada_1210/completa/comp__leagues__league_stage.rs",
+     "verdict_file": "completa/v_comp__leagues__league_stage.json",
+     "name": "RELEGATION_AVERAGE_COUNT"
+    },
+    {
+     "file": "rust/src/motor/comp/leagues/league_stage.rs",
+     "line": 414,
+     "frozen_copy": "levas/reorganizacao/leitores_de_campo/rodada_1210/completa/comp__leagues__league_stage.rs",
+     "verdict_file": "completa/v_comp__leagues__league_stage.json",
+     "name": "RELEGATION_AVERAGE_COUNT"
+    },
+    {
+     "file": "rust/src/motor/comp/leagues/league_stage.rs",
+     "line": 417,
+     "frozen_copy": "levas/reorganizacao/leitores_de_campo/rodada_1210/completa/comp__leagues__league_stage.rs",
+     "verdict_file": "completa/v_comp__leagues__league_stage.json",
+     "name": "RELEGATION_AVERAGE_COUNT"
+    }
+   ]
+  },
+  {
+   "module": "training_schedule",
+   "offset": "0x16",
+   "chosen": "POSITION_TRAINING_FLAGS",
+   "rejected": [
+    "TARGET_FLAGS"
+   ],
+   "kind": "a",
+   "why": "verified by the community names TRAINING_SCHEDULE::set_position_training 0x8b5090 / set_side_training 0x8b50c0 (TARGET_FLAGS only read)",
+   "sites": [
+    {
+     "file": "rust/src/motor/training_schedule.rs",
+     "line": 331,
+     "frozen_copy": "levas/reorganizacao/leitores_de_campo/rodada_1210/completa/training_schedule.rs",
+     "verdict_file": "completa/v_training_schedule.json",
+     "name": "TARGET_FLAGS"
+    }
+   ]
+  },
+  {
+   "module": "training_schedule",
+   "offset": "0x29",
+   "chosen": "FILE_HEADER",
+   "rejected": [
+    "FILE_MAGIC"
+   ],
+   "kind": "a",
+   "why": "the field is the 0x6a-byte file header block (load_from_file 0x8b5220 copies it, save_to_file 0x8b53d0 fwrites it); the magic 0x200cb is its first dword and FILE_VERSION (+0x2d) / FILE_NAME (+0x2e) are named inside it; FILE_MAGIC (verified) is right about the value but too narrow for the block; the magic write site reads FILE_HEADER with a comment",
+   "sites": [
+    {
+     "file": "rust/src/motor/training_manager.rs",
+     "line": 1379,
+     "frozen_copy": "levas/reorganizacao/leitores_de_campo/rodada_1210/completa/training_manager.rs",
+     "verdict_file": "completa/v_training_manager.json",
+     "name": "FILE_MAGIC"
+    }
+   ]
+  },
+  {
+   "module": "tt_exec",
+   "offset": "0x130",
+   "chosen": "GLYPH_OOX",
+   "rejected": [
+    "GLYPH_ZONE_OOX"
+   ],
+   "kind": "a",
+   "why": "both read; the glyph zone at +0x120 is named GLYPH_X/GLYPH_Y/GLYPH_OX/GLYPH_OY by the same reader and the twilight zone TWILIGHT_*; one prefix per zone",
+   "sites": [
+    {
+     "file": "rust/src/motor.rs",
+     "line": 16641,
+     "frozen_copy": "levas/reorganizacao/leitores_de_campo/rodada_1210/completa/motor.rs",
+     "verdict_file": "completa/v_motor_04.json",
+     "name": "GLYPH_ZONE_OOX"
+    }
+   ]
+  },
+  {
+   "module": "tt_exec",
+   "offset": "0x134",
+   "chosen": "GLYPH_OOY",
+   "rejected": [
+    "GLYPH_ZONE_OOY"
+   ],
+   "kind": "a",
+   "why": "as 0x130",
+   "sites": [
+    {
+     "file": "rust/src/motor.rs",
+     "line": 16640,
+     "frozen_copy": "levas/reorganizacao/leitores_de_campo/rodada_1210/completa/motor.rs",
+     "verdict_file": "completa/v_motor_04.json",
+     "name": "GLYPH_ZONE_OOY"
+    }
+   ]
+  },
+  {
+   "module": "tt_exec",
+   "offset": "0x138",
+   "chosen": "GLYPH_ON_CURVE",
+   "rejected": [
+    "GLYPH_ZONE_ON_CURVE"
+   ],
+   "kind": "style",
+   "why": "style: the glyph zone mirrors TWILIGHT_ON_CURVE; prefix GLYPH_ as +0x120..+0x134",
+   "sites": [
+    {
+     "file": "rust/src/motor.rs",
+     "line": 16627,
+     "frozen_copy": "levas/reorganizacao/leitores_de_campo/rodada_1210/completa/motor.rs",
+     "verdict_file": "completa/v_motor_04.json",
+     "name": "GLYPH_ZONE_ON_CURVE"
+    }
+   ]
+  },
+  {
+   "module": "tt_exec",
+   "offset": "0x13c",
+   "chosen": "GLYPH_CONTOUR_COUNT",
+   "rejected": [
+    "GLYPH_ZONE_CONTOURS"
+   ],
+   "kind": "style",
+   "why": "style: mirrors TWILIGHT_CONTOUR_COUNT",
+   "sites": [
+    {
+     "file": "rust/src/motor.rs",
+     "line": 16628,
+     "frozen_copy": "levas/reorganizacao/leitores_de_campo/rodada_1210/completa/motor.rs",
+     "verdict_file": "completa/v_motor_04.json",
+     "name": "GLYPH_ZONE_CONTOURS"
+    }
+   ]
+  },
+  {
+   "module": "tt_exec",
+   "offset": "0x13e",
+   "chosen": null,
+   "rejected": [
+    "GLYPH_ZONE_PAD"
+   ],
+   "kind": "style",
+   "why": "padding of the 4-byte contour count slot (the twilight zone has no field there); inferred; leave unnamed",
+   "sites": [
+    {
+     "file": "rust/src/motor.rs",
+     "line": 16629,
+     "frozen_copy": "levas/reorganizacao/leitores_de_campo/rodada_1210/completa/motor.rs",
+     "verdict_file": "completa/v_motor_04.json",
+     "name": "GLYPH_ZONE_PAD"
+    }
+   ]
+  },
+  {
+   "module": "tt_exec",
+   "offset": "0x140",
+   "chosen": "GLYPH_CONTOUR_STARTS",
+   "rejected": [
+    "GLYPH_ZONE_STARTS"
+   ],
+   "kind": "style",
+   "why": "style: mirrors TWILIGHT_CONTOUR_STARTS",
+   "sites": [
+    {
+     "file": "rust/src/motor.rs",
+     "line": 16630,
+     "frozen_copy": "levas/reorganizacao/leitores_de_campo/rodada_1210/completa/motor.rs",
+     "verdict_file": "completa/v_motor_04.json",
+     "name": "GLYPH_ZONE_STARTS"
+    }
+   ]
+  },
+  {
+   "module": "tt_exec",
+   "offset": "0x144",
+   "chosen": "GLYPH_CONTOUR_ENDS",
+   "rejected": [
+    "GLYPH_ZONE_ENDS"
+   ],
+   "kind": "style",
+   "why": "style: mirrors TWILIGHT_CONTOUR_ENDS",
+   "sites": [
+    {
+     "file": "rust/src/motor.rs",
+     "line": 16631,
+     "frozen_copy": "levas/reorganizacao/leitores_de_campo/rodada_1210/completa/motor.rs",
+     "verdict_file": "completa/v_motor_04.json",
+     "name": "GLYPH_ZONE_ENDS"
+    }
+   ]
+  },
+  {
+   "module": "tt_exec",
+   "offset": "0x148",
+   "chosen": "GLYPH_FLAGS",
+   "rejected": [
+    "GLYPH_ZONE_FLAGS"
+   ],
+   "kind": "style",
+   "why": "style: mirrors TWILIGHT_FLAGS",
+   "sites": [
+    {
+     "file": "rust/src/motor.rs",
+     "line": 16632,
+     "frozen_copy": "levas/reorganizacao/leitores_de_campo/rodada_1210/completa/motor.rs",
+     "verdict_file": "completa/v_motor_04.json",
+     "name": "GLYPH_ZONE_FLAGS"
+    }
+   ]
+  },
+  {
+   "module": "tt_global_state",
+   "offset": "0x58",
+   "chosen": "GRAPHICS_STATE",
+   "rejected": [
+    "CVT_CUT_IN"
+   ],
+   "kind": "a",
+   "why": "4 sites use it as the 0x34-byte running graphics state (copy target of DEFAULT_GRAPHICS_STATE +0x24); CVT_CUT_IN is its first dword: those 2 sites become GRAPHICS_STATE + tt_graphics_state::CVT_CUT_IN (add CVT_CUT_IN = 0x0, SINGLE_WIDTH_CUT_IN = 0x4, SINGLE_WIDTH = 0x8 to the new tt_graphics_state, which starts at SCAN_CONTROL 0xc)",
+   "sites": [
+    {
+     "file": "rust/src/motor.rs",
+     "line": 10486,
+     "frozen_copy": "levas/reorganizacao/leitores_de_campo/rodada_1210/completa/motor.rs",
+     "verdict_file": "completa/v_motor_00.json",
+     "name": "CVT_CUT_IN"
+    },
+    {
+     "file": "rust/src/motor.rs",
+     "line": 13189,
+     "frozen_copy": "levas/reorganizacao/leitores_de_campo/rodada_1210/completa/motor.rs",
+     "verdict_file": "completa/v_motor_02.json",
+     "name": "CVT_CUT_IN"
+    }
+   ]
+  },
+  {
+   "module": "tt_global_state",
+   "offset": "0x9c",
+   "chosen": "PROGRAM_BASE",
+   "rejected": [
+    "PROGRAMS"
+   ],
+   "kind": "a",
+   "why": "both read; PROGRAM_BASE has the disassembly (0x9419c3: [ebx+0x9c] prep, +4 fpgm, indexed by CURRENT_PROGRAM)",
+   "sites": [
+    {
+     "file": "rust/src/motor.rs",
+     "line": 13221,
+     "frozen_copy": "levas/reorganizacao/leitores_de_campo/rodada_1210/completa/motor.rs",
+     "verdict_file": "completa/v_motor_02.json",
+     "name": "PROGRAMS"
+    }
+   ]
+  },
+  {
+   "module": "tt_kern_subtable",
+   "offset": "0xc",
+   "chosen": "FORMAT0",
+   "rejected": [
+    "FORMAT0_TABLE"
+   ],
+   "kind": "a",
+   "why": "both read (2 sites vs 1); it points to the tt_kern_format0 body, named after that module",
+   "sites": [
+    {
+     "file": "rust/src/motor.rs",
+     "line": 17337,
+     "frozen_copy": "levas/reorganizacao/leitores_de_campo/rodada_1210/completa/motor.rs",
+     "verdict_file": "completa/v_motor_04.json",
+     "name": "FORMAT0_TABLE"
+    }
+   ]
+  },
+  {
+   "module": "tt_line_metrics",
+   "offset": "0x10",
+   "chosen": "CARET_DY",
+   "rejected": [
+    "CARET_SLOPE_RISE"
+   ],
+   "kind": "a",
+   "why": "CARET_DY verified (0x943dee movsx [hhea+0x16] -> [eax+0x10]) and pairs with CARET_DX (+0xc); CARET_SLOPE_RISE is the hhea source field (tt_hhea +0x16), not this one",
+   "sites": [
+    {
+     "file": "rust/src/motor.rs",
+     "line": 16172,
+     "frozen_copy": "levas/reorganizacao/leitores_de_campo/rodada_1210/completa/motor.rs",
+     "verdict_file": "completa/v_motor_03.json",
+     "name": "CARET_SLOPE_RISE"
+    }
+   ]
+  },
+  {
+   "module": "tt_local_state",
+   "offset": "0x42",
+   "chosen": "MOVE_POINT_FN",
+   "rejected": [
+    "MOVE_POINT"
+   ],
+   "kind": "a",
+   "why": "both read; function pointer; the module already uses _FN (INTERPRETER_FN, READ_CVT_FN, READ_SINGLE_WIDTH_FN)",
+   "sites": [
+    {
+     "file": "rust/src/motor.rs",
+     "line": 10442,
+     "frozen_copy": "levas/reorganizacao/leitores_de_campo/rodada_1210/completa/motor.rs",
+     "verdict_file": "completa/v_motor_00.json",
+     "name": "MOVE_POINT"
+    }
+   ]
+  },
+  {
+   "module": "tt_local_state",
+   "offset": "0x4a",
+   "chosen": "DUAL_PROJECT_FN",
+   "rejected": [
+    "DUAL_PROJECT"
+   ],
+   "kind": "a",
+   "why": "as 0x42",
+   "sites": [
+    {
+     "file": "rust/src/motor.rs",
+     "line": 10445,
+     "frozen_copy": "levas/reorganizacao/leitores_de_campo/rodada_1210/completa/motor.rs",
+     "verdict_file": "completa/v_motor_00.json",
+     "name": "DUAL_PROJECT"
+    }
+   ]
+  },
+  {
+   "module": "tt_local_state",
+   "offset": "0x46",
+   "chosen": "PROJECT_FN",
+   "rejected": [
+    "PROJECT"
+   ],
+   "kind": "style",
+   "why": "style: same function-pointer family as MOVE_POINT_FN/DUAL_PROJECT_FN (check the width 4 and the indirect call before renaming)",
+   "sites": [
+    {
+     "file": "rust/src/motor.rs",
+     "line": 10443,
+     "frozen_copy": "levas/reorganizacao/leitores_de_campo/rodada_1210/completa/motor.rs",
+     "verdict_file": "completa/v_motor_00.json",
+     "name": "PROJECT"
+    },
+    {
+     "file": "rust/src/motor.rs",
+     "line": 10444,
+     "frozen_copy": "levas/reorganizacao/leitores_de_campo/rodada_1210/completa/motor.rs",
+     "verdict_file": "completa/v_motor_00.json",
+     "name": "PROJECT"
+    }
+   ]
+  }
+ ],
+ "module_merges": [
+  {
+   "keep": "tt_metrics",
+   "drop": "tt_hmtx",
+   "why": "same 0x14-byte hmtx/vmtx block (+0 mem, +4 glyph count, +8 metrics count, +0xc BEARINGS, +0x10 ADVANCES); tt_metrics has the verified verdicts, more sites and covers both tt_font::HMTX and VMTX",
+   "sites": [
+    {
+     "file": "rust/src/motor.rs",
+     "line": 16034,
+     "verdict_file": "completa/v_motor_02.json"
+    },
+    {
+     "file": "rust/src/motor.rs",
+     "line": 16035,
+     "verdict_file": "completa/v_motor_02.json"
+    },
+    {
+     "file": "rust/src/motor.rs",
+     "line": 16036,
+     "verdict_file": "completa/v_motor_02.json"
+    }
+   ]
+  },
+  {
+   "keep": "tt_table_directory",
+   "drop": "tt_directory",
+   "why": "same sfnt table directory block (0x14 bytes, ENTRIES +0x10, tt_font::DIRECTORY); matches tt_table_entry",
+   "sites": [
+    {
+     "file": "rust/src/motor.rs",
+     "line": 15962,
+     "verdict_file": "completa/v_motor_02.json"
+    }
+   ]
+  },
+  {
+   "keep": "tt_table_entry",
+   "drop": "tt_directory_entry",
+   "why": "same sfnt directory entry (0x14 bytes, OFFSET +0xc, LENGTH +0x10); 22 sites vs 2",
+   "sites": [
+    {
+     "file": "rust/src/motor.rs",
+     "line": 15980,
+     "verdict_file": "completa/v_motor_02.json"
+    }
+   ]
+  },
+  {
+   "keep": "match_date_entry",
+   "drop": "comp_match_date_entry",
+   "why": "same 0x14-byte entry of Comp::build_match_date_list 0x48d500 (DAY +0xc, YEAR +0xe); match_date_entry verified and fuller",
+   "sites": [
+    {
+     "file": "rust/src/motor/player_search.rs",
+     "line": 4218,
+     "verdict_file": "v_player_search.json"
+    }
+   ]
+  },
+  {
+   "keep": "guio_snapshot_slot",
+   "drop": "display_snapshot",
+   "why": "same 0x74042-byte snapshot pool slot [0xae2918] (1200 Guio items of 0x18c, ITEM_COUNT +0x74040)",
+   "sites": [
+    {
+     "file": "rust/src/motor/network.rs",
+     "line": 450,
+     "verdict_file": "completa/v_network.json"
+    }
+   ]
+  },
+  {
+   "keep": "note",
+   "drop": "staff_note",
+   "why": "same notes.cpp Note record (0x114 bytes, LLIST item: +4 TEXT, +0x113 REASON); the two records disagree on which of +0x103/+0x10b is the written date and which the reminder: check Notes::add_note 0x7953d0 / add_note_dated 0x7954d0 before naming them",
+   "sites": [
+    {
+     "file": "rust/src/motor/player_search.rs",
+     "line": 1963,
+     "verdict_file": "v_player_search.json"
+    },
+    {
+     "file": "rust/src/motor/player_search.rs",
+     "line": 5461,
+     "verdict_file": "v_player_search.json"
+    },
+    {
+     "file": "rust/src/motor/search_screens.rs",
+     "line": 3561,
+     "verdict_file": "v_search_screens.json"
+    }
+   ]
+  },
+  {
+   "keep": "search_filters_block",
+   "drop": "search_filters",
+   "why": "existing module (motor.rs) for the same 0x80-byte SearchFilters record: MASK_LOW/MASK_HIGH +0/+4, TEXT +0x7f; the new NATIONALITY_OPTION(+0x8)/_HIGH(+0xc)/BASED_IN_OPTION(+0x10)/_HIGH(+0x14) go into it (consider BASED_OPTION to match the existing BASED_NATION/BASED_REGION)",
+   "sites": [
+    {
+     "file": "rust/src/motor/search_filters.rs",
+     "line": 12,
+     "verdict_file": "completa/v_search_filters.json"
+    },
+    {
+     "file": "rust/src/motor/search_filters.rs",
+     "line": 25,
+     "verdict_file": "completa/v_search_filters.json"
+    },
+    {
+     "file": "rust/src/motor/search_filters.rs",
+     "line": 239,
+     "verdict_file": "completa/v_search_filters.json"
+    },
+    {
+     "file": "rust/src/motor/search_filters.rs",
+     "line": 243,
+     "verdict_file": "completa/v_search_filters.json"
+    },
+    {
+     "file": "rust/src/motor/search_filters.rs",
+     "line": 258,
+     "verdict_file": "completa/v_search_filters.json"
+    },
+    {
+     "file": "rust/src/motor/search_filters.rs",
+     "line": 261,
+     "verdict_file": "completa/v_search_filters.json"
+    },
+    {
+     "file": "rust/src/motor/search_filters.rs",
+     "line": 262,
+     "verdict_file": "completa/v_search_filters.json"
+    },
+    {
+     "file": "rust/src/motor/search_filters.rs",
+     "line": 446,
+     "verdict_file": "completa/v_search_filters.json"
+    },
+    {
+     "file": "rust/src/motor/search_filters.rs",
+     "line": 447,
+     "verdict_file": "completa/v_search_filters.json"
+    },
+    {
+     "file": "rust/src/motor/search_filters.rs",
+     "line": 448,
+     "verdict_file": "completa/v_search_filters.json"
+    },
+    {
+     "file": "rust/src/motor/search_filters.rs",
+     "line": 449,
+     "verdict_file": "completa/v_search_filters.json"
+    }
+   ]
+  }
+ ],
+ "wrong_existing": [
+  {
+   "module": "contract_offer",
+   "offset": "0x61",
+   "current": "MARK",
+   "proposed": "JOB",
+   "evidence": "transfer_manager 10524/10704 (read): written 0xb and passed as the job to database_add_staff_to_club (disasm 0x8ca129); contract_manager.rs:6060 writes job_for_club there; contract_screens CS_OFFER_JOB"
+  },
+  {
+   "module": "t2k_scaler",
+   "offset": "0xa8",
+   "current": "ADVANCE_X",
+   "proposed": "HORIZONTAL_LEFT",
+   "evidence": "motor_05 18756/18778/18783 (read): 0x93f841 [esi+0xa8] = x min (26.6) minus x[n], floored to a pixel, copied by the font code to font_glyph::LEFT; it is the left bearing of the horizontal-layout bitmap, not an advance (the vertical-layout one is LEFT +0xc4, which could become VERTICAL_LEFT)"
+  },
+  {
+   "module": "engine",
+   "offset": "0xf5b6",
+   "current": "REFEREE_ID",
+   "proposed": "REFEREE",
+   "evidence": "motor_08 25904/25939 (read): init_strictness writes the official record pointer at referee object +4; match_screens dereferences it to get the id"
+  },
+  {
+   "module": "day_competition",
+   "offset": "0x14",
+   "current": "PANEL",
+   "proposed": "FIXTURES_SEEN",
+   "evidence": "match_screens 3785/4457 (read): per-human-slot u32 at +0x14 + 4*slot, set to 1 by build_day_fixtures_screen, 0 opens the day fixtures screen; the existing name and comment are [inference]"
+  },
+  {
+   "module": "search_result_flags (bits.rs, search_result::FLAGS)",
+   "offset": "0x1 (bit)",
+   "current": "REMOVED",
+   "proposed": "PENDING_REPORT",
+   "evidence": "player_search 1002 (read): scout_target_add sets FLAGS = 1 for a new target; run_scout_day reports only results with bit 0 and clears it (& 0xfe); the existing REMOVED is [inference]"
+  },
+  {
+   "module": "staff_state",
+   "offset": "0xa",
+   "current": "INJURY_COUNTER",
+   "proposed": "UNSETTLEMENT (inferred; name only after more uses)",
+   "evidence": "transfer_manager 11030 (inferred, disasm 0x8ca610): raised by the unsettlement after a move (capped at 100); fine 1322: halved or raised by a fine; the existing name is [inference] from injuries only: too narrow"
+  },
+  {
+   "module": "injury_entry",
+   "offset": "0x1a",
+   "current": "MATCH_MARK",
+   "proposed": "MATCH_GOALS_FOR (embedded club_match_record +0x19 GOALS_FOR)",
+   "evidence": "injury 3379 (read): the byte is the embedded club_match_record GOALS_FOR, used as the club goals; 0xff (staff_screens test) means no match injury, which fits the existing comment only as a special value"
+  },
+  {
+   "module": "contract",
+   "offset": "0x1c",
+   "current": "NON_PROMOTION_RC",
+   "proposed": "keep (community name); loan-contract meaning: 0 = the loanee plays only league, friendly and reserve games",
+   "evidence": "transfer_offer 563 (unknown): get_loan_contract 0x4cf6d0 returns a 0x50-byte TContract whose +0x1c is used for the loan competitions; community names win, so only a comment/alias"
+  },
+  {
+   "module": "contract",
+   "offset": "0x1d",
+   "current": "MINIMUM_FEE_RC",
+   "proposed": "keep (community name); loan-contract meaning: nonzero = may play against his parent club",
+   "evidence": "transfer_offer 570 (unknown): same loan contract, +0x1d used as the may-face-parent-club flag; community names win, comment/alias only"
+  },
+  {
+   "module": "tournament_slot",
+   "offset": "0x29",
+   "current": "IN_USE",
+   "proposed": "keep (doubt): maybe INVITATIONS_OPEN",
+   "evidence": "club_screens 3989/4100/11513 (read): written 1 when the host opens the invitations screen, 0 on Back and after an invite answer; the reader kept the name with a doubt"
+  }
+ ],
+ "notes": [
+  "match_eng.rs line 4690 (v_match_eng, unknown): PORT BUG reported by the reader: the original 0x7077e7..0x7077f1 reads engine + 0xf5be + 0x36*side = engine::SHOTS, the Rust reads +0xf5fe (for side 0 that is side 1 THROW_INS); fix the code, do not name 0xf5fe",
+  "Not conflicts (offset artifacts): NAME + k entries whose field_offset is the element (engine::TEAM_STRENGTH, t2k_ctx::SCRATCH*, staff_state::OPINION_LINK_*, player_search_fields::SCOUT_NAME_REF, scout_report::*_NAME_REF, shortlist_manager_fields::POSITION_LISTS_BY_PERSON, career_entry::STATS, fifa_ranking_entry::YEAR_TOTALS, cup_round::ROUND_CODE + SIZE, news_item::DATA, font_files::FOLDER global) all agree with the existing offset",
+  "Pre-existing aliases in the existing modules, untouched by this round: comp_records 0x19 (TALLY_CLUB / GOALS_IN_A_MATCH_GAME) and 0x1d (CARDS / TALLY_YEAR) are per-record-kind unions; staff 0x18 (AGE / YEAR_OF_BIRTH); readers used the existing names",
+  "Same layout, different classes, kept apart on purpose: goldcup / oceania_nations / nations_tournament / world_club_champ (DRAWN_CLUBS +0xee, DRAWN_CLUB_COUNT +0xf2) and gre_cup_fields / kor_league_cup_fields (ENTRANT_CLUBS +0xee, ENTRANT_CLUB_COUNT +0xf2); a shared League-subclass module could come later",
+  "Sites: file = the current source path; line = line in the frozen copy the readers saw (frozen_copy; root files of rodada_1210 and completa/*.rs, motor_NN = completa/motor.rs); remap with remapear.py before applying"
+ ]
+}

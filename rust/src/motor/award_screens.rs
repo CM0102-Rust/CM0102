@@ -161,7 +161,7 @@ pub(crate) unsafe extern "C" fn award_screen_draw() {
             }
             let staff_comp = read_usize(other + AWARD_STAFF_COMP);
             let mut name = [0u8; 0xc8];
-            let src = if read_i32(other + AWARD_NATION_INDEX) == 1 { staff_comp + 4 } else { staff_comp + 0x38 };
+            let src = if read_i32(other + AWARD_NATION_INDEX) == 1 { staff_comp + 4 } else { staff_comp + competition::SHORT_NAME };
             tel26_copy_text(name.as_mut_ptr(), src as *const u8);
             if other == award {
                 screenmanager_add_ticked_popup_item(G_SCREEN_MANAGER, popup, name.as_ptr() as u32, 0, 0);
@@ -275,7 +275,7 @@ pub(crate) unsafe extern "C" fn award_screen_draw_year_award(py: *mut i32, py2: 
         award_no_awards(*py, *py2);
         return;
     }
-    write_usize(list + 0xa, read_usize(list + 6));
+    write_usize(list + llist::CURSOR, read_usize(list + 6));
     let (mut area, mut row, mut rows) = (0u32, 0u32, 0u32);
     let mut n = 0;
     let mut rec = exe::llist_get_prev(list);
@@ -370,23 +370,23 @@ pub(crate) unsafe extern "C" fn award_screen_draw_team_award(py: *mut i32, py2: 
     let (mut left, mut top, mut right, mut bottom) = (0i32, 0i32, 0i32, 0i32);
     let pitch: unsafe extern "C" fn(i32, i32, i32, i32, *mut i32, *mut i32, *mut i32, *mut i32, u32, i32, u32) -> u32 = core::mem::transmute(FN_DRAW_PITCH);
     pitch(0x1e0, *py, 0x30c, *py2, &mut left, &mut top, &mut right, &mut bottom, 0, -1, 0x4080_0000);
-    write_usize(list + 0xa, read_usize(list + 6));
+    write_usize(list + llist::CURSOR, read_usize(list + 6));
     let mut k: i8 = 0;
     while (k as i32) < picked {
         exe::llist_get_prev(list);
         k = k.wrapping_add(1);
     }
     let rec = exe::llist_get_current(list);
-    let label = if read_i16(rec + 0x1f4) == -1 {
-        award_season_text(read_u16(rec + 0x1f6) as u32, read_i8(award + TEAM_AWARD_SEASON_SPAN));
+    let label = if read_i16(rec + team_award_record::PERIOD_START) == -1 {
+        award_season_text(read_u16(rec + team_award_record::PERIOD_START + 2) as u32, read_i8(award + TEAM_AWARD_SEASON_SPAN));
         0x988098
     } else {
-        if read_u16(rec + 0x1fe) == read_u16(rec + 0x1f6) && read_u16(rec + 0x1fc) == read_u16(rec + 0x1f4) {
-            exe::date_get_long_date_string(rec + 0x1f4, JOB_TEXT, 0x7d0, 0xff);
+        if read_u16(rec + 0x1fe) == read_u16(rec + team_award_record::PERIOD_START + 2) && read_u16(rec + team_award_record::PERIOD_END) == read_u16(rec + team_award_record::PERIOD_START) {
+            exe::date_get_long_date_string(rec + team_award_record::PERIOD_START, JOB_TEXT, 0x7d0, 0xff);
         } else {
             let (mut from, mut to) = ([0u8; 0xc8], [0u8; 0xc8]);
-            (exe::date_get_short_date_string(rec + 0x1f4, (from.as_mut_ptr()) as *mut u8 as usize, 0xc8, 0xff) as u32);
-            (exe::date_get_short_date_string(rec + 0x1fc, (to.as_mut_ptr()) as *mut u8 as usize, 0xc8, 0xff) as u32);
+            (exe::date_get_short_date_string(rec + team_award_record::PERIOD_START, (from.as_mut_ptr()) as *mut u8 as usize, 0xc8, 0xff) as u32);
+            (exe::date_get_short_date_string(rec + team_award_record::PERIOD_END, (to.as_mut_ptr()) as *mut u8 as usize, 0xc8, 0xff) as u32);
             comp_crt_format()(JOB_TEXT, 0x988080, from.as_ptr(), to.as_ptr());
         }
         0x988078
@@ -419,13 +419,13 @@ pub(crate) unsafe extern "C" fn award_screen_draw_team_award(py: *mut i32, py2: 
     while (k as i32) < read_i8(award + TEAM_AWARD_SUBSTITUTES) as i32 + 0xb {
         let entry = rec + k as usize * 0x19;
         let row = k as u32;
-        let number = read_i8(entry + 0x14);
+        let number = read_i8(entry + team_award_slot::SQUAD_NUMBER);
         comp_crt_format()(JOB_TEXT, 0x98806c, if number != 0 { number as i32 } else { k as i32 + 1 });
         let number_colour = if k < 0xb { job_colour(JOB_COLOUR_BE04) } else { read_u32(TEAM_AWARD_SUBS_COLOUR) };
         tel26_area_text([area, 0, row, 0x30, number_colour, 0xc, 1, job_colour(JOB_COLOUR_3184), JOB_TEXT as u32]);
         if read_i32(entry) > -1 {
             let person = staff_at(read_i32(entry) as isize);
-            let club_id = read_i32(entry + 0x10);
+            let club_id = read_i32(entry + team_award_slot::CLUB_ID);
             let club = Club(if club_id > -1 { club_at(club_id as isize).addr() } else { 0 });
             let colour = if !club.is_null() && exe::human_manager_is_human_club(club, 0, 1, 0, 0) != 0 {
                 job_colour(JOB_COLOUR_BDEC)
@@ -434,8 +434,8 @@ pub(crate) unsafe extern "C" fn award_screen_draw_team_award(py: *mut i32, py2: 
             } else {
                 job_colour(JOB_COLOUR_317E)
             };
-            exe::database_format_name_from_ids(read_u32(entry + 4), read_u32(entry + 8), read_u32(entry + 0xc), JOB_TEXT as *mut u8, 0x7d0, 1, read_u32(entry));
-            if exe::database_staff_matches_names(person, read_u32(entry + 4), read_u32(entry + 8), read_u32(entry + 0xc), 0usize) != 0 {
+            exe::database_format_name_from_ids(read_u32(entry + 4), read_u32(entry + 8), read_u32(entry + team_award_slot::COMMON_NAME_ID), JOB_TEXT as *mut u8, 0x7d0, 1, read_u32(entry));
+            if exe::database_staff_matches_names(person, read_u32(entry + 4), read_u32(entry + 8), read_u32(entry + team_award_slot::COMMON_NAME_ID), 0usize) != 0 {
                 tel26_area_button([area, 2, row, 1, 0, 1, 2, colour, JOB_TEXT as u32, 0x7d7, person.addr() as u32]);
             } else {
                 tel26_area_text([area, 2, row, 1, 0, 1, 2, colour, JOB_TEXT as u32]);
@@ -930,7 +930,7 @@ pub(crate) unsafe fn award_year_history(award: usize) -> usize {
 /// The person of a winner record when its id is valid and still has the recorded names
 /// (`database_staff_matches_names`), else 0 (the name then is only text).
 pub(crate) unsafe fn award_record_person(rec: usize) -> usize {
-    let id = read_i32(rec + 0xc);
+    let id = read_i32(rec + year_record::STAFF_ID);
     if id > -1 && exe::database_staff_matches_names(staff_at(id as isize), read_u32(rec), read_u32(rec + 4), read_u32(rec + 8), 0usize) != 0 {
         staff_at(id as isize).addr()
     } else {
@@ -952,14 +952,14 @@ pub(crate) unsafe fn award_year_place(award: usize, place: usize, area: u32, row
     }
     let person = award_record_person(place);
     let mut name = [0u8; 0xc8];
-    exe::database_format_name_from_ids(read_u32(place), read_u32(place + 4), read_u32(place + 8), name.as_mut_ptr(), 0xc8, 1, read_u32(place + 0xc));
+    exe::database_format_name_from_ids(read_u32(place), read_u32(place + 4), read_u32(place + 8), name.as_mut_ptr(), 0xc8, 1, read_u32(place + year_record::STAFF_ID));
     comp_crt_format()(JOB_TEXT, 0x987ff0, name.as_ptr());
     if person != 0 {
         tel26_area_button([area, 1, row, s, 0, 1, f, award_person_colour(Staff(person)), JOB_TEXT as u32, 0x7d7, person as u32]);
     } else {
         tel26_area_text([area, 1, row, s, 0, 1, f, job_colour(JOB_COLOUR_3184), JOB_TEXT as u32]);
     }
-    let club_id = read_i32(place + 0x14);
+    let club_id = read_i32(place + year_record::CLUB_ID);
     if club_id > -1 && !(list && club_at(club_id as isize).is_null()) {
         let club = club_at(club_id as isize);
         tel26_area_button([area, 2, row, s, 0, 1, 2, job_colour(JOB_COLOUR_BDEC), (club.addr() + club::SHORT_NAME) as u32, 0x7d5, club.addr() as u32]);
@@ -982,7 +982,7 @@ pub(crate) unsafe fn award_team_pitch(rec: usize, formation: usize, (left, top, 
             continue;
         }
         let person = staff_at(read_i32(entry) as isize);
-        let club_id = read_i32(entry + 0x10);
+        let club_id = read_i32(entry + team_award_slot::CLUB_ID);
         let club = if club_id > -1 { club_at(club_id as isize).addr() } else { 0 };
         let wide = exe::formation_has_central_slot_in_line(formation, exe::formation_get_slot_position(formation, slot, 0) as u32, 0);
         let (mut x, mut y) = (0i32, 0i32);
@@ -994,13 +994,13 @@ pub(crate) unsafe fn award_team_pitch(rec: usize, formation: usize, (left, top, 
             shirt = job_colour(JOB_COLOUR_3184);
             text = job_colour(JOB_COLOUR_BE04);
         }
-        let number = read_i8(entry + 0x14);
+        let number = read_i8(entry + team_award_slot::SQUAD_NUMBER);
         comp_crt_format()(JOB_TEXT, 0x98806c, if number != 0 { number as i32 } else { slot as i32 + 1 });
         tel26_add_item(current_human_display(), [1, (x - 0xd) as u32, (y - 0x12) as u32, (x + 0xd) as u32, (y + 8) as u32, 0, 0, 0x10030,
             text, text, 0, 1, shirt, JOB_TEXT as u32, 0, 0, 0, u32::MAX]);
-        exe::database_format_name_from_ids(read_u32(entry + 4), read_u32(entry + 8), read_u32(entry + 0xc), JOB_TEXT as *mut u8, 0x7d0, 5, read_u32(entry));
+        exe::database_format_name_from_ids(read_u32(entry + 4), read_u32(entry + 8), read_u32(entry + team_award_slot::COMMON_NAME_ID), JOB_TEXT as *mut u8, 0x7d0, 5, read_u32(entry));
         let rect = [(x - 0x23) as u32, (y + 6) as u32, (x + 0x23) as u32, (y + 0x10) as u32];
-        if exe::database_staff_matches_names(person, read_u32(entry + 4), read_u32(entry + 8), read_u32(entry + 0xc), 0usize) != 0 {
+        if exe::database_staff_matches_names(person, read_u32(entry + 4), read_u32(entry + 8), read_u32(entry + team_award_slot::COMMON_NAME_ID), 0usize) != 0 {
             tel26_add_button([rect[0], rect[1], rect[2], rect[3], 1, 0, 0xc, 1, job_colour(JOB_COLOUR_BDEC), JOB_TEXT as u32, 0x7d7, person.addr() as u32]);
         } else {
             comp_text_item([rect[0], rect[1], rect[2], rect[3], 1, 0, 0xc, 1, job_colour(JOB_COLOUR_BDEC), JOB_TEXT as u32, 1]);

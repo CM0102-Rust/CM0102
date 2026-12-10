@@ -1,0 +1,41 @@
+[
+ {
+  "line": 382,
+  "offset": "0x16",
+  "base": "x % 7",
+  "module": "",
+  "verdict": "not_field",
+  "name": "",
+  "width": 0,
+  "rust_type": "",
+  "description": "",
+  "confidence": "verified",
+  "evidence": "temperature formula constant (22 degrees); same as v_weather"
+ },
+ {
+  "line": 383,
+  "offset": "0x1d",
+  "base": "x % 6",
+  "module": "",
+  "verdict": "not_field",
+  "name": "",
+  "width": 0,
+  "rust_type": "",
+  "description": "",
+  "confidence": "verified",
+  "evidence": "temperature formula constant (29 degrees); same as v_weather"
+ },
+ {
+  "line": 384,
+  "offset": "0x23",
+  "base": "x % 6",
+  "module": "",
+  "verdict": "not_field",
+  "name": "",
+  "width": 0,
+  "rust_type": "",
+  "description": "",
+  "confidence": "verified",
+  "evidence": "temperature formula constant (35 degrees); same as v_weather"
+ }
+]

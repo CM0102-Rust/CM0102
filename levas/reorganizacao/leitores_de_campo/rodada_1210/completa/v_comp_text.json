@@ -1,0 +1,58 @@
+[
+ {
+  "line": 416,
+  "offset": "0xa",
+  "base": "list (LLIST of the Text links, text + 4)",
+  "module": "llist",
+  "verdict": "existing",
+  "name": "CURSOR",
+  "width": 4,
+  "rust_type": "usize",
+  "description": "iteration cursor, reset by copying HEAD (+2)",
+  "confidence": "verified",
+  "evidence": "list = [text+4]; cursor := head before llist_get_next 0x68d1b0; llist::CURSOR"
+ },
+ {
+  "line": 465,
+  "offset": "0xc8",
+  "base": "link (text_link list item)",
+  "module": "text_link",
+  "verdict": "new",
+  "name": "KIND",
+  "width": 4,
+  "rust_type": "u32",
+  "description": "link kind passed as add_item field 15",
+  "confidence": "verified",
+  "evidence": "Text::add_link 0x4ae8a0 stores its kind at +0xc8 (comp_text.rs TEXT_LINK_KIND); same as v_media",
+  "new_module": true,
+  "record": "Hyperlink entry of a Text object (0xd0 bytes, LLIST item made by Text::add_link 0x4ae8a0): +0 the linked phrase (NUL-terminated, < 200 bytes), +0xc8 link kind, +0xcc link data"
+ },
+ {
+  "line": 465,
+  "offset": "0xcc",
+  "base": "link (text_link list item)",
+  "module": "text_link",
+  "verdict": "new",
+  "name": "DATA",
+  "width": 4,
+  "rust_type": "u32",
+  "description": "link data (the linked object) passed as add_item field 16",
+  "confidence": "verified",
+  "evidence": "Text::add_link 0x4ae8a0 stores its data at +0xcc (comp_text.rs TEXT_LINK_DATA); same as v_media",
+  "new_module": true,
+  "record": "Hyperlink entry of a Text object (0xd0 bytes, LLIST item made by Text::add_link 0x4ae8a0): +0 the linked phrase (NUL-terminated, < 200 bytes), +0xc8 link kind, +0xcc link data"
+ },
+ {
+  "line": 533,
+  "offset": "0xa",
+  "base": "read_usize(text + 4) (LLIST)",
+  "module": "llist",
+  "verdict": "existing",
+  "name": "CURSOR",
+  "width": 4,
+  "rust_type": "usize",
+  "description": "iteration cursor of the link list, compared by the comparer",
+  "confidence": "verified",
+  "evidence": "the routine writes list+0xa (line 416); llist::CURSOR"
+ }
+]

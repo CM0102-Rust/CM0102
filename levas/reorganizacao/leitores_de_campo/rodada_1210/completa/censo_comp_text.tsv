@@ -1,0 +1,4 @@
+416	0xa	write_u32(list + 0xa, read_u32(list + 2));
+465	0xc8	let (field_c8, field_cc) = (read_u32(link + 0xc8), read_u32(link + 0xcc));
+465	0xcc	let (field_c8, field_cc) = (read_u32(link + 0xc8), read_u32(link + 0xcc));
+533	0xa	reg.push((read_usize(text + 4) + 0xa, 4));

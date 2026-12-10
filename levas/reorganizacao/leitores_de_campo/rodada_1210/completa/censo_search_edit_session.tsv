@@ -1,0 +1,9 @@
+210	0x139	if read_u8(session_current_search(this) + 0x139) != 0 { // the search's password
+212	0x139	write_u8(session_current_search(this) + 0x139, 0);
+221	0x139	let left = read_u8(session_current_search(this) + 0x139);
+234	0x139	if read_u8(session_current_search(this) + 0x139) == 0 { // the search's password
+243	0x139	let unlocked = read_u8(session_current_search(this) + 0x139) == 0;
+378	0x1fa	core::ptr::copy(filters as *const u8, (s + 0x1fa) as *mut u8, 0x99); // sx19b_9: the filters (+0x1fa)
+379	0x2a4	write_u32(s + 0x2a4, 0); // the cached count
+388	0x1fa	let same = (0..0x99).all(|k| read_u8(s + 0x1fa + k) == read_u8(filters + k)) && read_u32(s + 0x2a4) == 0;
+388	0x2a4	let same = (0..0x99).all(|k| read_u8(s + 0x1fa + k) == read_u8(filters + k)) && read_u32(s + 0x2a4) == 0;

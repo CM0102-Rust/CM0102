@@ -358,7 +358,7 @@ pub(crate) unsafe extern "thiscall" fn conmebol_liber_update_staff_records_for_s
                 let weight = scale_by_round(0x32, 0x64, game.round_number(), 4);
                 let knockout = Cup(read_usize(this.stages() + 0x1c));
                 let r = game.round_number() as isize;
-                let round = (knockout.addr() as u32 & 0xffff_0000) | read_u16(knockout.round_table().wrapping_add((r * (cup_round::SIZE as isize)) as usize) + cup_round::ROUND_CODE + 0x68) as u32;
+                let round = (knockout.addr() as u32 & 0xffff_0000) | read_u16(knockout.round_table().wrapping_add((r * (cup_round::SIZE as isize)) as usize) + cup_round::ROUND_CODE + cup_round::ROUND_CODE + 0x68) as u32;
                 european_cup_add_qualified_record(club, comp, (game.round_prefix() as u16) as u32, round, weight);
             }
             1 => {
@@ -474,7 +474,7 @@ pub(crate) unsafe fn conmebol_set_predicted_positions(this: usize, stage: u32, b
     if this.comp_stats() == 0 {
         return show_error_at(file, row);
     }
-    exe::crt_qsort(read_usize(this.addr() + 0xee), read_usize(this.addr() + 0xf2) as u32, 4, 0x4b07d0);
+    exe::crt_qsort(read_usize(this.addr() + conmebol_liber::DRAWN_CLUBS), read_usize(this.addr() + conmebol_liber::DRAWN_CLUB_COUNT) as u32, 4, 0x4b07d0);
     let round_table: unsafe extern "thiscall" fn(usize, u32, *mut i16, *mut i16, u32) -> usize = core::mem::transmute(read_usize(read_usize(this.addr()) + comp_vtable::CREATE_SCHEDULE));
     let (mut rounds, mut extra) = (0i16, 0i16);
     let table = round_table(this.addr(), stage, &mut rounds, &mut extra, 0);
@@ -488,8 +488,8 @@ pub(crate) unsafe fn conmebol_compare_predicted_positions(name: &str, this: usiz
     let this = League(this);
     o();
     let stats = this.comp_stats();
-    let list = read_usize(this.addr() + 0xee);
-    let n = read_usize(this.addr() + 0xf2) as i32;
+    let list = read_usize(this.addr() + conmebol_liber::DRAWN_CLUBS);
+    let n = read_usize(this.addr() + conmebol_liber::DRAWN_CLUB_COUNT) as i32;
     if stats == 0 || list == 0 || !(1..=256).contains(&n) {
         return;
     }
@@ -521,7 +521,7 @@ pub(crate) unsafe fn conmebol_free_season(this: League) {
     if stats != 0 {
         exe::comp_stats_archive_season_and_reset(stats, 1);
     }
-    let c = read_usize(this.addr() + 0xee);
+    let c = read_usize(this.addr() + conmebol_liber::DRAWN_CLUBS);
     if c != 0 {
         exe::crt_free(c);
     }
@@ -577,7 +577,7 @@ pub(crate) unsafe fn conmebol_compare_new_season(name: &str, this: usize, clears
 /// position).
 pub(crate) unsafe fn conmebol_predicted_positions_plan(this: usize, table: usize, rounds: i16, block: u32) -> Vec<(usize, u8)> {
     let mut v = Vec::new();
-    let list = read_usize(this + 0xee);
+    let list = read_usize(this + conmebol_liber::DRAWN_CLUBS);
     let mut i: i16 = 0;
     let mut bl: u8 = 1;
     let mut current: u8 = 1;
@@ -604,7 +604,7 @@ pub(crate) unsafe fn conmebol_predicted_positions_plan(this: usize, table: usize
         r -= 1;
     }
     let mut pos = bl;
-    while (i as i32) < read_usize(this + 0xf2) as i32 {
+    while (i as i32) < read_usize(this + conmebol_liber::DRAWN_CLUB_COUNT) as i32 {
         v.push((read_usize(list + i as isize as usize * 4), pos));
         bl = bl.wrapping_add(1);
         if bl as u32 == pos as u32 + block {

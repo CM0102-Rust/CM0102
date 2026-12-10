@@ -1,0 +1,4 @@
+686	0xc	exe::date_set(date.as_mut_ptr() as usize, read_u16(tm + 0xc) as u32, read_u8(tm + 0x10) as u32,
+686	0x10	exe::date_set(date.as_mut_ptr() as usize, read_u16(tm + 0xc) as u32, read_u8(tm + 0x10) as u32,
+687	0x14	read_u16(tm + 0x14).wrapping_add(1900) as u32, -1); // tm_mday, tm_mon, tm_year
+852	0x1c	let (r, n, equal, mo, mr) = crate::comparison::side_by_side_light(&[(HALL_OF_FAME_LEAGUE_ORDER_FORM, 4 + 0x1c)], || o(form),

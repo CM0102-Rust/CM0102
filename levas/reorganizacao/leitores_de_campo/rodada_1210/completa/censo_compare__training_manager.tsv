@@ -1,0 +1,1 @@
+284	0x46	let f = PlayerSheet(read_usize(G_PLAYER_DATA_TABLE) + 0x46 * k);

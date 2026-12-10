@@ -60,7 +60,7 @@ pub(crate) unsafe extern "thiscall" fn compare_con_champ_create_round_table(this
     // checked here against the fixed value the copy writes
     if a != 0 {
         let ok = (0..2usize).all(|r| {
-            let e = a + r * 0x68 + 0x23;
+            let e = a + r * 0x68 + cup_round::SLOT_VENUE;
             read_u32(e) == 0 && core::slice::from_raw_parts((e + 4) as *const u8, 3) == [0xff, 0xff, 0xff]
         });
         SCOREBOARD.record(ok, || format!("con_champ_create_round_table: o day 0 of the confrontos of the original difere"));

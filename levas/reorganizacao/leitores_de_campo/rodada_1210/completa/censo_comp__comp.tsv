@@ -1,0 +1,15 @@
+671	0x18	write_u32(this + 0x18, 0); // the second owned buffer, freed by the destructor
+672	0x34	write_u16(this + 0x34, 0); // a code word [inference]
+680	0x10	write_u32(this + 0x10, 0); // an owned pointer [inference]
+1391	0xb	add_round_slot_dates(list, &mut n, comp, stage, r as i32, d, rec + 0xb, read_u8(rec + 4), label, 0);
+1447	0x10	exe::comp_util_format_comp_stage_round_label(0usize, read_u16(a + 0x10) as u32, read_u16(a + 0x12) as u32, 1, 0xde1f64 as *mut u8, 1000);
+1447	0x12	exe::comp_util_format_comp_stage_round_label(0usize, read_u16(a + 0x10) as u32, read_u16(a + 0x12) as u32, 1, 0xde1f64 as *mut u8, 1000);
+1448	0x10	exe::comp_util_format_comp_stage_round_label(0usize, read_u16(b + 0x10) as u32, read_u16(b + 0x12) as u32, 1, SECOND_TEXT_BUFFER as *mut u8, 1000);
+1448	0x12	exe::comp_util_format_comp_stage_round_label(0usize, read_u16(b + 0x10) as u32, read_u16(b + 0x12) as u32, 1, SECOND_TEXT_BUFFER as *mut u8, 1000);
+1512	0x18	if read_usize(this + 0x18) != 0 {
+1513	0x18	exe::crt_free(read_usize(this + 0x18));
+1514	0x18	write_usize(this + 0x18, 0);
+1525	0xc	write_u16(e + 0xc, read_u16(date));
+1526	0xe	write_u16(e + 0xe, read_u16(date + 2));
+1527	0x10	write_i16(e + 0x10, label);
+1528	0x12	write_i16(e + 0x12, code);

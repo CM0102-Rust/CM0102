@@ -1,0 +1,1 @@
+146	0x30	let stage = Cup(read_usize(this.stages() + 0x30));

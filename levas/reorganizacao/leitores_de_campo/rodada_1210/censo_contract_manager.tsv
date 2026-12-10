@@ -1,0 +1,42 @@
+469	0x22	if end(c) as i32 > (year as i32 - k as i32) + 0x22 {
+609	0x5dc	let y = (r + 0x5dc) as f64;
+711	0x154	for v in match_bonuses_for_slot(game, Contract(c), slot.addr(), read_i16(base + 0x154 + 2 * k)).into_iter().flatten() {
+1102	0xc8	days = days + 7 * contract.happiness() as i32 + 0xc8;
+2336	0xf	let before = (day < read_i16(t + 0xf) && year == year_of(t + 0x11)) || year < year_of(t + 0x11);
+2336	0x11	let before = (day < read_i16(t + 0xf) && year == year_of(t + 0x11)) || year < year_of(t + 0x11);
+2336	0x11	let before = (day < read_i16(t + 0xf) && year == year_of(t + 0x11)) || year < year_of(t + 0x11);
+3869	0x300	let hm = read_usize(G_SCREEN_RECORDS_MANAGER + 0x300 * read_i16(G_SCREEN_MANAGER_CURRENT_SLOT) as isize as usize);
+3870	0x39	let human_club = hm != 0 && read_usize(hm + 0x39) != 0 && club == read_u32(read_usize(hm + 0x39));
+3870	0x39	let human_club = hm != 0 && read_usize(hm + 0x39) != 0 && club == read_u32(read_usize(hm + 0x39));
+5143	0x2c	while i < read_i32(this + 0x2c) {
+5149	0xc	let end = exe::date_add_days(rec + 0xc, t.as_mut_ptr() as usize, days as u32);
+5151	0x2c	let n = read_i32(this + 0x2c);
+5154	0x2c	write_i32(this + 0x2c, n - 1);
+5162	0x2c	let n = read_i32(this + 0x2c);
+5545	0xc	write_u8(dst + 0xc, read_u8(src + 0xc));
+5545	0xc	write_u8(dst + 0xc, read_u8(src + 0xc));
+5546	0xd	write_u8(dst + 0xd, read_u8(src + 0xd));
+5546	0xd	write_u8(dst + 0xd, read_u8(src + 0xd));
+6053	0x51	exe::date_date_54a110(l.addr() + 0x51);
+6058	0x50	write_u8(l.addr() + 0x50, 1);
+6059	0x59	write_i32(l.addr() + 0x59, -1);
+6060	0x61	write_u8(l.addr() + 0x61, p.job_for_club());
+6400	0x64	if k == start_now + 0x64 {
+6494	0x300	let hm = read_usize(G_SCREEN_RECORDS_MANAGER + 0x300 * read_i16(G_SCREEN_MANAGER_CURRENT_SLOT) as isize as usize);
+6495	0x39	t.home = hm != 0 && read_usize(hm + 0x39) != 0 && read_u32(read_usize(hm + 0x39)) == slot(4); // sx07_2: at home
+6495	0x39	t.home = hm != 0 && read_usize(hm + 0x39) != 0 && read_u32(read_usize(hm + 0x39)) == slot(4); // sx07_2: at home
+7026	0x40	write_u8(n + contract::MORALE, read_u8(o + 0x40)); // the old morale
+7028	0x45	write_u8(n + contract::LEAVING_ON_BOSMAN, read_u8(o + 0x45)); // the old Bosman flag
+7029	0x46	write_u32(n + contract::TRANSFER_ARRANGED_FOR, read_u32(o + 0x46)); // the old transfer arranged for
+7030	0x4a	write_u8(n + contract::TRANSFER_STATUS, read_u8(o + 0x4a)); // the old transfer status
+7032	0x4b	write_u8(n + contract::SQUAD_STATUS, read_u8(o + 0x4b)); // the old squad status
+7058	0x2f	let year = if is_shevchenko(name) { Some(0x7d4) } else if read_u16(e + 0x2f) < 2000 { Some(0x7d2) } else { None }; // the offer's end year
+7063	0x2d	exe::date_operator_3d(e + 0x2d, scratch.as_mut_ptr() as usize, d); // the offer's contract end
+7341	0x30	let capacity = this + 0x30; // the talks capacity
+7364	0xc	exe::date_operator_3d(rec + 0xc, scratch.as_mut_ptr() as usize, G_CURRENT_DATE); // the talks date
+7365	0x14	write_u8(rec + 0x14, role as u8); // the role talked about
+7377	0xc	let ok = rec != 0 && (existed || (read_u32(rec + 0xc) == read_u32(G_CURRENT_DATE) && read_u8(rec + 0x14) == role as u8));
+7377	0x14	let ok = rec != 0 && (existed || (read_u32(rec + 0xc) == read_u32(G_CURRENT_DATE) && read_u8(rec + 0x14) == role as u8));
+8183	0x300	let manager = read_usize(G_SCREEN_RECORDS_MANAGER + 0x300 * read_i16(G_SCREEN_MANAGER_CURRENT_SLOT) as isize as usize);
+8184	0xd6	exe::news_set_item_slot(read_usize(G_NEWS), manager, read_usize(news + 0xd6), 7, 1, news as u32); // +0xd6: the item's id
+8255	0x31	let expires = s.addr() + 0x31; // the national contract end (TCMDate after staff::DATE_JOINED_NATION)

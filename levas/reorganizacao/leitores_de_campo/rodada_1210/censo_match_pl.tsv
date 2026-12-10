@@ -1,0 +1,130 @@
+326	0x203a	if edi > random(0x5dc) + 0x203a {
+333	0x113	let mut cx = (*w35 as i32).max((a1 + 20 * this.key_passes() as i32 + 0x113) * 20) as i16;
+347	0x1770	*w35 = (425 * d10 + 0x1770).max(*w35 as i32) as i16;
+351	0x1964	*w35 = (375 * (dc + d10) + 0x1964).max(*w35 as i32) as i16;
+377	0x1a5e	if (*w35 as i32) < c * 500 + 0x1a5e {
+403	0xe	*w35 = ((b + 0xe) * 500).min(*w35 as i32) as i16;
+406	0x14	*w35 = ((b + 0x14) * 300).max(*w35 as i32) as i16;
+407	0x1c	let lim = (if (b as u8) < 2 { b } else { 2 } + 0x1c) * 0xfa;
+433	0x19	if (*w35 as i32) <= (byte_side(engine.addr()) + 0x19) * 0xfa {
+2363	0x46	let r1 = random(j.yellow_cards() as i32 * 80 + in_own as i32 * 1500 + 0x46);
+2674	0x46	if random(read_i8(e + match_player::MATCH_FORM) as i32 * 30 + 0x46) == 0 {
+2692	0x46	if random(read_i8(e + match_player::MATCH_FORM) as i32 * 30 + 0x46) == 0 {
+2751	0x46	if random(read_i8(e + match_player::MATCH_FORM) as i32 * 30 + 0x46) == 0 {
+2935	0x32	if random(g.match_form() as i32 * 20 + 0x32) == 0 {
+3315	0x32	if random(g.match_form() as i32 * 20 + 0x32) == 0 {
+3588	0x32	if a * b <= random(900) + 0x32 {
+3846	0x32	let limit_rating = (nota as i32 + 0x32).max(0xfa);
+3870	0x1a4	write_u8(m.addr() + 0x1a4, 1);
+4075	0x14	if random(p.staff().pressure() as i32 * 0x1e + 0x14) == 0 {
+4152	0x32	if random(e.match_form() as i32 * 0x1e + 0x32) == 0 {
+4489	0xb	let dy = if near { ball_y + ny as i32 } else { ball_y + ny as i32 + 0xb };
+4873	0x46	if l68 == 0 && l30 < 3000 && mode != 4 && (m.clock() as i32 / 11) > random(0x14) + 0x46 && !is_in_attacked_box(side, x0(), y0()) && p.moment_decisions() != 0 && m.ball_height() < 3 {
+5352	0x113	write_i16(q + match_player::MATCH_RATING, read_i16(q + match_player::MATCH_RATING).wrapping_add((p.space_on_ball() as i32 / 3 + 0x113) as i16));
+5876	0x10	0x5e => pass_rating_by_position(p, wp(match_player::MOVE_SKILL + 0x10), l20, l14),
+5879	0x68	wp(match_player::MOVE_SKILL + 0x68).wrapping_sub((l14 as i16 as i32 / 5) as i16).wrapping_add(300)
+5883	0x6c	wp(match_player::MOVE_SKILL + 0x6c).wrapping_sub((l14 as i16).wrapping_add(l14 as i16))
+5887	0x3c	wp(match_player::MOVE_SKILL + 0x3c).wrapping_sub(l14 as i16).wrapping_add(300)
+5889	0x7a	0x5b | 0x5c => wp(match_player::MOVE_SKILL + 0x7a).wrapping_sub(l14 as i16),
+5890	0x16	0x5d => wp(match_player::MOVE_SKILL + 0x16).wrapping_sub(l20 as i16).wrapping_sub(l14 as i16),
+6567	0x1194	let r = random(2000) + 0x1194;
+6662	0x145	Some(ritmo * 12 + 0x145)
+6675	0x55	let k = ritmo * 12 + 0x55;
+6735	0x14	if random(v * 30 + 0x14) == 0 {
+7097	0x32	if prod <= random(0x384) + 0x32 {
+7368	0x585	let larga_a_vez = *((block + 0x585) as *const u8) & 4 != 0 && !m.ball_holder().is_null() && {
+7427	0x1e	let r3 = random(0x96) + 0x1e;
+8132	0x2	word(match_player::MOVE_SKILL + 0x2, v);
+8133	0x4	word(match_player::MOVE_SKILL + 0x4, t(match_player::HEADING));
+8134	0x6	word(match_player::MOVE_SKILL + 0x6, t(match_player::HEADING));
+8135	0x8	word(match_player::MOVE_SKILL + 0x8, (t(match_player::BALANCE) + t(match_player::HEADING)) / 2);
+8136	0xa	word(match_player::MOVE_SKILL + 0xa, (qd(match_player::AGILITY) + qd(match_player::FLAIR) + qd(match_player::TECHNIQUE) + qd(match_player::BALANCE) + 100) / 5);
+8137	0x72	word(match_player::MOVE_SKILL + 0x72, t(match_player::HEADING));
+8138	0x76	word(match_player::MOVE_SKILL + 0x76, (qd(match_player::BRAVERY) + qd(match_player::AGILITY)) / 2);
+8139	0x74	word(match_player::MOVE_SKILL + 0x74, (d(match_player::FINISHING) + 300) / 5);
+8140	0xc	word(match_player::MOVE_SKILL + 0xc, t(match_player::CROSSING));
+8141	0xe	word(match_player::MOVE_SKILL + 0xe, t(match_player::CROSSING));
+8142	0x10	word(match_player::MOVE_SKILL + 0x10, t(match_player::CROSSING));
+8143	0x12	word(match_player::MOVE_SKILL + 0x12, (t(match_player::PASSING) + 200) / 2);
+8144	0x7c	word(match_player::MOVE_SKILL + 0x7c, (t(match_player::PASSING) + 200) / 2);
+8145	0x14	word(match_player::MOVE_SKILL + 0x14, qd(match_player::PASSING));
+8146	0x16	word(match_player::MOVE_SKILL + 0x16, (d(match_player::PASSING) + 200) / 3);
+8147	0x18	word(match_player::MOVE_SKILL + 0x18, qd(match_player::TECHNIQUE));
+8148	0x1a	word(match_player::MOVE_SKILL + 0x1a, t(match_player::TECHNIQUE));
+8149	0x1c	word(match_player::MOVE_SKILL + 0x1c, (qd(match_player::TECHNIQUE) + t(match_player::TECHNIQUE)) / 2);
+8150	0x1e	word(match_player::MOVE_SKILL + 0x1e, (t(match_player::TECHNIQUE) + t(match_player::AGILITY) + t(match_player::BALANCE) + t(match_player::STRENGTH)) / 4);
+8151	0x20	word(match_player::MOVE_SKILL + 0x20, (t(match_player::TECHNIQUE) + t(match_player::BALANCE) + t(match_player::STRENGTH)) / 3);
+8152	0x22	word(match_player::MOVE_SKILL + 0x22, ftol_x87((qd(match_player::TECHNIQUE) + d(match_player::TECHNIQUE) + t(match_player::ACCELERATION)) as f64 * read_f64(rdata::F64_0_2298850575)) as i32);
+8153	0x24	word(match_player::MOVE_SKILL + 0x24, ftol_x87((d(match_player::PACE) + d(match_player::DRIBBLING) + qd(match_player::DRIBBLING) + t(match_player::TECHNIQUE)) as f64 * read_f64(rdata::F64_0_1538461538)) as i32);
+8154	0x28	word(match_player::MOVE_SKILL + 0x28, (t(match_player::AGILITY) + t(match_player::BALANCE)) / 2);
+8155	0x2c	word(match_player::MOVE_SKILL + 0x2c, t(match_player::FINISHING));
+8156	0x2e	word(match_player::MOVE_SKILL + 0x2e, t(match_player::FINISHING));
+8161	0x30	word(match_player::MOVE_SKILL + 0x30, (a + t99) / 2);
+8162	0x32	word(match_player::MOVE_SKILL + 0x32, (t(match_player::TECHNIQUE) + t99) / 2);
+8166	0x36	word(match_player::MOVE_SKILL + 0x36, (bq + d99 + tc5) / 5);
+8167	0x34	word(match_player::MOVE_SKILL + 0x34, (bq + d99 + tc5) / 5);
+8168	0x38	word(match_player::MOVE_SKILL + 0x38, (qd(match_player::FLAIR) + d99 + bq + tc5) / 6);
+8169	0x3a	word(match_player::MOVE_SKILL + 0x3a, (t(match_player::STRENGTH) + t99) / 2);
+8170	0x3c	word(match_player::MOVE_SKILL + 0x3c, qd(match_player::PASSING));
+8171	0x78	word(match_player::MOVE_SKILL + 0x78, qd(match_player::PASSING));
+8172	0x3e	word(match_player::MOVE_SKILL + 0x3e, (a + tc5) / 2);
+8173	0x40	word(match_player::MOVE_SKILL + 0x40, (a + tc5) / 2);
+8174	0x7a	word(match_player::MOVE_SKILL + 0x7a, t(match_player::HEADING));
+8179	0x42	word(match_player::MOVE_SKILL + 0x42, (t81 + t7d + c) / 4);
+8180	0x26	word(match_player::MOVE_SKILL + 0x26, (qd(match_player::PACE) + t81 + t7d + c) / 5);
+8181	0x44	word(match_player::MOVE_SKILL + 0x44, ftol_x87((ddq + read_f64(rdata::F64_1)) * read_f64(rdata::F64_0_5)) as i32);
+8182	0x46	word(match_player::MOVE_SKILL + 0x46, ftol_x87(qd(match_player::BRAVERY) as f64 * read_f64(rdata::F64_0_9090909091)) as i32);
+8184	0x48	word(match_player::MOVE_SKILL + 0x48, ftol_x87((t7d + t79) as f64 * read_f64(rdata::F64_0_4)) as i32);
+8185	0x4c	word(match_player::MOVE_SKILL + 0x4c, (qd(match_player::STRENGTH) + t81) / 2);
+8188	0x4e	word(match_player::MOVE_SKILL + 0x4e, (ba5 + t79) / 3);
+8189	0x50	word(match_player::MOVE_SKILL + 0x50, (ba5 + t79) / 3);
+8190	0x52	word(match_player::MOVE_SKILL + 0x52, (t(match_player::BRAVERY) + ba5) / 3);
+8191	0x54	word(match_player::MOVE_SKILL + 0x54, 200);
+8193	0x5e	word(match_player::MOVE_SKILL + 0x5e, 200);
+8194	0x58	word(match_player::MOVE_SKILL + 0x58, 400);
+8195	0x5a	word(match_player::MOVE_SKILL + 0x5a, 400);
+8196	0x56	word(match_player::MOVE_SKILL + 0x56, (dd9 + 400) / 2);
+8197	0x5c	word(match_player::MOVE_SKILL + 0x5c, (dd9 + 400) / 2);
+8198	0x60	word(match_player::MOVE_SKILL + 0x60, 200);
+8199	0x62	word(match_player::MOVE_SKILL + 0x62, 200);
+8200	0x64	word(match_player::MOVE_SKILL + 0x64, 200);
+8201	0x66	word(match_player::MOVE_SKILL + 0x66, (t(match_player::PENALTIES) + 200) / 2);
+8202	0x68	word(match_player::MOVE_SKILL + 0x68, qd(match_player::CORNERS));
+8203	0x6a	word(match_player::MOVE_SKILL + 0x6a, qd(match_player::FREE_KICKS));
+8204	0x2a	word(match_player::MOVE_SKILL + 0x2a, qd(match_player::JUMPING));
+8205	0x6c	word(match_player::MOVE_SKILL + 0x6c, t(match_player::THROW_INS));
+8206	0x6e	word(match_player::MOVE_SKILL + 0x6e, qd(match_player::FREE_KICKS));
+8207	0x4a	word(match_player::MOVE_SKILL + 0x4a, 200);
+8208	0x70	word(match_player::MOVE_SKILL + 0x70, (qd(match_player::BALANCE) + qd(match_player::STRENGTH)) / 2);
+9070	0x66	return (random(w(match_player::MOVE_SKILL + 0x66) as i32 * 5) + 0x96) as u16;
+9070	0x96	return (random(w(match_player::MOVE_SKILL + 0x66) as i32 * 5) + 0x96) as u16;
+9133	0x2c	let mut v = random(w(match_player::MOVE_SKILL + 0x2c) as i32) as i16;
+9135	0x34	greater(&mut v, random(w(match_player::MOVE_SKILL + 0x34) as i32 + 20 * b13 as i32), 0x1a, kind);
+9137	0x38	greater(&mut v, random(w(match_player::MOVE_SKILL + 0x38) as i32), 0x1c, kind);
+9141	0x3a	greater(&mut v, random(w(match_player::MOVE_SKILL + 0x3a) as i32 - a + b), 0x1d, kind);
+9142	0x2e	if random(w(match_player::MOVE_SKILL + 0x2e) as i32) as i16 > v {
+9150	0x36	let mut v = random(w(match_player::MOVE_SKILL + 0x36) as i32 + 22 * b13 as i32) as i16;
+9154	0x3a	greater(&mut v, random(w(match_player::MOVE_SKILL + 0x3a) as i32 - a + b), 0x1d, kind);
+9155	0x2c	greater(&mut v, random(w(match_player::MOVE_SKILL + 0x2c) as i32), 0x16, kind);
+9156	0x32	if random(w(match_player::MOVE_SKILL + 0x32) as i32) as i16 > v {
+9168	0x36	let v = random(w(match_player::MOVE_SKILL + 0x36) as i32 + 22 * b13 as i32) as i16;
+9170	0x30	if random(w(match_player::MOVE_SKILL + 0x30) as i32) as i16 > v {
+9198	0xd2	*q39 = (base + r2 + 0xd2) as u16;
+9367	0x18	3 => if angle_closed { 0x1fb8 } else { 0x1f92 + 0x18 * fl },
+9368	0x18	5 => if angle_closed { 0x1fb7 } else { 0x1f91 + 0x18 * fl },
+9369	0x1c	0x16 => if angle_closed { 0x1fb0 } else { 0x1f86 + 0x1c * fl },
+9370	0x14	0x17 => if angle_closed { 0x1fbb } else { 0x1f99 + 0x14 * fl },
+9371	0x18	0x18 => if angle_closed { 0x1fb9 } else { 0x1f93 + 0x18 * fl },
+9372	0x16	0x19 => if angle_closed { 0x1fba } else { 0x1f96 + 0x16 * fl },
+9373	0x1a	0x1a => if angle_closed { 0x1fb1 } else { 0x1f89 + 0x1a * fl },
+9374	0x1a	0x1b => if angle_closed { 0x1fb3 } else { 0x1f8b + 0x1a * fl },
+9375	0x1a	0x1c => if angle_closed { 0x1fb5 } else { 0x1f8d + 0x1a * fl },
+9376	0x1a	0x1d => if angle_closed { 0x1fb6 } else { 0x1f8e + 0x1a * fl },
+9388	0x12	0x39 => if angle_closed { 0x1fbc } else { 0x1f9c + 0x12 * fl },
+9433	0xaa5d	let closed = read_u32(engine.addr() + 0xaa5d + 0x18e3 * o) & 0x1000_0000 != 0 || read_i8(engine.addr() + o + engine::SIDE_OUT_OF_POSITION) > 1;
+9433	0x18e3	let closed = read_u32(engine.addr() + 0xaa5d + 0x18e3 * o) & 0x1000_0000 != 0 || read_i8(engine.addr() + o + engine::SIDE_OUT_OF_POSITION) > 1;
+9665	0x2f	write_u8(j.addr() + 0x2f, 0); // byte between COMMENTARY_ID and DEBUT
+9677	0x5d	write_u32(j.addr() + 0x5d, name_id(person.first_name())); // name ids of the commentary
+9678	0x61	write_u32(j.addr() + 0x61, name_id(person.second_name()));
+9679	0x65	write_u32(j.addr() + 0x65, name_id(person.common_name()));
+9688	0x1ba	write_u16(j.addr() + 0x1ba, bottom as u16); // the side's kit colour

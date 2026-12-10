@@ -178,14 +178,14 @@ pub(crate) unsafe fn dressing_room_friction(p: Staff, club: Club, k: usize) {
         return;
     }
     covered!("cps_5 friction with the manager");
-    let (tipo, marca) = if q == club.manager().addr() {
+    let (kind, marca) = if q == club.manager().addr() {
         (0, 0x2000)
     } else if q == club.assistant_manager() {
         (1, 0x1000)
     } else {
         (2, 0x800)
     };
-    exe::news_post_dressing_room_unrest(p, q, tipo);
+    exe::news_post_dressing_room_unrest(p, q, kind);
     exe::staff_contract_apply_event_flags(k, marca, 0);
 }
 
@@ -798,7 +798,7 @@ pub(crate) unsafe fn season_pass_restart_comp(comp: usize) {
         let mut stage = comp;
         loop {
             attendance(stage);
-            let next = read_i32(stage + 0x20);
+            let next = read_i32(stage + league::LOWER_DIVISION_ID);
             if next == -1 {
                 break;
             }
@@ -892,7 +892,7 @@ pub(crate) unsafe extern "C" fn game_run_to_start_date() {
     let yesterday = exe::date_sub_days(G_CURRENT_DATE, out.as_mut_ptr() as usize, 1);
     exe::date_operator_3d(G_LAST_PROCESSED_DATE, tmp.as_mut_ptr() as usize, yesterday);
     write_u8(start_date_fns::G_GAME_PHASE, 2);
-    start_date_call0(start_date_fns::ASSESS_CLUB_SQUADS, read_usize(read_usize(G_TRANSFER_MANAGER) + 0x856)); // the Shortlist_Manager
+    start_date_call0(start_date_fns::ASSESS_CLUB_SQUADS, read_usize(read_usize(G_TRANSFER_MANAGER) + transfer_manager_fields::SHORTLIST_MANAGER)); // the Shortlist_Manager
     let load: unsafe extern "C" fn(u32, u32) = core::mem::transmute(FN_PLAYER_SETUP_CFG_LOAD);
     load(0x203b, 0);
     start_date_call0(start_date_fns::INJURY_INIT_SQUAD_FITNESS, read_usize(G_INJURY));
@@ -1244,7 +1244,7 @@ pub(crate) unsafe fn staff_day_player(d: &mut StaffDay, run: &mut StaffDayRun) {
         return;
     }
     let injury = exe::injury_get_player_injury(read_usize(G_INJURY), d.p);
-    if injury != 0 && read_i16(exe::injury_get_player_injury(read_usize(G_INJURY), d.p) + 0x2c) > 30 {
+    if injury != 0 && read_i16(exe::injury_get_player_injury(read_usize(G_INJURY), d.p) + injury_entry::DAYS_LEFT) > 30 {
         staff_day_part_b(d);
         return;
     }
@@ -1433,7 +1433,7 @@ pub(crate) unsafe fn staff_day_training_condition(p: usize, club: usize, contrac
     let schedule = exe::training_manager_get_player_schedule(read_usize(G_TRAINING_MANAGER), p);
     if club == 0
         || schedule == 0
-        || read_u8(schedule + 0x15) == 0
+        || read_u8(schedule + training_schedule::TYPE) == 0
         || p.non_player().addr() != 0
         || exe::injury_get_player_injury_status(read_usize(G_INJURY), p) == 2
     {
@@ -1662,7 +1662,7 @@ pub(crate) unsafe fn staff_day_shortlist_check(p: usize, pd: usize, club: usize,
     let interest = pd.current_reputation() as i32 > random(3000) + 5000
         || (p.int_apps() as i32 > random(10) && pd.world_reputation() > 3000);
     let add = 'decide: {
-        if interest && read_u8(read_usize(G_STAFF_STATE_TABLE) + read_u32(p.addr()) as usize * 0x4f + 0xb) & 0xf == 0 {
+        if interest && read_u8(read_usize(G_STAFF_STATE_TABLE) + read_u32(p.addr()) as usize * 0x4f + staff_state::STATUS_FLAGS) & 0xf == 0 {
             let unsettled = (!contract.is_null() && contract.grievances() != 0) || exe::staff_is_transfer_listed_or_requested(p, 0usize) != 0;
             if unsettled && random(0x11) == 0 {
                 covered!("gra_2 unsettled player shortlisted");
@@ -2036,7 +2036,7 @@ pub(crate) unsafe fn staff_day_unrest_roll(d: &StaffDay) {
         return;
     }
     let schedule = exe::training_manager_get_player_schedule(read_usize(G_TRAINING_MANAGER), p);
-    if schedule == 0 || read_u8(schedule + 0x15) == 0 {
+    if schedule == 0 || read_u8(schedule + training_schedule::TYPE) == 0 {
         return;
     }
     covered!("gra_2b training report on an unsettled player");
@@ -2276,7 +2276,7 @@ pub(crate) unsafe fn staff_day_grievance_fades(d: &StaffDay) -> bool {
     {
         covered!("gra_2b unsettled player shortlisted");
         let listed = contract.transfer_status() & 1 != 0;
-        let manager = read_usize(read_usize(G_TRANSFER_MANAGER) + 0x856); // the shortlist manager
+        let manager = read_usize(read_usize(G_TRANSFER_MANAGER) + transfer_manager_fields::SHORTLIST_MANAGER); // the shortlist manager
         exe::shortlist_manager_add_player_to_club_shortlists(manager, p, listed as u32);
     }
     if g(contract.addr()) & 0x80000 != 0 {
@@ -2305,7 +2305,7 @@ pub(crate) unsafe fn staff_day_grievance_fades(d: &StaffDay) -> bool {
         && pd.world_reputation() > 0x1482
         && (read_i32(p.addr()) % 7).wrapping_add(read_i16(G_CURRENT_DATE) as i32) == 0
         && random(p.professionalism() as i32 + p.loyalty() as i32 + 10) == 0
-        && ftol(read_i32(finance + 0x10) as f64 * read_f64(rdata::F64_0_9)) > contract.wage()
+        && ftol(read_i32(finance + finance::HIGHEST_WAGE) as f64 * read_f64(rdata::F64_0_9)) > contract.wage()
     {
         covered!("gra_2b star wants a bigger wage");
         exe::staff_contract_apply_event_flags(contract, 0x1000000, 0);
@@ -2749,7 +2749,7 @@ pub(crate) unsafe fn staff_day_squad_status(d: &StaffDay) -> Option<bool> {
     if read_usize(G_INJURY) != 0
         && exe::injury_get_player_injury_status(read_usize(G_INJURY), p) == 2
         && exe::injury_get_player_injury(read_usize(G_INJURY), p) != 0
-        && read_i16(exe::injury_get_player_injury(read_usize(G_INJURY), p) + 0x2c) > 14
+        && read_i16(exe::injury_get_player_injury(read_usize(G_INJURY), p) + injury_entry::DAYS_LEFT) > 14
     {
         exe::staff_contract_clear_grievances(contract, 0x10);
         return Some(true);
@@ -2917,7 +2917,7 @@ pub(crate) unsafe fn staff_day_contract_talks(d: &StaffDay) {
         && random(50) == 0
         && !(read_usize(G_INJURY) != 0
             && exe::injury_get_player_injury(read_usize(G_INJURY), p) != 0
-            && read_i16(exe::injury_get_player_injury(read_usize(G_INJURY), p) + 0x2c) > 60)
+            && read_i16(exe::injury_get_player_injury(read_usize(G_INJURY), p) + injury_entry::DAYS_LEFT) > 60)
         && exe::transfer_manager_get_future_transfer(read_usize(G_TRANSFER_MANAGER), p, 0) == 0
         && exe::transfer_manager_is_queued_for_free_transfer(read_usize(G_TRANSFER_MANAGER), p) == 0;
     if talks {
@@ -3098,7 +3098,7 @@ pub(crate) unsafe fn development_fatigue_and_injury(d: &mut Development) {
     if injury == 0 || exe::injury_get_player_injury(injury, d.p) == 0 {
         return;
     }
-    let days = read_i16(exe::injury_get_player_injury(read_usize(G_INJURY), d.p) + 0x2c);
+    let days = read_i16(exe::injury_get_player_injury(read_usize(G_INJURY), d.p) + injury_entry::DAYS_LEFT);
     if random(days as i32) > 30 {
         covered!("gra_2c injury cuts the growth");
         d.growth = random(-5) as i16;
@@ -3614,12 +3614,12 @@ pub(crate) unsafe fn sd_grievances(d: &StaffDay) -> u32 {
 /// The game's average match rating: total / count of `G_PLAYER_STATS` (+0x10 / +0x18), 6.8 while the count is 0.
 pub(crate) unsafe fn sd_average_rating() -> f64 {
     let stats = read_usize(G_PLAYER_STATS);
-    let count = read_f64(stats + 0x18);
+    let count = read_f64(stats + player_stats_fields::RATED_COUNT);
     // fcomp + test 0x40: equal (or NaN) takes 6.8
     if count == 0.0 || count.is_nan() {
         read_f64(rdata::F64_6_8)
     } else {
-        read_f64(stats + 0x10) / count
+        read_f64(stats + player_stats_fields::RATING_SUM) / count
     }
 }
 
@@ -3899,14 +3899,14 @@ pub(crate) unsafe fn staff_day_new_contract(d: &StaffDay) {
     let p = Staff(d.p);
     let club = d.club;
     let contract = Contract(d.contract);
-    let shortlists = read_usize(read_usize(G_TRANSFER_MANAGER) + 0x856);
+    let shortlists = read_usize(read_usize(G_TRANSFER_MANAGER) + transfer_manager_fields::SHORTLIST_MANAGER);
     let entry = exe::shortlist_manager_find_club_shortlist_entry(shortlists, club, p, 0, 0);
     let satisfaction = sd_contract_satisfaction(contract.addr(), p.addr()) as i8;
     let g = |c: usize| read_u32(c + contract::GRIEVANCES);
     let loyalty = p.loyalty();
     // the entry's status (bits 1..4 of +0x24) and whether the entry is of this player (+0xf)
-    let status = |entry: usize| (read_u8(entry + 0x24) >> 1) & 0xf;
-    let own = |entry: usize| read_u32(entry + 0xf) == read_u32(p.addr());
+    let status = |entry: usize| (read_u8(entry + shortlist_slot::FLAGS) >> 1) & 0xf;
+    let own = |entry: usize| read_u32(entry + shortlist_slot::TARGET_STAFF_ID) == read_u32(p.addr());
     let ask_publicly = |temper: i8| {
         let pd = PlayerSheet(d.pd);
         if pd.current_reputation() > 0x1482
@@ -4519,9 +4519,9 @@ pub(crate) unsafe fn staff_day_contract_reminder(d: &StaffDay, entry: usize) {
     if exe::human_manager_is_human_club(sd_contract_club(contract.addr()), 0, 1, 0, 0) == 0
         && (read_i16(G_CURRENT_DATE) as i32).wrapping_add(read_i32(p.addr())) % 45 == 0
     {
-        let s = (read_u8(entry + 0x24) >> 1) & 0xf;
+        let s = (read_u8(entry + shortlist_slot::FLAGS) >> 1) & 0xf;
         let offered = match s {
-            1..=3 => sd_offer_new_contract(p.addr(), read_u32(entry + 0xf) == read_u32(p.addr())),
+            1..=3 => sd_offer_new_contract(p.addr(), read_u32(entry + shortlist_slot::TARGET_STAFF_ID) == read_u32(p.addr())),
             4..=6 => sd_offer_new_contract(p.addr(), false),
             _ => 0,
         };

@@ -1,0 +1,60 @@
+[
+ {
+  "line": 686,
+  "offset": "0xc",
+  "base": "tm (localtime result)",
+  "module": "crt_tm",
+  "verdict": "new",
+  "name": "MDAY",
+  "width": 4,
+  "rust_type": "i32",
+  "description": "day of the month; the code reads the low word",
+  "confidence": "verified",
+  "evidence": "0x5f0567 mov ax,word [eax+0xc] after call 0x946c40 (localtime); struct tm tm_mday; same as v_setup",
+  "new_module": true,
+  "record": "CRT struct tm (MSVC, returned by localtime 0x946c40): +0 sec, +4 min, +8 hour, +0xc mday, +0x10 mon (0-based), +0x14 year since 1900"
+ },
+ {
+  "line": 686,
+  "offset": "0x10",
+  "base": "tm (localtime result)",
+  "module": "crt_tm",
+  "verdict": "new",
+  "name": "MON",
+  "width": 4,
+  "rust_type": "i32",
+  "description": "month 0..11; the code reads the low byte",
+  "confidence": "verified",
+  "evidence": "0x5f0564 mov dl,byte [eax+0x10]; struct tm tm_mon; same as v_setup",
+  "new_module": true,
+  "record": "CRT struct tm (MSVC, returned by localtime 0x946c40): +0 sec, +4 min, +8 hour, +0xc mday, +0x10 mon (0-based), +0x14 year since 1900"
+ },
+ {
+  "line": 687,
+  "offset": "0x14",
+  "base": "tm (localtime result)",
+  "module": "crt_tm",
+  "verdict": "new",
+  "name": "YEAR",
+  "width": 4,
+  "rust_type": "i32",
+  "description": "years since 1900 (+1900 gives the year); the code reads the low word",
+  "confidence": "verified",
+  "evidence": "0x5f0560 mov cx,word [eax+0x14]; add cx,0x76c; struct tm tm_year; same as v_setup",
+  "new_module": true,
+  "record": "CRT struct tm (MSVC, returned by localtime 0x946c40): +0 sec, +4 min, +8 hour, +0xc mday, +0x10 mon (0-based), +0x14 year since 1900"
+ },
+ {
+  "line": 852,
+  "offset": "0x1c",
+  "base": "4 + 0x1c (region length)",
+  "module": "",
+  "verdict": "not_field",
+  "name": "",
+  "width": 0,
+  "rust_type": "",
+  "description": "",
+  "confidence": "verified",
+  "evidence": "length of the compared region (form dword + 0x1c bytes of the order), not an offset"
+ }
+]

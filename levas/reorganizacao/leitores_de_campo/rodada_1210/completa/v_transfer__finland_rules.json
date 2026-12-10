@@ -1,0 +1,15 @@
+[
+ {
+  "line": 12,
+  "offset": "0x15",
+  "base": "this (transfer rules)",
+  "module": "transfer_rules",
+  "verdict": "existing",
+  "name": "SKIP_CONTRACT_TYPE_5_INELIGIBILITY",
+  "width": 4,
+  "rust_type": "u32",
+  "description": "nonzero: contract type 5 does not make a player ineligible",
+  "confidence": "verified",
+  "evidence": "transfer_rules::SKIP_CONTRACT_TYPE_5_INELIGIBILITY (base 0; Scotland and Finland 1)"
+ }
+]

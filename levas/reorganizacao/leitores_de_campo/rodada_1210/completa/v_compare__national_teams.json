@@ -1,0 +1,15 @@
+[
+ {
+  "line": 475,
+  "offset": "0x6e",
+  "base": "recs",
+  "module": null,
+  "verdict": "not_field",
+  "name": null,
+  "width": null,
+  "rust_type": null,
+  "description": null,
+  "confidence": "read",
+  "evidence": "nation index x 0x6e stride"
+ }
+]

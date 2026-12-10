@@ -1,0 +1,1 @@
+751	0x24	(slot as i32 + 0x24).wrapping_mul(25)

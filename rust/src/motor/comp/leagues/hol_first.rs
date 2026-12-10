@@ -440,7 +440,7 @@ pub(crate) struct DutchRecordPlan {
 pub(crate) unsafe extern "thiscall" fn hol_first_load_extra_data(this: usize, file: usize) -> u32 {
     covered!("cx10_13 dutch period winners loaded");
     for k in 0..4 {
-        exe::crt_fread(this + 0xee + k, 1, 1, file); // the period winner flag of period k
+        exe::crt_fread(this + hol_first::PERIOD_WON + k, 1, 1, file); // the period winner flag of period k
     }
     1
 }
@@ -457,7 +457,7 @@ pub(crate) unsafe extern "thiscall" fn hol_first_save_extra_data(this: usize, fi
     covered!("cx10_14 dutch period winners saved");
     let mut r = 0;
     for k in 0..4 {
-        r = exe::crt_fwrite(this + 0xee + k, 1, 1, file) as u32; // the period winner flag of period k
+        r = exe::crt_fwrite(this + hol_first::PERIOD_WON + k, 1, 1, file) as u32; // the period winner flag of period k
     }
     r
 }

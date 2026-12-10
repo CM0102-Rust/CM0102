@@ -1576,9 +1576,9 @@ pub(crate) unsafe extern "thiscall" fn get_player_match_rating_verdict(_this: us
     exe::crt_vector_constructor_iterator(sides, (0x625) as u32, 2, 0x453c30, 0x453c10);
     let mut v = 0u8;
     if person != 0 && exe::match_stats_read_match_record(read_usize(G_MATCH_STATS), fixture, r) != 0 {
-        'busca: for lado in 0..2usize {
+        'busca: for side in 0..2usize {
             for k in 0..20usize {
-                let s = MatchRecordRow(sides + lado * 0x625 + match_record_team::ROWS + k * match_record_row::SIZE);
+                let s = MatchRecordRow(sides + side * 0x625 + match_record_team::ROWS + k * match_record_row::SIZE);
                 let id = read_usize(s.addr()) as i32;
                 if id != -1 && person == month_ratings_staff_by_id(id) && k < 11 {
                     let rating = s.match_grade();
@@ -1932,9 +1932,9 @@ pub(crate) unsafe extern "stdcall" fn news_board_ultimatum_text(news: usize, bod
 /// True while the manager-news start date (G_GAME_START_DATE: day +0, year +2) is still after today (G_CURRENT_DATE),
 /// so no news is posted.
 pub(crate) unsafe fn before_news_start_date() -> bool {
-    let (dia, ano) = (read_i16(G_GAME_START_DATE), read_i16(G_GAME_START_DATE_YEAR) as u16);
+    let (day, year) = (read_i16(G_GAME_START_DATE), read_i16(G_GAME_START_DATE_YEAR) as u16);
     let today = read_i16(G_CURRENT_DATE_YEAR) as u16;
-    ano > today || (ano == today && dia > read_i16(G_CURRENT_DATE))
+    year > today || (year == today && day > read_i16(G_CURRENT_DATE))
 }
 
 /// Returns the club's row in the board table: [this] + club id × 0x49 (duplicate of board_row).
@@ -2046,13 +2046,13 @@ pub(crate) unsafe fn compare_manager_news(name: &str, regions: Vec<(usize, usize
     let mut news_same = true;
     let caixas = if news != 0 { read_usize(news + 8) } else { 0 };
     if caixas != 0 && antes_caixas.len() == 0x10 {
-        for (k, &(inicio, vaga)) in antes_caixas.iter().enumerate() {
+        for (k, &(inicio, slot)) in antes_caixas.iter().enumerate() {
             let e = caixas + 12 * k;
-            if read_i32(e + 4) == vaga && read_i32(e) == inicio {
+            if read_i32(e + 4) == slot && read_i32(e) == inicio {
                 continue;
             }
             entregues += 1;
-            let v = if inicio == -1 { read_i32(e) } else { vaga }; // the first news item opens the ring at the start
+            let v = if inicio == -1 { read_i32(e) } else { slot }; // the first news item opens the ring at the start
             let s = read_usize(news).wrapping_add((v as usize).wrapping_mul(0xdf));
             let g = core::slice::from_raw_parts(s as *const u8, 0xdf);
             if g[0..4] != noticia[0..4] || g[5..0xd6] != noticia[5..0xd6] || g[0xde] != alcance {
@@ -2752,11 +2752,11 @@ pub(crate) unsafe extern "thiscall" fn process_ban_appeals(this: usize) {
                         // simplification: the original pushes the fields in registers with garbage on top; 0x557000 reads only
                         // the byte or the word of each.
                         exe::discipline_apply_appeal_result(read_usize(G_DISCIPLINE), read_usize(p) as u32, rule, item.revoke_by_length(), item.ban_matches(),
-                                item.ban_days(), item.matches_cut(), item.days_cut(), read_u8(item.addr() + 0x18));
+                                item.ban_days(), item.matches_cut(), item.days_cut(), read_u8(item.addr() + ban_appeal::BAN_REASON));
                     }
                 }
             }
-            exe::manager_manager_post_ban_appeal_result_news(this, p, item.result(), item.matches_cut(), item.days_cut(), read_u8(item.addr() + 0x18));
+            exe::manager_manager_post_ban_appeal_result_news(this, p, item.result(), item.matches_cut(), item.days_cut(), read_u8(item.addr() + ban_appeal::BAN_REASON));
             exe::llist_remove(list(), item);
         }
         k += 1;
@@ -3530,8 +3530,8 @@ pub(crate) unsafe extern "thiscall" fn get_departure_reason(this: usize, id: u32
     }
     covered!("cpp_3 reason for leaving");
     let season = exe::club_is_in_season(club, G_CURRENT_DATE);
-    let (mut tipo, mut tamanho) = (0u8, 0u8);
-    exe::manager_manager_get_current_run(this, club, &mut tipo, &mut tamanho);
+    let (mut kind, mut tamanho) = (0u8, 0u8);
+    exe::manager_manager_get_current_run(this, club, &mut kind, &mut tamanho);
     let mut queixosos = 0u8;
     for k in 0..0x32 {
         let p = Staff((club.squad(k) as u32) as usize);
@@ -3575,7 +3575,7 @@ pub(crate) unsafe extern "thiscall" fn get_departure_reason(this: usize, id: u32
         }
     }
     let e = board_row_by_id(this, id);
-    if read_i16(e + board_record::LEAGUE_CONFIDENCE) < -750 && tipo != 1 && random(3) == 0 {
+    if read_i16(e + board_record::LEAGUE_CONFIDENCE) < -750 && kind != 1 && random(3) == 0 {
         covered!("cpp_3 reason 2");
         return 2;
     }
@@ -3656,14 +3656,14 @@ pub(crate) unsafe fn board_row_at(this: usize, id: usize) -> usize {
 pub(crate) unsafe fn player_value_for_club(person: Staff, club: Club) -> i32 {
     let h = exe::human_manager_is_human_club(club, 0, 1, 0, 0) as i32;
     let current = person.club_job();
-    let (alvo, ultimo) = if h != 0 {
+    let (target, ultimo) = if h != 0 {
         (if !current.is_null() { current } else { club }, 1)
     } else if !current.is_null() {
         (current, 1)
     } else {
         (club, 0)
     };
-    exe::contract_manager_calc_player_value(read_usize(G_CONTRACT_MANAGER), person, alvo, 0, -1, ultimo)
+    exe::contract_manager_calc_player_value(read_usize(G_CONTRACT_MANAGER), person, target, 0, -1, ultimo)
 }
 
 /// Fee limit from club reputation: (reputation × 0.2)² truncated.
@@ -5366,7 +5366,7 @@ pub(crate) unsafe extern "thiscall" fn appoint_manager_to_club(this: usize, club
     let mut d = [0u16; 4];
     let mut tmp = [0u8; 8];
     exe::date_date_549f70(&mut d, 0x17, 7, 0x7b3, u32::MAX);
-    exe::date_operator_3d(board_row(this, club) + 0x20, tmp.as_mut_ptr() as usize, d.as_ptr() as usize);
+    exe::date_operator_3d(board_row(this, club) + board_record::JOB_APPLICATION_DATE, tmp.as_mut_ptr() as usize, d.as_ptr() as usize);
     if p.non_player().is_null() {
         show_error_at(appoint_fns::MANAGER_MANAGER_CPP, 0x3480);
     }
@@ -5450,7 +5450,7 @@ pub(crate) unsafe extern "thiscall" fn appoint_manager_to_club(this: usize, club
                 continue;
             }
             for bit in NEW_MANAGER_CLEARED_GRIEVANCES {
-                if read_u32(c + 0x45) & bit != 0 {
+                if read_u32(c + contract::GRIEVANCES) & bit != 0 {
                     exe::staff_contract_clear_grievances(c, bit); // sma2: the grievances the new manager clears
                 }
             }
@@ -6722,17 +6722,17 @@ pub(crate) unsafe fn board_week_spending_story(s: &mut BoardWeek) {
     let id = read_u32(club.addr());
     for k in 0..count.max(0) as usize {
         let t = list + k * 0x25;
-        if read_u32(t + 0x10) == id {
-            let fee = read_i32(t + 0x18);
+        if read_u32(t + past_transfer::TO_CLUB_ID) == id {
+            let fee = read_i32(t + past_transfer::FEE);
             net = net.wrapping_add(fee);
             if fee > random(5_000_000) + 2_500_000 {
                 big += 1;
             }
-            if read_i32(t + 0x18) > random(5_000_000) + 7_500_000 {
+            if read_i32(t + past_transfer::FEE) > random(5_000_000) + 7_500_000 {
                 star = staff_at(read_i32(t) as isize).addr();
             }
-        } else if read_u32(t + 0x14) == id {
-            net = net.wrapping_sub(read_i32(t + 0x18));
+        } else if read_u32(t + past_transfer::FROM_CLUB_ID) == id {
+            net = net.wrapping_sub(read_i32(t + past_transfer::FEE));
         }
     }
     if list != 0 {
@@ -7515,7 +7515,7 @@ pub(crate) unsafe extern "thiscall" fn daily_update(this: usize) {
         while k < read_i32(G_CLUB_COUNT) {
             let club = club_at(k as isize);
             let nation = club.nation();
-            if exe::database_is_national_team(club) == 0 || (!nation.is_null() && read_u32(nation.addr() + 0x71) != 0) {
+            if exe::database_is_national_team(club) == 0 || (!nation.is_null() && read_u32(nation.addr() + nation::CONTINENT) != 0) {
                 post_board_confidence_update_news(this, club.addr());
             }
             k += 1;
@@ -7893,16 +7893,16 @@ pub(crate) unsafe fn release_appointed_person(this: usize, person: Staff, previo
 pub(crate) unsafe fn record_manager_move(person: Staff, previous: Club, club: Club) {
     let mut rec = [0u8; 0x25];
     let r = rec.as_mut_ptr() as usize;
-    exe::date_date_54a110(r + 0x1d);
+    exe::date_date_54a110(r + past_transfer::DATE);
     write_i32(r, read_i32(person.addr()));
     for (k, name) in [person.first_name(), person.second_name(), person.common_name()].into_iter().enumerate() {
         write_i32(r + 4 + 4 * k, if name == 0 { -1 } else { read_i32(name + names::ID) });
     }
-    write_i32(r + 0x10, read_i32(club.addr()));
-    write_i32(r + 0x14, read_i32(previous.addr()));
-    write_i32(r + 0x18, 0); // the fee
-    write_u8(r + 0x1c, 5); // a non-player job
-    manager_manager_copy_date(r + 0x1d, G_CURRENT_DATE);
+    write_i32(r + past_transfer::TO_CLUB_ID, read_i32(club.addr()));
+    write_i32(r + past_transfer::FROM_CLUB_ID, read_i32(previous.addr()));
+    write_i32(r + past_transfer::FEE, 0); // the fee
+    write_u8(r + past_transfer::MOVE_TYPE, 5); // a non-player job
+    manager_manager_copy_date(r + past_transfer::DATE, G_CURRENT_DATE);
     exe::transfer_manager_add_past_transfer(read_usize(G_TRANSFER_MANAGER), rec.as_mut_ptr());
 }
 
@@ -8441,7 +8441,7 @@ pub(crate) unsafe fn man_conf_write_list(z: usize, list: usize, size: u32, rows:
     if exe::zwrite(&mut count as *mut i32 as usize, 4, 1, z) != 1 {
         return Err(rows.0);
     }
-    write_u32(list + 0xa, read_u32(list + 2)); // the cursor at the head
+    write_u32(list + llist::CURSOR, read_u32(list + 2)); // the cursor at the head
     let mut k = 0i32;
     while k < read_i16(list) as i32 {
         let item = exe::llist_get_next(list);
@@ -8597,7 +8597,7 @@ pub(crate) unsafe fn fa_postponement_request(this: usize, club: Club, request: i
     if read_u16(list) == 0 {
         return;
     }
-    write_u32(list + 0xa, read_u32(list + 2)); // the cursor at the head
+    write_u32(list + llist::CURSOR, read_u32(list + 2)); // the cursor at the head
     let fixture = loop {
         let f = Fixture(exe::llist_get_next(list));
         if f.is_null() {
@@ -8673,7 +8673,7 @@ pub(crate) unsafe fn fa_referee_complaint(this: usize, club: Club, request: i8, 
     if read_u16(list) == 0 {
         return;
     }
-    write_u32(list + 0xa, read_u32(list + 6)); // the cursor at the tail
+    write_u32(list + llist::CURSOR, read_u32(list + 6)); // the cursor at the tail
     let fixture = loop {
         let f = Fixture(exe::llist_get_prev(list));
         if f.is_null() {
@@ -10571,7 +10571,7 @@ pub(crate) unsafe extern "thiscall" fn apply_release_confidence_penalty(this: us
     let (player, club) = (Staff(player), Club(club));
     let age = player.age() as i8;
     let injury = exe::injury_get_player_injury(read_usize(G_INJURY), player);
-    let old_and_injured = age > 0x1f && injury != 0 && read_i16(injury + 0x28) > 0x5a; // +0x28: days out [inference]
+    let old_and_injured = age > 0x1f && injury != 0 && read_i16(injury + injury_entry::DAYS_OUT) > 0x5a; // +0x28: days out [inference]
     let row = BoardRecord(board_row(this, club));
     let happiness = c.happiness();
     match reaction {
@@ -10834,7 +10834,7 @@ pub(crate) unsafe extern "thiscall" fn post_ultimatum_response_news(_this: usize
     let mut news = [0u32; 0x3a]; // the local news item (0xe0 bytes in the original)
     let n = news.as_mut_ptr() as usize;
     exe::new_newsitem(n, 0x178f, 0);
-    let name_id = |field: usize| read_u32(read_usize(manager + field) + 0x33); // the name record's id
+    let name_id = |field: usize| read_u32(read_usize(manager + field) + names::ID); // the name record's id
     let small_stadium = read_i32(club.stadium().addr() + stadium::CAPACITY) < ultimatum_expected_capacity(club) as i32; // rx08_10: the stadium against the expected capacity
     let slots = [read_u32(manager), name_id(staff::FIRST_NAME), name_id(staff::SECOND_NAME), name_id(staff::COMMON_NAME), read_u32(club.addr()),
         a as i8 as i32 as u32, b as i8 as i32 as u32, c as i8 as i32 as u32, d as i8 as i32 as u32, small_stadium as u32, ultimatum_poor_training(club) as u32];

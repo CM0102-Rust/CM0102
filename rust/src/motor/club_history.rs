@@ -210,7 +210,7 @@ pub(crate) unsafe extern "C" fn club_history_get_current_league_record(club: usi
         write_u16(rec as usize + 4, read_u16(stage + l::YEAR));
         write_u8(rec as usize + 6, read_u8(row + league_table_row::POSITION)); // tel42_3: the position
         for i in 0..14 {
-            write_u8(rec as usize + 7 + i, read_u8(row + 0xd + i));
+            write_u8(rec as usize + 7 + i, read_u8(row + league_table_row::TOTALS + i));
         }
     };
     let (mut kept, mut kept_row) = (0usize, 0usize);
@@ -726,7 +726,7 @@ pub(crate) unsafe fn club_history_record_comp_season_with(this: usize, comp: usi
                     let club = records + read_u32(read_usize(row + league_table_row::CLUB)) as usize * ch::RECORD_SIZE;
                     rec[6] = read_u8(row + league_table_row::POSITION); // tel42_2: the final position
                     for (i, b) in rec[7..0x15].iter_mut().enumerate() {
-                        *b = read_u8(row + 0xd + i);
+                        *b = read_u8(row + league_table_row::TOTALS + i);
                     }
                     if read_u32(read_usize(stage + l::COMPETITION)) == polish {
                         // the Polish second stage counts the 14 games of the first one

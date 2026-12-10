@@ -1,0 +1,41 @@
+[
+ {
+  "line": 9,
+  "offset": "0x58",
+  "base": "read_u32(comp) (vtable)",
+  "module": null,
+  "verdict": "not_field",
+  "name": null,
+  "width": null,
+  "rust_type": null,
+  "description": "vtable slot 0x58 of the competition (clubs list method)",
+  "confidence": "read",
+  "evidence": "vtable slot read then transmuted to a thiscall fn"
+ },
+ {
+  "line": 494,
+  "offset": "0x58",
+  "base": "read_u32(league) (vtable)",
+  "module": null,
+  "verdict": "not_field",
+  "name": null,
+  "width": null,
+  "rust_type": null,
+  "description": "vtable slot 0x58 of the league",
+  "confidence": "read",
+  "evidence": "vtable slot read then transmuted to a thiscall fn"
+ },
+ {
+  "line": 616,
+  "offset": "0xb",
+  "base": null,
+  "module": null,
+  "verdict": "not_field",
+  "name": null,
+  "width": null,
+  "rust_type": null,
+  "description": "arithmetic: reserves + 11",
+  "confidence": "read",
+  "evidence": "integer sum, not an address"
+ }
+]

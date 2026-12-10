@@ -1,0 +1,68 @@
+[
+ {
+  "line": 418,
+  "offset": "0x10",
+  "base": "read_usize(this + cup::STAGES)",
+  "module": null,
+  "verdict": "not_field",
+  "name": null,
+  "width": null,
+  "rust_type": null,
+  "description": "index 4 of the stage pointer array",
+  "confidence": "read",
+  "evidence": "stage array slot 4 (4*4) of league/cup STAGES, not a field"
+ },
+ {
+  "line": 419,
+  "offset": "0x6f",
+  "base": "knockout.round_table() + round*0x68",
+  "module": "cup_round",
+  "verdict": "existing",
+  "name": "ROUND_CODE + 0x68",
+  "width": 2,
+  "rust_type": "u16",
+  "description": "round code of the round after the fixture's",
+  "confidence": "read",
+  "evidence": "0x6f = 0x68 + 7: ROUND_CODE of round r+1, the round the qualified club reaches (as v_european_cup)",
+  "field_offset": "0x7"
+ },
+ {
+  "line": 543,
+  "offset": "0x10",
+  "base": "this.stages() (stage array)",
+  "module": null,
+  "verdict": "not_field",
+  "name": null,
+  "width": null,
+  "rust_type": null,
+  "description": "index 4 of the stage pointer array",
+  "confidence": "read",
+  "evidence": "stage array slot 4 (4*4) of league/cup STAGES, not a field"
+ },
+ {
+  "line": 546,
+  "offset": "0x10",
+  "base": "this.stages() (stage array)",
+  "module": null,
+  "verdict": "not_field",
+  "name": null,
+  "width": null,
+  "rust_type": null,
+  "description": "index 4 of the stage pointer array",
+  "confidence": "read",
+  "evidence": "stage array slot 4 (4*4) of league/cup STAGES, not a field"
+ },
+ {
+  "line": 571,
+  "offset": "0x10",
+  "base": "this.stages() (stage array)",
+  "module": null,
+  "verdict": "not_field",
+  "name": null,
+  "width": null,
+  "rust_type": null,
+  "description": "index 4 of the stage pointer array",
+  "confidence": "read",
+  "evidence": "stage array slot 4 (4*4) of league/cup STAGES, not a field"
+ }
+]

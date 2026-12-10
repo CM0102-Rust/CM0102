@@ -1,0 +1,1 @@
+1670	0xef	let mut extra = vec![(this.addr() + engine::SHOOTOUT_KICKS_TAKEN + 1, 0x20), (this.addr() + engine::BALL_RECEIVER + 2, 0x10), (this.addr() + engine::FORMATION_TABLE + 2, 0x20), (this.addr() + engine::PENDING_INCIDENTS + 0xef, 0x10)];

@@ -1,0 +1,21 @@
+177	0xc	write_usize(this.stages() + 0xc, stage);
+179	0xc	let f = read_usize(this.stages() + 0xc);
+286	0x3d	pega(r as usize * 0x41 + 0x3d, 4);
+292	0x13	pega(r as usize * 0x68 + 0x13, 4);
+294	0x23	Cqp11E(r, vaga, ..) => pega(r as usize * 0x68 + 0x23 + vaga as usize * 7, 7),
+501	0xb6	write_u32(this + 0xb6, 0x20);
+505	0xb2	write_usize(this + 0xb2, list);
+514	0x40	write_usize(list + 0x40, holder);
+534	0x40	if continent != 0 && read_usize(continent) == asia && (n as i16) < 0x4b0 && c != read_usize(list) && c != read_usize(list + 0x40) {
+573	0xb2	let list = read_usize(this + 0xb2);
+588	0xb6	let ok = list != 0 && read_usize(this + 0xb6) == 0x20 && wrong == 0;
+589	0xb6	SCOREBOARD.record(ok, || format!("asia_club_champ_select_qualified_clubs({:#x}): list {:#x} +0xb6 {} wrong place {}", this, list, read_usize(this + 0xb6), wrong));
+663	0x6f	let name = read_u16(Cup(this).round_table().wrapping_add((g.round_number() as isize * cup_round::SIZE as isize) as usize) + 0x6f) as u32;
+729	0xb2	let list = read_usize(this + 0xb2);
+731	0x40	if c == read_usize(list) || c == read_usize(list + 0x40) {
+786	0x1c	write_u32(this.addr() + 0x1c, 0xffff_ffff);
+787	0x20	write_u32(this.addr() + 0x20, 0xffff_ffff);
+866	0xb2	write_usize(teams + i * 4, read_usize(read_usize(this + 0xb2) + 0x40 + i * 4)); // cqu11: team i of the west zone
+866	0x40	write_usize(teams + i * 4, read_usize(read_usize(this + 0xb2) + 0x40 + i * 4)); // cqu11: team i of the west zone
+888	0xb2	let list = read_usize(this + 0xb2);
+893	0x40	let mut plan: Vec<usize> = (0..n).map(|i| read_usize(list + 0x40 + i * 4)).collect();

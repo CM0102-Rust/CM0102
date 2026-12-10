@@ -178,11 +178,11 @@ pub(crate) unsafe fn set_fixed_key_ids(mark_entry: u32, relatar: bool) -> u32 {
         }
     }
     if relatar {
-        for &(chave, name, tipo, nacao_da_chave, row) in RELATO_DAS_CHAVES.iter() {
+        for &(chave, name, kind, nacao_da_chave, row) in RELATO_DAS_CHAVES.iter() {
             if rd(chave as usize) != mark {
                 continue;
             }
-            if tipo == 2 {
+            if kind == 2 {
                 let n = em(rd(G_NATION_TABLE), gi(nacao_da_chave as usize), 0x122);
                 if *((n as u32).wrapping_add(0x11c) as *const u8) != 0 {
                     index_fatal_error(row as u32, mark);

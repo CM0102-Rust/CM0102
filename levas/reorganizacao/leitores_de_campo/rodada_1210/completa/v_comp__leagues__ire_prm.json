@@ -1,0 +1,30 @@
+[
+ {
+  "line": 196,
+  "offset": "0xee",
+  "base": "this",
+  "module": "ire_prm",
+  "verdict": "new",
+  "name": "FIXED_DRAW_SLOTS",
+  "width": 50,
+  "rust_type": "[u8; 50]",
+  "description": "10 entries of 5 bytes: club id (dword, -1 free) and its fixed draw slot (byte +4)",
+  "confidence": "read",
+  "evidence": "IrePrm::load_extra_data/save_extra_data fread/fwrite 10x5 bytes at +0xee; get/set_fixed_draw_slot walk it (local const IRE_DRAW_SLOTS)",
+  "new_module": true,
+  "record": "IrePrm object (League subclass, Irish Premier Division): fields past the League body"
+ },
+ {
+  "line": 203,
+  "offset": "0xee",
+  "base": "this",
+  "module": "ire_prm",
+  "verdict": "new",
+  "name": "FIXED_DRAW_SLOTS",
+  "width": 50,
+  "rust_type": "[u8; 50]",
+  "description": "10 entries of 5 bytes: club id (dword, -1 free) and its fixed draw slot (byte +4)",
+  "confidence": "read",
+  "evidence": "same table as line 196 (save_extra_data)"
+ }
+]

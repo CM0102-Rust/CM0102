@@ -1,0 +1,2 @@
+186	0xc	let complete: unsafe extern "thiscall" fn(usize) -> u8 = core::mem::transmute(read_usize(read_usize(this.addr()) + 0xc)); // Comp::all_stages_complete
+225	0xb2	let list = read_usize(this + 0xb2); // the club pool (Swedish Cup) or the qualified club list (Asian cups)

@@ -1,0 +1,155 @@
+107	0x10	write_u32(l + 0x10, game.match_stats_slot() as u32);
+122	0xa	write_u32(l + 0xa, adv);
+213	0x10	if exe::database_staff_matches_names(staff_records_staff_by_id(id_scout as usize), read_usize(this + player_search_fields::SCOUT_NAME_REF) as u32, read_usize(this + player_search_fields::SCOUT_NAME_REF + 4) as u32, read_usize(this + player_search_fields::SCOUT_NAME_REF + 8) as u32, this + player_search_fields::SCOUT_NAME_REF + 0x10) == 0 {
+414	0x10	exe::date_date_54a110(k + 0x10);
+635	0x16	let g = *((this as isize + (k as i8) as isize * 0x29 + 0x16) as *const i8);
+656	0x10	if exe::database_staff_matches_names(person, read_u32(this + player_search_fields::SCOUT_NAME_REF), read_u32(this + player_search_fields::SCOUT_NAME_REF + 4), read_u32(this + player_search_fields::SCOUT_NAME_REF + 8), this + player_search_fields::SCOUT_NAME_REF + 0x10) == 0 {
+771	0x10	if exe::database_staff_matches_names(p, read_usize(this + player_search_fields::SCOUT_NAME_REF) as u32, read_usize(this + player_search_fields::SCOUT_NAME_REF + 4) as u32, read_usize(this + player_search_fields::SCOUT_NAME_REF + 8) as u32, this + player_search_fields::SCOUT_NAME_REF + 0x10) != 0 {
+907	0x64	if slot == start + 0x64 {
+973	0x25	if !same_region && read_i32(r + 0x25) <= 40000 {
+1009	0x29	let (now, potential) = (read_i8(r + 0x29), read_i8(r + 0x2a));
+1009	0x2a	let (now, potential) = (read_i8(r + 0x29), read_i8(r + 0x2a));
+1158	0x174	if exe::database_staff_matches_names(scout, read_u32(this + 0x174), read_u32(this + 0x178), read_u32(this + 0x17c), this + 0x184) == 0 || scout.is_null() {
+1158	0x178	if exe::database_staff_matches_names(scout, read_u32(this + 0x174), read_u32(this + 0x178), read_u32(this + 0x17c), this + 0x184) == 0 || scout.is_null() {
+1158	0x17c	if exe::database_staff_matches_names(scout, read_u32(this + 0x174), read_u32(this + 0x178), read_u32(this + 0x17c), this + 0x184) == 0 || scout.is_null() {
+1158	0x184	if exe::database_staff_matches_names(scout, read_u32(this + 0x174), read_u32(this + 0x178), read_u32(this + 0x17c), this + 0x184) == 0 || scout.is_null() {
+1207	0xc	let player = staff_at(read_i32(r + 0xc) as isize);
+1235	0x4b	(exe::utils_random(50) + 0x4b).wrapping_mul(count()) / (days * 100) // gra_26 how many today
+1250	0xc	let player = staff_at(read_i32(r + 0xc) as isize);
+1257	0xc	let same = scout_day_contract_club(staff_at(read_i32(r + 0xc) as isize));
+1265	0xc	if scout_day_contract_club(staff_at(read_i32(rj + 0xc) as isize)).addr() == same.addr() {
+1266	0xc	let pj = staff_at(read_i32(rj + 0xc) as isize);
+1322	0x10	exe::date_operator_3d(r + 0x10, tmp.as_mut_ptr() as usize, last + 0x10);
+1322	0x10	exe::date_operator_3d(r + 0x10, tmp.as_mut_ptr() as usize, last + 0x10);
+1325	0x21	write_u32(r + 0x21, read_u32(last + 0x21));
+1325	0x21	write_u32(r + 0x21, read_u32(last + 0x21));
+1326	0x25	write_u32(r + 0x25, read_u32(last + 0x25));
+1326	0x25	write_u32(r + 0x25, read_u32(last + 0x25));
+1361	0xc	let p = staff_at(read_i32(r + 0xc) as isize);
+1363	0x21	write_u32(e, read_u32(r + 0x21));
+1368	0xc	write_u32(e + 4, read_u32(r + 0xc));
+1370	0xc	write_u32(e + 0xc, read_u32(r + 4));
+1371	0x10	write_u32(e + 0x10, read_u32(r + 8));
+1372	0x18	write_u16(e + 0x18, read_u16(p.player().addr() + player_sheet::CURRENT_ABILITY));
+1373	0x14	write_u32(e + 0x14, 0);
+1377	0x14	write_u32(e + 0x14, scout_day_player_flags(p, pd));
+1399	0x18	exe::newsitem_set_slot(item, *n as i8, read_i16(e + 0x18) as i32 as u32);
+1431	0xc	let p = staff_at(read_i32(r + 0xc) as isize);
+1435	0x29	let grid = read_i8(r + 0x29);
+1612	0x1fa	finder_call0(FINDER_FILTERS_SET_DEFAULTS, this + 0x1fa); // the SearchFilters record (0x99 bytes)
+1613	0x293	search_filter_record_init(this + 0x293);
+1619	0xb	write_u8(this + 0xb, 0);
+1620	0x70	write_u8(this + 0x70, 0); // the manager's name (201 bytes)
+1621	0x139	write_u8(this + 0x139, 0); // the manager's password
+1622	0x16c	write_u32(this + 0x16c, read_u32(G_GAME_RANDOM_SEED));
+1640	0x2a8	write_u32(this + 0x2a8, 0);
+1641	0x2ac	write_u32(this + 0x2ac, 0);
+1847	0x29	write_u8(to + 0x29, read_u8(from + 0x29));
+1847	0x29	write_u8(to + 0x29, read_u8(from + 0x29));
+1848	0x21	write_u32(to + 0x21, read_u32(from + 0x21));
+1848	0x21	write_u32(to + 0x21, read_u32(from + 0x21));
+1850	0x2a	write_u8(to + 0x2a, read_u8(from + 0x2a));
+1850	0x2a	write_u8(to + 0x2a, read_u8(from + 0x2a));
+1851	0x25	write_u32(to + 0x25, read_u32(from + 0x25));
+1851	0x25	write_u32(to + 0x25, read_u32(from + 0x25));
+1855	0x10	exe::date_operator_3d(to + 0x10, copy.as_mut_ptr() as usize, from + 0x10);
+1855	0x10	exe::date_operator_3d(to + 0x10, copy.as_mut_ptr() as usize, from + 0x10);
+1856	0x2b	write_u8(to + 0x2b, read_u8(from + 0x2b));
+1856	0x2b	write_u8(to + 0x2b, read_u8(from + 0x2b));
+1858	0x29	write_u8(to + 0x29, read_u8(from + 0x29));
+1858	0x29	write_u8(to + 0x29, read_u8(from + 0x29));
+1859	0x2c	write_u8(to + 0x2c, 0xff); // the byte old saves did not have
+1924	0x10	exe::date_operator_3d(this + 0x10, copy.as_mut_ptr() as usize, from + 0x10);
+1924	0x10	exe::date_operator_3d(this + 0x10, copy.as_mut_ptr() as usize, from + 0x10);
+1927	0x21	write_u32(this + 0x21, read_u32(from + 0x21));
+1927	0x21	write_u32(this + 0x21, read_u32(from + 0x21));
+1928	0x25	write_u32(this + 0x25, read_u32(from + 0x25));
+1928	0x25	write_u32(this + 0x25, read_u32(from + 0x25));
+1953	0x10	exe::date_date_54a110(e + 0x10);
+1963	0x2c	write_u8(e + 0x2c, if note != 0 { read_u8(note + 0x113) } else { 0xff }); // sx17_2: the note rating
+1963	0x113	write_u8(e + 0x2c, if note != 0 { read_u8(note + 0x113) } else { 0xff }); // sx17_2: the note rating
+2017	0xc	if exe::notes_find_note(read_usize(G_NOTES), owner, staff_at(read_i32(entry + 0xc) as isize)) == 0 {
+2018	0x2c	write_u8(entry + 0x2c, 0xff);
+2035	0xc	player_search_compare_results(this, || format!("player_search_add_result({:#x}, person {})", this, read_i32(entry + 0xc)),
+2150	0xc	let id = read_i32(entry + 0xc);
+2181	0xc	read_i32(a + 0xc).wrapping_sub(read_i32(b + 0xc))
+2181	0xc	read_i32(a + 0xc).wrapping_sub(read_i32(b + 0xc))
+2197	0x70	exe::database_format_staff_name(person, this + 0x70, 0xc9, 1); // sx17_3: the name field, 201 bytes
+2204	0x70	let (r, n, same, mo, mr) = crate::comparison::side_by_side(&[(this + 0x70, 0xc9)], || o(this, person),
+2219	0x139	praise_strcpy(this + 0x139, password);
+2231	0x139	let (r, n, same, mo, mr) = crate::comparison::side_by_side(&[(this + 0x139, 0x33)], || o(this, person),
+2329	0x174	&& same_bytes(this + 0x174, other + 0x174, player_search_fields::RESULTS - 0x174)
+2329	0x174	&& same_bytes(this + 0x174, other + 0x174, player_search_fields::RESULTS - 0x174)
+2330	0x1f2	&& same_bytes(this + 0x1f2, other + 0x1f2, 0x2b0 - 0x1f2);
+2330	0x1f2	&& same_bytes(this + 0x1f2, other + 0x1f2, 0x2b0 - 0x1f2);
+2446	0xb	player_search_write_assignment_title(this + 0xb, assignment);
+2476	0x1fa	finder_call0(FINDER_FILTERS_SET_DEFAULTS, this + 0x1fa);
+2500	0xb	let mut ok = r == 1 && core::slice::from_raw_parts((this + 0xb) as *const u8, len) == &title[..len];
+2628	0x10	exe::date_date_54a110(e + 0x10);
+2788	0x10	exe::date_date_54a110(e + 0x10);
+2841	0xc	let club = player_search_contract_club(staff_at(read_i32(entry + 0xc) as isize));
+2963	0x2ac	&& read_u32(this + SCOUT_DAY_REPORT_MARK) == 1 && read_u32(this + 0x2ac) == 1 && read_u32(this + 0x2a8) == (read_u8(this + 0x139) != 0) as u32;
+2963	0x2a8	&& read_u32(this + SCOUT_DAY_REPORT_MARK) == 1 && read_u32(this + 0x2ac) == 1 && read_u32(this + 0x2a8) == (read_u8(this + 0x139) != 0) as u32;
+2963	0x139	&& read_u32(this + SCOUT_DAY_REPORT_MARK) == 1 && read_u32(this + 0x2ac) == 1 && read_u32(this + 0x2a8) == (read_u8(this + 0x139) != 0) as u32;
+2965	0x2a8	(read_u32(this + SCOUT_DAY_REPORT_MARK), read_u32(this + 0x2a8), read_u32(this + 0x2ac))));
+2965	0x2ac	(read_u32(this + SCOUT_DAY_REPORT_MARK), read_u32(this + 0x2a8), read_u32(this + 0x2ac))));
+3014	0x16c	let same_game = read_u32(this + 0x16c) == read_u32(G_GAME_RANDOM_SEED);
+3015	0x16c	write_u32(this + 0x16c, read_u32(G_GAME_RANDOM_SEED));
+3102	0xb	let ok = guio_same_c_string(name.as_ptr() as usize, this + 0xb) && read_i8(this + player_search_fields::ASSIGNED_REGION) == -1
+3103	0x2ac	&& read_i32(this + player_search_fields::ASSIGNED_COMP) == -1 && read_u32(this + SCOUT_DAY_REPORT_MARK) == 1 && read_u32(this + 0x2ac) == 1;
+3225	0x19	let eye = (exe::non_player_attribute_rating(np, read_i8(np.addr() + 0x19)) as i32 - 10).abs(); // +0x19: the judging attribute
+4030	0x10	exe::date_date_54a110(k + 0x10);
+4051	0x10	if exe::database_staff_matches_names(person, read_u32(entry), read_u32(entry + 4), read_u32(entry + 8), entry + 0x10) == 0 {
+4070	0xc	write_i32(entry + 0xc, id);
+4216	0x1b6	let first = this + 0x1b6;
+4218	0xc	let d = exe::new_date(date.as_mut_ptr() as usize, read_u16(dates + 0xc) as u32, read_u16(dates + 0xe) as u32);
+4218	0xe	let d = exe::new_date(date.as_mut_ptr() as usize, read_u16(dates + 0xc) as u32, read_u16(dates + 0xe) as u32);
+4280	0x21	write_i32(entry + 0x21, rating);
+4281	0x25	write_u32(entry + 0x25, 0);
+4282	0x29	write_u8(entry + 0x29, 0);
+4283	0x2a	write_u8(entry + 0x2a, 0);
+4284	0x2c	write_u8(entry + 0x2c, player_search_note_rating(this, person));
+4344	0xc	let person = staff_at(read_i32(entry + 0xc) as isize);
+4346	0x2b	write_u8(entry + 0x2b, exe::get_player_status_code(person, 0usize, 0usize));
+4348	0x2c	write_u8(entry + 0x2c, player_search_note_rating(this, person));
+4399	0xb	exe::crt_strtok(path, 0usize, 0usize, (this + 0xb) as *mut u8, core::ptr::null_mut());
+4405	0x2a8	write_u32(this + 0x2a8, (read_u8(this + 0x139) != 0) as u32);
+4405	0x139	write_u32(this + 0x2a8, (read_u8(this + 0x139) != 0) as u32);
+4406	0x2ac	write_u32(this + 0x2ac, 1);
+4652	0x856	let interest = exe::shortlist_manager_staff_interest_in_joining_club(read_usize(read_usize(G_TRANSFER_MANAGER) + 0x856), person, scout_club, 1, 0, 1, 0);
+4661	0x10	exe::date_operator_3d(e + 0x10, tmp.as_mut_ptr() as usize, default_date);
+4680	0xc	let person = staff_at(read_i32(r + 0xc) as isize);
+4696	0x856	|| exe::shortlist_manager_staff_interest_in_joining_club(read_usize(read_usize(G_TRANSFER_MANAGER) + 0x856), person, scout_club, 0, 0, 5, 0) >= read_f64(rdata::F64_3_5))
+4795	0x856	let deal = exe::shortlist_manager_is_compensation_deal(read_usize(read_usize(G_TRANSFER_MANAGER) + 0x856), s, contract, scout_club, &mut fee);
+4941	0x64	if slot == start + 0x64 {
+4951	0x10	exe::date_date_54a110(scout.as_mut_ptr() as usize + 0x10);
+5041	0xc	exe::database_format_name_from_ids(read_u32(e + 8), read_u32(e + 0xc), read_u32(e + 0x10), name.as_mut_ptr(), 0xc8, 1, id as u32);
+5041	0x10	exe::database_format_name_from_ids(read_u32(e + 8), read_u32(e + 0xc), read_u32(e + 0x10), name.as_mut_ptr(), 0xc8, 1, id as u32);
+5042	0xc	if exe::database_staff_matches_names(p, read_u32(e + 8), read_u32(e + 0xc), read_u32(e + 0x10), 0usize) != 0 {
+5042	0x10	if exe::database_staff_matches_names(p, read_u32(e + 8), read_u32(e + 0xc), read_u32(e + 0x10), 0usize) != 0 {
+5053	0x180	let id = read_i32(s + 0x180);
+5057	0x174	if exe::database_staff_matches_names(p, read_u32(s + 0x174), read_u32(s + 0x178), read_u32(s + 0x17c), s + 0x184) != 0 {
+5057	0x178	if exe::database_staff_matches_names(p, read_u32(s + 0x174), read_u32(s + 0x178), read_u32(s + 0x17c), s + 0x184) != 0 {
+5057	0x17c	if exe::database_staff_matches_names(p, read_u32(s + 0x174), read_u32(s + 0x178), read_u32(s + 0x17c), s + 0x184) != 0 {
+5057	0x184	if exe::database_staff_matches_names(p, read_u32(s + 0x174), read_u32(s + 0x178), read_u32(s + 0x17c), s + 0x184) != 0 {
+5319	0x11	let team = club_at(read_i32(rec.0 + 0x11) as isize);
+5461	0x113	if note != 0 { read_u8(note + 0x113) } else { 0xff }
+5588	0x856	exe::shortlist_manager_staff_interest_in_joining_club(read_usize(read_usize(G_TRANSFER_MANAGER) + 0x856), player, club, 1, 0, 1, 0)
+5606	0xc	exe::database_format_name_from_ids(read_u32(e + 8), read_u32(e + 0xc), read_u32(e + 0x10), buf.as_mut_ptr(), 0xc8, style, read_u32(e + 4));
+5606	0x10	exe::database_format_name_from_ids(read_u32(e + 8), read_u32(e + 0xc), read_u32(e + 0x10), buf.as_mut_ptr(), 0xc8, style, read_u32(e + 4));
+5726	0x180	let id = read_i32(s + 0x180);
+5730	0x174	if exe::database_staff_matches_names(p, read_u32(s + 0x174), read_u32(s + 0x178), read_u32(s + 0x17c), s + 0x184) != 0 {
+5730	0x178	if exe::database_staff_matches_names(p, read_u32(s + 0x174), read_u32(s + 0x178), read_u32(s + 0x17c), s + 0x184) != 0 {
+5730	0x17c	if exe::database_staff_matches_names(p, read_u32(s + 0x174), read_u32(s + 0x178), read_u32(s + 0x17c), s + 0x184) != 0 {
+5730	0x184	if exe::database_staff_matches_names(p, read_u32(s + 0x174), read_u32(s + 0x178), read_u32(s + 0x17c), s + 0x184) != 0 {
+5924	0xc	let idx = read_i32(r + 0xc);
+5929	0x10	let same = exe::database_staff_matches_names(person, read_u32(r), read_u32(r + 4), read_u32(r + 8), r + 0x10) != 0;
+5936	0xc	exe::database_format_name_from_ids(read_u32(r), read_u32(r + 4), read_u32(r + 8), out.as_mut_ptr(), 0xc8, 1, read_u32(r + 0xc));
+6015	0x18	write_u16(e + 0x18, next(&mut idx) as u16);
+6034	0xc	exe::database_format_name_from_ids(read_u32(p), read_u32(p + 4), read_u32(p + 8), buf.as_mut_ptr(), 0xc8, 1, read_u32(p + 0xc));
+6040	0x10	self.scout_id() > -1 && exe::database_staff_matches_names(staff_at(self.scout_id() as isize), read_u32(p), read_u32(p + 4), read_u32(p + 8), p + 0x10) != 0
+6092	0x14	read_u32(self.players + 0x14)
+6236	0xc	if read_u16(rec + 0xc) == 0 && read_u16(rec + 0xe) == 0 {
+6236	0xe	if read_u16(rec + 0xc) == 0 && read_u16(rec + 0xe) == 0 {
+6239	0xc	let (round, part) = (read_u32(rec + 0xc), read_u32(rec + 0xe));
+6239	0xe	let (round, part) = (read_u32(rec + 0xc), read_u32(rec + 0xe));

@@ -84,6 +84,9 @@ def main():
     for k in sorted(conflito):
         print('CONFLITO', k[0], hex(k[1]), sorted(nomes[k]))
     s = open(FIELDS, encoding='utf-8').read()
+    # the local modules a line can also name: in the file itself and in motor.rs (the parent, seen through `use super::*`)
+    locais = open(os.path.join(R, 'rust', 'src', alvo), encoding='utf-8').read() + '\n' + \
+        open(os.path.join(R, 'rust', 'src', 'motor.rs'), encoding='utf-8').read()
     troca, novos = {}, 0
     # the base is inside the record (`x = row + 0x1c; x + 0x1a`): the reader gives the field's own offset; the field
     # is defined, the line stays as it is
@@ -106,7 +109,8 @@ def main():
                 print('nome com termo variável, pulado:', e['line'], nome)
                 continue
             base = nome.split('+')[0].strip()
-            if not re.search(r'pub\(crate\) mod %s \{[^}]*const %s: usize' % (e['module'], base), s):
+            if not re.search(r'pub\(crate\) mod %s \{[^}]*const %s: usize' % (e['module'], base), s) and \
+                    not re.search(r'\bmod %s \{[^}]*const %s: (?:usize|u32|i32)' % (e['module'], base), locais):
                 print('existente não achado:', e['module'], nome)
                 continue
             troca[k] = '%s::%s' % (e['module'], nome)

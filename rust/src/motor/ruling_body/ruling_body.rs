@@ -638,7 +638,7 @@ pub(crate) unsafe extern "thiscall" fn ruling_body_daily_update(this: usize, dat
             return;
         }
         covered!("sx19_19 pending ban due");
-        copy_record_date(node + ban_record::START_DATE, node + 0x14); // the pending ban starts on its date
+        copy_record_date(node + ban_record::START_DATE, node + pending_ban::EFFECTIVE_DATE); // the pending ban starts on its date
         let id = read_u32(node + pending_ban::PERSON_ID);
         let e = exe::rulingbody_find_or_add_discipline_entry(this, id, 0);
         if e != 0 {
@@ -663,7 +663,7 @@ pub(crate) unsafe extern "thiscall" fn ruling_body_daily_update(this: usize, dat
                 write_u8(ban + ban_record::FLAGS, read_u8(ban + ban_record::FLAGS) | 4);
             }
             let post: unsafe extern "thiscall" fn(usize, usize, usize, usize) = core::mem::transmute(FN_POST_BAN_NEWS);
-            post(d, staff_at(id as isize).addr(), node, node + 0x20);
+            post(d, staff_at(id as isize).addr(), node, node + pending_ban::FIXTURE);
         }
         exe::llist_remove(list, node);
         list.set_cursor(list.head());
@@ -753,8 +753,8 @@ pub(crate) unsafe fn ban_covers_later_match(ban: usize, person: Staff, fixture: 
 /// Whether a pending ban's start (node +0x14: day i16, year u16) is after `date`: the list is in date order, so the
 /// day's work stops at the first such node.
 pub(crate) unsafe fn pending_ban_after(node: usize, date: usize) -> bool {
-    let (yn, yd) = (read_u16(node + 0x16), read_u16(date + 2));
-    yd < yn || (yd == yn && read_i16(date) < read_i16(node + 0x14))
+    let (yn, yd) = (read_u16(node + pending_ban::EFFECTIVE_DATE + 2), read_u16(date + 2));
+    yd < yn || (yd == yn && read_i16(date) < read_i16(node + pending_ban::EFFECTIVE_DATE))
 }
 
 /// The size of a ruling body's disciplinary entry (`ruling_body_entry`).
@@ -792,7 +792,7 @@ pub(crate) unsafe extern "thiscall" fn ruling_body_process_match(this: usize, fi
             continue;
         }
         for k in 0..20usize {
-            let row = MatchRecordRow(record + side * 0x625 + 0x190 + k * 0x49);
+            let row = MatchRecordRow(record + side * 0x625 + match_record::ROW_STAFF_ID + k * 0x49);
             if row.staff_id() == -1 || row.player_id() == u32::MAX || (k > 10 && row.minute_on() as u8 == 0xff) {
                 continue;
             }
@@ -964,7 +964,7 @@ pub(crate) unsafe extern "thiscall" fn ruling_body_get_ban_text(this: usize, per
     let ban = read_usize(d + discipline_fields::BANS).wrapping_add((b as isize as usize).wrapping_mul(20));
     let rule = read_i8(this + ruling_body::RULE_SET_INDEX);
     for i in 0..4 {
-        let r = read_i8(ban + 0xc + i);
+        let r = read_i8(ban + ban_record::RULES + i);
         if r != -1 && r != rule {
             return 0;
         }

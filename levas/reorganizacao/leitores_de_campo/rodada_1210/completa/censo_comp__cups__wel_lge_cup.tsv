@@ -1,0 +1,3 @@
+216	0xc	exe::comp_util_shuffle_pointer_array(read_usize(t + ita_cup_fields::ENTRANT_CLUBS) + 0xc * b, 3);
+524	0x18	write_usize(teams + 0x18, read_usize(ranking.table()));
+525	0x1c	write_usize(teams + 0x1c, read_usize(ranking.table() + league_table_row::SIZE));

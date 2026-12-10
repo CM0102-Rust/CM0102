@@ -15,9 +15,9 @@ use super::*;
 pub(crate) unsafe extern "thiscall" fn gre_cup_collect_entrants(this: usize) -> i32 {
     let mut third = [0usize; 100];
     let mut n: i8 = 0;
-    write_u32(this + 0xf2, 0x2c);
+    write_u32(this + gre_cup_fields::ENTRANT_CLUB_COUNT, 0x2c);
     let list = exe::crt_calloc(4, 0x2c);
-    write_usize(this + 0xee, list);
+    write_usize(this + gre_cup_fields::ENTRANT_CLUBS, list);
     if list == 0 {
         show_error_at(0x9cdab0, 0x2f2);
         return 0;
@@ -37,7 +37,7 @@ pub(crate) unsafe extern "thiscall" fn gre_cup_collect_entrants(this: usize) -> 
     covered!("mwd_30 greek cup entrants");
     exe::comp_util_sort_and_shuffle_top_clubs(third.as_mut_ptr() as usize, n as i16 as u16 as u32, 0x10); // mwd30: the best 48 third division clubs shuffled
     for k in 0..0x10usize {
-        write_usize(read_usize(this + 0xee) + 4 * k, third[k]);
+        write_usize(read_usize(this + gre_cup_fields::ENTRANT_CLUBS) + 4 * k, third[k]);
     }
     let mut k = 0x10i32;
     for g in [KEY_CLUB_COMP_GREEK_SECOND_DIVISION, KEY_CLUB_COMP_GREEK_PREMIER_DIVISION] {
@@ -45,15 +45,15 @@ pub(crate) unsafe extern "thiscall" fn gre_cup_collect_entrants(this: usize) -> 
         let mut i = 0i16;
         while (i as i32) < read_usize(G_CLUB_COUNT) as i32 {
             let d = read_usize(club + club::DIVISION);
-            if d != 0 && read_usize(d) == read_usize(g) && k < read_i32(this + 0xf2) {
+            if d != 0 && read_usize(d) == read_usize(g) && k < read_i32(this + gre_cup_fields::ENTRANT_CLUB_COUNT) {
                 k += 1;
-                write_usize(read_usize(this + 0xee) + 4 * (k - 1) as usize, club);
+                write_usize(read_usize(this + gre_cup_fields::ENTRANT_CLUBS) + 4 * (k - 1) as usize, club);
             }
             i = i.wrapping_add(1);
             club = club.wrapping_add(club::SIZE);
         }
     }
-    if k != read_i32(this + 0xf2) {
+    if k != read_i32(this + gre_cup_fields::ENTRANT_CLUB_COUNT) {
         show_error_at(0x9cdab0, 0x322);
     }
     1
@@ -65,15 +65,15 @@ pub(crate) unsafe extern "thiscall" fn compare_gre_cup_collect_entrants(this: us
     let o = original_fn::<unsafe extern "thiscall" fn(usize) -> i32>(IDX_GRE_CUP_COLLECT_ENTRANTS);
     let lo = core::cell::Cell::new(0usize);
     let lr = core::cell::Cell::new(0usize);
-    let reg = [(this + 0xf2, 4usize), (G_MOUSE_LEFT_BUTTON_DOWN, 4), crate::rng::STATE_REGIONS[0], crate::rng::STATE_REGIONS[1]];
+    let reg = [(this + gre_cup_fields::ENTRANT_CLUB_COUNT, 4usize), (G_MOUSE_LEFT_BUTTON_DOWN, 4), crate::rng::STATE_REGIONS[0], crate::rng::STATE_REGIONS[1]];
     let (a, b, same, _, _) = crate::comparison::side_by_side(&reg, || {
         let r = o(this);
-        lo.set(read_usize(this + 0xee));
+        lo.set(read_usize(this + gre_cup_fields::ENTRANT_CLUBS));
         r
     }, || {
         let r = gre_cup_collect_entrants(this);
-        lr.set(read_usize(this + 0xee));
-        write_usize(this + 0xee, lo.get());
+        lr.set(read_usize(this + gre_cup_fields::ENTRANT_CLUBS));
+        write_usize(this + gre_cup_fields::ENTRANT_CLUBS, lo.get());
         r
     });
     let (lo, lr) = (lo.get(), lr.get());

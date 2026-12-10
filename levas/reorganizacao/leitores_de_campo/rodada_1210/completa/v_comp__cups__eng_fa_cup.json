@@ -1,0 +1,15 @@
+[
+ {
+  "line": 297,
+  "offset": "0x58",
+  "base": "[found]",
+  "module": null,
+  "verdict": "not_field",
+  "name": null,
+  "width": null,
+  "rust_type": null,
+  "description": null,
+  "confidence": "read",
+  "evidence": "vtable slot +0x58 of the competition (club list virtual)"
+ }
+]

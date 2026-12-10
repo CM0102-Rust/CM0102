@@ -244,7 +244,7 @@ pub(crate) const SCOTTISH_LEAGUE_CUP_ROUNDS: [EngCcCupCupRound; 6] = [
 /// cups) (`exe::crt_fread` of 1 byte, cdecl); a short read: the box of line 0x2b8 of sco_lge_cup.cpp and 0. Returns 1.
 /// Original: `ScoLgeCup::load_extra_data` (0x7f0ae0, sco_lge_cup.cpp, thiscall, ret 4).
 pub(crate) unsafe extern "thiscall" fn sco_lge_cup_load_extra_data(this: usize, file: usize) -> u32 {
-    if exe::crt_fread(this + 0xb2, 1, 1, file) != 1 {
+    if exe::crt_fread(this + sco_lge_cup::EUROPEAN_ENTRANT_COUNT, 1, 1, file) != 1 {
         show_error_at(0xa7af38, 0x2b8);
         return 0;
     }
@@ -307,7 +307,7 @@ pub(crate) unsafe extern "thiscall" fn sco_lge_cup_collect_entrants(this: usize)
 pub(crate) unsafe extern "thiscall" fn compare_sco_lge_cup_collect_entrants(this: usize) -> i32 {
     let o = original_fn::<unsafe extern "thiscall" fn(usize) -> i32>(IDX_SCO_LGE_CUP_COLLECT_ENTRANTS);
     let cup = Cup(this);
-    eng_cc_cup_compare_entrant_list("sco_lge_cup_collect_entrants", cup, &[(this + cup::TEAM_COUNT, 2), (this + 0xb2, 1)], || o(this),
+    eng_cc_cup_compare_entrant_list("sco_lge_cup_collect_entrants", cup, &[(this + cup::TEAM_COUNT, 2), (this + sco_lge_cup::EUROPEAN_ENTRANT_COUNT, 1)], || o(this),
         || collect_scottish_league_cup_entrants(cup), |_, n| 6 * n.max(0) as usize)
 }
 
@@ -331,7 +331,7 @@ pub(crate) unsafe fn sco_lge_cup_enter_division(this: Cup, k: &mut i32, division
 
 /// The body of `sco_lge_cup_collect_entrants`: returns the result and the number of entrants.
 pub(crate) unsafe fn collect_scottish_league_cup_entrants(this: Cup) -> (i32, i32) {
-    let byes = this.addr() + 0xb2; // the signed count of byes for the clubs in the European cups
+    let byes = this.addr() + sco_lge_cup::EUROPEAN_ENTRANT_COUNT; // the signed count of byes for the clubs in the European cups
     this.set_team_count(if this.year() == 1999 { 0x28 } else { 0x2a });
     write_u8(byes, 0);
     let list = exe::crt_malloc(this.team_count() as i32 as u32 * 6);

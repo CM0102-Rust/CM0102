@@ -1,0 +1,15 @@
+[
+ {
+  "line": 203,
+  "offset": "0xc",
+  "base": "read_usize(this + 4) (window table)",
+  "module": null,
+  "verdict": "not_field",
+  "name": null,
+  "width": null,
+  "rust_type": null,
+  "description": "second transfer window entry (12-byte stride)",
+  "confidence": "read",
+  "evidence": "read_usize(this + 4) is the window table; + 0xc is its second 12-byte entry (the doc: the window table +4, entry +0xc)"
+ }
+]

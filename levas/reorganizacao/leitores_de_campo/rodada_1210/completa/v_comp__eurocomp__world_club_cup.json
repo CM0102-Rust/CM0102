@@ -1,0 +1,15 @@
+[
+ {
+  "line": 106,
+  "offset": "0x52",
+  "base": "this",
+  "module": "league",
+  "verdict": "existing",
+  "name": "SQUAD_FLAGS",
+  "width": 1,
+  "rust_type": "u8",
+  "description": "competition squad flags (Comp base)",
+  "confidence": "read",
+  "evidence": "Comp base byte +0x52 of the competition object; cup.rs saves/loads it as league::SQUAD_FLAGS for cups too; written b52 in the two-club cup body"
+ }
+]

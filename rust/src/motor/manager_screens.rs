@@ -148,7 +148,7 @@ pub(crate) unsafe extern "C" fn job_information_screen_build() {
     if nation == u32::MAX {
         text(JOB_TEXT, 0xa153e8, 0xad9c64usize);
     } else {
-        tel26_copy_text(JOB_TEXT as *mut u8, (read_usize(G_NATION_TABLE) + nation as usize * 0x122 + 0x38) as *const u8);
+        tel26_copy_text(JOB_TEXT as *mut u8, (read_usize(G_NATION_TABLE) + nation as usize * 0x122 + nation::SHORT_NAME) as *const u8);
     }
     exe::screenmanager_add_screen_subtitle(G_SCREEN_MANAGER, JOB_TEXT, 0);
     text(JOB_TEXT, 0x988004);
@@ -194,11 +194,11 @@ pub(crate) unsafe extern "C" fn job_information_screen_build() {
                 continue;
             }
             let club_nation = read_usize(club + club::NATION);
-            if club_nation == 0 || read_usize(club_nation + 0x71) == 0 {
+            if club_nation == 0 || read_usize(club_nation + nation::CONTINENT) == 0 {
                 continue;
             }
             if exe::database_is_national_team(club) == 0 {
-                let comp = read_usize(club + 0x57);
+                let comp = read_usize(club + club::DIVISION);
                 if nation == u32::MAX || comp == 0
                     || read_u32((read_usize(0xadadfc) as isize + read_i32(comp) as isize * 4) as usize) == 0
                     || read_u32(read_usize(club + club::NATION)) != nation {
@@ -210,14 +210,14 @@ pub(crate) unsafe extern "C" fn job_information_screen_build() {
                     continue;
                 }
                 let minimum = if exe::club_is_national_team(club) != 0 { 1000 } else { 100 };
-                if read_i32(read_usize(club + club::NATION) + 0x88) < minimum {
+                if read_i32(read_usize(club + club::NATION) + nation::NUMBER_STAFF) < minimum {
                     continue;
                 }
             }
             if exe::club_get_linked_b_team(club, &mut b_team_flag, 1) != 0 && b_team_flag == 0 {
                 continue;
             }
-            let manager = read_usize(club + 0xcf);
+            let manager = read_usize(club + club::MANAGER);
             let security = if manager == 0 || club == 0 {
                 0
             } else {
@@ -296,19 +296,19 @@ pub(crate) unsafe extern "C" fn job_information_screen_build() {
         }
         let club = read_usize(entry);
         if exe::club_is_national_team(club) != 0 {
-            let c = read_u8(club + 0x52) as i8 as i32;
-            text(JOB_TEXT, 0xa153c0, c, c, club + 0x38);
+            let c = read_u8(club + club::SHORT_GENDER_NAME) as i8 as i32;
+            text(JOB_TEXT, 0xa153c0, c, c, club + club::SHORT_NAME);
         } else {
-            tel26_copy_text(JOB_TEXT as *mut u8, (club + 0x38) as *const u8);
+            tel26_copy_text(JOB_TEXT as *mut u8, (club + club::SHORT_NAME) as *const u8);
         }
         tel26_area_button([area, 1, r, 1, 0, 1, 2, job_colour(JOB_COLOUR_BDE8), JOB_TEXT as u32, 0x7d5, club as u32]);
         if exe::database_is_national_team(club) == 0 {
             let team = exe::database_get_national_team(read_usize(club + club::NATION)) as u32;
-            tel26_area_button([area, 2, r, 1, 0, 1, 2, job_colour(JOB_COLOUR_BDEC), (read_usize(club + club::NATION) + 0x38) as u32, 0x7d5, team]);
-            let comp = read_usize(club + 0x57);
-            tel26_area_button([area, 3, r, 1, 0, 1, 2, job_colour(JOB_COLOUR_BDD4), (comp + 0x53) as u32, 0x7d0, comp as u32]);
+            tel26_area_button([area, 2, r, 1, 0, 1, 2, job_colour(JOB_COLOUR_BDEC), (read_usize(club + club::NATION) + nation::SHORT_NAME) as u32, 0x7d5, team]);
+            let comp = read_usize(club + club::DIVISION);
+            tel26_area_button([area, 3, r, 1, 0, 1, 2, job_colour(JOB_COLOUR_BDD4), (comp + competition::THREE_LETTER_NAME) as u32, 0x7d0, comp as u32]);
         } else {
-            tel26_area_text([area, 2, r, 1, 0, 1, 2, job_colour(JOB_COLOUR_BDEC), (read_usize(read_usize(club + club::NATION) + 0x71) + 4) as u32]);
+            tel26_area_text([area, 2, r, 1, 0, 1, 2, job_colour(JOB_COLOUR_BDEC), (read_usize(read_usize(club + club::NATION) + nation::CONTINENT) + 4) as u32]);
         }
         if manager == 0 {
             text(JOB_TEXT, 0xa153b4);
@@ -544,8 +544,8 @@ pub(crate) unsafe extern "C" fn board_confidence_screen_build() {
         text(JOB_TEXT, 0xa15480);
         tel26_add_button([0xf0, 0x82, 0x16d, 0x96, 0x30, job_colour(JOB_COLOUR_317E), 0xc, 1, job_colour(JOB_COLOUR_3184), JOB_TEXT as u32, 0x145, 0]);
     }
-    let years = (read_u16(0xae2c92) as i32).wrapping_sub(read_u16(manager + 0x40) as i32);
-    let days = years.wrapping_mul(365).wrapping_sub(read_i16(manager + 0x3e) as i32).wrapping_add(read_i16(0xae2c90) as i32);
+    let years = (read_u16(0xae2c92) as i32).wrapping_sub(read_u16(manager + staff::DATE_JOINED_CLUB_YEAR) as i32);
+    let days = years.wrapping_mul(365).wrapping_sub(read_i16(manager + staff::DATE_JOINED_CLUB) as i32).wrapping_add(read_i16(0xae2c90) as i32);
     let first = frame.as_mut_ptr().wrapping_add(8);
     let second = frame.as_mut_ptr().wrapping_add(0x3f0);
     exe::manager_manager_build_board_confidence_text(read_usize(0xb67a44), club, days, first, 0x7d0);
@@ -886,7 +886,7 @@ pub(crate) unsafe extern "C" fn retire_screen_build() {
     let nation = manager.national_job().addr();
     let gender = |t: usize, at: usize| read_u8(t + at) as i8 as i32;
     if club != 0 && nation != 0 {
-        text(JOB_TEXT, 0xa15590, gender(club, 0x52), gender(club, 0x52), gender(nation, 0x52), gender(nation, 0x52), club + 0x38, nation + 0x38);
+        text(JOB_TEXT, 0xa15590, gender(club, 0x52), gender(club, 0x52), gender(nation, 0x52), gender(nation, 0x52), club + club::SHORT_NAME, nation + club::SHORT_NAME);
     } else if club != 0 {
         text(JOB_TEXT, 0xa15550, gender(club, 0x37), gender(club, 0x37), club + 4);
     } else if nation != 0 {
@@ -1085,13 +1085,13 @@ pub(crate) unsafe extern "C" fn compare_manager_stats_rows(a: *const usize, b: *
         return -1;
     }
     let staff_table = read_usize(G_STAFF_TABLE);
-    let id_a = read_i32(a + 0x86);
+    let id_a = read_i32(a + manager_record::OWNER);
     let pa = Staff(staff_table.wrapping_add((id_a as u32).wrapping_mul(staff::SIZE as u32) as usize));
     let sa = pa.non_player().addr();
     if sa == 0 {
         return 1;
     }
-    let id_b = read_i32(b + 0x86);
+    let id_b = read_i32(b + manager_record::OWNER);
     let pb = staff_table.wrapping_add((id_b as u32).wrapping_mul(staff::SIZE as u32) as usize);
     let sb = read_usize(pb + staff::NON_PLAYER);
     if sb == 0 {
@@ -1109,20 +1109,20 @@ pub(crate) unsafe extern "C" fn compare_manager_stats_rows(a: *const usize, b: *
         }
         2 => {
             if nation == -1 {
-                read_i32(b + 0xb6).wrapping_sub(read_i32(a + 0xb6))
+                read_i32(b + manager_record::YEAR_POINTS).wrapping_sub(read_i32(a + manager_record::YEAR_POINTS))
             } else {
                 let mut d = 0i32;
-                if read_i32(b + 0xc2) == nation {
-                    d = read_i32(b + 0xba);
+                if read_i32(b + manager_record::SEASON_NATION) == nation {
+                    d = read_i32(b + manager_record::SEASON_POINTS);
                 }
-                if read_i32(b + 0xc6) == nation {
-                    d = d.wrapping_add(read_i32(b + 0xbe));
+                if read_i32(b + manager_record::NATIONAL_NATION) == nation {
+                    d = d.wrapping_add(read_i32(b + manager_record::NATIONAL_SEASON_POINTS));
                 }
-                if read_i32(a + 0xc2) == nation {
-                    d = d.wrapping_sub(read_i32(a + 0xba));
+                if read_i32(a + manager_record::SEASON_NATION) == nation {
+                    d = d.wrapping_sub(read_i32(a + manager_record::SEASON_POINTS));
                 }
-                if read_i32(a + 0xc6) == nation {
-                    d = d.wrapping_sub(read_i32(a + 0xbe));
+                if read_i32(a + manager_record::NATIONAL_NATION) == nation {
+                    d = d.wrapping_sub(read_i32(a + manager_record::NATIONAL_SEASON_POINTS));
                 }
                 d
             }
@@ -1130,42 +1130,42 @@ pub(crate) unsafe extern "C" fn compare_manager_stats_rows(a: *const usize, b: *
         3 => {
             let mut d = 0i32;
             if read_usize(pb + staff::CLUB_JOB) != 0 {
-                d = manager_stats_days(G_CURRENT_DATE, pb + 0x3e);
+                d = manager_stats_days(G_CURRENT_DATE, pb + staff::DATE_JOINED_CLUB);
             }
             if pa.club_job().addr() != 0 {
                 d = d.wrapping_sub(manager_stats_days(G_CURRENT_DATE, pa.addr() + staff::DATE_JOINED_CLUB));
             }
             d
         }
-        4 => read_u8(b + 0xb5) as i32 - read_u8(a + 0xb5) as i32 - read_u8(a + 0xb4) as i32 + read_u8(b + 0xb4) as i32,
+        4 => read_u8(b + manager_record::NATIONAL_JOBS) as i32 - read_u8(a + manager_record::NATIONAL_JOBS) as i32 - read_u8(a + manager_record::CLUB_JOBS) as i32 + read_u8(b + manager_record::CLUB_JOBS) as i32,
         5 => {
             let mut d = 0i32;
-            if read_i32(b + 0x5e) > -1 {
-                d = manager_stats_days(b + 0x6a, b + 0x62);
+            if read_i32(b + manager_record::LONGEST_CLUB) > -1 {
+                d = manager_stats_days(b + manager_record::LONGEST_END, b + manager_record::LONGEST_START);
             }
-            if read_i32(a + 0x5e) > -1 {
-                d = d.wrapping_sub(manager_stats_days(a + 0x6a, a + 0x62));
+            if read_i32(a + manager_record::LONGEST_CLUB) > -1 {
+                d = d.wrapping_sub(manager_stats_days(a + manager_record::LONGEST_END, a + manager_record::LONGEST_START));
             }
             d
         }
         6 => {
             let mut d = 0i32;
-            if read_i32(b + 0x72) > -1 {
-                d = manager_stats_days(b + 0x7e, b + 0x76).wrapping_neg();
+            if read_i32(b + manager_record::SHORTEST_CLUB) > -1 {
+                d = manager_stats_days(b + manager_record::SHORTEST_END, b + manager_record::SHORTEST_START).wrapping_neg();
             }
-            if read_i32(a + 0x72) > -1 {
-                d = d.wrapping_add(manager_stats_days(a + 0x7e, a + 0x76));
+            if read_i32(a + manager_record::SHORTEST_CLUB) > -1 {
+                d = d.wrapping_add(manager_stats_days(a + manager_record::SHORTEST_END, a + manager_record::SHORTEST_START));
             }
             d
         }
-        7 => read_i16(b + 0x8a) as i32 - read_i16(a + 0x8a) as i32,
-        8 => read_i16(b + 0x8c) as i32 - read_i16(a + 0x8c) as i32,
-        9 => read_i16(b + 0x9e) as i32 - read_i16(a + 0x9e) as i32,
+        7 => read_i16(b + manager_record::CUPS_WON) as i32 - read_i16(a + manager_record::CUPS_WON) as i32,
+        8 => read_i16(b + manager_record::LEAGUES_WON) as i32 - read_i16(a + manager_record::LEAGUES_WON) as i32,
+        9 => read_i16(b + manager_record::AWARDS) as i32 - read_i16(a + manager_record::AWARDS) as i32,
         0xa => manager_stats_win_score(b).wrapping_sub(manager_stats_win_score(a)),
-        0xb => read_i16(b + 0xa0) as i32 - read_i16(a + 0xa0) as i32,
-        0xc => read_i16(b + 0xa2) as i32 - read_i16(a + 0xa2) as i32,
-        0xd => read_i32(b + 0x18).wrapping_sub(read_i32(a + 0x18)),
-        0xe => read_i32(b + 0x3d).wrapping_sub(read_i32(a + 0x3d)),
+        0xb => read_i16(b + manager_record::PLAYERS_BOUGHT) as i32 - read_i16(a + manager_record::PLAYERS_BOUGHT) as i32,
+        0xc => read_i16(b + manager_record::PLAYERS_SOLD) as i32 - read_i16(a + manager_record::PLAYERS_SOLD) as i32,
+        0xd => read_i32(b + manager_record::BIGGEST_PURCHASE_FEE).wrapping_sub(read_i32(a + manager_record::BIGGEST_PURCHASE_FEE)),
+        0xe => read_i32(b + manager_record::BIGGEST_SALE_FEE).wrapping_sub(read_i32(a + manager_record::BIGGEST_SALE_FEE)),
         0xf => wide(0xa4) as i32,
         0x10 => wide(0xac) as i32,
         _ => pa.addr() as i32,
@@ -1176,7 +1176,7 @@ pub(crate) unsafe extern "C" fn compare_manager_stats_rows(a: *const usize, b: *
     covered!("tel35_3 manager stats name order");
     let (mut name_a, mut name_b) = ([0u8; 200], [0u8; 200]);
     exe::database_format_staff_name(pa, name_a.as_mut_ptr() as usize, 0xc8, 3);
-    let pb = read_usize(G_STAFF_TABLE).wrapping_add((read_u32(b + 0x86)).wrapping_mul(staff::SIZE as u32) as usize);
+    let pb = read_usize(G_STAFF_TABLE).wrapping_add((read_u32(b + manager_record::OWNER)).wrapping_mul(staff::SIZE as u32) as usize);
     exe::database_format_staff_name(pb, name_b.as_mut_ptr() as usize, 0xc8, 3);
     exe::utils_string_compare(name_a.as_ptr(), name_b.as_ptr(), 1, 0)
 }
@@ -1284,7 +1284,7 @@ pub(crate) unsafe fn manager_confirm_build(club_param: u32, question: usize) {
     exe::screenmanager_add_screen_title(G_SCREEN_MANAGER, back, fore, JOB_TEXT);
     text(JOB_TEXT, 0x9909b8);
     exe::screenmanager_add_screen_subtitle(G_SCREEN_MANAGER, JOB_TEXT, 1);
-    let gender = read_u8(club + 0x37) as i8 as i32;
+    let gender = read_u8(club + club::GENDER_NAME) as i8 as i32;
     text(JOB_TEXT, question, gender, gender, club + 4);
     tel26_text_area([0x6e, 0x91, 0x30c, 0x217, 2, 0, 0x10, 4, job_colour(JOB_COLOUR_3184), JOB_TEXT as u32, 0]);
     let area = tel26_add_area(current_human_display(), [0x64, 0x22b, 0x316, 0x24e, 2, weights.as_ptr() as u32, 1, 0, 1, 0, u32::MAX]);
@@ -1617,7 +1617,7 @@ pub(crate) unsafe fn manager_stats_order_reputation(row: usize, person: usize, i
         return reputation;
     }
     let limit = read_i32(G_STAFF_COUNT) - 0x10;
-    let unknown = if id < limit { (person.age() as i8) < 0x23 } else { read_i16(row + 0x8e) < 0x32 };
+    let unknown = if id < limit { (person.age() as i8) < 0x23 } else { read_i16(row + manager_record::GAMES) < 0x32 };
     if unknown { -1 } else { reputation }
 }
 
@@ -1629,11 +1629,11 @@ pub(crate) unsafe fn manager_stats_days(this: usize, at: usize) -> i32 {
 /// The win share of a manager record: 100 × wins (+0x90) / games (+0x8e) times the games (at most 100); -1 without
 /// games.
 pub(crate) unsafe fn manager_stats_win_score(row: usize) -> i32 {
-    let games = read_i16(row + 0x8e);
+    let games = read_i16(row + manager_record::GAMES);
     if games == 0 {
         return -1;
     }
-    let share = (read_i16(row + 0x90) as i32 * 100) / games as i32;
+    let share = (read_i16(row + manager_record::WINS) as i32 * 100) / games as i32;
     let weight = if games >= 0x64 { 0x64 } else { games as i32 };
     weight.wrapping_mul(share)
 }

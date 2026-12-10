@@ -100,7 +100,7 @@ pub(crate) unsafe fn build_interamerican_cup(this: Cup, year: u32, record: usize
     write_u32(this.addr() + cup::STAGE_COUNT, 0);
     write_u32(this.addr() + cup::CURRENT_STAGE, 0xffff_ffff);
     this.set_club_sides(2);
-    write_u8(this.addr() + 0x52, 2);
+    write_u8(this.addr() + league::SQUAD_FLAGS, 2);
     this.set_substitutes_named(7);
     this.set_substitutions_allowed(3);
     this.set_discipline_index(0xff);

@@ -438,7 +438,7 @@ pub(crate) unsafe extern "thiscall" fn compare_tur_second_b_create_classificatio
         let (clubs, _) = category_b_classification_clubs(l, g);
         let records = clubs.iter().map(|&c| {
             let row = category_b_first_phase_rows(l).into_iter().find(|(k, r)| *k == g && read_usize(r.addr()) == c).map(|(_, r)| r.addr()).unwrap_or(0);
-            let mut b = if row != 0 { core::slice::from_raw_parts((row + 0xd) as *const u8, 0x2a).to_vec() } else { Vec::new() };
+            let mut b = if row != 0 { core::slice::from_raw_parts((row + league_table_row::TOTALS) as *const u8, 0x2a).to_vec() } else { Vec::new() };
             if !b.is_empty() {
                 b[4] = 0;
                 b[0x12] = 0;
@@ -458,7 +458,7 @@ pub(crate) unsafe extern "thiscall" fn compare_tur_second_b_create_classificatio
         let rows_ok = (0..8).all(|r| {
             let row = stage.table() + r * league_table_row::SIZE;
             let i = clubs.iter().position(|&c| c == read_usize(row));
-            i.is_some_and(|i| core::slice::from_raw_parts((row + 0xd) as *const u8, 0x2a) == &records[i][..])
+            i.is_some_and(|i| core::slice::from_raw_parts((row + league_table_row::TOTALS) as *const u8, 0x2a) == &records[i][..])
         });
         let mut want = clubs.clone();
         found.sort_unstable();
@@ -790,7 +790,7 @@ pub(crate) unsafe fn category_b_classification_clubs(l: League, g: i8) -> (Vec<u
 /// Copies the totals of a first phase row into a classification row (`rep movsd` of ten dwords and a word from
 /// +0xd) and clears the played counts (`league_table_row::PLAYED`, `HOME_PLAYED`, `AWAY_PLAYED`).
 pub(crate) unsafe fn carry_first_phase_record(from: usize, to: usize) {
-    core::ptr::copy_nonoverlapping((from + 0xd) as *const u8, (to + 0xd) as *mut u8, 0x2a);
+    core::ptr::copy_nonoverlapping((from + league_table_row::TOTALS) as *const u8, (to + league_table_row::TOTALS) as *mut u8, 0x2a);
     write_u8(to + league_table_row::PLAYED, 0);
     write_u8(to + league_table_row::HOME_PLAYED, 0);
     write_u8(to + league_table_row::AWAY_PLAYED, 0);

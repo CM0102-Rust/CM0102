@@ -1,0 +1,74 @@
+26	0x1a6	write_u8(this.addr() + 0x1a6, 0);
+502	0x2379	let base = this + 0x2379 - (5 - linha) as usize * 0x5a;
+509	0x23d2	let base = this + 0x23d2 + (linha - 6) as usize * 0x5a;
+515	0x1e	let limit = random(0xf) + 0x1e;
+852	0xb	let n = ((fixture.squad_rules() as i8) & 0xf) + 0xb;
+1338	0x36	let c = engine.addr() + engine::SIDE_SUMMARY + 0x36 * lado_b;
+1626	0xbb8	let r = random(*(&a6 as *const u32 as *const i16) as i32 + 0xbb8);
+1725	0xd0	exe::cm3_match_engine_remove_player_from_pitch(m, j, if read_i8(m.addr() + (0x9049 + 0xd0 * lu)) != 0 { -1 } else { -2 });
+1750	0xd0	let base = Engine(m.addr() + 0xd0 * lu);
+1934	0xd0	let base = Engine(m.addr() + 0xd0 * lu);
+2084	0x8ea0	*((m.addr() + 0x8ea0) as *mut u8) = 0;
+2185	0xf5f2	let (g0, g1) = (m.side_stats() as i32, *((m.addr() + 0xf5f2) as *mut u8) as i32);
+2191	0xf5f2	narrate(call, event::WIN_THE_SHOOTOUT, u32::MAX, (m.side_stats() <= *((m.addr() + 0xf5f2) as *mut u8)) as u32);
+2194	0xf5f2	game.set_away_penalties((*((m.addr() + 0xf5f2) as *mut u8)) as i8);
+2756	0x11	let strength = if l == 0 { nota_w + 0x11 } else { nota_w - nota_l };
+3823	0xe1	write_i16(q + match_player::MATCH_RATING, read_i16(q + match_player::MATCH_RATING).wrapping_add((read_i16(p + match_player::SPACE_ON_BALL) as i32 / 3 + 0xe1) as i16));
+4087	0x19	if l1b as i32 > random(0xf) + 0x19 {
+4436	0x32	if random(read_i8(g + match_player::MATCH_FORM) as i32 * 20 + 0x32) == 0 {
+4506	0x32	if random(read_i8(p + match_player::MATCH_FORM) as i32 * 20 + 0x32) == 0 {
+4543	0xe1	write_i16(q + match_player::MATCH_RATING, read_i16(q + match_player::MATCH_RATING).wrapping_add((read_i16(p + match_player::SPACE_ON_BALL) as i32 / 3 + 0xe1) as i16));
+4690	0xf5fe	if (read_u8(k + 0xf5fe) as u32) > 4 && (read_u8(k + 0xf5d2) as u32) > 0x41 && (read_u8(k + 0xf5d1) as u32) > 0x37 {
+4690	0xf5d2	if (read_u8(k + 0xf5fe) as u32) > 4 && (read_u8(k + 0xf5d2) as u32) > 0x41 && (read_u8(k + 0xf5d1) as u32) > 0x37 {
+4690	0xf5d1	if (read_u8(k + 0xf5fe) as u32) > 4 && (read_u8(k + 0xf5d2) as u32) > 0x41 && (read_u8(k + 0xf5d1) as u32) > 0x37 {
+4743	0xa	if read_i8(read_usize(g + match_player::PLAYER) + player_sheet::AGGRESSION) >= 0xa || read_i8(read_usize(g + match_player::STAFF) + staff::AMBITION) as i32 >= (read_u8(g + match_player::GOALS_CONCEDED) as u32) as i32 + 0xa {
+5089	0x3f	let (g3d, g3f, g41, g43, g45) = (read_i16(p + match_player::GOAL_COUNTS), read_i16(p + 0x3f), read_i16(p + 0x41), read_i16(p + 0x43), read_i16(p + 0x45));
+5089	0x41	let (g3d, g3f, g41, g43, g45) = (read_i16(p + match_player::GOAL_COUNTS), read_i16(p + 0x3f), read_i16(p + 0x41), read_i16(p + 0x43), read_i16(p + 0x45));
+5089	0x43	let (g3d, g3f, g41, g43, g45) = (read_i16(p + match_player::GOAL_COUNTS), read_i16(p + 0x3f), read_i16(p + 0x41), read_i16(p + 0x43), read_i16(p + 0x45));
+5089	0x45	let (g3d, g3f, g41, g43, g45) = (read_i16(p + match_player::GOAL_COUNTS), read_i16(p + 0x3f), read_i16(p + 0x41), read_i16(p + 0x43), read_i16(p + 0x45));
+5120	0x1a4	if read_i8(m + 0x1a4) == 0 && tg() == 1 && c.l20 != 0 {
+5733	0x1cc	write_u8(m + 0x1cc, 0);
+5736	0x1d8	write_u16(m + 0x1d8, read_u16(read_usize(game + fixture::AWAY_CLUB) + club::REPUTATION));
+5738	0xb0	write_u8(m + 0xb0, 0);
+5789	0x1aa	write_u8(m + 0x1aa, 0);
+5791	0x8ece	write_u16(m + 0x8ece, 0);
+5795	0x1d4	write_u16(m + 0x1d4, 0x2710);
+5803	0x1ac	write_u8(m + 0x1ac, 0xff);
+5805	0x476e	write_u32(m + 0x476e, 0xc47a0000);
+5813	0x8d49	write_u8(m + 0x8d49, 0);
+5838	0x97e	clear(engine::GRID, engine::GRID + 0x97e * 4);
+5842	0x36	let e = 0xf5bd + 0x36 * l;
+5843	0x10	clear(e - 1, e + 0x10);
+5844	0x11	clear(e + 0x11, e + 0x35);
+5844	0x35	clear(e + 0x11, e + 0x35);
+5858	0x8d50	write_u8(m + 0x8d50, kit(fora, casa, 0));
+5872	0x91d6	write_u32(m + 0x91d6, 0);
+5873	0x91da	write_u32(m + 0x91da, 0);
+5877	0x91d6	write_u32(m + 0x91d6, 0x5a);
+5878	0x91da	write_u32(m + 0x91da, 0xa);
+5884	0x91d6	let (g2, g6, ga) = (read_u32(m + engine::PITCH_CONDITION) as i32 as f64, read_u32(m + 0x91d6) as i32 as f64, read_u32(m + 0x91da) as i32 as f64);
+5884	0x91da	let (g2, g6, ga) = (read_u32(m + engine::PITCH_CONDITION) as i32 as f64, read_u32(m + 0x91d6) as i32 as f64, read_u32(m + 0x91da) as i32 as f64);
+5896	0x1ae	write_u8(m + 0x1ae, ftol(r) as u8);
+5931	0x1d0	write_u16(m + 0x1d0, 0x6e);
+6192	0x32	let r = random(200) + 0x32;
+7125	0x1d4c	let skips = atacante.match_rating() as i32 <= random(1000) + 0x1d4c && {
+7143	0xfa	if random(b5c() * 200 + fx * 1500 + 0xfa) == 0 {
+7149	0x14	let lim = ((leitura + 5) * p.yellow_cards() as i32 + fx * leitura * 14 + leitura * arr * 20) * 25 + 0x14;
+7673	0xa2	let home = *((table + pos as usize * 0xd8 + 0xa2) as *const u8);
+7799	0xa2	let home = read_u8(table + pos as usize * 0xd8 + 0xa2);
+8995	0x14	let mut e = (c.shots_on_target() as i32 + c.shots() as i32 + 0x14) * 10;
+9066	0xa	let mut e = (read_u8(q + match_player::SHOTS_ON_TARGET) as i32 + read_u8(q + match_player::SHOTS) as i32 + 0xa) * 10;
+9377	0xd0	let block = Engine((this.addr() as isize + 0xd0 * side as isize) as usize);
+10293	0x8	*w(engine::TEAM_STRENGTH + 0x8) = ftol(*w(engine::TEAM_STRENGTH + 0x8) as f64 * read_f32(rdata::F32_1_019999981) as f64) as i16;
+10293	0x8	*w(engine::TEAM_STRENGTH + 0x8) = ftol(*w(engine::TEAM_STRENGTH + 0x8) as f64 * read_f32(rdata::F32_1_019999981) as f64) as i16;
+10312	0x8	*w(engine::TEAM_STRENGTH + 0x8) = ftol(*w(engine::TEAM_STRENGTH + 0x8) as f64 * read_f32(rdata::F32_1_149999976) as f64) as i16;
+10312	0x8	*w(engine::TEAM_STRENGTH + 0x8) = ftol(*w(engine::TEAM_STRENGTH + 0x8) as f64 * read_f32(rdata::F32_1_149999976) as f64) as i16;
+10657	0x46	-2 if minute > random(10) + 0x46 => table(comp_stats_club::WINNING_RUN, 0x41),
+10862	0x4592	let n = *((this as isize + 0x4592 + l) as *const i8) as isize;
+10863	0x4592	let reg = [(j.addr() + match_player::CELL_SLOT, 1), (j.addr() + match_player::CELL_X, 2), ((this as isize + 0x4592 + l) as usize, 1), ((this as isize + 0x453a + 4 * (n + 11 * l)) as usize, 4)];
+10863	0x453a	let reg = [(j.addr() + match_player::CELL_SLOT, 1), (j.addr() + match_player::CELL_X, 2), ((this as isize + 0x4592 + l) as usize, 1), ((this as isize + 0x453a + 4 * (n + 11 * l)) as usize, 4)];
+10914	0x1a2	let reg: Vec<(usize, usize)> = (0..20).map(|k| (Engine(this).player(side_of_player(MatchPlayer(j)), k).addr() + 0x1a2, 4)).collect();
+10921	0x1a2	let reg: Vec<(usize, usize)> = (0..20).map(|k| (Engine(this).player(l, k).addr() + 0x1a2, 4)).collect();
+10954	0x8d40	let reg = [(this, 0x230), (this + 0x8d40, 0x260)];
+10969	0xf5b0	let mut reg = vec![(this.addr() + engine::PLAYERS, 40 * 0x1be), (this.addr() + 0xf5b0, 0x90)];
+11042	0xf5c9	let mut reg = vec![(j, 0x40), (tipo as usize, 1), (weight as usize, 4), ((engine as isize + 0xf5c9 + 54 * side_of_player(MatchPlayer(j)) as isize) as usize, 1)];

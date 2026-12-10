@@ -1,0 +1,10 @@
+173	0x53	let nation = read_usize(club + 0x53); // the club's nation
+174	0x71	if exe::database_is_national_team(club) != national || nation == 0 || read_usize(nation + 0x71) == 0 {
+179	0x57	|| search_text_matches_division(read_usize(club + 0x57), text) != 0 // the club's division
+181	0x71	|| search_text_matches_continent(read_usize(nation + 0x71), text) != 0; // the nation's continent
+262	0xb	let state = |i: usize| read_u8(read_usize(G_STAFF_STATE_TABLE) + i * 0x4f + 0xb) & 0x30;
+357	0x53	let club_nation = if club != 0 { read_usize(club + 0x53) } else { 0 }; // the club's nation
+361	0x71	|| (nation != 0 && search_text_matches_continent(read_usize(nation + 0x71), text) != 0) // the nation's continent
+364	0x57	|| (club != 0 && search_text_matches_division(read_usize(club + 0x57), text) != 0) // the club's division
+366	0x71	|| (club_nation != 0 && search_text_matches_continent(read_usize(club_nation + 0x71), text) != 0)
+394	0x45	if c != 0 && read_u32(c + 0x45) & bits != 0 { // the contract's flags

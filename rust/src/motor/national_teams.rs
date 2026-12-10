@@ -72,17 +72,17 @@ pub(crate) unsafe fn person_block(this: usize, person: usize, k: i8) -> usize {
 
 /// Sets byte +0x44 of block `k` of the person's national-teams record to 1.
 pub(crate) unsafe extern "thiscall" fn set_person_44(this: usize, person: usize, k: i8) {
-    write_u8(person_block(this, person, k) + 0x44, 1);
+    write_u8(person_block(this, person, k) + national_squad_record::SQUAD_SELECTED, 1);
 }
 
 /// Returns signed byte +0x44 of block `k` (20 bytes) of person `pessoa`'s 110-byte record in [this+4].
 pub(crate) unsafe extern "thiscall" fn person_byte_44(this: usize, person: usize, k: i8) -> i32 {
-    read_i8(person_block(this, person, k) + 0x44) as i32
+    read_i8(person_block(this, person, k) + national_squad_record::SQUAD_SELECTED) as i32
 }
 
 /// Returns the address of field +0x3a of block `k` of the person's 110-byte record.
 pub(crate) unsafe extern "thiscall" fn person_field_3a(this: usize, person: usize, k: i8) -> usize {
-    person_block(this, person, k) + 0x3a
+    person_block(this, person, k) + national_squad_record::SQUAD_DATE
 }
 
 /// Classifies a person by national side: 0xff with no national job (+0x24), 2 if it is a second national team, else bit
@@ -781,7 +781,7 @@ pub(crate) unsafe fn collect_squad_candidates(this: usize, nation: usize, t: i8,
 /// squad is sorted (`exe::crt_qsort` with `compare_by_club`), the news (`exe::national_teams_post_call_up_news`) and
 /// the tactic slots with those not in the team are cleared. The error boxes (lines 0x748 and 0x76b) as the original.
 /// Original: `NationalTeams::select_squad` (0x76c120, national_teams.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn select_squad(this: usize, nacao: usize, kind: u32, data: usize, p: usize, forced: u32) {
+pub(crate) unsafe extern "thiscall" fn select_squad(this: usize, squad_nation: usize, kind: u32, data: usize, p: usize, forced: u32) {
     let p = Fixture(p);
     let pick: unsafe extern "C" fn(usize, u32, usize, u32, u32, usize, u32, usize, u32, u32, u32, u32, u32, u32, u32) -> u8 =
         core::mem::transmute(FN_MATCH_MAN_ASSIGN_PLAYERS_TO_POSITIONS);
@@ -798,9 +798,9 @@ pub(crate) unsafe extern "thiscall" fn select_squad(this: usize, nacao: usize, k
     // 0x540980: push marca; push j; add esp, 8 -> cdecl; 0x945333 (qsort): 4 pushes; add esp, 0x10 -> cdecl; 0x76e0b0:
     // 7 pushes; mov ecx, this -> ret 0x1c
     let t = kind as u8 as i8;
-    let reg = squad_nation_record(this, nacao);
-    let lim = reputation_limits(nacao, p);
-    let (elenco, marca, time) = squad_team_for_type(nacao, t);
+    let reg = squad_nation_record(this, squad_nation);
+    let lim = reputation_limits(squad_nation, p);
+    let (elenco, marca, time) = squad_team_for_type(squad_nation, t);
     let keys = [KEY_CLUB_COMP_FIFA_WORLD_CUP, KEY_CLUB_COMP_FOOTBALL_TOURNAMENT_OF_THE_OLYMPIC_GAMES, KEY_CLUB_COMP_EUROPEAN_FOOTBALL_CHAMPIONSHIP, KEY_CLUB_COMP_COPA_AMERICA, KEY_CLUB_COMP_AFRICAN_CUP_OF_NATIONS, KEY_CLUB_COMP_ASIAN_CUP, KEY_CLUB_COMP_OCEANIA_NATIONS_CUP, KEY_CLUB_COMP_FOOTBALL_TOURNAMENT_OF_THE_ASIAN_GAMES, KEY_CLUB_COMP_CONFEDERATIONS_CUP];
     let finais = !p.is_null() && !p.competition().is_null() && keys.iter().any(|&k| read_usize(p.competition().addr()) == read_usize(k));
     let r = reg.wrapping_add((t as i32 * 0x14) as usize);
@@ -854,8 +854,8 @@ pub(crate) unsafe extern "thiscall" fn select_squad(this: usize, nacao: usize, k
             exe::date_operator_3d(r + national_squad_record::SQUAD_DATE, p8a0, y);
         }
         exe::date_operator_3d(r + national_squad_record::SQUAD_STAMP_DATE, p88c, data);
-        exe::national_teams_get_squad_size_limits(p, kind, r + 0x42, r + national_squad_record::CALLED_UP_MARK);
-        let manager = read_usize(exe::database_get_national_team(nacao) + club::MANAGER);
+        exe::national_teams_get_squad_size_limits(p, kind, r + national_squad_record::MAX_SQUAD_SIZE, r + national_squad_record::CALLED_UP_MARK);
+        let manager = read_usize(exe::database_get_national_team(squad_nation) + club::MANAGER);
         let decides = || {
             (exe::human_manager_is_human_club(elenco, 0, 1, 0, 0) != 0 && (t == 0 || exe::human_manager_controls_all_national_teams(read_usize(G_HUMAN_MANAGER), manager, (0) as *mut u32) != 0))
                 || (exe::club_is_national_team(elenco) != 0 && read_usize(elenco + club::MANAGER) == 0
@@ -881,12 +881,12 @@ pub(crate) unsafe extern "thiscall" fn select_squad(this: usize, nacao: usize, k
         }
         if decides() {
             covered!("cqc_12 squad by the human manager");
-            write_u8(r + 0x44, 0);
+            write_u8(r + national_squad_record::SQUAD_SELECTED, 0);
             exe::national_teams_post_squad_request_news(this, elenco, time, p);
             return;
         }
     }
-    let size = r + 0x42;
+    let size = r + national_squad_record::MAX_SQUAD_SIZE;
     let codes = squad_position_codes(read_u8(size));
     // leave the squad: those from another team; those with the mark; in type 0 with bit 1 of the match’s +0x4e, those without it
     for k in 0..50 {
@@ -914,7 +914,7 @@ pub(crate) unsafe extern "thiscall" fn select_squad(this: usize, nacao: usize, k
     }
     let mut cand = [0usize; 200];
     let mut cursor = 0usize;
-    let n = collect_squad_candidates(this, nacao, t, data, p.addr(), elenco, reg, lim, &mut cand, &mut cursor);
+    let n = collect_squad_candidates(this, squad_nation, t, data, p.addr(), elenco, reg, lim, &mut cand, &mut cursor);
     let mode: u32 = if t == 1 { 0x2100914 } else if t != 2 { 0x2000814 } else { 0x814 };
     let mut out = [0usize; 50];
     covered!("cqc_12 squad lineup");
@@ -1102,9 +1102,9 @@ pub(crate) unsafe extern "thiscall" fn get_international_duty_club(this: usize, 
                 if opponent != 0 && read_usize(e + 4) != read_usize(opponent) {
                     continue;
                 }
-                let (dia, year) = (read_u16(e + 8) as i16, read_u16(e + 0xa));
+                let (day, year) = (read_u16(e + 8) as i16, read_u16(e + 0xa));
                 let today = read_u16(data + 2);
-                if year < today || (year == today && dia < read_u16(data) as i16) {
+                if year < today || (year == today && day < read_u16(data) as i16) {
                     if comentario != 0 {
                         text(comentario, 0xa62fc8, 0xad9c64usize);
                     }
@@ -1347,21 +1347,21 @@ pub(crate) unsafe extern "thiscall" fn select_squads_for_fixture(this: usize, p:
     if ha < qa || (ha == qa && hd < qd) {
         return;
     }
-    let (casa, fora) = (p.home_club(), p.away_club());
-    let reg = club_nation_record(this, casa);
-    if exe::club_is_national_team(casa) == 0 {
-        refresh_or_select_squad(this, p, casa, reg, 0, || true);
+    let (home, away) = (p.home_club(), p.away_club());
+    let reg = club_nation_record(this, home);
+    if exe::club_is_national_team(home) == 0 {
+        refresh_or_select_squad(this, p, home, reg, 0, || true);
         if p.flags() & 2 == 0 {
             release_overage_u21(this, p.home_club());
             release_overage_u21(this, p.away_club());
         }
     }
-    refresh_minor_squads(this, p, casa, reg);
-    let reg = club_nation_record(this, fora);
-    if exe::club_is_national_team(fora) == 0 {
-        refresh_or_select_squad(this, p, fora, reg, 0, || true);
+    refresh_minor_squads(this, p, home, reg);
+    let reg = club_nation_record(this, away);
+    if exe::club_is_national_team(away) == 0 {
+        refresh_or_select_squad(this, p, away, reg, 0, || true);
     }
-    refresh_minor_squads(this, p, fora, reg);
+    refresh_minor_squads(this, p, away, reg);
     if !SELECT_SQUADS_DRY_RUN.load(Relaxed) {
         exe::national_teams_remove_duplicate_squad_entries(p.home_club().nation().addr());
         exe::national_teams_remove_duplicate_squad_entries(p.away_club().nation().addr());
@@ -1487,14 +1487,14 @@ pub(crate) unsafe fn swap_to_club_nation(p: Staff, club: Club) {
 /// For both sides: increments the nation's match count (+2 of its record) and calls f(club, slot, k, person) for each
 /// counting lineup person.
 pub(crate) unsafe fn for_each_lineup_person(this: usize, p: Fixture, m: usize, mut f: impl FnMut(usize, usize, usize, usize)) {
-    for lado in 0..2usize {
-        let club = read_usize(p.addr() + if lado == 0 { 0x1c } else { 0x20 });
+    for side in 0..2usize {
+        let club = read_usize(p.addr() + if side == 0 { 0x1c } else { 0x20 });
         let games = (club_nation_record(this, Club(club)) + 2) as *mut i16;
         core::ptr::write_unaligned(games, core::ptr::read_unaligned(games).wrapping_add(1));
         for k in 0..20usize {
-            let slot = lineup_slot(m, lado, k);
-            if let Some(pessoa) = lineup_slot_person(slot, k) {
-                f(club, slot, k, pessoa);
+            let slot = lineup_slot(m, side, k);
+            if let Some(person) = lineup_slot_person(slot, k) {
+                f(club, slot, k, person);
             }
         }
     }
@@ -1537,12 +1537,12 @@ pub(crate) unsafe extern "thiscall" fn record_international_result(this: usize, 
         if !INTERNATIONAL_RESULT_DRY_RUN.load(Relaxed) {
             exe::fifa_rankings_record_match_result(read_usize(this + national_teams_fields::FIFA_RANKING), p);
         }
-        for lado in 0..2usize {
-            let club = read_usize(p.addr() + if lado == 0 { 0x1c } else { 0x20 });
+        for side in 0..2usize {
+            let club = read_usize(p.addr() + if side == 0 { 0x1c } else { 0x20 });
             let games = (club_nation_record(this, Club(club)) + 2) as *mut i16;
             core::ptr::write_unaligned(games, core::ptr::read_unaligned(games).wrapping_add(1));
             for k in 0..20usize {
-                let slot = MatchRecordRow(lineup_slot(m, lado, k));
+                let slot = MatchRecordRow(lineup_slot(m, side, k));
                 let id = read_usize(slot.addr()) as i32;
                 if id == -1 {
                     continue;
@@ -1574,24 +1574,24 @@ pub(crate) unsafe extern "thiscall" fn record_international_result(this: usize, 
             }
         }
     }
-    for lado in 0..2usize {
-        let club = read_usize(p.addr() + if lado == 0 { 0x1c } else { 0x20 });
+    for side in 0..2usize {
+        let club = read_usize(p.addr() + if side == 0 { 0x1c } else { 0x20 });
         let b = p.home_side_mark() == 0;
         let kind: usize = if exe::club_is_national_team(club) == 0 { if b { 1 } else { 0 } } else if b { 1 } else { 2 };
         let reg = club_nation_record(this, Club(club)) + 20 * kind;
         if exe::date_operator_3d_3d(reg + national_squad_record::SQUAD_DATE, read_usize(G_CURRENT_DATE) as u32, read_usize(G_CURRENT_DATE_LEAP) as u32) != 0 {
-            write_u8(reg + 0x44, 0);
+            write_u8(reg + national_squad_record::SQUAD_SELECTED, 0);
         }
         let mut list = [0usize; 20];
         let mut q = 0usize;
         for k in 0..20usize {
-            if let Some(person) = lineup_slot_person(lineup_slot(m, lado, k), k) {
+            if let Some(person) = lineup_slot_person(lineup_slot(m, side, k), k) {
                 list[q] = person;
                 q += 1;
             }
         }
-        let highlight_k = read_i8(m + match_record::SIDE_SIZE * lado + match_record::HOME_CAPTAIN) as isize;
-        let highlight_id = read_usize((m + match_record::SIDE_SIZE * lado + match_record::ROW_STAFF_ID) .wrapping_add(match_record_row::SIZE * highlight_k as usize));
+        let highlight_k = read_i8(m + match_record::SIDE_SIZE * side + match_record::HOME_CAPTAIN) as isize;
+        let highlight_id = read_usize((m + match_record::SIDE_SIZE * side + match_record::ROW_STAFF_ID) .wrapping_add(match_record_row::SIZE * highlight_k as usize));
         let highlight = read_usize(G_STAFF_TABLE).wrapping_add(highlight_id.wrapping_mul(staff::SIZE));
         if !INTERNATIONAL_RESULT_DRY_RUN.load(Relaxed) {
             // simplification: the original pushes the count in a dword of the local with only the low byte written; 0x7706c0 reads the byte
@@ -1604,12 +1604,12 @@ pub(crate) unsafe extern "thiscall" fn record_international_result(this: usize, 
 /// state record +0xc/+0xd.
 pub(crate) unsafe fn caps_update_regions(this: usize, p: Fixture, m: usize) -> Vec<(usize, usize)> {
     let mut reg = Vec::new();
-    for lado in 0..2usize {
-        let club = read_usize(p.addr() + if lado == 0 { 0x1c } else { 0x20 });
+    for side in 0..2usize {
+        let club = read_usize(p.addr() + if side == 0 { 0x1c } else { 0x20 });
         let r = club_nation_record(this, Club(club));
         reg.extend([(r + 2, 2), (r + national_squad_record::SQUAD_SELECTED, 1), (r + national_squad_record::B_SQUAD_SELECTED, 1), (r + national_squad_record::U21_SQUAD_SELECTED, 1)]);
         for k in 0..20usize {
-            let slot = lineup_slot(m, lado, k);
+            let slot = lineup_slot(m, side, k);
             let id = read_usize(slot) as i32;
             if id == -1 {
                 continue;
@@ -1758,7 +1758,7 @@ pub(crate) unsafe extern "thiscall" fn withdraw_injured_player(this: usize, p: u
         covered!("cpv_11 type by flags");
     }
     exe::nationalteams_remove_player_from_squad(this, nation, kind as u32, p);
-    let a = (slot + 0x45) as *mut u8;
+    let a = (slot + national_squad_record::OPEN_SLOTS) as *mut u8;
     *a = (*a).wrapping_add(1);
     // the base goes in the original’s eax: the slot address with the low byte replaced by (tipo == 2)
     let level = exe::national_teams_get_position_group(p, rec, (slot as u32 & !0xff) | (kind == 2) as u32);
@@ -1956,7 +1956,7 @@ pub(crate) unsafe extern "thiscall" fn national_teams_can_change_squad(this: usi
     let rec = read_usize(this + national_teams_fields::NATION_RECORDS).wrapping_add((read_usize(nation) as i32).wrapping_mul(0x6e) as usize);
     let e = rec.wrapping_add((s as i8 as i32 * 20) as usize);
     if entrando != 0 {
-        let ceiling = read_u8(e + 0x42) as i8;
+        let ceiling = read_u8(e + national_squad_record::MAX_SQUAD_SIZE) as i8;
         if (exe::database_count_club_squad(time, marca, 0) as i8) >= ceiling {
             if msg != 0 {
                 let mut buf = [0u8; 0x48];
@@ -1972,10 +1972,10 @@ pub(crate) unsafe extern "thiscall" fn national_teams_can_change_squad(this: usi
             return 0;
         }
     }
-    if read_u8(e + 0x45) != 0 && entrando != 0 {
+    if read_u8(e + national_squad_record::OPEN_SLOTS) != 0 && entrando != 0 {
         return 1;
     }
-    if read_u8(e + 0x44) == 0 {
+    if read_u8(e + national_squad_record::SQUAD_SELECTED) == 0 {
         covered!("cpv_12 without window");
         return 1; // cpv12: no window
     }
@@ -2083,12 +2083,12 @@ pub(crate) unsafe fn has_too_many_called_up(this: usize, club: Club, a: usize, b
     let mut k: i8 = 0;
     while k < n {
         let e = list.wrapping_add(k as isize as usize * 9);
-        let (dia, ano) = national_teams_date_day_year(e);
+        let (day, year) = national_teams_date_day_year(e);
         k = k.wrapping_add(1);
-        if a_ano > ano || (a_ano == ano && a_dia > dia) {
+        if a_ano > year || (a_ano == year && a_dia > day) {
             continue; // before the window
         }
-        if b_ano < ano || (b_ano == ano && b_dia < dia) {
+        if b_ano < year || (b_ano == year && b_dia < day) {
             break; // after the window: the list is in order
         }
         covered!("cpp_12 called up in the window");
@@ -2262,10 +2262,10 @@ pub(crate) unsafe extern "thiscall" fn mark_clubs_with_fixtures(this: usize, dat
             let mut game = exe::llist_get_next(list);
             while game != 0 {
                 if exe::friendly_is_friendly_competition(read_usize(G_FRIENDLY), read_usize(game + fixture::COMPETITION)) == 0 {
-                    let (casa, fora) = (read_usize(game + fixture::HOME_CLUB), read_usize(game + fixture::AWAY_CLUB));
+                    let (home, fora) = (read_usize(game + fixture::HOME_CLUB), read_usize(game + fixture::AWAY_CLUB));
                     if read_usize(e) == 0 {
-                        if casa != 0 && has_flagged_nation(Club(casa)) {
-                            mark_club_code(this, casa, n, 3);
+                        if home != 0 && has_flagged_nation(Club(home)) {
+                            mark_club_code(this, home, n, 3);
                         }
                         if fora != 0 && has_flagged_nation(Club(fora)) {
                             mark_club_code(this, fora, n, 3);
@@ -2273,9 +2273,9 @@ pub(crate) unsafe extern "thiscall" fn mark_clubs_with_fixtures(this: usize, dat
                     } else {
                         let comp = read_usize(game + fixture::COMPETITION);
                         // the away side +0x60 is read without checking the pointer (like the original)
-                        let code = if casa != 0 && (read_usize(casa + club::DIVISION) == comp || read_usize(fora + club::RESERVE_DIVISION) == comp) { 1 } else { 2 };
+                        let code = if home != 0 && (read_usize(home + club::DIVISION) == comp || read_usize(fora + club::RESERVE_DIVISION) == comp) { 1 } else { 2 };
                         covered!("cpo_13 clubs with a match");
-                        mark_club_code(this, casa, n, code); // o mandante
+                        mark_club_code(this, home, n, code); // o mandante
                         mark_club_code(this, fora, n, code); // o visitante
                     }
                 }
@@ -2618,7 +2618,7 @@ pub(crate) unsafe extern "thiscall" fn call_up_replacement(this: usize, nation: 
     }
     let end = start.wrapping_add(read_u8(rec.wrapping_add(o).wrapping_add((4 * level as i32) as usize) + national_squad_record::RESERVE_GROUPS) as i32);
     let reserve = read_usize(this + national_teams_fields::NATION_RECORDS * sub + national_teams_fields::RESERVE_POOLS);
-    let slot = rec.wrapping_add((20 * t as i32) as usize) + 0x45;
+    let slot = rec.wrapping_add((20 * t as i32) as usize) + national_squad_record::OPEN_SLOTS;
     let mut k = start;
     while k < end {
         let q = Staff(read_usize(reserve.wrapping_add((4 * k) as usize)));
@@ -2658,7 +2658,7 @@ pub(crate) unsafe extern "thiscall" fn call_up_replacement(this: usize, nation: 
             if other == t {
                 continue;
             }
-            let data = rec.wrapping_add((20 * other as i32) as usize) + 0x3a;
+            let data = rec.wrapping_add((20 * other as i32) as usize) + national_squad_record::SQUAD_DATE;
             if exe::date_operator_3c(data, read_u32(G_CURRENT_DATE), read_u32(G_CURRENT_DATE_LEAP)) == 0 {
                 continue;
             }
@@ -3171,14 +3171,14 @@ pub(crate) unsafe extern "thiscall" fn nationalteams_init_tables(this: usize) {
             }
         }
     }
-    write_u32(this + 0x14, senior);
+    write_u32(this + national_teams_fields::RESERVE_POOL_SIZE, senior);
     let p = exe::crt_calloc(senior, 4);
     write_usize(this + national_teams_fields::RESERVE_POOLS, p);
     if p == 0 {
         show_error_at(NATIONAL_TEAMS_CPP, 0x12c);
         return;
     }
-    write_u32(this + 0x18, senior);
+    write_u32(this + national_teams_fields::U21_RESERVE_POOL_SIZE, senior);
     let p = exe::crt_calloc(senior, 4);
     write_usize(this + national_teams_fields::RESERVE_POOLS + 4, p);
     if p == 0 {
@@ -3197,8 +3197,8 @@ pub(crate) unsafe extern "thiscall" fn nationalteams_init_tables(this: usize) {
         let rec = read_usize(this + national_teams_fields::NATION_RECORDS) + i * 0x6e;
         write_u8(rec + r::CALLED_UP_MARK, 0);
         write_u8(rec + r::U21_CALLED_UP_MARK, 0);
-        write_u8(rec + 0x56, 0x18); // sma4: the B squad's largest size
-        write_u8(rec + 0x57, 0);
+        write_u8(rec + national_squad_record::B_MAX_SQUAD_SIZE, 0x18); // sma4: the B squad's largest size
+        write_u8(rec + national_squad_record::B_CALLED_UP_MARK, 0);
     }
 }
 
@@ -3217,13 +3217,13 @@ pub(crate) unsafe extern "thiscall" fn compare_nationalteams_init_tables(this: u
     for i in 0..read_i32(G_NATION_COUNT) as usize {
         let rec = t + i * 0x6e;
         let count = read_i16(rec);
-        ok &= read_u32(rec + national_squad_record::RESERVE_START) == senior && read_u32(rec + 0x1d) == u21;
-        ok &= read_u8(rec + 0xc) == count.clamp(10, 100) as u8 && read_u8(rec + 0x21) == count.clamp(10, 0x32) as u8;
-        senior += read_u8(rec + 0xc) as u32;
-        u21 += read_u8(rec + 0x21) as u32;
+        ok &= read_u32(rec + national_squad_record::RESERVE_START) == senior && read_u32(rec + national_squad_record::U21_RESERVE_START) == u21;
+        ok &= read_u8(rec + national_squad_record::RESERVE_POOL_SIZE) == count.clamp(10, 100) as u8 && read_u8(rec + national_squad_record::U21_RESERVE_POOL_SIZE) == count.clamp(10, 0x32) as u8;
+        senior += read_u8(rec + national_squad_record::RESERVE_POOL_SIZE) as u32;
+        u21 += read_u8(rec + national_squad_record::U21_RESERVE_POOL_SIZE) as u32;
     }
-    ok &= read_u32(this + 0x14) == senior && read_u32(this + 0x18) == senior;
-    SCOREBOARD.record(ok, || format!("nationalteams_init_tables: totals {} / {} against {} / {}", read_u32(this + 0x14), read_u32(this + 0x18), senior, u21));
+    ok &= read_u32(this + national_teams_fields::RESERVE_POOL_SIZE) == senior && read_u32(this + national_teams_fields::U21_RESERVE_POOL_SIZE) == senior;
+    SCOREBOARD.record(ok, || format!("nationalteams_init_tables: totals {} / {} against {} / {}", read_u32(this + national_teams_fields::RESERVE_POOL_SIZE), read_u32(this + national_teams_fields::U21_RESERVE_POOL_SIZE), senior, u21));
 }
 
 /// "E:\dev\CM3\cm3 00-01\cm3\code\national_teams.cpp", the file of the error box.
@@ -3992,7 +3992,7 @@ pub(crate) unsafe fn intl_body_texts(r: &IntlReport) -> IntlTexts {
     intl_side_name(nation, &mut t.nation);
     intl_side_name(opponent, &mut t.opponent);
     // the round and stage words go as the dwords at +0xc and +0xe, as the original pushes them
-    let (comp, round, stage) = (r.record().comp(), read_u32(r.record().0 + 0xc), read_u32(r.record().0 + 0xe));
+    let (comp, round, stage) = (r.record().comp(), read_u32(r.record().0 + club_match_record::ROUND_PREFIX), read_u32(r.record().0 + club_match_record::ROUND_NAME));
     exe::comp_util_format_comp_stage_round_label(comp, round, stage, 1, t.fixture.as_mut_ptr(), 0xc8);
     t.fixture_gender = exe::comp_util_get_label_gender(comp as u32, round, stage, 1) as i8;
     if news_streq(t.fixture.as_ptr() as usize, INTL_FRIENDLY) {
@@ -4475,7 +4475,7 @@ pub(crate) unsafe fn clubs_with_clashing_call_ups(this: usize, before: &[u8; 8],
 
 /// The national side (+0x11 of the record) and its opponent.
 pub(crate) unsafe fn intl_sides(record: RecordMatch) -> (Club, Club) {
-    (club_at(read_i32(record.0 + 0x11) as isize), record.opponent())
+    (club_at(read_i32(record.0 + club_match_record::CLUB_ID) as isize), record.opponent())
 }
 
 /// Whether the match was in the B internationals (the sides' links are 0x7d6 instead of 0x7d5, and the headline names

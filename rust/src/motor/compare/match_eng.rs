@@ -13,8 +13,8 @@ pub(crate) unsafe extern "thiscall" fn compare_restart_play(m: usize) {
     let mut reg = crate::rng::STATE_REGIONS.to_vec();
     reg.extend([(m.addr(), ENGINE_SIZE), (G_MOUSE_LEFT_BUTTON_DOWN, 4), (G_CONTRACT_LOOKUP_RESULT, 4)]);
     let t = Fixture(m.r#match());
-    for clube in [t.home_club(), t.away_club()] {
-        reg.extend(club_rows(clube.addr()));
+    for club in [t.home_club(), t.away_club()] {
+        reg.extend(club_rows(club.addr()));
     }
     let write = RECORD_RESTART.swap(true, Relaxed);
     let a7 = RECORD_A7.swap(true, Relaxed);
@@ -162,8 +162,8 @@ pub(crate) unsafe fn compare_play(p: MatchPlayer, a1: u32, a2: u32, a3: u32, a4:
     let mut reg = crate::rng::STATE_REGIONS.to_vec();
     reg.extend([(m.addr(), ENGINE_SIZE), (G_MOUSE_LEFT_BUTTON_DOWN, 4), (G_CONTRACT_LOOKUP_RESULT, 4)]);
     let t = Fixture(m.r#match());
-    for clube in [t.home_club(), t.away_club()] {
-        reg.extend(club_rows(clube.addr()));
+    for club in [t.home_club(), t.away_club()] {
+        reg.extend(club_rows(club.addr()));
     }
     let write = RECORD_716.swap(true, Relaxed);
     let a7 = RECORD_A7.swap(true, Relaxed);
@@ -285,8 +285,8 @@ pub(crate) unsafe extern "thiscall" fn compare_quick_simulation(m: usize) {
     reg.extend([(m.addr(), ENGINE_SIZE), (G_MOUSE_LEFT_BUTTON_DOWN, 4), (G_CONTRACT_LOOKUP_RESULT, 4)]);
     let t = Fixture(m.r#match());
     reg.push((t.addr(), 0x50));
-    for clube in [t.home_club(), t.away_club()] {
-        reg.extend(club_rows(clube.addr()));
+    for club in [t.home_club(), t.away_club()] {
+        reg.extend(club_rows(club.addr()));
     }
     let write = RECORD_716.swap(true, std::sync::atomic::Ordering::Relaxed);
     let (_, _, igual, sequencia, k) = compare_com_fita(reg, || {
@@ -402,7 +402,7 @@ pub(crate) unsafe extern "thiscall" fn compare_kick_off(this: usize) {
 /// Comparer for `roll_ball`.
 pub(crate) unsafe extern "thiscall" fn compare_roll_ball(this: usize) {
     let o = original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_ROLL_BALL);
-    let extra = [(this + engine::SHOOTOUT_KICKS_TAKEN + 1, 0x40), (this + engine::BALL_RECEIVER + 2, 0x10), (this + engine::FORMATION_TABLE + 2, 0x20), (this + engine::PENDING_INCIDENTS + 0xef, 0x10)];
+    let extra = [(this + engine::SHOOTOUT_KICKS_TAKEN + 1, 0x40), (this + engine::BALL_RECEIVER + 2, 0x10), (this + engine::FORMATION_TABLE + 2, 0x20), (this + engine::PENDING_INCIDENTS + engine::PENDING_INCIDENTS + 0xef, 0x10)];
     let (igual, k) = compare_with_commentary_at(&extra, || o(this), |c| roll_loose_ball_with(Engine(this), c));
     SCOREBOARD.record(igual, || format!("roll_ball ({} comentarios)", k));
 }
@@ -473,7 +473,7 @@ pub(crate) unsafe extern "thiscall" fn compare_intercept(this: usize, x: i8, y: 
     }
     let (r, n, igual, sequencia, k) = compare_com_fita(reg, || o(this.addr(), x, y, a3, goal, a5, a6), |chamar| {
         let mut play = |p: usize, a: [u32; 4]| chamar(FN_MATCH_PLAYER_TRY_BLOCK_SHOT, p, [a[0], a[1], a[2], a[3], 0], ARG_MASK_70DFD0) as u8;
-        find_interception_with(this, x, y, a3, goal, a5, a6, &mut |lado, grupo, v, a3, a5, a6| try_side_block_with(this, lado, grupo, v, a3, 1, a5, a6, &mut play))
+        find_interception_with(this, x, y, a3, goal, a5, a6, &mut |side, group, v, a3, a5, a6| try_side_block_with(this, side, group, v, a3, 1, a5, a6, &mut play))
     });
     SCOREBOARD.record(igual && sequencia && r == n, || format!("intercept({}, {} goal {}) original={} rust={} ({} jogadas)", x, y, goal, r, n, k));
     r
@@ -491,8 +491,8 @@ pub(crate) unsafe extern "thiscall" fn compare_apply_substitutions(m: usize) {
     let mut reg = crate::rng::STATE_REGIONS.to_vec();
     reg.extend([(m.addr(), ENGINE_SIZE), (G_MOUSE_LEFT_BUTTON_DOWN, 4), (G_CONTRACT_LOOKUP_RESULT, 4)]);
     let t = Fixture(m.r#match());
-    for clube in [t.home_club(), t.away_club()] {
-        reg.extend(club_rows(clube.addr()));
+    for club in [t.home_club(), t.away_club()] {
+        reg.extend(club_rows(club.addr()));
     }
     let (_, _, igual, sequencia, k) = compare_com_fita(reg, || o(m.addr()), |chamar| {
         apply_substitutions_with(m, &mut |rotina, this, args| {
@@ -519,8 +519,8 @@ pub(crate) unsafe extern "thiscall" fn compare_punishments(m: usize, first: usiz
     let mut reg = crate::rng::STATE_REGIONS.to_vec();
     reg.extend([(m.addr(), ENGINE_SIZE), (G_MOUSE_LEFT_BUTTON_DOWN, 4), (G_CONTRACT_LOOKUP_RESULT, 4)]);
     let t = Fixture(m.r#match());
-    for clube in [t.home_club(), t.away_club()] {
-        reg.extend(club_rows(clube.addr()));
+    for club in [t.home_club(), t.away_club()] {
+        reg.extend(club_rows(club.addr()));
     }
     RECORD_716.store(true, std::sync::atomic::Ordering::Relaxed);
     let (_, _, igual, sequencia, k) = compare_com_fita(reg, || o(m.addr(), first), |chamar| {
@@ -576,8 +576,8 @@ pub(crate) unsafe extern "thiscall" fn compare_apply_foul(m: usize) -> u8 {
     let mut reg = crate::rng::STATE_REGIONS.to_vec();
     reg.extend([(m.addr(), ENGINE_SIZE), (G_MOUSE_LEFT_BUTTON_DOWN, 4), (G_CONTRACT_LOOKUP_RESULT, 4)]);
     let t = Fixture(m.r#match());
-    for clube in [t.home_club(), t.away_club()] {
-        reg.extend(club_rows(clube.addr()));
+    for club in [t.home_club(), t.away_club()] {
+        reg.extend(club_rows(club.addr()));
     }
     let kind = m.pending_play_kind();
     RECORD_716.store(true, std::sync::atomic::Ordering::Relaxed);
@@ -610,8 +610,8 @@ pub(crate) unsafe extern "thiscall" fn compare_contest(m: usize, x: u32, y: u32)
     let mut reg = crate::rng::STATE_REGIONS.to_vec();
     reg.extend([(m.addr(), ENGINE_SIZE), (G_MOUSE_LEFT_BUTTON_DOWN, 4), (G_CONTRACT_LOOKUP_RESULT, 4)]);
     let t = Fixture(m.r#match());
-    for clube in [t.home_club(), t.away_club()] {
-        reg.extend(club_rows(clube.addr()));
+    for club in [t.home_club(), t.away_club()] {
+        reg.extend(club_rows(club.addr()));
     }
     let write = RECORD_716.swap(true, std::sync::atomic::Ordering::Relaxed);
     let (r, rr, igual, sequencia, k) = compare_com_fita(reg, || o(m.addr(), x, y), |chamar| {
@@ -659,9 +659,9 @@ pub(crate) unsafe extern "thiscall" fn compare_player_left(m: usize, j: usize, j
     let taticas = read_usize(G_TACTICS);
     let row: unsafe extern "stdcall" fn(usize, u32) -> i32 = core::mem::transmute(FN_TACTICS_GET_CLUB_TACTICS_INDEX);
     let t = Fixture(m.r#match());
-    for clube in [t.home_club(), t.away_club()] {
-        for humano in 0..2u32 {
-            let l = if clube.is_null() { -1 } else { row(clube.addr(), humano) };
+    for club in [t.home_club(), t.away_club()] {
+        for human in 0..2u32 {
+            let l = if club.is_null() { -1 } else { row(club.addr(), human) };
             if l != -1 {
                 reg.push((read_usize(taticas + tactics_fields::ROWS).wrapping_add((l as usize).wrapping_mul(0x91)) + tactics_row::CAPTAIN, 4));
             }
@@ -739,7 +739,7 @@ pub(crate) unsafe extern "C" fn compare_develop_player(jm: usize, person: usize,
 
 /// Comparer for `opposition_challenge`.
 #[allow(clippy::too_many_arguments)]
-pub(crate) unsafe extern "thiscall" fn compare_opposition_challenge(m: usize, atacante: usize, side: i8, kind: i8, a: *mut u8, b: *mut u8, rating: *mut i16, lance: *mut i8, risky: *mut i8, free: u8) -> usize {
+pub(crate) unsafe extern "thiscall" fn compare_opposition_challenge(m: usize, atacante: usize, side: i8, kind: i8, a: *mut u8, b: *mut u8, rating: *mut i16, play: *mut i8, risky: *mut i8, free: u8) -> usize {
     type F = unsafe extern "thiscall" fn(usize, usize, i8, i8, *mut u8, *mut u8, *mut i16, *mut i8, *mut i8, u8) -> usize;
     let o = original_fn::<F>(IDX_OPPOSITION_CHALLENGE);
     // the exits, the random roll and the stamina (+0x4d) of the 40 players (the winner tires)
@@ -747,7 +747,7 @@ pub(crate) unsafe extern "thiscall" fn compare_opposition_challenge(m: usize, at
     reg[0] = crate::rng::STATE_REGIONS[0];
     reg[1] = crate::rng::STATE_REGIONS[1];
     reg[2] = (rating as usize, 2);
-    reg[3] = (lance as usize, 1);
+    reg[3] = (play as usize, 1);
     reg[4] = (risky as usize, 1);
     reg[5] = (a as usize, if a.is_null() { 0 } else { 1 });
     reg[6] = (b as usize, if b.is_null() { 0 } else { 1 });
@@ -756,8 +756,8 @@ pub(crate) unsafe extern "thiscall" fn compare_opposition_challenge(m: usize, at
             reg[7 + l as usize * 20 + k] = (Engine(m).player(l, k).addr() + match_player::STAMINA, 4);
         }
     }
-    let (r, n, igual, mo, mr) = crate::comparison::side_by_side_light(&reg[..47], || o(m, atacante, side, kind, a, b, rating, lance, risky, free), || {
-        crate::rng::without_counting(|| opposition_challenge(m, atacante, side, kind, a, b, rating, lance, risky, free))
+    let (r, n, igual, mo, mr) = crate::comparison::side_by_side_light(&reg[..47], || o(m, atacante, side, kind, a, b, rating, play, risky, free), || {
+        crate::rng::without_counting(|| opposition_challenge(m, atacante, side, kind, a, b, rating, play, risky, free))
     });
     SCOREBOARD.record(igual && r == n, || format!("opposition_challenge(kind {:#x}) original={:#x} rust={:#x} {:x?} x {:x?}", kind, r, n, mo, mr));
     r
@@ -793,7 +793,7 @@ pub(crate) unsafe extern "thiscall" fn compare_period_completed(m: usize) -> u8 
     }
     let t = Fixture(m.r#match());
     let mut reg = crate::rng::STATE_REGIONS.to_vec();
-    reg.extend([(m.addr() + engine::PENDING_INCIDENTS + 0xef, 0x30), (m.addr() + engine::GRID, 0x8f00 - 0x215e), (m.addr() + engine::FORMATION_TABLE, 0xd8), (t.addr() + fixture::TIE_RULES, 0x18)]);
+    reg.extend([(m.addr() + engine::PENDING_INCIDENTS + engine::PENDING_INCIDENTS + 0xef, 0x30), (m.addr() + engine::GRID, 0x8f00 - 0x215e), (m.addr() + engine::FORMATION_TABLE, 0xd8), (t.addr() + fixture::TIE_RULES, 0x18)]);
     let (r, n, igual, sequencia, k) = compare_com_fita(reg, || o(m.addr()), |chamar| {
         period_completed_with(m, &mut |rotina, this, args| {
             chamar(rotina, this, args, match rotina {
@@ -820,10 +820,10 @@ pub(crate) unsafe extern "thiscall" fn compare_deflect_ball(this: usize, x: i8, 
         return;
     }
     let mut reg = crate::rng::STATE_REGIONS.to_vec();
-    reg.extend([(this.addr() + engine::PENDING_INCIDENTS + 0xef, 0x30), (this.addr() + engine::GRID, 0x8f00 - 0x215e), (this.addr() + engine::FORMATION_TABLE, 0xa0)]);
+    reg.extend([(this.addr() + engine::PENDING_INCIDENTS + engine::PENDING_INCIDENTS + 0xef, 0x30), (this.addr() + engine::GRID, 0x8f00 - 0x215e), (this.addr() + engine::FORMATION_TABLE, 0xa0)]);
     let (_, _, igual, sequencia, k) = compare_com_fita(reg, || o(this.addr(), x, y, spread, side, inside, cansa, shooter), |chamar| {
-        deflect_ball_with(this, x, y, spread, side, inside, cansa, MatchPlayer(shooter), &mut |rotina, alvo, args| {
-            chamar(rotina, alvo, args, if rotina == 0x6cd490 { [0xff, 0, 0, 0, 0] } else { [u32::MAX, 0, 0, 0, 0] })
+        deflect_ball_with(this, x, y, spread, side, inside, cansa, MatchPlayer(shooter), &mut |rotina, target, args| {
+            chamar(rotina, target, args, if rotina == 0x6cd490 { [0xff, 0, 0, 0, 0] } else { [u32::MAX, 0, 0, 0, 0] })
         })
     });
     SCOREBOARD.record(igual && sequencia, || format!("deflect_ball({}, {} spread {} side {}) {} chamadas: {}", x, y, spread, side, k, tape_detail()));
@@ -843,7 +843,7 @@ pub(crate) unsafe extern "thiscall" fn compare_line_up_set_piece(this: usize) {
     }
     let o = original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_LINE_UP_SET_PIECE);
     let mut reg = crate::rng::STATE_REGIONS.to_vec();
-    reg.extend([(this.addr() + engine::PENDING_INCIDENTS + 0xef, 0x30), (this.addr() + engine::GRID, 0x8f00 - 0x215e), (this.addr() + engine::FORMATION_TABLE, 0x90)]);
+    reg.extend([(this.addr() + engine::PENDING_INCIDENTS + engine::PENDING_INCIDENTS + 0xef, 0x30), (this.addr() + engine::GRID, 0x8f00 - 0x215e), (this.addr() + engine::FORMATION_TABLE, 0x90)]);
     let side_b = this.possession_side();
     let (_, _, igual, _, _) = crate::comparison::side_by_side(&reg, || o(this.addr()), || crate::rng::without_counting(|| line_up_set_piece(this.addr())));
     SCOREBOARD.record(igual, || format!("line_up_set_piece(side {})", side_b));
@@ -865,7 +865,7 @@ pub(crate) unsafe extern "thiscall" fn compare_line_up_kickoff(this: usize) {
     // everything the arrangement (and what it calls) writes: the 0x1a0 engine, the grid, the 40 players, the
     // ball and possessions (0x215e..0x8f00) and the pointers at 0xf56e
     let mut reg = crate::rng::STATE_REGIONS.to_vec();
-    reg.extend([(this.addr() + engine::PENDING_INCIDENTS + 0xef, 0x30), (this.addr() + engine::GRID, 0x8f00 - 0x215e), (this.addr() + engine::FORMATION_TABLE, 0x48)]);
+    reg.extend([(this.addr() + engine::PENDING_INCIDENTS + engine::PENDING_INCIDENTS + 0xef, 0x30), (this.addr() + engine::GRID, 0x8f00 - 0x215e), (this.addr() + engine::FORMATION_TABLE, 0x48)]);
     let (_, _, igual, _, _) = crate::comparison::side_by_side(&reg, || o(this.addr()), || crate::rng::without_counting(|| line_up_kickoff(this.addr())));
     SCOREBOARD.record(igual, || format!("line_up_kickoff(side {})", this.possession_side()));
 }

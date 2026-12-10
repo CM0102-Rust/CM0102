@@ -15,7 +15,7 @@ pub(crate) unsafe fn ball_out_with(this: Engine, side_b: u8, call: AddEventCall)
     }
     let (x, y) = (this.ball_x(), this.ball_y());
     let commentator = this.commentator();
-    let (parada, quem, codigo): (u8, u8, u32) = if !(0..9).contains(&x) {
+    let (stopped, quem, code): (u8, u8, u32) = if !(0..9).contains(&x) {
         let r = (side_b == 0) as u8;
         (2, r, 0x1f76)
     } else if y < 0 {
@@ -25,9 +25,9 @@ pub(crate) unsafe fn ball_out_with(this: Engine, side_b: u8, call: AddEventCall)
     } else {
         return 0;
     };
-    this.set_restart_type((parada) as i8);
+    this.set_restart_type((stopped) as i8);
     this.set_possession_side((quem) as i8);
-    call(commentator, [codigo, this.addr() as u32, u32::MAX, quem as u32, u32::MAX, u32::MAX, 0]);
+    call(commentator, [code, this.addr() as u32, u32::MAX, quem as u32, u32::MAX, u32::MAX, 0]);
     1
 }
 
@@ -120,7 +120,7 @@ pub(crate) unsafe fn play_with(j: MatchPlayer, strength: i16, height: f32, style
             (j.move_skill(moves::GOALKEEPER_SMOTHER), 0x29)
         }
     };
-    let (mut valor, lance) = if em_area && exe::cm3_match_engine_get_player_position(m, j) == 1 {
+    let (mut value, lance) = if em_area && exe::cm3_match_engine_get_player_position(m, j) == 1 {
         choose()
     } else {
         let ficha5c = j.staff().sportsmanship() as i32;
@@ -133,9 +133,9 @@ pub(crate) unsafe fn play_with(j: MatchPlayer, strength: i16, height: f32, style
     };
     if strong != 0 {
         covered!("play strong");
-        valor = ftol(valor as f64 * 0.85) as i16;
+        value = ftol(value as f64 * 0.85) as i16;
     }
-    let v = random(valor as i32);
+    let v = random(value as i32);
     let rating = (v - strength as i32 / 3 - attack) as i16;
     if rating < -100 {
         covered!("play very low rating");
@@ -353,10 +353,10 @@ pub(crate) unsafe fn post_match_players_with(fixture: usize, t: usize, call: &mu
     }
     let comp = if read(fixture.addr()) > -1 { g(g(g(G_COMP_OBJECT_TABLE) + read(fixture.addr()) as usize * 4) + 8) } else { 0 };
     let mut ja_34 = false;
-    for lado in 0..2usize {
-        let club = Club(club_of(read(t + 4 * lado)));
-        let ts = MatchRecord(t + lado * match_record::SIDE_SIZE);
-        let other = t + (lado == 0) as usize * 0x625;
+    for side in 0..2usize {
+        let club = Club(club_of(read(t + 4 * side)));
+        let ts = MatchRecord(t + side * match_record::SIDE_SIZE);
+        let other = t + (side == 0) as usize * 0x625;
         let scoreboard = |r: usize| ub(r + match_record::HOME_SHOOTOUT_GOALS) + ub(r + match_record::HOME_TEAM);
         for k in 0..20usize {
             let row = ts.addr() + match_record::ROW_MATCH_GRADE + k * 0x49;
@@ -641,8 +641,8 @@ pub(crate) unsafe fn setup_process_quick_start_file(f: usize) -> bool {
         }
         loop {
             exe::crt_strtok(pattern, drive.as_mut_ptr() as usize, dir.as_mut_ptr() as usize, core::ptr::null_mut(), core::ptr::null_mut());
-            exe::crt_makepath(cfg.as_mut_ptr(), drive.as_ptr() as usize, dir.as_ptr() as usize, fd + 0x10, 0);
-            exe::crt_strtok(fd + 0x10, 0usize, 0usize, name.as_mut_ptr(), core::ptr::null_mut());
+            exe::crt_makepath(cfg.as_mut_ptr(), drive.as_ptr() as usize, dir.as_ptr() as usize, fd + file_find_state::FILE_NAME, 0);
+            exe::crt_strtok(fd + file_find_state::FILE_NAME, 0usize, 0usize, name.as_mut_ptr(), core::ptr::null_mut());
             exe::crt_makepath(qst.as_mut_ptr(), 0, 0, name.as_ptr() as usize, 0xa803b4); // ".qst"
             let full = exe::utils_build_file_path(0xa80204, qst.as_ptr() as usize); // "CM3_QSTART"
             copy_text(qst.as_mut_ptr(), full as *const u8);

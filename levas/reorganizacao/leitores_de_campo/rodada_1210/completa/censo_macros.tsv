@@ -1,0 +1,1 @@
+57	0x35	let reg: Vec<(usize, usize)> = (0..20).map(|k| (Engine(this).player(l, k).addr() + 0x35, 2)).collect();

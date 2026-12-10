@@ -11015,14 +11015,14 @@ impl ContractOffer {
     pub(crate) unsafe fn set_transfer_offer_serial(self, v: usize) {
         write_usize(self.0 + contract_offer::TRANSFER_OFFER_SERIAL, v)
     }
-    /// `contract_offer::MARK` (+0x61). Name: read.
+    /// `contract_offer::JOB` (+0x61). Name: read.
     #[inline(always)]
     pub(crate) unsafe fn mark(self) -> u8 {
-        read_u8(self.0 + contract_offer::MARK)
+        read_u8(self.0 + contract_offer::JOB)
     }
     #[inline(always)]
     pub(crate) unsafe fn set_mark(self, v: u8) {
-        write_u8(self.0 + contract_offer::MARK, v)
+        write_u8(self.0 + contract_offer::JOB, v)
     }
     /// `contract_offer::DECISION_VALID` (+0x62). Name: inferred.
     #[inline(always)]
@@ -11725,14 +11725,14 @@ impl DayCompetition {
     pub(crate) unsafe fn set_has_marked(self, v: usize) {
         write_usize(self.0 + day_competition::HAS_MARKED, v)
     }
-    /// `day_competition::PANEL` (+0x14). Name: inferred.
+    /// `day_competition::FIXTURES_SEEN` (+0x14). Name: inferred.
     #[inline(always)]
     pub(crate) unsafe fn panel(self) -> u8 {
-        read_u8(self.0 + day_competition::PANEL)
+        read_u8(self.0 + day_competition::FIXTURES_SEEN)
     }
     #[inline(always)]
     pub(crate) unsafe fn set_panel(self, v: u8) {
-        write_u8(self.0 + day_competition::PANEL, v)
+        write_u8(self.0 + day_competition::FIXTURES_SEEN, v)
     }
 }
 
@@ -12889,14 +12889,14 @@ impl InjuryEntry {
     pub(crate) unsafe fn set_match_opponent_id(self, v: usize) {
         write_usize(self.0 + injury_entry::MATCH_OPPONENT_ID, v)
     }
-    /// `injury_entry::MATCH_MARK` (+0x1a). Name: read.
+    /// `injury_entry::MATCH_GOALS_FOR` (+0x1a). Name: read.
     #[inline(always)]
     pub(crate) unsafe fn match_mark(self) -> u8 {
-        read_u8(self.0 + injury_entry::MATCH_MARK)
+        read_u8(self.0 + injury_entry::MATCH_GOALS_FOR)
     }
     #[inline(always)]
     pub(crate) unsafe fn set_match_mark(self, v: u8) {
-        write_u8(self.0 + injury_entry::MATCH_MARK, v)
+        write_u8(self.0 + injury_entry::MATCH_GOALS_FOR, v)
     }
     /// `injury_entry::DATE` (+0x20). Name: read.
     #[inline(always)]

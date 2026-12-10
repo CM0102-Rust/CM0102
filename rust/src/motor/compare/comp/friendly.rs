@@ -372,18 +372,18 @@ pub(crate) unsafe extern "thiscall" fn compare_create_due_planned_friendlies(thi
 pub(crate) unsafe extern "thiscall" fn compare_add_friendly_match(this: usize, club: usize, data: usize, opponent: usize, in_home: u32) -> usize {
     let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, usize, usize, u32) -> usize>(IDX_ADD_FRIENDLY_MATCH);
     let occupied = home_stadium_busy_on(club, data, opponent, in_home);
-    let (dia, ano) = (read_u16(data), read_u16(data + 2));
+    let (day, year) = (read_u16(data), read_u16(data + 2));
     let r = o(this, club, data, opponent, in_home);
-    let (casa, fora) = if in_home != 0 { (club, opponent) } else { (opponent, club) };
+    let (home, away) = if in_home != 0 { (club, opponent) } else { (opponent, club) };
     let same = if occupied {
         r == 0
     } else {
         // simplification: r = 0 without being occupied only when out of memory (the box has already shown): not checked
-        r == 0 || (read_u16(r) == dia && read_u16(r + 2) == ano && read_usize(r + friendly_match::REQUESTING_CLUB) == club && read_usize(r + 8) == 0
-            && *((r + friendly_match::STATUS) as *const u8) == 1 && read_usize(r + friendly_match::HOME_CLUB) == casa && read_usize(r + friendly_match::AWAY_CLUB) == fora)
+        r == 0 || (read_u16(r) == day && read_u16(r + 2) == year && read_usize(r + friendly_match::REQUESTING_CLUB) == club && read_usize(r + 8) == 0
+            && *((r + friendly_match::STATUS) as *const u8) == 1 && read_usize(r + friendly_match::HOME_CLUB) == home && read_usize(r + friendly_match::AWAY_CLUB) == away)
     };
     SCOREBOARD.record(same, || format!("add_friendly_match(club {:x}, {}/{}, opponent {:x}, em cell {}) occupied {} original={:x}",
-        club, dia, ano, opponent, in_home, occupied, r));
+        club, day, year, opponent, in_home, occupied, r));
     r
 }
 

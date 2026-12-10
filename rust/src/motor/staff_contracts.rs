@@ -302,10 +302,10 @@ pub(crate) unsafe fn should_withdraw_transfer_request(this: Contract) -> Option<
 /// Original: `STAFF_CONTRACT::check_transfer_request_withdrawal` (0x867240, staff_contracts.cpp, thiscall, ret 4).
 pub(crate) unsafe extern "thiscall" fn check_transfer_request_withdrawal(this: usize, ctx: u32) {
     let this = Contract(this);
-    let Some(pessoa) = should_withdraw_transfer_request(this) else { return };
+    let Some(person) = should_withdraw_transfer_request(this) else { return };
     exe::contract_manager_post_transfer_request_withdrawn_news(read_u32(G_CONTRACT_MANAGER) as usize, this, ctx);
     this.set_transfer_status(this.transfer_status() & 0xf7); // the request withdrawn
-    this.set_morale((read_u8(pessoa + staff::PROFESSIONALISM).wrapping_add(read_u8(pessoa + staff::LOYALTY)).wrapping_add(5)) as i8);
+    this.set_morale((read_u8(person + staff::PROFESSIONALISM).wrapping_add(read_u8(person + staff::LOYALTY)).wrapping_add(5)) as i8);
     if (this.unhappy_flag() as u8) != 0 {
         this.set_unhappy_flag((0) as i8);
     }
@@ -823,14 +823,14 @@ pub(crate) unsafe extern "thiscall" fn generate_initial_contract(this: usize, pe
                 }
                 let fee = v.wrapping_add(y).max(250000);
                 write_u8(c + contract::MINIMUM_FEE_RC, 0);
-                write_u8(c + 0x1e, 1);
+                write_u8(c + contract::NON_PLAYING_RC, 1);
                 write_i32(c + contract::RELEASE_FEE, fee);
                 set = true;
                 covered!("mke_3 clause 0x1e");
             }
         }
         if !set {
-            write_u8(c + 0x1e, 0);
+            write_u8(c + contract::NON_PLAYING_RC, 0);
         }
         // the relegation clause
         set = false;
@@ -2898,7 +2898,7 @@ pub(crate) unsafe fn initial_contract_league_has(club: Club, slot: usize) -> boo
         return false;
     }
     let comp = read_usize(read_usize(G_COMP_OBJECT_TABLE).wrapping_add((read_i32(div) as usize).wrapping_mul(4)));
-    if comp == 0 || read_u8(comp + 0x43) != 2 {
+    if comp == 0 || read_u8(comp + league::COMP_TYPE) != 2 {
         return false;
     }
     let m: unsafe extern "thiscall" fn(usize) -> u32 = core::mem::transmute(read_usize(read_usize(comp) + slot));
@@ -3594,7 +3594,7 @@ pub(crate) unsafe extern "thiscall" fn staff_contract_clear_bonuses_and_clauses(
     this.set_transfer_arranged_for(usize::MAX);
     this.set_non_promotion_rc(0);
     this.set_minimum_fee_rc(0);
-    write_u8(this.addr() + 0x1e, 0); // a release clause flag between minimum fee and relegation
+    write_u8(this.addr() + contract::NON_PLAYING_RC, 0); // a release clause flag between minimum fee and relegation
     this.set_relegation_rc(0);
     this.set_manager_job_rc(0);
     this.set_goal_bonus(-1); // sx20_4: no goal bonus

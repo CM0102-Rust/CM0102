@@ -1,0 +1,28 @@
+[
+ {
+  "line": 442,
+  "offset": "0x20",
+  "base": "list",
+  "module": null,
+  "verdict": "not_field",
+  "name": null,
+  "width": null,
+  "rust_type": null,
+  "description": null,
+  "confidence": "read",
+  "evidence": "arithmetic: 0x20 * g = 8 club pointers per zone in a malloc'd list"
+ },
+ {
+  "line": 454,
+  "offset": "0x20",
+  "base": "list",
+  "module": null,
+  "verdict": "not_field",
+  "name": null,
+  "width": null,
+  "rust_type": null,
+  "description": null,
+  "confidence": "read",
+  "evidence": "arithmetic: zone g's part of the malloc'd list (8 pointers)"
+ }
+]

@@ -1,0 +1,2 @@
+613	0xee	write_usize(this + 0xee + 4 * k, read_usize(all[k])); // +0xee: the twelve promoted club ids
+642	0xee	let ids: Vec<u32> = (0..12).map(|k| read_u32(this + 0xee + 4 * k)).collect();

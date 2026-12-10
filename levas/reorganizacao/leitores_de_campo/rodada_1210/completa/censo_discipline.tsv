@@ -1,0 +1,12 @@
+1059	0xc	let (first, second, common, id) = (read_u32(pp), read_u32(pp + 4), read_u32(pp + 8), read_u32(pp + 0xc));
+1061	0x10	let person_ok = exe::database_staff_matches_names(staff, first, second, common, pp + 0x10) != 0;
+1276	0x10	exe::date_date_54a110(person.as_mut_ptr() as usize + 0x10);
+1290	0xc	let staff = staff_at(read_u32(person.as_ptr() as usize + 0xc) as i32 as isize);
+1930	0x10	let f: unsafe extern "thiscall" fn(usize, usize, i32, u32) -> u32 = core::mem::transmute(read_usize(read_usize(body(s)) + 0x10)); // vtable +0x10: the rule's scope text
+1961	0x20	0 => if read_u8(b + 0x20) != 0xff { 8 } else { 0 }, // sx09b_3: +0x20 of the ruling body (unnamed byte)
+2044	0x64	if k == start_now + 0x64 {
+2394	0x48	let all_rules = (read_u8(row + 0x48) == 0) as u8; // +0x48: the row's last byte
+2549	0x14	copy_record_date(p + 0x14, d.as_ptr() as usize); // the pending ban's start date
+2553	0x20	core::ptr::copy_nonoverlapping(fixture as *const u8, (p + 0x20) as *mut u8, 0x4f); // the match, for the news
+2612	0x10	let person_ok = exe::database_staff_matches_names(staff, first, second, common, b.person.as_ptr() as usize + 0x10) != 0;
+2808	0xc	(read_u32(p), read_u32(p + 4), read_u32(p + 8), read_u32(p + 0xc))

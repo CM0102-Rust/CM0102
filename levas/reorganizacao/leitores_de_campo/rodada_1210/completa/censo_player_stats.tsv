@@ -1,0 +1,37 @@
+182	0xf	let (d1, a1) = (read_i16(t + 0xf), read_u16(t + 0x11));
+182	0x11	let (d1, a1) = (read_i16(t + 0xf), read_u16(t + 0x11));
+413	0x26	write_u32(e + career_entry::TRANSFER_FEE, read_usize(e + 6 * HISTORY_ENTRY_SIZE + 0x26) as u32);
+414	0x2a	write_u8(e + career_entry::KIND, (read_u8(e + career_entry::KIND) & 0xf8) | (read_u8(e + 6 * HISTORY_ENTRY_SIZE + 0x2a) & 7));
+456	0xdd	&& read_u8(e + 0xdd) == 0
+457	0xde	&& read_u8(e + 0xde) == 0
+472	0x104	if read_u16(ej) == read_u16(e) && g + 6 < *count && read_i32(e + 0x104) == c {
+481	0xd9	read_i32(e + 0xd9) == -1
+496	0x102	let mut a = e + 0x102;
+544	0xd7	let mut e = t + 0xd7;
+743	0xdf	s = s.wrapping_add(read_u8(t + 0xdf + (i / 6) as usize * 0x102) as u16);
+1280	0xd9	let g = t + 0xd9 + (i / 6) as usize * 0x102;
+1420	0x34	if read_u32(this + 0x34) == read_u32(po + 0x34) {
+1420	0x34	if read_u32(this + 0x34) == read_u32(po + 0x34) {
+1422	0x34	for k in 0..read_i32(po + 0x34).max(0) as usize {
+1426	0x20	wrong.push(format!("entry {} games {}/{} goals {}/{}", k, read_u16(a + 0x20), read_u16(b + 0x20), read_u16(a + 0x22), read_u16(b + 0x22)));
+1426	0x20	wrong.push(format!("entry {} games {}/{} goals {}/{}", k, read_u16(a + 0x20), read_u16(b + 0x20), read_u16(a + 0x22), read_u16(b + 0x22)));
+1426	0x22	wrong.push(format!("entry {} games {}/{} goals {}/{}", k, read_u16(a + 0x20), read_u16(b + 0x20), read_u16(a + 0x22), read_u16(b + 0x22)));
+1426	0x22	wrong.push(format!("entry {} games {}/{} goals {}/{}", k, read_u16(a + 0x20), read_u16(b + 0x20), read_u16(a + 0x22), read_u16(b + 0x22)));
+1506	0x34	write_i32(this + 0x34, n); // the number of per-player entries
+1524	0x26	write_u8(r + 0x26, 0);
+1525	0x25	write_u8(r + 0x25, 0);
+1526	0x24	write_u8(r + 0x24, 0);
+1619	0x10	if read_u8(r + 0x10) != 0 && read_u8(r + 0xf) == 0 {
+1619	0xf	if read_u8(r + 0x10) != 0 && read_u8(r + 0xf) == 0 {
+1620	0x10	write_u8(r + 0x10, 0);
+1637	0x10	if !sheet.is_null() && exe::formation_get_position_mask(sheet) == 1 && read_u8(r + 0x10) >= 6 {
+1641	0xf	games = games.wrapping_add(read_u8(r + 0xf) as u16);
+1642	0x10	goals = goals.wrapping_add(read_u8(r + 0x10) as u16);
+1782	0xf	let games = read_u8(rec + 0xf);
+1783	0x10	let goals = read_u8(rec + 0x10);
+1796	0x2a	let b = read_u8(n + 0x2a);
+1797	0x2a	write_u8(n + 0x2a, if read_u8(rec + 0xe) != 0 { (b & 0xf9) | 1 } else { b & 0xf8 });
+1797	0xe	write_u8(n + 0x2a, if read_u8(rec + 0xe) != 0 { (b & 0xf9) | 1 } else { b & 0xf8 });
+1825	0x1e	let add = (3u32.wrapping_mul(games as u32 + 0x1e)).wrapping_sub(read_u16(G_CURRENT_DATE_YEAR) as u32).wrapping_add(year as u32).wrapping_mul(2);
+2525	0x10	core::ptr::write_bytes((r + 0x10) as *mut u8, 0, 0x10); // the fields the old records lack
+2603	0xa	write_u32(nodes + 0xa, read_u32(nodes + 2)); // the walk starts at the head

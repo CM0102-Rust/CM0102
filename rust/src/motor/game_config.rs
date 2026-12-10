@@ -24,13 +24,13 @@ pub(crate) unsafe extern "thiscall" fn config_construct_copy(this: usize, source
     write_u8(this + c::CURRENCY, read_u8(source + c::CURRENCY));
     write_u16(this + c::AUTO_SAVE_DAYS, read_u16(source + c::AUTO_SAVE_DAYS));
     exe::at_9466d0(this + c::DATA_FOLDER, (source + c::DATA_FOLDER) as *const u8, 0x103); // strncpy
-    write_u8(this + 0x112, 0); // the data folder's last byte
+    write_u8(this + config_offsets::DATA_FOLDER + 0x103, 0); // the data folder's last byte
     exe::at_9466d0(this + config::SAVE_NAME, (source + config::SAVE_NAME) as *const u8, 0xff);
-    write_u8(this + 0x212, 0); // the save name's last byte
+    write_u8(this + config::SAVE_NAME + 0xff, 0); // the save name's last byte
     write_u32(this + c::SAVED, read_u32(source + c::SAVED));
     write_u32(this + c::FONT_INDEX, read_u32(source + c::FONT_INDEX));
     exe::at_9466d0(this + c::FONT_NAME, (source + c::FONT_NAME) as *const u8, 0xff);
-    write_u8(this + 0x31a, 0); // the font name's last byte
+    write_u8(this + config_offsets::FONT_NAME + 0xff, 0); // the font name's last byte
     this
 }
 

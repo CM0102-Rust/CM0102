@@ -328,7 +328,7 @@ pub(crate) unsafe extern "C" fn history_compare_entries_by_title(a: *const usize
     if b.is_null() {
         return -1;
     }
-    exe::utils_string_compare((a as usize + 0x104) as *const u8, (b as usize + 0x104) as *const u8, 1, 0) // tel42_4: by title
+    exe::utils_string_compare((a as usize + history_file_entry::TITLE) as *const u8, (b as usize + history_file_entry::TITLE) as *const u8, 1, 0) // tel42_4: by title
 }
 
 /// Comparer for `history_load_his_file`: the copy reads first, its result is kept as a deep copy and freed, then the
@@ -345,7 +345,7 @@ pub(crate) unsafe extern "C" fn compare_history_load_his_file(name: usize, last:
     // screen calls it with parameter 1 empty)
     let slot = read_i16(G_SCREEN_MANAGER_CURRENT_SLOT) as isize as usize;
     let block = read_usize(G_SCREEN_MANAGER + screen_manager::PARAM_BLOCK + slot.wrapping_mul(0x300));
-    if block == 0 || get_screen_param(1) != 0 || (1..=7).any(|n| read_u32(block + 0x18 + 8 * n) != 0) {
+    if block == 0 || get_screen_param(1) != 0 || (1..=7).any(|n| read_u32(block + screen_node_fields::PARAMS + 4 + 8 * n) != 0) {
         return o(name, last);
     }
     let probe = exe::crt_fopen(exe::utils_build_file_path(get_screen_param(0x13), name), his_file::READ_MODE);
@@ -732,8 +732,8 @@ pub(crate) unsafe extern "C" fn history_written_screen_draw() {
     for (k, (label, link)) in [(0x9c9f64u32, 1u32), (0x98ed18, 2), (0x9cedcc, 3), (0x9cedc4, 0), (0x990a80, 4)].into_iter().enumerate() {
         let entry = t + k * 0xd4;
         text(entry + 4, label as usize);
-        write_u32(entry + 0xcc, 1);
-        write_u32(entry + 0xd0, link);
+        write_u32(entry + gui_blocks_button::GROUP, 1);
+        write_u32(entry + gui_blocks_button::ID, link);
     }
     let (mut top, mut bottom) = (0x50i32, 0x221i32);
     exe::gui_add_tab_bar(t, 5, table as i32, &mut top, &mut bottom, 1);
@@ -771,8 +771,8 @@ pub(crate) unsafe extern "C" fn history_written_screen_draw() {
                         }
                         tel35_strncpy(entry, pattern.as_ptr() as usize, 0x104);
                         write_u8(entry + 0x103, 0);
-                        tel35_strncpy(entry + 0x104, title, 0x12c);
-                        write_u8(entry + 0x104 + 0x12b, 0);
+                        tel35_strncpy(entry + history_file_entry::TITLE, title, 0x12c);
+                        write_u8(entry + history_file_entry::TITLE + 0x12b, 0);
                         count += 1;
                         entry += HISTORY_FILE_ENTRY_SIZE;
                     }
@@ -794,7 +794,7 @@ pub(crate) unsafe extern "C" fn history_written_screen_draw() {
     let area = tel26_add_area(current_human_display(), [0x6e, top as u32, 0x30c, bottom as u32, 1, 0, rows, 0, 2, 0, u32::MAX]);
     for k in 0..count.max(0) as usize {
         let entry = list + k * HISTORY_FILE_ENTRY_SIZE;
-        format(JOB_TEXT, 0x987ff0, entry + 0x104);
+        format(JOB_TEXT, 0x987ff0, entry + history_file_entry::TITLE);
         tel26_area_button([area, 0, k as u32, 1, 0, 1, 3, tel35_colour(G_GUI_COLOUR_PALE_GREY), JOB_TEXT as u32, 2, entry as u32]);
     }
     let scroll = get_screen_param(3);
@@ -929,7 +929,7 @@ pub(crate) unsafe fn his_file_getc(file: usize) -> i32 {
 
 /// The end-of-file flag of a C runtime FILE (`_flag` +0xc, `_IOEOF` 0x10).
 pub(crate) unsafe fn his_file_at_end(file: usize) -> bool {
-    read_u8(file + 0xc) & 0x10 != 0
+    read_u8(file + crt_file::FLAGS) & 0x10 != 0
 }
 
 /// Opens "cm3_history\<name>.his" for reading ("%s.his" written into `HISTORY_FILE_TEXT`); 0 when missing.
@@ -984,7 +984,7 @@ pub(crate) unsafe fn verify_history_file(name: *const u8) -> usize {
                 let person = staff_at(k as isize).addr();
                 let second = match read_usize(person + 8) { 0 => his_file::ANY_NAME, p => p };
                 let first = match read_usize(person + 4) { 0 => his_file::ANY_NAME, p => p };
-                let birth = person + 0x10;
+                let birth = person + staff::DATE_OF_BIRTH;
                 let year = read_u16(birth + 2) as u32;
                 let month = exe::date_get_month(birth) as i8 as i32 + 1;
                 let day = exe::date_get_day_of_month(birth) as i16 as i32;

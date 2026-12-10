@@ -1,0 +1,41 @@
+[
+ {
+  "line": 216,
+  "offset": "0xc",
+  "base": "read_usize(t + ita_cup_fields::ENTRANT_CLUBS) (pointer vector)",
+  "module": null,
+  "verdict": "not_field",
+  "name": null,
+  "width": null,
+  "rust_type": null,
+  "description": "stride 0xc (3 pointers) of the entrant vector, times b",
+  "confidence": "read",
+  "evidence": "array arithmetic: shuffles groups of 3 entrant pointers"
+ },
+ {
+  "line": 524,
+  "offset": "0x18",
+  "base": "teams (malloc 0x20 club pointer vector)",
+  "module": null,
+  "verdict": "not_field",
+  "name": null,
+  "width": null,
+  "rust_type": null,
+  "description": "slot 6 of the knockout club vector",
+  "confidence": "read",
+  "evidence": "6*4: first of the ranked runners-up"
+ },
+ {
+  "line": 525,
+  "offset": "0x1c",
+  "base": "teams (club pointer vector)",
+  "module": null,
+  "verdict": "not_field",
+  "name": null,
+  "width": null,
+  "rust_type": null,
+  "description": "slot 7 of the knockout club vector",
+  "confidence": "read",
+  "evidence": "7*4: second ranked runner-up"
+ }
+]

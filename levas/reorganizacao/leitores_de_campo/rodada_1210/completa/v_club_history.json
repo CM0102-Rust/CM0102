@@ -1,0 +1,54 @@
+[
+ {
+  "line": 101,
+  "offset": "0xc",
+  "base": "read_usize(comp) (vtable)",
+  "module": "",
+  "verdict": "not_field",
+  "name": "",
+  "width": 0,
+  "rust_type": "",
+  "description": "",
+  "confidence": "verified",
+  "evidence": "virtual slot 0xc of the comp object vtable (is-league test), not a field"
+ },
+ {
+  "line": 213,
+  "offset": "0xd",
+  "base": "row (league table row)",
+  "module": "league_table_row",
+  "verdict": "new",
+  "name": "TOTALS",
+  "width": 14,
+  "rust_type": "[u8; 14]",
+  "description": "overall totals block of the row (14 bytes from +0xd; PLAYED at +0x11) copied into the history record",
+  "confidence": "read",
+  "evidence": "0x444190 lea [edx+ecx+0xd], 14 bytes copied to rec+7; rec[0xb] = row+0x11 = PLAYED; same name as v_comp__leagues__tur_second_b"
+ },
+ {
+  "line": 232,
+  "offset": "0x10",
+  "base": "read_usize(league) (vtable)",
+  "module": "",
+  "verdict": "not_field",
+  "name": "",
+  "width": 0,
+  "rust_type": "",
+  "description": "",
+  "confidence": "verified",
+  "evidence": "virtual slot 0x10 of the league vtable (0x4444cc call [edx+0x10], season over test), not a field"
+ },
+ {
+  "line": 729,
+  "offset": "0xd",
+  "base": "row (league table row)",
+  "module": "league_table_row",
+  "verdict": "new",
+  "name": "TOTALS",
+  "width": 14,
+  "rust_type": "[u8; 14]",
+  "description": "overall totals block of the row copied to rec[7..0x15] of the club history",
+  "confidence": "read",
+  "evidence": "14 bytes from row+0xd; the Polish case adds 14 to rec[0xb] = row+0x11 = PLAYED; same block as line 213"
+ }
+]

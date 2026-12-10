@@ -77,7 +77,7 @@ pub(crate) unsafe fn england_rules_club_of_contract(c: Contract) -> usize {
 
 /// The borrowing club's 16-byte entry in the season loans table ([[0xde1f54] + 0x91c] + id x 16; byte +0 is the count).
 pub(crate) unsafe fn season_loans_entry(club: Club) -> usize {
-    read_usize(read_usize(G_TRANSFER_MANAGER) + 0x91c).wrapping_add(read_usize(club.addr()).wrapping_mul(16))
+    read_usize(read_usize(G_TRANSFER_MANAGER) + transfer_manager_fields::SEASON_LOAN_COUNTS).wrapping_add(read_usize(club.addr()).wrapping_mul(16))
 }
 
 /// Decides whether an English loan is allowed: refuses (0, with the message and the reason) between clubs of the same
@@ -167,7 +167,7 @@ pub(crate) unsafe extern "thiscall" fn england_rules_can_loan_player(this: usize
     if msg != 0 {
         // 0x6181d0: push 2; push 100; push buffer; push nation; add esp, 0x10 -> cdecl (the nation’s adjective)
         let mut buf = [0u8; 100];
-        exe::nation_get_nationality_adjective(read_usize(this + 0xa), (buf.as_mut_ptr()) as *mut u8 as usize, 100, 2);
+        exe::nation_get_nationality_adjective(read_usize(this + transfer_rules::NATION_ID), (buf.as_mut_ptr()) as *mut u8 as usize, 100, 2);
         text(msg, 0x987d38, 100, 100, buf.as_ptr());
     }
     if !reason.is_null() {
@@ -203,7 +203,7 @@ pub(crate) unsafe extern "thiscall" fn england_rules_daily_update(this: usize, d
     let mut i: i32 = 0;
     while i < read_usize(G_CLUB_COUNT) as i32 {
         let club = Club(read_usize(G_CLUB_TABLE).wrapping_add((i as usize).wrapping_mul(club::SIZE)));
-        if club.nation().addr() == read_usize(this + 0xa) {
+        if club.nation().addr() == read_usize(this + transfer_rules::NATION_ID) {
             write_u8(season_loans_entry(club), 0);
         }
         i += 1;

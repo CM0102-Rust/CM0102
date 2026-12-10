@@ -264,7 +264,7 @@ pub(crate) unsafe extern "C" fn zextract_matching_files(path: usize, folder: usi
             return error(nomes, &mut z);
         }
         for i in 0..0x3e8usize {
-            let source = if (i as i32) < read_i32(h + 8) { h + 0x14 + 0x10c * i } else { 0xad6ad8 };
+            let source = if (i as i32) < read_i32(h + 8) { h + zip_header::CENTRAL_DIRECTORY + 8 + 0x10c * i } else { 0xad6ad8 };
             zipdir_c_strcpy((nomes + 0x104 * i) as *mut u8, source as *const u8);
         }
         exe::crt_operator_delete(h);
@@ -366,13 +366,13 @@ pub(crate) unsafe extern "C" fn zipdir_zread(buf: *mut u8, size: i32, how_many: 
     }
     let mut k = 0i32;
     if request > 0 {
-        'fora: loop {
+        'away: loop {
             // the rest of the pending repeat
             let n = zf_read_i32(z, 0x14);
             if n != 0 && zf_read_i32(z, 0x10) < n {
                 loop {
                     if k >= request {
-                        break 'fora;
+                        break 'away;
                     }
                     *buf.add(k as usize) = read_u8(z + zfile::RLE_REPEAT_BYTE);
                     k += 1;
@@ -399,14 +399,14 @@ pub(crate) unsafe extern "C" fn zipdir_zread(buf: *mut u8, size: i32, how_many: 
                 }
                 if zf_read_i32(z, 0x14) == 0 {
                     if k >= request {
-                        break 'fora;
+                        break 'away;
                     }
                     continue;
                 }
                 if k < request {
-                    continue 'fora;
+                    continue 'away;
                 }
-                break 'fora;
+                break 'away;
             }
         }
     }

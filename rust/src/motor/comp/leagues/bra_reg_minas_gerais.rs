@@ -127,10 +127,10 @@ pub(crate) unsafe extern "thiscall" fn bra_reg_minas_gerais_record_season_honour
     }
     let history: unsafe extern "thiscall" fn(usize) = core::mem::transmute(FN_LEAGUE_RECORD_SEASON_HONOURS);
     history(this.addr());
-    for (linha, valor, posicao) in [(0usize, 350000i32, 1i32), (0x3b, 100000, 2)] {
-        let c = read_usize(this.table() + linha);
-        exe::finance_add_prize_money(exe::financetable_get_club_finance(read_usize(G_FINANCE_TABLE), c), valor);
-        exe::comp_send_prize_money_news(this, read_usize(this.table() + linha), valor, 0, posicao, 0, 0, -2);
+    for (row, value, position) in [(0usize, 350000i32, 1i32), (0x3b, 100000, 2)] {
+        let c = read_usize(this.table() + row);
+        exe::finance_add_prize_money(exe::financetable_get_club_finance(read_usize(G_FINANCE_TABLE), c), value);
+        exe::comp_send_prize_money_news(this, read_usize(this.table() + row), value, 0, position, 0, 0, -2);
     }
     covered!("cqo_7 prizes");
     exe::bra_nat_first_fill_champions_cup_entrants()

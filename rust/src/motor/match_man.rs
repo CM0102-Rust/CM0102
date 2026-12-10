@@ -659,14 +659,14 @@ pub(crate) unsafe fn judge_formations(
                 0x80u32 << s
             };
             let mode = band | 1 << g;
-            let (mut a, mut b, mut quantos) = (-10000i32, -10000i32, 0);
+            let (mut a, mut b, mut found) = (-10000i32, -10000i32, 0);
             for k in 0..n {
                 let p = Staff(read_usize((sheets + 4 * k as usize) + 0));
                 let r = rating(p.addr(), p.player().addr(), 0, mode, a3, club.addr(), c.addr(), c.manager() as u32, u32::MAX, 0, 0, 0, 0, 0, 0).max(-10000);
-                match quantos {
+                match found {
                     0 => {
                         a = r;
-                        quantos = 1;
+                        found = 1;
                     }
                     1 => {
                         if r > a {
@@ -675,7 +675,7 @@ pub(crate) unsafe fn judge_formations(
                         } else {
                             b = r;
                         }
-                        quantos = 2;
+                        found = 2;
                     }
                     _ => {
                         if r > a {
@@ -745,12 +745,12 @@ pub(crate) unsafe fn judge_formations(
         }
         let (mut f18, mut f20, mut f28, mut f44, mut f54) = (0f32, 0f32, 0f32, 0f32, 0f32);
         let mut sum = 0i32;
-        for vaga in 0..11u32 {
-            let p1 = exe::formation_get_slot_position(tactic, vaga, 0);
-            let p2 = exe::formation_get_slot_position(tactic, vaga, 1) as u8;
+        for slot in 0..11u32 {
+            let p1 = exe::formation_get_slot_position(tactic, slot, 0);
+            let p2 = exe::formation_get_slot_position(tactic, slot, 1) as u8;
             if !manager.is_null() {
-                let r = exe::formation_get_player_instructions(tactic, (vaga) as i8) as u32;
-                let fl = exe::formation_get_marking_type(tactic, (vaga) as i8);
+                let r = exe::formation_get_player_instructions(tactic, (slot) as i8) as u32;
+                let fl = exe::formation_get_marking_type(tactic, (slot) as i8);
                 if r & 0x8000 != 0 && flags & 0x100 == 0 {
                     x += manager.pressing() as f64 * 0.25 - 2.5;
                 }
@@ -4084,7 +4084,7 @@ pub(crate) unsafe fn holiday_selection_bonus(p: Staff, club: Club, holiday: usiz
 /// Returns how many it selected
 /// Original: `select_side` (0x6db500, match_man.cpp, thiscall, ret 0x24).
 #[allow(clippy::too_many_arguments)]
-pub(crate) unsafe extern "thiscall" fn select_side(t: usize, m: usize, tecnico: usize, rows: usize, players: usize, side: u32, club: usize, other: usize, game: usize, slots: *mut i8) -> i8 {
+pub(crate) unsafe extern "thiscall" fn select_side(t: usize, m: usize, side_manager: usize, rows: usize, players: usize, side: u32, club: usize, other: usize, game: usize, slots: *mut i8) -> i8 {
     let m = Engine(m);
     let game = Fixture(game);
     let u = |q: usize, o: usize| read_usize(q + o);
@@ -4103,9 +4103,9 @@ pub(crate) unsafe extern "thiscall" fn select_side(t: usize, m: usize, tecnico: 
     if other == 0 {
         match_man_fatal_error(0x71);
     }
-    if tecnico != 0 {
-        write_usize(t + match_manager::MANAGER, tecnico);
-        write_usize(t + match_manager::MANAGER_SHEET, u(tecnico, staff::NON_PLAYER));
+    if side_manager != 0 {
+        write_usize(t + match_manager::MANAGER, side_manager);
+        write_usize(t + match_manager::MANAGER_SHEET, u(side_manager, staff::NON_PLAYER));
     } else {
         write_usize(t + match_manager::MANAGER, 0);
         write_usize(t + match_manager::MANAGER_SHEET, 0);

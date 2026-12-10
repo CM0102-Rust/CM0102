@@ -101,8 +101,8 @@ pub(crate) unsafe fn collect_irish_challenge_cup_entrants(this: Cup) -> (i32, i3
                 n += 1;
             } else if id == read_usize(KEY_CLUB_COMP_IRISH_PREMIER_DIVISION) || id == read_usize(KEY_CLUB_COMP_IRISH_FIRST_DIVISION) {
                 slot += 6;
-                write_usize(this.team_table() + slot + 0x72, c.addr()); // mwa1: the League of Ireland clubs from entry 20
-                write_u8(this.team_table() + slot + 0x77, 0);
+                write_usize(this.team_table() + slot + cup_team_entry::CLUB + 0x72, c.addr()); // mwa1: the League of Ireland clubs from entry 20
+                write_u8(this.team_table() + slot + cup_team_entry::STATUS + 0x72, 0);
             }
         }
         i += 1;

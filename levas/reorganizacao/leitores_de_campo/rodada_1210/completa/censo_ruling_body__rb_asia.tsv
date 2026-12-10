@@ -1,0 +1,7 @@
+32	0x1f	&& read_u8(this + 0x1f) == class.league_rule && read_u8(this + 0x20) == class.cup_rule
+32	0x20	&& read_u8(this + 0x1f) == class.league_rule && read_u8(this + 0x20) == class.cup_rule
+33	0x21	&& read_u8(this + 0x21) == class.continental_rule && read_u8(this + 0x22) == 0;
+33	0x22	&& read_u8(this + 0x21) == class.continental_rule && read_u8(this + 0x22) == 0;
+37	0x1f	read_u8(this + 0x1f), read_u8(this + 0x20), read_u8(this + 0x21)));
+37	0x20	read_u8(this + 0x1f), read_u8(this + 0x20), read_u8(this + 0x21)));
+37	0x21	read_u8(this + 0x1f), read_u8(this + 0x20), read_u8(this + 0x21)));

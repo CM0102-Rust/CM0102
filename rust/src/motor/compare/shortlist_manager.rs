@@ -254,11 +254,11 @@ pub(crate) unsafe extern "thiscall" fn compare_build_position_lists(this: usize,
 pub(crate) unsafe extern "thiscall" fn compare_sort_position_lists(this: usize) {
     let o = original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_SORT_POSITION_LISTS);
     let mut reg = vec![(G_CONTRACT_LOOKUP_RESULT, 4usize)];
-    for vaga in 0..16usize {
-        let n = read_i32(this + shortlist_manager_fields::POSITION_LIST_COUNTS + vaga * 4);
+    for slot in 0..16usize {
+        let n = read_i32(this + shortlist_manager_fields::POSITION_LIST_COUNTS + slot * 4);
         if n > 0 {
-            reg.push((read_usize(this + shortlist_manager_fields::POSITION_LISTS_BY_PERSON + vaga * 4), n as usize * 12));
-            reg.push((read_usize(this + shortlist_manager_fields::POSITION_LISTS_BY_KEY + vaga * 4), n as usize * 12));
+            reg.push((read_usize(this + shortlist_manager_fields::POSITION_LISTS_BY_PERSON + slot * 4), n as usize * 12));
+            reg.push((read_usize(this + shortlist_manager_fields::POSITION_LISTS_BY_KEY + slot * 4), n as usize * 12));
         }
     }
     let (_, _, igual, mo, mr) = crate::comparison::side_by_side(&reg, || o(this), || sort_position_lists(this));

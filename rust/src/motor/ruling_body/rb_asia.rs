@@ -29,12 +29,12 @@ pub(crate) unsafe fn compare_ruling_body_class_built(r: usize, this: usize, clas
         && read_u8(this + ruling_body::BAN_SCALE) == class.scale
         && read_u32(this + ruling_body::NATION_ID) == ruling_body_key(class.nation)
         && read_u32(this + ruling_body::CONTINENT_ID) == ruling_body_key(class.continent)
-        && read_u8(this + 0x1f) == class.league_rule && read_u8(this + 0x20) == class.cup_rule
-        && read_u8(this + 0x21) == class.continental_rule && read_u8(this + 0x22) == 0;
+        && read_u8(this + ruling_body::LEAGUE_RULE_SET) == class.league_rule && read_u8(this + ruling_body::CUP_RULE_SET) == class.cup_rule
+        && read_u8(this + ruling_body::CONTINENTAL_RULE_SET) == class.continental_rule && read_u8(this + 0x22) == 0;
     SCOREBOARD.record(ok, || format!("{}({:#x}): vtable {:#x} slot {} rule {} scale {} nation {} continent {} rules {:x} {:x} {:x}",
         name, this, read_u32(this), read_u8(this + ruling_body::RECORD_SLOT), read_u8(this + ruling_body::RULE_SET_INDEX),
         read_u8(this + ruling_body::BAN_SCALE), read_i32(this + ruling_body::NATION_ID), read_i32(this + ruling_body::CONTINENT_ID),
-        read_u8(this + 0x1f), read_u8(this + 0x20), read_u8(this + 0x21)));
+        read_u8(this + ruling_body::LEAGUE_RULE_SET), read_u8(this + ruling_body::CUP_RULE_SET), read_u8(this + ruling_body::CONTINENTAL_RULE_SET)));
     r
 }
 

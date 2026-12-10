@@ -254,7 +254,7 @@ pub(crate) unsafe extern "thiscall" fn compare_wc_oceania_league_create_schedule
 pub(crate) unsafe extern "thiscall" fn wc_oceania_league_build_entrant_pool(this: usize) -> u32 {
     let this = League(this);
     let mut hosts = [-1i32; 2];
-    write_u32(this.addr() + 0xf3, 10);
+    write_u32(this.addr() + wc_oceania_league_fields::ENTRANT_COUNT, 10);
     write_u8(this.addr() + wc_oceania_league_fields::EXEMPT_COUNT, 0);
     this.set_games_per_club(-1);
     let host_country = read_usize(G_HOST_COUNTRY);
@@ -291,9 +291,9 @@ pub(crate) unsafe extern "thiscall" fn wc_oceania_league_build_entrant_pool(this
         }
     }
     let n = 10 - read_u8(this.addr() + wc_oceania_league_fields::EXEMPT_COUNT) as i8 as i32;
-    write_u32(this.addr() + 0xf3, n as u32);
+    write_u32(this.addr() + wc_oceania_league_fields::ENTRANT_COUNT, n as u32);
     let list = exe::crt_malloc((n as u32).wrapping_mul(4));
-    write_u32(this.addr() + 0xef, list as u32);
+    write_u32(this.addr() + wc_turnover_consts::ENTRANT_LIST, list as u32);
     if list == 0 {
         show_error_at(0xad4afc, 0x481);
         return 0;
@@ -305,21 +305,21 @@ pub(crate) unsafe extern "thiscall" fn wc_oceania_league_build_entrant_pool(this
         let continent = nation.continent();
         let id = read_usize(nation.addr()) as i32;
         let excluded = id == read_usize(KEY_NATION_NEW_CALEDONIA) as i32 || id == read_usize(KEY_NATION_PAPUA_NEW_GUINEA) as i32; // cqw11: without New Caledonia and Papua New Guinea
-        if continent != 0 && read_usize(continent) == read_usize(KEY_CONTINENT_OCEANIA) && !excluded && k < read_usize(this.addr() + 0xf3) as i32 {
+        if continent != 0 && read_usize(continent) == read_usize(KEY_CONTINENT_OCEANIA) && !excluded && k < read_usize(this.addr() + wc_oceania_league_fields::ENTRANT_COUNT) as i32 {
             let team = exe::database_get_national_team(nation);
             let id = read_usize(nation.addr()) as i32;
             if id != hosts[0] && id != hosts[1] && team != champion {
                 covered!("cqw_11 qualifying nation");
-                write_u32(read_usize(this.addr() + 0xef) + k as usize * 4, team as u32);
+                write_u32(read_usize(this.addr() + wc_turnover_consts::ENTRANT_LIST) + k as usize * 4, team as u32);
                 k += 1;
             }
         }
         i = i.wrapping_add(1);
     }
-    if k != read_usize(this.addr() + 0xf3) as i32 {
+    if k != read_usize(this.addr() + wc_oceania_league_fields::ENTRANT_COUNT) as i32 {
         return 0;
     }
-    exe::crt_qsort(read_usize(this.addr() + 0xef), k as u32, 4, 0x4b07d0); // cqw11: the ten by reputation
+    exe::crt_qsort(read_usize(this.addr() + wc_turnover_consts::ENTRANT_LIST), k as u32, 4, 0x4b07d0); // cqw11: the ten by reputation
     1
 }
 
@@ -330,8 +330,8 @@ pub(crate) unsafe extern "thiscall" fn compare_wc_oceania_league_build_entrant_p
     let o = original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_WC_OCEANIA_LEAGUE_BUILD_ENTRANT_POOL);
     let r = o(this);
     if r == 1 {
-        let n = read_usize(this + 0xf3) as i32;
-        let list = read_usize(this + 0xef);
+        let n = read_usize(this + wc_oceania_league_fields::ENTRANT_COUNT) as i32;
+        let list = read_usize(this + wc_turnover_consts::ENTRANT_LIST);
         let v: Vec<usize> = (0..n.max(0) as usize).map(|k| read_usize(list + k * 4)).collect();
         let mut u = v.clone();
         u.sort_unstable();
@@ -418,14 +418,14 @@ pub(crate) unsafe extern "thiscall" fn compare_wc_oceania_league_create_final_st
 /// 7, 9 and, if there are 10, the tenth 10 (boxes at lines 0x52a and 0x532).
 /// Original: `WcOceaniaLeague::set_predicted_positions` (0x91ff30, wc_oceania_league.cpp, thiscall, ret 0).
 pub(crate) unsafe extern "thiscall" fn wc_oceania_league_set_predicted_positions(this: usize) {
-    let n = read_usize(this + 0xf3) as i32;
+    let n = read_usize(this + wc_oceania_league_fields::ENTRANT_COUNT) as i32;
     let k = if n == 10 { 10 } else { 9 };
-    predicted_by_reputation_of_copy(this, read_usize(this + 0xef), n, &WC_OCEANIA_LEAGUE_POSITIONS[..k], 0xad4afc, (0x52a, 0x532))
+    predicted_by_reputation_of_copy(this, read_usize(this + wc_turnover_consts::ENTRANT_LIST), n, &WC_OCEANIA_LEAGUE_POSITIONS[..k], 0xad4afc, (0x52a, 0x532))
 }
 
 pub(crate) unsafe extern "thiscall" fn compare_wc_oceania_league_set_predicted_positions(this: usize) {
     let o = original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_WC_OCEANIA_LEAGUE_SET_PREDICTED_POSITIONS);
-    let (list, n) = (read_usize(this + 0xef), read_usize(this + 0xf3) as i32);
+    let (list, n) = (read_usize(this + wc_turnover_consts::ENTRANT_LIST), read_usize(this + wc_oceania_league_fields::ENTRANT_COUNT) as i32);
     let clubs: Vec<usize> = if list != 0 && (0..=64).contains(&n) { (0..n as usize).map(|k| read_usize(list + k * 4)).collect() } else { Vec::new() };
     o(this);
     let k = if n == 10 { 10 } else { 9 };
@@ -469,8 +469,8 @@ pub(crate) unsafe extern "thiscall" fn wc_oceania_league_update_for_date(this: u
             i += 1;
         }
         let mut k = 0i16;
-        while (k as i32) < read_usize(this.addr() + 0xf3) as i32 {
-            let e = Club(read_usize(read_usize(this.addr() + 0xef) + k as usize * 4));
+        while (k as i32) < read_usize(this.addr() + wc_oceania_league_fields::ENTRANT_COUNT) as i32 {
+            let e = Club(read_usize(read_usize(this.addr() + wc_turnover_consts::ENTRANT_LIST) + k as usize * 4));
             if !e.is_null() {
                 exe::nationalteams_set_current_competition(national_teams, e.nation().addr(), this.competition().addr());
             }
@@ -526,7 +526,7 @@ pub(crate) unsafe extern "thiscall" fn wc_oceania_league_init_group_table(this: 
     while (i as i16) < this.club_count() {
         covered!("cqu_12 first group row");
         // ponytail: the index goes in a dword whose 3 high bytes are stack garbage; the routine reads only the byte (char)
-        exe::league_init_table_row(this, i as u8 as u32, read_usize(read_usize(this.addr() + 0xef) + i as isize as usize * 8), 0, 0);
+        exe::league_init_table_row(this, i as u8 as u32, read_usize(read_usize(this.addr() + wc_turnover_consts::ENTRANT_LIST) + i as isize as usize * 8), 0, 0);
         i = i.wrapping_add(1);
     }
     exe::league_send_group_draw_news(this);
@@ -536,7 +536,7 @@ pub(crate) unsafe extern "thiscall" fn wc_oceania_league_init_group_table(this: 
 pub(crate) unsafe extern "thiscall" fn compare_wc_oceania_league_init_group_table(this: usize) -> u32 {
     let this = League(this);
     let o = original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_WC_OCEANIA_LEAGUE_INIT_GROUP_TABLE);
-    let list = read_usize(this.addr() + 0xef);
+    let list = read_usize(this.addr() + wc_turnover_consts::ENTRANT_LIST);
     if list == 0 {
         return o(this.addr());
     }
@@ -582,7 +582,7 @@ pub(crate) unsafe extern "thiscall" fn wc_oceania_league_create_second_group_sta
     }
     for i in 0..n {
         covered!("cqu_12 second group team");
-        write_usize(teams + i * 4, read_usize(read_usize(this.addr() + 0xef) + i * 8 + 4)); // cqu12: the national team in place i of the second group
+        write_usize(teams + i * 4, read_usize(read_usize(this.addr() + wc_turnover_consts::ENTRANT_LIST) + i * 8 + 4)); // cqu12: the national team in place i of the second group
     }
     let create_schedule: unsafe extern "thiscall" fn(usize, i32, *mut i16, *mut i16, usize) -> usize = core::mem::transmute(read_usize(read_usize(this.addr()) + comp_vtable::CREATE_SCHEDULE));
     let (mut rounds, mut id) = (0i16, 0i16);
@@ -634,7 +634,7 @@ pub(crate) unsafe extern "thiscall" fn wc_oceania_league_create_second_group_sta
 pub(crate) unsafe extern "thiscall" fn compare_wc_oceania_league_create_second_group_stage(this: usize) -> u32 {
     let this = League(this);
     let o = original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_WC_OCEANIA_LEAGUE_CREATE_SECOND_GROUP_STAGE);
-    let list = read_usize(this.addr() + 0xef);
+    let list = read_usize(this.addr() + wc_turnover_consts::ENTRANT_LIST);
     if list == 0 {
         return o(this.addr());
     }
@@ -1020,11 +1020,11 @@ pub(crate) unsafe extern "thiscall" fn wc_oceania_league_load_extra_data(this: u
         show_error_at(cpp, 0x4b8);
         return 0;
     }
-    if exe::crt_fread(this + 0xf3, 4, 1, file) != 1 {
+    if exe::crt_fread(this + wc_oceania_league_fields::ENTRANT_COUNT, 4, 1, file) != 1 {
         show_error_at(cpp, 0x4c0);
         return 0;
     }
-    let n = read_u32(this + 0xf3);
+    let n = read_u32(this + wc_oceania_league_fields::ENTRANT_COUNT);
     let pool = exe::crt_malloc(n << 2);
     write_usize(this + wc_turnover_consts::ENTRANT_LIST, pool);
     if pool == 0 {

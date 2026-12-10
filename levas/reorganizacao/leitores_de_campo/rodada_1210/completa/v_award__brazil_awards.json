@@ -1,0 +1,15 @@
+[
+ {
+  "line": 111,
+  "offset": "0xc",
+  "base": "goalkeeper (address of a staff competition key global)",
+  "module": null,
+  "verdict": "not_field",
+  "name": null,
+  "width": null,
+  "rust_type": null,
+  "description": "address of the key three slots after the state's best goalkeeper key (the state top goalscorer key)",
+  "confidence": "read",
+  "evidence": "goalkeeper is a key address from BRAZIL_STATES; +4/+8/+0xc pick the neighbouring keys read with read_u32(key)"
+ }
+]

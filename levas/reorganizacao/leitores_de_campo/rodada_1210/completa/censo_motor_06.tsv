@@ -1,0 +1,100 @@
+19587	0x1c	let bitmap = read_usize(sc + 0x1c);
+19590	0x14	if bitmap == read_usize(mem + t2k_ctx::SCRATCH + 0x14) {
+19591	0x14	write_u32(mem + t2k_ctx::SCRATCH_FREE + 0x14, 1);
+19612	0x10	if sc == read_usize(mem + t2k_ctx::SCRATCH + 0x10) {
+19613	0x10	write_u32(mem + t2k_ctx::SCRATCH_FREE + 0x10, 1);
+19673	0xa	unsafe fn link(self) -> i16 { read_i16(self.0 + 0xa) }
+19674	0xa	unsafe fn set_link(self, v: i16) { write_i16(self.0 + 0xa, v) }
+19675	0xc	unsafe fn flags(self) -> u16 { read_u16(self.0 + 0xc) }
+19677	0xc	unsafe fn add(self, f: u16) { write_u16(self.0 + 0xc, self.flags() | f) }
+19730	0x29c	let tenth = read_i16(h.0 + 0x29c) as i32 / 100;
+19733	0x3c	let groups = read_usize(h.0 + 0x3c);
+19735	0x12	let capacity = last * 2 + 0x12;
+19737	0x3fc	write_i16(h.0 + 0x3fc, 0);
+19738	0x3fa	write_i16(h.0 + 0x3fa, 0);
+19739	0x3f8	write_i16(h.0 + 0x3f8, 0);
+19740	0x43e	write_i16(h.0 + 0x43e, 1);
+19741	0x440	write_i16(h.0 + 0x440, 0);
+19742	0x444	let mem = read_usize(h.0 + 0x444);
+19791	0xc	write_u16(e.0 + 0xc, flags);
+19801	0x58	let constraints = read_usize(h.0 + 0x58);
+19802	0x50	for k in 0..read_i32(h.0 + 0x50) {
+20077	0x432	if read_i32(h.0 + 0x432) != 0 {
+20084	0xc	let r = edges.at(k).0 + 0xc;
+20091	0x42e	if read_i32(h.0 + 0x42e) != 0 {
+20096	0x448	if read_i32(h.0 + 0x448) == 0 {
+21250	0xc	exe::database_format_name_from_ids(read_u32(self.0), read_u32(self.0 + 4), read_u32(self.0 + 8), buf.as_mut_ptr(), 0xc8, 1, read_u32(self.0 + 0xc));
+21254	0xc	let staff = staff_at(read_i32(self.0 + 0xc) as isize);
+21255	0x10	if exe::database_staff_matches_names(staff, read_u32(self.0), read_u32(self.0 + 4), read_u32(self.0 + 8), self.0 + 0x10) != 0 {
+25077	0x44	format!("+0x44 {} +0x45 {:#x} +0x40 {:#x} +0x49 {} +0x4e {:#x} +0x4f {:#x}", read_u8(c + 0x44) as i8, read_u32(c + 0x45), read_u32(c + 0x40), read_u8(c + 0x49), read_u8(c + 0x4e), read_u8(c + 0x4f))
+25077	0x45	format!("+0x44 {} +0x45 {:#x} +0x40 {:#x} +0x49 {} +0x4e {:#x} +0x4f {:#x}", read_u8(c + 0x44) as i8, read_u32(c + 0x45), read_u32(c + 0x40), read_u8(c + 0x49), read_u8(c + 0x4e), read_u8(c + 0x4f))
+25077	0x40	format!("+0x44 {} +0x45 {:#x} +0x40 {:#x} +0x49 {} +0x4e {:#x} +0x4f {:#x}", read_u8(c + 0x44) as i8, read_u32(c + 0x45), read_u32(c + 0x40), read_u8(c + 0x49), read_u8(c + 0x4e), read_u8(c + 0x4f))
+25077	0x49	format!("+0x44 {} +0x45 {:#x} +0x40 {:#x} +0x49 {} +0x4e {:#x} +0x4f {:#x}", read_u8(c + 0x44) as i8, read_u32(c + 0x45), read_u32(c + 0x40), read_u8(c + 0x49), read_u8(c + 0x4e), read_u8(c + 0x4f))
+25077	0x4e	format!("+0x44 {} +0x45 {:#x} +0x40 {:#x} +0x49 {} +0x4e {:#x} +0x4f {:#x}", read_u8(c + 0x44) as i8, read_u32(c + 0x45), read_u32(c + 0x40), read_u8(c + 0x49), read_u8(c + 0x4e), read_u8(c + 0x4f))
+25077	0x4f	format!("+0x44 {} +0x45 {:#x} +0x40 {:#x} +0x49 {} +0x4e {:#x} +0x4f {:#x}", read_u8(c + 0x44) as i8, read_u32(c + 0x45), read_u32(c + 0x40), read_u8(c + 0x49), read_u8(c + 0x4e), read_u8(c + 0x4f))
+25199	0x80	let mut jogos = vec![0u8; 0x69 * 12 + 0x80];
+25223	0x8eaf	*((m + 0x8eaf) as *mut u8) = x as u8;
+25224	0x8eb0	*((m + 0x8eb0) as *mut u8) = (x >> 8) as u8;
+25225	0x8ed8	*((m + 0x8ed8) as *mut u16) = (x >> 16) as u16;
+25228	0x19	*((j + 0x19) as *mut i8) = (y % 15) as i8 - 2; // -2..=12
+25229	0x27	*((j + 0x27) as *mut i8) = ((y >> 8) % 2) as i8;
+25230	0x103	*((j + 0x103) as *mut i8) = ((y >> 16) % 13) as i8 - 2;
+25237	0x27	*((j + 0x27) as *mut i8) = [0i8, 1, 2, -1][((y >> 52) % 4) as usize];
+25246	0x27	*((j + 0x27) as *mut i8) = [0i8, 1, 2, -1][(w % 4) as usize];
+25247	0x19	*((j + 0x19) as *mut i8) = ((w >> 4) % 15) as i8 - 2;
+25248	0x102	*((j + 0x102) as *mut i8) = ((w >> 8) % 10) as i8 - 1;
+25249	0x103	*((j + 0x103) as *mut i8) = ((w >> 12) % 15) as i8 - 2;
+25254	0x19e	*((j + 0x19e) as *mut usize) = if (w >> 26) % 4 == 0 { 0 } else { m };
+25255	0x8eac	*((m + 0x8eac) as *mut u8) = (w >> 32) as u8;
+25256	0x8ead	*((m + 0x8ead) as *mut u8) = (w >> 40) as u8;
+25261	0x27	let lado_real = *((j + 0x27) as *const i8);
+25262	0x27	*((j + 0x27) as *mut i8) = ((w >> 16) % 2) as i8;
+25267	0x19e	*((j + 0x19e) as *mut usize) = m;
+25270	0x91e2	*((m + 0x91e2 + 6371 * ((j + 0x27) as *const u8).read() as usize + 0x5b4 + k) as *mut u8) = (u >> (k * 4)) as u8;
+25270	0x27	*((m + 0x91e2 + 6371 * ((j + 0x27) as *const u8).read() as usize + 0x5b4 + k) as *mut u8) = (u >> (k * 4)) as u8;
+25270	0x5b4	*((m + 0x91e2 + 6371 * ((j + 0x27) as *const u8).read() as usize + 0x5b4 + k) as *mut u8) = (u >> (k * 4)) as u8;
+25272	0x108	*((j + 0x108) as *mut u8) = (u >> 3) as u8;
+25273	0x10a	*((j + 0x10a) as *mut u8) = (u >> 11) as u8;
+25274	0x2b	*((j + 0x2b) as *mut i8) = ((u >> 19) % 5) as i8 - 1;
+25275	0x8eb2	*((m + 0x8eb2) as *mut u8) = ((u >> 22) % 3 == 0) as u8;
+25276	0xf57a	*((m + 0xf57a) as *mut usize) = if (u >> 24) % 5 == 0 { j } else { o };
+25277	0x19	*((j + 0x19) as *mut i8) = ((u >> 27) % 11) as i8;
+25278	0x91e2	compare_position_byte(m + 0x91e2, ((u >> 31) % 16) as i8);
+25281	0x27	*((j + 0x27) as *mut i8) = lado_real;
+25285	0x6d	*((j + 0x6d) as *mut usize) = pp;
+25286	0x30	*((pp + 0x30) as *mut i8) = ((v >> 4) % 21) as i8;
+25287	0x3b	*((pp + 0x3b) as *mut i8) = ((v >> 9) % 21) as i8;
+25288	0x10c	*((j + 0x10c) as *mut i8) = ((v >> 14) % 21) as i8;
+25289	0x105	*((j + 0x105) as *mut i8) = ((v >> 19) % 21) as i8;
+25290	0x19a	*((j + 0x19a) as *mut u16) = (v >> 24) as u16;
+25305	0x4d	*((j + 0x4d) as *mut f32) = base + ((q >> 8) % 2001) as f32 / 10.0 - 100.0;
+25306	0xd5	*((j + 0xd5) as *mut f32) = ((q >> 20) % 400) as f32 / 10.0 - 5.0;
+25310	0x10c	*((j + 0x10c) as *mut i8) = ((q >> 50) % 25) as i8 - 2;
+25311	0x19a	*((j + 0x19a) as *mut i16) = ((q >> 54) % 400) as i16 - 20;
+25312	0x102	compare_facing(j, read_i8(j + 0x102).wrapping_add(((q >> 58) % 11) as i8 - 5), read_i8(j + 0x103).wrapping_add(((q >> 61) % 7) as i8 - 3));
+25312	0x103	compare_facing(j, read_i8(j + 0x102).wrapping_add(((q >> 58) % 11) as i8 - 5), read_i8(j + 0x103).wrapping_add(((q >> 61) % 7) as i8 - 3));
+25318	0x2b	*((jp + 0x2b) as *mut i8) = ((g >> (k % 32)) % 4) as i8 - 1;
+25319	0x19	*((jp + 0x19) as *mut i8) = ((g >> ((k + 7) % 40)) % 13) as i8 - 2;
+25322	0x58	*((gp + 0x58) as *mut i8) = (g % 13) as i8 - 1;
+25323	0x59	*((gp + 0x59) as *mut i8) = ((g >> 5) % 13) as i8 - 1;
+25328	0x27	*((j + 0x27) as *mut i8) = [0i8, 1, 2][(h % 3) as usize];
+25329	0x102	*((j + 0x102) as *mut i8) = ((h >> 2) % 9) as i8 - 1;
+25330	0x103	*((j + 0x103) as *mut i8) = ((h >> 6) % 14) as i8 - 1;
+25332	0x27	*((j + 0x27) as *mut i8) = lado_real;
+25334	0x19e	*((j + 0x19e) as *mut usize) = m;
+25335	0x19a	*((j + 0x19a) as *mut i16) = ((h >> 18) % 400) as i16 - 20;
+25336	0x2c	*((j + 0x2c) as *mut u8) = (h >> 27) as u8;
+25337	0xe5	*((j + 0xe5) as *mut f32) = ((h >> 30) % 300) as f32 / 7.0;
+25347	0x19	*((p + 0x19) as *mut i8) = (z % 13) as i8 - 2;
+25348	0x27	*((p + 0x27) as *mut i8) = (k / 20) as i8;
+25349	0x102	*((p + 0x102) as *mut i8) = ((z >> 4) % 9) as i8;
+25350	0x103	*((p + 0x103) as *mut i8) = ((z >> 8) % 12) as i8;
+25351	0x19e	*((p + 0x19e) as *mut usize) = m;
+25358	0x19	*((jj + 0x19) as *mut i8) = 3;
+25367	0x58	*((g + 0x58 + l) as *mut i8) = ((w2.rotate_left((cel * 2 + l) as u32) >> 3) % 4) as i8;
+25382	0x19e	*((j + 0x19e) as *mut usize) = m;
+25383	0x27	*((j + 0x27) as *mut i8) = (v2 % 2) as i8;
+25384	0x102	*((j + 0x102) as *mut i8) = ((v2 >> 2) % 9) as i8;
+25385	0x103	*((j + 0x103) as *mut i8) = ((v2 >> 6) % 12) as i8;
+25386	0x10b	*((j + 0x10b) as *mut i8) = ((v2 >> 10) % 21) as i8;
+25387	0x19a	*((j + 0x19a) as *mut i16) = ((v2 >> 15) % 360) as i16;

@@ -1,0 +1,3 @@
+269	0x110	if read_usize(s + 0x110 * j + event_variant::LIVE_TEXT) == 0 {
+316	0x110	let s = new + 0x110 * how_many(e) as usize;
+387	0x110	let s = (sons(e) + 0x110 * j) as *mut i16;

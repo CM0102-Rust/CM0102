@@ -1,0 +1,2 @@
+99	0x12	write_usize(this.team_table() + slot + 0x12, c.addr()); // mwa2: the League of Ireland clubs from Leinster
+100	0x17	write_u8(this.team_table() + slot + 0x17, 0);

@@ -117,7 +117,7 @@ pub(crate) unsafe extern "thiscall" fn end_day(day: usize) {
 ///
 /// With matches on the day (`match_day_fields::HAS_INTEREST`), it clears the `0x40` bytes of each one
 /// (`match_day_fields::COMPETITIONS`, `0x54` bytes, `match_day_fields::COMPETITION_COUNT` of them) from
-/// `day_competition::PANEL` and picks the human's (`day_competition::HAS_MARKED`; otherwise the first with
+/// `day_competition::FIXTURES_SEEN` and picks the human's (`day_competition::HAS_MARKED`; otherwise the first with
 /// `day_competition::INTERESTING`) for the screen (`exe::open_day_fixtures_screen` and `exe::screenmanager_monitor`
 /// with `G_MATCH_DAY_SCREEN_SHOWING_FLAG` on).
 /// Original: `pick_day_match` (0x6b42a0, match_day.cpp, thiscall).
@@ -131,7 +131,7 @@ pub(crate) unsafe extern "thiscall" fn pick_day_match(day: usize) -> u32 {
     let mut k = 0i32;
     while k < n {
         let e = read_usize(day + match_day_fields::COMPETITIONS) + k as usize * 0x54;
-        core::ptr::write_bytes((e + day_competition::PANEL) as *mut u8, 0, 0x40);
+        core::ptr::write_bytes((e + day_competition::FIXTURES_SEEN) as *mut u8, 0, 0x40);
         let e = read_usize(day + match_day_fields::COMPETITIONS) + k as usize * 0x54;
         if read_usize(e + day_competition::HAS_MARKED) != 0 {
             if chosen == 0 || read_usize(chosen + day_competition::HAS_MARKED) == 0 {
@@ -437,7 +437,7 @@ pub(crate) unsafe extern "thiscall" fn play_the_day(day: usize) -> u32 {
     let rede = || *(G_MATCH_ENGINE_ENABLED as *const u8) != 0;
     let manager = || u(G_HUMAN_MANAGER, 0);
     let fixture = |k: i32| u(day, match_day_fields::MATCHES).wrapping_add((k as isize * 0x69) as usize);
-    let humano_a = |i: i32| u(G_STAFF_TABLE, 0).wrapping_add(((*(G_STAFF_COUNT as *const i32) - i - 1) as isize * (staff::SIZE as isize)) as usize);
+    let human_a = |i: i32| u(G_STAFF_TABLE, 0).wrapping_add(((*(G_STAFF_COUNT as *const i32) - i - 1) as isize * (staff::SIZE as isize)) as usize);
     let human_b = |i: i32| u(G_STAFF_TABLE, 0).wrapping_add(((*(G_STAFF_COUNT as *const i32) + i - 0x10) as isize * (staff::SIZE as isize)) as usize);
     let human: unsafe extern "C" fn(usize, u32, u32, usize, u32) -> u32 = core::mem::transmute(FN_HUMAN_MANAGER_IS_HUMAN_CLUB);
     // 0x5fe290 (ret 8): the match and the human (the original pushes the human before the test)
@@ -511,7 +511,7 @@ pub(crate) unsafe extern "thiscall" fn play_the_day(day: usize) -> u32 {
                         // the highest level (0x5fcff0) between the stored one and that of this human
                         let greater = |s: u8, h: usize| if s as i16 > exe::human_manager_get_commentary_speed(manager(), h as u32) { s } else { exe::human_manager_get_commentary_speed(manager(), h as u32) as u8  };
                         for i in 0..16 {
-                            let h = humano_a(i);
+                            let h = human_a(i);
                             if b(h, staff::CLASSIFICATION) == 0 {
                                 continue;
                             }
@@ -617,7 +617,7 @@ pub(crate) unsafe extern "thiscall" fn play_the_day(day: usize) -> u32 {
                 if *(G_MOUSE_LEFT_BUTTON_DOWN as *const u32) != 0 {
                     let mut redesenha = false;
                     for i in 0..16 {
-                        let h = humano_a(i);
+                        let h = human_a(i);
                         if b(h, staff::CLASSIFICATION) != 0 {
                             if u(h, staff::CLUB_JOB) == 0 && u(h, staff::NATIONAL_JOB) == 0 {
                                 exe::news_screens_open_news_screen(h, 0);
@@ -663,15 +663,15 @@ pub(crate) unsafe extern "thiscall" fn play_the_day(day: usize) -> u32 {
                             // the scoreboard with the day’s percentage on the bar
                             let n = read(match_day_fields::MATCH_COUNT);
                             let pct = if n != 0 { read(match_day_fields::FINISHED_COUNT).wrapping_mul(100) / n } else { 0 } as i8 as i32;
-                            let (c, casa, fora) = (u(p, day_match::COMPETITION), u(p, day_match::HOME_CLUB), u(p, day_match::AWAY_CLUB));
-                            let (a52, b52) = (read_i8(casa + club::SHORT_GENDER_NAME) as i32, read_i8(fora + club::SHORT_GENDER_NAME) as i32);
+                            let (c, home, away) = (u(p, day_match::COMPETITION), u(p, day_match::HOME_CLUB), u(p, day_match::AWAY_CLUB));
+                            let (a52, b52) = (read_i8(home + club::SHORT_GENDER_NAME) as i32, read_i8(away + club::SHORT_GENDER_NAME) as i32);
                             let (g1, g2) = if read_i8(p + day_match::HOME_AGGREGATE) > -1 { (read_i8(p + day_match::HOME_AGGREGATE), read_i8(p + day_match::AWAY_AGGREGATE)) } else { (read_i8(p + day_match::HOME_GOALS), read_i8(p + day_match::AWAY_GOALS)) };
                             if c != 0 {
                                 covered!("score with competition");
                                 let c37 = read_i8(c + competition::GENDER_NAME) as i32;
-                                text(0xde1f64, 0xa157b4, c37, c37, a52, a52, b52, b52, c + 4, casa + club::SHORT_NAME, g1 as i32, fora + club::SHORT_NAME, g2 as i32, pct, 0xa15850usize);
+                                text(0xde1f64, 0xa157b4, c37, c37, a52, a52, b52, b52, c + 4, home + club::SHORT_NAME, g1 as i32, away + club::SHORT_NAME, g2 as i32, pct, 0xa15850usize);
                             } else {
-                                text(0xde1f64, 0xa15734, a52, a52, b52, b52, casa + club::SHORT_NAME, g1 as i32, fora + club::SHORT_NAME, g2 as i32, pct, 0xa15850usize);
+                                text(0xde1f64, 0xa15734, a52, a52, b52, b52, home + club::SHORT_NAME, g1 as i32, away + club::SHORT_NAME, g2 as i32, pct, 0xa15850usize);
                             }
                             exe::screenmanager_send_network_status_message(G_SCREEN_MANAGER, 0xde1f64, -1, 0, -1);
                             placar_escrito = true;
@@ -858,7 +858,7 @@ pub(crate) unsafe extern "thiscall" fn set_up_the_day(day: usize, data: usize, m
                         por(c, 8, u32::MAX);
                         por(c, 0xc, 0);
                         por(c, 0x10, 0);
-                        core::ptr::write_bytes((c + day_competition::PANEL) as *mut u8, 0, 0x40);
+                        core::ptr::write_bytes((c + day_competition::FIXTURES_SEEN) as *mut u8, 0, 0x40);
                         if read_usize(group + day_group::FIRST_COMPETITION) as i32 == -1 {
                             por(group, 4, read_i32(day + match_day_fields::COMPETITION_COUNT) as u32);
                         }
@@ -1770,12 +1770,12 @@ pub(crate) unsafe extern "C" fn competition_number(code: u32, second: u32) -> u3
     }
 }
 
-pub(crate) unsafe extern "C" fn compare_won_the_match(game: usize, clube: u32) -> u8 {
+pub(crate) unsafe extern "C" fn compare_won_the_match(game: usize, club: u32) -> u8 {
     if is_recording_post_match() {
-        return call_recording(0x6b7cf0, 0, [game as u32, clube, 0, 0, 0], || original_fn::<unsafe extern "C" fn(usize, u32) -> u8>(IDX_WON_THE_MATCH)(game, clube) as u32) as u8;
+        return call_recording(0x6b7cf0, 0, [game as u32, club, 0, 0, 0], || original_fn::<unsafe extern "C" fn(usize, u32) -> u8>(IDX_WON_THE_MATCH)(game, club) as u32) as u8;
     }
-    let r = original_fn::<unsafe extern "C" fn(usize, u32) -> u8>(IDX_WON_THE_MATCH)(game, clube);
-    let n = won_the_match(game, clube);
+    let r = original_fn::<unsafe extern "C" fn(usize, u32) -> u8>(IDX_WON_THE_MATCH)(game, club);
+    let n = won_the_match(game, club);
     SCOREBOARD.record(r == n, || format!("won_the_match original={} rust={}", r, n));
     r
 }

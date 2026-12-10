@@ -1,0 +1,10 @@
+203	0x3c	let table: unsafe extern "thiscall" fn(usize, u32, usize, usize, u32) -> usize = core::mem::transmute(core::ptr::read_unaligned((vt + 0x3c) as *const usize));
+359	0x1c	let knockout = Cup(read_usize(this.stages() + 0x1c));
+361	0x68	let round = (knockout.addr() as u32 & 0xffff_0000) | read_u16(knockout.round_table().wrapping_add((r * (cup_round::SIZE as isize)) as usize) + cup_round::ROUND_CODE + 0x68) as u32;
+477	0xee	exe::crt_qsort(read_usize(this.addr() + 0xee), read_usize(this.addr() + 0xf2) as u32, 4, 0x4b07d0);
+477	0xf2	exe::crt_qsort(read_usize(this.addr() + 0xee), read_usize(this.addr() + 0xf2) as u32, 4, 0x4b07d0);
+491	0xee	let list = read_usize(this.addr() + 0xee);
+492	0xf2	let n = read_usize(this.addr() + 0xf2) as i32;
+524	0xee	let c = read_usize(this.addr() + 0xee);
+580	0xee	let list = read_usize(this + 0xee);
+607	0xf2	while (i as i32) < read_usize(this + 0xf2) as i32 {

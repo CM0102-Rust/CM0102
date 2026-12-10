@@ -1,0 +1,2 @@
+108	0xa	write_u8(t + 0xa, classes.1);
+109	0xb	write_u8(t + 0xb, 0);

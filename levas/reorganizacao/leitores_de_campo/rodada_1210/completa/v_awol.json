@@ -1,0 +1,28 @@
+[
+ {
+  "line": 1086,
+  "offset": "0x300",
+  "base": "G_SCREEN_RECORDS_MANAGER",
+  "module": "",
+  "verdict": "not_field",
+  "name": "",
+  "width": 0,
+  "rust_type": "",
+  "description": "",
+  "confidence": "verified",
+  "evidence": "screen manager slot stride (0x300 x CURRENT_SLOT)"
+ },
+ {
+  "line": 1347,
+  "offset": "0x15",
+  "base": "utils_random(0x96)",
+  "module": "",
+  "verdict": "not_field",
+  "name": "",
+  "width": 0,
+  "rust_type": "",
+  "description": "",
+  "confidence": "verified",
+  "evidence": "arithmetic: days = random(150) + 21"
+ }
+]

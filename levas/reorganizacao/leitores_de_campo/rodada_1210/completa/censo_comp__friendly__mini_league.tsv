@@ -1,0 +1,4 @@
+7	0xee	exe::crt_fwrite(this + 0xee, 8, 1, file) // cx05_14: the mini league's start date
+18	0xee	if exe::crt_fread(this + 0xee, 8, 1, file) != 1 { // cx05_15: the mini league's start date
+38	0xee	exe::date_date_54a110(this.addr() + 0xee); // the start date
+322	0x3d	write_u32(r + 0x3d, 1);

@@ -966,7 +966,7 @@ pub(crate) unsafe fn fin_first_status_plan(l: League, club: usize, status: u8, s
 pub(crate) unsafe fn fin_first_premier_playoff_pair(l: League, pair: usize) {
     let stage = read_usize(l.stages() + 4);
     let teams = Cup(stage).team_table();
-    let count = read_i16(stage + 0x3e) as i32; // the stage's team count
+    let count = read_i16(stage + cup::TEAM_COUNT) as i32; // the stage's team count
     if let Some(k) = (0..count).find(|&k| read_u8(teams + 6 * k as usize + cup_team_entry::STATUS) == 2) {
         write_usize(pair, read_usize(teams + 6 * k as usize + cup_team_entry::CLUB));
     }

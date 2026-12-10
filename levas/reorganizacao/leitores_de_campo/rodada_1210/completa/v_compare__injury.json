@@ -1,0 +1,28 @@
+[
+ {
+  "line": 187,
+  "offset": "0x49",
+  "base": "match record row",
+  "module": null,
+  "verdict": "not_field",
+  "name": null,
+  "width": null,
+  "rust_type": null,
+  "description": null,
+  "confidence": "read",
+  "evidence": "0x49 * k: match_record_row::SIZE stride"
+ },
+ {
+  "line": 246,
+  "offset": "0xe",
+  "base": "physical_record_of_id(this, person id)",
+  "module": "physical_record",
+  "verdict": "existing",
+  "name": "CURRENT_INJURY",
+  "width": 4,
+  "rust_type": "i32",
+  "description": "index of the current injury (-1 none)",
+  "confidence": "verified",
+  "evidence": "same as v_cmp_injury line 282/283"
+ }
+]

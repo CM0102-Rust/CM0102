@@ -1,0 +1,56 @@
+[
+ {
+  "line": 21,
+  "offset": "0x3c",
+  "base": "item (Guio widget)",
+  "module": "guio_more",
+  "verdict": "existing",
+  "name": "FIELD_10",
+  "width": 4,
+  "rust_type": "u32",
+  "description": "field 10 of Display::add_item kept as it comes",
+  "confidence": "read",
+  "evidence": "Guio::init writes field_10 to item+0x3c (guio_more::FIELD_10); get_fields returns it",
+  "module_in": "motor.rs"
+ },
+ {
+  "line": 27,
+  "offset": "0x48",
+  "base": "item (Guio widget)",
+  "module": "guio_more",
+  "verdict": "existing",
+  "name": "FIELD_16",
+  "width": 4,
+  "rust_type": "u32",
+  "description": "field 16 of Display::add_item kept as it comes",
+  "confidence": "read",
+  "evidence": "Guio::init writes field_16 to item+0x48 (guio_more::FIELD_16); get_fields returns it",
+  "module_in": "motor.rs"
+ },
+ {
+  "line": 31,
+  "offset": "0x20e",
+  "base": "guio_area(item, a) (Area)",
+  "module": "area_fields",
+  "verdict": "existing",
+  "name": "OWNER_ITEM",
+  "width": 2,
+  "rust_type": "i16",
+  "description": "item the popup area opens on (-1 for ordinary areas); not -1 = the item text is indented",
+  "confidence": "read",
+  "evidence": "area of the widget table; +0x20e = area_fields::OWNER_ITEM (motor.rs guio_area_fields::INDENT_MODE is the same offset); same as v_area"
+ },
+ {
+  "line": 271,
+  "offset": "0xf",
+  "base": "font_text_width(...)",
+  "module": "",
+  "verdict": "not_field",
+  "name": "",
+  "width": 0,
+  "rust_type": "",
+  "description": "",
+  "confidence": "verified",
+  "evidence": "arithmetic: text width + 15 pixels (at least 0x7d)"
+ }
+]

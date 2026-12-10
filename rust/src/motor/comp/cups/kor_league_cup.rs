@@ -85,9 +85,9 @@ pub(crate) unsafe extern "thiscall" fn compare_construct_kor_league_cup(this: us
 /// box of line 0x2bf (and it goes on). Returns 1.
 /// Original: `KorLeagueCup::select_teams` (0x66cf20, kor_league_cup.cpp, thiscall, ret 0).
 pub(crate) unsafe extern "thiscall" fn kor_league_cup_select_teams(this: usize) -> u32 {
-    write_u32(this + 0xf2, 10);
+    write_u32(this + kor_league_cup_fields::ENTRANT_CLUB_COUNT, 10);
     let list = exe::crt_calloc(4, 10);
-    write_usize(this + 0xee, list);
+    write_usize(this + kor_league_cup_fields::ENTRANT_CLUBS, list);
     if list == 0 {
         show_error_at(0x9eb15c, 0x2ab);
         return 0;
@@ -100,7 +100,7 @@ pub(crate) unsafe extern "thiscall" fn kor_league_cup_select_teams(this: usize) 
             let d = c.division().addr();
             if d != 0 && read_u32(d) == read_u32(KEY_CLUB_COMP_KOREAN_LEAGUE) {
                 n += 1;
-                write_usize(read_usize(this + 0xee) + (n as usize - 1) * 4, c.addr());
+                write_usize(read_usize(this + kor_league_cup_fields::ENTRANT_CLUBS) + (n as usize - 1) * 4, c.addr());
             }
             k = k.wrapping_add(1);
             if k as i32 >= read_i32(G_CLUB_COUNT) {
@@ -109,8 +109,8 @@ pub(crate) unsafe extern "thiscall" fn kor_league_cup_select_teams(this: usize) 
         }
     }
     covered!("mwf_19 korean league cup clubs");
-    exe::crt_qsort(read_usize(this + 0xee), n, 4, 0x4b0780usize); // mwf19: by last season's position
-    if (n as i32) < read_i32(this + 0xf2) {
+    exe::crt_qsort(read_usize(this + kor_league_cup_fields::ENTRANT_CLUBS), n, 4, 0x4b0780usize); // mwf19: by last season's position
+    if (n as i32) < read_i32(this + kor_league_cup_fields::ENTRANT_CLUB_COUNT) {
         show_error_at(0x9eb15c, 0x2bf);
     }
     1
@@ -128,9 +128,9 @@ pub(crate) unsafe extern "thiscall" fn compare_kor_league_cup_select_teams(this:
         return r; // simplification: out of memory, or more clubs than places (the original writes past the list)
     }
     exe::crt_qsort(plan.as_mut_ptr() as usize, plan.len() as u32, 4, 0x4b0780usize);
-    let list = read_usize(this + 0xee);
+    let list = read_usize(this + kor_league_cup_fields::ENTRANT_CLUBS);
     let got: Vec<usize> = (0..plan.len()).map(|k| read_usize(list + k * 4)).collect();
-    SCOREBOARD.record(got == plan && read_u32(this + 0xf2) == 10, || format!("kor_league_cup_select_teams({:#x}) plan {:x?} list {:x?}", this, plan, got));
+    SCOREBOARD.record(got == plan && read_u32(this + kor_league_cup_fields::ENTRANT_CLUB_COUNT) == 10, || format!("kor_league_cup_select_teams({:#x}) plan {:x?} list {:x?}", this, plan, got));
     r
 }
 
@@ -156,7 +156,7 @@ pub(crate) unsafe extern "thiscall" fn kor_league_cup_create_group_a_table(this:
     covered!("mwf_19 korean league cup group a");
     let mut i: i8 = 0;
     while (i as i16) < this.club_count() {
-        let slot = read_usize(this.addr() + 0xee) + i as isize as usize * 8; // the even-numbered seeds
+        let slot = read_usize(this.addr() + kor_league_cup_fields::ENTRANT_CLUBS) + i as isize as usize * 8; // the even-numbered seeds
         exe::league_init_table_row(this, i as u8 as u32, read_usize(slot), 0, 0); // mwf19: row i
         write_usize(slot, 0);
         i = i.wrapping_add(1);
@@ -169,7 +169,7 @@ pub(crate) unsafe extern "thiscall" fn kor_league_cup_create_group_a_table(this:
 /// goes to the human managers); the plan is the clubs at list places 0, 2, 4, 6 and 8, which must be in the table rows
 /// in order, with those places zeroed.
 pub(crate) unsafe extern "thiscall" fn compare_kor_league_cup_create_group_a_table(this: usize) -> u32 {
-    let list = read_usize(this + 0xee);
+    let list = read_usize(this + kor_league_cup_fields::ENTRANT_CLUBS);
     let plan: Vec<usize> = (0..5).map(|k| read_usize(list + k * 8)).collect();
     let r = original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_KOR_LEAGUE_CUP_CREATE_GROUP_A_TABLE)(this);
     let l = League(this);

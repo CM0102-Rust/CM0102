@@ -203,9 +203,9 @@ impl SourceClubList {
     ///
     /// Uses `comp_util_sort_and_shuffle_top_clubs` comp_util_sort_and_shuffle_top_clubs (push how many; push the count; push list; add esp -> cdecl;
     /// draws at random).
-    pub(crate) unsafe fn ordenar(&mut self, quantos: u32) {
+    pub(crate) unsafe fn ordenar(&mut self, how_many: u32) {
         let f: unsafe extern "C" fn(usize, u32, u32) = core::mem::transmute(FN_COMP_UTIL_SORT_AND_SHUFFLE_TOP_CLUBS);
-        f(self.clubs.as_mut_ptr() as usize, self.n as u16 as u32, quantos);
+        f(self.clubs.as_mut_ptr() as usize, self.n as u16 as u32, how_many);
     }
 
     /// The first club of the list and the first one after it from another nation (+0x53), as in the original.
@@ -225,9 +225,9 @@ impl SourceClubList {
 }
 
 /// Places a pot pair into groups A and B by the draw: first to slot k and second to k+4, or reversed.
-pub(crate) unsafe fn place_pot_pair(this: usize, k: usize, first: usize, second: usize, sorteio: i32) {
+pub(crate) unsafe fn place_pot_pair(this: usize, k: usize, first: usize, second: usize, draw: i32) {
     let l = read_usize(this + oceania_club_champ::DRAWN_CLUBS);
-    if sorteio != 0 {
+    if draw != 0 {
         write_usize(l + k * 4, first);
         write_usize(read_usize(this + oceania_club_champ::DRAWN_CLUBS) + (k + 4) * 4, second);
     } else {
@@ -463,18 +463,18 @@ pub(crate) unsafe fn build_stage_table(this: League, f: Option<OceaniaStage>, ro
     let ano = this.year() as i32 as u32;
     for op in f.ops.iter().chain(f.ops2.iter()) {
         match *op {
-            Cqq12D(r, dia, mes, anos, sem, cod, v) => {
-                exe::league_round_set_date(t, r, dia, mes, anos, sem, cod, ano16, v);
+            Cqq12D(r, day, mes, anos, sem, cod, v) => {
+                exe::league_round_set_date(t, r, day, mes, anos, sem, cod, ano16, v);
             }
             Cqq12L(r, j, a, b, c, v) => exe::league_round_set_match_slot(t, r, j, a, b, c, v),
-            Cqq12S(r, dia, mes, anos, sem) => {
-                exe::cup_set_round_draw_date(t, r, dia, mes, anos, sem, ano);
+            Cqq12S(r, day, mes, anos, sem) => {
+                exe::cup_set_round_draw_date(t, r, day, mes, anos, sem, ano);
             }
-            Cqq12J(r, dia, mes, anos, sem, hora, mando) => {
-                exe::cup_set_round_match_date(t, r, dia, mes, anos, sem, hora, ano, mando);
+            Cqq12J(r, day, mes, anos, sem, hora, mando) => {
+                exe::cup_set_round_match_date(t, r, day, mes, anos, sem, hora, ano, mando);
             }
-            Cqq12E(r, vaga, sem, hora, cod, mando) => {
-                exe::cup_set_round_match_day(t, r, vaga, sem, hora, cod, mando);
+            Cqq12E(r, slot, sem, hora, cod, mando) => {
+                exe::cup_set_round_match_day(t, r, slot, sem, hora, cod, mando);
             }
             Cqq12B(o, v) => *((t + o) as *mut u8) = v,
             Cqq12W(o, v) => write_u16(t + o, v),
@@ -500,7 +500,7 @@ pub(crate) unsafe fn oceania_club_champ_written_table_bytes(ops: &[OceaniaClubCh
                 pega(r as usize * 0x68 + 3, 4);
                 pega(r as usize * cup_round::SIZE + cup_round::VENUE_VALUE, 4);
             }
-            Cqq12E(r, vaga, ..) => pega(r as usize * cup_round::SIZE + cup_round::SLOT_VENUE + vaga as usize * 7, 7),
+            Cqq12E(r, slot, ..) => pega(r as usize * cup_round::SIZE + cup_round::SLOT_VENUE + slot as usize * 7, 7),
             Cqq12B(o, _) => pega(o, 1),
             Cqq12W(o, _) => pega(o, 2),
             Cqq12X(o, _) => pega(o, 4),
@@ -762,24 +762,24 @@ pub(crate) unsafe extern "thiscall" fn oceania_club_champ_set_predicted_position
     if this.comp_stats() == 0 {
         return show_error_at(0xa6a068, 0x3a0);
     }
-    let list = read_usize(this.addr() + 0xee);
-    predicted_by_reputation_sort(list, read_usize(this.addr() + 0xf2) as u32); // cqv13: the 8 by reputation
-    predicted_by_reputation_write(this.addr(), read_usize(this.addr() + 0xee), &OCEANIA_CLUB_CHAMP_POSITIONS);
+    let list = read_usize(this.addr() + oceania_club_champ::DRAWN_CLUBS);
+    predicted_by_reputation_sort(list, read_usize(this.addr() + oceania_club_champ::DRAWN_CLUB_COUNT) as u32); // cqv13: the 8 by reputation
+    predicted_by_reputation_write(this.addr(), read_usize(this.addr() + oceania_club_champ::DRAWN_CLUBS), &OCEANIA_CLUB_CHAMP_POSITIONS);
     covered!("cqv_13 oceania group draw");
-    let n = read_i16(this.addr() + 0xf2) as u16 as u32;
-    exe::comp_util_shuffle_pointer_array(read_usize(this.addr() + 0xee), n); // cqv13: the 8 shuffled
+    let n = read_i16(this.addr() + oceania_club_champ::DRAWN_CLUB_COUNT) as u16 as u32;
+    exe::comp_util_shuffle_pointer_array(read_usize(this.addr() + oceania_club_champ::DRAWN_CLUBS), n); // cqv13: the 8 shuffled
 }
 
 pub(crate) unsafe extern "thiscall" fn compare_oceania_club_champ_set_predicted_positions(this: usize) {
     let o = original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_OCEANIA_CLUB_CHAMP_SET_PREDICTED_POSITIONS);
-    let list = read_usize(this + 0xee);
-    let n = read_i16(this + 0xf2);
+    let list = read_usize(this + oceania_club_champ::DRAWN_CLUBS);
+    let n = read_i16(this + oceania_club_champ::DRAWN_CLUB_COUNT);
     if list == 0 || !(0..=64).contains(&n) {
         return o(this);
     }
     let mut before: Vec<usize> = (0..n as usize).map(|k| read_usize(list + k * 4)).collect();
     o(this);
-    let mut after: Vec<usize> = (0..n as usize).map(|k| read_usize(read_usize(this + 0xee) + k * 4)).collect();
+    let mut after: Vec<usize> = (0..n as usize).map(|k| read_usize(read_usize(this + oceania_club_champ::DRAWN_CLUBS) + k * 4)).collect();
     predicted_by_reputation_check("oceania_club_champ_set_predicted_positions", this, &before, &OCEANIA_CLUB_CHAMP_POSITIONS);
     before.sort_unstable();
     after.sort_unstable();

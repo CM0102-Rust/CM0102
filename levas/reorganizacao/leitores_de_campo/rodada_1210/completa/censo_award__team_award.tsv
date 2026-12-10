@@ -1,0 +1,24 @@
+19	0x15	if rating > read_f32(t.slot(k) + 0x15) {
+20	0x15	write_f32(t.slot(k) + 0x15, rating);
+32	0x252	write_u8(this + 0x252, read_u8(this + 0x252).wrapping_add(1));
+32	0x252	write_u8(this + 0x252, read_u8(this + 0x252).wrapping_add(1));
+60	0x15	write_u32(t.slot(k) + 0x15, 0);
+62	0x252	write_u8(this + 0x252, 0);
+69	0x25c	let eleven = &TEAM_AWARD_ELEVENS[(read_u8(this + 0x25c) as usize).min(3)];
+71	0x26	write_u16(this + 0x26 + 2 * k, m);
+92	0x26	let (_, _, equal, a, b) = crate::comparison::side_by_side(&[(this + 0x26, 2 * 20)], || o(this), || team_award_init_slot_positions(this));
+93	0x25c	SCOREBOARD.record(equal, || format!("team_award_init_slot_positions(mode {}) {:?}", read_u8(this + 0x25c), first_differences(&a, &b)));
+118	0x15	write_f32(s + 0x15, rating);
+119	0x10	write_i32(s + 0x10, read_i32(club));
+120	0x14	write_u8(s + 0x14, number);
+123	0xc	write_i32(s + 0xc, award_name_id(person.common_name()));
+128	0x33	if record == 0 { -1 } else { read_i32(record + 0x33) }
+140	0x253	(read_u8(self.0 + 0x253) as i8).wrapping_add(11)
+143	0x252	read_i8(self.0 + 0x252)
+146	0x4e	self.0 + 0x4e + k * TEAM_AWARD_SLOT_SIZE
+149	0x26	read_u16(self.0 + 0x26 + 2 * k)
+267	0x10	let club_id = read_i32(t.slot(k) + 0x10);
+447	0x10	let club_id = read_i32(t.slot(i as usize) + 0x10);
+453	0x10	if read_i32(t.slot(j) + 0x10) == club_id {
+458	0x10	write_i32(t.slot(j) + 0x10, -1);
+486	0x37	(comp + 4, read_i8(comp + 0x37) as i32 as u32)

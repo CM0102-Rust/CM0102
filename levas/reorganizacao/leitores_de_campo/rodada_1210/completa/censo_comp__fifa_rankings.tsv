@@ -1,0 +1,9 @@
+231	0x18	let v18 = read_i32(e + 0x18);
+235	0x10	let sum = (t(fifa_ranking_entry::YEAR_TOTALS + 0x10).wrapping_mul(2) / 6)
+236	0xc	.wrapping_add(t(fifa_ranking_entry::YEAR_TOTALS + 0xc).wrapping_mul(3) / 6)
+237	0x8	.wrapping_add(t(fifa_ranking_entry::YEAR_TOTALS + 0x8).wrapping_mul(4) / 6)
+238	0x4	.wrapping_add(t(fifa_ranking_entry::YEAR_TOTALS + 0x4).wrapping_mul(5) / 6)
+239	0x14	.wrapping_add(t(fifa_ranking_entry::YEAR_TOTALS + 0x14) / 6)
+320	0x2c	let r = t + 0x2c * k as usize;
+322	0x122	let a = read_f64(read_u32(G_NATION_TABLE) as usize + 0x122 * k as usize + nation::FIFA_COEFFICIENT) * c1;
+933	0xbe	let f = if hn.continent() == an.continent() { read_f64(hn.continent() + 0xbe) } else { 1.0 }; // the continent's weight

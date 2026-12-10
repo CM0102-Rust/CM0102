@@ -1,0 +1,15 @@
+[
+ {
+  "line": 24,
+  "offset": "0xe",
+  "base": "base",
+  "module": null,
+  "verdict": "not_field",
+  "name": null,
+  "width": null,
+  "rust_type": null,
+  "description": "stride of the 14-byte ruling_body_entry (base + 0xe * k)",
+  "confidence": "verified",
+  "evidence": "RULING_BODY_ENTRY_SIZE 0xe; same as v_cmp_ruling_body_ruling_body 30"
+ }
+]

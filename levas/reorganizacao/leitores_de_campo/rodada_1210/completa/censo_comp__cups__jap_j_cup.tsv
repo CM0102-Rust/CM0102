@@ -1,0 +1,9 @@
+44	0x17	write_u8(e + 0x17, r.category);
+49	0x20	write_u8(e + 0x20, r.tie.0);
+50	0x21	write_u8(e + 0x21, r.tie.1);
+51	0x22	write_u8(e + 0x22, r.tie.2);
+217	0x42	sort_entrants(this.team_table() + 0x42, 0x10);
+286	0x57	let d = read_usize(c + 0x57);
+355	0x57	if read_usize(c + 0x57) != 0 && comp_id_at(c, 0x53) == Some(read_usize(KEY_NATION_JAPAN)) {
+356	0x57	let d = read_usize(read_usize(c + 0x57));
+418	0x5f	eng_cc_cup_write_entrant(this, n, c, read_u8(c + 0x5f)); // cqn12: the class of the J1 clubs in the Emperor’s Cup

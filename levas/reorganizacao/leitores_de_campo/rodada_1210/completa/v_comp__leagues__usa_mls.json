@@ -1,0 +1,28 @@
+[
+ {
+  "line": 158,
+  "offset": "0xc",
+  "base": "stages()",
+  "module": null,
+  "verdict": "not_field",
+  "name": null,
+  "width": null,
+  "rust_type": null,
+  "description": null,
+  "confidence": "read",
+  "evidence": "index 3 of the stage pointer array (4 bytes per stage), as v_asia_cup_winner/v_bra_nat_first"
+ },
+ {
+  "line": 160,
+  "offset": "0xc",
+  "base": "stages()",
+  "module": null,
+  "verdict": "not_field",
+  "name": null,
+  "width": null,
+  "rust_type": null,
+  "description": null,
+  "confidence": "read",
+  "evidence": "index 3 of the stage pointer array"
+ }
+]

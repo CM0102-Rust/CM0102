@@ -1,0 +1,17 @@
+99	0xf7	exe::crt_free(read_usize(this + 0xf7));
+100	0xf7	write_u32(this + 0xf7, 0);
+112	0xf7	let ok = league.active() == 1 && read_usize(this + 0xf7) == 0 && league.table() != 0;
+136	0xee	let exempt = this + 0xee;
+137	0xf3	write_u32(this + 0xf3, 0x2c);
+173	0xf3	write_u32(this + 0xf3, n as u32);
+175	0xef	write_u32(this + 0xef, list as u32);
+186	0xf3	if c != 0 && read_usize(c) == read_usize(KEY_CONTINENT_ASIA) && count < read_u32(this + 0xf3) as i32 {
+191	0xef	write_usize(read_usize(this + 0xef) + (count as usize - 1) * 4, team);
+196	0xf3	if count != read_u32(this + 0xf3) as i32 {
+199	0xef	exe::crt_qsort(read_usize(this + 0xef), count as u32, 4, 0x4b07d0);
+200	0xf3	let capped = (read_u32(this + 0xf3) as i32).min(0x28) as i16; // cqz12: at most 40 go on
+201	0xf3	write_u32(this + 0xf3, capped as i32 as u32);
+208	0xf3	let n = read_u32(this + 0xf3) as i32;
+209	0xef	let list = read_usize(this + 0xef);
+238	0xf7	write_u32(this.addr() + 0xf7, 0);
+1275	0xf7	let draw = read_usize(this + 0xf7); // the first round group draw (draw_first_round_groups)

@@ -1,0 +1,4 @@
+282	0xc	leave = read_usize(mgr + h::DEFAULT_BUILD + 0xc);
+283	0x10	exit = read_usize(mgr + h::DEFAULT_BUILD + 0x10);
+435	0xc	write_usize(mgr + h::DEFAULT_BUILD + 0xc, leave);
+436	0x10	write_usize(mgr + h::DEFAULT_BUILD + 0x10, exit);

@@ -614,7 +614,7 @@ pub(crate) unsafe extern "thiscall" fn format_title(ts: usize, out: u32, size: u
     } else {
         0xa8c510
     };
-    let gender = read_i8(club + 0x37) as i32;
+    let gender = read_i8(club + club::GENDER_NAME) as i32;
     let text: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF);
     text(out as usize, format, gender, gender, club + 4);
     1
@@ -723,7 +723,7 @@ pub(crate) unsafe extern "thiscall" fn predict_opponent_lineup(ts: usize) -> u32
 pub(crate) unsafe extern "thiscall" fn compare_tactics_screen_constructor(ts: usize, club: usize, m: usize, reserve: u32, arg4: u32, record: i32, penalty: u32) -> usize {
     let r = original_fn::<unsafe extern "thiscall" fn(usize, usize, usize, u32, u32, i32, u32) -> usize>(IDX_TACTICS_SCREEN_CONSTRUCTOR)(ts, club, m, reserve, arg4, record, penalty);
     if club != 0 && read_u32(ts + tactics_screen::READ_ONLY) <= 1 {
-        let args = [read_u32(ts), read_u32(ts + 4), read_u32(ts + 8), read_u32(ts + 0xc), read_u32(ts + 0x10), read_u32(ts + 0x14)];
+        let args = [read_u32(ts), read_u32(ts + 4), read_u32(ts + 8), read_u32(ts + tactics_screen::FIXTURE), read_u32(ts + tactics_screen_state::RECORD_INDEX), read_u32(ts + tactics_screen::PENALTY_MODE)];
         let plan = [club as u32, m as u32, reserve, arg4, record as u32, penalty];
         let n = tactics_screen_state::TEAM_DATA_SIZE;
         let same = core::slice::from_raw_parts((ts + tactics_screen::FORMATION) as *const u8, n) == core::slice::from_raw_parts((ts + tactics_screen::CLIPBOARD_DATA) as *const u8, n);
@@ -1033,7 +1033,7 @@ pub(crate) unsafe extern "thiscall" fn save_formation(ts: usize, path: u32, lock
     let fm = ts + tactics_screen::FORMATION;
     let slot = read_i16(G_SCREEN_MANAGER_CURRENT_SLOT) as isize;
     let author = read_usize((G_SCREEN_RECORDS_MANAGER as isize + slot * 0x300) as usize);
-    exe::database_format_staff_name(author, fm + 0x65, 0xc8, 1);
+    exe::database_format_staff_name(author, fm + formation_fields::CREATOR, 0xc8, 1);
     let saved;
     if locking_manager != 0 {
         covered!("tel15_2 save a formation locked");
@@ -1076,7 +1076,7 @@ pub(crate) unsafe extern "thiscall" fn save_formation(ts: usize, path: u32, lock
 /// Original: `Tactics_Screen::set_preset_formation` (0x8a9950, tactics_screens.cpp, thiscall, ret 4).
 pub(crate) unsafe extern "thiscall" fn set_preset_formation(ts: usize, preset: u32) -> u32 {
     let k = preset as u16 as i16;
-    if k < 0 || k as i32 >= read_i32(read_usize(G_TACTICS) + 0x5fd) {
+    if k < 0 || k as i32 >= read_i32(read_usize(G_TACTICS) + tactics_fields::PRESET_TACTIC_COUNT) {
         tel26_error_box(TACTICS_SCREENS_CPP, 0x1845);
         return 0;
     }
@@ -1264,7 +1264,7 @@ pub(crate) unsafe extern "thiscall" fn compare_save_formation(ts: usize, path: u
 pub(crate) unsafe extern "thiscall" fn compare_set_preset_formation(ts: usize, preset: u32) -> u32 {
     let o = original_fn::<unsafe extern "thiscall" fn(usize, u32) -> u32>(IDX_SET_PRESET_FORMATION);
     let k = preset as u16 as i16;
-    if k < 0 || k as i32 >= read_i32(read_usize(G_TACTICS) + 0x5fd) {
+    if k < 0 || k as i32 >= read_i32(read_usize(G_TACTICS) + tactics_fields::PRESET_TACTIC_COUNT) {
         return o(ts, preset); // simplification: the box, original only
     }
     compare_tactics_method("set_preset_formation", &[tactics_screen_region(ts)], || o(ts, preset), || set_preset_formation(ts, preset))
@@ -3296,7 +3296,7 @@ pub(crate) unsafe fn tactics_build_menus(ts: usize, view: u8, heading: &mut [u8;
     let default_row = tactics_menu_row(2, 1, 0, 0, menu);
     let presets = tactics_popup(0x30, default_row);
     let mut k: u8 = 0;
-    while (k as i8 as i32) < read_i32(read_usize(G_TACTICS) + 0x5fd) {
+    while (k as i8 as i32) < read_i32(read_usize(G_TACTICS) + tactics_fields::PRESET_TACTIC_COUNT) {
         let idx = k as i8 as i16 as u16 as u32;
         let found = TACTICS_PRESET_NAMES.iter().find(|&&name| exe::crt_stricmp(exe::tactics_get_tactic_block(read_usize(G_TACTICS), idx, 1), name) == 0);
         match found {
@@ -3534,7 +3534,7 @@ pub(crate) unsafe fn tactics_build_row(ts: usize, view: u8, k: i8, list: u32, ha
             let m = read_usize(ts + t::MATCH);
             if m != 0 && read_u32(ts + t::FIXTURE) != 0 {
                 let side = read_i8(ts + t::SIDE) as isize;
-                let left = read_u8((m as isize + side * 0xd0 + 0x9049) as usize).wrapping_sub(read_u8(ts + t::SUBS_MADE)) as i8;
+                let left = read_u8((m as isize + side * 0xd0 + (engine::SIDE0_MANAGER_SUBSTITUTIONS_LEFT as isize)) as usize).wrapping_sub(read_u8(ts + t::SUBS_MADE)) as i8;
                 clickable = left > 0;
             }
         }
@@ -4072,13 +4072,13 @@ pub(crate) unsafe fn tactics_event_last_match(c: (u32, u32)) -> i32 {
         u32::MAX, 0xffff_fffe, (reserve == 0) as u32);
     let mut entry = 0usize;
     if read_u16(l) != 0 {
-        write_u32(l + 0xa, read_u32(l + 6));
+        write_u32(l + llist::CURSOR, read_u32(l + 6));
         loop {
             let e = exe::llist_get_prev(l);
             if e == 0 {
                 break;
             }
-            if read_i8(e + 0x43) >= 0 {
+            if read_i8(e + fixture::HOME_GOALS) >= 0 {
                 entry = e;
                 break;
             }
@@ -4088,8 +4088,8 @@ pub(crate) unsafe fn tactics_event_last_match(c: (u32, u32)) -> i32 {
     let h = hb.as_mut_ptr() as usize;
     let tbuf = tb.as_mut_ptr() as usize;
     let (heading, text_fmt, title_fmt) = if entry != 0 {
-        let found = exe::match_stats_fixture_entry_matches(read_usize(G_MATCH_STATS), read_i32(entry + 8), read_i32(entry + 0xc), read_i32(entry + 0x10),
-            read_u16(entry + 0x2a) as i32, read_u16(entry + 0x28) as i32);
+        let found = exe::match_stats_fixture_entry_matches(read_usize(G_MATCH_STATS), read_i32(entry + 8), read_i32(entry + fixture::HOME_CLUB_ID), read_i32(entry + fixture::AWAY_CLUB_ID),
+            read_u16(entry + fixture::DAY) as i32, read_u16(entry + fixture::YEAR) as i32);
         if found != 0 {
             tactics_screen_open(club, reserve as u32, 0, 0, read_u32(entry + 8), 0);
             exe::drop_llist(l);
@@ -4114,8 +4114,8 @@ pub(crate) unsafe fn tactics_event_last_match(c: (u32, u32)) -> i32 {
     let title = if title_fmt == 0 {
         club + 4
     } else {
-        let g = read_i8(club + 0x52) as i32;
-        s(tbuf, title_fmt, g, g, club + 0x38, hd, text, 0, c.0, c.1, 0)
+        let g = read_i8(club + club::SHORT_GENDER_NAME) as i32;
+        s(tbuf, title_fmt, g, g, club + club::SHORT_NAME, hd, text, 0, c.0, c.1, 0)
     };
     exe::confirm_push(title, hd, text, 0, c.0, c.1, 0);
     exe::drop_llist(l);

@@ -1,0 +1,54 @@
+[
+ {
+  "line": 361,
+  "offset": "0xd7",
+  "base": "club_at(MLS All Stars East)",
+  "module": "club",
+  "verdict": "existing",
+  "name": "SQUAD",
+  "width": 200,
+  "rust_type": "[u32; 50]",
+  "description": "the club's 50 squad slots",
+  "confidence": "verified",
+  "evidence": "TClub +0xd7 Squad int[50]; compared over 200 bytes"
+ },
+ {
+  "line": 362,
+  "offset": "0xd7",
+  "base": "club_at(MLS All Stars West)",
+  "module": "club",
+  "verdict": "existing",
+  "name": "SQUAD",
+  "width": 200,
+  "rust_type": "[u32; 50]",
+  "description": "the club's 50 squad slots",
+  "confidence": "verified",
+  "evidence": "TClub +0xd7 Squad int[50]; compared over 200 bytes"
+ },
+ {
+  "line": 412,
+  "offset": "0xd7",
+  "base": "club (All-Star club)",
+  "module": "club",
+  "verdict": "existing",
+  "name": "SQUAD",
+  "width": 200,
+  "rust_type": "[u32; 50]",
+  "description": "the club's 50 squad slots",
+  "confidence": "verified",
+  "evidence": "TClub +0xd7 Squad: the 50 slots zeroed (+ slot*4)"
+ },
+ {
+  "line": 422,
+  "offset": "0xd7",
+  "base": "club (All-Star club)",
+  "module": "club",
+  "verdict": "existing",
+  "name": "SQUAD",
+  "width": 200,
+  "rust_type": "[u32; 50]",
+  "description": "the club's 50 squad slots",
+  "confidence": "verified",
+  "evidence": "TClub +0xd7 Squad passed to match_man_assign_players_to_positions as the squad to fill"
+ }
+]

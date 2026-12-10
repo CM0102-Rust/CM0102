@@ -1,0 +1,3 @@
+203	0xee	exe::crt_fwrite(this + 0xee, 1, 1, file) // cx13_10: the play-off pair count
+276	0xee	write_u8(this.addr() + 0xee, (n / 2) as u8); // the play-off pair count
+312	0xee	let n = read_u8(this + 0xee);

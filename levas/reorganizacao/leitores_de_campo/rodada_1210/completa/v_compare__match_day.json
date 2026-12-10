@@ -1,0 +1,72 @@
+[
+ {
+  "line": 127,
+  "offset": "0x1c5",
+  "base": "ts = t + side*0x625 (match record), + k*0x49",
+  "module": "match_record",
+  "verdict": "existing",
+  "name": "ROW_STAFF_ID",
+  "width": 4,
+  "rust_type": "i32",
+  "description": "staff id of player row k (-1 empty)",
+  "confidence": "verified",
+  "evidence": "0x1c5 - 0x35 = 0x190 = match_record::ROW_STAFF_ID; read as i32, compared with -1; as v_cmp_match_day line 130",
+  "field_offset": "0x190"
+ },
+ {
+  "line": 142,
+  "offset": "0x4",
+  "base": "club.addr() (Club)",
+  "module": "club",
+  "verdict": "existing",
+  "name": "COACHES + 0x4",
+  "width": 4,
+  "rust_type": "usize",
+  "description": "coach slot 1 of the club's coaching staff",
+  "confidence": "verified",
+  "evidence": "club::COACHES 0x19f int[5] (community map); slots read alongside COACHES + 0 and the assistant manager",
+  "field_offset": "0x19f"
+ },
+ {
+  "line": 142,
+  "offset": "0x8",
+  "base": "club.addr() (Club)",
+  "module": "club",
+  "verdict": "existing",
+  "name": "COACHES + 0x8",
+  "width": 4,
+  "rust_type": "usize",
+  "description": "coach slot 2 of the club's coaching staff",
+  "confidence": "verified",
+  "evidence": "club::COACHES 0x19f int[5] (community map); slots read alongside COACHES + 0 and the assistant manager",
+  "field_offset": "0x19f"
+ },
+ {
+  "line": 142,
+  "offset": "0xc",
+  "base": "club.addr() (Club)",
+  "module": "club",
+  "verdict": "existing",
+  "name": "COACHES + 0xc",
+  "width": 4,
+  "rust_type": "usize",
+  "description": "coach slot 3 of the club's coaching staff",
+  "confidence": "verified",
+  "evidence": "club::COACHES 0x19f int[5] (community map); slots read alongside COACHES + 0 and the assistant manager",
+  "field_offset": "0x19f"
+ },
+ {
+  "line": 142,
+  "offset": "0x10",
+  "base": "club.addr() (Club)",
+  "module": "club",
+  "verdict": "existing",
+  "name": "COACHES + 0x10",
+  "width": 4,
+  "rust_type": "usize",
+  "description": "coach slot 4 of the club's coaching staff",
+  "confidence": "verified",
+  "evidence": "club::COACHES 0x19f int[5] (community map); slots read alongside COACHES + 0 and the assistant manager",
+  "field_offset": "0x19f"
+ }
+]

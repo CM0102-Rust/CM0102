@@ -182,15 +182,15 @@ pub(crate) unsafe extern "thiscall" fn compare_apply_match_effects(this: usize, 
     let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, usize)>(IDX_APPLY_MATCH_EFFECTS);
     let mut reg = crate::rng::STATE_REGIONS.to_vec();
     let mut taken = false;
-    for lado in 0..2usize {
+    for side in 0..2usize {
         for k in 0..0x14usize {
-            let slot = fixture.addr() + match_record::ROW_MINUTE_OFF + match_record::SIDE_SIZE * lado + 0x49 * k;
-            let Some((id, pessoa)) = staff_of_match_slot(slot) else { continue };
-            if pessoa == 0 {
+            let slot = fixture.addr() + match_record::ROW_MINUTE_OFF + match_record::SIDE_SIZE * side + 0x49 * k;
+            let Some((id, person)) = staff_of_match_slot(slot) else { continue };
+            if person == 0 {
                 return o(this, game, fixture.addr());
             }
             reg.push(((read_i32(this) as u32).wrapping_add((id as u32).wrapping_mul(31)).wrapping_add(0xa) as usize, 4));
-            if read_u8(slot - 0x11) != 0 && read_i32(this + injury_fields::MATCH_HIT_LIST) != 0 && has_injury_hit(this, id, Staff(pessoa)) {
+            if read_u8(slot - 0x11) != 0 && read_i32(this + injury_fields::MATCH_HIT_LIST) != 0 && has_injury_hit(this, id, Staff(person)) {
                 taken = true;
             }
         }
@@ -243,7 +243,7 @@ pub(crate) unsafe extern "thiscall" fn compare_end_player_injury(this: usize, pe
     if away {
         o(this, person.addr(), news);
         let ok = read_u8(e) == 0xff && read_i32(physical_record_of_id(this, read_i32(person.addr())) + physical_record::CURRENT_INJURY) == -1;
-        SCOREBOARD.record(ok, || format!("end_player_injury({:x}, {}) plan: kind {:x} e +0xe {}", person.addr(), news, read_u8(e), read_i32(physical_record_of_id(this, read_i32(person.addr())) + 0xe)));
+        SCOREBOARD.record(ok, || format!("end_player_injury({:x}, {}) plan: kind {:x} e +0xe {}", person.addr(), news, read_u8(e), read_i32(physical_record_of_id(this, read_i32(person.addr())) + physical_record::CURRENT_INJURY)));
         return;
     }
     let reg = [(e, 1), (r.addr() + physical_record::CURRENT_INJURY, 4)];
@@ -410,7 +410,7 @@ pub(crate) unsafe extern "thiscall" fn compare_injury_reset_player(this: usize, 
     let expected: Vec<usize> = if l != 0 { list_items_capped(l).into_iter().filter(|&e| read_usize(e) as u32 != id).collect() } else { Vec::new() };
     let r = PhysicalRecord(injury_history_record(this, id as usize));
     let g = read_usize(G_STAFF_STATE_TABLE).wrapping_add((id as usize).wrapping_mul(staff_state::SIZE)) + staff_state::EXTRA_FLAGS;
-    let (byte, nivel, b1c) = (read_u8(g) & 0xfe, r.recurrence_grade(), r.training_news_sent());
+    let (byte, level, b1c) = (read_u8(g) & 0xfe, r.recurrence_grade(), r.training_news_sent());
     let ret = original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_INJURY_RESET_PLAYER)(this, id);
     let items = if l != 0 { list_items_capped(l) } else { Vec::new() };
     let w = |o: usize| read_i16(r.addr() + o);
@@ -418,7 +418,7 @@ pub(crate) unsafe extern "thiscall" fn compare_injury_reset_player(this: usize, 
     let ok = items == expected && ret == g && read_u8(g) == byte
         && read_usize(r.addr()) == read_usize(G_CURRENT_DATE) && read_usize(r.addr() + 4) == read_usize(G_CURRENT_DATE_LEAP)
         && w(8) == 10000 && w(physical_record::CONDITION) == 10000 && w(physical_record::FATIGUE) == 0 && dd(physical_record::CURRENT_INJURY) == -1 && r.recurring_type() == 0xff
-        && r.recurrence_grade() == nivel && dd(physical_record::HISTORY_FIRST) == -1 && dd(physical_record::HISTORY_LAST) == -1 && r.training_news_sent() == b1c && r.last_injury_type() == 0xff;
+        && r.recurrence_grade() == level && dd(physical_record::HISTORY_FIRST) == -1 && dd(physical_record::HISTORY_LAST) == -1 && r.training_news_sent() == b1c && r.last_injury_type() == 0xff;
     SCOREBOARD.record(ok, || {
         let v: Vec<u8> = (0..31).map(|o| read_u8(r.addr() + o)).collect();
         format!("injury_reset_player({}) items {} (esperava {}), byte {:#x} (esperava {:#x}), record {:02x?}", id, items.len(), expected.len(), read_u8(g), byte, v)

@@ -1,0 +1,6 @@
+259	0x1e	read_i32(physio).wrapping_add(read_i32(player)) % 0x23 + base + 0x1e
+305	0x4b	if judgement > read_i32(player.addr()) % 0x28 - sheet.injury_proneness() as i32 + 0x4b
+352	0x50	*flags |= if judgement > proneness * 2 + 0x50 || reputation > 0x109a { PHYSIO_PRONE_STRONG } else { PHYSIO_PRONE };
+361	0x50	} else if fitness < 6 && (judgement > fitness * 2 + 0x50 || (reputation > 0x128e && fitness < 4)) {
+585	0x5a	} else if days >= (0x15 - player.adaptability() as i32) * 5 + 0x5a {
+611	0x2c	set_news_slot(news, 0xf, read_i16(injury + 0x2c) as u32); // its days left [inference]

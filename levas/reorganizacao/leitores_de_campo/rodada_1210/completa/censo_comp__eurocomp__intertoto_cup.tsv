@@ -1,0 +1,5 @@
+65	0x52	u[1].teams.3 = (m + 0x52) as u16;
+66	0x89	u[3].teams.3 = (m + 0x89) as u16;
+500	0x52	write_u8(this + 0x52, 3);
+592	0x52	european_cup_fate_text(text, club_id, 0x9e9e54, read_u8(uefa + 0x52), uefa + 0x38, uefa);
+592	0x38	european_cup_fate_text(text, club_id, 0x9e9e54, read_u8(uefa + 0x52), uefa + 0x38, uefa);

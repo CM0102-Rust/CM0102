@@ -164,14 +164,14 @@ pub(crate) unsafe extern "thiscall" fn human_manager_record_human_manager_record
     write_u32(this + 1, 0);
     write_u8(this + 5, 0);
     write_u32(this + 6, 0);
-    write_u16(this + 0xa, 0xffff);
-    write_u8(this + 0xc, 0);
-    write_u16(this + 0xd4, 0xffff);
-    write_u8(this + 0xd6, 1);
-    write_u16(this + 0xd7, 0xffff);
-    write_u8(this + 0xd9, 0);
+    write_u16(this + menubar_record::HEADER_WIDGET, 0xffff);
+    write_u8(this + menubar_record::HEADER_TEXT, 0);
+    write_u16(this + menubar_record::CONTINUE_WIDGET, 0xffff);
+    write_u8(this + menubar_record::CONTINUE_STATE, 1);
+    write_u16(this + menubar_record::STATUS_WIDGET, 0xffff);
+    write_u8(this + menubar_record::STATUS_KIND, 0);
     for k in 0..7 {
-        write_u32(this + 0xda + 4 * k, 0);
+        write_u32(this + menubar_record::WAITING + 4 * k, 0);
     }
     this
 }
@@ -192,7 +192,7 @@ pub(crate) unsafe extern "C" fn menubar_destroy_human_manager_records() {
 /// index comes back.
 /// Original: `menubar_add_separator` (0x761260, Menubar.cpp, thiscall).
 pub(crate) unsafe extern "thiscall" fn menubar_add_separator(sm: usize, area: u32) -> u32 {
-    let d = read_usize((sm as isize + 0x7fc + read_i16(sm + 0x382a) as isize * 0x300) as usize);
+    let d = read_usize((sm as isize + (screen_manager::DISPLAY as isize) + read_i16(sm + screen_manager::CURRENT_SLOT) as isize * 0x300) as usize);
     tel26_add_item(d, [1, 0, 0, 0, 0, 0, 0, 0x1000010, tel35_colour(MENU_ENTRY_COLOUR), tel35_colour(G_GUI_COLOUR_YELLOW), 1, 1,
         tel35_colour(G_GUI_COLOUR_BLACK), 0, 0, 0, 0, area])
 }
@@ -317,7 +317,7 @@ pub(crate) unsafe extern "C" fn menubar_list_league_nations(area: u32, id: u32, 
             continue;
         }
         format(name.as_mut_ptr() as usize, 0x991944, league + 4);
-        if read_u8(league + 0x11c) == 0 {
+        if read_u8(league + nation::LEAGUE_SELECTED) == 0 {
             continue;
         }
         if exe::nation_menu_split_part_count(s) > 1 {
@@ -621,14 +621,14 @@ pub(crate) unsafe extern "C" fn menubar_handle_object_link(raw: u32) -> i32 {
                 if exe::friendly_is_own_comp_record(read_usize(G_FRIENDLY), read_usize(G_CLUB_COMP_TABLE) + offset) == 0 {
                     covered!("tel35_6 link stage");
                     let mut s = -1i32;
-                    while s <= read_i32(object + 0x30) {
+                    while s <= read_i32(object + league::CURRENT_STAGE) {
                         let stage = exe::comp_get_stage(object, s);
-                        if read_u16(stage + 0x3a) == stage_id {
-                            if read_u8(stage + 0x43) == 1 {
+                        if read_u16(stage + league::STAGE_ID) == stage_id {
+                            if read_u8(stage + league::COMP_TYPE) == 1 {
                                 let mut j = 0i32;
-                                while j < read_i8(stage + 0xab) as i32 {
+                                while j < read_i8(stage + cup::CURRENT_ROUND) as i32 {
                                     let base = exe::comp_util_get_base_round_id(round) as u16;
-                                    if read_u16((read_usize(stage + 0xa3) as isize + 7 + j as isize * LINK_ROUND_SIZE) as usize) == base {
+                                    if read_u16((read_usize(stage + cup::ROUND_TABLE) as isize + 7 + j as isize * LINK_ROUND_SIZE) as usize) == base {
                                         link_open_comp(read_usize(G_CLUB_COMP_TABLE) + offset, s, j);
                                         return -4;
                                     }
@@ -674,8 +674,8 @@ pub(crate) unsafe extern "C" fn menubar_handle_object_link(raw: u32) -> i32 {
     }
     if tel26_item_id(item) == 0x7d5 {
         let club = tel26_item_value(item) as usize;
-        let skip = (exe::database_is_national_team(club) != 0 && read_usize(club + 0x53) != 0 && read_usize(read_usize(club + 0x53) + 0x71) == 0)
-            || (exe::database_is_national_team(club) == 0 && read_usize(club + 0x53) == 0);
+        let skip = (exe::database_is_national_team(club) != 0 && read_usize(club + club::NATION) != 0 && read_usize(read_usize(club + club::NATION) + nation::CONTINENT) == 0)
+            || (exe::database_is_national_team(club) == 0 && read_usize(club + club::NATION) == 0);
         if !skip {
             link_open_squad(club as u32, 0);
             return -4;
@@ -938,19 +938,19 @@ pub(crate) unsafe fn menubar_build_team_menu(area: usize, rec: usize, staff: usi
     let updating = read_u8(rec + menubar_record::UPDATING);
     let md = read_usize(G_MATCH_DAY);
     let percentage = |md: usize| {
-        let total = read_i32(md + 0x21);
-        if total == 0 { 0 } else { read_i32(md + 0x25).wrapping_mul(100).wrapping_div(total) as i8 }
+        let total = read_i32(md + match_day_fields::MATCH_COUNT);
+        if total == 0 { 0 } else { read_i32(md + match_day_fields::FINISHED_COUNT).wrapping_mul(100).wrapping_div(total) as i8 }
     };
     let font;
-    if updating == 1 && md != 0 && (read_i32(md + 0x21) == 0 || percentage(md) < 100) && read_u32(G_MATCH_DAY_PLAYING_FLAG) != 0 {
+    if updating == 1 && md != 0 && (read_i32(md + match_day_fields::MATCH_COUNT) == 0 || percentage(md) < 100) && read_u32(G_MATCH_DAY_PLAYING_FLAG) != 0 {
         covered!("tel26_6 team menu updating");
         text(MENUBAR_TEXT, 0xa5a764, percentage(md) as i32);
         font = 1;
     } else {
         if (updating == 1 || read_u32(read_usize(G_CONFIG) + 4) & 0x10000 != 0) && m != 0 {
             covered!("tel26_6 team menu match header");
-            let away = Club(read_usize(m + 0x24));
-            let home = Club(read_usize(m + 0x20));
+            let away = Club(read_usize(m + live_match::AWAY_CLUB));
+            let home = Club(read_usize(m + live_match::HOME_CLUB));
             let a = (away.short_gender_name() as i8) as i32;
             let h = (home.short_gender_name() as i8) as i32;
             text(MENUBAR_TEXT, 0xa5a738, h, h, a, a, home.addr() + club::SHORT_NAME, away.addr() + club::SHORT_NAME);
@@ -977,8 +977,8 @@ pub(crate) unsafe fn menubar_build_team_menu(area: usize, rec: usize, staff: usi
     row += 1;
     let md = read_usize(G_MATCH_DAY);
     let latest = md != 0 && {
-        let stage = read_usize(md + 0x34);
-        stage != 0 && read_u8(stage + 0x67) != 2 && read_u8(stage + 0x67) != 8
+        let stage = read_usize(md + match_day_fields::HUMAN_MATCH);
+        stage != 0 && read_u8(stage + day_match::STATE) != 2 && read_u8(stage + day_match::STATE) != 8
     } && m == 0;
     if latest {
         covered!("tel26_6 team menu latest scores");
@@ -1054,7 +1054,7 @@ pub(crate) unsafe fn menubar_build_match_menu(area: usize, rec: usize, m: usize,
     let text: MenubarSprintf = core::mem::transmute(FN_LANGLIB_SPRINTF);
     let format: MenubarSprintf = core::mem::transmute(FN_CRT_SPRINTF);
     let mut row = 0i32;
-    format(MENUBAR_TEXT, 0x98806c, read_i16(read_usize(m + 0x5f) + 0x4d) as i32);
+    format(MENUBAR_TEXT, 0x98806c, read_i16(read_usize(m + live_match::RECORD) + match_record::MINUTE) as i32);
     menubar_area_text(area, row, 0x1061, 0xc, 5, colour_word(G_GUI_COLOUR_YELLOW));
     row += 1;
     menubar_arrows(row);
@@ -1350,7 +1350,7 @@ pub(crate) unsafe fn menubar_command_answer(rec: usize) -> Option<i32> {
             menubar_command_start_holiday(1);
             let club = read_usize(menubar_command_manager() + staff::CLUB_JOB);
             if club != 0 {
-                exe::shortlist_manager_rebuild_club_shortlist(read_usize(read_usize(G_TRANSFER_MANAGER) + 0x856), club);
+                exe::shortlist_manager_rebuild_club_shortlist(read_usize(read_usize(G_TRANSFER_MANAGER) + transfer_manager_fields::SHORTLIST_MANAGER), club);
             }
         }
         clear_answer();
@@ -1662,7 +1662,7 @@ pub(crate) unsafe fn menubar_manager_menu(area: usize, row: i32, staff: usize, r
             }
         }
         let nation = national.nation().addr();
-        let u23 = read_u8(read_usize(read_usize(G_NATIONAL_TEAMS) + 0x36) + read_usize(nation)) != 0;
+        let u23 = read_u8(read_usize(read_usize(G_NATIONAL_TEAMS) + national_teams_fields::OLYMPIC_NATION_MARKS) + read_usize(nation)) != 0;
         squad(if u23 { 0xa5a6e4 } else { 0xa5a6c0 }, national.addr());
         let u21 = exe::database_get_national_u21_team(national.nation().addr());
         menubar_entry(MENUBAR_TEXT, 1, 0x7d5, u21, menu);
@@ -1779,7 +1779,7 @@ pub(crate) unsafe fn menubar_competitions_menu(area: usize, row: i32) {
     for i in 0..0x23usize {
         let c = read_i8(order + i);
         let entry = (G_LEAGUE_TABLE as isize + c as isize * 0x48) as usize;
-        if read_usize(entry + 0x10) == 0 {
+        if read_usize(entry + key_nation_record::COMP_LIST) == 0 {
             continue;
         }
         let item = match c {
@@ -1811,7 +1811,7 @@ pub(crate) unsafe fn menubar_competitions_menu(area: usize, row: i32) {
                     write_u32(G_MOUSE_LEFT_BUTTON_DOWN, 0);
                     continue;
                 }
-                if read_u8(nation + 0x11c) == 0 {
+                if read_u8(nation + nation::LEAGUE_SELECTED) == 0 {
                     continue;
                 }
                 if exe::nation_menu_split_part_count(s) as i8 > 1 && exe::nation_menu_split_in_second_part(s, nation) != last {
@@ -1827,13 +1827,13 @@ pub(crate) unsafe fn menubar_competitions_menu(area: usize, row: i32) {
             }
         };
         let menu = add_menu_area(SCREEN_MANAGER, item) as usize;
-        if read_usize(entry + 0x10) != 0 {
+        if read_usize(entry + key_nation_record::COMP_LIST) != 0 {
             let mut k = 0;
-            while k < read_i32(entry + 0xc) {
-                let e = read_usize(read_usize(entry + 0x10) + k as usize * 4);
+            while k < read_i32(entry + key_nation_record::COMP_COUNT) {
+                let e = read_usize(read_usize(entry + key_nation_record::COMP_LIST) + k as usize * 4);
                 if e != 0 {
                     let comp = read_usize(e + 4);
-                    add_menu_item(SCREEN_MANAGER, menu, comp + 0x38, 0x7d0, comp);
+                    add_menu_item(SCREEN_MANAGER, menu, comp + competition::SHORT_NAME, 0x7d0, comp);
                 }
                 k += 1;
             }

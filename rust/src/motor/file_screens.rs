@@ -24,7 +24,7 @@ pub(crate) unsafe extern "C" fn build_save_game_summary(summary: *mut u8) {
     let mut nation = [0u8; 100];
     *summary = 0;
     *summary.add(0x3e8) = 0;
-    for (bit, destino) in [(2u8, summary), (1u8, summary.add(0x3e8))] {
+    for (bit, target) in [(2u8, summary), (1u8, summary.add(0x3e8))] {
         let mut first = true;
         for i in 0..0x23usize {
             let n = Nation(*((G_LEAGUE_TABLE + i * 0x48) as *const usize));
@@ -37,7 +37,7 @@ pub(crate) unsafe extern "C" fn build_save_game_summary(summary: *mut u8) {
             } else {
                 translate(nation.as_mut_ptr(), 0x9c8134, n.addr() + nation::SHORT_NAME);
             }
-            append_text(destino, nation.as_ptr());
+            append_text(target, nation.as_ptr());
         }
         if bit == 1 && first {
             *summary.add(0x3e8) = 0;
@@ -389,7 +389,7 @@ pub(crate) unsafe extern "C" fn file_dialog_input(widget: u32) -> i32 {
         1 => file_dialog_directory_typed(),
         2 => {
             let file_name = get_screen_param(FILE_DIALOG_FILE_NAME);
-            let text = if item != -1 { display_item_at(current_human_display(), item) + 0x80 } else { 0 };
+            let text = if item != -1 { display_item_at(current_human_display(), item) + display_item::TEXT } else { 0 };
             exe::at_9466d0(file_name, text as *const u8, 0x100);
             write_u8(file_name + 0xff, 0);
             -11
@@ -485,7 +485,7 @@ pub(crate) unsafe extern "C" fn create_save_file_summary_screen() {
         return;
     }
     if !long {
-        write_u32(summary + 0xf70, 0);
+        write_u32(summary + save_summary::SAVED_TIME, 0);
     }
     covered!("tel27_2 save game info");
     exe::zclose(&mut z);
@@ -514,11 +514,11 @@ pub(crate) unsafe extern "C" fn create_save_file_summary_screen() {
     value(row, path);
     row += 1;
     label(row, 0x9c7fe4);
-    file_last_saved(summary + 0xf70);
+    file_last_saved(summary + save_summary::SAVED_TIME);
     value(row, JOB_TEXT);
     row += 1;
     label(row, 0x9c7f60);
-    value(row, summary + 0x7d0);
+    value(row, summary + save_summary::VERSION);
     row += 1;
     label(row, 0x988078);
     exe::date_get_long_date_string(summary + save_summary::GAME_DATE, JOB_TEXT, 0x7d0, 0xff);
@@ -546,13 +546,13 @@ pub(crate) unsafe extern "C" fn create_save_file_summary_screen() {
     };
     label(row, 0x9c7d2c);
     wrapped(&mut row, summary);
-    if read_u8(summary + 0x3e8) != 0 {
+    if read_u8(summary + save_summary::BACKGROUND_LEAGUES) != 0 {
         label(row, 0x9c7d18);
-        wrapped(&mut row, summary + 0x3e8);
+        wrapped(&mut row, summary + save_summary::BACKGROUND_LEAGUES);
     }
     label(row, 0x9c7d0c);
     for i in 0..0x10usize {
-        let manager = summary + 0x7e4 + i * 0x78;
+        let manager = summary + save_summary::MANAGERS + i * 0x78;
         if read_u8(manager) == 0 {
             continue;
         }
@@ -1033,14 +1033,14 @@ pub(crate) fn file_addictedness(days: i32, hours: i32) -> usize {
 /// weekday from Monday (`date_get_weekday_name`), the month name and the year (+1900).
 pub(crate) unsafe fn file_last_saved(team: usize) {
     let tm = exe::at_946c40(team);
-    let mut weekday = (read_u8(tm + 0x18) as i8).wrapping_sub(1);
+    let mut weekday = (read_u8(tm + crt_tm::WEEKDAY) as i8).wrapping_sub(1);
     if weekday < 0 {
         weekday = weekday.wrapping_add(7);
     }
-    let year = read_i32(tm + 0x14) + 0x76c;
-    let month = exe::date_get_month_name(read_u8(tm + 0x10) as u32);
+    let year = read_i32(tm + crt_tm::YEAR) + 0x76c;
+    let month = exe::date_get_month_name(read_u8(tm + crt_tm::MONTH) as u32);
     let day = exe::date_get_weekday_name(weekday as i16 as u16 as u32);
-    comp_lang_format()(JOB_TEXT, 0x9c7f68, 0x64, 0x64, read_i32(tm + 8), read_i32(tm + 4), day, read_i32(tm + 0xc), month, year);
+    comp_lang_format()(JOB_TEXT, 0x9c7f68, 0x64, 0x64, read_i32(tm + 8), read_i32(tm + 4), day, read_i32(tm + crt_tm::DAY_OF_MONTH), month, year);
 }
 
 /// The plan check of a confirmation box opener: the strings by content, the plain parameters by value (`text` the

@@ -1,0 +1,59 @@
+14	0xa	write_u32(this + 0xa, 0);
+15	0xe	write_u16(this + 0xe, 1);
+16	0x10	write_u8(this + 0x10, 1);
+361	0x1b09	if read_u32(s + 0x1b09) != 0 {
+1404	0x2d	exe::screenmanager_add_text_item(G_SCREEN_MANAGER, 0x75, y1 as u32, 0x303, (y1 + 0x2d) as u32, 0x30, c(JOB_COLOUR_BDEA), 0xc, 4, c(JOB_COLOUR_3184), FILTERS_TEXT as u32, 0);
+1406	0x14	let toggle = filters_area([0x75, y1 as u32, 0x16f, (y1 + 0x14) as u32, 2, 0, 1, 0, 1, 0, u32::MAX]);
+1421	0x14	exe::screenmanager_add_text_item(G_SCREEN_MANAGER, 0x286, y1 as u32, 0x303, (y1 + 0x14) as u32, 0x30, c(JOB_COLOUR_317E), 0x2c, 1, c(JOB_COLOUR_3184), FILTERS_TEXT as u32, 0);
+1423	0x14	tel26_add_button([0x286, y1 as u32, 0x303, (y1 + 0x14) as u32, 0x30, c(JOB_COLOUR_317E), 0xc, 1, c(JOB_COLOUR_3184), FILTERS_TEXT as u32, 2, 0]);
+1627	0xcc	write_u32(t + 0xcc, 3);
+1628	0xd0	write_i32(t + 0xd0, k as i32);
+1633	0x14	let area = finder_area([0x6e, b.top as u32, 0x1e5, (b.top + 0x14) as u32, 3, 0, 1, 0, 1, 0, u32::MAX]);
+1652	0xa	write_u32(list + 0xa, read_u32(list + 2));
+1657	0x38	finder_entry(2, true, c + 0x38, 6, id as u32, sub);
+1679	0x85	let shown = (n != 0 && (read_i8(n + 0x85) > 8 || read_u8(n + 0x11c) != 0))
+1679	0x11c	let shown = (n != 0 && (read_i8(n + 0x85) > 8 || read_u8(n + 0x11c) != 0))
+1689	0x38	finder_entry(2, true, n + 0x38, 4, read_u32(n), nations);
+1832	0x14	let bar = finder_area([0x212, b.top as u32, 0x30c, (b.top + 0x14) as u32, 2, 0, 1, 0, 1, 0, u32::MAX]);
+1855	0xe	if read_i16(view + 0xe) > pages as i16 {
+1856	0xe	write_i16(view + 0xe, pages as i16);
+1861	0xe	b.page_left = f(0x30c, b.top as u32, read_u16(read_usize(FINDER_VIEW_FLAGS) + 0xe) as u32, pages as u32, 0x17, 0x18, 0x19, 0x1a) as i32;
+1911	0x23	finder_text_item([0x6e, b.top as u32, 0x30c, (b.top + 0x23) as u32, 2, 0, 0xc, 3, job_colour(JOB_COLOUR_BDEC), JOB_TEXT as u32, 0]);
+1914	0x14	finder_text_item([0x6e, b.top as u32, 0xd2, (b.top + 0x14) as u32, 1, 0, 0xd, 1, job_colour(JOB_COLOUR_BDEC), JOB_TEXT as u32, 0]);
+1984	0xa	let descending = read_u32(read_usize(FINDER_VIEW_FLAGS) + 0xa) != 0;
+1985	0xa	write_u32(list + 0xa, read_u32(list + if descending { 6 } else { 2 }));
+1995	0xa	if read_u32(read_usize(FINDER_VIEW_FLAGS) + 0xa) == 0 {
+2002	0xe	if page != read_i16(read_usize(FINDER_VIEW_FLAGS) + 0xe) as i32 {
+2006	0xc	r.person = staff_at(read_i32(entry + 0xc) as isize).addr();
+2301	0x37	let g = read_i8(finder_comp(comp as i32) + 0x37) as i32;
+2356	0x37	let g = read_i8(finder_comp(comp as i32) + 0x37) as i32;
+2457	0xa	if read_u32(f + 4) & v != 0 && read_u32(f + 0xa) == 0 {
+2458	0xa	write_u32(f + 0xa, 1);
+2460	0xa	write_u32(f + 0xa, 0);
+2472	0xa	if read_u32(f + 4) & bit != 0 && st.value() as u8 == read_u8(f + at) && read_u32(f + 0xa) == 0 {
+2473	0xa	write_u32(f + 0xa, 1);
+2475	0xa	write_u32(f + 0xa, 0);
+2485	0xe	let page = read_i16(view + 0xe) as i32 + if id == 0x17 { -0xa } else { -1 };
+2486	0xe	write_i16(view + 0xe, if page > 1 { page as i16 } else { 1 });
+2490	0xe	let page = read_i16(view + 0xe) as i32 + if id == 0x19 { 1 } else { 0xa };
+2492	0xe	write_i16(view + 0xe, if page < last { page as i16 } else { last as i16 });
+2978	0x14	let area = finder_area([0x6e, b.top as u32, right, (b.top + 0x14) as u32, 1, 0, 1, 0, 2, 0, u32::MAX]);
+3017	0x38	finder_copy(&mut place, c + 0x38);
+3019	0x52	let g = read_i8(finder_comp(comp as i32) + 0x52) as i32;
+3179	0x36	let u23 = read_u8(read_usize(read_usize(FINDER_NATIONAL_TEAMS) + 0x36).wrapping_add(read_usize(n))) != 0;
+3190	0x1a1	finder_format()(JOB_TEXT, 0x98806cusize, read_i8(r.slot + 0x1a1) as i32); // "%d"
+3199	0x29	read_i8(e + 0x29)
+3201	0x2a	read_i8(e + 0x2a)
+3203	0x29	read_i8(e + 0x29).max(read_i8(e + 0x2a))
+3203	0x2a	read_i8(e + 0x29).max(read_i8(e + 0x2a))
+3383	0x5d	if div != 0 && !mine.is_null() && read_usize(div + 0x5d) == mine.nation().addr() {
+3384	0x38	format(JOB_TEXT, 0x987ff0usize, div + 0x38); // "  %s"
+3403	0x38	format(JOB_TEXT, 0x987ff0usize, n + 0x38); // "  %s"
+3530	0x1a1	let n = if slot != 0 { read_i8(slot + 0x1a1) } else { 0 };
+3535	0xe	venue(read_u8(e + 0xe) as u32, bp, 0xc8);
+3561	0x113	reason(JOB_TEXT, 0x3e8, read_u8(note + 0x113) as u32, 1);
+3610	0x21	let rep = read_i16(r.entry + 0x21);
+3651	0x11c	} else if own != 0 && read_u8(own + 0x11c) != 0 {
+3656	0x11c	if e != 0 && read_u8(e + 0x11c) != 0 {
+4316	0x14	tel26_add_button([0x6e, self.top as u32, self.right(), (self.top + 0x14) as u32, 2, 0, 0xc, 1, job_colour(JOB_COLOUR_BDE8), JOB_TEXT as u32, 0x7d7, scout as u32]);
+4320	0x14	finder_text_item([0x6e, self.top as u32, self.right(), (self.top + 0x14) as u32, 2, 0, 0xc, 1, job_colour(JOB_COLOUR_BDE8), JOB_TEXT as u32, 0]);

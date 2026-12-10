@@ -39,15 +39,15 @@ pub(crate) unsafe fn non_player_attribute_rating(f: usize, k: usize) -> i32 {
 /// `non_player_attribute_rating`), the signed byte divided by the divisor for the number of flagged categories (1.0 to
 /// 2.0, float), truncated and clamped to 1..20.
 /// Original: `TRAINING_MANAGER::update_coach_assignments` (0x8b2880, training_manager.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn update_coach_assignments(this: usize, club: usize, tecnico: usize) {
+pub(crate) unsafe extern "thiscall" fn update_coach_assignments(this: usize, club: usize, manager_arg: usize) {
     let club = Club(club);
-    if tecnico == 0 && exe::human_manager_is_human_club(club, 1, 1, 0, 0) == 0 {
+    if manager_arg == 0 && exe::human_manager_is_human_club(club, 1, 1, 0, 0) == 0 {
         return;
     }
     if exe::database_is_national_team(club) != 0 {
         return;
     }
-    let manager = if tecnico == 0 { club.manager().addr() } else { tecnico };
+    let manager = if manager_arg == 0 { club.manager().addr() } else { manager_arg };
     let t = exe::training_manager_get_coach_assignments(this, manager);
     let aux = exe::database_get_club_assistant(club);
     let mut tr = [0usize; 5];
@@ -171,11 +171,11 @@ pub(crate) unsafe extern "thiscall" fn reassign_squad_schedules(this: usize, man
     if new == 0 {
         return;
     }
-    for vaga in 0..10i8 {
-        if read_u8(human_training_schedule(this, manager, vaga) + training_schedule::TYPE) == 6 {
-            gol = vaga;
-        } else if read_u8(human_training_schedule(this, manager, vaga) + training_schedule::TYPE) == 1 {
-            geral = vaga;
+    for slot in 0..10i8 {
+        if read_u8(human_training_schedule(this, manager, slot) + training_schedule::TYPE) == 6 {
+            gol = slot;
+        } else if read_u8(human_training_schedule(this, manager, slot) + training_schedule::TYPE) == 1 {
+            geral = slot;
         }
     }
     let mut v = [0usize; 50];
@@ -746,12 +746,12 @@ pub(crate) unsafe extern "thiscall" fn set_default_schedules(this: usize) {
     for h in 0..0x10i32 {
         let id = read_i32(G_STAFF_COUNT).wrapping_sub(h).wrapping_sub(1);
         let person = read_usize(G_STAFF_TABLE).wrapping_add((id as u32).wrapping_mul(staff::SIZE as u32) as usize);
-        for (vaga, t) in [(0usize, -1i8), (1, 0), (2, 1), (3, 2), (4, 3), (5, 4)] {
-            exe::training_schedule_set_type(human_schedule_slot(this, person, vaga), vaga as i8, t);
+        for (slot, t) in [(0usize, -1i8), (1, 0), (2, 1), (3, 2), (4, 3), (5, 4)] {
+            exe::training_schedule_set_type(human_schedule_slot(this, person, slot), slot as i8, t);
         }
         // simplification: the original pushes slots 8 and 9 in a single dword with only the low byte written; both calls read the byte.
-        for (vaga, t) in [(6i8, 5i8), (7, 6), (8, 7), (9, 7)] {
-            exe::training_schedule_set_type(exe::training_manager_get_manager_schedule(this, person, vaga), vaga, t);
+        for (slot, t) in [(6i8, 5i8), (7, 6), (8, 7), (9, 7)] {
+            exe::training_schedule_set_type(exe::training_manager_get_manager_schedule(this, person, slot), slot, t);
         }
     }
     exe::training_manager_set_default_schedule_names(this);
@@ -1195,7 +1195,7 @@ pub(crate) unsafe extern "thiscall" fn load_training_dat(this: usize, save: usiz
             return 0;
         }
     }
-    let count = read_u32(this + 0x6529);
+    let count = read_u32(this + training_manager_fields::POSITION_TRAINING_CAPACITY);
     write_u32(this + tm::POSITION_TRAINING_COUNT, count);
     if count != 0 {
         covered!("sx21b_6 position training loaded");
@@ -1205,7 +1205,7 @@ pub(crate) unsafe extern "thiscall" fn load_training_dat(this: usize, save: usiz
             show_error_at(TRAINING_MANAGER_CPP, 0xb9);
             return 0;
         }
-        if exe::zread(items, 8, read_u32(this + 0x6529), z) != read_u32(this + 0x6529) {
+        if exe::zread(items, 8, read_u32(this + training_manager_fields::POSITION_TRAINING_CAPACITY), z) != read_u32(this + training_manager_fields::POSITION_TRAINING_CAPACITY) {
             show_error_at(TRAINING_MANAGER_CPP, 0xc0);
             return 0;
         }
@@ -1252,7 +1252,7 @@ pub(crate) unsafe extern "thiscall" fn save_training_dat(this: usize, save: usiz
     let items = read_usize(this + tm::POSITION_TRAINING_ITEMS);
     if items != 0 {
         covered!("sx21b_6 position training saved");
-        if exe::zwrite(items, 8, read_u32(this + 0x6529), z) != read_u32(this + 0x6529) {
+        if exe::zwrite(items, 8, read_u32(this + training_manager_fields::POSITION_TRAINING_CAPACITY), z) != read_u32(this + training_manager_fields::POSITION_TRAINING_CAPACITY) {
             show_error_at(TRAINING_MANAGER_CPP, 0x110);
             return 0;
         }
@@ -1302,7 +1302,7 @@ pub(crate) unsafe fn training_dat_blocks(this: usize) -> [(usize, u32, u32, u32,
         (read_usize(this + tm::PLAYER_ENTRIES), 6, players, 0x96, 0xf1),
         (this + tm::WEEK_COUNTER, 2, 1, 0x9d, 0xf8),
         (this, 0x9b, 0xa7, 0xa4, 0xff), // sx21b_6: the 167 schedules
-        (this + 0x6529, 4, 1, 0xab, 0x106), // the position training count as saved
+        (this + training_manager_fields::POSITION_TRAINING_CAPACITY, 4, 1, 0xab, 0x106), // the position training count as saved
     ]
 }
 
@@ -1331,7 +1331,7 @@ pub(crate) unsafe extern "thiscall" fn construct_training_manager(this: usize, p
     wait_for_game_cd(0x8b0f34, 0x8b0f76);
     write_u32(this + tm::POSITION_TRAINING_ITEMS, 0);
     write_u32(this + tm::POSITION_TRAINING_COUNT, 0);
-    write_u32(this + 0x6529, 0); // unnamed dword after the position training count
+    write_u32(this + training_manager_fields::POSITION_TRAINING_CAPACITY, 0); // unnamed dword after the position training count
     if path != 0 {
         let load: unsafe extern "thiscall" fn(usize, usize) -> u32 = core::mem::transmute(FN_TRAINING_MANAGER_LOAD_TRAINING_DAT);
         if load(this, path) != 0 {
@@ -1358,7 +1358,7 @@ pub(crate) unsafe extern "thiscall" fn compare_construct_training_manager(this: 
         let mut plan = vec![0u8; size];
         training_manager_clear_coach_slots(plan.as_mut_ptr() as usize);
         let game = core::slice::from_raw_parts((this + tm::COACH_ASSIGNMENTS) as *const u8, size);
-        let rest = read_u32(this + tm::POSITION_TRAINING_ITEMS) == 0 && read_u32(this + tm::POSITION_TRAINING_COUNT) == 0 && read_u32(this + 0x6529) == 0 && read_u16(this + tm::WEEK_COUNTER) == 0;
+        let rest = read_u32(this + tm::POSITION_TRAINING_ITEMS) == 0 && read_u32(this + tm::POSITION_TRAINING_COUNT) == 0 && read_u32(this + training_manager_fields::POSITION_TRAINING_CAPACITY) == 0 && read_u16(this + tm::WEEK_COUNTER) == 0;
         SCOREBOARD.record(game == &plan[..] && rest, || format!("construct_training_manager: coach slots original {:02x?} plan {:02x?}, cleared fields {}", &game[..18], &plan[..18], rest));
     }
     r
@@ -1373,12 +1373,12 @@ pub(crate) unsafe extern "thiscall" fn compare_construct_training_manager(this: 
 pub(crate) unsafe extern "thiscall" fn construct_training_schedule(this: usize) -> usize {
     let header: unsafe extern "thiscall" fn(usize) -> usize = core::mem::transmute(FN_TRAINING_FILE_HEADER_INIT);
     header(this + 0x18);
-    write_u8(this + 0x2e, 0);
-    write_u16(this + 0x16, 0);
-    write_u32(this + 0x97, 0);
-    write_u32(this + 0x29, 0x200cb); // sx21b_4: the schedule file magic
-    write_u8(this + 0x2d, 1);
-    write_u32(this + 0x93, 1);
+    write_u8(this + training_schedule::FILE_NAME, 0);
+    write_u16(this + training_schedule::POSITION_TRAINING_FLAGS, 0);
+    write_u32(this + training_schedule::HAS_FILE, 0);
+    write_u32(this + training_schedule::FILE_HEADER, 0x200cb); // sx21b_4: the schedule file magic
+    write_u8(this + training_schedule::FILE_VERSION, 1);
+    write_u32(this + training_schedule::SAVED, 1);
     this
 }
 
@@ -1578,8 +1578,8 @@ pub(crate) unsafe extern "thiscall" fn update_position_training(this: usize, pla
     let mut first = 0usize;
     let count = exe::training_manager_find_position_training(this, player, &mut first);
     let schedule = exe::training_manager_get_player_schedule(this, player);
-    update_position_training_pass(this, Staff(player), first, count, read_u16(schedule + 0x16) & 0x207f, 0x207f, 0x2000);
-    update_position_training_pass(this, Staff(player), first, count, read_u16(schedule + 0x16) & 0x4a80, 0x4a80, 0x4000);
+    update_position_training_pass(this, Staff(player), first, count, read_u16(schedule + training_schedule::POSITION_TRAINING_FLAGS) & 0x207f, 0x207f, 0x2000);
+    update_position_training_pass(this, Staff(player), first, count, read_u16(schedule + training_schedule::POSITION_TRAINING_FLAGS) & 0x4a80, 0x4a80, 0x4000);
 }
 
 /// Comparer for `update_position_training`: it adds and rates items (other routines, reallocations), so only the
@@ -1659,9 +1659,9 @@ pub(crate) unsafe extern "thiscall" fn add_position_training(this: usize, item: 
     if read_u16(item + 4) & exe::formation_get_position_mask(person.player()) != 0 {
         return;
     }
-    if read_u32(this + 0x6529) == read_u32(this + tm::POSITION_TRAINING_COUNT) {
-        let capacity = read_u32(this + 0x6529).wrapping_add(0xa); // sx21b_7: ten more items
-        write_u32(this + 0x6529, capacity);
+    if read_u32(this + training_manager_fields::POSITION_TRAINING_CAPACITY) == read_u32(this + tm::POSITION_TRAINING_COUNT) {
+        let capacity = read_u32(this + training_manager_fields::POSITION_TRAINING_CAPACITY).wrapping_add(0xa); // sx21b_7: ten more items
+        write_u32(this + training_manager_fields::POSITION_TRAINING_CAPACITY, capacity);
         let old = read_usize(this + tm::POSITION_TRAINING_ITEMS);
         let items = if old == 0 { exe::crt_malloc(capacity.wrapping_mul(8)) } else { exe::crt_realloc(old, capacity.wrapping_mul(8)) };
         write_usize(this + tm::POSITION_TRAINING_ITEMS, items);
@@ -1709,7 +1709,7 @@ pub(crate) unsafe extern "C" fn compare_training_compare_entries_by_staff_id(a: 
 pub(crate) unsafe extern "thiscall" fn set_category_level(this: usize, category: i8, level: u8) {
     covered!("sx21b_7 category level set");
     write_u8((this as isize + 4 + category as isize) as usize, level);
-    write_u32(this + 0x93, 0); // sx21b_7: no longer as saved
+    write_u32(this + training_schedule::SAVED, 0); // sx21b_7: no longer as saved
 }
 
 /// Comparer for `set_category_level`: the 0x9b-byte schedule side by side.

@@ -101,8 +101,8 @@ pub(crate) unsafe extern "C" fn contract_screens_offer_contract_to_staff(staff: 
     let talks = find_talks(read_usize(G_CONTRACT_MANAGER), staff.addr(), mgr.addr(), club.addr());
     let mut talks_role: i8 = -1;
     if talks != 0 {
-        talks_role = read_i8(talks + 0x14);
-        if talks_role > -1 && exe::date_operator_3d_3d(talks + 0xc, read_u32(G_CURRENT_DATE), read_u32(G_CURRENT_DATE + 4)) != 0 && jobs < 2 {
+        talks_role = read_i8(talks + contract_talks::ROLE);
+        if talks_role > -1 && exe::date_operator_3d_3d(talks + contract_talks::DATE, read_u32(G_CURRENT_DATE), read_u32(G_CURRENT_DATE + 4)) != 0 && jobs < 2 {
             covered!("tel24_1 offer contract after talks today");
             if force != 0 {
                 open_for_transfer(slot, staff.addr(), talks_role as u8 as u32, job as u32, 1);
@@ -345,7 +345,7 @@ pub(crate) unsafe extern "C" fn contract_screens_build_set_role_screen() {
             row += 1;
             if talks != 0 {
                 let mut date = [0u8; 100];
-                exe::date_get_long_date_string_no_year(talks + 0xc, date.as_mut_ptr() as usize, 100, 0xff);
+                exe::date_get_long_date_string_no_year(talks + contract_talks::DATE, date.as_mut_ptr() as usize, 100, 0xff);
                 lang(TS_TEXT, 0x9afdb8, 100, date.as_ptr() as usize); // "* Offered to the player on ..."
             } else {
                 lang(TS_TEXT, 0x9afd9c); // "* Expected by the player"
@@ -942,8 +942,8 @@ pub(crate) unsafe extern "C" fn contract_screens_build_offer_contract_screen() {
             let item = tabs.as_mut_ptr() as usize + k * 0xd4;
             write_u16(item, 0xffff);
             lang(item + 4, label); // "Basic", "Bonuses", "Clauses"
-            write_u32(item + 0xcc, 0xc);
-            write_u32(item + 0xd0, id);
+            write_u32(item + gui_blocks_button::GROUP, 0xc);
+            write_u32(item + gui_blocks_button::ID, id);
         }
         exe::gui_add_tab_bar(tabs.as_mut_ptr() as usize, 3, table as i32, &mut top, &mut bottom, 1);
     }
@@ -2527,7 +2527,7 @@ pub(crate) unsafe extern "C" fn contract_screens_handle_terminate_contract_scree
             exe::database_remove_staff_from_club(person.club_job().addr(), person, 0usize, 1, 0);
             exe::transfer_manager_free_transfer_staff(read_usize(G_TRANSFER_MANAGER), person, club, 0, 0, 1);
             if job == 9 && exe::human_manager_is_human_club(club, 1, 1, 0, 0) != 0 {
-                exe::scout_manager_sync_scout_lists(read_usize(G_SCOUT_MANAGER), read_usize(club + 0xcf));
+                exe::scout_manager_sync_scout_lists(read_usize(G_SCOUT_MANAGER), read_usize(club + club::MANAGER));
             }
             if club != 0 && exe::human_manager_is_human_club(club, 1, 1, 0, 0) != 0 {
                 exe::training_manager_update_coach_assignments(read_usize(G_TRAINING_MANAGER), club, 0);
@@ -3185,7 +3185,7 @@ pub(crate) unsafe fn tel39_news_item(manager: usize, id: u32, item: usize) {
 
 /// The shortlist manager (`[transfer manager + 0x856]`).
 pub(crate) unsafe fn cs_shortlist_manager() -> usize {
-    read_usize(read_usize(G_TRANSFER_MANAGER) + 0x856)
+    read_usize(read_usize(G_TRANSFER_MANAGER) + transfer_manager_fields::SHORTLIST_MANAGER)
 }
 
 /// `staff_can_take_job(job, staff)` by address (the low byte of `job` is the job).

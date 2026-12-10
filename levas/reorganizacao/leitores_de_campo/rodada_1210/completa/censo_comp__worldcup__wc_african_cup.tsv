@@ -1,0 +1,2 @@
+339	0xb6	exe::crt_qsort(list, read_u32(this + 0xb6), 4, 0x4b07d0);
+662	0xb6	let places = read_i32(this + 0xb6); // the entrant list's slot count

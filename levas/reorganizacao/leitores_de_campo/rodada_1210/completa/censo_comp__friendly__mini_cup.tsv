@@ -1,0 +1,17 @@
+8	0xb2	exe::crt_fwrite(this + 0xb2, 8, 1, file); // cx05_14: the mini cup's start date
+9	0xba	exe::crt_fwrite(this + 0xba, 2, 1, file) // the tie rules word
+20	0xb2	if exe::crt_fread(this + 0xb2, 8, 1, file) != 1 { // cx05_15: the mini cup's start date
+23	0xba	if exe::crt_fread(this + 0xba, 2, 1, file) != 1 {
+42	0xb2	exe::date_date_54a110(this.addr() + 0xb2); // the start date
+257	0x69	let stadium = read_usize(club + 0x69); // the club's stadium record
+277	0x17	write_u8(t + 0x17, 1);
+278	0x18	write_u16(t + 0x18, teams);
+279	0x1a	write_u16(t + 0x1a, ties);
+280	0x1c	write_u16(t + 0x1c, new_teams);
+281	0x1e	write_u16(t + 0x1e, 0);
+282	0x20	write_u8(t + 0x20, 0);
+283	0x21	write_u8(t + 0x21, 1); // one leg
+284	0x22	write_u8(t + 0x22, 0);
+285	0x5c	write_u32(t + 0x5c, 0);
+286	0x60	write_u32(t + 0x60, 0);
+287	0x64	write_u32(t + 0x64, 0);

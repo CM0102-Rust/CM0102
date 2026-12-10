@@ -61,17 +61,17 @@ pub(crate) unsafe extern "thiscall" fn area_layout(area: usize) {
     if marks & area_fields_flags::GRID_ONLY != 0 || columns == 0 || rows == 0 {
         return;
     }
-    let (lado, cima): (i32, i32) = if marks & area_fields_flags::NO_MARGINS != 0 {
+    let (side, cima): (i32, i32) = if marks & area_fields_flags::NO_MARGINS != 0 {
         (0, 0)
     } else if marks & area_fields_flags::THIN_VERTICAL_MARGINS != 0 || rows == 1 {
         (2, 2)
     } else {
         (2, 8)
     };
-    let mut width = read_i32_at(area, 8).wrapping_sub(2 * lado).wrapping_sub(read_i32_at(area, 0)).wrapping_add(1);
+    let mut width = read_i32_at(area, 8).wrapping_sub(2 * side).wrapping_sub(read_i32_at(area, 0)).wrapping_add(1);
     let height = (-2 * cima).wrapping_sub(read_i32_at(area, 4)).wrapping_add(read_i32_at(area, 0xc)).wrapping_add(1);
     if read_i32_at(area, 0x14).wrapping_add(1) > rows as i32 {
-        exe::area_setup_scrollbar(area, lado, cima);
+        exe::area_setup_scrollbar(area, side, cima);
         width = width.wrapping_sub(0x16);
     }
     // columns: +0x1c start and +0x10c end, by weights +0xbad
@@ -83,14 +83,14 @@ pub(crate) unsafe extern "thiscall" fn area_layout(area: usize) {
     while c <= n {
         accumulated = accumulated.wrapping_add(*((area as isize + c as isize + (area_fields::COLUMN_WEIGHTS as isize)) as *const u8) as i32);
         if c == 0 {
-            write_i32_at(area, 0x1c, lado);
+            write_i32_at(area, 0x1c, side);
         } else {
             write_i32_at(area, c as isize * 4 + (area_fields::COLUMN_STARTS as isize), read_i32_at(area, c as isize * 4 + 0x108).wrapping_add(2));
         }
         if c < *((area + area_fields::COLUMN_COUNT) as *const u8) as i32 - 1 {
-            write_i32_at(area, c as isize * 4 + (area_fields::COLUMN_ENDS as isize), accumulated.wrapping_mul(width).wrapping_div(sum).wrapping_add(lado - 1));
+            write_i32_at(area, c as isize * 4 + (area_fields::COLUMN_ENDS as isize), accumulated.wrapping_mul(width).wrapping_div(sum).wrapping_add(side - 1));
         } else {
-            write_i32_at(area, c as isize * 4 + (area_fields::COLUMN_ENDS as isize), width.wrapping_add(lado - 1));
+            write_i32_at(area, c as isize * 4 + (area_fields::COLUMN_ENDS as isize), width.wrapping_add(side - 1));
         }
         c += 1;
         if c > *((area + area_fields::COLUMN_COUNT) as *const u8) as i32 - 1 {
@@ -434,7 +434,7 @@ pub(crate) unsafe extern "thiscall" fn area_setup_scrollbar(area: usize, mx: i32
     write_i32(area + s::BAR_X2, x2);
     write_i32(area + s::BAR_X1, x2.wrapping_sub(0x13));
     let y1 = read_i32(area + 4).wrapping_add(my);
-    let y2 = read_i32(area + 0xc).wrapping_sub(my);
+    let y2 = read_i32(area + area_fields::Y2).wrapping_sub(my);
     write_i32(area + s::BAR_Y2, y2);
     let top = y1.wrapping_add(0x14);
     let bottom = y2.wrapping_sub(0x14);
@@ -502,7 +502,7 @@ pub(crate) unsafe extern "thiscall" fn area_get_popup_position(area: usize, out_
         return original_fn::<unsafe extern "thiscall" fn(usize, *mut i32, *mut i32)>(IDX_AREA_GET_POPUP_POSITION)(area, out_x, out_y);
     }
     let w = area_widget(area, owner);
-    let (x1, y1, x2, y2) = (read_i32(area), read_i32(area + 4), read_i32(area + 8), read_i32(area + 0xc));
+    let (x1, y1, x2, y2) = (read_i32(area), read_i32(area + 4), read_i32(area + 8), read_i32(area + area_fields::Y2));
     let height = y2.wrapping_sub(y1);
     let clamp0 = |v: i32| if v > 0 { v } else { 0 };
     let parent_index = read_i16(w + s::WIDGET_AREA);
@@ -570,7 +570,7 @@ pub(crate) unsafe extern "thiscall" fn compare_area_get_popup_position(area: usi
 pub(crate) unsafe extern "thiscall" fn area_move_to(area: usize, x: i32, y: i32) {
     let dx = x.wrapping_sub(read_i32(area));
     let dy = y.wrapping_sub(read_i32(area + 4));
-    if x < 0 || read_i32(area + 8).wrapping_add(dx) > (0x403b02 as *const i32).read_unaligned() || y < 0 || read_i32(area + 0xc).wrapping_add(dy) > (0x403bde as *const i32).read_unaligned() {
+    if x < 0 || read_i32(area + 8).wrapping_add(dx) > (0x403b02 as *const i32).read_unaligned() || y < 0 || read_i32(area + area_fields::Y2).wrapping_add(dy) > (0x403bde as *const i32).read_unaligned() {
         return original_fn::<unsafe extern "thiscall" fn(usize, i32, i32)>(IDX_AREA_MOVE_TO)(area, x, y);
     }
     if dx == 0 && dy == 0 {
@@ -580,7 +580,7 @@ pub(crate) unsafe extern "thiscall" fn area_move_to(area: usize, x: i32, y: i32)
     write_i32(area, read_i32(area).wrapping_add(dx));
     write_i32(area + 4, read_i32(area + 4).wrapping_add(dy));
     write_i32(area + 8, read_i32(area + 8).wrapping_add(dx));
-    write_i32(area + 0xc, read_i32(area + 0xc).wrapping_add(dy)); // tel29_2: the bottom moves with the top
+    write_i32(area + area_fields::Y2, read_i32(area + area_fields::Y2).wrapping_add(dy)); // tel29_2: the bottom moves with the top
 }
 
 /// Comparer for `area_move_to`: side by side over the rectangle (off the screen, only the original: the boxes).
@@ -588,7 +588,7 @@ pub(crate) unsafe extern "thiscall" fn compare_area_move_to(area: usize, x: i32,
     let o = original_fn::<unsafe extern "thiscall" fn(usize, i32, i32)>(IDX_AREA_MOVE_TO);
     let dx = x.wrapping_sub(read_i32(area));
     let dy = y.wrapping_sub(read_i32(area + 4));
-    if x < 0 || read_i32(area + 8).wrapping_add(dx) > (0x403b02 as *const i32).read_unaligned() || y < 0 || read_i32(area + 0xc).wrapping_add(dy) > (0x403bde as *const i32).read_unaligned() {
+    if x < 0 || read_i32(area + 8).wrapping_add(dx) > (0x403b02 as *const i32).read_unaligned() || y < 0 || read_i32(area + area_fields::Y2).wrapping_add(dy) > (0x403bde as *const i32).read_unaligned() {
         return o(area, x, y);
     }
     let (_, _, equal, mo, mr) = crate::comparison::side_by_side_light(&[(area, 16)], || o(area, x, y), || area_move_to(area, x, y));
@@ -731,7 +731,7 @@ pub(crate) unsafe extern "thiscall" fn area_scroll_rows(area: usize, delta: i32)
             }
         }
     }
-    display_rect_call(0x5e2eb0, read_i32(area), read_i32(area + 4), read_i32(area + 8).wrapping_sub(0x16), read_i32(area + 0xc));
+    display_rect_call(0x5e2eb0, read_i32(area), read_i32(area + 4), read_i32(area + 8).wrapping_sub(0x16), read_i32(area + area_fields::Y2));
     let first_row = area_row_at(area, read_i16(area + area_fields::FIRST_VISIBLE_ITEM));
     exe::screenmanager_send_area_scroll_row(G_SCREEN_MANAGER, read_u16(area + area_fields::AREA_INDEX) as u32, first_row);
 }
@@ -847,7 +847,7 @@ pub(crate) unsafe fn area_widget(area: usize, k: i16) -> usize {
 
 /// The screen-flip call (`graphics_flip_rect` 0x5e2eb0) over an area's rectangle.
 pub(crate) unsafe fn area_flip(area: usize) {
-    display_rect_call(0x5e2eb0, read_i32(area), read_i32(area + 4), read_i32(area + 8), read_i32(area + 0xc));
+    display_rect_call(0x5e2eb0, read_i32(area), read_i32(area + 4), read_i32(area + 8), read_i32(area + area_fields::Y2));
 }
 
 /// Element `k` of a table of `size`-byte records at `base` (signed index).

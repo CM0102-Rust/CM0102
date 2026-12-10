@@ -193,14 +193,14 @@ pub(crate) const IRISH_PREMIER_RULES: IrishLeagueRules = IrishLeagueRules {
 /// Original: `IrePrm::load_extra_data` (0x63ac80, ire_prm.cpp, thiscall, ret 4).
 pub(crate) unsafe extern "thiscall" fn ire_prm_load_extra_data(this: usize, file: usize) -> u32 {
     covered!("cx10_13 irish draw slots loaded");
-    (exe::crt_fread(this + 0xee, 5, 10, file) == 10) as u32 // the fixed draw slot table
+    (exe::crt_fread(this + ire_prm::FIXED_DRAW_SLOTS, 5, 10, file) == 10) as u32 // the fixed draw slot table
 }
 
 /// Writes the Irish Premier Division's fixed draw slot table to the saved game (10 records of 5 bytes at +0xee,
 /// `exe::crt_fwrite`) and returns what fwrite returns.
 /// Original: `IrePrm::save_extra_data` (0x63acb0, ire_prm.cpp, thiscall, ret 4).
 pub(crate) unsafe extern "thiscall" fn ire_prm_save_extra_data(this: usize, file: usize) -> u32 {
-    exe::crt_fwrite(this + 0xee, 5, 10, file) as u32 // the fixed draw slot table
+    exe::crt_fwrite(this + ire_prm::FIXED_DRAW_SLOTS, 5, 10, file) as u32 // the fixed draw slot table
 }
 
 pub(crate) unsafe extern "thiscall" fn compare_ire_prm_load_extra_data(this: usize, file: usize) -> u32 {

@@ -18,17 +18,17 @@ pub(crate) unsafe extern "thiscall" fn guio_get_fields(item: usize, flags: usize
     }
     write_u16(colour, read_u16(item + g::COLOUR));
     write_u16(highlight, read_u16(item + g::HIGHLIGHT_COLOUR));
-    write_u32(f3c, read_u32(item + 0x3c));
+    write_u32(f3c, read_u32(item + guio_more::FIELD_10));
     write_u16(font, read_u16(item + d::FONT));
     write_u16(text_colour, read_u16(item + g::TEXT_COLOUR));
     write_usize(text, item + d::TEXT);
     write_u32(max_length, read_u32(item + d::MAX_LENGTH));
     write_u32(id, read_u32(item + d::ID));
-    write_u32(f48, read_u32(item + 0x48));
+    write_u32(f48, read_u32(item + guio_more::FIELD_16));
     write_u16(area, read_u16(item + d::AREA));
     write_u32(target, read_u32(item + g::ENTRY_TARGET));
     let a = read_i16(area);
-    if a != -1 && read_i16(guio_area(item, a) + 0x20e) != -1 { // tel38_3: an area item's text skips the indent
+    if a != -1 && read_i16(guio_area(item, a) + area_fields::OWNER_ITEM) != -1 { // tel38_3: an area item's text skips the indent
         write_usize(text, item + d::TEXT + 5);
     }
 }

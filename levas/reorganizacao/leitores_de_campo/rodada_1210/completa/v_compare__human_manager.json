@@ -1,0 +1,15 @@
+[
+ {
+  "line": 167,
+  "offset": "0x300",
+  "base": "G_SCREEN_RECORDS_MANAGER",
+  "module": null,
+  "verdict": "not_field",
+  "name": null,
+  "width": null,
+  "rust_type": null,
+  "description": null,
+  "confidence": "read",
+  "evidence": "stride of the 0x300-byte screen manager slots (index)"
+ }
+]

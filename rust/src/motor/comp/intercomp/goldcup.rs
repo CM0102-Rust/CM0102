@@ -423,18 +423,18 @@ pub(crate) unsafe fn build_phase_table(this: League, f: Option<GoldcupStagePlan>
     let ano = this.year() as i32 as u32;
     for op in f.ops.iter().chain(f.ops2.iter()) {
         match *op {
-            Cqp12D(r, dia, mes, anos, sem, cod, v) => {
-                exe::league_round_set_date(t, r, dia, mes, anos, sem, cod, ano16, v);
+            Cqp12D(r, day, mes, anos, sem, cod, v) => {
+                exe::league_round_set_date(t, r, day, mes, anos, sem, cod, ano16, v);
             }
             Cqp12L(r, j, a, b, c, v) => exe::league_round_set_match_slot(t, r, j, a, b, c, v),
-            Cqp12S(r, dia, mes, anos, sem) => {
-                exe::cup_set_round_draw_date(t, r, dia, mes, anos, sem, ano);
+            Cqp12S(r, day, mes, anos, sem) => {
+                exe::cup_set_round_draw_date(t, r, day, mes, anos, sem, ano);
             }
-            Cqp12J(r, dia, mes, anos, sem, hora, mando) => {
-                exe::cup_set_round_match_date(t, r, dia, mes, anos, sem, hora, ano, mando);
+            Cqp12J(r, day, mes, anos, sem, hora, mando) => {
+                exe::cup_set_round_match_date(t, r, day, mes, anos, sem, hora, ano, mando);
             }
-            Cqp12E(r, vaga, sem, hora, cod, mando) => {
-                exe::cup_set_round_match_day(t, r, vaga, sem, hora, cod, mando);
+            Cqp12E(r, slot, sem, hora, cod, mando) => {
+                exe::cup_set_round_match_day(t, r, slot, sem, hora, cod, mando);
             }
             Cqp12B(o, v) => *((t + o) as *mut u8) = v,
             Cqp12W(o, v) => write_u16(t + o, v),
@@ -460,7 +460,7 @@ pub(crate) unsafe fn phase_table_written_bytes(ops: &[GoldcupScheduleOp], ops2: 
                 pega(r as usize * 0x68 + 3, 4);
                 pega(r as usize * cup_round::SIZE + cup_round::VENUE_VALUE, 4);
             }
-            Cqp12E(r, vaga, ..) => pega(r as usize * cup_round::SIZE + cup_round::SLOT_VENUE + vaga as usize * 7, 7),
+            Cqp12E(r, slot, ..) => pega(r as usize * cup_round::SIZE + cup_round::SLOT_VENUE + slot as usize * 7, 7),
             Cqp12B(o, _) => pega(o, 1),
             Cqp12W(o, _) => pega(o, 2),
             Cqp12X(o, _) => pega(o, 4),
@@ -1132,10 +1132,10 @@ pub(crate) unsafe extern "C" fn gui_free_image(image: usize) {
     if image == 0 {
         return;
     }
-    let pixels = read_usize(image + 0xc); // the image's pixel buffer
+    let pixels = read_usize(image + gui_image::PIXELS); // the image's pixel buffer
     if pixels != 0 {
         exe::crt_free(pixels);
-        write_usize(image + 0xc, 0);
+        write_usize(image + gui_image::PIXELS, 0);
     }
     exe::crt_free(image);
 }
@@ -1365,7 +1365,7 @@ pub(crate) unsafe extern "C" fn gui_colour_to_rgb(colour: u32, red: *mut u8, gre
     *red = r;
     *green = g;
     *blue = b;
-    let blue_mask = read_u32(pixel_format_or_screen(format) + 0x18);
+    let blue_mask = read_u32(pixel_format_or_screen(format) + dd_pixel_format::BLUE_MASK);
     ((blue_mask & colour & 0xffff) << 8) / blue_mask.wrapping_add(1)
 }
 
@@ -1413,7 +1413,7 @@ pub(crate) unsafe extern "C" fn font_glyph_gap(font: i16, text: usize, index: i3
     let previous = read_u16(text.wrapping_add((index as usize).wrapping_mul(2)).wrapping_sub(2));
     let space = |c: u16| if c == b'|' as u16 { b' ' as usize } else { c as usize };
     let glyph = |c: usize| base + FONT_GLYPHS + c * FONT_GLYPH_SIZE;
-    let gap = read_i32(base + 0x284).wrapping_mul(3) / 4 - read_i32(glyph(space(current))) - read_i32(glyph(space(previous)) + 4);
+    let gap = read_i32(base + bitmap_font::SPACE_GLYPH_WIDTH).wrapping_mul(3) / 4 - read_i32(glyph(space(current))) - read_i32(glyph(space(previous)) + 4);
     gap.max(0)
 }
 
@@ -1522,7 +1522,7 @@ pub(crate) unsafe extern "C" fn gui_save_screen_image(x0: i32, y0: i32, x1: i32,
         write_i32(new + 4, h);
         write_i32(new + 8, w.wrapping_mul(h).wrapping_mul(2));
         let pixels = calloc(1, read_u32(new + 8));
-        write_usize(new + 0xc, pixels);
+        write_usize(new + gui_image::PIXELS, pixels);
         if pixels == 0 {
             exe::crt_free(new);
             return 0;
@@ -1539,14 +1539,14 @@ pub(crate) unsafe extern "C" fn gui_save_screen_image(x0: i32, y0: i32, x1: i32,
     covered!("cx07_12 screen image saved");
     let pitch = read_i32(desc.as_ptr() as usize + SURFACE_DESC_PITCH) / 2;
     let mut src = read_usize(desc.as_ptr() as usize + SURFACE_DESC_SURFACE);
-    let mut dst = read_usize(target + 0xc);
+    let mut dst = read_usize(target + gui_image::PIXELS);
     for _ in rect[1]..=rect[3] {
         let row = (read_i32(target) * 2) as usize;
         core::ptr::copy(src as *const u8, dst as *mut u8, row);
         src = src.wrapping_add(((pitch as isize) * 2) as usize);
         dst += row;
     }
-    core::ptr::copy_nonoverlapping(SCREEN_PIXEL_FORMAT as *const u8, (target + 0x10) as *mut u8, 0x20);
+    core::ptr::copy_nonoverlapping(SCREEN_PIXEL_FORMAT as *const u8, (target + gui_image::PIXEL_FORMAT) as *mut u8, 0x20);
     unlock_back_buffer();
     target
 }
@@ -1569,7 +1569,7 @@ pub(crate) unsafe extern "C" fn gui_restore_screen_image(x: i32, y: i32, image: 
     }
     let pitch = read_i32(desc.as_ptr() as usize + SURFACE_DESC_PITCH) / 2;
     let mut dst = read_usize(desc.as_ptr() as usize + SURFACE_DESC_SURFACE);
-    let mut src = read_usize(image + 0xc);
+    let mut src = read_usize(image + gui_image::PIXELS);
     for _ in rect[1]..=rect[3] {
         let row = (read_i32(image) * 2) as usize;
         core::ptr::copy(src as *const u8, dst as *mut u8, row);
@@ -1670,7 +1670,7 @@ pub(crate) unsafe extern "C" fn gui_init_palette_colours() {
     if read_u32(DISPLAY_OFF) != 0 {
         return;
     }
-    let is_565 = read_u32(SCREEN_PIXEL_FORMAT + 0x14) == 0x7e0;
+    let is_565 = read_u32(SCREEN_PIXEL_FORMAT + dd_pixel_format::GREEN_MASK) == 0x7e0;
     for &(colour, v565, v555) in INTERFACE_COLOURS_FIXED.iter() {
         write_u16(colour, if is_565 { v565 } else { v555 });
     }
@@ -1710,7 +1710,7 @@ pub(crate) unsafe extern "C" fn graphics_draw_rect(x0: i32, y0: i32, x1: i32, y1
     covered!("cx07_13 filled rectangle");
     let mut fx = [0u8; 0x64];
     write_u32(fx.as_mut_ptr() as usize, 0x64);
-    write_u32(fx.as_mut_ptr() as usize + 0x50, colour & 0xffff); // the fill colour
+    write_u32(fx.as_mut_ptr() as usize + dd_blt_fx::FILL_COLOR, colour & 0xffff); // the fill colour
     rect[2] += 1;
     rect[3] += 1;
     let blt: unsafe extern "system" fn(usize, *const [i32; 4], usize, usize, u32, *const u8) -> i32 = core::mem::transmute(read_usize(read_usize(back) + 0x14));
@@ -1956,7 +1956,7 @@ pub(crate) unsafe fn load_rgn_picture(path: usize, reuse: usize) -> usize {
         }
         core::ptr::copy_nonoverlapping(h as *const u8, new as *mut u8, IMAGE_HEADER_SIZE);
         let pixels = exe::crt_calloc(1, read_u32(new + 8));
-        write_usize(new + 0xc, pixels);
+        write_usize(new + gui_image::PIXELS, pixels);
         if pixels == 0 {
             exe::crt_free(new);
             exe::crt_fclose(file);
@@ -1964,17 +1964,17 @@ pub(crate) unsafe fn load_rgn_picture(path: usize, reuse: usize) -> usize {
         }
         new
     };
-    if exe::crt_fread(read_usize(image + 0xc), read_u32(image + 8), 1, file) != 1 {
+    if exe::crt_fread(read_usize(image + gui_image::PIXELS), read_u32(image + 8), 1, file) != 1 {
         if image != reuse {
             gui_free_image(image);
         }
         exe::crt_fclose(file);
         return 0;
     }
-    let screen_green = read_u32(SCREEN_PIXEL_FORMAT + 0x14);
+    let screen_green = read_u32(SCREEN_PIXEL_FORMAT + dd_pixel_format::GREEN_MASK);
     if read_u32(h + IMAGE_GREEN_MASK) != screen_green {
         covered!("sbC_1 picture converted");
-        let pixels = read_usize(image + 0xc);
+        let pixels = read_usize(image + gui_image::PIXELS);
         for k in 0..read_i32(image + 4).wrapping_mul(read_i32(image)).max(0) as usize {
             let p = read_u16(pixels + k * 2);
             let converted = if screen_green == 0x7e0 { ((p & 0xffe0) << 1) | (p & 0x1f) } else { ((p >> 1) & 0x7fe0) | (p & 0x1f) };
@@ -2087,7 +2087,7 @@ pub(crate) unsafe extern "C" fn graphics_fade_rect(x0: i32, y0: i32, x1: i32, y1
         return;
     }
     let frames = steps.wrapping_abs();
-    let (pixels, count) = (read_usize(image + 0xc), (read_i32(image) * read_i32(image + 4)).max(0) as usize);
+    let (pixels, count) = (read_usize(image + gui_image::PIXELS), (read_i32(image) * read_i32(image + 4)).max(0) as usize);
     let mut shades = vec![0usize; 0x10000];
     for k in 0..count {
         let colour = read_u16(pixels + k * 2) as usize;
@@ -2560,7 +2560,7 @@ pub(crate) unsafe fn cursor_over(x0: i32, y0: i32, x1: i32, y1: i32) -> bool {
 /// otherwise 555).
 pub(crate) unsafe fn pack_pixel(red: u8, green: u8, blue: u8, format: usize) -> u16 {
     let (r, g, b) = (red as u16, green as u16, blue as u16);
-    if read_u32(format + 0x14) == 0x7e0 {
+    if read_u32(format + dd_pixel_format::GREEN_MASK) == 0x7e0 {
         ((r & 0xf8) << 8) | ((g & 0xfc) << 3) | (b >> 3) // cx07_12: the 565 pixel
     } else {
         ((r & 0xf8) << 7) | ((g & 0xf8) << 2) | (b >> 3)
@@ -2572,7 +2572,7 @@ pub(crate) unsafe fn pack_pixel(red: u8, green: u8, blue: u8, format: usize) -> 
 pub(crate) unsafe fn unpack_pixel(colour: u32, format: usize) -> [u8; 3] {
     let c = colour & 0xffff;
     let channel = |mask: u32| (((mask & c) << 8) / mask.wrapping_add(1)) as u8;
-    [channel(read_u32(format + 0x10)), channel(read_u32(format + 0x14)), channel(read_u32(format + 0x18))]
+    [channel(read_u32(format + dd_pixel_format::RED_MASK)), channel(read_u32(format + dd_pixel_format::GREEN_MASK)), channel(read_u32(format + dd_pixel_format::BLUE_MASK))]
 }
 
 /// The glyph record of character `c` in the bitmap font `font`.
@@ -2675,7 +2675,7 @@ pub(crate) unsafe fn compare_drawing_in_box(name: &str, b: [i32; 4], original: i
         if image == 0 {
             return Vec::new();
         }
-        core::slice::from_raw_parts(read_usize(image + 0xc) as *const u16, read_u32(image + 8) as usize / 2).to_vec()
+        core::slice::from_raw_parts(read_usize(image + gui_image::PIXELS) as *const u16, read_u32(image + 8) as usize / 2).to_vec()
     };
     let (o, c) = (pixels(by_original), pixels(by_copy));
     SCOREBOARD.record(o == c, || {
@@ -2698,7 +2698,7 @@ pub(crate) unsafe fn image_contents(image: usize) -> Vec<u8> {
         return Vec::new();
     }
     let mut v = core::slice::from_raw_parts(image as *const u8, 0xc).to_vec();
-    v.extend_from_slice(core::slice::from_raw_parts(read_usize(image + 0xc) as *const u8, read_u32(image + 8) as usize));
+    v.extend_from_slice(core::slice::from_raw_parts(read_usize(image + gui_image::PIXELS) as *const u8, read_u32(image + 8) as usize));
     v
 }
 
@@ -3113,15 +3113,15 @@ pub(crate) unsafe fn create_display_surfaces(width: i32, height: i32, flags: u32
     };
     write_u32(d, SURFACE_DESC_SIZE as u32);
     write_u32(d + 4, 1); // DDSD_CAPS
-    write_u32(d + 0x68, 0x200); // DDSCAPS_PRIMARYSURFACE
+    write_u32(d + dd_surface_desc::CAPS, 0x200); // DDSCAPS_PRIMARYSURFACE
     if create_surface(PRIMARY_SURFACE) != 0 {
         return false;
     }
     if flags & 2 != 0 {
         write_u32(d + 4, 7); // DDSD_CAPS | DDSD_HEIGHT | DDSD_WIDTH
-        write_u32(d + 0x68, 0x840); // DDSCAPS_OFFSCREENPLAIN | DDSCAPS_SYSTEMMEMORY
+        write_u32(d + dd_surface_desc::CAPS, 0x840); // DDSCAPS_OFFSCREENPLAIN | DDSCAPS_SYSTEMMEMORY
         write_i32(d + 8, height);
-        write_i32(d + 0xc, width);
+        write_i32(d + dd_surface_desc::WIDTH, width);
         if create_surface(BACK_BUFFER) != 0 {
             return false;
         }
@@ -3136,7 +3136,7 @@ pub(crate) unsafe fn create_display_surfaces(width: i32, height: i32, flags: u32
     if get_desc(primary, d) != 0 {
         return false;
     }
-    core::ptr::copy_nonoverlapping((d + 0x48) as *const u8, SCREEN_PIXEL_FORMAT as *mut u8, 0x20);
+    core::ptr::copy_nonoverlapping((d + dd_surface_desc::PIXEL_FORMAT) as *const u8, SCREEN_PIXEL_FORMAT as *mut u8, 0x20);
     if full_screen == 0 && read_usize(CLIPPER) == 0 {
         covered!("sbC_4 clipper");
         let create_clipper: unsafe extern "system" fn(usize, u32, usize, usize) -> i32 = core::mem::transmute(directdraw_method(dd, 0x10));

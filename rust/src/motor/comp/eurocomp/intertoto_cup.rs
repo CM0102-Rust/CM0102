@@ -497,7 +497,7 @@ pub(crate) unsafe fn construct_intertoto_cup_body(this: usize, year: u32, record
     cup.set_current_stage(0xffff_ffff);
     cup.set_stage_count(0);
     cup.set_club_sides(2);
-    write_u8(this + 0x52, 3);
+    write_u8(this + league::SQUAD_FLAGS, 3);
     cup.set_substitutes_named(7);
     cup.set_substitutions_allowed(3);
     write_u32(this + intertoto_cup::WINNERS_SENT_TO_UEFA, 0);
@@ -589,7 +589,7 @@ pub(crate) unsafe extern "thiscall" fn intertoto_cup_build_fate_news_text(this: 
     }
     covered!("cx04_4 intertoto qualify text");
     let uefa = read_usize(G_CLUB_COMP_TABLE).wrapping_add(read_usize(KEY_CLUB_COMP_UEFA_CUP).wrapping_mul(NEWS_COMP_SIZE));
-    european_cup_fate_text(text, club_id, 0x9e9e54, read_u8(uefa + 0x52), uefa + 0x38, uefa);
+    european_cup_fate_text(text, club_id, 0x9e9e54, read_u8(uefa + competition::SHORT_GENDER_NAME), uefa + competition::SHORT_NAME, uefa);
 }
 
 /// Comparer for `intertoto_cup_build_fate_news_text`: the path that only writes the text (outcome 1 without `news`)

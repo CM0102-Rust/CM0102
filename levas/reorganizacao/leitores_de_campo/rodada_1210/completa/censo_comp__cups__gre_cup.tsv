@@ -1,0 +1,10 @@
+18	0xf2	write_u32(this + 0xf2, 0x2c);
+20	0xee	write_usize(this + 0xee, list);
+40	0xee	write_usize(read_usize(this + 0xee) + 4 * k, third[k]);
+48	0xf2	if d != 0 && read_usize(d) == read_usize(g) && k < read_i32(this + 0xf2) {
+50	0xee	write_usize(read_usize(this + 0xee) + 4 * (k - 1) as usize, club);
+56	0xf2	if k != read_i32(this + 0xf2) {
+68	0xf2	let reg = [(this + 0xf2, 4usize), (G_MOUSE_LEFT_BUTTON_DOWN, 4), crate::rng::STATE_REGIONS[0], crate::rng::STATE_REGIONS[1]];
+71	0xee	lo.set(read_usize(this + 0xee));
+75	0xee	lr.set(read_usize(this + 0xee));
+76	0xee	write_usize(this + 0xee, lo.get());

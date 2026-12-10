@@ -1,0 +1,1 @@
+416	0x24	let (group_b, playoff) = (League(read_usize(third.stages())), Cup(read_usize(third.stages() + 0x24)));

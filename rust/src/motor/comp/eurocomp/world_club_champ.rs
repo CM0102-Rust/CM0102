@@ -123,9 +123,9 @@ pub(crate) unsafe extern "thiscall" fn world_club_champ_update_for_date(this: us
             return 0;
         }
         routine(0x929e60)(this); // WorldClubChamp: the other groups' stages
-        exe::crt_free(read_usize(this + 0xee));
-        write_usize(this + 0xee, 0);
-        write_usize(this + 0xf2, 0);
+        exe::crt_free(read_usize(this + world_club_champ::DRAWN_CLUBS));
+        write_usize(this + world_club_champ::DRAWN_CLUBS, 0);
+        write_usize(this + world_club_champ::DRAWN_CLUB_COUNT, 0);
         l.set_active(1);
     }
     exe::league_update_for_date(l, today, full) as u32
@@ -150,8 +150,8 @@ pub(crate) unsafe extern "thiscall" fn compare_world_club_champ_update_for_date(
     let draws = yt == year && dt == day && l.active() == 0 && full == 0;
     let r = o(this, today, full);
     if draws {
-        let ok = l.active() == 1 && read_usize(this + 0xee) == 0 && read_usize(this + 0xf2) == 0 && l.table() != 0;
-        SCOREBOARD.record(ok, || format!("world_club_champ_update_for_date({:#x}): the draw (+0x45 {}, +0xee {:#x})", this, l.active(), read_usize(this + 0xee)));
+        let ok = l.active() == 1 && read_usize(this + world_club_champ::DRAWN_CLUBS) == 0 && read_usize(this + world_club_champ::DRAWN_CLUB_COUNT) == 0 && l.table() != 0;
+        SCOREBOARD.record(ok, || format!("world_club_champ_update_for_date({:#x}): the draw (+0x45 {}, +0xee {:#x})", this, l.active(), read_usize(this + world_club_champ::DRAWN_CLUBS)));
     }
     r
 }

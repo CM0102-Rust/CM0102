@@ -221,14 +221,14 @@ pub(crate) unsafe extern "thiscall" fn compare_count_unread(news: usize, manager
 /// Comparer for `set_item_slot`.
 pub(crate) unsafe extern "thiscall" fn compare_set_item_slot(news: usize, manager: usize, id: u32, slot: i32, value: u32, copy: usize) -> u32 {
     let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, i32, u32, usize) -> u32>(IDX_SET_ITEM_SLOT);
-    let Ok(alvo) = set_slot_target(news, manager, id, slot, copy) else {
+    let Ok(target) = set_slot_target(news, manager, id, slot, copy) else {
         return o(news, manager, id, slot, value, copy);
     };
     let mut regions = vec![];
     if copy != 0 {
         regions.push((copy + 5 + 4 * slot as usize, 4));
     }
-    if let Some(a) = alvo {
+    if let Some(a) = target {
         regions.push((a + 5 + 4 * slot as usize, 4));
     }
     let (r, n, igual, mo, mr) = crate::comparison::side_by_side_light(&regions, || o(news, manager, id, slot, value, copy),

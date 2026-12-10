@@ -30,12 +30,12 @@ pub(crate) struct BraRegRioStateChampionship {
 /// thiscall(new, this), ret 4; the original's SEH frame covers only that new) at +8 (without them: the error box);
 /// finally the predicted positions.
 #[allow(clippy::too_many_arguments)]
-pub(crate) unsafe fn bra_reg_rio_construct_state_league(this: League, year: u32, registro: usize, e: &BraRegRioStateChampionship, discipline: u8, predicted_yes: bool, ramo: &'static str) -> usize {
+pub(crate) unsafe fn bra_reg_rio_construct_state_league(this: League, year: u32, record: usize, e: &BraRegRioStateChampionship, discipline: u8, predicted_yes: bool, ramo: &'static str) -> usize {
     let regras: unsafe extern "thiscall" fn(usize) -> u32 = core::mem::transmute(e.rules);
     let tabela: unsafe extern "thiscall" fn(usize) -> u32 = core::mem::transmute(e.table);
     let previstas: unsafe extern "thiscall" fn(usize) = core::mem::transmute(e.predicted);
     exe::new_league(this);
-    write_usize(this.addr() + league::COMPETITION, registro);
+    write_usize(this.addr() + league::COMPETITION, record);
     write_usize(this.addr(), e.vtabela);
     write_u16(this.addr() + league::YEAR, year as u16);
     this.set_discipline_rule(discipline);
@@ -653,10 +653,10 @@ pub(crate) unsafe extern "thiscall" fn bra_reg_rio_record_season_honours(this: u
     }
     let history: unsafe extern "thiscall" fn(usize) = core::mem::transmute(FN_LEAGUE_RECORD_SEASON_HONOURS);
     history(this.addr());
-    for (linha, valor, posicao) in [(0usize, 675000i32, 1i32), (0x3b, 250000, 2)] {
-        let c = read_usize(this.table() + linha);
-        exe::finance_add_prize_money(exe::financetable_get_club_finance(read_usize(G_FINANCE_TABLE), c), valor);
-        exe::comp_send_prize_money_news(this, read_usize(this.table() + linha), valor, 0, posicao, 0, 0, -2);
+    for (row, value, position) in [(0usize, 675000i32, 1i32), (0x3b, 250000, 2)] {
+        let c = read_usize(this.table() + row);
+        exe::finance_add_prize_money(exe::financetable_get_club_finance(read_usize(G_FINANCE_TABLE), c), value);
+        exe::comp_send_prize_money_news(this, read_usize(this.table() + row), value, 0, position, 0, 0, -2);
     }
     covered!("cqo_9 prizes");
     exe::bra_nat_first_fill_champions_cup_entrants()

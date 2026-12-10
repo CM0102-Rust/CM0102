@@ -1,0 +1,15 @@
+[
+ {
+  "line": 275,
+  "offset": "0x37",
+  "base": "table + k*SIZE",
+  "module": "league_table_row",
+  "verdict": "existing",
+  "name": "STATUS",
+  "width": 1,
+  "rust_type": "u8",
+  "description": "decided table status",
+  "confidence": "verified",
+  "evidence": "league_table_row::STATUS; 0xfc for a B team in the second division"
+ }
+]

@@ -41,7 +41,7 @@ pub(crate) unsafe extern "C" fn board_request_screen_draw() {
     exe::new_text(text.as_mut_ptr(), 0usize);
     let mut row: i32 = 0;
     let club = board_request_club();
-    let chairman = read_usize(club + 0xcf);
+    let chairman = read_usize(club + club::MANAGER);
     if chairman != 0 {
         covered!("tel30_4 board request screen built");
         let chosen = get_screen_param(1) as u8;

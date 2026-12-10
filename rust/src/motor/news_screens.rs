@@ -283,7 +283,7 @@ pub(crate) unsafe extern "C" fn news_screens_news_input(raw: u32) -> i32 {
         if id() == 3 {
             covered!("tel36_6 news action");
             let action: unsafe extern "C" fn(usize, u32) = core::mem::transmute(tel26_item_value(item) as usize);
-            action(human, read_u32(shown + 0xd6));
+            action(human, read_u32(shown + news_item::ID));
             return -4;
         }
         return manager_menu_bar(raw);

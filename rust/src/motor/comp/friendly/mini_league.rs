@@ -4,7 +4,7 @@ use super::*;
 /// Original: `MiniLeague::save_extra_data` (0x766d90, mini_league.cpp, thiscall, ret 4).
 pub(crate) unsafe extern "thiscall" fn mini_league_save_extra_data(this: usize, file: usize) -> u32 {
     covered!("cx05_14 mini league saved");
-    exe::crt_fwrite(this + 0xee, 8, 1, file) // cx05_14: the mini league's start date
+    exe::crt_fwrite(this + mini_league::START_DATE, 8, 1, file) // cx05_14: the mini league's start date
 }
 
 pub(crate) unsafe extern "thiscall" fn compare_mini_league_save_extra_data(this: usize, file: usize) -> u32 {
@@ -15,7 +15,7 @@ pub(crate) unsafe extern "thiscall" fn compare_mini_league_save_extra_data(this:
 /// 0x116 and 0. Returns 1.
 /// Original: `MiniLeague::load_extra_data` (0x766cf0, mini_league.cpp, thiscall, ret 4).
 pub(crate) unsafe extern "thiscall" fn mini_league_load_extra_data(this: usize, file: usize) -> u32 {
-    if exe::crt_fread(this + 0xee, 8, 1, file) != 1 { // cx05_15: the mini league's start date
+    if exe::crt_fread(this + mini_league::START_DATE, 8, 1, file) != 1 { // cx05_15: the mini league's start date
         show_error_at(0xa5ab3c, 0x116);
         return 0;
     }
@@ -35,7 +35,7 @@ pub(crate) unsafe extern "thiscall" fn compare_mini_league_load_extra_data(this:
 pub(crate) unsafe extern "thiscall" fn load_mini_league(this: usize, record: usize) -> usize {
     let this = League(this);
     exe::new_league(this);
-    exe::date_date_54a110(this.addr() + 0xee); // the start date
+    exe::date_date_54a110(this.addr() + mini_league::START_DATE); // the start date
     write_usize(this.addr(), 0x96d94c); // cx05_16: the mini league's vtable
     this.set_club_count(4u16 as i16);
     this.set_round_count(3u16 as i16);
@@ -319,7 +319,7 @@ pub(crate) unsafe fn mini_league_round(this: usize, t: usize, round: i32, date: 
     write_u16(r, read_u16(date));
     write_u16(r + 2, read_u16(date + 2).wrapping_sub(this.year() as u16));
     write_u8(r + 4, 1);
-    write_u32(r + 0x3d, 1);
+    write_u32(r + league_round_date::VENUE_VALUE, 1);
     exe::league_round_set_match_slot(t, round, 0, exe::date_get_weekday(date), 2, 3, 0x10);
     exe::league_round_set_match_slot(t, round, 1, exe::date_get_weekday(date), 1, 3, 0x10);
     exe::league_round_set_match_slot(t, round, 2, -1, -1, -1, 0);

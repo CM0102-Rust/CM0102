@@ -83,13 +83,13 @@ pub(crate) unsafe extern "thiscall" fn ger_regional_create_table(this: usize) ->
     l.set_club_count(if l.year() == 0x7d0 { 0x13 } else { 0x12 }); // rx10_4: 18 in the North (19 in 2000)
     l.set_games_per_club(-1);
     covered!("rx10_4 regionalliga north table");
-    fill_section_table(l, KEY_CLUB_COMP_GERMAN_REGIONAL, 0x9cf55c, true, 0x9cd488, [0x13b, 0x14c])
+    fill_section_table(l, KEY_CLUB_COMP_GERMAN_REGIONAL, KEY_CLUB_COMP_GERMAN_REGIONAL_DIVISION_NORTH, true, 0x9cd488, [0x13b, 0x14c])
 }
 
 /// Comparer for `ger_regional_create_table`: only the original, with the plan (`compare_section_table`).
 pub(crate) unsafe extern "thiscall" fn compare_ger_regional_create_table(this: usize) -> u32 {
     let o = original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_GER_REGIONAL_CREATE_TABLE);
-    compare_section_table("ger_regional_create_table", this, KEY_CLUB_COMP_GERMAN_REGIONAL, 0x9cf55c, || o(this))
+    compare_section_table("ger_regional_create_table", this, KEY_CLUB_COMP_GERMAN_REGIONAL, KEY_CLUB_COMP_GERMAN_REGIONAL_DIVISION_NORTH, || o(this))
 }
 
 /// Rule: the Regionalliga schedule: the North (stage −1) has 34 rounds from 30 July to 20 May, 38 in 2000 (four more
@@ -163,13 +163,13 @@ pub(crate) unsafe extern "thiscall" fn compare_ger_regional_create_schedule(this
 /// Original: `GerRegional::create_south_stage` (0x5ddc50, ger_regional.cpp, thiscall, ret 4).
 pub(crate) unsafe extern "thiscall" fn ger_regional_create_south_stage(this: usize, k: u32) {
     covered!("rx10_5 regionalliga south stage");
-    divided_league_section_stage(this, k as u8, 0x9cf560, &REGIONAL_SOUTH)
+    divided_league_section_stage(this, k as u8, KEY_CLUB_COMP_GERMAN_REGIONAL_DIVISION_SOUTH, &REGIONAL_SOUTH)
 }
 
 /// Comparer for `ger_regional_create_south_stage`: only the original, with the plan (`compare_section_stage`).
 pub(crate) unsafe extern "thiscall" fn compare_ger_regional_create_south_stage(this: usize, k: u32) {
     let o = original_fn::<unsafe extern "thiscall" fn(usize, u32)>(IDX_GER_REGIONAL_CREATE_SOUTH_STAGE);
-    compare_section_stage("ger_regional_create_south_stage", this, k as u8, 0x9cf560, &REGIONAL_SOUTH, || o(this, k))
+    compare_section_stage("ger_regional_create_south_stage", this, k as u8, KEY_CLUB_COMP_GERMAN_REGIONAL_DIVISION_SOUTH, &REGIONAL_SOUTH, || o(this, k))
 }
 
 /// Rule: the Regionalliga's clubs are the North table's followed by the South stage's: 36 (37 in 2000).

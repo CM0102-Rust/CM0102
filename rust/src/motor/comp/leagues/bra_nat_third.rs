@@ -840,7 +840,7 @@ pub(crate) const BRA_THIRD_WIN_TEXT: usize = 0x98abe4;
 pub(crate) unsafe extern "thiscall" fn drop_bra_nat_third(this: usize) {
     covered!("cx09_1 serie c destroyed");
     // the pool of the clubs for the next stage (+0xee), freed first and left in place
-    let pool = read_usize(this + 0xee);
+    let pool = read_usize(this + bra_nat_third::CLUB_LIST);
     if pool != 0 {
         exe::crt_free(pool);
     }

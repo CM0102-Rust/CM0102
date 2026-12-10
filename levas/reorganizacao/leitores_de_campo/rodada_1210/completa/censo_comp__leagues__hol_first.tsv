@@ -1,0 +1,9 @@
+236	0x1c	let (first, last) = (read_usize(list), read_usize(list + 0x1c));
+238	0x1c	write_usize(list + 0x1c, first);
+251	0x10	ctor(p, this.addr(), 4, list + 0x10 * g, 2, l.competition().addr(), tables[g], rounds as u16 as u32, l.win_points() as u32, l.draw_points() as u32,
+263	0x10	if read_usize(l.stages() + 0x10) != 0 && read_usize(l.stages() + 0x14) != 0 {
+263	0x14	if read_usize(l.stages() + 0x10) != 0 && read_usize(l.stages() + 0x14) != 0 {
+275	0x10	let (a, b) = (read_usize(l.stages() + 0x10), read_usize(l.stages() + 0x14));
+275	0x14	let (a, b) = (read_usize(l.stages() + 0x10), read_usize(l.stages() + 0x14));
+443	0xee	exe::crt_fread(this + 0xee + k, 1, 1, file); // the period winner flag of period k
+460	0xee	r = exe::crt_fwrite(this + 0xee + k, 1, 1, file) as u32; // the period winner flag of period k

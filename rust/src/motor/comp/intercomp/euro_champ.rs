@@ -145,8 +145,8 @@ pub(crate) unsafe extern "thiscall" fn euro_champ_update_for_date(this: usize, t
         return exe::league_update_for_date(this, today, 0) as u32;
     }
     covered!("cqz_10 euro day");
-    let seeding_day = read_u16(this + 0x13e) as i32 == read_i16(today) as i32;
-    let seeding_year = (read_u16(this + 0x140) as i32).wrapping_add(league.year() as i32) == read_u16(today + 2) as i32;
+    let seeding_day = read_u16(this + euro_champ::SEEDING_DAY) as i32 == read_i16(today) as i32;
+    let seeding_year = (read_u16(this + euro_champ::SEEDING_YEAR_OFFSET) as i32).wrapping_add(league.year() as i32) == read_u16(today + 2) as i32;
     if seeding_day && seeding_year { // cqz10: the seeding day
         exe::eurochamp_seed_teams(this);
     }
@@ -359,7 +359,7 @@ pub(crate) unsafe extern "thiscall" fn compare_euro_champ_save_extra_data(this: 
 /// 0) and the seeding year offset (2 bytes; short: line 0x413 and 0). Returns 1.
 /// Original: `EuroChamp::load_extra_data` (0x57c480, euro_champ.cpp, thiscall, ret 4).
 pub(crate) unsafe extern "thiscall" fn euro_champ_load_extra_data(this: usize, file: usize) -> u32 {
-    if exe::crt_fread(this + 0xee, 5, 0x10, file) != 0x10 { // cx05_15: the 16 seeded nations
+    if exe::crt_fread(this + euro_champ::SEEDED_LIST, 5, 0x10, file) != 0x10 { // cx05_15: the 16 seeded nations
         show_error_at(0x9c4638, 0x404);
         return 0;
     }

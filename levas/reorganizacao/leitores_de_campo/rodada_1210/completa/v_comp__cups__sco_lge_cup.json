@@ -1,0 +1,47 @@
+[
+ {
+  "line": 247,
+  "offset": "0xb2",
+  "base": "this (ScoLgeCup object, Cup subclass)",
+  "module": "sco_lge_cup",
+  "verdict": "new",
+  "name": "EUROPEAN_ENTRANT_COUNT",
+  "width": 1,
+  "rust_type": "i8",
+  "description": "signed count of entrants in the European cups (byes), who enter later",
+  "confidence": "read",
+  "evidence": "load_extra_data reads 1 byte at +0xb2; same offset and role as eng_cc_cup::EUROPEAN_ENTRANT_COUNT",
+  "new_module": true,
+  "record": "ScoLgeCup object (Cup subclass, sco_lge_cup.cpp): +0xb2 the byes byte, as eng_cc_cup"
+ },
+ {
+  "line": 310,
+  "offset": "0xb2",
+  "base": "this (ScoLgeCup object, Cup subclass)",
+  "module": "sco_lge_cup",
+  "verdict": "new",
+  "name": "EUROPEAN_ENTRANT_COUNT",
+  "width": 1,
+  "rust_type": "i8",
+  "description": "signed count of entrants in the European cups (byes), who enter later",
+  "confidence": "read",
+  "evidence": "compared as 1 byte with TEAM_COUNT by the entrant comparer",
+  "new_module": true,
+  "record": "ScoLgeCup object (Cup subclass, sco_lge_cup.cpp): +0xb2 the byes byte, as eng_cc_cup"
+ },
+ {
+  "line": 334,
+  "offset": "0xb2",
+  "base": "this (ScoLgeCup object, Cup subclass)",
+  "module": "sco_lge_cup",
+  "verdict": "new",
+  "name": "EUROPEAN_ENTRANT_COUNT",
+  "width": 1,
+  "rust_type": "i8",
+  "description": "signed count of entrants in the European cups (byes), who enter later",
+  "confidence": "read",
+  "evidence": "zeroed, incremented per European club, team_count - byes sorted, loop while > 7",
+  "new_module": true,
+  "record": "ScoLgeCup object (Cup subclass, sco_lge_cup.cpp): +0xb2 the byes byte, as eng_cc_cup"
+ }
+]

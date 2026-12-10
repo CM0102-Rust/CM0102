@@ -1,0 +1,41 @@
+[
+ {
+  "line": 80,
+  "offset": "0x91c",
+  "base": "read_usize(G_TRANSFER_MANAGER)",
+  "module": "transfer_manager_fields",
+  "verdict": "existing",
+  "name": "SEASON_LOAN_COUNTS",
+  "width": 4,
+  "rust_type": "usize",
+  "description": "pointer to the per-club 16-byte season loan table",
+  "confidence": "verified",
+  "evidence": "transfer_manager_fields::SEASON_LOAN_COUNTS; same as v_cmp_transfer_england_rules 45"
+ },
+ {
+  "line": 170,
+  "offset": "0xa",
+  "base": "this (transfer rules)",
+  "module": "transfer_rules",
+  "verdict": "existing",
+  "name": "NATION_ID",
+  "width": 4,
+  "rust_type": "usize",
+  "description": "nation the transfer rules apply to",
+  "confidence": "verified",
+  "evidence": "transfer_rules::NATION_ID passed to nation_get_nationality_adjective; same as v_transfer_scotland_rules 27"
+ },
+ {
+  "line": 206,
+  "offset": "0xa",
+  "base": "this (transfer rules)",
+  "module": "transfer_rules",
+  "verdict": "existing",
+  "name": "NATION_ID",
+  "width": 4,
+  "rust_type": "usize",
+  "description": "nation the transfer rules apply to",
+  "confidence": "verified",
+  "evidence": "compared with club.nation(); transfer_rules::NATION_ID"
+ }
+]

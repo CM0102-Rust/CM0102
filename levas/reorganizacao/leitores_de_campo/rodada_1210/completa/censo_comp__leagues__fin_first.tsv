@@ -1,0 +1,1 @@
+969	0x3e	let count = read_i16(stage + 0x3e) as i32; // the stage's team count

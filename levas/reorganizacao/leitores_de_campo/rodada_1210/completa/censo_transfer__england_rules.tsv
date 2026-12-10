@@ -1,0 +1,3 @@
+80	0x91c	read_usize(read_usize(G_TRANSFER_MANAGER) + 0x91c).wrapping_add(read_usize(club.addr()).wrapping_mul(16))
+170	0xa	exe::nation_get_nationality_adjective(read_usize(this + 0xa), (buf.as_mut_ptr()) as *mut u8 as usize, 100, 2);
+206	0xa	if club.nation().addr() == read_usize(this + 0xa) {

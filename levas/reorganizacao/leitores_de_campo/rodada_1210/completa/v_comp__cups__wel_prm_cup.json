@@ -1,0 +1,80 @@
+[
+ {
+  "line": 288,
+  "offset": "0x20",
+  "base": "ita_cup_fields::ENTRANT_CLUBS array",
+  "module": null,
+  "verdict": "not_field",
+  "name": null,
+  "width": null,
+  "rust_type": null,
+  "description": "slot 8 of the entrant list (the four guests)",
+  "confidence": null,
+  "evidence": ""
+ },
+ {
+  "line": 513,
+  "offset": "0xc",
+  "base": "teams (local malloc of 8 clubs)",
+  "module": null,
+  "verdict": "not_field",
+  "name": null,
+  "width": null,
+  "rust_type": null,
+  "description": "slot 3 of the local team list",
+  "confidence": null,
+  "evidence": ""
+ },
+ {
+  "line": 514,
+  "offset": "0x10",
+  "base": "teams",
+  "module": null,
+  "verdict": "not_field",
+  "name": null,
+  "width": null,
+  "rust_type": null,
+  "description": "slot 4 of the local team list",
+  "confidence": null,
+  "evidence": ""
+ },
+ {
+  "line": 515,
+  "offset": "0x14",
+  "base": "teams",
+  "module": null,
+  "verdict": "not_field",
+  "name": null,
+  "width": null,
+  "rust_type": null,
+  "description": "slot 5 of the local team list",
+  "confidence": null,
+  "evidence": ""
+ },
+ {
+  "line": 516,
+  "offset": "0x18",
+  "base": "teams",
+  "module": null,
+  "verdict": "not_field",
+  "name": null,
+  "width": null,
+  "rust_type": null,
+  "description": "slot 6 of the local team list",
+  "confidence": null,
+  "evidence": ""
+ },
+ {
+  "line": 517,
+  "offset": "0x1c",
+  "base": "teams",
+  "module": null,
+  "verdict": "not_field",
+  "name": null,
+  "width": null,
+  "rust_type": null,
+  "description": "slot 7 of the local team list",
+  "confidence": null,
+  "evidence": ""
+ }
+]

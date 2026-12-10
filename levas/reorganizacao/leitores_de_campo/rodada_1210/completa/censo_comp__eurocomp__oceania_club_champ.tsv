@@ -1,0 +1,8 @@
+765	0xee	let list = read_usize(this.addr() + 0xee);
+766	0xf2	predicted_by_reputation_sort(list, read_usize(this.addr() + 0xf2) as u32); // cqv13: the 8 by reputation
+767	0xee	predicted_by_reputation_write(this.addr(), read_usize(this.addr() + 0xee), &OCEANIA_CLUB_CHAMP_POSITIONS);
+769	0xf2	let n = read_i16(this.addr() + 0xf2) as u16 as u32;
+770	0xee	exe::comp_util_shuffle_pointer_array(read_usize(this.addr() + 0xee), n); // cqv13: the 8 shuffled
+775	0xee	let list = read_usize(this + 0xee);
+776	0xf2	let n = read_i16(this + 0xf2);
+782	0xee	let mut after: Vec<usize> = (0..n as usize).map(|k| read_usize(read_usize(this + 0xee) + k * 4)).collect();

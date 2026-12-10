@@ -11,8 +11,8 @@ pub(crate) unsafe extern "thiscall" fn search_filter_record_init(this: usize) ->
     write_u32(this + 4, 4);
     // tel39_2: the default filter word
     write_u32(this, 0x81);
-    write_u32(this + 0xa, 0);
-    write_u16(this + 0xe, 1);
+    write_u32(this + search_view::SORT_DESCENDING, 0);
+    write_u16(this + search_view::PAGE, 1);
     write_u8(this + 0x10, 1);
     this
 }
@@ -1624,8 +1624,8 @@ pub(crate) unsafe fn finder_build_menu(b: &mut FinderBuild) {
             covered!("tel19_1 search screen scout tab without scout");
             write_u16(t + 2, read_u16(JOB_COLOUR_317E));
         }
-        write_u32(t + 0xcc, 3);
-        write_i32(t + 0xd0, k as i32);
+        write_u32(t + gui_blocks_button::GROUP, 3);
+        write_i32(t + gui_blocks_button::ID, k as i32);
     }
     b.top = 0x50;
     b.bottom = 0x221;
@@ -1649,12 +1649,12 @@ pub(crate) unsafe fn finder_build_menu(b: &mut FinderBuild) {
             exe::new_llist(list);
             finder_call1(FINDER_COLLECT_DUTY_COMPS, read_usize(G_SCOUT_MANAGER), list as u32);
             if read_u16(list) != 0 {
-                write_u32(list + 0xa, read_u32(list + 2));
+                write_u32(list + llist::CURSOR, read_u32(list + 2));
                 while get_current(list) != 0 {
                     let id = read_i32(next_list_item(list) as usize);
                     if id > -1 {
                         let c = (read_usize(G_CLUB_COMP_TABLE) as isize + id as isize * 0x6b) as usize;
-                        finder_entry(2, true, c + 0x38, 6, id as u32, sub);
+                        finder_entry(2, true, c + competition::SHORT_NAME, 6, id as u32, sub);
                     }
                 }
                 finder_separator(sub);
@@ -1676,7 +1676,7 @@ pub(crate) unsafe fn finder_build_menu(b: &mut FinderBuild) {
             for _ in 0..0x23 {
                 let n = read_usize((G_LEAGUE_TABLE as isize + read_i8(order) as isize * 0x48) as usize);
                 let mgr = Staff(b.mgr);
-                let shown = (n != 0 && (read_i8(n + 0x85) > 8 || read_u8(n + 0x11c) != 0))
+                let shown = (n != 0 && (read_i8(n + nation::LEAGUE_STANDARD) > 8 || read_u8(n + nation::LEAGUE_SELECTED) != 0))
                     || {
                         let c = mgr.club_job().addr();
                         c != 0 && n == read_usize(c + club::NATION)
@@ -1686,7 +1686,7 @@ pub(crate) unsafe fn finder_build_menu(b: &mut FinderBuild) {
                         c != 0 && n == read_usize(c + club::NATION)
                     };
                 if shown {
-                    finder_entry(2, true, n + 0x38, 4, read_u32(n), nations);
+                    finder_entry(2, true, n + nation::SHORT_NAME, 4, read_u32(n), nations);
                 }
                 order += 1;
             }
@@ -1852,13 +1852,13 @@ pub(crate) unsafe fn finder_build_filters_bar(b: &mut FinderBuild) -> u32 {
     let pages = count / per + (count % per != 0) as i32;
     exe::screenmanager_set_screen_param(G_SCREEN_MANAGER, 7, pages as i16 as i32 as usize, 0);
     let view = read_usize(FINDER_VIEW_FLAGS);
-    if read_i16(view + 0xe) > pages as i16 {
-        write_i16(view + 0xe, pages as i16);
+    if read_i16(view + search_view::PAGE) > pages as i16 {
+        write_i16(view + search_view::PAGE, pages as i16);
     }
     if pages as i16 > 1 {
         covered!("tel19_1 search screen page buttons");
         let f: unsafe extern "C" fn(u32, u32, u32, u32, u32, u32, u32, u32) -> u32 = core::mem::transmute(FINDER_PAGE_BUTTONS);
-        b.page_left = f(0x30c, b.top as u32, read_u16(read_usize(FINDER_VIEW_FLAGS) + 0xe) as u32, pages as u32, 0x17, 0x18, 0x19, 0x1a) as i32;
+        b.page_left = f(0x30c, b.top as u32, read_u16(read_usize(FINDER_VIEW_FLAGS) + search_view::PAGE) as u32, pages as u32, 0x17, 0x18, 0x19, 0x1a) as i32;
     }
     bar
 }
@@ -1981,8 +1981,8 @@ pub(crate) unsafe fn finder_build_rows(b: &mut FinderBuild, bar: u32) {
     let list_area = finder_build_header(b, bar);
     let pick_area = finder_area([0x6e, (b.row_height + b.top + 8) as u32, 0x30c, (b.bottom - 8) as u32, 1, 0, (b.rows as u32).wrapping_sub(1) & 0xff, 0, 1, 0, u32::MAX]);
     let list = b.results;
-    let descending = read_u32(read_usize(FINDER_VIEW_FLAGS) + 0xa) != 0;
-    write_u32(list + 0xa, read_u32(list + if descending { 6 } else { 2 }));
+    let descending = read_u32(read_usize(FINDER_VIEW_FLAGS) + search_view::SORT_DESCENDING) != 0;
+    write_u32(list + llist::CURSOR, read_u32(list + if descending { 6 } else { 2 }));
     let per = b.rows as i32 - 1;
     let mut r = FinderRow { area: list_area, row: 0, person: 0, entry: 0, club: b.page_left as u32 as usize, slot: 0, b_team: 0 };
     let mut index = 0i32;
@@ -1992,18 +1992,18 @@ pub(crate) unsafe fn finder_build_rows(b: &mut FinderBuild, bar: u32) {
             break;
         }
         r.slot = 0;
-        if read_u32(read_usize(FINDER_VIEW_FLAGS) + 0xa) == 0 {
+        if read_u32(read_usize(FINDER_VIEW_FLAGS) + search_view::SORT_DESCENDING) == 0 {
             next_list_item(list);
         } else {
             exe::llist_get_prev(list);
         }
         let page = index / per + 1;
         index += 1;
-        if page != read_i16(read_usize(FINDER_VIEW_FLAGS) + 0xe) as i32 {
+        if page != read_i16(read_usize(FINDER_VIEW_FLAGS) + search_view::PAGE) as i32 {
             continue;
         }
         r.entry = entry;
-        r.person = staff_at(read_i32(entry + 0xc) as isize).addr();
+        r.person = staff_at(read_i32(entry + search_result::STAFF_ID) as isize).addr();
         finder_row_first(b, &mut r);
         finder_row_status(&r);
         finder_row_name(b, &mut r);
@@ -2298,7 +2298,7 @@ pub(crate) unsafe fn finder_assign(st: &mut FinderInput, id: u16) -> Option<i32>
             let c = finder_comp(comp as i32);
             finder_copy(&mut st.place, c + 4);
             st.scout_name(scout, 1);
-            let g = read_i8(finder_comp(comp as i32) + 0x37) as i32;
+            let g = read_i8(finder_comp(comp as i32) + competition::GENDER_NAME) as i32;
             if !saved(st) {
                 lang(JOB_TEXT, 0xa7f104usize, g, g, st.np(), st.sp(), st.pp()); // ".. not saved. Assign scout .. to {}<competition>{} ?"
                 Some(st.confirm(finder_text::ASSIGN_SCOUT, finder_text::SCOUT_NOT_SAVED, 1, 0x1b))
@@ -2353,7 +2353,7 @@ pub(crate) unsafe fn finder_recall(st: &mut FinderInput) -> Option<i32> {
         let c = finder_comp(comp as i32);
         finder_copy(&mut st.place, c + 4);
         st.scout_name(scout, 1);
-        let g = read_i8(finder_comp(comp as i32) + 0x37) as i32;
+        let g = read_i8(finder_comp(comp as i32) + competition::GENDER_NAME) as i32;
         lang(JOB_TEXT, 0xa7ef80usize, g, g, st.sp(), st.pp()); // "Recall scout <%s> from {}<%s - competition>{} ?"
     }
     Some(st.confirm(finder_text::RECALL_SCOUT, finder_text::PLEASE_CONFIRM, 1, 0x1c))
@@ -2454,10 +2454,10 @@ pub(crate) unsafe fn finder_view_command(st: &mut FinderInput, id: u16) -> Optio
             if v != 0 && v.is_power_of_two() && v <= 0x20000000 {
                 write_u32(st.s + finder_session::CACHED, 0);
                 let f = read_usize(FINDER_VIEW_FLAGS);
-                if read_u32(f + 4) & v != 0 && read_u32(f + 0xa) == 0 {
-                    write_u32(f + 0xa, 1);
+                if read_u32(f + 4) & v != 0 && read_u32(f + search_view::SORT_DESCENDING) == 0 {
+                    write_u32(f + search_view::SORT_DESCENDING, 1);
                 } else {
-                    write_u32(f + 0xa, 0);
+                    write_u32(f + search_view::SORT_DESCENDING, 0);
                 }
                 write_u32(read_usize(FINDER_VIEW_FLAGS) + 4, read_u32(read_usize(FINDER_VIEW_FLAGS) + 4) & 0xc0000000);
                 let f = read_usize(FINDER_VIEW_FLAGS);
@@ -2469,10 +2469,10 @@ pub(crate) unsafe fn finder_view_command(st: &mut FinderInput, id: u16) -> Optio
             write_u32(st.s + finder_session::CACHED, 0);
             let (bit, at) = if id == 0x14 { (0x400u32, 8usize) } else { (0x800, 9) };
             let f = read_usize(FINDER_VIEW_FLAGS);
-            if read_u32(f + 4) & bit != 0 && st.value() as u8 == read_u8(f + at) && read_u32(f + 0xa) == 0 {
-                write_u32(f + 0xa, 1);
+            if read_u32(f + 4) & bit != 0 && st.value() as u8 == read_u8(f + at) && read_u32(f + search_view::SORT_DESCENDING) == 0 {
+                write_u32(f + search_view::SORT_DESCENDING, 1);
             } else {
-                write_u32(f + 0xa, 0);
+                write_u32(f + search_view::SORT_DESCENDING, 0);
             }
             let f = read_usize(FINDER_VIEW_FLAGS);
             write_u32(f + 4, read_u32(f + 4) & 0xe0000000);
@@ -2482,14 +2482,14 @@ pub(crate) unsafe fn finder_view_command(st: &mut FinderInput, id: u16) -> Optio
             Some(FINDER_REDRAW)
         }
         0x17 | 0x18 => {
-            let page = read_i16(view + 0xe) as i32 + if id == 0x17 { -0xa } else { -1 };
-            write_i16(view + 0xe, if page > 1 { page as i16 } else { 1 });
+            let page = read_i16(view + search_view::PAGE) as i32 + if id == 0x17 { -0xa } else { -1 };
+            write_i16(view + search_view::PAGE, if page > 1 { page as i16 } else { 1 });
             Some(FINDER_REDRAW)
         }
         0x19 | 0x1a => {
-            let page = read_i16(view + 0xe) as i32 + if id == 0x19 { 1 } else { 0xa };
+            let page = read_i16(view + search_view::PAGE) as i32 + if id == 0x19 { 1 } else { 0xa };
             let last = st.pages as i32;
-            write_i16(view + 0xe, if page < last { page as i16 } else { last as i16 });
+            write_i16(view + search_view::PAGE, if page < last { page as i16 } else { last as i16 });
             Some(FINDER_REDRAW)
         }
         _ => None,
@@ -3014,9 +3014,9 @@ pub(crate) unsafe fn finder_build_scout_heading(b: &mut FinderBuild, cur: usize)
     }
     if comp as i32 > -1 {
         let c = finder_comp(comp as i32);
-        finder_copy(&mut place, c + 0x38);
+        finder_copy(&mut place, c + competition::SHORT_NAME);
         exe::database_format_staff_name(scout, np, 0xc8, 2);
-        let g = read_i8(finder_comp(comp as i32) + 0x52) as i32;
+        let g = read_i8(finder_comp(comp as i32) + competition::SHORT_GENDER_NAME) as i32;
         lang(JOB_TEXT, 0xa7e424usize, g, g, np, pp); // "Scout <%s - scout name> assigned to {}<%s - competition>{}"
         b.scout_line(scout);
     }
@@ -3176,7 +3176,7 @@ pub(crate) unsafe fn finder_row_first(b: &FinderBuild, r: &mut FinderRow) {
                 1 => (0x7d6, 0xa7e11c), // "B<%s - COMMENT B = Nation 'B' squad>"
                 _ => {
                     let n = nt.nation().addr();
-                    let u23 = read_u8(read_usize(read_usize(FINDER_NATIONAL_TEAMS) + 0x36).wrapping_add(read_usize(n))) != 0;
+                    let u23 = read_u8(read_usize(read_usize(FINDER_NATIONAL_TEAMS) + national_teams_fields::OLYMPIC_NATION_MARKS).wrapping_add(read_usize(n))) != 0;
                     (0x7d5, if u23 { 0xa7e0ec } else { 0xa7e0bc }) // "U23<..>" / "U21<..>"
                 }
             };
@@ -3187,7 +3187,7 @@ pub(crate) unsafe fn finder_row_first(b: &FinderBuild, r: &mut FinderRow) {
             if read_i32(cur + finder_list::ASSIGNED_CLUB) > -1 {
                 r.slot = find_club_search_entry(read_usize(G_SCOUT_MANAGER), p);
                 if r.slot != 0 {
-                    finder_format()(JOB_TEXT, 0x98806cusize, read_i8(r.slot + 0x1a1) as i32); // "%d"
+                    finder_format()(JOB_TEXT, 0x98806cusize, read_i8(r.slot + scouted_player_slot::HISTORY_COUNT) as i32); // "%d"
                     finder_cell_button(r, 0, [0x30, dark, 0xc, 1], grey, JOB_TEXT, 0x7e7, p);
                 } else {
                     finder_cell(r, 0, [0x30, dark, 0xc, 1], grey, 0);
@@ -3196,11 +3196,11 @@ pub(crate) unsafe fn finder_row_first(b: &FinderBuild, r: &mut FinderRow) {
             }
             let e = r.entry;
             let rating = if read_u32(b.filters.as_ptr() as usize + 4) & 0x1000000 != 0 {
-                read_i8(e + 0x29)
+                read_i8(e + search_result::CURRENT_GRADE)
             } else if (search_filters_get_flag_mask(b.filters.as_ptr() as usize) >> 32) as u32 & 0x2000000 != 0 {
-                read_i8(e + 0x2a)
+                read_i8(e + search_result::POTENTIAL_GRADE)
             } else {
-                read_i8(e + 0x29).max(read_i8(e + 0x2a))
+                read_i8(e + search_result::CURRENT_GRADE).max(read_i8(e + search_result::POTENTIAL_GRADE))
             };
             let (text, colour) = match rating {
                 5 => (0xa7e17c, job_colour(JOB_COLOUR_BDEC)), // "*****"
@@ -3380,8 +3380,8 @@ pub(crate) unsafe fn finder_row_view(b: &FinderBuild, r: &mut FinderRow) {
             finder_cell_button(r, 3, left, job_colour(JOB_COLOUR_BDE8), JOB_TEXT, 0x7d5, club);
             let div = read_usize(club + club::DIVISION);
             let mine = Club(read_usize(b.mgr + staff::CLUB_JOB));
-            if div != 0 && !mine.is_null() && read_usize(div + 0x5d) == mine.nation().addr() {
-                format(JOB_TEXT, 0x987ff0usize, div + 0x38); // "  %s"
+            if div != 0 && !mine.is_null() && read_usize(div + competition::NATION) == mine.nation().addr() {
+                format(JOB_TEXT, 0x987ff0usize, div + competition::SHORT_NAME); // "  %s"
                 let shown = if read_usize((read_usize(FINDER_COMP_OBJECTS) as isize + read_i32(div) as isize * 4) as usize) != 0 {
                     finder_cell_button(r, 4, left, job_colour(JOB_COLOUR_BDEC), JOB_TEXT, 0x7d0, div)
                 } else {
@@ -3400,7 +3400,7 @@ pub(crate) unsafe fn finder_row_view(b: &FinderBuild, r: &mut FinderRow) {
                 n = read_usize(p + staff::NATION);
             }
             if n != 0 {
-                format(JOB_TEXT, 0x987ff0usize, n + 0x38); // "  %s"
+                format(JOB_TEXT, 0x987ff0usize, n + nation::SHORT_NAME); // "  %s"
                 let team = exe::database_get_national_team(n);
                 finder_cell_button(r, 4, left, job_colour(JOB_COLOUR_BDEC), JOB_TEXT, 0x7d5, team);
             }
@@ -3527,12 +3527,12 @@ pub(crate) unsafe fn finder_row_view(b: &FinderBuild, r: &mut FinderRow) {
             format(JOB_TEXT, 0x98ba0cusize); // "-"
         }
         finder_cell(r, 6, centre, job_colour(JOB_COLOUR_BDE8), JOB_TEXT);
-        let n = if slot != 0 { read_i8(slot + 0x1a1) } else { 0 };
+        let n = if slot != 0 { read_i8(slot + scouted_player_slot::HISTORY_COUNT) } else { 0 };
         let e = if n > 0 { player_search_slot_get_match_entry(slot, (n - 1) as u8 as u32) } else { 0 };
         if e != 0 {
             covered!("tel19_1 search screen last match");
             let venue: unsafe extern "C" fn(u32, usize, u32) -> i32 = core::mem::transmute(FINDER_VENUE_MARKER);
-            venue(read_u8(e + 0xe) as u32, bp, 0xc8);
+            venue(read_u8(e + scouted_match_entry::VENUE_SIDE) as u32, bp, 0xc8);
             let mut date = [0u8; 8];
             let d = exe::new_date(date.as_mut_ptr() as usize, read_u16(e) as u32, read_u16(e + 2) as u32);
             let mut when = [0u8; 0xc8];
@@ -3558,7 +3558,7 @@ pub(crate) unsafe fn finder_row_view(b: &FinderBuild, r: &mut FinderRow) {
         let note = find(read_usize(FINDER_NOTES), b.mgr, p);
         if note != 0 {
             let reason: unsafe extern "stdcall" fn(usize, u32, u32, u32) -> usize = core::mem::transmute(FINDER_NOTE_REASON);
-            reason(JOB_TEXT, 0x3e8, read_u8(note + 0x113) as u32, 1);
+            reason(JOB_TEXT, 0x3e8, read_u8(note + note::REASON) as u32, 1);
         } else {
             format(JOB_TEXT, 0x98ba0cusize); // "-"
         }
@@ -3607,7 +3607,7 @@ pub(crate) unsafe fn finder_row_value(b: &FinderBuild, r: &FinderRow, pick_area:
     let lang = finder_lang();
     let p = Staff(r.person);
     if search_edit_session_get_list_type(b.s, u32::MAX) == 3 {
-        let rep = read_i16(r.entry + 0x21);
+        let rep = read_i16(r.entry + search_result::CURRENT_WORTH);
         let text = if rep >= 0x251c {
             0xa150b4usize // "Superb<%s - COMMENT - staff reputation>"
         } else if rep >= 0x1f40 {
@@ -3648,12 +3648,12 @@ pub(crate) unsafe fn finder_open_club_pick(st: &FinderInput) -> i32 {
     let own = read_usize(st.mgr + staff::NATION);
     if !club.is_null() {
         n = club.nation().addr();
-    } else if own != 0 && read_u8(own + 0x11c) != 0 {
+    } else if own != 0 && read_u8(own + nation::LEAGUE_SELECTED) != 0 {
         n = own;
     } else {
         for k in 0..0x23i16 {
             let e = read_usize((G_LEAGUE_TABLE as isize + k as isize * 0x48) as usize);
-            if e != 0 && read_u8(e + 0x11c) != 0 {
+            if e != 0 && read_u8(e + nation::LEAGUE_SELECTED) != 0 {
                 n = e;
                 break;
             }

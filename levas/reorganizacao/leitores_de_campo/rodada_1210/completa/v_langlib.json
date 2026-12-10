@@ -1,0 +1,28 @@
+[
+ {
+  "line": 171,
+  "offset": "0x100",
+  "base": "input.len()",
+  "module": "",
+  "verdict": "not_field",
+  "name": "",
+  "width": 0,
+  "rust_type": "",
+  "description": "",
+  "confidence": "verified",
+  "evidence": "buffer size margin (+256 bytes)"
+ },
+ {
+  "line": 518,
+  "offset": "0xc",
+  "base": "language count * 4",
+  "module": "",
+  "verdict": "not_field",
+  "name": "",
+  "width": 0,
+  "rust_type": "",
+  "description": "",
+  "confidence": "verified",
+  "evidence": "file header size: version and two counts (12 bytes) before the language ids"
+ }
+]

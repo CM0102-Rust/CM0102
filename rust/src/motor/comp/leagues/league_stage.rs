@@ -158,10 +158,10 @@ pub(crate) unsafe extern "thiscall" fn destroy_league_stage(this: usize) {
     if r != 0 {
         exe::crt_free(r);
     }
-    let v = read_usize(this.addr() + 0x18);
+    let v = read_usize(this.addr() + league::AVERAGE_POINTS);
     if v != 0 {
         exe::crt_free(v);
-        write_usize(this.addr() + 0x18, 0);
+        write_usize(this.addr() + league::AVERAGE_POINTS, 0);
     }
     exe::drop_league(this);
 }
@@ -169,7 +169,7 @@ pub(crate) unsafe extern "thiscall" fn destroy_league_stage(this: usize) {
 /// The destructor comparer: runs only the original (it frees; it cannot run twice), checking the +0x18 array zeroed.
 pub(crate) unsafe extern "thiscall" fn compare_destroy_league_stage(this: usize) {
     original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DESTROY_LEAGUE_STAGE)(this);
-    SCOREBOARD.record(read_usize(this + 0x18) == 0, || format!("destroy_league_stage({:#x}): +0x18 = {:#x}", this, read_usize(this + 0x18)));
+    SCOREBOARD.record(read_usize(this + league::AVERAGE_POINTS) == 0, || format!("destroy_league_stage({:#x}): +0x18 = {:#x}", this, read_usize(this + league::AVERAGE_POINTS)));
 }
 
 /// The clubs of the `league::CLUB_COUNT` rows of the table (`league::TABLE`, `league_table_row::SIZE` bytes each),
@@ -283,12 +283,12 @@ pub(crate) unsafe extern "thiscall" fn league_stage_load_from_file(this: usize, 
     if read(l.round_dates(), 0x41, rounds as u32) as i32 != rounds {
         fatal_error_at(LEAGUE_STAGE_SOURCE, 0x1b4);
     }
-    read(this.addr() + 0x18, 4, 1); // +0x18: the 0x13-byte records of the competition base
-    read(this.addr() + 0x34, 2, 1); // +0x34: their count (word)
-    if read_usize(this.addr() + 0x18) != 0 && read_u16(this.addr() + 0x34) != 0 {
-        let n = read_i16(this.addr() + 0x34) as i32;
+    read(this.addr() + league::AVERAGE_POINTS, 4, 1); // +0x18: the 0x13-byte records of the competition base
+    read(this.addr() + league::AVERAGE_POINTS_COUNT, 2, 1); // +0x34: their count (word)
+    if read_usize(this.addr() + league::AVERAGE_POINTS) != 0 && read_u16(this.addr() + league::AVERAGE_POINTS_COUNT) != 0 {
+        let n = read_i16(this.addr() + league::AVERAGE_POINTS_COUNT) as i32;
         let p = exe::crt_malloc((n * 0x13) as u32);
-        write_usize(this.addr() + 0x18, p);
+        write_usize(this.addr() + league::AVERAGE_POINTS, p);
         read(p, 0x13, n as u32);
     }
     if l.club_count() == 0 {
@@ -410,11 +410,11 @@ pub(crate) unsafe extern "thiscall" fn league_stage_save_to_file(this: usize, fi
         write(this.addr() + o, size, 1);
     }
     write(l.round_dates(), 0x41, l.round_count() as i32 as u32); // rx09_22: every round's date
-    write(this.addr() + 0x18, 4, 1); // +0x18: the 0x13-byte records of the competition base
-    write(this.addr() + 0x34, 2, 1); // +0x34: their count (word)
-    let records = read_usize(this.addr() + 0x18);
+    write(this.addr() + league::AVERAGE_POINTS, 4, 1); // +0x18: the 0x13-byte records of the competition base
+    write(this.addr() + league::AVERAGE_POINTS_COUNT, 2, 1); // +0x34: their count (word)
+    let records = read_usize(this.addr() + league::AVERAGE_POINTS);
     if records != 0 {
-        write(records, 0x13, read_i16(this.addr() + 0x34) as i32 as u32);
+        write(records, 0x13, read_i16(this.addr() + league::AVERAGE_POINTS_COUNT) as i32 as u32);
     }
     let clubs = || l.club_count() as i32;
     if clubs() <= 0 {

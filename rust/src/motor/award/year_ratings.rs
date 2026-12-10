@@ -17,7 +17,7 @@ pub(crate) unsafe extern "thiscall" fn year_record_match_ratings(this: usize, fi
     for side in 0..2usize {
         let club = read_usize(fixture.addr() + if side == 0 { fixture::HOME_CLUB } else { fixture::AWAY_CLUB });
         for k in 0..20usize {
-            let row = record + 0x190 + side * 0x625 + k * match_record_row::SIZE;
+            let row = record + match_record::ROW_STAFF_ID + side * 0x625 + k * match_record_row::SIZE;
             let id = read_i32(row + match_record_row::STAFF_ID);
             if id == -1 || read_u8(row + match_record_row::POSITION) == row_slot::EMPTY || k >= 11 { // mwg5: the first eleven
                 continue;
@@ -91,7 +91,7 @@ pub(crate) unsafe extern "thiscall" fn year_add_player_rating(this: usize, row: 
             for k in [8, 0xa, 0xc, 0xf, 0x11, 0x13] {
                 write_u16(e + k, 0);
             }
-            write_u8(e + 0xe, 0);
+            write_u8(e + year_rating_entry::MATCHES, 0);
             write_i32(this + 4, n.wrapping_add(1));
             e
         }
@@ -102,7 +102,7 @@ pub(crate) unsafe extern "thiscall" fn year_add_player_rating(this: usize, row: 
     add16(8, a as i16 as u16);
     add16(0xa, b as i16 as u16);
     add16(0xc, c as i16 as u16);
-    write_u8(e + 0xe, read_u8(e + 0xe).wrapping_add(1));
+    write_u8(e + year_rating_entry::MATCHES, read_u8(e + year_rating_entry::MATCHES).wrapping_add(1));
     add16(0xf, read_u8(row + match_record_row::GOALS) as u16);
     add16(0x11, read_u8(row + match_record_row::ASSISTS) as u16);
     add16(0x13, read_u8(row + match_record_row::YELLOW_CARDS) as u16 + 2 * read_u8(row + match_record_row::RED_CARD) as u16); // mwg5: a red card counts twice
@@ -268,7 +268,7 @@ pub(crate) unsafe extern "C" fn compare_year_ratings_compare_mode_5(a: usize, b:
 /// Frees the year ratings and empties the table when `year` is the table's year.
 /// Original: `YEAR_RATINGS::reset_if_year` (0x931aa0, award/year_ratings.cpp, thiscall, ret 4).
 pub(crate) unsafe extern "thiscall" fn year_ratings_reset_if_year(this: usize, year: *const i16) {
-    if *year as i32 != read_u16(this + 0xc) as i32 {
+    if *year as i32 != read_u16(this + year_ratings_fields::RESET_DAY) as i32 {
         return;
     }
     covered!("sx05_4 year ratings reset");
@@ -357,7 +357,7 @@ pub(crate) unsafe extern "thiscall" fn year_ratings_collect_candidates(this: usi
             return false;
         }
         if excluded != 0 {
-            write_u32(excluded + 0xa, read_u32(excluded + 2));
+            write_u32(excluded + llist::CURSOR, read_u32(excluded + 2));
             loop {
                 let node = exe::llist_get_next(excluded);
                 if node == 0 {
@@ -377,7 +377,7 @@ pub(crate) unsafe extern "thiscall" fn year_ratings_collect_candidates(this: usi
 /// against the plan (emptied when the year matched, untouched otherwise).
 pub(crate) unsafe extern "thiscall" fn compare_year_ratings_reset_if_year(this: usize, year: *const i16) {
     let before = [read_usize(this), read_usize(this + 4), read_usize(this + 8)];
-    let reset = *year as i32 == read_u16(this + 0xc) as i32;
+    let reset = *year as i32 == read_u16(this + year_ratings_fields::RESET_DAY) as i32;
     original_fn::<unsafe extern "thiscall" fn(usize, *const i16)>(IDX_YEAR_RATINGS_RESET_IF_YEAR)(this, year);
     let after = [read_usize(this), read_usize(this + 4), read_usize(this + 8)];
     let plan = if reset { [0, 0, 0] } else { before };
@@ -507,7 +507,7 @@ pub(crate) unsafe fn year_collect_regions(this: usize, out: *mut usize, max: i16
     let table = YearRatings(this);
     let mut regions = vec![(table.entries(), table.count().max(0) as usize * year_ratings_consts::ENTRY_SIZE), (out as usize, max.max(0) as usize * 4)];
     if excluded != 0 {
-        regions.push((excluded + 0xa, 4));
+        regions.push((excluded + llist::CURSOR, 4));
     }
     regions
 }
@@ -527,7 +527,7 @@ impl YearRatings {
         read_i32(self.0 + 4)
     }
     pub(crate) unsafe fn year(self) -> u16 {
-        read_u16(self.0 + 0xc)
+        read_u16(self.0 + year_ratings_fields::RESET_DAY)
     }
     pub(crate) unsafe fn entry(self, k: usize) -> YearEntry {
         YearEntry(self.entries() + k * year_ratings_consts::ENTRY_SIZE)
@@ -559,17 +559,17 @@ impl YearEntry {
         read_i16(self.0 + 8 + 2 * k) as i32
     }
     pub(crate) unsafe fn matches(self) -> i8 {
-        read_i8(self.0 + 0xe)
+        read_i8(self.0 + year_rating_entry::MATCHES)
     }
     pub(crate) unsafe fn goals(self) -> i32 {
-        read_i16(self.0 + 0xf) as i32
+        read_i16(self.0 + year_rating_entry::GOALS) as i32
     }
     pub(crate) unsafe fn assists(self) -> i32 {
-        read_i16(self.0 + 0x11) as i32
+        read_i16(self.0 + year_rating_entry::ASSISTS) as i32
     }
     /// Yellow cards + 2 × red cards.
     pub(crate) unsafe fn cards(self) -> i32 {
-        read_i16(self.0 + 0x13) as i32
+        read_i16(self.0 + year_rating_entry::CARDS) as i32
     }
 }
 
@@ -577,7 +577,7 @@ impl YearEntry {
 /// a file, loads it (`YEAR_RATINGS::load_from_disk`, its result not read). Returns this.
 /// Original: `YEAR_RATINGS::YEAR_RATINGS` (0x931360, year_ratings.cpp, thiscall, ret 8).
 pub(crate) unsafe extern "thiscall" fn year_ratings_construct(this: usize, year: u32, file: usize) -> usize {
-    write_u16(this + 0xc, year as u16);
+    write_u16(this + year_ratings_fields::RESET_DAY, year as u16);
     write_usize(this, 0);
     write_u32(this + 4, 0);
     write_u32(this + 8, 0);

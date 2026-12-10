@@ -1045,7 +1045,7 @@ pub(crate) unsafe fn create_second_group_stage(l: League, key: usize, legs: u32,
     let s = if p != 0 {
         let ctor: LeagueStageCtorFn = core::mem::transmute(FN_LEAGUE_STAGE_LEAGUE_STAGE);
         ctor(p, this.addr(), l.club_count() as u16 as u32, list, legs, l.competition().addr(), table, rounds as u16 as u32, l.win_points() as u32, l.draw_points() as u32,
-            l.match_category() as u32, this.addr() + league::TIEBREAKS, this.addr() + 0xbe, l.year() as u16 as u32, 0, extra as u16 as u32, l.importance() as u32, 1, 0,
+            l.match_category() as u32, this.addr() + league::TIEBREAKS, this.addr() + league::PROMOTED_COUNT, l.year() as u16 as u32, 0, extra as u16 as u32, l.importance() as u32, 1, 0,
             l.league_flags() as u16 as u32, -1, 0, 2) // +0xbe: the places
     } else {
         0

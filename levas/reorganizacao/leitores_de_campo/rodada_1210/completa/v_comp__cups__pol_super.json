@@ -1,0 +1,15 @@
+[
+ {
+  "line": 64,
+  "offset": "0x11",
+  "base": "t (cup round table)",
+  "module": "cup_round",
+  "verdict": "unknown",
+  "name": null,
+  "width": 2,
+  "rust_type": null,
+  "description": null,
+  "confidence": "inferred",
+  "evidence": "word +0x11 of the 0x68-byte round record written 0; meaning not known (same as kor_super_cup)"
+ }
+]

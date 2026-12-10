@@ -1,0 +1,83 @@
+231	0x40	let uses = b(game() + 0x40 + t) != 0 && exe::squad_manager_club_uses_squad_numbers(d(G_SQUAD_MANAGER) as usize, club, 0) != 0;
+247	0x40	let away = (b(game() + 0x40 + t) == 0) as i32;
+248	0x1c	let c = exe::tactics_find_captain_slot(d(G_TACTICS) as usize, d(game() + 0x1c + 4 * t) as usize, (away) as u32, (0) as u32) as i32;
+253	0x18e3	let f = m.addr() + 0x18e3 * t;
+259	0xd0	let g = Engine(m.addr() + 0xd0 * t);
+275	0x1c	let x = tm + match_record_team::ROWS + 0x1c + 0x49 * k;
+275	0x49	let x = tm + match_record_team::ROWS + 0x1c + 0x49 * k;
+314	0x1a	pw(x + 0x1a, ftol(read_f32(y - 0x18) as f64) as u16);
+315	0x15	pb(x + 0x15, b(y - 0x52));
+316	0x18	pb(x + 0x18, b(y - 0x48));
+317	0x1c	pw(x + 0x1c, w(y - 0x22));
+318	0x1e	pw(x + 0x1e, w(y - 0x20));
+319	0x20	pw(x + 0x20, w(y - 0x1e));
+320	0x19	pb(x + 0x19, b(y - 0x4e));
+322	0x22	pb(x + 0x22 + k2, b(y - 0x68 + k2));
+324	0x2b	pb(x + 0x2b, b(y - 0x57));
+1285	0x115	let x = p * 0x1b4 / 100 + 0x115;
+1401	0x23	txt(sm, 0x6e, z(t), 0x30c, z(t + 0x23), 2, 0, 0xc, 3, colour_word(G_GUI_COLOUR_YELLOW), BUF, 1);
+1432	0x46	let r = txt(sm, 0x8c, z(y), 0x2ee, z(y + 0x46), 1, 0, 0x10c, 5, 0, 0, 1);
+1437	0x46	let r = txt(sm, 0x8c, z(y), 0x2ee, z(y + 0x46), 1, 0, 0x10c, 5, 0, 0, 1);
+1456	0x23	txt(sm, 0x6e, z(t), 0x30c, z(t + 0x23), 2, 0, 0xc, 3, colour_word(G_GUI_COLOUR_YELLOW), BUF, 1);
+1466	0xf	let mut w = exe::font_text_width(1, (BUF) as *const u8) + 0xf;
+1471	0x6e	txt(sm, 0x6e, z(t), z(w + 0x6e), z(t + 0x14), 2, 0, 0xc, 1, colour_word(0xaebde8), BUF, 1);
+1471	0x14	txt(sm, 0x6e, z(t), z(w + 0x6e), z(t + 0x14), 2, 0, 0xc, 1, colour_word(0xaebde8), BUF, 1);
+1491	0xf	let mut x = exe::font_text_width(1, (BUF) as *const u8) + 0xf;
+1500	0x14	caixa(sm, z(0x30c - x), z(t), 0x30c, z(t + 0x14), 2, 0, 0xc, 1, colour_with_high_bits(key as usize, 0xaebde8), BUF, 0x7e5, key as usize);
+1503	0x14	txt(sm, z(0x30c - x), z(t), 0x30c, z(t + 0x14), 2, 0, 0xc, 1, colour_word(0xaebde8), BUF, 1);
+1641	0x73	let mut w = exe::font_text_width(3, (BUF) as *const u8) + 0x73;
+1708	0x46	txt(sm, 0x8c, z(y), 0x2ee, z(y + 0x46), 0x30, colour_word(G_GUI_COLOUR_BLACK), 0xc, 3, colour_word(G_GUI_COLOUR_PALE_GREY), BUF, 1);
+1761	0x1c	gravar8(s + 0x1c + k, v);
+1763	0x90	let local = League(s + 0x90);
+1765	0x1d0	exe::league_copy_for_display(local, s + 0x1d0, league);
+1766	0x1d0	exe::drop_league(s + 0x1d0);
+1769	0x14	write_usize(s + 0x14, pe);
+1779	0x40	let a = s + 0x40;
+1801	0x180	let a = s + 0x180;
+1818	0x30	exe::new_date(s + 0x30, sorteio as u32, (league.next_draw_year_offset() as u16).wrapping_add(league.year() as u16) as u32);
+1819	0x38	core::ptr::copy_nonoverlapping(G_CURRENT_DATE as *const u8, (s + 0x38) as *mut u8, 8);
+1820	0x3a	let (hoje, dia) = (w16(s + 0x3a), w16(s + 0x32));
+1820	0x32	let (hoje, dia) = (w16(s + 0x3a), w16(s + 0x32));
+1821	0x38	if hoje < dia || (hoje == dia && (w16(s + 0x38) as i16) < (w16(s + 0x30) as i16)) {
+1821	0x30	if hoje < dia || (hoje == dia && (w16(s + 0x38) as i16) < (w16(s + 0x30) as i16)) {
+1830	0x23	txt(sm, 0x6e, z(top), 0x30c, z(top + 0x23), 2, 0, 0xc, 3, colour_word(G_GUI_COLOUR_YELLOW), BUF, 1);
+1831	0x28	y = top + 0x28;
+1835	0x30	exe::date_get_long_date_string(s + 0x30, s + 0x3d0, 0x7d0, 0xff);
+1835	0x3d0	exe::date_get_long_date_string(s + 0x30, s + 0x3d0, 0x7d0, 0xff);
+1836	0x30	let d = exe::date_get_weekday(s + 0x30) as u32;
+1838	0x3d0	text(BUF, 0x99c2e8, g as u8 as i8 as i32, s + 0x3d0);
+1846	0xba0	let title = s + 0xba0;
+1847	0x3d0	gravar8(s + 0x3d0, 0);
+1854	0x23	txt(sm, 0x6e, z(top), 0x30c, z(top + 0x23), 2, 0, 0xc, 3, colour_word(G_GUI_COLOUR_YELLOW), title, 1);
+1855	0x28	let y = top + 0x28;
+1869	0x10	alto = exe::font_get_height(3) * n as i32 + 0x10;
+1875	0x1c	let lst = list(current_human_display(), 0x6e, z(y), 0x30c, z(alto + y), 0xb, s + 0x1c, n as usize, 0, 2, 0, MAX);
+1926	0x14	write_u16(s + 0x14, read_u16(a));
+1928	0x14	row(current_human_display(), 1, 0x70, 0, x2, 0, 0, queue, 0x6400, u(s + 0x14), 0, 0, 0, 0, 0, 0, 0, 0, lst);
+1938	0x38	write_usize(s + 0x38, x);
+1954	0x38	let x = u(s + 0x38);
+2136	0xb	} else if v < bench() + 0xb {
+2141	0xb	if v >= bench() + 0xb {
+2254	0xb	exe::utils_number_to_words((bench() + 0xb) as i32, maximo.as_mut_ptr(), 0xc8, 1);
+2920	0x7d	let mut x = exe::font_text_width(3, (BUF) as *const u8) + 0x7d;
+3355	0x14	let c = caixa(sm, 0x6e, t, 0xeb, t + 0x14, 0x30, colour_word(G_GUI_COLOUR_GREY), 0xc, 1, colour_word(G_GUI_COLOUR_PALE_GREY), BUF, 0, 0);
+3389	0x19	txt(sm, u(x0 + third + 10), u(y0 + 5), u(x0 + two - 10), u(y0 + 0x19), 2, 0, 0xc, 2, colour_word(G_GUI_COLOUR_PALE_GREY), title.as_ptr() as usize, 1);
+3394	0x19	txt(sm, u(x0 + two + 10), u(y0 + 5), u(x1 - 10), u(y0 + 0x19), 1, 0, 0xc, 1, colour_word(G_GUI_COLOUR_YELLOW), 0, 1);
+3736	0x73	let mut width = exe::font_text_width(3, BUF as *const u8) + 0x73;
+3785	0x14	*((group as isize + 0x14 + *(G_SCREEN_MANAGER_CURRENT_SLOT as *const i16) as isize * 4) as *mut u32) = 1;
+3991	0xd4	let w = (p * 0x1d2 / 100) as i32 + 0xd4;
+4271	0xb	let starters = (read_u8(partida + fixture::SQUAD_RULES) & 0xf) as usize + 0xb;
+4457	0x14	&& core::ptr::read_unaligned((e as isize + human() as isize * 4 + 0x14) as *const u32) == 0
+5396	0x23	title(sm, 0x6e, t, 0x30c, t + 0x23, 2, 0, 0xc, 3, colour(G_GUI_COLOUR_YELLOW), BUF, 1);
+5398	0x23	caixa(sm, 0x9b, t, 0x276, t + 0x23, 1, 0, 0xc, 3, colour(G_GUI_COLOUR_YELLOW), 0, 0x7d0, comp.addr());
+5405	0x2d	title(sm, 0x64, t, 0x316, t + 0x2d, 2, 0, 0xc, 6, colour(G_GUI_COLOUR_YELLOW), BUF, 1);
+5407	0x2d	caixa(sm, 0x91, t, 0x280, t + 0x2d, 1, 0, 0xc, 6, colour(G_GUI_COLOUR_YELLOW), 0, 0x7d0, comp.addr());
+5414	0x14	let cabeca = caixa(sm, esquerda + 5, t + 5, esquerda + 0x14, t + 0x19, 0x30, colour(G_GUI_COLOUR_BLACK), 0xc, 1, colour(G_GUI_COLOUR_PALE_GREY), 0, 0, 0);
+5414	0x19	let cabeca = caixa(sm, esquerda + 5, t + 5, esquerda + 0x14, t + 0x19, 0x30, colour(G_GUI_COLOUR_BLACK), 0xc, 1, colour(G_GUI_COLOUR_PALE_GREY), 0, 0, 0);
+5480	0x19	caixa(sm, largura - 0x7c, t + 5, largura - 0x68, t + 0x19, 1, colour(G_GUI_COLOUR_DARK_BLUE), 0xc, mark, colour(G_GUI_COLOUR_PALE_GREY), 0, 6, 0);
+5481	0x19	caixa(sm, largura - 0x66, t + 5, largura - 0x1b, t + 0x19, 1, 0, 0xc, 2, colour(G_GUI_COLOUR_YELLOW), 0, 7, 0);
+5482	0x19	caixa(sm, largura - 0x19, t + 5, largura - 5, t + 0x19, 1, colour(G_GUI_COLOUR_DARK_BLUE), 0xc, mark, colour(G_GUI_COLOUR_PALE_GREY), 0, 8, 0);
+6233	0xc	exe::match_stats_fixture_entry_matches(read_usize(G_MATCH_STATS), read_i32(last_match + 8), read_i32(last_match + 0xc), read_i32(last_match + 0x10), read_u16(last_match + 0x2a) as i32, read_u16(last_match + 0x28) as i32) != 0
+6233	0x10	exe::match_stats_fixture_entry_matches(read_usize(G_MATCH_STATS), read_i32(last_match + 8), read_i32(last_match + 0xc), read_i32(last_match + 0x10), read_u16(last_match + 0x2a) as i32, read_u16(last_match + 0x28) as i32) != 0
+6233	0x2a	exe::match_stats_fixture_entry_matches(read_usize(G_MATCH_STATS), read_i32(last_match + 8), read_i32(last_match + 0xc), read_i32(last_match + 0x10), read_u16(last_match + 0x2a) as i32, read_u16(last_match + 0x28) as i32) != 0
+6233	0x28	exe::match_stats_fixture_entry_matches(read_usize(G_MATCH_STATS), read_i32(last_match + 8), read_i32(last_match + 0xc), read_i32(last_match + 0x10), read_u16(last_match + 0x2a) as i32, read_u16(last_match + 0x28) as i32) != 0

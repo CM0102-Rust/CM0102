@@ -1,0 +1,2 @@
+60	0xe	threshold = if threshold == 0xf { 0x1e } else { threshold + 0xe }; // sx18_15: the Danish points thresholds
+110	0xe	threshold = if threshold == 0xf { 0x1e } else { threshold + 0xe };

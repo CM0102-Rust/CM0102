@@ -1,0 +1,100 @@
+18197	0x14	write_u32(read_usize(t + t2k_scaler::MEM) + t2k_ctx::SCRATCH + 0x14, 0);
+18198	0x14	write_u32(read_usize(t + t2k_scaler::MEM) + t2k_ctx::SCRATCH_SIZE + 0x14, 0);
+18199	0x14	write_u32(read_usize(t + t2k_scaler::MEM) + t2k_ctx::SCRATCH_FREE + 0x14, 1);
+18222	0x10	let (mode, rounding, multiplier) = (read_i16(rec + 0x10), read_i32(rec + 8), read_i16(rec) as i32);
+18240	0xc	let ratio = read_i32(rec + 0xc);
+18274	0xf	let b = ((((v + 1) >> 1) as u8).wrapping_sub(((v + 0xf) >> 5) as u8).wrapping_sub(((v + 4) >> 3) as u8)).wrapping_sub(c);
+18284	0x14	if read_usize(t + t2k_scaler::BITMAP) != read_usize(mem + t2k_ctx::SCRATCH + 0x14) {
+18287	0x14	write_u32(mem + t2k_ctx::SCRATCH_FREE + 0x14, 1);
+18306	0x10	SCOREBOARD.record(same, || format!("t2k_scale_coordinates(n = {}, mode {}) differs", n, read_i16(rec + 0x10)));
+18363	0x38	if head == 0 || read_i16(head + 0x38) == 2000 || read_i16(head + 0x38) == 2001 {
+18363	0x38	if head == 0 || read_i16(head + 0x38) == 2000 || read_i16(head + 0x38) == 2001 {
+18369	0x32	let smallest = read_i16(head + 0x32) as i32;
+18395	0xcc	write_u16(t + 0xcc, code as u16);
+18401	0xcc	write_u16(t + 0xcc, read_u16(g + t2k_glyph::INDEX));
+18470	0xc	let matrix = [read_i32(t + 8), read_i32(t + 0xc), read_i32(t + 0x10), read_i32(t + 0x14)];
+18470	0x10	let matrix = [read_i32(t + 8), read_i32(t + 0xc), read_i32(t + 0x10), read_i32(t + 0x14)];
+18470	0x14	let matrix = [read_i32(t + 8), read_i32(t + 0xc), read_i32(t + 0x10), read_i32(t + 0x14)];
+18543	0xc	if read_usize(g + t2k_glyph::HINTS) == read_usize(mem + t2k_ctx::SCRATCH + 0xc) {
+18544	0xc	write_u32(mem + t2k_ctx::SCRATCH_FREE + 0xc, 1);
+18559	0x1c	write_u32(t + 0x1c, (m[0] == 0x10000 && m[1] == 0 && m[2] == 0 && m[3] == m[0]) as u32);
+18589	0xfe	let scale_x = || t2k_scale_coordinates(read_usize(g + t2k_glyph::OOX), xs, n + 4, t + 0xfe);
+18590	0x110	let scale_y = || t2k_scale_coordinates(read_usize(g + t2k_glyph::OOY), ys, n + 4, t + 0x110);
+18637	0x9c	write_i32(t + 0x9c, (aw as i32) << 16);
+18638	0xa0	write_u32(t + 0xa0, 0);
+18639	0xb8	write_u32(t + 0xb8, 0);
+18640	0xbc	write_i32(t + 0xbc, (ah as i32) << 16);
+18667	0x9c	write_i32(t + 0x9c, fixed_mul(read_i32(t + 0x9c), read_i32(t + 0xf6)));
+18667	0x9c	write_i32(t + 0x9c, fixed_mul(read_i32(t + 0x9c), read_i32(t + 0xf6)));
+18667	0xf6	write_i32(t + 0x9c, fixed_mul(read_i32(t + 0x9c), read_i32(t + 0xf6)));
+18668	0xbc	write_i32(t + 0xbc, fixed_mul(read_i32(t + 0xbc), read_i32(t + 0xfa)));
+18668	0xbc	write_i32(t + 0xbc, fixed_mul(read_i32(t + 0xbc), read_i32(t + 0xfa)));
+18668	0xfa	write_i32(t + 0xbc, fixed_mul(read_i32(t + 0xbc), read_i32(t + 0xfa)));
+18673	0x1c	if read_u32(t + 0x1c) == 0 {
+18676	0x94	write_i32(t + 0x94, read_i32(x(n + 1)).wrapping_sub(read_i32(x(n))));
+18677	0x98	write_i32(t + 0x98, read_i32(y(n + 1)).wrapping_sub(read_i32(y(n))));
+18678	0xb0	write_i32(t + 0xb0, read_i32(x(n + 2)).wrapping_sub(read_i32(x(n + 3))));
+18679	0xb4	write_i32(t + 0xb4, read_i32(y(n + 2)).wrapping_sub(read_i32(y(n + 3))));
+18687	0x70	write_u8(g + 0x70, 1);
+18688	0x1c	if read_u32(t + 0x1c) != 0 {
+18691	0x7c	let v = read_u32(read_usize(read_usize(t + t2k_scaler::FONT) + tt_font::EXEC) + 0x7c) & 0xff;
+18697	0x70	write_u8(g + 0x70, 0);
+18710	0xc	let (a, b, c, d) = (read_i32(t + 8), read_i32(t + 0xc), read_i32(t + 0x10), read_i32(t + 0x14));
+18710	0x10	let (a, b, c, d) = (read_i32(t + 8), read_i32(t + 0xc), read_i32(t + 0x10), read_i32(t + 0x14));
+18710	0x14	let (a, b, c, d) = (read_i32(t + 8), read_i32(t + 0xc), read_i32(t + 0x10), read_i32(t + 0x14));
+18721	0x9c	let advance = read_i32(t + 0x9c);
+18722	0x9c	write_i32(t + 0x9c, fixed_mul(a, advance));
+18723	0xa0	write_i32(t + 0xa0, fixed_mul(c, advance));
+18724	0xbc	let vertical = read_i32(t + 0xbc);
+18725	0xb8	write_i32(t + 0xb8, fixed_mul(b, vertical));
+18726	0xbc	write_i32(t + 0xbc, fixed_mul(d, vertical));
+18735	0xa	if read_i32(g + 0xa) < 1 {
+18736	0xcc	let index = read_u16(t + 0xcc);
+18737	0x18	let bitset = |field: usize| read_usize(read_usize(t + 0x18) + field) + (index >> 3) as usize;
+18739	0x70	let mut column_dropout = read_u8(g + 0x70);
+18741	0x1c	if grey as u8 == 0 && read_u32(t + 0x1c) != 0 && column_dropout != 0 {
+18751	0x122	dropout as i32, column_dropout as i32, read_i32(t + 0x122));
+18753	0xce	write_i32(t + 0xce, read_i32(sc + 4).wrapping_sub(read_i32(sc)));
+18754	0xd2	write_i32(t + 0xd2, read_i32(sc + 0xc).wrapping_sub(read_i32(sc + 8)));
+18754	0xc	write_i32(t + 0xd2, read_i32(sc + 0xc).wrapping_sub(read_i32(sc + 8)));
+18755	0xa4	write_i32(t + 0xa4, read_i32(sc + 0x10));
+18755	0x10	write_i32(t + 0xa4, read_i32(sc + 0x10));
+18756	0xa8	write_i32(t + 0xa8, read_i32(sc + 0x14));
+18756	0x14	write_i32(t + 0xa8, read_i32(sc + 0x14));
+18757	0xc0	write_i32(t + 0xc0, read_i32(sc + 0x10));
+18757	0x10	write_i32(t + 0xc0, read_i32(sc + 0x10));
+18758	0xc4	write_i32(t + 0xc4, read_i32(sc + 0x14));
+18758	0x14	write_i32(t + 0xc4, read_i32(sc + 0x14));
+18759	0xd6	write_i32(t + 0xd6, read_i32(sc + 0x18));
+18759	0x18	write_i32(t + 0xd6, read_i32(sc + 0x18));
+18760	0x1c	if grey as u8 == 0 && read_u32(t + 0x1c) != 0 {
+18770	0xc4	write_i32(t + 0xc4, read_i32(t + 0xc4).wrapping_sub(at(xs, n + 2)));
+18770	0xc4	write_i32(t + 0xc4, read_i32(t + 0xc4).wrapping_sub(at(xs, n + 2)));
+18771	0xc0	write_i32(t + 0xc0, read_i32(t + 0xc0).wrapping_sub(at(ys, n + 2)));
+18771	0xc0	write_i32(t + 0xc0, read_i32(t + 0xc0).wrapping_sub(at(ys, n + 2)));
+18772	0xa	if read_i32(g + 0xa) < 1 {
+18773	0x1c	write_u32(t + t2k_scaler::BITMAP, read_u32(sc + 0x1c));
+18774	0x1c	write_u32(sc + 0x1c, 0);
+18778	0xa8	write_i32(t + 0xa8, read_i32(t + 0xa8).wrapping_sub(at(xs, n)));
+18778	0xa8	write_i32(t + 0xa8, read_i32(t + 0xa8).wrapping_sub(at(xs, n)));
+18781	0xa4	write_i32(t + 0xa4, read_i32(t + 0xa4).wrapping_sub(at(ys, n)));
+18781	0xa4	write_i32(t + 0xa4, read_i32(t + 0xa4).wrapping_sub(at(ys, n)));
+18783	0xa8	write_i32(t + 0xa8, read_i32(t + 0xa8) & !0x3f);
+18783	0xa8	write_i32(t + 0xa8, read_i32(t + 0xa8) & !0x3f);
+18784	0xa4	write_i32(t + 0xa4, read_i32(t + 0xa4) & !0x3f);
+18784	0xa4	write_i32(t + 0xa4, read_i32(t + 0xa4) & !0x3f);
+18904	0x1c	write_u32(sc + 0x1c, 0);
+19197	0x24	let (x_lo, x_hi, y_lo, y_hi) = (read_i32(sc + 0x24), read_i32(sc + 0x28), read_i32(sc + 0x2c), read_i32(sc + 0x30));
+19197	0x28	let (x_lo, x_hi, y_lo, y_hi) = (read_i32(sc + 0x24), read_i32(sc + 0x28), read_i32(sc + 0x2c), read_i32(sc + 0x30));
+19197	0x2c	let (x_lo, x_hi, y_lo, y_hi) = (read_i32(sc + 0x24), read_i32(sc + 0x28), read_i32(sc + 0x2c), read_i32(sc + 0x30));
+19197	0x30	let (x_lo, x_hi, y_lo, y_hi) = (read_i32(sc + 0x24), read_i32(sc + 0x28), read_i32(sc + 0x2c), read_i32(sc + 0x30));
+19198	0x14	write_i32(sc + 0x14, x_lo);
+19202	0x10	write_i32(sc + 0x10, y_hi.wrapping_add(0x40));
+19206	0xc	write_i32(sc + 0xc, y_max_px);
+19213	0x18	write_i32(sc + 0x18, row_bytes);
+19214	0x1c	write_u32(sc + 0x1c, 0);
+19220	0x1c	write_usize(sc + 0x1c, bitmap);
+19366	0x24	write_i32(sc + 0x24, x_lo);
+19367	0x28	write_i32(sc + 0x28, x_hi);
+19368	0x2c	write_i32(sc + 0x2c, y_lo);
+19369	0x30	write_i32(sc + 0x30, y_hi);

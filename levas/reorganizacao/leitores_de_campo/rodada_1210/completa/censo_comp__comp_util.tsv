@@ -1,0 +1,6 @@
+1198	0x52	read_u8(comp + 0x52)
+1252	0x37	let kg = read_u8(comp + 0x37) as i8 as i32;
+1265	0x52	let kg = read_u8(comp + 0x52) as i8 as i32;
+1266	0x38	lang_sprintf(0xde1f64, if qualified { 0x9a3e74 } else { 0x9a3f68 }, cg, cg, kg, kg, team, comp + 0x38);
+1269	0x38	exe::text_add_link(text, (comp + 0x38) as *const u8, 0x7d0, comp);
+2823	0xff	write_u8(state + file_find_state::FILE_NAME + 0xff, 0);

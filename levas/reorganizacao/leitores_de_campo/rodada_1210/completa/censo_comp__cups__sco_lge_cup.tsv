@@ -1,0 +1,3 @@
+247	0xb2	if exe::crt_fread(this + 0xb2, 1, 1, file) != 1 {
+310	0xb2	eng_cc_cup_compare_entrant_list("sco_lge_cup_collect_entrants", cup, &[(this + cup::TEAM_COUNT, 2), (this + 0xb2, 1)], || o(this),
+334	0xb2	let byes = this.addr() + 0xb2; // the signed count of byes for the clubs in the European cups

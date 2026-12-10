@@ -1,0 +1,12 @@
+164	0x5a	let area = tel26_add_area(current_human_display(), [0x6e, top as u32, 0x30c, (top + 0x5a) as u32, 2, weights[2..].as_ptr() as u32, rows, 0, 1, 0, u32::MAX]);
+286	0xd6	action(human, read_u32(shown + 0xd6));
+664	0x5f	let y2 = top + 0x5f;
+665	0x14	let filter_area = tel26_add_area(current_human_display(), [0x195, y2 as u32, 0x28f, (y2 + 0x14) as u32, 2, weights, 1, 0, 2, 0, u32::MAX]);
+671	0x14	tel26_add_button([0x28f, y2 as u32, 0x30c, (y2 + 0x14) as u32, 0x30, job_colour(JOB_COLOUR_317E), 0xc, 1, job_colour(JOB_COLOUR_3184), JOB_TEXT as u32, 5, 0]);
+673	0x14	tel28_text_item([0x28f, y2 as u32, 0x30c, (y2 + 0x14) as u32, 0x30, job_colour(JOB_COLOUR_317E), 0x2c, 1, job_colour(JOB_COLOUR_3184), JOB_TEXT as u32, 1]);
+675	0x19	let y3 = y2 + 0x19;
+676	0x23	let subject = tel26_add_area(current_human_display(), [0x6e, y3 as u32, 0x30c, (y3 + 0x23) as u32, 1, 0, 1, 0, 2, 0, u32::MAX]);
+682	0x28	let y4 = y3 + 0x28;
+699	0x14	tel26_add_item(current_human_display(), [style, 0x6e, y2 as u32, 0xeb, (y2 + 0x14) as u32, 0, 0, 0x30, job_colour(JOB_COLOUR_317E), job_colour(JOB_COLOUR_317E),
+704	0x14	tel28_text_item([0x6e, y2 as u32, 0xeb, (y2 + 0x14) as u32, 0x30, job_colour(JOB_COLOUR_317E), 0x2c, 1, job_colour(JOB_COLOUR_3184), JOB_TEXT as u32, 1]);
+708	0x14	tel26_add_button([0x6e, y2 as u32, 0xeb, (y2 + 0x14) as u32, 0x30, job_colour(JOB_COLOUR_317E), 0xc, 1, job_colour(JOB_COLOUR_3184), JOB_TEXT as u32, 3, *data]);

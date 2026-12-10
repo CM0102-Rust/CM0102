@@ -105,8 +105,8 @@ pub(crate) unsafe fn select_champion_and_cup_winner(this: Cup, league: usize, cu
     let t = this.team_table();
     write_u8(t + 4, classes.0);
     write_u8(t + 5, 0);
-    write_u8(t + 0xa, classes.1);
-    write_u8(t + 0xb, 0);
+    write_u8(t + cup_team_entry::SEED_LEVEL + 6, classes.1);
+    write_u8(t + cup_team_entry::STATUS + 6, 0);
     if swap_2001 && read_i16(this.addr() + cup::YEAR) == 0x7d1 {
         let (a, b) = (read_usize(t), read_usize(t + 6));
         write_usize(t, b);

@@ -1,0 +1,63 @@
+3021	0xd7	if staff_id_in_range(read_usize(base + 0xd7 + 4 * k)) {
+3929	0x2d	let n = exe::transfer_manager_collect_offer_news_recipients(this, o, (o.status() != offer_status::REJECTED) as u32 + 0x2d, list.as_mut_ptr(), 0x1e) as i8;
+6092	0xc	exe::future_transfer_assign(r, r + 0xc);
+7323	0xc	let s = exe::utils_random(status as i32 / 10 + 0xc) as i8;
+9264	0x300	let hm = read_usize(G_SCREEN_RECORDS_MANAGER + 0x300 * read_i16(G_SCREEN_MANAGER_CURRENT_SLOT) as isize as usize);
+9273	0xd6	let store = |v: u8| set(read_usize(G_NEWS), hm, read_u32(news + 0xd6), 9, v as i8 as i32, news);
+9281	0x39	let new = if read_usize(hm + 0x39) == buyer {
+9944	0x300	let hm = read_usize(G_SCREEN_RECORDS_MANAGER + 0x300 * read_i16(G_SCREEN_MANAGER_CURRENT_SLOT) as isize as usize);
+9957	0x300	let hm2 = read_usize(G_SCREEN_RECORDS_MANAGER + 0x300 * read_i16(G_SCREEN_MANAGER_CURRENT_SLOT) as isize as usize);
+9958	0xd6	set(read_usize(G_NEWS), hm2, read_u32(news + 0xd6), 9, status as i8 as i32, news);
+10275	0x51	exe::date_date_54a110(l + 0x51);
+10315	0x300	let hm = read_usize(G_SCREEN_RECORDS_MANAGER + 0x300 * read_i16(G_SCREEN_MANAGER_CURRENT_SLOT) as isize as usize);
+10317	0xd6	set(read_usize(G_NEWS), hm, read_u32(news + 0xd6), 9, state as i8 as i32, 0);
+10380	0x300	let hm = read_usize(G_SCREEN_RECORDS_MANAGER + 0x300 * read_i16(G_SCREEN_MANAGER_CURRENT_SLOT) as isize as usize);
+10381	0x39	let human_club = if hm != 0 { read_usize(hm + 0x39) } else { 0 };
+10524	0x61	write_u8(local + 0x61, 0xb);
+10525	0x63	write_i32(local + 0x63, -1);
+10537	0x1d	exe::date_date_54a110(rec + 0x1d);
+10540	0x10	write_i32(rec + 0x10, read_i32(club.addr()));
+10541	0x14	write_i32(rec + 0x14, seller_id);
+10543	0x1d	exe::date_operator_3d(rec + 0x1d, t.as_mut_ptr() as usize, G_CURRENT_DATE);
+10545	0x33	write_u32(rec + 4, read_u32(p.first_name() + 0x33));
+10546	0x33	write_u32(rec + 8, read_u32(p.second_name() + 0x33));
+10547	0xc	write_u32(rec + 0xc, read_u32(p.common_name() + 0x33));
+10547	0x33	write_u32(rec + 0xc, read_u32(p.common_name() + 0x33));
+10554	0x1c	write_u8(rec + 0x1c, if exe::database_is_player_job(offer.job_type() as i8) == 0 { 5 } else { kind });
+10556	0x18	write_i32(rec + 0x18, fee);
+10562	0x20	&& (read_i8(np + 0x20) as i32 + chairman.ambition() as i32 + 0x2ee).wrapping_mul(club.reputation() as i32) < paid
+10562	0x2ee	&& (read_i8(np + 0x20) as i32 + chairman.ambition() as i32 + 0x2ee).wrapping_mul(club.reputation() as i32) < paid
+10565	0x16	if read_i8(read_usize(club.chairman().addr() + staff::NON_PLAYER) + 0x16) as i32 > r {
+10679	0x1c	exe::playerstats_archive_player_stats(read_usize(G_PLAYER_STATS), p, fee, (read_u8(rec + 0x1c) == 1) as u32, 0, read_i32(club.addr()), pre_contract);
+10686	0xe	write_u32(r + 0xe + k * 5, read_u32(r + 0x13 + k * 5));
+10686	0x13	write_u32(r + 0xe + k * 5, read_u32(r + 0x13 + k * 5));
+10687	0xe	write_u8(r + 0xe + k * 5 + 4, read_u8(r + 0x13 + k * 5 + 4));
+10687	0x13	write_u8(r + 0xe + k * 5 + 4, read_u8(r + 0x13 + k * 5 + 4));
+10690	0x22	write_u32(r + 0x22, read_u32(now.addr()));
+10691	0x26	write_u8(r + 0x26, read_u8(G_CURRENT_DATE + 2).wrapping_sub(read_u8(p.addr() + staff::DATE_JOINED_CLUB + 2)));
+10704	0x61	exe::database_add_staff_to_club(club, p, read_u8(oc.addr() + 0x61) as u32, G_CURRENT_DATE, 1, 0);
+10705	0x63	let np = read_i32(oc.addr() + 0x63);
+10710	0x63	write_i32(oc.addr() + 0x63, -1);
+11030	0xa	let r = contract_manager_staff_state_record(read_usize(p.addr())) + 0xa;
+11911	0x1c20	let national = cap(bonus + 0x1c20);
+11915	0x23f0	if world > cap(bonus + 0x23f0) {
+11917	0x206c	} else if world > cap(bonus + 0x206c) {
+12138	0x18	exe::crt_vector_constructor_iterator(this + 0x18, 0xe, 0x96, FN_LLIST_LLIST, FN_LLIST_DESTRUCTOR_LLIST); // the day buckets
+12330	0x866	write_usize(this + 0x866, capacity); // 0x866: past transfer capacity
+12349	0x866	let same = m + old == n && (old == 0 || read_usize(this + 0x866) == m + 100) && after[..] == before[old * PAST_TRANSFER_SIZE..];
+12709	0x18	let (fa, fb) = (read_i32(a + 0x18), read_i32(b + 0x18)); // the fees
+12709	0x18	let (fa, fb) = (read_i32(a + 0x18), read_i32(b + 0x18)); // the fees
+12716	0x1c	let (ta, tb) = (read_u8(a + 0x1c), read_u8(b + 0x1c)); // the types
+12716	0x1c	let (ta, tb) = (read_u8(a + 0x1c), read_u8(b + 0x1c)); // the types
+12736	0x1d	let other = (read_u32(rb + 0x1d), read_u32(rb + 0x21)); // the record's date, by value
+12736	0x21	let other = (read_u32(rb + 0x1d), read_u32(rb + 0x21)); // the record's date, by value
+12737	0x1d	if exe::date_operator_3c(ra + 0x1d, other.0, other.1) != 0 {
+12740	0x1d	(exe::date_operator_3e(ra + 0x1d, other.0, other.1) != 0) as i32
+12751	0x19	let kind = read_i8(a + 0x19) as i32 - read_i8(b + 0x19) as i32;
+12751	0x19	let kind = read_i8(a + 0x19) as i32 - read_i8(b + 0x19) as i32;
+13153	0x2c	let days = read_i16(injury + 0x2c); // the injury's days left
+14210	0x300	let human = read_usize(G_SCREEN_RECORDS_MANAGER + 0x300 * read_i16(G_SCREEN_MANAGER_CURRENT_SLOT) as isize as usize);
+14279	0x300	let human = read_usize(G_SCREEN_RECORDS_MANAGER + 0x300 * read_i16(G_SCREEN_MANAGER_CURRENT_SLOT) as isize as usize);
+14280	0xd6	exe::news_set_item_slot(read_usize(G_NEWS), human, read_usize(news + 0xd6), k, v as i8 as i32 as u32, 0);
+16178	0x1e	let g = read_i8(continent + 0x1e) as i32; // the continent name's gender
+16370	0xd6	exe::news_set_item_slot(read_usize(G_NEWS), human, read_usize(news + 0xd6), k, value, last);

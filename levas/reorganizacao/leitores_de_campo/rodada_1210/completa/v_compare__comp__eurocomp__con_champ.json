@@ -1,0 +1,15 @@
+[
+ {
+  "line": 63,
+  "offset": "0x23",
+  "base": "a + r * 0x68 (cup round record)",
+  "module": "cup_round",
+  "verdict": "existing",
+  "name": "SLOT_VENUE",
+  "width": 4,
+  "rust_type": "u32",
+  "description": "venue value of match-day slot 0",
+  "confidence": "read",
+  "evidence": "a is the round table from create_round_table (0x68-byte records); dword +0x23 then 3 bytes 0xff (weekday, slice, code) = cup_round slot 0; same as v_cmp_comp_eurocomp_con_champ 68"
+ }
+]

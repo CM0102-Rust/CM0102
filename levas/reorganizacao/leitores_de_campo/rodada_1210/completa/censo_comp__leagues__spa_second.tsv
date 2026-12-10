@@ -1,0 +1,1 @@
+275	0x37	write_u8(this.table() + (k as i8 as isize as usize).wrapping_mul(league_table_row::SIZE) + 0x37, 0xfc);

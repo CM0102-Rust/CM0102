@@ -1,0 +1,15 @@
+[
+ {
+  "line": 515,
+  "offset": "0x16",
+  "base": "list",
+  "module": null,
+  "verdict": "not_field",
+  "name": null,
+  "width": null,
+  "rust_type": null,
+  "description": null,
+  "confidence": "read",
+  "evidence": "0x16 * i: stride of the candidate list"
+ }
+]

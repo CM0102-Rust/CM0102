@@ -1,0 +1,100 @@
+13129	0x30	pub(crate) unsafe fn reference_point(self, k: usize) -> i32 { read_i32(self.0 + 0x30 + 4 * k) }
+13133	0x3e	pub(crate) unsafe fn loop_counter(self) -> i16 { read_i16(self.0 + 0x3e) }
+13135	0x42	pub(crate) unsafe fn move_point_fn(self) -> usize { read_usize(self.0 + 0x42) }
+13146	0x4a	pub(crate) unsafe fn dual_project_fn(self) -> usize { read_usize(self.0 + 0x4a) }
+13152	0x4e	pub(crate) unsafe fn interpreter_fn(self) -> TtInterpreterFn { core::mem::transmute(read_usize(self.0 + 0x4e)) }
+13156	0x52	let f: TtReadFn = core::mem::transmute(read_usize(self.0 + 0x52));
+13161	0x56	let f: TtValueFn = core::mem::transmute(read_usize(self.0 + 0x56));
+13169	0x10	pub(crate) unsafe fn oox(self) -> usize { read_usize(self.0 + 0x10) }
+13170	0x14	pub(crate) unsafe fn ooy(self) -> usize { read_usize(self.0 + 0x14) }
+13172	0x18	pub(crate) unsafe fn on_curve(self) -> usize { read_usize(self.0 + 0x18) }
+13174	0x1c	pub(crate) unsafe fn contour_count(self) -> i16 { read_i16(self.0 + 0x1c) }
+13176	0x20	pub(crate) unsafe fn contour_starts(self) -> usize { read_usize(self.0 + 0x20) }
+13177	0x24	pub(crate) unsafe fn contour_ends(self) -> usize { read_usize(self.0 + 0x24) }
+13186	0xc	pub(crate) unsafe fn ppem(self) -> u16 { read_u16(self.0 + 0xc) }
+13187	0xe	pub(crate) unsafe fn point_size(self) -> u16 { read_u16(self.0 + 0xe) }
+13189	0x58	pub(crate) unsafe fn cvt_cut_in(self) -> i32 { read_i32(self.0 + 0x58) }
+13190	0x5c	pub(crate) unsafe fn single_width_cut_in(self) -> i32 { read_i32(self.0 + 0x5c) }
+13191	0x6c	pub(crate) unsafe fn min_distance(self) -> i32 { read_i32(self.0 + 0x6c) }
+13193	0x64	pub(crate) unsafe fn scan_control(self) -> u32 { read_u32(self.0 + 0x64) }
+13194	0x64	pub(crate) unsafe fn set_scan_control(self, v: u32) { write_u32(self.0 + 0x64, v) }
+13195	0x68	pub(crate) unsafe fn instruct_control(self) -> u32 { read_u32(self.0 + 0x68) }
+13196	0x68	pub(crate) unsafe fn set_instruct_control(self, v: u32) { write_u32(self.0 + 0x68, v) }
+13197	0x70	pub(crate) unsafe fn set_round_fn(self, f: usize) { write_usize(self.0 + 0x70, f) }
+13200	0x74	pub(crate) unsafe fn set_period_mask(self, v: i32) { write_i32(self.0 + 0x74, v) }
+13201	0x78	pub(crate) unsafe fn set_period_45(self, v: i32) { write_i32(self.0 + 0x78, v) }
+13202	0x7c	pub(crate) unsafe fn period(self) -> i16 { read_i16(self.0 + 0x7c) }
+13203	0x7c	pub(crate) unsafe fn set_period(self, v: i16) { write_i16(self.0 + 0x7c, v) }
+13204	0x7e	pub(crate) unsafe fn set_phase(self, v: i16) { write_i16(self.0 + 0x7e, v) }
+13205	0x80	pub(crate) unsafe fn set_threshold(self, v: i16) { write_i16(self.0 + 0x80, v) }
+13207	0x82	pub(crate) unsafe fn delta_base(self) -> i16 { read_i16(self.0 + 0x82) }
+13208	0x82	pub(crate) unsafe fn set_delta_base(self, v: i16) { write_i16(self.0 + 0x82, v) }
+13209	0x84	pub(crate) unsafe fn delta_shift(self) -> i16 { read_i16(self.0 + 0x84) }
+13210	0x84	pub(crate) unsafe fn set_delta_shift(self, v: i16) { write_i16(self.0 + 0x84, v) }
+13211	0x86	pub(crate) unsafe fn angle_weight(self) -> i16 { read_i16(self.0 + 0x86) }
+13212	0x86	pub(crate) unsafe fn set_angle_weight(self, v: i16) { write_i16(self.0 + 0x86, v) }
+13214	0x8a	pub(crate) unsafe fn auto_flip(self) -> u8 { read_u8(self.0 + 0x8a) }
+13215	0x8a	pub(crate) unsafe fn set_auto_flip(self, v: u8) { write_u8(self.0 + 0x8a, v) }
+13218	0x90	pub(crate) unsafe fn function_defs(self) -> usize { read_usize(self.0 + 0x90) }
+13219	0x94	pub(crate) unsafe fn instruction_defs(self) -> usize { read_usize(self.0 + 0x94) }
+13221	0x9c	pub(crate) unsafe fn program_base(self, k: usize) -> usize { read_usize(self.0 + 0x9c + 4 * k) }
+13223	0xb6	pub(crate) unsafe fn square_pixels(self) -> bool { read_u8(self.0 + 0xb6) != 0 }
+13224	0xb7	pub(crate) unsafe fn info_flags(self) -> u8 { read_u8(self.0 + 0xb7) }
+13226	0xc0	pub(crate) unsafe fn angle_points(self) -> usize { read_usize(self.0 + 0xc0) }
+13227	0xc4	pub(crate) unsafe fn angle_distances(self) -> usize { read_usize(self.0 + 0xc4) }
+13230	0xc8	pub(crate) unsafe fn instruct_control_allowed(self) -> bool { read_u8(self.0 + 0xc8) != 0 }
+13231	0xc9	pub(crate) unsafe fn current_program(self) -> u8 { read_u8(self.0 + 0xc9) }
+13232	0xca	pub(crate) unsafe fn instruction_def_count(self) -> i16 { read_i16(self.0 + 0xca) }
+13233	0xca	pub(crate) unsafe fn set_instruction_def_count(self, v: i16) { write_i16(self.0 + 0xca, v) }
+13236	0x98	let f: unsafe extern "C" fn(TtGlobalState, i32) -> i32 = core::mem::transmute(read_usize(self.0 + 0x98));
+15077	0x3c	write_i16(params + 0x3c + 2 * k, lib_read_int16(stream));
+15078	0x54	write_i16(params + 0x54 + 2 * k, lib_read_int16(stream));
+15120	0x34	let contours = read_i16(glyph + 0x34); // the glyph's contour count, then +0x36 its point count, +0x38.. its arrays
+15127	0x36	write_i16(view + 2, read_i16(glyph + 0x36));
+15129	0x38	write_u32(view + 4 + 4 * k, read_u32(glyph + 0x38 + 4 * k));
+15147	0x5c	let memory = read_usize(font + 0x5c); // the font's memory context
+15149	0x5c	lib_mem_free(read_usize(font + 0x5c), y_widths);
+15180	0x3c	write_i16(params + 0x3c + 2 * k, 0);
+15181	0x54	write_i16(params + 0x54 + 2 * k, 0);
+15238	0x3c	write_i16(params + 0x3c, x);
+15239	0x54	write_i16(params + 0x54, y);
+15267	0x3c	write_i16(params + 0x3c, x);
+15268	0x54	write_i16(params + 0x54, y);
+15270	0x3c	write_i16(params + 0x3c, x.min(y));
+15271	0x54	write_i16(params + 0x54, x.min(y));
+15962	0x10	let (n, entries) = (read_i16(dir + 8) as i32, read_usize(dir + 0x10));
+15980	0xc	t2k_stream_open(read_usize(font + tt_font::MEM), read_usize(font + tt_font::STREAM), read_u32(entry + 0xc), read_u32(entry + 0x10))
+15980	0x10	t2k_stream_open(read_usize(font + tt_font::MEM), read_usize(font + tt_font::STREAM), read_u32(entry + 0xc), read_u32(entry + 0x10))
+16034	0xc	write_usize(m + 0xc, lib_ctx_alloc(mem, glyphs.wrapping_mul(2) as u32));
+16035	0x10	write_usize(m + 0x10, lib_ctx_alloc(mem, glyphs.wrapping_mul(2) as u32));
+16036	0xc	let (bearings, advances) = (read_usize(m + 0xc), read_usize(m + 0x10));
+16036	0x10	let (bearings, advances) = (read_usize(m + 0xc), read_usize(m + 0x10));
+16056	0xc	lib_ctx_free(read_usize(t), read_usize(t + 0xc));
+16079	0xa	write_usize(k + 0xa, lib_ctx_alloc(mem, read_i32(k + 6).wrapping_mul(4) as u32));
+16086	0xa	write_i16(sub + 0xa, input_stream_read_int16(s));
+16088	0xa	write_u16(sub + 4, read_u8(sub + 0xa) as u16);
+16092	0xa	write_i16(sub + 0xa, input_stream_read_int16(s));
+16094	0xc	write_u32(sub + 0xc, 0);
+16096	0xc	write_usize(sub + 0xc, read_kern_format0(mem, s));
+16098	0xa	write_usize(read_usize(k + 0xa) + 4 * i as usize, sub);
+16111	0xc	write_usize(t + 0xc, lib_ctx_alloc(mem, read_u16(t + 4) as u32 * 6));
+16114	0xc	let pair = read_usize(t + 0xc) + 6 * j as usize;
+16116	0xc	write_i16(read_usize(t + 0xc) + 6 * j as usize + 4, input_stream_read_int16(s));
+16127	0x16	read_u16(head + 0x16) as u32
+16137	0xa	read_i16(maxp + 0xa).max(read_i16(maxp + 0xe)) as i32
+16137	0xe	read_i16(maxp + 0xa).max(read_i16(maxp + 0xe)) as i32
+16147	0x14	write_u16(h + 0x14, 0);
+16148	0x16	write_u16(h + 0x16, 0);
+16149	0x14	write_u16(v + 0x14, 0);
+16150	0x16	write_u16(v + 0x16, 0);
+16151	0x14	write_i16(h + 0x14, read_i16(font + tt_font::UNDERLINE_POSITION));
+16152	0x16	write_i16(h + 0x16, read_i16(font + tt_font::UNDERLINE_THICKNESS));
+16166	0xc	write_i32(out + 0xc, read_i16(header + 0x18) as i32);
+16166	0x18	write_i32(out + 0xc, read_i16(header + 0x18) as i32);
+16167	0x10	write_i32(out + 0x10, read_i16(header + 0x16) as i32);
+16167	0x16	write_i32(out + 0x10, read_i16(header + 0x16) as i32);
+16170	0xc	while inside(read_i32(out + 0xc)) && inside(read_i32(out + 0x10)) {
+16170	0x10	while inside(read_i32(out + 0xc)) && inside(read_i32(out + 0x10)) {
+16171	0xc	write_i32(out + 0xc, read_i32(out + 0xc).wrapping_mul(2));
+16171	0xc	write_i32(out + 0xc, read_i32(out + 0xc).wrapping_mul(2));
+16172	0x10	write_i32(out + 0x10, read_i32(out + 0x10).wrapping_mul(2));

@@ -1,0 +1,168 @@
+57	0x300	let of_team = read_usize(G_SCREEN_RECORDS_MANAGER + 0x300 * read_i16(G_SCREEN_MANAGER_CURRENT_SLOT) as isize as usize);
+237	0x63	previous = read_i32(e) + 0x63;
+240	0xd6	if read_usize(slot(previous) + 0xd6) == read_usize(news + news_item::ID) {
+243	0xda	if read_usize(slot(current) + 0xda) == 0 {
+282	0x63	if k < start { start + 0x63 } else { k }
+459	0xcf	read_usize(read_usize(G_CLUB_TABLE).wrapping_add(read_usize(news + o).wrapping_mul(club::SIZE)) + 0xcf)
+525	0x300	read_usize(read_usize(G_SCREEN_RECORDS_MANAGER + 0x300 * read_i16(G_SCREEN_MANAGER_CURRENT_SLOT) as isize as usize) + 0x39)
+525	0x39	read_usize(read_usize(G_SCREEN_RECORDS_MANAGER + 0x300 * read_i16(G_SCREEN_MANAGER_CURRENT_SLOT) as isize as usize) + 0x39)
+635	0x178	if exe::database_staff_matches_names(p, read_usize(this + player_search_fields::SCOUT_NAME_REF) as u32, read_usize(this + 0x178) as u32, read_usize(this + 0x17c) as u32, this + 0x184) == 0 || p == 0 {
+635	0x17c	if exe::database_staff_matches_names(p, read_usize(this + player_search_fields::SCOUT_NAME_REF) as u32, read_usize(this + 0x178) as u32, read_usize(this + 0x17c) as u32, this + 0x184) == 0 || p == 0 {
+635	0x184	if exe::database_staff_matches_names(p, read_usize(this + player_search_fields::SCOUT_NAME_REF) as u32, read_usize(this + 0x178) as u32, read_usize(this + 0x17c) as u32, this + 0x184) == 0 || p == 0 {
+839	0x63	k = read_i32(e) + 0x63;
+1182	0xd	let comp = news_comp(read_u32(news + 0xd));
+1183	0x11	let (stage, round) = (read_u16(news + 0x11) as u32, read_u16(news + 0x15) as u32);
+1183	0x15	let (stage, round) = (read_u16(news + 0x11) as u32, read_u16(news + 0x15) as u32);
+1195	0x19	news_date(d1.as_mut_ptr() as usize, read_u16(news + 0x19), read_u16(news + 0x1d));
+1195	0x1d	news_date(d1.as_mut_ptr() as usize, read_u16(news + 0x19), read_u16(news + 0x1d));
+1197	0x35	news_date(d2.as_mut_ptr() as usize, read_u16(news + 0x35), read_u16(news + 0x39));
+1197	0x39	news_date(d2.as_mut_ptr() as usize, read_u16(news + 0x35), read_u16(news + 0x39));
+1200	0x21	let clash = read_i32(news + 0x21);
+1203	0x29	let comp2 = news_comp(read_u32(news + 0x29));
+1204	0x25	let cc = news_club(read_u32(news + 0x25));
+1220	0x25	let cc = news_club(read_u32(news + 0x25));
+1222	0x29	let comp2 = news_comp(read_u32(news + 0x29));
+1250	0xd	let comp = news_comp(read_u32(news + 0xd));
+1251	0x11	let (stage, round) = (read_u16(news + 0x11) as u32, read_u16(news + 0x15) as u32);
+1251	0x15	let (stage, round) = (read_u16(news + 0x11) as u32, read_u16(news + 0x15) as u32);
+1262	0x21	let (old_time, new_time) = (read_u8(news + 0x21), read_u8(news + 0x2d));
+1262	0x2d	let (old_time, new_time) = (read_u8(news + 0x21), read_u8(news + 0x2d));
+1263	0x25	if read_u16(news + 0x25) != read_u16(news + 0x19) {
+1263	0x19	if read_u16(news + 0x25) != read_u16(news + 0x19) {
+1267	0x25	news_date(d.as_mut_ptr() as usize, read_u16(news + 0x25), read_u16(news + 0x29));
+1267	0x29	news_date(d.as_mut_ptr() as usize, read_u16(news + 0x25), read_u16(news + 0x29));
+1309	0xd	let n = [read_i32(news + 0xd), read_i32(news + 0x11), read_i32(news + 0x15), read_i32(news + 0x19), read_i32(news + 0x1d)];
+1309	0x11	let n = [read_i32(news + 0xd), read_i32(news + 0x11), read_i32(news + 0x15), read_i32(news + 0x19), read_i32(news + 0x1d)];
+1309	0x15	let n = [read_i32(news + 0xd), read_i32(news + 0x11), read_i32(news + 0x15), read_i32(news + 0x19), read_i32(news + 0x1d)];
+1309	0x19	let n = [read_i32(news + 0xd), read_i32(news + 0x11), read_i32(news + 0x15), read_i32(news + 0x19), read_i32(news + 0x1d)];
+1309	0x1d	let n = [read_i32(news + 0xd), read_i32(news + 0x11), read_i32(news + 0x15), read_i32(news + 0x19), read_i32(news + 0x1d)];
+1326	0x37	f(NEWS_TEXT_BUFFER, 0xa68ee0, news_g(a + 0x37), news_g(a + 0x37), news_g(b + 0x37), news_g(b + 0x37), news_g(c + 0x37),
+1326	0x37	f(NEWS_TEXT_BUFFER, 0xa68ee0, news_g(a + 0x37), news_g(a + 0x37), news_g(b + 0x37), news_g(b + 0x37), news_g(c + 0x37),
+1326	0x37	f(NEWS_TEXT_BUFFER, 0xa68ee0, news_g(a + 0x37), news_g(a + 0x37), news_g(b + 0x37), news_g(b + 0x37), news_g(c + 0x37),
+1326	0x37	f(NEWS_TEXT_BUFFER, 0xa68ee0, news_g(a + 0x37), news_g(a + 0x37), news_g(b + 0x37), news_g(b + 0x37), news_g(c + 0x37),
+1326	0x37	f(NEWS_TEXT_BUFFER, 0xa68ee0, news_g(a + 0x37), news_g(a + 0x37), news_g(b + 0x37), news_g(b + 0x37), news_g(c + 0x37),
+1327	0x37	news_g(c + 0x37), gc, gc, a + 4, b + 4, c + 4, year, comp + competition::NAME);
+1331	0x37	f(NEWS_TEXT_BUFFER, 0xa68e1c, news_g(a + 0x37), news_g(a + 0x37), news_g(j + 0x37), news_g(j + 0x37), news_g(b + 0x37),
+1331	0x37	f(NEWS_TEXT_BUFFER, 0xa68e1c, news_g(a + 0x37), news_g(a + 0x37), news_g(j + 0x37), news_g(j + 0x37), news_g(b + 0x37),
+1331	0x37	f(NEWS_TEXT_BUFFER, 0xa68e1c, news_g(a + 0x37), news_g(a + 0x37), news_g(j + 0x37), news_g(j + 0x37), news_g(b + 0x37),
+1331	0x37	f(NEWS_TEXT_BUFFER, 0xa68e1c, news_g(a + 0x37), news_g(a + 0x37), news_g(j + 0x37), news_g(j + 0x37), news_g(b + 0x37),
+1331	0x37	f(NEWS_TEXT_BUFFER, 0xa68e1c, news_g(a + 0x37), news_g(a + 0x37), news_g(j + 0x37), news_g(j + 0x37), news_g(b + 0x37),
+1332	0x37	news_g(b + 0x37), news_g(c + 0x37), news_g(c + 0x37), gc, gc, a + 4, j + 4, b + 4, c + 4, year, comp + competition::NAME);
+1332	0x37	news_g(b + 0x37), news_g(c + 0x37), news_g(c + 0x37), gc, gc, a + 4, j + 4, b + 4, c + 4, year, comp + competition::NAME);
+1332	0x37	news_g(b + 0x37), news_g(c + 0x37), news_g(c + 0x37), gc, gc, a + 4, j + 4, b + 4, c + 4, year, comp + competition::NAME);
+1359	0xd	let (h, co) = (read_i32(news + 0xd), read_i32(news + 0x11));
+1359	0x11	let (h, co) = (read_i32(news + 0xd), read_i32(news + 0x11));
+1367	0x37	f(NEWS_TEXT_BUFFER, 0xa68d60, news_g(a + 0x37), news_g(a + 0x37), news_g(b + 0x37), news_g(b + 0x37), gc, gc, a + 4, b + 4,
+1367	0x37	f(NEWS_TEXT_BUFFER, 0xa68d60, news_g(a + 0x37), news_g(a + 0x37), news_g(b + 0x37), news_g(b + 0x37), gc, gc, a + 4, b + 4,
+1367	0x37	f(NEWS_TEXT_BUFFER, 0xa68d60, news_g(a + 0x37), news_g(a + 0x37), news_g(b + 0x37), news_g(b + 0x37), gc, gc, a + 4, b + 4,
+1367	0x37	f(NEWS_TEXT_BUFFER, 0xa68d60, news_g(a + 0x37), news_g(a + 0x37), news_g(b + 0x37), news_g(b + 0x37), gc, gc, a + 4, b + 4,
+1373	0x37	f(NEWS_TEXT_BUFFER, 0xa68d00, news_g(a + 0x37), news_g(a + 0x37), gc, gc, a + 4, year, comp + competition::NAME);
+1373	0x37	f(NEWS_TEXT_BUFFER, 0xa68d00, news_g(a + 0x37), news_g(a + 0x37), gc, gc, a + 4, year, comp + competition::NAME);
+1402	0xd	let host = read_u32(news + 0xd);
+1403	0x11	let (w1, w2) = (read_u16(news + 0x11), read_u16(news + 0x15));
+1403	0x15	let (w1, w2) = (read_u16(news + 0x11), read_u16(news + 0x15));
+1405	0x19	let answer = read_u8(news + 0x19);
+1428	0x37	let gs = news_g(stadium + 0x37);
+1473	0xd	let (i1, i2, offering) = (read_u32(news + 5), read_u32(news + 9), read_u32(news + 0xd));
+1474	0x19	let answer = read_u8(news + 0x19);
+1476	0x11	news_assigned_date(dp, read_u16(news + 0x11), read_u16(news + 0x15));
+1476	0x15	news_assigned_date(dp, read_u16(news + 0x11), read_u16(news + 0x15));
+1525	0xd	news_assigned_date(dp, read_u16(news + 0xd), read_u16(news + 0x11));
+1525	0x11	news_assigned_date(dp, read_u16(news + 0xd), read_u16(news + 0x11));
+1564	0xd	let index = read_u8(news + 0xd);
+1565	0x11	let answer = read_u8(news + 0x11);
+1575	0x19	news_assigned_date(dp, read_u16(news + 0x19), read_u16(news + 0x1d));
+1575	0x1d	news_assigned_date(dp, read_u16(news + 0x19), read_u16(news + 0x1d));
+1582	0x31	let tname = tour + 0x31;
+1624	0x31	news_link(out, tour + 0x31, 0x7d1, tour);
+1644	0x15	let answer = read_u8(news + 0x15);
+1645	0x19	let index = read_u8(news + 0x19);
+1646	0xd	news_assigned_date(dp, read_u16(news + 0xd), read_u16(news + 0x11));
+1646	0x11	news_assigned_date(dp, read_u16(news + 0xd), read_u16(news + 0x11));
+1669	0x31	let tname = tour + 0x31;
+1695	0x31	news_link(out, tour + 0x31, 0x7d1, tour);
+1711	0xd	news_assigned_date(dp, read_u16(news + 9), read_u16(news + 0xd));
+1741	0x48	core::mem::transmute(read_usize(read_usize(coach) + 0x48));
+1742	0x11	w(coach, read_u32(news + 5), read_u8(news + 0x11) as u32, read_u8(news + 0xd) as u32, read_u16(news + 0x15) as u32, 0, 0,
+1742	0xd	w(coach, read_u32(news + 5), read_u8(news + 0x11) as u32, read_u8(news + 0xd) as u32, read_u16(news + 0x15) as u32, 0, 0,
+1742	0x15	w(coach, read_u32(news + 5), read_u8(news + 0x11) as u32, read_u8(news + 0xd) as u32, read_u16(news + 0x15) as u32, 0, 0,
+1743	0x19	read_u32(news + 0x19), 0, body, out);
+1763	0xd	let year = read_u16(news + 0xd) as i32;
+1788	0x11	let base = news + 0x11 + 16 * k;
+1791	0xc	let home = read_u16(base + 0xc) != 0;
+1794	0x3d	f(gp + 0x3d * k, if home { 0xa68078 } else { 0xa6804c }, g, g, o + club::SHORT_NAME);
+1798	0x32	exe::date_get_long_date_string(dp, dtp + 0x32 * k, 0x32, 0xff);
+1802	0x3d	gp + 0x3d, gp + 0x7a, dtp, dtp + 0x32, dtp + 0x64);
+1802	0x7a	gp + 0x3d, gp + 0x7a, dtp, dtp + 0x32, dtp + 0x64);
+1802	0x32	gp + 0x3d, gp + 0x7a, dtp, dtp + 0x32, dtp + 0x64);
+1802	0x64	gp + 0x3d, gp + 0x7a, dtp, dtp + 0x32, dtp + 0x64);
+1820	0xd	let (b1, b2, d, c) = (read_u8(news + 0xd), read_u8(news + 0x11), read_u32(news + 0x15), read_u32(news + 5));
+1820	0x11	let (b1, b2, d, c) = (read_u8(news + 0xd), read_u8(news + 0x11), read_u32(news + 0x15), read_u32(news + 5));
+1820	0x15	let (b1, b2, d, c) = (read_u8(news + 0xd), read_u8(news + 0x11), read_u32(news + 0x15), read_u32(news + 5));
+1832	0x48	core::mem::transmute(read_usize(read_usize(coach) + 0x48));
+1833	0x42	w(coach, c, b1 as u32, read_u32(fp + 0x42), read_u32(fp + 0x32), fp, slot, d, b2 as u32, body, out);
+1833	0x32	w(coach, c, b1 as u32, read_u32(fp + 0x42), read_u32(fp + 0x32), fp, slot, d, b2 as u32, body, out);
+1849	0xd	let comp = news_comp(read_u32(news + 0xd));
+1895	0x38	let city = if stadium != 0 { read_usize(stadium + 0x38) } else { 0 };
+1902	0x52	let g = news_g(nation + 0x52);
+1903	0x38	f(NEWS_TEXT_BUFFER, 0xa67a00, g, g, nation + 0x38);
+1905	0x38	news_link(out, nation + 0x38, 0x7d5, exe::database_get_national_team(nation));
+1909	0x37	let (gc, gk, gt, gn) = (news_g(c.addr() + club::GENDER_NAME), news_g(comp + competition::SHORT_GENDER_NAME), news_g(city + city::GENDER_NAME), news_g(nation + 0x37));
+1934	0xd	let (stage, round) = (read_u16(news + 9), read_u16(news + 0xd));
+1945	0x11	let (drawn, opponent) = (news_club(read_u32(news + 0x11)), news_club(read_u32(news + 0x15)));
+1945	0x15	let (drawn, opponent) = (news_club(read_u32(news + 0x11)), news_club(read_u32(news + 0x15)));
+1946	0x19	let two_legs = read_u32(news + 0x19) != 0;
+1947	0x1d	let stadium = read_i32(news + 0x1d);
+1950	0x21	news_date(dp, read_u16(news + 0x21), read_u16(news + 0x25));
+1950	0x25	news_date(dp, read_u16(news + 0x21), read_u16(news + 0x25));
+2027	0xd	let c = Club(news_club(read_u32(news + 0xd)));
+2030	0x11	news_date(dp, read_u16(news + 0x11), read_u16(news + 0x15));
+2030	0x15	news_date(dp, read_u16(news + 0x11), read_u16(news + 0x15));
+2031	0x19	let mut n = read_u8(news + 0x19) as i8;
+2040	0x1d	ids[k as usize] = read_u32(news + 0x1d + 4 * k as usize);
+2123	0x11	f(NEWS_TEXT_BUFFER, if read_u32(news + 0x11) != 0 { 0xa66bd0 } else { 0xa66bac });
+2209	0xd	let (stage, round) = (read_u16(news + 9), read_u16(news + 0xd));
+2220	0x11	let (a, b, c, d) = (read_u32(news + 0x11), read_i32(news + 0x15), read_u32(news + 0x19), read_i32(news + 0x1d));
+2220	0x15	let (a, b, c, d) = (read_u32(news + 0x11), read_i32(news + 0x15), read_u32(news + 0x19), read_i32(news + 0x1d));
+2220	0x19	let (a, b, c, d) = (read_u32(news + 0x11), read_i32(news + 0x15), read_u32(news + 0x19), read_i32(news + 0x1d));
+2220	0x1d	let (a, b, c, d) = (read_u32(news + 0x11), read_i32(news + 0x15), read_u32(news + 0x19), read_i32(news + 0x1d));
+2265	0xd	let (stage, round) = (read_u16(news + 9) as u32, read_u16(news + 0xd) as u32);
+2266	0x11	let c = Club(news_club(read_u32(news + 0x11)));
+2267	0x21	let general = read_u32(news + 0x21) != 0;
+2358	0xd	let ids = [read_u32(news + 9), read_u32(news + 0xd), read_u32(news + 0x11)];
+2358	0x11	let ids = [read_u32(news + 9), read_u32(news + 0xd), read_u32(news + 0x11)];
+2359	0x15	let kind = read_u8(news + 0x15);
+2362	0x19	news_date(d1p, read_u16(news + 0x19), read_u16(news + 0x1d));
+2362	0x1d	news_date(d1p, read_u16(news + 0x19), read_u16(news + 0x1d));
+2363	0x21	let days = read_i32(news + 0x21);
+2364	0x25	news_date(d2p, read_u16(news + 0x25), read_u16(news + 0x29));
+2364	0x29	news_date(d2p, read_u16(news + 0x25), read_u16(news + 0x29));
+2365	0x2d	let against = read_i32(news + 0x2d);
+2366	0x31	let other = read_u32(news + 0x31);
+2367	0x35	let comp_i = read_u32(news + 0x35);
+2368	0x39	let nation_i = read_i32(news + 0x39);
+2369	0x3d	let club_i = read_i32(news + 0x3d);
+2370	0x41	let in_match = read_u32(news + 0x41) != 0x420e9;
+2380	0x39	let job = if human != 0 { read_usize(human + 0x39) } else { 0 };
+2437	0x52	let (gc, gn) = (news_g(cl + club::SHORT_GENDER_NAME), news_g(nat + 0x52));
+2438	0x38	f(NEWS_TEXT_BUFFER, 0xa6655c, b, a, gc, gc, gn, gn, np, dp, ip, cl + club::SHORT_NAME, nat + 0x38);
+2448	0x38	news_link(out, nat + 0x38, 0x7d5, exe::database_get_national_team(nat));
+2477	0xc	let lg = news_round_label(rc, read_u16(rp + 0xc), read_u16(rp + 0xe), 1, &mut label);
+2477	0xe	let lg = news_round_label(rc, read_u16(rp + 0xc), read_u16(rp + 0xe), 1, &mut label);
+2501	0x1b	let fixture = read_u32(rp + 0x1b);
+2502	0x11	if exe::match_stats_fixture_entry_matches(read_usize(G_MATCH_STATS), fixture as i32, read_i32(rp + 0x11), read_i32(rp + 0x15),
+2502	0x15	if exe::match_stats_fixture_entry_matches(read_usize(G_MATCH_STATS), fixture as i32, read_i32(rp + 0x11), read_i32(rp + 0x15),
+2507	0x15	let away = news_club(read_u32(rp + 0x15));
+2527	0xd	let quoted = read_u32(news + 0xd);
+2684	0x439	if club.is_null() || read_u32(club.addr()) != slot(1) || read_u16(s(2)) != read_u16(read_usize(G_UEFA_SEEDING) + 0x439) || slot(0) != 0 {
+2742	0x1a	let ties = read_i16(read_usize(cup + cup::ROUND_TABLE).wrapping_add(r.wrapping_sub(1).wrapping_mul(0x68)) + 0x1a) as i32 as usize;
+2748	0x1a	let ties = read_i16(read_usize(cup + cup::ROUND_TABLE).wrapping_add(r.wrapping_mul(0x68)) + 0x1a);
+2770	0x1f	let nominees = read_usize(item + 0x1f);
+2897	0xc	let id = read_i32(person.as_ptr() as usize + 0xc);
+2905	0x11	let club_index = read_i32(game.as_ptr() as usize + 0x11);
+2914	0x5d	if exe::database_is_national_team(club_at(club_index as isize)) != 0 || read_u32(comp + 0x5d) == 0
+3674	0xc	write_u32(this + 0xc, NEWS_INBOXES); // the inbox count
+3680	0xc	for k in 0..read_i32(this + 0xc).max(0) as usize {
+3710	0xc	write_u32(this + 0xc, 0); // the inbox count
+3752	0xc	let inbox_count = this + 0xc;
+3800	0xc	let inbox_count = this + 0xc;

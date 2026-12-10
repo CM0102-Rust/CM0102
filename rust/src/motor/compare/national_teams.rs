@@ -89,7 +89,7 @@ pub(crate) unsafe extern "thiscall" fn compare_select_squad(this: usize, nation:
         return;
     };
     let after = crate::comparison::MemorySnapshot::read(&regions);
-    let sorteio = crate::comparison::MemorySnapshot::read(&crate::rng::STATE_REGIONS);
+    let draw = crate::comparison::MemorySnapshot::read(&crate::rng::STATE_REGIONS);
     antes.write_back();
     let reg = squad_nation_record(this, nation);
     let r = reg.wrapping_add((t as i32 * 0x14) as usize);
@@ -102,7 +102,7 @@ pub(crate) unsafe extern "thiscall" fn compare_select_squad(this: usize, nation:
         let n = collect_squad_candidates(this, nation, t, data, p, elenco, reg, reputation_limits(nation, Fixture(p)), &mut cand, &mut cursor);
         (n, squad_position_codes(size))
     }));
-    sorteio.write_back();
+    draw.write_back();
     after.write_back();
     let n1 = (a[1] as u8 as i8).max(0) as usize;
     let dw = |k: usize| u32::from_le_bytes([ent[k], ent[k + 1], ent[k + 2], ent[k + 3]]) as usize;

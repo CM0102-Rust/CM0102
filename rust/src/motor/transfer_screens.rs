@@ -82,7 +82,7 @@ pub(crate) unsafe extern "C" fn transfer_screens_build_bid_screen() {
     }
     let c = exe::contract_manager_get_contract(read_usize(G_CONTRACT_MANAGER), player);
     write_usize(G_CONTRACT_LOOKUP_RESULT, c);
-    if c == 0 || read_u8(c + 0x35) & 0x3f == 5 || club_at(read_i32(c + 4) as isize).addr() == 0 {
+    if c == 0 || read_u8(c + contract::CONTRACT_TYPE) & 0x3f == 5 || club_at(read_i32(c + 4) as isize).addr() == 0 {
         return finish(t, l);
     }
     if tel26_slot_manager().addr() == 0 {
@@ -128,7 +128,7 @@ pub(crate) unsafe extern "C" fn transfer_screens_build_bid_screen() {
     if bid.status() == 0 && answered != 0 {
         let c = exe::contract_manager_get_contract(read_usize(G_CONTRACT_MANAGER), player);
         write_usize(G_CONTRACT_LOOKUP_RESULT, c);
-        let own = if c == 0 || read_u8(c + 0x35) & 0x3f == 5 { 0 } else { club_at(read_i32(c + 4) as isize).addr() };
+        let own = if c == 0 || read_u8(c + contract::CONTRACT_TYPE) & 0x3f == 5 { 0 } else { club_at(read_i32(c + 4) as isize).addr() };
         if human.addr() == own {
             covered!("tel17_1 bid screen: the other bids");
             exe::transfer_manager_get_offers_for_player(read_usize(G_TRANSFER_MANAGER), player, l, 0);
@@ -178,7 +178,7 @@ pub(crate) unsafe extern "C" fn transfer_screens_build_bid_screen() {
     let area = tel26_add_area(current_human_display(), [0x6e, 0x8c, 0x30c, 0x17c, 7, w7.as_ptr() as u32, bids_popup, 0, 2, 0, u32::MAX]);
     let mut value_text = [0u8; 0x20];
     let vt = value_text.as_mut_ptr() as usize;
-    exe::cash_format_money(vt, 0x1e, ts_display(read_u32(player + 0x52), 6), 6);
+    exe::cash_format_money(vt, 0x1e, ts_display(read_u32(player + staff::VALUE), 6), 6);
     exe::database_format_staff_name(player, n, 400, 1);
     let cc = || contract_club_cached(Staff(player));
     let (c1, c2, c3) = (cc(), cc(), cc());
@@ -385,7 +385,7 @@ pub(crate) unsafe extern "C" fn transfer_screens_build_bid_screen() {
             } else {
                 ts_ab(lower, 1, row, 1, 0, 1, PALE, TS_TEXT, 0x7d7, p as u32);
             }
-            let v = read_u32(p + 0x52);
+            let v = read_u32(p + staff::VALUE);
             ts_money_text(v, 6);
             ts_at(lower, 2, row, 1, 0, 0xc, PALE, TS_TEXT);
             row += 1;
@@ -566,14 +566,14 @@ pub(crate) unsafe extern "C" fn transfer_screens_handle_bid_screen_action(item: 
     let staff = staff_at(read_i32(bid + offer::TARGET_STAFF_ID) as isize).addr();
     let id = tel26_item_id(item as i16);
     let tm = read_usize(G_TRANSFER_MANAGER);
-    let value_of = |p: usize| read_u32(p + 0x52);
+    let value_of = |p: usize| read_u32(p + staff::VALUE);
     if id == 0x21 {
         ts_delete_offer(slot);
         return -9;
     }
     let c = exe::contract_manager_get_contract(read_usize(G_CONTRACT_MANAGER), staff);
     write_usize(G_CONTRACT_LOOKUP_RESULT, c);
-    if c == 0 || read_u8(c + 0x35) & 0x3f == 5 || club_at(read_i32(c + 4) as isize).addr() == 0 {
+    if c == 0 || read_u8(c + contract::CONTRACT_TYPE) & 0x3f == 5 || club_at(read_i32(c + 4) as isize).addr() == 0 {
         ts_delete_offer(slot);
         return -9;
     }
@@ -761,7 +761,7 @@ pub(crate) unsafe extern "C" fn transfer_screens_handle_bid_screen_action(item: 
             let v = read_i32(at).wrapping_neg();
             write_i32(at, v);
             if v == 0 {
-                let mut f = read_i32(staff_at(read_i32(bid + offer::TARGET_STAFF_ID) as isize).addr() + 0x52) as f64 * read_f64(rdata::F64_0_25);
+                let mut f = read_i32(staff_at(read_i32(bid + offer::TARGET_STAFF_ID) as isize).addr() + staff::VALUE) as f64 * read_f64(rdata::F64_0_25);
                 let floor = read_f64(rdata::F64_1000);
                 if f < floor {
                     f = floor;
@@ -895,7 +895,7 @@ pub(crate) unsafe extern "C" fn compare_transfer_screens_handle_bid_screen_actio
     }
     let staff = staff_at((bid.target_staff_id() as i32) as isize).addr();
     let c = exe::contract_manager_get_contract(read_usize(G_CONTRACT_MANAGER), staff);
-    if c == 0 || read_u8(c + 0x35) & 0x3f == 5 {
+    if c == 0 || read_u8(c + contract::CONTRACT_TYPE) & 0x3f == 5 {
         // the bid is deleted (-9)
         return o(item);
     }
@@ -939,7 +939,7 @@ pub(crate) unsafe extern "C" fn transfer_screens_refresh_bid_total_and_buttons(b
             if node == 0 {
                 break;
             }
-            total = total.wrapping_add(ts_display(read_u32(staff_at(read_i32(node) as isize).addr() + 0x52), 4));
+            total = total.wrapping_add(ts_display(read_u32(staff_at(read_i32(node) as isize).addr() + staff::VALUE), 4));
         }
     }
     exe::cash_format_money(TS_TEXT, 0x7d0, total, 0x22);
@@ -1546,8 +1546,8 @@ pub(crate) unsafe extern "C" fn transfer_screens_build_cannot_sign_dialog() {
             let mut agreed: usize = 0;
             exe::transfer_manager_get_agreed_contract_club(read_usize(G_TRANSFER_MANAGER), player, &mut agreed as *mut usize as usize);
             let offer_ = exe::contract_manager_find_contract_offer(read_usize(G_CONTRACT_MANAGER), read_u32(player), read_u32(agreed));
-            if offer_ != 0 && read_i32(offer_ + 0x59) != -1 {
-                let s = exe::transfer_manager_get_offer_slot(read_usize(G_TRANSFER_MANAGER), read_i32(offer_ + 0x59));
+            if offer_ != 0 && read_i32(offer_ + contract_offer::TRANSFER_OFFER_SLOT) != -1 {
+                let s = exe::transfer_manager_get_offer_slot(read_usize(G_TRANSFER_MANAGER), read_i32(offer_ + contract_offer::TRANSFER_OFFER_SLOT));
                 if s != 0 && read_usize(s) != 0 {
                     write_u8(read_usize(s) + offer::PLAYER_AWARE, 1);
                 }
@@ -1843,7 +1843,7 @@ pub(crate) unsafe extern "C" fn transfer_screens_build_delay_request_dialog() {
     let player = staff_at((o.target_staff_id() as i32) as isize).addr();
     let c = exe::contract_manager_get_contract(read_usize(G_CONTRACT_MANAGER), player);
     write_usize(G_CONTRACT_LOOKUP_RESULT, c);
-    let seller = Club(if c == 0 || read_u8(c + 0x35) & 0x3f == 5 { 0 } else { club_at(read_i32(c + 4) as isize).addr() });
+    let seller = Club(if c == 0 || read_u8(c + contract::CONTRACT_TYPE) & 0x3f == 5 { 0 } else { club_at(read_i32(c + 4) as isize).addr() });
     let buyer = Club(club_at((o.buyer_club_id() as i32) as isize).addr());
     picture(player, 0, 0);
     ts_title_in_club_colours(human.club_job().addr());
@@ -1956,7 +1956,7 @@ pub(crate) unsafe extern "C" fn transfer_screens_build_offer_changed_screen() {
     let buyer = Club(club_at((o.buyer_club_id() as i32) as isize).addr());
     let c = exe::contract_manager_get_contract(read_usize(G_CONTRACT_MANAGER), player);
     write_usize(G_CONTRACT_LOOKUP_RESULT, c);
-    let seller = Club(if c == 0 || read_u8(c + 0x35) & 0x3f == 5 { 0 } else { club_at(read_i32(c + 4) as isize).addr() });
+    let seller = Club(if c == 0 || read_u8(c + contract::CONTRACT_TYPE) & 0x3f == 5 { 0 } else { club_at(read_i32(c + 4) as isize).addr() });
     ts_title_in_club_colours(human);
     let mut name = [0u8; 300];
     let n = name.as_mut_ptr() as usize;
@@ -2063,7 +2063,7 @@ pub(crate) unsafe extern "C" fn transfer_screens_build_remove_exchange_player_di
     exe::screenmanager_add_screen_subtitle(G_SCREEN_MANAGER, TS_TEXT, 1);
     exe::database_format_staff_name(exchange, n, 0x190, 1);
     exe::database_format_staff_name(target, tn, 0x190, 1);
-    let cash: u32 = read_u32(exchange + 0x52).wrapping_add(o.fee() as u32);
+    let cash: u32 = read_u32(exchange + staff::VALUE).wrapping_add(o.fee() as u32);
     let amount = exe::cash_get_display_amount(&cash, 6);
     exe::cash_format_money(m, 200, amount, 6);
     lang(TS_TEXT, 0xa9f9b8, n, tn, m);
@@ -2102,7 +2102,7 @@ pub(crate) unsafe extern "C" fn transfer_screens_handle_remove_exchange_player_a
     let buyer = club_at((o.buyer_club_id() as i32) as isize).addr();
     let id_ = get_screen_param(1) as u32;
     let player = staff_at(id_ as i32 as isize).addr();
-    o.set_fee(((o.fee() as u32).wrapping_add(read_u32(player + 0x52))) as usize);
+    o.set_fee(((o.fee() as u32).wrapping_add(read_u32(player + staff::VALUE))) as usize);
     let list = o.exchange_players().addr();
     write_u32(list + llist::CURSOR, read_u32(list + llist::HEAD));
     loop {
@@ -2631,7 +2631,7 @@ pub(crate) unsafe extern "C" fn transfer_screens_handle_shortlist_dialog(item: u
             return -9;
         }
     }
-    let sm = read_usize(read_usize(G_TRANSFER_MANAGER) + 0x856);
+    let sm = read_usize(read_usize(G_TRANSFER_MANAGER) + transfer_manager_fields::SHORTLIST_MANAGER);
     if !(exe::shortlist_manager_staff_interest_in_joining_club(sm, player, club, 0, 0, 1, 0) >= read_f64(rdata::F64_2_75)) {
         return -9;
     }
@@ -2861,7 +2861,7 @@ pub(crate) unsafe extern "C" fn transfer_screens_build_transfers_screen() {
     let mut part_area = by_month;
     for i in 0..0x23usize {
         let n = read_usize((G_LEAGUE_TABLE as isize + read_i8(order + i) as isize * 0x48) as usize);
-        if n == 0 || read_u8(n + 0x11c) == 0 {
+        if n == 0 || read_u8(n + nation::LEAGUE_SELECTED) == 0 {
             continue;
         }
         if (exe::nation_menu_split_part_count((split.as_mut_ptr()) as *mut u8 as usize) as i8) > 1 && exe::nation_menu_split_in_second_part((split.as_mut_ptr()) as *mut u8 as usize, n) != group {
@@ -2872,7 +2872,7 @@ pub(crate) unsafe extern "C" fn transfer_screens_build_transfers_screen() {
         } else if (exe::nation_menu_split_part_count((split.as_mut_ptr()) as *mut u8 as usize) as i8) == 1 {
             part_area = menu;
         }
-        format(TS_TEXT, 0x98ed14, n + 0x38);
+        format(TS_TEXT, 0x98ed14, n + nation::SHORT_NAME);
         let id = read_u32(n);
         ts_menu_line(id as i32 == nation, 4, id, part_area);
     }
@@ -2890,14 +2890,14 @@ pub(crate) unsafe extern "C" fn transfer_screens_build_transfers_screen() {
                 if id > -1 { club_at(id as isize).addr() } else { 0 }
             };
             let (buyer, seller) = (club_of(past_transfer::TO_CLUB_ID), club_of(past_transfer::FROM_CLUB_ID));
-            let of_nation = |c: usize| c != 0 && read_usize(c + 0x53) != 0 && read_i32(read_usize(c + 0x53)) == nation;
+            let of_nation = |c: usize| c != 0 && read_usize(c + club::NATION) != 0 && read_i32(read_usize(c + club::NATION)) == nation;
             if nation > -1 && !of_nation(buyer) && !of_nation(seller) {
                 count -= 1;
                 let last = list + count as usize * TS_PAST_TRANSFER_SIZE;
                 for o in (0..0x1c).step_by(4) {
                     write_u32(r + o, read_u32(last + o));
                 }
-                write_u8(r + 0x1c, read_u8(last + 0x1c));
+                write_u8(r + past_transfer::MOVE_TYPE, read_u8(last + past_transfer::MOVE_TYPE));
                 let mut tmp = [0u32; 2];
                 exe::date_operator_3d(r + past_transfer::DATE, tmp.as_mut_ptr() as usize, last + past_transfer::DATE);
                 k -= 1;
@@ -3174,7 +3174,7 @@ pub(crate) unsafe extern "C" fn transfer_screens_open_transfer_status_screen(pla
     set_screen_param(9, c as usize);
     let club = read_usize(tel26_slot_manager().addr() + staff::CLUB_JOB);
     set_screen_param(0xb, club);
-    let flagged = club != 0 && read_u8(exe::financetable_get_club_finance(read_usize(G_FINANCE_TABLE), club) + 0x165) == 1;
+    let flagged = club != 0 && read_u8(exe::financetable_get_club_finance(read_usize(G_FINANCE_TABLE), club) + finance::CRISIS_STATE) == 1;
     set_screen_param(0xc, flagged as usize);
     if !contract.is_null() {
         let status = contract.transfer_status();
@@ -3665,7 +3665,7 @@ pub(crate) unsafe extern "C" fn transfer_screens_handle_transfer_list_dialog(ite
         return ts_menubar_answer(item);
     }
     let player = Staff(get_screen_param(0));
-    let sm = || read_usize(read_usize(G_TRANSFER_MANAGER) + 0x856);
+    let sm = || read_usize(read_usize(G_TRANSFER_MANAGER) + transfer_manager_fields::SHORTLIST_MANAGER);
     if get_screen_param(1) != 0 {
         covered!("tel18_4 loan list Yes");
         if exe::staff_is_loan_listed(player, 0usize) != 0 {
@@ -4967,7 +4967,7 @@ pub(crate) unsafe fn ts_squad_status_after_bid(staff: usize, edited: usize, live
         let value = exe::transfer_offer_get_total_value(read_usize(edited), 1, 0, 0, 1) as u32;
         set(read_usize(G_TRANSFER_MANAGER), staff, club, value, scratch.as_mut_ptr(), reason_dword, fee_changed_flag, 1);
     } else {
-        set(read_usize(G_TRANSFER_MANAGER), staff, club, read_u32(staff + 0x52), scratch.as_mut_ptr(), reason_dword, 0, 1);
+        set(read_usize(G_TRANSFER_MANAGER), staff, club, read_u32(staff + staff::VALUE), scratch.as_mut_ptr(), reason_dword, 0, 1);
     }
 }
 
@@ -4995,7 +4995,7 @@ pub(crate) unsafe fn llist_drop(l: usize) {
 pub(crate) unsafe fn ts_contract_club_not_type_5(player: usize) -> usize {
     let c = exe::contract_manager_get_contract(read_usize(G_CONTRACT_MANAGER), player);
     write_usize(G_CONTRACT_LOOKUP_RESULT, c);
-    if c == 0 || read_u8(c + 0x35) & 0x3f == 5 {
+    if c == 0 || read_u8(c + contract::CONTRACT_TYPE) & 0x3f == 5 {
         0
     } else {
         club_at(read_i32(c + 4) as isize).addr()
@@ -5089,7 +5089,7 @@ pub(crate) unsafe fn ts_menu_line(selected: bool, id: u32, value: u32, area: u32
 
 /// The shortlist manager of the transfer manager (`[TM + 0x856]`).
 pub(crate) unsafe fn ts_shortlist_manager() -> usize {
-    read_usize(read_usize(G_TRANSFER_MANAGER) + 0x856)
+    read_usize(read_usize(G_TRANSFER_MANAGER) + transfer_manager_fields::SHORTLIST_MANAGER)
 }
 
 /// The three widgets after the "-" of the transfer status screen once the asking price changed (`price`): "-" (param

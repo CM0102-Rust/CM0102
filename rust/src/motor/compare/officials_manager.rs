@@ -109,7 +109,7 @@ pub(crate) unsafe extern "thiscall" fn compare_officials_manager_add_random_offi
     state.write_back();
     let before = read_i32(G_OFFICIAL_COUNT);
     o(this, count, nation.addr());
-    let estado_orig = crate::comparison::MemorySnapshot::read(&crate::rng::STATE_REGIONS);
+    let state_orig = crate::comparison::MemorySnapshot::read(&crate::rng::STATE_REGIONS);
     let total = read_i32(G_OFFICIAL_COUNT);
     let t = read_usize(G_OFFICIAL_TABLE);
     let mut used = vec![false; total.max(0) as usize];
@@ -120,9 +120,9 @@ pub(crate) unsafe extern "thiscall" fn compare_officials_manager_add_random_offi
             None => missing.push(k),
         }
     }
-    let same = estado_orig == state_rust && total == before.wrapping_add(count) && missing.is_empty();
+    let same = state_orig == state_rust && total == before.wrapping_add(count) && missing.is_empty();
     SCOREBOARD.record(same, || format!("officials_manager_add_random_officials(count {}, nation {:#x}) total {} (before {}), draw equal {}, sheets of the copy ausentes {:?}",
-        count, nation.addr(), total, before, estado_orig == state_rust, missing));
+        count, nation.addr(), total, before, state_orig == state_rust, missing));
 }
 
 /// Comparer for `officials_manager_validate_officials`.

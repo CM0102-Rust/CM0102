@@ -1,0 +1,5 @@
+178	0x14	let mut b = (exe::utils_random(0x14) + 0x14) as i16;
+562	0x20	exe::comp_util_shuffle_pointer_array(list + 0x20 * pot, 8); // sbF7: the pots of eight
+564	0x120	exe::comp_util_shuffle_pointer_array(list + 0x120, (n - 0x48) as u32);
+624	0x439	if t.active() == 0 && read_u16(read_usize(G_UEFA_SEEDING) + 0x439) as i32 == t.year() as i32 && full != 0 { // sbF7: the Dutch Cup season
+661	0x439	let set_up = before == 0 && read_u16(read_usize(G_UEFA_SEEDING) + 0x439) as i32 == t.year() as i32 && full != 0;

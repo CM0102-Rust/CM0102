@@ -1,0 +1,32 @@
+[
+ {
+  "line": 428,
+  "offset": "0xc8",
+  "base": "e (Text link list item)",
+  "module": "text_link",
+  "verdict": "new",
+  "new_module": true,
+  "record": "Hyperlink entry of a Text object (0xd0 bytes, LLIST item made by Text::add_link 0x4ae8a0): +0 the linked phrase (NUL-terminated, < 200 bytes), +0xc8 link kind, +0xcc link data",
+  "name": "KIND",
+  "width": 4,
+  "rust_type": "u32",
+  "description": "link kind (0x7d3 match, 0x7d5 club...)",
+  "confidence": "verified",
+  "evidence": "Text::add_link 0x4ae8a0 (comp_text.rs TEXT_LINK_KIND = 0xc8); doc comment of text_contents says +0xc8 type; as rodada_1210 v_media"
+ },
+ {
+  "line": 428,
+  "offset": "0xcc",
+  "base": "e (Text link list item)",
+  "module": "text_link",
+  "verdict": "new",
+  "new_module": true,
+  "record": "Hyperlink entry of a Text object (0xd0 bytes, LLIST item made by Text::add_link 0x4ae8a0): +0 the linked phrase (NUL-terminated, < 200 bytes), +0xc8 link kind, +0xcc link data",
+  "name": "DATA",
+  "width": 4,
+  "rust_type": "u32",
+  "description": "link data (the linked object)",
+  "confidence": "verified",
+  "evidence": "Text::add_link 0x4ae8a0 (comp_text.rs TEXT_LINK_DATA = 0xcc); as rodada_1210 v_media"
+ }
+]

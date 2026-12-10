@@ -12,13 +12,13 @@ pub(crate) unsafe fn cup_has_human_manager(club: usize) -> bool {
 /// (`exe::date_add_days`: push 1; push output; mov ecx, 0xae2c90 -> thiscall(date, output, n), ret 8); and the fixture goes to the
 /// calendar (`add_fixture`: push 1; push &fixture; ecx = [0xae2a58] -> thiscall, ret 8).
 pub(crate) unsafe fn add_fixture_to_calendar(p: Fixture) {
-    let (mut t, mut saida) = ([0u8; 8], [0u8; 8]);
+    let (mut t, mut out) = ([0u8; 8], [0u8; 8]);
     let f = exe::new_date(t.as_mut_ptr() as usize, read_usize(p.addr() + fixture::DAY) as u32, read_usize(p.addr() + fixture::YEAR) as u32);
     let (hd, ha) = (read_i16(G_CURRENT_DATE), read_i16(G_CURRENT_DATE_YEAR) as u16);
     let fa = read_i16(f + 2) as u16;
     let before = ha < fa || (ha == fa && hd < read_i16(f));
     if !before {
-        let s = saida.as_mut_ptr() as usize;
+        let s = out.as_mut_ptr() as usize;
         exe::date_add_days(G_CURRENT_DATE, s, 1);
         p.set_day(read_i16(s) as u16);
         p.set_year(read_i16(s + 2) as u16);
@@ -220,8 +220,8 @@ pub(crate) unsafe extern "thiscall" fn create_tie_fixtures(this: usize, round: u
 }
 
 /// (year, day of year) + n days, rolling over 365/366-day years.
-pub(crate) fn add_days_to_day_year((ano, dia): (i32, i32), n: i32) -> (i32, i32) {
-    let (mut a, mut d) = (ano, dia + n);
+pub(crate) fn add_days_to_day_year((year, day): (i32, i32), n: i32) -> (i32, i32) {
+    let (mut a, mut d) = (year, day + n);
     loop {
         let t = if crate::date::is_leap_year(a as u16) == 1 { 366 } else { 365 };
         if d < t {
@@ -237,10 +237,10 @@ pub(crate) fn add_days_to_day_year((ano, dia): (i32, i32), n: i32) -> (i32, i32)
 /// Uses `0x5acbe0` (FixtureManager::find_fixtures) with a null list and any type `0xfe` and side `0xff`. The window
 /// must not go past where `0x5aa680` can place new fixtures + 14 days: the search creates the block of any missing year
 /// (`0x5abf10`).
-pub(crate) unsafe fn club_fixtures_until(club: u32, comp: u32, (ano, dia): (i32, i32)) -> u32 {
+pub(crate) unsafe fn club_fixtures_until(club: u32, comp: u32, (year, day): (i32, i32)) -> u32 {
     let find: unsafe extern "thiscall" fn(usize, u32, u32, u32, u32, u32, usize, u32, u32, u32) -> u32 =
         core::mem::transmute(FN_FIXTURE_MANAGER_FIND_FIXTURES);
-    find(read_usize(G_FIXTURE_MANAGER), read_i16(G_CURRENT_DATE) as u16 as u32, read_i16(G_CURRENT_DATE_YEAR) as u16 as u32, dia as u32, ano as u32, club, 0,
+    find(read_usize(G_FIXTURE_MANAGER), read_i16(G_CURRENT_DATE) as u16 as u32, read_i16(G_CURRENT_DATE_YEAR) as u16 as u32, day as u32, year as u32, club, 0,
         comp, 0xfe, 0xff) & 0xffff
 }
 
@@ -259,7 +259,7 @@ pub(crate) unsafe extern "thiscall" fn post_draw_news(this: usize, round: u32, t
     let this = Cup(this);
     let ri = round as i16 as i32;
     let t = CupTie(tie_of_round(this, ri, tie as i16 as i32));
-    let (mut a1, mut a2, mut b1, mut b2, mut casa) = (0usize, 0usize, 0usize, 0usize, 0usize);
+    let (mut a1, mut a2, mut b1, mut b2, mut home) = (0usize, 0usize, 0usize, 0usize, 0usize);
     let h = read_i16(t.addr());
     if h != -1 && t.away_team() != -1 {
         return;
@@ -280,7 +280,7 @@ pub(crate) unsafe extern "thiscall" fn post_draw_news(this: usize, round: u32, t
         a1 = read_usize(cup_team_entry(this, x));
         a2 = read_usize(cup_team_entry(this, y));
     } else {
-        casa = read_usize(cup_team_entry(this, h));
+        home = read_usize(cup_team_entry(this, h));
     }
     let away;
     let v = t.away_team();
@@ -307,8 +307,8 @@ pub(crate) unsafe extern "thiscall" fn post_draw_news(this: usize, round: u32, t
     exe::newsitem_set_slot(n, 0, read_usize(read_usize(this.addr() + 4)) as u32);
     exe::newsitem_set_slot(n, 1, this.stage_label() as i32 as u32);
     exe::newsitem_set_slot(n, 2, read_i16(round_entry(this, ri) + 7) as i32 as u32);
-    if casa != 0 {
-        exe::newsitem_set_slot(n, 3, read_usize(casa) as u32);
+    if home != 0 {
+        exe::newsitem_set_slot(n, 3, read_usize(home) as u32);
         exe::newsitem_set_slot(n, 4, u32::MAX);
     } else {
         exe::newsitem_set_slot(n, 3, read_usize(a1) as u32);
@@ -322,8 +322,8 @@ pub(crate) unsafe extern "thiscall" fn post_draw_news(this: usize, round: u32, t
         exe::newsitem_set_slot(n, 6, read_usize(b2) as u32);
     }
     let news = read_usize(G_NEWS);
-    if casa != 0 {
-        exe::news_send_to_club_manager(news, n, casa);
+    if home != 0 {
+        exe::news_send_to_club_manager(news, n, home);
     } else {
         if a1 != 0 {
             exe::news_send_to_club_manager(news, n, a1);
@@ -357,18 +357,18 @@ pub(crate) unsafe fn take_round_teams(cup: usize, r: i32, array: usize, mut with
     let mut n: i32 = 0;
     let mut k: i32 = 0;
     while (k as i16) < read_i16(round_entry(Cup(cup), r) + cup_round::TIES) {
-        for (lado, ligado, jogo) in [(0usize, 0xeusize, 0xausize), (2, 0x10, 0xc)] {
+        for (side, ligado, jogo) in [(0usize, 0xeusize, 0xausize), (2, 0x10, 0xc)] {
             let t = tie_of_round(Cup(cup), r, k as i16 as i32);
             let e = index_addr(array, n as i16 as i32, 7);
             n = n.wrapping_add(1);
-            let team = read_i16(t + lado);
+            let team = read_i16(t + side);
             if team != -1 {
                 write_u16(e, team as u16);
                 write_u16(e + 2, read_i16(t + ligado) as u16);
                 write_u16(e + 4, read_i16(t + jogo) as u16);
                 write_u8(e + 6, read_u8(cup_team_entry(Cup(cup), team) + 4)); // the team’s seed
-                with_team(t + lado);
-                write_u16(t + lado, 0xfffe);
+                with_team(t + side);
+                write_u16(t + side, 0xfffe);
             } else {
                 write_u16(e, 0xffff);
                 write_u8(e + 6, 0xff);
@@ -386,8 +386,8 @@ pub(crate) unsafe fn take_round_teams(cup: usize, r: i32, array: usize, mut with
 /// 1 home, 0 away).
 pub(crate) unsafe fn place_team_in_tie(cup: usize, r: i32, round: u32, e: usize, cur: i32, home: bool) {
     let t = tie_of_round(Cup(cup), r, cur as i16 as i32);
-    let (lado, ligado, jogo) = if home { (0usize, 0xeusize, 0xausize) } else { (2, 0x10, 0xc) };
-    write_u16(t + lado, read_i16(e) as u16);
+    let (side, ligado, jogo) = if home { (0usize, 0xeusize, 0xausize) } else { (2, 0x10, 0xc) };
+    write_u16(t + side, read_i16(e) as u16);
     write_u16(t + ligado, read_i16(e + 2) as u16);
     write_u16(t + jogo, read_i16(e + 4) as u16);
     let next = read_i16(e + 2);
@@ -464,29 +464,29 @@ pub(crate) unsafe extern "thiscall" fn sort_round_teams(cup: usize, round: u32) 
         let mut cur = s;
         let home = loop {
             let t = tie_of_round(Cup(cup), r, cur as i16 as i32);
-            let (casa, fora) = (read_i16(t), read_i16(t + 2));
+            let (home_team, away_team) = (read_i16(t), read_i16(t + 2));
             let mut side: Option<bool> = None;
             if second {
                 let w0 = read_i16(e);
-                let free = casa == -2 && !(nation && w0 >= 0 && fora >= 0 && teams_same_nation(cup, w0, fora));
-                if fora == -2 {
+                let free = home_team == -2 && !(nation && w0 >= 0 && away_team >= 0 && teams_same_nation(cup, w0, away_team));
+                if away_team == -2 {
                     if free && exe::utils_random(2) != 0 {
                         side = Some(true);
-                    } else if free || !(nation && w0 >= 0 && casa >= 0 && teams_same_nation(cup, w0, casa)) {
+                    } else if free || !(nation && w0 >= 0 && home_team >= 0 && teams_same_nation(cup, w0, home_team)) {
                         side = Some(false);
                     }
                 } else if free {
                     side = Some(true);
                 }
-            } else if casa < 0 && fora < 0 {
-                if fora == -2 {
-                    if casa == -2 && exe::utils_random(2) != 0 {
+            } else if home_team < 0 && away_team < 0 {
+                if away_team == -2 {
+                    if home_team == -2 && exe::utils_random(2) != 0 {
                         covered!("cqb_11 seed drawn side");
                         side = Some(true); // cqb11: the drawn side
                     } else {
                         side = Some(false);
                     }
-                } else if casa == -2 {
+                } else if home_team == -2 {
                     side = Some(true);
                 }
             }
@@ -529,8 +529,8 @@ pub(crate) unsafe extern "thiscall" fn check_round_teams_for_nation(cup: usize, 
     if array == 0 {
         fatal_memory_error_box(0xd34, 0x9b56dc);
     }
-    let n = take_round_teams(cup, r, array, |vaga| {
-        let club = read_ptr(cup_team_entry(Cup(cup), read_i16(vaga)));
+    let n = take_round_teams(cup, r, array, |slot| {
+        let club = read_ptr(cup_team_entry(Cup(cup), read_i16(slot)));
         if club != 0 {
             let nation = read_ptr(club + club::NATION);
             if nation != 0 {
@@ -884,8 +884,8 @@ pub(crate) unsafe fn round_has_open_team(cup: Cup, r: u32) -> bool {
     let mut t = round_ties_array(cup, r);
     let mut k = 0i32;
     while k < reg.ties() as i32 {
-        for lado in [0usize, 2] {
-            let x = read_i16(t + lado);
+        for side in [0usize, 2] {
+            let x = read_i16(t + side);
             if x != -1 && read_usize(cup.team_table().wrapping_add((x as isize * 6) as usize)) == 0 {
                 return true;
             }
@@ -1307,8 +1307,8 @@ pub(crate) unsafe fn semi_final_losers(cup: Cup) -> Option<(i32, i32)> {
     let mut k = 0i16;
     'lacos: while k < n {
         let t = base.wrapping_add((k as isize * 0x35) as usize);
-        for lado in [0usize, 2] {
-            let x = read_i16(t + lado);
+        for side in [0usize, 2] {
+            let x = read_i16(t + side);
             if x == fa || x == fb {
                 continue;
             }
@@ -1635,8 +1635,8 @@ pub(crate) unsafe extern "thiscall" fn set_up_round(this: usize, round: u32) -> 
     let mut without_club = false;
     for i in 0..n.max(0) as usize {
         let t = read_usize((this.tie_tables() as isize + current * 4) as usize) + i * 0x35;
-        for lado in [0usize, 2] {
-            let team = read_u16(t + lado);
+        for side in [0usize, 2] {
+            let team = read_u16(t + side);
             if team != 0xffff && read_usize(this.team_table() + (team as i16 as isize * 6) as usize) == 0 {
                 without_club = true;
                 break;
@@ -1866,10 +1866,10 @@ pub(crate) unsafe extern "thiscall" fn randomize_round_teams(cup: usize, round: 
         let start = s;
         let home = loop {
             let t = tie_of_round(Cup(cup), r, s as i32);
-            let (casa, fora) = (read_i16(t), read_i16(t + 2));
-            if second_return || (casa < 0 && fora < 0) {
-                let home_free = casa == -2;
-                if fora == -2 {
+            let (home_team, away_team) = (read_i16(t), read_i16(t + 2));
+            if second_return || (home_team < 0 && away_team < 0) {
+                let home_free = home_team == -2;
+                if away_team == -2 {
                     if home_free && exe::utils_random(2) != 0 {
                         covered!("cpq_11 home side draw");
                         break true;
@@ -1938,9 +1938,9 @@ pub(crate) unsafe extern "thiscall" fn separate_shared_stadium_ties(cup: usize, 
         while (j as i16) < n {
             let fj = CupTie(tie_of_round(Cup(cup), r, j as i16 as i32));
             let mut dividem = false;
-            for lado in [0usize, 2] {
-                let a = if lado == 0 { home_i } else { read_i16(fi + 2) };
-                let b = read_i16(fj.addr() + lado);
+            for side in [0usize, 2] {
+                let a = if side == 0 { home_i } else { read_i16(fi + 2) };
+                let b = read_i16(fj.addr() + side);
                 if a != -1 && b != -1 {
                     covered!("cpq_11 stadium compared");
                     let (sa, signed_byte_at) = (stadium(a), stadium(b));
@@ -2451,8 +2451,8 @@ pub(crate) unsafe extern "thiscall" fn cup_match_importance(cup: usize, fixture:
     }
     let first_leg = fixture.home_aggregate() as u8;
     if first_leg != 0xff {
-        let volta = fixture.away_aggregate() as u8;
-        *margin = if second == 0 { volta.wrapping_sub(first_leg) } else { first_leg.wrapping_sub(volta) }.wrapping_add(1);
+        let second_leg = fixture.away_aggregate() as u8;
+        *margin = if second == 0 { second_leg.wrapping_sub(first_leg) } else { first_leg.wrapping_sub(second_leg) }.wrapping_add(1);
         if (*margin as i8) < 1 {
             *margin = 0xff;
         }
@@ -3886,7 +3886,7 @@ pub(crate) unsafe extern "thiscall" fn cup_load_from_disk(this: usize, by_id: u3
         }
         k += 1;
     }
-    let file_name = this.addr() + 0x53;
+    let file_name = this.addr() + cup::TEMP_FILE_NAME;
     let number = if by_id as u8 != 0 { read_i32(this.competition().addr()) } else { read_i16_as_i32(this.addr() + cup::YEAR) };
     format(file_name, 0x99b838, n, number); // "%s_%d.tmp"
     let mut p = file_name;
@@ -3979,16 +3979,16 @@ pub(crate) unsafe extern "thiscall" fn cup_load_from_disk(this: usize, by_id: u3
         }
     }
     // the points-average table: +0x18 (the pointer as saved) and +0x34 (its rows)
-    read(this.addr() + 0x18, 4);
-    read(this.addr() + 0x34, 2);
-    if read_usize(this.addr() + 0x18) != 0 && read_i16(this.addr() + 0x34) != 0 {
-        let rows = read_i16_as_i32(this.addr() + 0x34);
+    read(this.addr() + cup::AVERAGE_POINTS, 4);
+    read(this.addr() + cup::AVERAGE_POINTS_COUNT, 2);
+    if read_usize(this.addr() + cup::AVERAGE_POINTS) != 0 && read_i16(this.addr() + cup::AVERAGE_POINTS_COUNT) != 0 {
+        let rows = read_i16_as_i32(this.addr() + cup::AVERAGE_POINTS_COUNT);
         let t = exe::crt_malloc((rows as u32).wrapping_mul(0x13));
-        write_usize(this.addr() + 0x18, t);
+        write_usize(this.addr() + cup::AVERAGE_POINTS, t);
         if t == 0 {
             fatal_memory_error_box(0x1385, 0x9b58a8);
         }
-        exe::crt_fread(t, 0x13, read_i16_as_i32(this.addr() + 0x34) as u32, f);
+        exe::crt_fread(t, 0x13, read_i16_as_i32(this.addr() + cup::AVERAGE_POINTS_COUNT) as u32, f);
     }
     let mut comp_id = 0i32;
     if read(&mut comp_id as *mut i32 as usize, 4) != 1 {
@@ -4079,8 +4079,8 @@ pub(crate) unsafe extern "thiscall" fn compare_cup_load_from_disk(this: usize, b
     let c = cup_load_from_disk(this.addr(), by_id);
     let copy = cup_load_state(this.addr());
     // the copy's allocations
-    if read_usize(this.addr() + 0x18) != 0 && read_i16(this.addr() + 0x34) != 0 && read_usize(this.addr() + 0x18) != kept[3] {
-        exe::crt_free(read_usize(this.addr() + 0x18));
+    if read_usize(this.addr() + cup::AVERAGE_POINTS) != 0 && read_i16(this.addr() + cup::AVERAGE_POINTS_COUNT) != 0 && read_usize(this.addr() + cup::AVERAGE_POINTS) != kept[3] {
+        exe::crt_free(read_usize(this.addr() + cup::AVERAGE_POINTS));
     }
     if read_usize(this.addr() + cup::TIE_TABLES) != kept[6] {
         for k in 0..read_i16_as_i32(this.addr() + cup::ROUND_COUNT).max(0) as usize {
@@ -4213,9 +4213,9 @@ pub(crate) unsafe fn cup_load_state(this: usize) -> Vec<u8> {
     let this = League(this);
     let bytes = |a: usize, n: usize| (0..n).map(move |k| read_u8(a + k));
     let mut v: Vec<u8> = (4..8).chain(0x10..0x14).chain(0x1c..0xa3).chain(0xb1..0xb2).map(|k| read_u8(this.addr() + k)).collect();
-    let rows = read_i16_as_i32(this.addr() + 0x34);
-    if read_usize(this.addr() + 0x18) != 0 && rows > 0 {
-        v.extend(bytes(read_usize(this.addr() + 0x18), 0x13 * rows as usize));
+    let rows = read_i16_as_i32(this.addr() + cup::AVERAGE_POINTS_COUNT);
+    if read_usize(this.addr() + cup::AVERAGE_POINTS) != 0 && rows > 0 {
+        v.extend(bytes(read_usize(this.addr() + cup::AVERAGE_POINTS), 0x13 * rows as usize));
     }
     let rounds = read_i16_as_i32(this.addr() + cup::ROUND_COUNT).max(0) as usize;
     if read_usize(this.addr() + cup::ROUND_TABLE) != 0 {
@@ -4291,7 +4291,7 @@ pub(crate) unsafe extern "thiscall" fn cup_save_cup_to_disk(this: usize, by_id: 
         show_error_at(CUP_SOURCE, 0x147e);
         return;
     }
-    let name = this.addr() + 0x53;
+    let name = this.addr() + cup::TEMP_FILE_NAME;
     let f = open_temp_file_for_write(name);
     if f == 0 {
         let format: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF);
@@ -4342,10 +4342,10 @@ pub(crate) unsafe extern "thiscall" fn cup_save_cup_to_disk(this: usize, by_id: 
 pub(crate) unsafe extern "thiscall" fn compare_cup_save_cup_to_disk(this: usize, by_id: u32) {
     let name = |p: usize| { let s = core::slice::from_raw_parts(p as *const u8, 0x50); s[..s.iter().position(|&c| c == 0).unwrap_or(0x50)].to_vec() };
     original_fn::<unsafe extern "thiscall" fn(usize, u32)>(IDX_CUP_SAVE_CUP_TO_DISK)(this, by_id);
-    let name_o = name(this + 0x53);
+    let name_o = name(this + cup::TEMP_FILE_NAME);
     let o = cup_temp_file_bytes(this);
     cup_save_cup_to_disk(this, by_id);
-    let name_r = name(this + 0x53);
+    let name_r = name(this + cup::TEMP_FILE_NAME);
     let r = cup_temp_file_bytes(this);
     SCOREBOARD.record(name_o == name_r && o == r, || format!("cup_save_cup_to_disk({:#x}, {}): file {:?} {} bytes, copy {:?} {} bytes, first difference at {:?}", this, by_id as u8,
         String::from_utf8_lossy(&name_o), o.len(), String::from_utf8_lossy(&name_r), r.len(), o.iter().zip(r.iter()).position(|(a, b)| a != b)));
@@ -4376,7 +4376,7 @@ pub(crate) unsafe fn cup_temp_file_name(this: League, number: i32) {
             *c = b'_';
         }
     }
-    format(this.addr() + 0x53, 0x99b838, name.as_ptr() as usize, number); // "%s_%d.tmp"
+    format(this.addr() + cup::TEMP_FILE_NAME, 0x99b838, name.as_ptr() as usize, number); // "%s_%d.tmp"
 }
 
 /// The header of a cup's temporary file, after the name and the statistics: the class's own data (virtual +0x24) and
@@ -4392,11 +4392,11 @@ pub(crate) unsafe fn cup_save_header(this: League, f: usize) {
         temp_write(f, a + field, size, 1);
     }
     // the points-average table: its pointer +0x18 as it is, its row count +0x34 and its 0x13-byte rows
-    temp_write(f, a + 0x18, 4, 1);
-    temp_write(f, a + 0x34, 2, 1);
-    let averages = read_usize(a + 0x18);
+    temp_write(f, a + cup::AVERAGE_POINTS, 4, 1);
+    temp_write(f, a + cup::AVERAGE_POINTS_COUNT, 2, 1);
+    let averages = read_usize(a + cup::AVERAGE_POINTS);
     if averages != 0 {
-        temp_write(f, averages, 0x13, read_i16(a + 0x34) as i32 as u32);
+        temp_write(f, averages, 0x13, read_i16(a + cup::AVERAGE_POINTS_COUNT) as i32 as u32);
     }
 }
 
@@ -4433,7 +4433,7 @@ pub(crate) unsafe fn cup_save_stages(this: League, f: usize) {
 
 /// The bytes of a cup's temporary file (the name at +0x53, in CM3_TEMP); empty when it cannot be read.
 pub(crate) unsafe fn cup_temp_file_bytes(this: usize) -> Vec<u8> {
-    let path = c_string_bytes(exe::utils_build_file_path(0x987da0, this + 0x53)); // "CM3_TEMP"
+    let path = c_string_bytes(exe::utils_build_file_path(0x987da0, this + cup::TEMP_FILE_NAME)); // "CM3_TEMP"
     std::fs::read(String::from_utf8_lossy(&path).into_owned()).unwrap_or_default()
 }
 

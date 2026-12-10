@@ -76,7 +76,7 @@ pub(crate) const PLAYOUT_ROWS: [usize; 4] = [16, 13, 15, 14]; // cql5: the play-
 /// The high bits of the words the original pushes as dwords (the clubs, the rounds, the year and the `extra`) are
 /// garbage from the stack or other registers; the constructor reads only the word (`construct_cup_stage`: mov ax, word ptr [esp +
 /// ...]) and the copy passes zero there.
-pub(crate) unsafe fn create_end_of_league_stages(this: League, file: usize, rows: [u32; 3], lista_primeiro: bool) {
+pub(crate) unsafe fn create_end_of_league_stages(this: League, file: usize, rows: [u32; 3], list_first: bool) {
     let stage_of_cup: unsafe extern "thiscall" fn(usize, usize, u32, usize, u32, usize, usize, u32, u32, u32, u32, u32, u32, u32, u32, *const u8) -> usize =
         core::mem::transmute(FN_CUP_STAGE_CUP_STAGE);
     let calendario: unsafe extern "thiscall" fn(usize, u32, *mut u32, *mut u32, u32) -> usize = core::mem::transmute(read_usize(read_usize(this.addr()) + comp_vtable::CREATE_SCHEDULE));
@@ -126,7 +126,7 @@ pub(crate) unsafe fn create_end_of_league_stages(this: League, file: usize, rows
         stage = stage_of_cup(stage, this.addr(), clubs, list, rodadas & 0xffff, record, gabarito, year, 1, 1, extra & 0xffff, 0x14, 0, 0, 0, positions.as_ptr());
     }
     write_usize(this.stages() + 4, stage);
-    if lista_primeiro {
+    if list_first {
         exe::crt_free(list);
         exe::crt_free(gabarito);
     } else {

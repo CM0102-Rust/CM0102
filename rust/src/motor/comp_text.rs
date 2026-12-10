@@ -413,7 +413,7 @@ pub(crate) unsafe extern "thiscall" fn text_draw_wrapped(text: usize, area: u32,
     }
     if read_usize(text + 4) != 0 {
         let list = read_usize(text + 4);
-        write_u32(list + 0xa, read_u32(list + 2));
+        write_u32(list + llist::CURSOR, read_u32(list + 2));
         'links: loop {
             let link = exe::llist_get_next(read_usize(text + 4));
             if link == 0 {
@@ -462,7 +462,7 @@ pub(crate) unsafe extern "thiscall" fn text_draw_wrapped(text: usize, area: u32,
                 copy_c_string(cut_at, wrapped_line(b as usize));
                 write_u8(cut_at + end as usize + 1, 0);
                 let to = left[b as usize] + width_through_call(0x4af670 as *const i32, 0x4af674, font, cut_at);
-                let (field_c8, field_cc) = (read_u32(link + 0xc8), read_u32(link + 0xcc));
+                let (field_c8, field_cc) = (read_u32(link + text_link::KIND), read_u32(link + text_link::DATA));
                 let add = |x1: i32, x2: i32, k: i32, hi: u32| {
                     tel26_add_item(current_human_display(), [2, x1 as u32, 0, x2 as u32, 0, 0, read_i32(row).wrapping_add(k) as u32, 1, 0, 0, 1,
                         font | hi, 0, 0, 0, field_c8, field_cc, area | hi]);
@@ -530,7 +530,7 @@ pub(crate) unsafe extern "thiscall" fn compare_text_draw_wrapped(text: usize, ar
         reg.push((display_area_at(d, area16), display_list::AREA_SIZE));
     }
     if read_usize(text + 4) != 0 {
-        reg.push((read_usize(text + 4) + 0xa, 4));
+        reg.push((read_usize(text + 4) + llist::CURSOR, 4));
     }
     let shown: String = (0..len.min(40)).map(|k| read_u8(s + k) as char).collect();
     let (r, n, same, mo, mr) = crate::comparison::side_by_side(&reg, run, || text_draw_wrapped(text, area, x1, x2, row, font, colour, flags, max_lines));

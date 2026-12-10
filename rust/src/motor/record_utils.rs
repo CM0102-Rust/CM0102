@@ -308,7 +308,7 @@ pub(crate) unsafe extern "C" fn handle_treatment_confirm_screen(raw: u32) -> i32
             }
         }
         exe::injury_add_injury(read_usize(G_INJURY), kind as u32, 0, person, 0, 1, -1, 0, 0);
-        let state = read_usize(G_STAFF_STATE_TABLE).wrapping_add((read_u32(person.addr()) as usize).wrapping_mul(0x4f)) + 0xc;
+        let state = read_usize(G_STAFF_STATE_TABLE).wrapping_add((read_u32(person.addr()) as usize).wrapping_mul(0x4f)) + staff_state::EXTRA_FLAGS;
         write_u8(state, read_u8(state) & 0xfe);
     })
 }
@@ -758,12 +758,12 @@ pub(crate) unsafe extern "thiscall" fn reserve_comp_create_sub_comps(this: usize
     covered!("sx18_28 reserve sub competitions");
     let french = read_usize(slot(KEY_CLUB_COMP_FRENCH_FIRST_DIVISION));
     if french != 0 {
-        write_usize(slot(KEY_CLUB_COMP_FRENCH_CFA), read_usize(french + 0xee)); // the French first division's CFA object
-        write_usize(slot(KEY_CLUB_COMP_FRENCH_LOWER_DIVISION), read_usize(read_usize(slot(KEY_CLUB_COMP_FRENCH_FIRST_DIVISION)) + 0xf2));
+        write_usize(slot(KEY_CLUB_COMP_FRENCH_CFA), read_usize(french + fra_first::CFA_MARKER)); // the French first division's CFA object
+        write_usize(slot(KEY_CLUB_COMP_FRENCH_LOWER_DIVISION), read_usize(read_usize(slot(KEY_CLUB_COMP_FRENCH_FIRST_DIVISION)) + fra_first::LOWER_MARKER));
     }
     let spanish = read_usize(slot(KEY_CLUB_COMP_SPANISH_FIRST_DIVISION));
     if spanish != 0 {
-        write_usize(slot(KEY_CLUB_COMP_SPANISH_LOWER_DIVISION), read_usize(spanish + 0xee)); // the Spanish first division's lower object
+        write_usize(slot(KEY_CLUB_COMP_SPANISH_LOWER_DIVISION), read_usize(spanish + spa_first_fields::LOWER_DIVISION)); // the Spanish first division's lower object
     }
 }
 
@@ -799,17 +799,17 @@ pub(crate) unsafe extern "thiscall" fn compare_cancel_unplayable_reserve_fixture
 pub(crate) unsafe extern "thiscall" fn compare_reserve_comp_create_sub_comps(this: usize) {
     original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_RESERVE_COMP_CREATE_SUB_COMPS)(this);
     let slot = |key: usize| read_usize(read_usize(G_COMP_OBJECT_TABLE).wrapping_add((read_i32(key) as usize).wrapping_mul(4)));
-    let (b, u21) = (read_usize(this + 0xa3), read_usize(this + 0xa7));
+    let (b, u21) = (read_usize(this + reserve_comp_fields::B_INTERNATIONAL_COMP), read_usize(this + reserve_comp_fields::UNDER_21_INTERNATIONAL_COMP));
     let mut ok = slot(KEY_CLUB_COMP_RESERVE) == this && slot(KEY_CLUB_COMP_B_INTERNATIONAL) == b && slot(KEY_CLUB_COMP_UNDER_21_INTERNATIONAL) == u21
         && (b == 0 || (read_u32(b) == 0x96f074 && read_usize(b + 4) == reserve_comp_record(KEY_CLUB_COMP_B_INTERNATIONAL)))
         && (u21 == 0 || (read_u32(u21) == 0x96efe4 && read_usize(u21 + 4) == reserve_comp_record(KEY_CLUB_COMP_UNDER_21_INTERNATIONAL)));
     let french = slot(KEY_CLUB_COMP_FRENCH_FIRST_DIVISION);
     if french != 0 {
-        ok &= slot(KEY_CLUB_COMP_FRENCH_CFA) == read_usize(french + 0xee) && slot(KEY_CLUB_COMP_FRENCH_LOWER_DIVISION) == read_usize(french + 0xf2);
+        ok &= slot(KEY_CLUB_COMP_FRENCH_CFA) == read_usize(french + fra_first::CFA_MARKER) && slot(KEY_CLUB_COMP_FRENCH_LOWER_DIVISION) == read_usize(french + fra_first::LOWER_MARKER);
     }
     let spanish = slot(KEY_CLUB_COMP_SPANISH_FIRST_DIVISION);
     if spanish != 0 {
-        ok &= slot(KEY_CLUB_COMP_SPANISH_LOWER_DIVISION) == read_usize(spanish + 0xee);
+        ok &= slot(KEY_CLUB_COMP_SPANISH_LOWER_DIVISION) == read_usize(spanish + spa_first_fields::LOWER_DIVISION);
     }
     SCOREBOARD.record(ok, || format!("reserve_comp_create_sub_comps({:#x}): B {:#x}, Under 21 {:#x}", this, b, u21));
 }
@@ -1357,7 +1357,7 @@ pub(crate) unsafe extern "thiscall" fn reserve_result_news_text(_this: usize, ne
     fmt(sp, 0x9c116c, gf.max(ga) as i32, gf.min(ga) as i32); // "<more>-<fewer>"
     if stadium != u32::MAX {
         let st = read_usize(G_STADIUM_TABLE).wrapping_add((stadium as usize).wrapping_mul(0x4e));
-        let (sg, sn) = (read_i8(st + 0x37) as i32, st + 4); // the stadium's gender and name
+        let (sg, sn) = (read_i8(st + stadium::GENDER_NAME) as i32, st + 4); // the stadium's gender and name
         if gf > ga {
             fmt(NEWS_TEXT_BUFFER, 0xa7a7b0, cg, cg, og, og, sg, sg, np, op, sp, sn); // "have beaten .. at"
         } else if gf == ga {

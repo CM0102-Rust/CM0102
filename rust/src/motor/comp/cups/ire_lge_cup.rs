@@ -577,21 +577,21 @@ pub(crate) unsafe fn italian_cup_predicted_positions(this: usize, file: usize, l
     if stats == 0 {
         return show_error_at(file, lines.0);
     }
-    let v = exe::crt_malloc(read_u32(this + 0xf2) << 2);
+    let v = exe::crt_malloc(read_u32(this + ita_cup_fields::ENTRANT_CLUB_COUNT) << 2);
     if v == 0 {
         return show_error_at(file, lines.1);
     }
-    if read_i32(this + 0xf2) > 0 {
+    if read_i32(this + ita_cup_fields::ENTRANT_CLUB_COUNT) > 0 {
         let mut i = 0i16;
         loop {
-            write_usize(v + 4 * i as usize, read_usize(read_usize(this + 0xee) + 4 * i as usize));
+            write_usize(v + 4 * i as usize, read_usize(read_usize(this + ita_cup_fields::ENTRANT_CLUBS) + 4 * i as usize));
             i = i.wrapping_add(1);
-            if i as i32 >= read_i32(this + 0xf2) {
+            if i as i32 >= read_i32(this + ita_cup_fields::ENTRANT_CLUB_COUNT) {
                 break;
             }
         }
     }
-    exe::crt_qsort(v, read_u32(this + 0xf2), 4, 0x4b07d0);
+    exe::crt_qsort(v, read_u32(this + ita_cup_fields::ENTRANT_CLUB_COUNT), 4, 0x4b07d0);
     let create_schedule: unsafe extern "thiscall" fn(usize, u32, *mut i16, *mut i16, u32) -> usize = core::mem::transmute(read_usize(read_usize(this) + comp_vtable::CREATE_SCHEDULE));
     let (mut rounds, mut extra) = (0i16, 0i16);
     let table = create_schedule(this, stage, &mut rounds, &mut extra, 0);
@@ -607,7 +607,7 @@ pub(crate) unsafe fn italian_cup_predicted_positions(this: usize, file: usize, l
         covered!(label);
         let mut r = last as i32;
         while r >= 0 {
-            let ties = table.wrapping_add((r as usize).wrapping_mul(cup_round::SIZE)) + 0x1a;
+            let ties = table.wrapping_add((r as usize).wrapping_mul(cup_round::SIZE)) + cup_round::TIES;
             if r == rounds as i32 - 1 {
                 let mut k = 0i16;
                 while k < read_i16(ties) {
@@ -625,7 +625,7 @@ pub(crate) unsafe fn italian_cup_predicted_positions(this: usize, file: usize, l
         }
     }
     place = next;
-    while (idx as i32) < read_i32(this + 0xf2) {
+    while (idx as i32) < read_i32(this + ita_cup_fields::ENTRANT_CLUB_COUNT) {
         exe::comp_stats_set_club_final_position(stats, read_usize(v + 4 * idx as usize), place as u32);
         next = next.wrapping_add(1);
         if next as u32 == place as u32 + band {
@@ -643,7 +643,7 @@ pub(crate) unsafe fn italian_cup_predicted_positions(this: usize, file: usize, l
 /// the round table made again and freed); the position of each entrant after the copy must equal the original's.
 /// Without statistics or list: only the original.
 pub(crate) unsafe fn compare_italian_cup_predicted(name: &str, this: usize, copy: unsafe extern "thiscall" fn(usize), o: impl FnOnce()) {
-    if read_usize(this + 8) == 0 || read_usize(this + 0xee) == 0 || read_i32(this + 0xf2) <= 0 {
+    if read_usize(this + 8) == 0 || read_usize(this + ita_cup_fields::ENTRANT_CLUBS) == 0 || read_i32(this + ita_cup_fields::ENTRANT_CLUB_COUNT) <= 0 {
         return o();
     }
     o();
@@ -668,9 +668,9 @@ pub(crate) unsafe fn first_free_entrant_slot(v: usize, lo: i16, hi: i16) -> Opti
 /// The predicted position (`comp_stats_club::FINAL_POSITION`) of each entrant (+0xee, +0xf2) in the cup's statistics
 /// (+8), 0 without entry.
 pub(crate) unsafe fn italian_cup_positions(this: usize) -> Vec<u8> {
-    let n = read_i32(this + 0xf2).clamp(0, 0x200) as usize;
+    let n = read_i32(this + ita_cup_fields::ENTRANT_CLUB_COUNT).clamp(0, 0x200) as usize;
     (0..n).map(|i| {
-        let c = read_usize(read_usize(this + 0xee) + 4 * i);
+        let c = read_usize(read_usize(this + ita_cup_fields::ENTRANT_CLUBS) + 4 * i);
         let e = if c != 0 { exe::comp_stats_find_club_entry(read_usize(this + 8), c) } else { 0 };
         if e != 0 { read_u8(e + comp_stats_club::FINAL_POSITION) } else { 0 }
     }).collect()
@@ -780,10 +780,10 @@ pub(crate) unsafe fn group_cup_fate_news_text(this: usize, club_id: u32, outcome
             }
             covered!("cx02_10 group cup through to the next round");
             let club = club_at(club_id as isize);
-            let gender = read_i8(club.addr() + 0x52) as i32; // the name's gender byte
-            story_lang!(0xde1f64, template, gender, gender, club.addr() + 0x38);
+            let gender = read_i8(club.addr() + club::SHORT_GENDER_NAME) as i32; // the name's gender byte
+            story_lang!(0xde1f64, template, gender, gender, club.addr() + club::SHORT_NAME);
             exe::text_set_string(text, 0xde1f64usize as *const u8);
-            exe::text_add_link(text, (club.addr() + 0x38) as *const u8, 0x7d5, club);
+            exe::text_add_link(text, (club.addr() + club::SHORT_NAME) as *const u8, 0x7d5, club);
         } else if outcome_byte == 0xfe {
             exe::comp_util_write_group_qualify_news(club_id, a4, competition, -2, news, text);
         }

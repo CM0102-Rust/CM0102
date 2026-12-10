@@ -4,8 +4,8 @@ use super::*;
 /// bans plus the two past seasons' (entry bytes +0xb and +0xa) plus one.
 /// Original: `RbScotlandLeague::is_one_booking_from_ban` (0x7e2930, rb_scotland_league.cpp, thiscall, ret 0x10).
 pub(crate) unsafe extern "thiscall" fn rb_scotland_league_is_one_booking_from_ban(_this: usize, entry: usize, matches: usize, days: usize, _competition: u32) -> u32 {
-    let past = read_u8(entry + 0xa); // the points bans of two seasons ago (bits 0..2) and last season (bits 3..5)
-    let season = read_u8(entry + 0xb) & 7; // this season's points bans
+    let past = read_u8(entry + ruling_body_entry::RULE_HISTORY); // the points bans of two seasons ago (bits 0..2) and last season (bits 3..5)
+    let season = read_u8(entry + ruling_body_entry::RULE_HISTORY + 1) & 7; // this season's points bans
     if matches != 0 {
         write_u8(matches, ((past >> 3) & 7).wrapping_add(season).wrapping_add(past & 7).wrapping_add(1));
     }

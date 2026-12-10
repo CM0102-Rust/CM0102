@@ -1,0 +1,1 @@
+66	0xa	return refuse_loan(msg, reason, 0xa82b00, read_usize(this + 0xa), 0x1f);

@@ -1,0 +1,15 @@
+[
+ {
+  "line": 351,
+  "offset": "0x3c",
+  "base": "vt",
+  "module": null,
+  "verdict": "not_field",
+  "name": null,
+  "width": null,
+  "rust_type": null,
+  "description": null,
+  "confidence": "read",
+  "evidence": "vtable slot +0x3c (create_schedule)"
+ }
+]

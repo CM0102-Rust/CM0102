@@ -1,0 +1,39 @@
+224	0xfa0	let limit = |t: i32| (t * 33 + 0xfa0).min(0x1964);
+234	0x1b58	0x219f => performance >= random(0x7d0) + 0x1b58 && algum(0, 0x1d, &d7),
+236	0x1b58	if exe::date_days_since(today, *((sheet.addr() + player_sheet::TACKLING) as *const u32), *((sheet.addr() + player_sheet::VERSATILITY) as *const u32)) < 0x5a || performance <= random(0x7d0) + 0x1b58 {
+257	0x32	let r = random(0x19) + 0x32;
+261	0x1f40	0x21b0 => performance > random(1000) + 0x1f40 && search(0x34, &d7),
+264	0x1f40	0x21b3 => performance > random(1000) + 0x1f40 && search(0x33, &d30),
+265	0x1b58	0x21b4 => performance >= random(0x7d0) + 0x1b58 && algum(0x28, 0x3b, &d7),
+266	0x1f40	0x21b5 => performance > random(1000) + 0x1f40 && b(match_player::DEBUT) != 0,
+268	0x1c52	let yes = performance > random(0x7d0) + 0x1c52 && b(match_player::GOALS) == 1 && in_field > 0x41 && b(match_player::DEBUT) != 0;
+271	0xbf2	*((m.addr() + 0xbf2 + side as usize * 4000) as *mut u32) = 1;
+280	0xf	&& p.player().defender() as i32 > random(4) + 0xf
+283	0x1e	&& in_field > random(0x32) + 0x1e
+451	0xf	let v = c.morale() as i32 + 0xf; // cqf9: a felicidade sobe 15
+654	0x3c	if (x as i32) + 0x3c < days as i32 { days.wrapping_sub(0x3c) } else { x }
+860	0xc	if friendly_random((p.player().natural_fitness() as i32) * 5 + 0xc) == 0 {
+878	0x1e	if n >= s + 0x1e && read_usize(G_TRANSFER_MANAGER) != 0 && read_usize(read_usize(G_TRANSFER_MANAGER) + transfer_manager_fields::SHORTLIST_MANAGER) != 0 {
+1525	0x49	let slot = base + 0x49 * k as usize;
+1542	0x21	} else if read_i8(pessoa + staff::AGE) as i32 > exe::utils_random(3) + 0x21 {
+2593	0x54	let m = n * 16 / 20 + 0x54;
+3166	0x14	if exe::zread(this + 0x14, 4, 1, z) != 1 {
+3169	0x14	let news = read_u32(this + 0x14);
+3177	0x14	if exe::zread(queue, 0x16, read_u32(this + 0x14), z) != read_u32(this + 0x14) {
+3177	0x14	if exe::zread(queue, 0x16, read_u32(this + 0x14), z) != read_u32(this + 0x14) {
+3321	0x14	exe::file_llist_get_nodes(history, read_u32(record + 0x14), read_u32(record + 0x18)) // the history's first node and count
+3321	0x18	exe::file_llist_get_nodes(history, read_u32(record + 0x14), read_u32(record + 0x18)) // the history's first node and count
+3378	0x12	let (a, b) = (club_at(read_i32(record + 0x12) as isize), club_at(read_i32(record + 0x16) as isize));
+3378	0x16	let (a, b) = (club_at(read_i32(record + 0x12) as isize), club_at(read_i32(record + 0x16) as isize));
+3379	0x1a	let (ga, gb) = (read_i8(record + 0x1a) as i32, read_i8(record + 0x1b) as i32);
+3379	0x1b	let (ga, gb) = (read_i8(record + 0x1a) as i32, read_i8(record + 0x1b) as i32);
+3389	0x52	let (gender_a, gender_b) = (read_i8(a.0 + 0x52) as i32, read_i8(b.0 + 0x52) as i32); // the short names' gender
+3389	0x52	let (gender_a, gender_b) = (read_i8(a.0 + 0x52) as i32, read_i8(b.0 + 0x52) as i32); // the short names' gender
+3390	0x38	let (name_a, name_b) = (a.0 + 0x38, b.0 + 0x38); // the short names
+3390	0x38	let (name_a, name_b) = (a.0 + 0x38, b.0 + 0x38); // the short names
+3397	0x38	sprintf(0xde1f64, 0x9e9bf4, comp + 0x38); // " (<%s - Competition Name>)"
+3400	0x1c	if exe::match_stats_fixture_entry_matches(read_usize(G_MATCH_STATS), read_i32(record + 0x1c), read_i32(record + 0x12),
+3400	0x12	if exe::match_stats_fixture_entry_matches(read_usize(G_MATCH_STATS), read_i32(record + 0x1c), read_i32(record + 0x12),
+3401	0x16	read_i32(record + 0x16), read_u16(record + 1) as i32, read_u16(record + 3) as i32) != 0 {
+3402	0x1c	exe::text_add_link(text, score.as_ptr(), 0x7d3, read_u32(record + 0x1c) as usize);
+3454	0xe	read_i32(read_usize(this + injury_fields::PHYSICAL_RECORDS) + read_u32(person) as usize * 31 + 0xe)

@@ -569,11 +569,11 @@ pub(crate) unsafe fn serve_ban_match_plan(this: usize, id: u32, rule: u32, count
     let s = read_usize(this + discipline_fields::BANS).wrapping_add((cinco as usize).wrapping_mul(4));
     j.suspensao = s;
     let today = read_usize(G_CURRENT_DATE) as u32;
-    let (dia, ano) = (today as u16 as i16, (today >> 16) as u16);
+    let (day, year) = (today as u16 as i16, (today >> 16) as u16);
     let games = read_u8(s);
     if games != 0xff {
         let (dia0, ano0) = (read_i16(s + ban_record::START_DATE), read_i16(s + 6) as u16);
-        if ano < ano0 || (ano == ano0 && dia < dia0) { // has not started yet
+        if year < ano0 || (year == ano0 && day < dia0) { // has not started yet
             covered!("cpm_4 before the start");
             return j;
         }
@@ -589,7 +589,7 @@ pub(crate) unsafe fn serve_ban_match_plan(this: usize, id: u32, rule: u32, count
         // the original pushes edx with the days in dx and, in the high part, the index × 5 one (zero below 13108 suspensions)
         let f = exe::date_add_days(s + ban_record::START_DATE, (end.as_mut_ptr()) as usize, (cinco & 0xffff_0000) | read_i16(s + ban_record::DAYS) as u16 as u32);
         let (dia1, ano1) = (read_i16(f), read_i16(f + 2) as u16);
-        if ano < ano1 || (ano == ano1 && dia < dia1) {
+        if year < ano1 || (year == ano1 && day < dia1) {
             return j;
         }
         j.cumprida = true;
@@ -898,8 +898,8 @@ pub(crate) unsafe extern "thiscall" fn process_match(this: usize, fixture: usize
     if exe::friendly_is_friendly_competition(read_usize(G_FRIENDLY), fixture.competition().addr()) == 0 && read_usize(fixture.addr()) != read_usize(KEY_CLUB_COMP_RESERVE) {
         return 0;
     }
-    for (lado, a, b) in [(0x1cusize, 1u32, 0u32), (0x20, 0, 1)] {
-        let league = read_usize(read_usize(fixture.addr() + lado) + club::DIVISION);
+    for (side, a, b) in [(0x1cusize, 1u32, 0u32), (0x20, 0, 1)] {
+        let league = read_usize(read_usize(fixture.addr() + side) + club::DIVISION);
         if league == 0 {
             continue;
         }
@@ -1056,9 +1056,9 @@ pub(crate) unsafe extern "thiscall" fn write_ban_news_text(this: usize, news: us
             }
         }
     }
-    let (first, second, common, id) = (read_u32(pp), read_u32(pp + 4), read_u32(pp + 8), read_u32(pp + 0xc));
+    let (first, second, common, id) = (read_u32(pp), read_u32(pp + 4), read_u32(pp + 8), read_u32(pp + record_holder::STAFF_ID));
     let staff = staff_at(id as i32 as isize);
-    let person_ok = exe::database_staff_matches_names(staff, first, second, common, pp + 0x10) != 0;
+    let person_ok = exe::database_staff_matches_names(staff, first, second, common, pp + record_holder::DATE) != 0;
     let fixture_ok = has_match
         && exe::match_stats_fixture_entry_matches(read_usize(G_MATCH_STATS), m.fixture() as i32, read_i32(m.at(0x11)),
             read_i32(m.at(0x15)), read_i32(m.at(0)), read_i32(m.at(2))) != 0;
@@ -1273,7 +1273,7 @@ pub(crate) unsafe extern "C" fn discipline_appeal_news_action(manager: usize, ne
     let mut person = [0u8; 0x18];
     let mut slot: u8 = 0;
     exe::new_newsitem(item.as_mut_ptr() as usize, 0, 0);
-    exe::date_date_54a110(person.as_mut_ptr() as usize + 0x10);
+    exe::date_date_54a110(person.as_mut_ptr() as usize + record_holder::DATE);
     if exe::screenmanager_open_screen(G_SCREEN_MANAGER, 0x55ea10usize, 0x55ed00usize, 1, 0usize, 0) == 0 {
         return;
     }
@@ -1287,7 +1287,7 @@ pub(crate) unsafe extern "C" fn discipline_appeal_news_action(manager: usize, ne
     }
     slot = slot.wrapping_add(2);
     exe::read_staff_name_ref_from_news(item.as_ptr() as usize, &mut slot, person.as_mut_ptr());
-    let staff = staff_at(read_u32(person.as_ptr() as usize + 0xc) as i32 as isize);
+    let staff = staff_at(read_u32(person.as_ptr() as usize + record_holder::STAFF_ID) as i32 as isize);
     let byte = |v: u32| v as u8 as i8 as isize as usize;
     set_screen_param(0, byte(s[0]));
     set_screen_param(1, read_usize(staff.first_name() + names::ID));
@@ -1958,7 +1958,7 @@ pub(crate) unsafe extern "thiscall" fn get_scope_text(this: usize, rules: usize,
     let b = body(speaker);
     match read_u8(b + ruling_body::RECORD_SLOT) {
         1 => 9,
-        0 => if read_u8(b + 0x20) != 0xff { 8 } else { 0 }, // sx09b_3: +0x20 of the ruling body (unnamed byte)
+        0 => if read_u8(b + ruling_body::CUP_RULE_SET) != 0xff { 8 } else { 0 }, // sx09b_3: +0x20 of the ruling body (unnamed byte)
         3 => 1,
         _ => match read_u8(b + ruling_body::RULE_SET_INDEX) as i8 {
             1 => 2,
@@ -2546,11 +2546,11 @@ pub(crate) unsafe fn pending_points_ban(this: usize, row: MatchRecordRow, fixtur
         return None;
     }
     let d = start();
-    copy_record_date(p + 0x14, d.as_ptr() as usize); // the pending ban's start date
+    copy_record_date(p + pending_ban::EFFECTIVE_DATE, d.as_ptr() as usize); // the pending ban's start date
     for k in 0..4 {
         write_u8(p + ban_record::RULES + k, rules[k]);
     }
-    core::ptr::copy_nonoverlapping(fixture as *const u8, (p + 0x20) as *mut u8, 0x4f); // the match, for the news
+    core::ptr::copy_nonoverlapping(fixture as *const u8, (p + pending_ban::FIXTURE) as *mut u8, 0x4f); // the match, for the news
     Some(node)
 }
 
@@ -2609,7 +2609,7 @@ pub(crate) unsafe extern "thiscall" fn write_further_ban_news_text(this: usize, 
     let fmt = news_text_format();
     let (first, second, common, id) = b.ids();
     let staff = staff_at(id as i32 as isize);
-    let person_ok = exe::database_staff_matches_names(staff, first, second, common, b.person.as_ptr() as usize + 0x10) != 0;
+    let person_ok = exe::database_staff_matches_names(staff, first, second, common, b.person.as_ptr() as usize + record_holder::DATE) != 0;
     let m = &b.m;
     let fixture_ok = exe::match_stats_fixture_entry_matches(read_usize(G_MATCH_STATS), m.fixture() as i32, read_i32(m.at(0x11)),
         read_i32(m.at(0x15)), read_i32(m.at(0)), read_i32(m.at(2))) != 0;
@@ -2805,7 +2805,7 @@ impl FurtherBan {
     /// The person's name ids and staff id (four dwords of the name reference).
     pub(crate) unsafe fn ids(&self) -> (u32, u32, u32, u32) {
         let p = self.person.as_ptr() as usize;
-        (read_u32(p), read_u32(p + 4), read_u32(p + 8), read_u32(p + 0xc))
+        (read_u32(p), read_u32(p + 4), read_u32(p + 8), read_u32(p + record_holder::STAFF_ID))
     }
 }
 

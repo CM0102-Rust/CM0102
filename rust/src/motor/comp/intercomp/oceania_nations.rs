@@ -14,12 +14,12 @@ pub(crate) unsafe extern "thiscall" fn oceania_nations_set_predicted_positions(t
     if this.comp_stats() == 0 {
         return show_error_at(0xa6a0ec, 0x436);
     }
-    let n = read_i16(this.addr() + 0xf2) as i32;
+    let n = read_i16(this.addr() + oceania_nations::DRAWN_CLUB_COUNT) as i32;
     let v = exe::crt_malloc((n << 2) as u32);
     if v == 0 {
         return show_error_at(0xa6a0ec, 0x43e);
     }
-    core::ptr::copy_nonoverlapping(read_usize(this.addr() + 0xee) as *const u8, v as *mut u8, ((n << 2) as u32) as usize);
+    core::ptr::copy_nonoverlapping(read_usize(this.addr() + oceania_nations::DRAWN_CLUBS) as *const u8, v as *mut u8, ((n << 2) as u32) as usize);
     exe::crt_qsort(v, n as u32, 4, 0x4b07d0);
     covered!("cqz_9 oceania nations predictions");
     for (k, &p) in OCEANIA_NATIONS_PREDICTED_PLACES.iter().enumerate() {
@@ -31,10 +31,10 @@ pub(crate) unsafe extern "thiscall" fn oceania_nations_set_predicted_positions(t
 pub(crate) unsafe extern "thiscall" fn compare_oceania_nations_set_predicted_positions(this: usize) {
     let this = League(this);
     let o = original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_OCEANIA_NATIONS_SET_PREDICTED_POSITIONS);
-    if this.comp_stats() == 0 || read_usize(this.addr() + 0xee) == 0 || read_i16(this.addr() + 0xf2) != 6 {
+    if this.comp_stats() == 0 || read_usize(this.addr() + oceania_nations::DRAWN_CLUBS) == 0 || read_i16(this.addr() + oceania_nations::DRAWN_CLUB_COUNT) != 6 {
         return o(this.addr());
     }
-    let mut v: Vec<usize> = (0..6).map(|i| read_usize(read_usize(this.addr() + 0xee) + i * 4)).collect();
+    let mut v: Vec<usize> = (0..6).map(|i| read_usize(read_usize(this.addr() + oceania_nations::DRAWN_CLUBS) + i * 4)).collect();
     exe::crt_qsort((v.as_mut_ptr()) as usize, 6, 4, 0x4b07d0);
     o(this.addr());
     let wrong = (0..6).find(|&k| {
@@ -125,7 +125,7 @@ pub(crate) unsafe extern "thiscall" fn oceania_nations_create_group_stage(this: 
         return 0;
     }
     for i in 0..3usize {
-        write_u32(teams + i * 4, read_u32(read_usize(this.addr() + 0xee) + 0xc + i * 4));
+        write_u32(teams + i * 4, read_u32(read_usize(this.addr() + oceania_nations::DRAWN_CLUBS) + 0xc + i * 4));
     }
     let create_schedule: unsafe extern "thiscall" fn(usize, u32, *mut i16, *mut i16, u32) -> usize = core::mem::transmute(read_usize(read_usize(this.addr()) + comp_vtable::CREATE_SCHEDULE));
     let (mut rounds, mut id) = (0i16, 0i16);
@@ -160,7 +160,7 @@ pub(crate) unsafe extern "thiscall" fn oceania_nations_create_group_stage(this: 
 pub(crate) unsafe extern "thiscall" fn compare_oceania_nations_create_group_stage(this: usize, stage: u32) -> u32 {
     let o = original_fn::<unsafe extern "thiscall" fn(usize, u32) -> u32>(IDX_OCEANIA_NATIONS_CREATE_GROUP_STAGE);
     let league = League(this);
-    let list = read_usize(this + 0xee);
+    let list = read_usize(this + oceania_nations::DRAWN_CLUBS);
     if list == 0 || stage > 8 {
         return o(this, stage);
     }
@@ -221,9 +221,9 @@ pub(crate) unsafe extern "thiscall" fn oceania_nations_update_for_date(this: usi
             return 0;
         }
         exe::oceanianations_create_group_stage(this, 0);
-        exe::crt_free(read_usize(this.addr() + 0xee));
-        write_u32(this.addr() + 0xee, 0);
-        write_i16(this.addr() + 0xf2, 0);
+        exe::crt_free(read_usize(this.addr() + oceania_nations::DRAWN_CLUBS));
+        write_u32(this.addr() + oceania_nations::DRAWN_CLUBS, 0);
+        write_i16(this.addr() + oceania_nations::DRAWN_CLUB_COUNT, 0);
         this.set_active((1) as usize);
     }
     exe::league_update_for_date(this, today, full) as u32 // the callers read only al
@@ -239,7 +239,7 @@ pub(crate) unsafe extern "thiscall" fn compare_oceania_nations_update_for_date(t
     let r = o(this, today, full);
     if draws {
         let stages = league.stages();
-        let ok = league.active() == 1 && read_usize(this + 0xee) == 0 && read_i16(this + 0xf2) == 0 && league.table() != 0 && stages != 0 && read_usize(stages) != 0;
+        let ok = league.active() == 1 && read_usize(this + oceania_nations::DRAWN_CLUBS) == 0 && read_i16(this + oceania_nations::DRAWN_CLUB_COUNT) == 0 && league.table() != 0 && stages != 0 && read_usize(stages) != 0;
         SCOREBOARD.record(ok, || format!("oceania_nations_update_for_date({:#x}): the draw did not build the groups (+0x45 {})", this, league.active()));
     }
     r
@@ -257,9 +257,9 @@ pub(crate) unsafe extern "thiscall" fn compare_oceania_nations_update_for_date(t
 /// slots 2 and 5 (or 5 and 2). Returns 1.
 /// Original: `OceaniaNations::select_and_draw_teams` (0x799e30, oceania_nations.cpp, thiscall, ret 0).
 pub(crate) unsafe extern "thiscall" fn oceania_nations_select_and_draw_teams(this: usize) -> u32 {
-    write_i16(this + 0xf2, 6);
+    write_i16(this + oceania_nations::DRAWN_CLUB_COUNT, 6);
     let list = exe::crt_malloc(0x18);
-    write_usize(this + 0xee, list);
+    write_usize(this + oceania_nations::DRAWN_CLUBS, list);
     if list == 0 {
         show_error_at(0xa6a0ec, 0x39e);
         return 0;
@@ -287,15 +287,15 @@ pub(crate) unsafe extern "thiscall" fn oceania_nations_select_and_draw_teams(thi
     covered!("cqv_10 oceania cup draw");
     let (australia, new_zealand) = (oceania_nations_nation_record(KEY_NATION_AUSTRALIA), oceania_nations_nation_record(KEY_NATION_NEW_ZEALAND));
     if exe::utils_random(2) != 0 { // cqv10: the draw of Australia and New Zealand
-        write_usize(read_usize(this + 0xee), exe::database_get_national_team(australia));
-        write_usize(read_usize(this + 0xee) + 0xc, exe::database_get_national_team(new_zealand));
+        write_usize(read_usize(this + oceania_nations::DRAWN_CLUBS), exe::database_get_national_team(australia));
+        write_usize(read_usize(this + oceania_nations::DRAWN_CLUBS) + 0xc, exe::database_get_national_team(new_zealand));
     } else {
-        write_usize(read_usize(this + 0xee) + 0xc, exe::database_get_national_team(australia));
-        write_usize(read_usize(this + 0xee), exe::database_get_national_team(new_zealand));
+        write_usize(read_usize(this + oceania_nations::DRAWN_CLUBS) + 0xc, exe::database_get_national_team(australia));
+        write_usize(read_usize(this + oceania_nations::DRAWN_CLUBS), exe::database_get_national_team(new_zealand));
     }
     exe::comp_util_sort_and_shuffle_top_clubs(mel.as_mut_ptr() as usize, nm as i16 as u16 as u32, 2); // cqv10: the Melanesian teams with 2 picks
     exe::comp_util_sort_and_shuffle_top_clubs(pol.as_mut_ptr() as usize, np as i16 as u16 as u32, 2);
-    let slot = |k: usize| read_usize(this + 0xee) + k * 4;
+    let slot = |k: usize| read_usize(this + oceania_nations::DRAWN_CLUBS) + k * 4;
     if exe::utils_random(2) != 0 {
         write_usize(slot(1), mel[0]);
         write_usize(slot(4), mel[1]);
@@ -317,12 +317,12 @@ pub(crate) unsafe extern "thiscall" fn compare_oceania_nations_select_and_draw_t
     let o = original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_OCEANIA_NATIONS_SELECT_AND_DRAW_TEAMS);
     let r = o(this);
     if r == 1 {
-        let list = read_usize(this + 0xee);
+        let list = read_usize(this + oceania_nations::DRAWN_CLUBS);
         let mut a = [read_usize(list), read_usize(list + 0xc)];
         let mut b = [exe::database_get_national_team(oceania_nations_nation_record(KEY_NATION_AUSTRALIA)), exe::database_get_national_team(oceania_nations_nation_record(KEY_NATION_NEW_ZEALAND))];
         a.sort_unstable();
         b.sort_unstable();
-        SCOREBOARD.record(read_i16(this + 0xf2) == 6 && a == b, || format!("oceania_nations_select_and_draw_teams({:#x}): slots 0 and 3 {:x?} expected {:x?}", this, a, b));
+        SCOREBOARD.record(read_i16(this + oceania_nations::DRAWN_CLUB_COUNT) == 6 && a == b, || format!("oceania_nations_select_and_draw_teams({:#x}): slots 0 and 3 {:x?} expected {:x?}", this, a, b));
     }
     r
 }
@@ -345,7 +345,7 @@ pub(crate) unsafe extern "thiscall" fn oceania_nations_create_group_table(this: 
     let mut i = 0i8;
     while (i as i16) < league.club_count() {
         // simplification: the index goes in a dword whose 3 high bytes are stack leftovers; 0x687430 reads only the byte (char)
-        exe::league_init_table_row(league, i as u8 as u32, read_usize(read_usize(this + 0xee) + i as isize as usize * 4), 0, 0);
+        exe::league_init_table_row(league, i as u8 as u32, read_usize(read_usize(this + oceania_nations::DRAWN_CLUBS) + i as isize as usize * 4), 0, 0);
         i = i.wrapping_add(1);
     }
     exe::league_send_group_draw_news(league);
@@ -354,7 +354,7 @@ pub(crate) unsafe extern "thiscall" fn oceania_nations_create_group_table(this: 
 
 pub(crate) unsafe extern "thiscall" fn compare_oceania_nations_create_group_table(this: usize) -> u32 {
     let o = original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_OCEANIA_NATIONS_CREATE_GROUP_TABLE);
-    let list = read_usize(this + 0xee);
+    let list = read_usize(this + oceania_nations::DRAWN_CLUBS);
     if list == 0 {
         return o(this);
     }

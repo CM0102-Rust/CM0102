@@ -25,18 +25,18 @@ pub(crate) unsafe extern "thiscall" fn club_in_competition(this: usize, club: us
         }
     }
     let n = this.current_stage() as i32;
-    let (mut grupo, mut outra) = (0usize, 0usize);
+    let (mut group, mut outra) = (0usize, 0usize);
     let mut i = -1i32;
     while i <= n {
         let stage = League(if i == -1 { this.addr() } else { d(d(this.addr(), league::STAGES), 4 * i as usize) });
         if (stage.comp_type() as i8) == 2 {
-            grupo = stage.addr();
+            group = stage.addr();
         } else {
             outra = stage.addr();
         }
-        let (f, tabela, step_towards) = if grupo != 0 { (grupo, 0xb1, 0x3b) } else { (outra, 0xa7, 6) };
+        let (f, table, step_towards) = if group != 0 { (group, 0xb1, 0x3b) } else { (outra, 0xa7, 6) };
         let how_many = read_i16(f + league::CLUB_COUNT);
-        let list = d(f, tabela);
+        let list = d(f, table);
         let mut k = 0i16;
         while k < how_many {
             if d(list, step_towards * k as usize) == club {
@@ -484,11 +484,11 @@ pub(crate) unsafe fn add_club_callups(this: usize, c: usize, count: u8, d: *mut 
         None => return true,
     };
     let how_many = *((rec + 5) as *const i8);
-    let (dia, ano) = (core::ptr::read_unaligned(d as *const u16), core::ptr::read_unaligned((d as usize + 2) as *const u16));
+    let (day, year) = (core::ptr::read_unaligned(d as *const u16), core::ptr::read_unaligned((d as usize + 2) as *const u16));
     let mut k: i8 = 0;
     while k < how_many {
         let e = read_usize(rec).wrapping_add(9 * k as i32 as usize);
-        if core::ptr::read_unaligned((e + 2) as *const u16) == ano && core::ptr::read_unaligned(e as *const u16) == dia {
+        if core::ptr::read_unaligned((e + 2) as *const u16) == year && core::ptr::read_unaligned(e as *const u16) == day {
             covered!("cpw_13 sum at the date");
             *((e + 8) as *mut u8) = (*((e + 8) as *const u8)).wrapping_add(count); // cpw13: adds to the date
             return true;
@@ -668,8 +668,8 @@ pub(crate) unsafe extern "thiscall" fn counts_for_fixture_clash(_this: usize, ga
 pub(crate) unsafe extern "thiscall" fn new_comp(this: usize) -> usize {
     let comp = League(this);
     write_u32(this, COMP_VTABLE);
-    write_u32(this + 0x18, 0); // the second owned buffer, freed by the destructor
-    write_u16(this + 0x34, 0); // a code word [inference]
+    write_u32(this + league::AVERAGE_POINTS, 0); // the second owned buffer, freed by the destructor
+    write_u16(this + league::AVERAGE_POINTS_COUNT, 0); // a code word [inference]
     comp.set_club_sides(1);
     comp.set_lower_division_id(usize::MAX);
     comp.set_upper_division_id(-1);
@@ -677,7 +677,7 @@ pub(crate) unsafe extern "thiscall" fn new_comp(this: usize) -> usize {
     comp.set_importance(0x14);
     comp.set_prize_fund(0);
     comp.set_season_closed(0);
-    write_u32(this + 0x10, 0); // an owned pointer [inference]
+    write_u32(this + league::STORED_RESULTS, 0); // an owned pointer [inference]
     comp.set_comp_stats(0);
     comp.set_stages(0);
     comp.set_current_stage(usize::MAX);
@@ -1388,7 +1388,7 @@ pub(crate) unsafe extern "thiscall" fn comp_build_match_date_list(this: usize, c
                 if league != 0 {
                     let rec = s + r * 0x41;
                     exe::new_date(d, read_u16(rec) as u32, read_u16(rec + 2).wrapping_add(comp.year() as u16) as u32);
-                    add_round_slot_dates(list, &mut n, comp, stage, r as i32, d, rec + 0xb, read_u8(rec + 4), label, 0);
+                    add_round_slot_dates(list, &mut n, comp, stage, r as i32, d, rec + league_round_date::TV_SLOT_KIND, read_u8(rec + 4), label, 0);
                     write_match_date_entry(list, &mut n, comp, stage, r as i32, d, label, 0);
                 } else {
                     let round = CupRound(s + r * cup_round::SIZE);
@@ -1444,8 +1444,8 @@ pub(crate) unsafe extern "C" fn comp_compare_fixture_list_entries(a: *const usiz
         return by_reputation;
     }
     // simplification: the original pushes the label words with stale high halves; the label reads the words
-    exe::comp_util_format_comp_stage_round_label(0usize, read_u16(a + 0x10) as u32, read_u16(a + 0x12) as u32, 1, 0xde1f64 as *mut u8, 1000);
-    exe::comp_util_format_comp_stage_round_label(0usize, read_u16(b + 0x10) as u32, read_u16(b + 0x12) as u32, 1, SECOND_TEXT_BUFFER as *mut u8, 1000);
+    exe::comp_util_format_comp_stage_round_label(0usize, read_u16(a + match_date_entry::STAGE_LABEL) as u32, read_u16(a + match_date_entry::ROUND_CODE) as u32, 1, 0xde1f64 as *mut u8, 1000);
+    exe::comp_util_format_comp_stage_round_label(0usize, read_u16(b + match_date_entry::STAGE_LABEL) as u32, read_u16(b + match_date_entry::ROUND_CODE) as u32, 1, SECOND_TEXT_BUFFER as *mut u8, 1000);
     match c_string_bytes(0xde1f64).cmp(&c_string_bytes(SECOND_TEXT_BUFFER)) {
         core::cmp::Ordering::Equal => 0,
         core::cmp::Ordering::Less => -1,
@@ -1509,9 +1509,9 @@ pub(crate) unsafe fn drop_comp_buffers(this: usize) {
     if comp.entrant_book() != 0 {
         exe::crt_free(comp.entrant_book());
     }
-    if read_usize(this + 0x18) != 0 {
-        exe::crt_free(read_usize(this + 0x18));
-        write_usize(this + 0x18, 0);
+    if read_usize(this + league::AVERAGE_POINTS) != 0 {
+        exe::crt_free(read_usize(this + league::AVERAGE_POINTS));
+        write_usize(this + league::AVERAGE_POINTS, 0);
     }
 }
 
@@ -1522,10 +1522,10 @@ pub(crate) unsafe fn write_match_date_entry(list: usize, n: &mut usize, comp: Le
     write_i32(e, stage);
     write_i32(e + 4, round);
     write_u32(e + 8, read_u32(comp.competition().addr()));
-    write_u16(e + 0xc, read_u16(date));
-    write_u16(e + 0xe, read_u16(date + 2));
-    write_i16(e + 0x10, label);
-    write_i16(e + 0x12, code);
+    write_u16(e + match_date_entry::DAY, read_u16(date));
+    write_u16(e + match_date_entry::YEAR, read_u16(date + 2));
+    write_i16(e + match_date_entry::STAGE_LABEL, label);
+    write_i16(e + match_date_entry::ROUND_CODE, code);
     *n += 1;
 }
 

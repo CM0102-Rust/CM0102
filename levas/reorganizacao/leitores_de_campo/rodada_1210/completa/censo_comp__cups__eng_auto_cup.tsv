@@ -1,0 +1,4 @@
+580	0x6f	let name = read_u16(Cup(this).round_table().wrapping_add((g.round_number() as isize * cup_round::SIZE as isize) as usize) + 0x6f) as u32;
+789	0x52	let (club_gender, comp_gender) = (read_i8(club.addr() + 0x52) as i32, read_i8(competition.addr() + league::SQUAD_FLAGS) as i32); // the names' gender bytes
+790	0x38	story_lang!(0xde1f64, 0x9c41bc, club_gender, club_gender, comp_gender, comp_gender, club.addr() + 0x38, competition.addr() + league::ENTRANT_CAPACITY);
+793	0x38	exe::text_add_link(text, (club.addr() + 0x38) as *const u8, 0x7d5, club);

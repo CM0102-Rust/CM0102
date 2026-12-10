@@ -1,0 +1,54 @@
+[
+ {
+  "line": 7,
+  "offset": "0xa",
+  "base": "entry",
+  "module": "ruling_body_entry",
+  "verdict": "new",
+  "name": "RULE_HISTORY",
+  "width": 3,
+  "rust_type": "u8",
+  "description": "rule-specific history bytes +0xa..+0xc of the entry, kept across seasons (France: ten-match booking window; Ireland: five-match card history; Scotland league: points bans of past seasons +0xa and this season +0xb)",
+  "confidence": "read",
+  "evidence": "RbScotlandLeague::is_one_booking_from_ban 0x7e2930: +0xa holds the points bans of two seasons ago (bits 0..2) and last season (bits 3..5), +0xb bits 0..2 this season's"
+ },
+ {
+  "line": 8,
+  "offset": "0xb",
+  "base": "entry",
+  "module": "ruling_body_entry",
+  "verdict": "existing",
+  "name": "RULE_HISTORY + 1",
+  "width": 1,
+  "rust_type": "u8",
+  "description": "rule-specific history bytes +0xa..+0xc of the entry, kept across seasons (France: ten-match booking window; Ireland: five-match card history; Scotland league: points bans of past seasons +0xa and this season +0xb)",
+  "confidence": "read",
+  "evidence": "RbScotlandLeague::is_one_booking_from_ban 0x7e2930: +0xa holds the points bans of two seasons ago (bits 0..2) and last season (bits 3..5), +0xb bits 0..2 this season's"
+ },
+ {
+  "line": 127,
+  "offset": "0xe",
+  "base": "got / copy (byte slices)",
+  "module": null,
+  "verdict": "not_field",
+  "name": null,
+  "width": null,
+  "rust_type": null,
+  "description": "stride of the 14-byte ruling_body_entry",
+  "confidence": "verified",
+  "evidence": "k * 0xe slice bounds over the entry array"
+ },
+ {
+  "line": 127,
+  "offset": "0xe",
+  "base": "got / copy (byte slices)",
+  "module": null,
+  "verdict": "not_field",
+  "name": null,
+  "width": null,
+  "rust_type": null,
+  "description": "stride of the 14-byte ruling_body_entry",
+  "confidence": "verified",
+  "evidence": "k * 0xe slice bounds over the entry array"
+ }
+]

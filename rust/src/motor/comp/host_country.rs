@@ -1,5 +1,10 @@
 use super::*;
 
+/// bytes at VA 0x9cf0d8 in cm0102.exe (.data starts 0x987000; the lowest fixed key in chaves_uso.csv is 0x9cf178 (KEY_COLOUR_BLACK), whose initial bytes  (string in .data)
+pub(crate) const HOST_COUNTRY_CPP: usize = 0x9cf0d8;
+/// bytes at VA 0x9cf10c in cm0102.exe (.data starts 0x987000; the lowest fixed key in chaves_uso.csv is 0x9cf178 (KEY_COLOUR_BLACK), whose initial bytes  (string in .data)
+pub(crate) const HOST_COUNTRY_TMP: usize = 0x9cf10c;
+
 /// The reference dates of the host decisions (Date::set `exe::date_set`: day of the month, month from 0, year 1997, no
 /// weekday): their day of the year goes into +0x1f of the entries of the following loop.
 pub(crate) const HOST_DECISION_DATES: [[u32; 4]; 7] = [
@@ -129,10 +134,10 @@ pub(crate) unsafe extern "thiscall" fn init_default_table(this: usize) {
         let r = exe::utils_random((0x46) as u32 as i32); // cqo3: the random draw of the decision day
         write_u16(p, read_u16(p).wrapping_add((r - 0x23) as u16));
         let e = read_usize(this) + o;
-        if read_u8(e + host_entry::CHOSEN_BID) != 0xfd && (read_usize(e + 0x12) as u32 != u32::MAX || read_usize(e + 0x1a) as u32 != u32::MAX) {
-            show_error_at(0x9cf0d8, 0x226);
-            write_u32(read_usize(this) + o + 0x12, u32::MAX);
-            write_u32(read_usize(this) + o + 0x1a, u32::MAX);
+        if read_u8(e + host_entry::CHOSEN_BID) != 0xfd && (read_usize(e + host_entry::CO_HOST + 8) as u32 != u32::MAX || read_usize(e + host_entry::CO_HOST + 0x10) as u32 != u32::MAX) {
+            show_error_at(HOST_COUNTRY_CPP, 0x226);
+            write_u32(read_usize(this) + o + host_entry::CO_HOST + 8, u32::MAX);
+            write_u32(read_usize(this) + o + host_entry::CO_HOST + 0x10, u32::MAX);
         }
         k += 1;
     }
@@ -205,13 +210,13 @@ pub(crate) unsafe extern "thiscall" fn post_host_news(_this: usize, list: usize)
 /// the file (a new game builds the default table) or on error.
 /// Original: `HostCountry::load_temp_file` (0x5fb160, host_country.cpp, thiscall, ret 0).
 pub(crate) unsafe extern "thiscall" fn load_temp_file(this: usize) -> u32 {
-    let f = exe::crt_fopen(exe::utils_build_file_path(0x987da0, 0x9cf10c), 0x98f928);
+    let f = exe::crt_fopen(exe::utils_build_file_path(0x987da0, HOST_COUNTRY_TMP), 0x98f928);
     if f == 0 {
         covered!("cqo_3 without the file");
         return 0;
     }
     if exe::crt_fread(this + 4, 2, 1, f) != 1 {
-        show_error_at(0x9cf0d8, 0x448);
+        show_error_at(HOST_COUNTRY_CPP, 0x448);
         exe::crt_fclose(f);
         return 0;
     }
@@ -219,13 +224,13 @@ pub(crate) unsafe extern "thiscall" fn load_temp_file(this: usize) -> u32 {
     let b = exe::crt_malloc((n * 0x22) as u32);
     write_u32(this, b as u32);
     if b == 0 {
-        show_error_at(0x9cf0d8, 0x452);
+        show_error_at(HOST_COUNTRY_CPP, 0x452);
         exe::crt_fclose(f);
         return 0;
     }
     let n = read_u16(this + 4) as i16 as i32 as u32;
     if exe::crt_fread(b, 0x22, n, f) != read_u16(this + 4) as i16 as i32 as u32 {
-        show_error_at(0x9cf0d8, 0x45c);
+        show_error_at(HOST_COUNTRY_CPP, 0x45c);
         exe::crt_fclose(f);
         exe::crt_free(read_usize(this));
         return 0;
@@ -408,9 +413,9 @@ pub(crate) unsafe extern "thiscall" fn host_country_daily_update(this: usize, to
 /// Original: `HostCountry::save_temp_file` (0x5fb320, host_country.cpp, thiscall).
 pub(crate) unsafe extern "thiscall" fn save_temp_file(this: usize) {
     covered!("cpx_6 save host countries");
-    let f = open_temp_file_for_write(0x9cf10c);
+    let f = open_temp_file_for_write(HOST_COUNTRY_TMP);
     if f == 0 {
-        show_error_at(0x9cf0d8, 0x475);
+        show_error_at(HOST_COUNTRY_CPP, 0x475);
         return;
     }
     crt_fwrite(this + 4, 2, 1, f);
@@ -473,7 +478,7 @@ pub(crate) unsafe extern "thiscall" fn new_host_country(this: usize) -> usize {
     let table = exe::crt_malloc((0x39 * HOST_ENTRY_SIZE) as u32);
     write_usize(this, table); // +0: the entries
     if table == 0 {
-        show_error_box(0x9cf0d8, 0x50); // host_country.cpp
+        show_error_box(HOST_COUNTRY_CPP, 0x50); // host_country.cpp
         return this;
     }
     init_default_table(this);
@@ -519,7 +524,7 @@ pub(crate) unsafe extern "thiscall" fn pick_european_final_hosts(this: usize) {
         i += 1;
     }
     if n < 3 {
-        return show_error_at(0x9cf0d8, 0x3b5);
+        return show_error_at(HOST_COUNTRY_CPP, 0x3b5);
     }
     covered!("cx05_18 european finals hosts");
     for k in 0..n as usize {

@@ -313,7 +313,7 @@ pub(crate) unsafe extern "C" fn compare_draw_match_report_panel(top: *mut i32, b
 /// Comparer for `build_day_fixtures_screen`.
 pub(crate) unsafe extern "C" fn compare_build_day_fixtures_screen() {
     let o = original_fn::<unsafe extern "C" fn()>(IDX_BUILD_DAY_FIXTURES_SCREEN);
-    let mark = (get_screen_param(1) as isize + (day_competition::PANEL as isize) + read_i16(G_SCREEN_MANAGER_CURRENT_SLOT) as isize * 4) as usize;
+    let mark = (get_screen_param(1) as isize + (day_competition::FIXTURES_SEEN as isize) + read_i16(G_SCREEN_MANAGER_CURRENT_SLOT) as isize * 4) as usize;
     compare_by_display_list_with("build_day_fixtures_screen", &[(mark, 4)], || o(), || build_day_fixtures_screen());
 }
 

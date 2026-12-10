@@ -1,0 +1,12 @@
+75	0x6f	write_u8(r + 0x6f, (read_u8(j.addr() + 0x48) == 0) as u8);
+75	0x48	write_u8(r + 0x6f, (read_u8(j.addr() + 0x48) == 0) as u8);
+641	0x14	copy_record_date(node + ban_record::START_DATE, node + 0x14); // the pending ban starts on its date
+649	0x6f	write_u8(node + 0x6f, 1); // the pending ban's byte +0x6f
+666	0x20	post(d, staff_at(id as isize).addr(), node, node + 0x20);
+756	0x16	let (yn, yd) = (read_u16(node + 0x16), read_u16(date + 2));
+757	0x14	yd < yn || (yd == yn && read_i16(date) < read_i16(node + 0x14))
+795	0x190	let row = MatchRecordRow(record + side * 0x625 + 0x190 + k * 0x49);
+892	0x14	let question: unsafe extern "thiscall" fn(usize, usize, usize, usize, u32) -> u32 = core::mem::transmute(read_usize(read_usize(this) + 0x14)); // slot 0x14
+948	0x14	let away: unsafe extern "thiscall" fn(usize, usize, *mut i8, *mut i8, u32) -> u32 = core::mem::transmute(read_usize(read_usize(this) + 0x14));
+967	0xc	let r = read_i8(ban + 0xc + i);
+1039	0x10	let f: unsafe extern "thiscall" fn(usize, usize, u32, u32) = core::mem::transmute(read_usize(read_usize(this) + 0x10));

@@ -1,0 +1,2 @@
+81	0xe8	let mut r = exe::utils_random(0xc) + 0xe8; // one of the last 12 of the pool
+83	0xe8	r = exe::utils_random(0xc) + 0xe8;

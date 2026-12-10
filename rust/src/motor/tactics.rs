@@ -61,9 +61,9 @@ pub(crate) unsafe extern "thiscall" fn stored_taker(this: usize, club: usize, ki
 /// space of the same club and person goes back to the table and is freed; without `usar`, frees all the spaces of the
 /// club and person. Null club: the original routine (error box); row -1: 0; otherwise 1.
 /// Original: `store_instructions` (0x896fe0, tactics.cpp (624 bytes, called by the engine step 0x6b98c0 and others), thiscall, ret 0x10).
-pub(crate) unsafe extern "thiscall" fn store_instructions(this: usize, club: usize, person: u32, usar: u32, volta: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn store_instructions(this: usize, club: usize, person: u32, usar: u32, restore: u32) -> u32 {
     if club == 0 {
-        return original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, u32, u32) -> u32>(IDX_STORE_INSTRUCTIONS)(this, club, person, usar, volta);
+        return original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, u32, u32) -> u32>(IDX_STORE_INSTRUCTIONS)(this, club, person, usar, restore);
     }
     let row: unsafe extern "stdcall" fn(usize, u32) -> i32 = core::mem::transmute(FN_TACTICS_GET_CLUB_TACTICS_INDEX);
     let k = row(club, person);
@@ -81,7 +81,7 @@ pub(crate) unsafe extern "thiscall" fn store_instructions(this: usize, club: usi
         let e = read_i32(G_STAFF_COUNT).wrapping_sub(read_i32(human)).wrapping_sub(1);
         if (0..16).contains(&e) { Some(this + e as usize * 0x5c) } else { None }
     };
-    if volta == 0 {
+    if restore == 0 {
         if usar != 0 {
             if let Some(s) = espaco() {
                 covered!("instructions stored");
@@ -306,7 +306,7 @@ pub(crate) unsafe fn quick_simulation_with(m: usize, call: &mut dyn FnMut(usize,
                 };
                 let p = jog(side, i);
                 let f = (read_f32(p + match_player::JUMPING) as f64 + read_f32(rdata::F32_15) as f64) as f32;
-                let r = random((word(engine::TEAM_STRENGTH + 0x18, other) + 100) / 7);
+                let r = random((word(engine::TEAM_STRENGTH + engine::TEAM_STRENGTH + 0x18, other) + 100) / 7);
                 if !(r as f64 >= f as f64) {
                     mais16((m + engine::HEADERS_WON + side * 0x36) as *mut i16);
                     add(MatchPlayer(p), 0x14);
@@ -326,7 +326,7 @@ pub(crate) unsafe fn quick_simulation_with(m: usize, call: &mut dyn FnMut(usize,
             // the other side’s cards, or the type of the move
             local_28 = 0;
             let mut c20 = false;
-            if random(word(engine::TEAM_STRENGTH + 0x10, other)) > random(0x640) {
+            if random(word(engine::TEAM_STRENGTH + engine::TEAM_STRENGTH + 0x10, other)) > random(0x640) {
                 let mo = m + other * 0x36;
                 more((mo + engine::SIDE_FOUL_TALLY) as *mut u8);
                 let send_off = |c: u8, call: &mut dyn FnMut(usize, usize, [u32; 5]) -> u32| {
@@ -337,12 +337,12 @@ pub(crate) unsafe fn quick_simulation_with(m: usize, call: &mut dyn FnMut(usize,
                     team_strength(m, other as i8);
                     narrate(call, event::SENT_OFF, c, other);
                 };
-                if random(word(engine::TEAM_STRENGTH + 0x10, other)) > random(0x61a8) {
+                if random(word(engine::TEAM_STRENGTH + engine::TEAM_STRENGTH + 0x10, other)) > random(0x61a8) {
                     covered!("quick simulation sending off");
                     let c = choose_by_condition(m, other as i8, 4);
                     add(MatchPlayer(jog(other, c as i8)), -0xfa);
                     send_off(c, call);
-                } else if random(word(engine::TEAM_STRENGTH + 0x10, other)) > random(0x6a4) {
+                } else if random(word(engine::TEAM_STRENGTH + engine::TEAM_STRENGTH + 0x10, other)) > random(0x6a4) {
                     covered!("quick simulation give_yellow_card");
                     let c = choose_by_condition(m, other as i8, 2);
                     let p = jog(other, c as i8);
@@ -395,7 +395,7 @@ pub(crate) unsafe fn quick_simulation_with(m: usize, call: &mut dyn FnMut(usize,
                 read_f32(rdata::F32_0_75) as f64
             };
             let (v, repartir_outro): (f64, unsafe extern "thiscall" fn(usize, i8, i16)) = if c20 {
-                (word(engine::TEAM_STRENGTH + 0x18, other) as f64 * x * read_f64(rdata::F64_6_1), split_c)
+                (word(engine::TEAM_STRENGTH + engine::TEAM_STRENGTH + 0x18, other) as f64 * x * read_f64(rdata::F64_6_1), split_c)
             } else {
                 (word(engine::TEAM_STRENGTH, other) as f64 * x * read_f64(rdata::F64_4_8), split_b)
             };
@@ -416,7 +416,7 @@ pub(crate) unsafe fn quick_simulation_with(m: usize, call: &mut dyn FnMut(usize,
                 }
                 more((ml + engine::SHOTS) as *mut u8);
                 let c8 = choose_by_role_e(m, side as u32, c20 as u32) as i8;
-                let a = if c20 { random(word(engine::TEAM_STRENGTH + 0x14, side)) } else { random(word(engine::TEAM_STRENGTH + 0x8, side) * (local_28 as i32 + 1)) };
+                let a = if c20 { random(word(engine::TEAM_STRENGTH + engine::TEAM_STRENGTH + 0x14, side)) } else { random(word(engine::TEAM_STRENGTH + engine::TEAM_STRENGTH + 0x8, side) * (local_28 as i32 + 1)) };
                 let us = a as i16 as i32;
                 if us + 0xa5 > random(0x172) + (0x168 - l24 as i32) {
                     more((ml + engine::SHOTS_ON_TARGET) as *mut u8);
@@ -425,7 +425,7 @@ pub(crate) unsafe fn quick_simulation_with(m: usize, call: &mut dyn FnMut(usize,
                     } else {
                         split_e(m, side as i8, a as i16);
                     }
-                    if us + 0x2d > random((7 - local_28 as i32 * 3) * word(engine::TEAM_STRENGTH + 0xc, other)) {
+                    if us + 0x2d > random((7 - local_28 as i32 * 3) * word(engine::TEAM_STRENGTH + engine::TEAM_STRENGTH + 0xc, other)) {
                         covered!("quick simulation goal");
                         let c9 = choose_by_role_c(m, side as u32, local_28 as u32);
                         let p = jog(side, c9 as i8);
@@ -666,12 +666,12 @@ pub(crate) unsafe extern "thiscall" fn marked_slot(this: usize, club: usize, hum
     if club == 0 {
         return original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, u32) -> i8>(IDX_MARKED_SLOT)(this, club, human, minus_one);
     }
-    let Some(linha) = tactics_row_of_club(this, club, human) else { return 0 };
+    let Some(row) = tactics_row_of_club(this, club, human) else { return 0 };
     let persons = read_usize(G_STAFF_TABLE);
-    for vaga in 0..20usize {
-        let i = read_i32(linha + tactics_row::SELECTION + 4 * vaga);
-        if i != -1 && *(persons.wrapping_add((i as usize).wrapping_mul(110)) as *const i32) == read_i32(linha + tactics_row::CAPTAIN) {
-            return vaga as i8;
+    for slot in 0..20usize {
+        let i = read_i32(row + tactics_row::SELECTION + 4 * slot);
+        if i != -1 && *(persons.wrapping_add((i as usize).wrapping_mul(110)) as *const i32) == read_i32(row + tactics_row::CAPTAIN) {
+            return slot as i8;
         }
     }
     -((minus_one != 0) as i8)
@@ -684,12 +684,12 @@ pub(crate) unsafe extern "thiscall" fn mark_slot(this: usize, club: usize, slot:
     if club == 0 || !(0..20).contains(&slot) {
         return original_fn::<unsafe extern "thiscall" fn(usize, usize, i8, u32) -> u32>(IDX_MARK_SLOT)(this, club, slot, human);
     }
-    let Some(linha) = tactics_row_of_club(this, club, human) else { return 0 };
-    let i = read_i32(linha + tactics_row::SELECTION + 4 * slot as usize);
+    let Some(row) = tactics_row_of_club(this, club, human) else { return 0 };
+    let i = read_i32(row + tactics_row::SELECTION + 4 * slot as usize);
     if i == -1 {
         return 0;
     }
-    write_i32(linha + tactics_row::CAPTAIN, i);
+    write_i32(row + tactics_row::CAPTAIN, i);
     1
 }
 
@@ -700,8 +700,8 @@ pub(crate) unsafe extern "thiscall" fn row_person(this: usize, club: usize, whic
     if club == 0 || !(0..2).contains(&which) {
         return original_fn::<unsafe extern "thiscall" fn(usize, usize, i8, u32) -> usize>(IDX_ROW_PERSON)(this, club, which, human);
     }
-    let Some(linha) = tactics_row_of_club(this, club, human) else { return 0 };
-    let i = read_i32(linha + tactics_row::PLAYMAKER + 4 * which as usize);
+    let Some(row) = tactics_row_of_club(this, club, human) else { return 0 };
+    let i = read_i32(row + tactics_row::PLAYMAKER + 4 * which as usize);
     if i < 0 {
         return 0;
     }
@@ -943,11 +943,11 @@ pub(crate) unsafe extern "thiscall" fn remove_player_from_selection(this: usize,
                 exe::tactics_set_playmaker(this, club, qual, 0, team);
             }
         }
-        for tipo in 0..5u32 {
+        for kind in 0..5u32 {
             for lado in 0..2u32 {
-                if exe::tactics_get_set_piece_taker(this, club, (tipo) as i32, (lado) as i32, (team) as i32) == person {
+                if exe::tactics_get_set_piece_taker(this, club, (kind) as i32, (lado) as i32, (team) as i32) == person {
                     covered!("cpx_9 taker removed");
-                    exe::tactics_set_set_piece_taker(this, club, tipo, lado, 0, team);
+                    exe::tactics_set_set_piece_taker(this, club, kind, lado, 0, team);
                     found = 1;
                 }
             }
@@ -1528,17 +1528,17 @@ pub(crate) unsafe fn tactic_block_bytes(f: usize) -> Vec<u8> {
 
 /// Row `linha` of the tactics table of object `t` ([t+0x601], 0x91 bytes per row: the formation
 /// word and 20 slots of 4 bytes from +2).
-pub(crate) unsafe fn table_row(t: usize, linha: i32) -> usize {
-    read_usize(t + tactics_fields::ROWS).wrapping_add((linha as usize).wrapping_mul(0x91))
+pub(crate) unsafe fn table_row(t: usize, row: i32) -> usize {
+    read_usize(t + tactics_fields::ROWS).wrapping_add((row as usize).wrapping_mul(0x91))
 }
 
 /// The regions the three can touch: the club's row in the table (if any) and the pending
 /// instructions with the counter (+0x30..+0x5f1).
-pub(crate) unsafe fn table_regions(t: usize, clube: usize, human: u32) -> Vec<(usize, usize)> {
+pub(crate) unsafe fn table_regions(t: usize, club: usize, human: u32) -> Vec<(usize, usize)> {
     let mut r = vec![(t + tactics_fields::UNDO_SLOTS, 0x5c1)];
-    if clube != 0 {
+    if club != 0 {
         let tactics_row: unsafe extern "stdcall" fn(usize, u32) -> i32 = core::mem::transmute(FN_TACTICS_GET_CLUB_TACTICS_INDEX);
-        let l = tactics_row(clube, human);
+        let l = tactics_row(club, human);
         if l != -1 {
             r.push((table_row(t, l), 0x91));
         }
@@ -1822,7 +1822,7 @@ pub(crate) unsafe fn tactics_read_blocks(this: usize, z: usize, blocks: usize, c
             }
             for position in 0..11u8 {
                 let mark = block + tactics_fields::POSITION_MARKS + position as usize * 8;
-                write_u32(mark, read_u32(block + 0x588 + position as usize * 4)); // +0x588: the old 4-byte marks
+                write_u32(mark, read_u32(block + formation_fields::LEGACY_POSITION_MARKS + position as usize * 4)); // +0x588: the old 4-byte marks
                 write_u32(mark + 4, 0);
                 exe::formation_set_player_instruction(block, position as i8, 8 << 32);
                 exe::formation_set_player_instruction(block, position as i8, 2 << 32);

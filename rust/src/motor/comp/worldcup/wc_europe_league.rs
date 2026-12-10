@@ -162,7 +162,7 @@ pub(crate) unsafe extern "thiscall" fn compare_wc_europe_league_start_new_season
 pub(crate) unsafe extern "thiscall" fn wc_europe_league_build_entry_pool(this: usize) -> u32 {
     let league = League(this);
     let exempt = this + WC_EUROPE_EXEMPT;
-    write_u32(this + 0xf2, 0x32);
+    write_u32(this + wc_europe_league_fields::ENTRY_POOL_COUNT, 0x32);
     write_u8(exempt, 0);
     league.set_games_per_club(-1);
     let mut hosts = [-1i32; 2];
@@ -197,12 +197,12 @@ pub(crate) unsafe extern "thiscall" fn wc_europe_league_build_entry_pool(this: u
             }
         }
     }
-    write_u32(this + 0xf2, (0x32 - read_u8(exempt) as i8 as i32) as u32);
-    if read_usize(this + 0xee) != 0 {
-        exe::crt_free(read_usize(this + 0xee));
+    write_u32(this + wc_europe_league_fields::ENTRY_POOL_COUNT, (0x32 - read_u8(exempt) as i8 as i32) as u32);
+    if read_usize(this + wc_europe_league_fields::ENTRY_POOL) != 0 {
+        exe::crt_free(read_usize(this + wc_europe_league_fields::ENTRY_POOL));
     }
     let list = exe::crt_malloc(0xc8);
-    write_u32(this + 0xee, list as u32);
+    write_u32(this + wc_europe_league_fields::ENTRY_POOL, list as u32);
     if list == 0 {
         show_error_at(0xad4a6c, 0x4f4);
         return 0;
@@ -218,15 +218,15 @@ pub(crate) unsafe extern "thiscall" fn wc_europe_league_build_entry_pool(this: u
             let id = read_usize(nation.addr()) as i32;
             if id != hosts[0] && id != hosts[1] && team != winner {
                 count += 1;
-                write_usize(read_usize(this + 0xee) + (count as usize - 1) * 4, team);
+                write_usize(read_usize(this + wc_europe_league_fields::ENTRY_POOL) + (count as usize - 1) * 4, team);
             }
         }
         i = i.wrapping_add(1);
     }
-    if count < read_u32(this + 0xf2) as i32 {
+    if count < read_u32(this + wc_europe_league_fields::ENTRY_POOL_COUNT) as i32 {
         return 0;
     }
-    exe::crt_qsort(read_usize(this + 0xee), count as u32, 4, 0x4b07d0);
+    exe::crt_qsort(read_usize(this + wc_europe_league_fields::ENTRY_POOL), count as u32, 4, 0x4b07d0);
     let format: [u8; 3] = match read_u8(exempt) {
         0 => [8, 9, 0xa], // cqz13: nine groups without exempt nations
         1 | 2 => [7, 8, 9],
@@ -241,8 +241,8 @@ pub(crate) unsafe extern "thiscall" fn wc_europe_league_build_entry_pool(this: u
 pub(crate) unsafe extern "thiscall" fn compare_wc_europe_league_build_entry_pool(this: usize) -> u32 {
     let o = original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_WC_EUROPE_LEAGUE_BUILD_ENTRY_POOL);
     let r = o(this);
-    let n = read_u32(this + 0xf2) as i32;
-    let list = read_usize(this + 0xee);
+    let n = read_u32(this + wc_europe_league_fields::ENTRY_POOL_COUNT) as i32;
+    let list = read_usize(this + wc_europe_league_fields::ENTRY_POOL);
     let format = match read_u8(this + WC_EUROPE_EXEMPT) {
         0 => [8u8, 9, 0xa],
         1 | 2 => [7, 8, 9],
@@ -308,14 +308,14 @@ pub(crate) unsafe extern "thiscall" fn wc_europe_league_update_for_date(this: us
         for g in 0..groups - 1 {
             exe::wceuropeleague_create_group_stage(this, g, 0, 6);
         }
-        exe::crt_free(read_usize(this.addr() + 0xf7));
-        write_u32(this.addr() + 0xf7, 0);
+        exe::crt_free(read_usize(this.addr() + wc_europe_league_fields::DRAWN_TEAMS));
+        write_u32(this.addr() + wc_europe_league_fields::DRAWN_TEAMS, 0);
         exe::wceuropeleague_create_runners_up_stage(this);
         let predicted: unsafe extern "thiscall" fn(usize) = core::mem::transmute(read_usize(read_usize(this.addr()) + comp_vtable::SET_PREDICTED_POSITIONS));
         predicted(this.addr());
-        exe::crt_free(read_usize(this.addr() + 0xee));
-        write_u32(this.addr() + 0xee, 0);
-        write_u32(this.addr() + 0xf2, 0);
+        exe::crt_free(read_usize(this.addr() + wc_europe_league_fields::ENTRY_POOL));
+        write_u32(this.addr() + wc_europe_league_fields::ENTRY_POOL, 0);
+        write_u32(this.addr() + wc_europe_league_fields::ENTRY_POOL_COUNT, 0);
         league.set_active(1);
     } else if read_u16(G_CURRENT_DATE + 2) == read_u16(this.addr() + league::LAST_RESULT_DATE + 2) && read_u16(G_CURRENT_DATE) == (this.last_result_date() as u16) {
         exe::wceuropeleague_fill_runners_up_table(this);
@@ -332,7 +332,7 @@ pub(crate) unsafe extern "thiscall" fn compare_wc_europe_league_update_for_date(
     };
     let r = o(this, today, full);
     if draws {
-        let ok = league.active() == 1 && read_usize(this + 0xee) == 0 && read_u32(this + 0xf2) == 0 && read_usize(this + 0xf7) == 0;
+        let ok = league.active() == 1 && read_usize(this + wc_europe_league_fields::ENTRY_POOL) == 0 && read_u32(this + wc_europe_league_fields::ENTRY_POOL_COUNT) == 0 && read_usize(this + wc_europe_league_fields::DRAWN_TEAMS) == 0;
         SCOREBOARD.record(ok, || format!("wc_europe_league_update_for_date({:#x}): the draw did not build the groups", this));
     }
     r
@@ -373,9 +373,9 @@ pub(crate) unsafe extern "thiscall" fn construct_wc_europe_league(this: usize, y
     league.set_club_sides(4);
     league.set_upper_division_id(read_u32(KEY_CLUB_COMP_WORLD_CUP_AFRICAN_QUALIFYING_SECTION) as i32);
     league.set_lower_division_id(usize::MAX);
-    write_u32(this.addr() + 0xf7, 0); // the drawn groups [inference]
-    write_u32(this.addr() + 0xee, 0); // the entry pool list
-    write_u32(this.addr() + 0xf2, 0); // its count
+    write_u32(this.addr() + wc_europe_league_fields::DRAWN_TEAMS, 0); // the drawn groups [inference]
+    write_u32(this.addr() + wc_europe_league_fields::ENTRY_POOL, 0); // the entry pool list
+    write_u32(this.addr() + wc_europe_league_fields::ENTRY_POOL_COUNT, 0); // its count
     write_u32(this.addr() + wt::EUROPE_FB, 0);
     write_u8(this.addr() + WC_EUROPE_EXEMPT, 1);
     league.set_discipline_rule(0);
@@ -449,8 +449,8 @@ pub(crate) const FN_WC_EUROPE_LEAGUE_LOAD_2002_CAMPAIGN: usize = 0x91b760;
 /// Original: `WcEuropeLeague::get_asia_play_off_team` (0x91def0, wc_europe_league.cpp, thiscall, ret 0).
 pub(crate) unsafe extern "thiscall" fn wc_europe_league_get_asia_play_off_team(this: usize) -> usize {
     let stages = League(this).stages();
-    let runners = League(read_usize(stages + (read_u8(this + 0x100) as i8 as isize as usize).wrapping_mul(4)));
-    let play_off = Cup(read_usize(stages + (read_u8(this + 0x101) as i8 as isize as usize).wrapping_mul(4)));
+    let runners = League(read_usize(stages + (read_u8(this + wc_europe_league_fields::RUNNERS_UP_STAGE) as i8 as isize as usize).wrapping_mul(4)));
+    let play_off = Cup(read_usize(stages + (read_u8(this + wc_europe_league_fields::PLAY_OFF_STAGE) as i8 as isize as usize).wrapping_mul(4)));
     covered!("cx16_10 european asian play-off team");
     for i in 0..runners.club_count().max(0) as usize {
         let club = read_usize(runners.table() + i * league_table_row::SIZE);
@@ -490,7 +490,7 @@ pub(crate) unsafe extern "thiscall" fn wc_europe_league_advance_stage(this: usiz
     let next = current + 1;
     league.set_current_stage(next as usize);
     covered!("cx16_11 european next stage");
-    if next == read_u8(this + 0x100) as i8 as i32 || next == read_u8(this + 0x101) as i8 as i32 { // cx16_11: the play-off when the runners-up stage comes
+    if next == read_u8(this + wc_europe_league_fields::RUNNERS_UP_STAGE) as i8 as i32 || next == read_u8(this + wc_europe_league_fields::PLAY_OFF_STAGE) as i8 as i32 { // cx16_11: the play-off when the runners-up stage comes
         call_section_routine(FN_WC_EUROPE_LEAGUE_CREATE_PLAY_OFF_STAGE, this);
     }
 }
@@ -524,8 +524,8 @@ pub(crate) unsafe extern "thiscall" fn wc_europe_league_create_runners_up_stage(
         core::mem::transmute(FN_LEAGUE_STAGE_LEAGUE_STAGE);
     let league = this;
     let tiebreaks: [u8; 4] = [1, 2, 5, 0];
-    let n = (read_u8(this.addr() + 0xff) as i8 as i16).wrapping_add(2); // cx16_11: one runner-up per group
-    let index = read_u8(this.addr() + 0x100) as i8;
+    let n = (read_u8(this.addr() + wc_europe_league_fields::LAST_GROUP_STAGE) as i8 as i16).wrapping_add(2); // cx16_11: one runner-up per group
+    let index = read_u8(this.addr() + wc_europe_league_fields::RUNNERS_UP_STAGE) as i8;
     league.set_promoted_count(0);
     covered!("cx16_11 european runners-up stage");
     let p = exe::crt_operator_new(0xee);
@@ -546,9 +546,9 @@ pub(crate) unsafe extern "thiscall" fn wc_europe_league_create_runners_up_stage(
 pub(crate) unsafe extern "thiscall" fn compare_wc_europe_league_create_runners_up_stage(this: usize) {
     original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_WC_EUROPE_LEAGUE_CREATE_RUNNERS_UP_STAGE)(this);
     let league = League(this);
-    let index = read_u8(this + 0x100) as i8;
+    let index = read_u8(this + wc_europe_league_fields::RUNNERS_UP_STAGE) as i8;
     let stage = League(read_usize(league.stages().wrapping_add((index as isize as usize).wrapping_mul(4))));
-    let n = (read_u8(this + 0xff) as i8 as i16).wrapping_add(2);
+    let n = (read_u8(this + wc_europe_league_fields::LAST_GROUP_STAGE) as i8 as i16).wrapping_add(2);
     let ok = league.current_stage() as i32 == index as i32 && !stage.is_null() && stage.club_count() == n;
     SCOREBOARD.record(ok, || format!("wc_europe_league_create_runners_up_stage({:#x}): stage {} index {}, {} rows of {}", this, league.current_stage() as i32, index, if stage.is_null() { -1 } else { stage.club_count() as i32 }, n));
 }
@@ -574,7 +574,7 @@ pub(crate) unsafe extern "thiscall" fn wc_europe_league_init_own_group_table(thi
     }
     league.set_games_per_club(league.club_count().wrapping_sub(1).wrapping_mul(league.legs()));
     covered!("cx16_11 european own group");
-    let slots = read_usize(this + 0xf7); // the drawn group slots
+    let slots = read_usize(this + wc_europe_league_fields::DRAWN_TEAMS); // the drawn group slots
     let mut i = 0i8;
     while (i as i16) < league.club_count() {
         exe::league_init_table_row(league, i as u8 as u32, read_usize(slots + i as isize as usize * 4), 0, 0); // cx16_11: slot i in row i
@@ -587,7 +587,7 @@ pub(crate) unsafe extern "thiscall" fn wc_europe_league_init_own_group_table(thi
 /// Comparer for `wc_europe_league_init_own_group_table`: it allocates the table and sends news, so only the original
 /// runs; then the plan: 1, the group size and each row with its drawn slot in order.
 pub(crate) unsafe extern "thiscall" fn compare_wc_europe_league_init_own_group_table(this: usize) -> u32 {
-    let slots = read_usize(this + 0xf7);
+    let slots = read_usize(this + wc_europe_league_fields::DRAWN_TEAMS);
     let r = original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_WC_EUROPE_LEAGUE_INIT_OWN_GROUP_TABLE)(this);
     let league = League(this);
     if r != 1 || slots == 0 || league.table() == 0 {
@@ -641,10 +641,10 @@ pub(crate) unsafe extern "thiscall" fn wc_europe_league_mark_play_off_qualifiers
         return;
     }
     write_u32(this + wt::EUROPE_FB, 1);
-    let last = read_u8(this + 0xff) as i8 as i32;
-    let play_off = read_u8(this + 0x101) as i8;
+    let last = read_u8(this + wc_europe_league_fields::LAST_GROUP_STAGE) as i8 as i32;
+    let play_off = read_u8(this + wc_europe_league_fields::PLAY_OFF_STAGE) as i8;
     if play_off == -1 {
-        let runners = wc_europe_group(this, read_u8(this + 0x100) as i8 as i32);
+        let runners = wc_europe_group(this, read_u8(this + wc_europe_league_fields::RUNNERS_UP_STAGE) as i8 as i32);
         let best = read_usize(runners.table());
         for g in -1..=last {
             let group = wc_europe_group(this, g);
@@ -667,7 +667,7 @@ pub(crate) unsafe extern "thiscall" fn wc_europe_league_mark_play_off_qualifiers
         let group = wc_europe_group(this, g);
         let mut i = 0i32;
         loop {
-            let stage = Cup(wc_europe_group(this, read_u8(this + 0x101) as i8 as i32).addr());
+            let stage = Cup(wc_europe_group(this, read_u8(this + wc_europe_league_fields::PLAY_OFF_STAGE) as i8 as i32).addr());
             if i >= stage.team_count() as i32 {
                 break;
             }
@@ -693,12 +693,12 @@ pub(crate) unsafe extern "thiscall" fn wc_europe_league_mark_play_off_qualifiers
 pub(crate) unsafe extern "thiscall" fn compare_wc_europe_league_mark_play_off_qualifiers(this: usize) {
     let first = read_u32(this + wc_cup_turnover_consts::EUROPE_FB) == 0;
     original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_WC_EUROPE_LEAGUE_MARK_PLAY_OFF_QUALIFIERS)(this);
-    let play_off = read_u8(this + 0x101) as i8;
+    let play_off = read_u8(this + wc_europe_league_fields::PLAY_OFF_STAGE) as i8;
     if !first || play_off == -1 {
         return;
     }
     let stage = Cup(wc_europe_group(this, play_off as i32).addr());
-    let last = read_u8(this + 0xff) as i8 as i32;
+    let last = read_u8(this + wc_europe_league_fields::LAST_GROUP_STAGE) as i8 as i32;
     let mut missing = Vec::new();
     for i in 0..stage.team_count().max(0) as usize {
         let team = stage.team_table() + i * 6;
@@ -986,7 +986,7 @@ pub(crate) unsafe extern "thiscall" fn compare_wc_europe_league_build_fate_news_
 pub(crate) unsafe extern "thiscall" fn wc_europe_league_draw_groups(this: usize) {
     let groups = (read_u8(this + WC_EUROPE_LAST_GROUP) as i8).wrapping_add(2);
     let slots = exe::crt_malloc(((groups.wrapping_mul(6) as i32) << 2) as u32);
-    write_usize(this + 0xf7, slots);
+    write_usize(this + wc_europe_league_fields::DRAWN_TEAMS, slots);
     if slots == 0 {
         show_error_at(wc_cup_turnover_consts::WC_EUROPE_LEAGUE_CPP, 0x27b);
         return;
@@ -1002,7 +1002,7 @@ pub(crate) unsafe extern "thiscall" fn compare_wc_europe_league_draw_groups(this
     let o = original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_WC_EUROPE_LEAGUE_DRAW_GROUPS);
     let rng_before = crate::comparison::MemorySnapshot::read(&crate::rng::STATE_REGIONS);
     o(this);
-    let slots = read_usize(this + 0xf7);
+    let slots = read_usize(this + wc_europe_league_fields::DRAWN_TEAMS);
     if slots == 0 {
         return;
     }
@@ -1048,7 +1048,7 @@ pub(crate) unsafe extern "thiscall" fn wc_europe_league_create_group_stage(this:
             show_error_at(cpp, 0x3a7);
             return 0;
         }
-        let drawn = read_usize(this.addr() + 0xf7) + (group as usize + 1) * 6 * 4; // rx08_5: the group after the section's own
+        let drawn = read_usize(this.addr() + wc_europe_league_fields::DRAWN_TEAMS) + (group as usize + 1) * 6 * 4; // rx08_5: the group after the section's own
         for k in 0..(size as i32).max(0) as usize {
             write_usize(list + k * 4, read_usize(drawn + k * 4)); // rx08_5: the drawn nations in draw order
         }
@@ -1126,7 +1126,7 @@ pub(crate) unsafe extern "thiscall" fn compare_wc_europe_league_create_group_sta
 /// Original: `WcEuropeLeague::create_play_off_stage` (0x919910, wc_europe_league.cpp, thiscall, ret 0).
 pub(crate) unsafe extern "thiscall" fn wc_europe_league_create_play_off_stage(this: usize) {
     let league = League(this);
-    let runners_up = read_u8(this + 0x100) as i8;
+    let runners_up = read_u8(this + wc_europe_league_fields::RUNNERS_UP_STAGE) as i8;
     let play_off = read_u8(this + WC_EUROPE_PLAY_OFF_STAGE) as i8;
     let not_through = |l: League, k: usize| read_u8(l.table() + k * league_table_row::SIZE + league_table_row::STATUS) != 7;
     if runners_up == -1 || play_off == -1 {
@@ -1200,7 +1200,7 @@ pub(crate) unsafe extern "thiscall" fn wc_europe_league_create_play_off_stage(th
 /// original runs; the plan: with both stages set, the current stage is the play-off stage, which exists.
 pub(crate) unsafe extern "thiscall" fn compare_wc_europe_league_create_play_off_stage(this: usize) {
     let o = original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_WC_EUROPE_LEAGUE_CREATE_PLAY_OFF_STAGE);
-    let both = read_u8(this + 0x100) != 0xff && read_u8(this + WC_EUROPE_PLAY_OFF_STAGE) != 0xff;
+    let both = read_u8(this + wc_europe_league_fields::RUNNERS_UP_STAGE) != 0xff && read_u8(this + WC_EUROPE_PLAY_OFF_STAGE) != 0xff;
     o(this);
     if both {
         let league = League(this);
@@ -1233,7 +1233,7 @@ pub(crate) unsafe extern "thiscall" fn wc_europe_league_fill_runners_up_table(th
     exe::new_date(from.as_mut_ptr() as usize, read_u16(dates) as u32, read_u16(dates + 2).wrapping_add(league.year() as u16) as u32);
     let last = dates.wrapping_add((league.round_count() as i32 as usize).wrapping_mul(league_round_date::SIZE)).wrapping_sub(league_round_date::SIZE);
     exe::new_date(to.as_mut_ptr() as usize, read_u16(last) as u32, read_u16(last + 2).wrapping_add(league.year() as u16) as u32);
-    let runners_up = || League(read_usize(league.stages() + read_u8(this.addr() + 0x100) as i8 as isize as usize * 4));
+    let runners_up = || League(read_usize(league.stages() + read_u8(this.addr() + wc_europe_league_fields::RUNNERS_UP_STAGE) as i8 as isize as usize * 4));
     let mut row = 0usize;
     for group in wc_europe_league_groups(this.addr()) {
         exe::league_sort_table(group, 0);
@@ -1249,7 +1249,7 @@ pub(crate) unsafe extern "thiscall" fn wc_europe_league_fill_runners_up_table(th
         let p = exe::crt_operator_new(0xee);
         let n = group.club_count() as i32;
         let sub = if p != 0 {
-            exe::new_subleague(p, 4, ids, -1, -1, from.as_ptr() as usize, to.as_ptr() as usize, read_i32(league.competition().addr()), league.win_points() as u32, league.draw_points() as u32, this.addr() + league::TIEBREAKS, n.wrapping_sub(1).wrapping_mul(n).wrapping_mul(2) as u32, read_usize(this.addr() + 0x10)) // rx08_5: both legs between the four
+            exe::new_subleague(p, 4, ids, -1, -1, from.as_ptr() as usize, to.as_ptr() as usize, read_i32(league.competition().addr()), league.win_points() as u32, league.draw_points() as u32, this.addr() + league::TIEBREAKS, n.wrapping_sub(1).wrapping_mul(n).wrapping_mul(2) as u32, read_usize(this.addr() + wc_europe_league_fields::STORED_RESULTS)) // rx08_5: both legs between the four
         } else {
             0
         };
@@ -1274,7 +1274,7 @@ pub(crate) unsafe extern "thiscall" fn wc_europe_league_fill_runners_up_table(th
 /// sorts and the sub-leagues are the same on both sides.
 pub(crate) unsafe extern "thiscall" fn compare_wc_europe_league_fill_runners_up_table(this: usize) {
     let o = original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_WC_EUROPE_LEAGUE_FILL_RUNNERS_UP_TABLE);
-    let stage = League(read_usize(League(this).stages() + read_u8(this + 0x100) as i8 as isize as usize * 4));
+    let stage = League(read_usize(League(this).stages() + read_u8(this + wc_europe_league_fields::RUNNERS_UP_STAGE) as i8 as isize as usize * 4));
     if stage.is_null() || stage.table() == 0 {
         return o(this);
     }
@@ -1302,13 +1302,13 @@ pub(crate) unsafe extern "thiscall" fn wc_europe_league_set_predicted_positions(
         return;
     }
     covered!("rx08_6 european predicted positions");
-    let pool = read_usize(this + 0xee);
-    exe::crt_qsort(pool, read_u32(this + 0xf2), 4, 0x4b07d0);
+    let pool = read_usize(this + wc_europe_league_fields::ENTRY_POOL);
+    exe::crt_qsort(pool, read_u32(this + wc_europe_league_fields::ENTRY_POOL_COUNT), 4, 0x4b07d0);
     let europe = read_usize(G_CONTINENT_TABLE).wrapping_add(read_usize(KEY_CONTINENT_EUROPE).wrapping_mul(0xc6));
     exe::nationalteams_release_competitions_of_continent(read_usize(G_NATIONAL_TEAMS), europe, 0);
     let mut k = 0i16;
-    while (k as i32) < read_i32(this + 0xf2) {
-        let nation = Club(read_usize(read_usize(this + 0xee) + k as isize as usize * 4));
+    while (k as i32) < read_i32(this + wc_europe_league_fields::ENTRY_POOL_COUNT) {
+        let nation = Club(read_usize(read_usize(this + wc_europe_league_fields::ENTRY_POOL) + k as isize as usize * 4));
         if let Some(position) = wc_europe_league_predicted_position(read_u8(this + WC_EUROPE_EXEMPT), k) { // rx08_6: the seeding pot's first place
             exe::comp_stats_set_club_final_position(league.comp_stats(), nation, position);
         }
@@ -1321,7 +1321,7 @@ pub(crate) unsafe extern "thiscall" fn wc_europe_league_set_predicted_positions(
 /// the original runs; the plan: the pool sorted as a copy sorted the same way before.
 pub(crate) unsafe extern "thiscall" fn compare_wc_europe_league_set_predicted_positions(this: usize) {
     let o = original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_WC_EUROPE_LEAGUE_SET_PREDICTED_POSITIONS);
-    let (pool, n) = (read_usize(this + 0xee), read_i32(this + 0xf2).clamp(0, 64) as usize);
+    let (pool, n) = (read_usize(this + wc_europe_league_fields::ENTRY_POOL), read_i32(this + wc_europe_league_fields::ENTRY_POOL_COUNT).clamp(0, 64) as usize);
     if League(this).comp_stats() == 0 || pool == 0 {
         return o(this);
     }
@@ -1342,7 +1342,7 @@ pub(crate) unsafe fn wc_europe_group(this: usize, g: i32) -> League {
 /// Any other stage, as they came. Defect of the original [inference]: a group runner-up's best becomes 10 where its
 /// current and worst become 16.
 pub(crate) unsafe fn wc_europe_progress_codes(this: usize, stage: i8, current: u8, best: u8, worst: u8) -> (u8, u8, u8) {
-    if stage <= read_u8(this + 0xff) as i8 {
+    if stage <= read_u8(this + wc_europe_league_fields::LAST_GROUP_STAGE) as i8 {
         let band = |v: u8, second: u8| match v {
             1 => 1,
             2 => second,
@@ -1354,7 +1354,7 @@ pub(crate) unsafe fn wc_europe_progress_codes(this: usize, stage: i8, current: u
         };
         return (band(current, 0x10), band(best, 0xa), band(worst, 0x10)); // cx16_7: the European group bands
     }
-    if stage == read_u8(this + 0x101) as i8 {
+    if stage == read_u8(this + wc_europe_league_fields::PLAY_OFF_STAGE) as i8 {
         let play_off = |v: u8| match v {
             1 => 0xb,
             2 => 0x10,
@@ -1406,7 +1406,7 @@ pub(crate) unsafe fn wc_europe_league_deal_groups(this: usize, slots: usize, gro
     let mut filled = [0i8; 10];
     let mut order: [i8; 10] = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
     let mut next = 0i8;
-    let pool_left = |next: i8| (next as i32) < read_i32(this + 0xf2);
+    let pool_left = |next: i8| (next as i32) < read_i32(this + wc_europe_league_fields::ENTRY_POOL_COUNT);
     for _pot in 0..6 {
         if !pool_left(next) {
             break;
@@ -1422,7 +1422,7 @@ pub(crate) unsafe fn wc_europe_league_deal_groups(this: usize, slots: usize, gro
             if g < groups {
                 let had = filled[g as usize];
                 if (had as i16) < size(this, g.wrapping_sub(1) as u8 as u32) { // rx08_4: the group's size by its index less one
-                    let nation = read_usize(read_usize(this + 0xee) + next as usize * 4);
+                    let nation = read_usize(read_usize(this + wc_europe_league_fields::ENTRY_POOL) + next as usize * 4);
                     write_usize(slots + (g as usize * 6 + had as usize) * 4, nation);
                     next += 1;
                     filled[g as usize] = had + 1;
@@ -1510,7 +1510,7 @@ pub(crate) unsafe extern "thiscall" fn drop_wc_europe_league(this: usize) {
         exe::crt_operator_delete(list);
     }
     delete_comp_stats(league.comp_stats());
-    for p in [read_usize(this + 0xf7), read_usize(this + 0xee)] {
+    for p in [read_usize(this + wc_europe_league_fields::DRAWN_TEAMS), read_usize(this + wc_europe_league_fields::ENTRY_POOL)] {
         if p != 0 {
             exe::crt_free(p);
         }
@@ -1600,21 +1600,21 @@ pub(crate) unsafe extern "thiscall" fn wc_europe_league_load_extra_data(this: us
             return wc_europe_league_file_error(row);
         }
         covered!("rx08_7 european result loaded");
-        exe::llist_add_tail(read_usize(this + 0x10), f, fixture::SIZE as u32); // rx08_7: the stored group results
+        exe::llist_add_tail(read_usize(this + wc_europe_league_fields::STORED_RESULTS), f, fixture::SIZE as u32); // rx08_7: the stored group results
     }
-    if exe::crt_fread(this + 0xfb, 4, 1, file) != 1 {
+    if exe::crt_fread(this + wc_europe_league_fields::PLAY_OFF_QUALIFIERS_MARKED, 4, 1, file) != 1 {
         return wc_europe_league_file_error(0x6ed);
     }
-    if exe::crt_fread(this + 0xf2, 4, 1, file) != 1 {
+    if exe::crt_fread(this + wc_europe_league_fields::ENTRY_POOL_COUNT, 4, 1, file) != 1 {
         return wc_europe_league_file_error(0x6f5);
     }
     covered!("rx08_7 european data loaded");
-    let n = read_u32(this + 0xf2);
+    let n = read_u32(this + wc_europe_league_fields::ENTRY_POOL_COUNT);
     if n == 0 {
         return 1;
     }
     let pool = exe::crt_malloc(n.wrapping_mul(4));
-    write_usize(this + 0xee, pool);
+    write_usize(this + wc_europe_league_fields::ENTRY_POOL, pool);
     if pool == 0 {
         return wc_europe_league_file_error(0x700);
     }
@@ -1645,7 +1645,7 @@ pub(crate) unsafe extern "thiscall" fn wc_europe_league_save_extra_data(this: us
     if exe::crt_fwrite(&count as *const i32 as usize, 4, 1, file) != 1 {
         return wc_europe_league_file_error(0x73d);
     }
-    let results = read_usize(this + 0x10);
+    let results = read_usize(this + wc_europe_league_fields::STORED_RESULTS);
     list_rewind(results);
     loop {
         let item = exe::llist_get_next(results);
@@ -1668,12 +1668,12 @@ pub(crate) unsafe extern "thiscall" fn wc_europe_league_save_extra_data(this: us
     if setpos(file, &end) != 0 {
         return wc_europe_league_file_error(0x75f);
     }
-    if exe::crt_fwrite(this + 0xfb, 4, 1, file) != 1 {
+    if exe::crt_fwrite(this + wc_europe_league_fields::PLAY_OFF_QUALIFIERS_MARKED, 4, 1, file) != 1 {
         return wc_europe_league_file_error(0x766);
     }
     covered!("rx08_7 european data saved");
-    exe::crt_fwrite(this + 0xf2, 4, 1, file);
-    let (pool, n) = (read_usize(this + 0xee), read_u32(this + 0xf2));
+    exe::crt_fwrite(this + wc_europe_league_fields::ENTRY_POOL_COUNT, 4, 1, file);
+    let (pool, n) = (read_usize(this + wc_europe_league_fields::ENTRY_POOL), read_u32(this + wc_europe_league_fields::ENTRY_POOL_COUNT));
     club_pointers_to_indices(pool, n as i32);
     exe::crt_fwrite(pool, 4, n, file);
     club_indices_to_pointers(pool, n as i32);
@@ -1686,7 +1686,7 @@ pub(crate) unsafe extern "thiscall" fn wc_europe_league_save_extra_data(this: us
 /// exempt count.
 pub(crate) unsafe extern "thiscall" fn compare_wc_europe_league_load_extra_data(this: usize, file: usize) -> u32 {
     let o = original_fn::<unsafe extern "thiscall" fn(usize, usize) -> u32>(IDX_WC_EUROPE_LEAGUE_LOAD_EXTRA_DATA);
-    let results = read_usize(this + 0x10);
+    let results = read_usize(this + wc_europe_league_fields::STORED_RESULTS);
     let at = exe::crt_ftell(file);
     let before = if results != 0 { read_u16(results + llist::COUNT) } else { 0 };
     let r = o(this, file);
@@ -1700,7 +1700,7 @@ pub(crate) unsafe extern "thiscall" fn compare_wc_europe_league_load_extra_data(
     exe::crt_fseek(file, end, 0);
     let added = read_u16(results + llist::COUNT).wrapping_sub(before) as i32;
     let moved = end.wrapping_sub(at);
-    let expected = 1 + 4 + count * fixture::SIZE as i32 + 4 + 4 + read_i32(this + 0xf2) * 4;
+    let expected = 1 + 4 + count * fixture::SIZE as i32 + 4 + 4 + read_i32(this + wc_europe_league_fields::ENTRY_POOL_COUNT) * 4;
     let format = match read_u8(this + WC_EUROPE_EXEMPT) { 0 => 8u8, 1 | 2 => 7, _ => 6 };
     let ok = added == count && moved == expected && read_u8(this + WC_EUROPE_LAST_GROUP) == format;
     SCOREBOARD.record(ok, || format!("wc_europe_league_load_extra_data({:#x}): {} results read, {} added, file moved {} (expected {})", this, count, added, moved, expected));
@@ -1774,11 +1774,11 @@ pub(crate) unsafe extern "thiscall" fn compare_wc_europe_league_create_schedule(
 pub(crate) unsafe fn wc_europe_league_stage_plan(this: usize, stage: u32) -> Option<GoldcupStagePlan> {
     let f = stage as u8 as i8;
     let name = "cx16_2 european qualifying round table";
-    if f <= read_u8(this + 0xff) as i8 {
+    if f <= read_u8(this + wc_europe_league_fields::LAST_GROUP_STAGE) as i8 {
         let label = (f as i16).wrapping_add(0x3e9); // cx16_2: the European group label
         return Some(GoldcupStagePlan { league: 1, rounds: 0xa, extra: label, extra_check: false, size: 0x28a, row: 0xdb, ops: &EURO_QUAL_GROUP_OPS, ops2: &[], name });
     }
-    if f == read_u8(this + 0x100) as i8 || f != read_u8(this + 0x101) as i8 {
+    if f == read_u8(this + wc_europe_league_fields::RUNNERS_UP_STAGE) as i8 || f != read_u8(this + wc_europe_league_fields::PLAY_OFF_STAGE) as i8 {
         return None;
     }
     let teams: &'static [GoldcupScheduleOp] = if read_u8(this + WC_EUROPE_EXEMPT) <= 1 { &EURO_QUAL_PLAYOFF_EIGHT } else { &EURO_QUAL_PLAYOFF_SIX }; // cx16_2: eight play-off teams with at most one exempt

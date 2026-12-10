@@ -13,9 +13,9 @@ pub(crate) type SpaSecondScheduleRound = (i8, i8, i8, i8, i8, &'static [(i8, i8,
 /// push i; push t; add esp -> cdecl: value 0) and the slots (`0x68a1c0`: push 0; push c; push b; push a; push j; push
 /// i; push t; add esp -> cdecl, value 0).
 pub(crate) unsafe fn spa_second_set_league_rounds(t: usize, year: u32, first: i32, table: &[SpaSecondScheduleRound]) {
-    for (k, &(dia, mes, anos, semana, codigo, faixas)) in table.iter().enumerate() {
+    for (k, &(day, mes, anos, semana, code, faixas)) in table.iter().enumerate() {
         let i = first + k as i32;
-        exe::league_round_set_date(t, i, dia as i32, mes as i32, anos as i32, semana as i32, codigo as i32, year, 0);
+        exe::league_round_set_date(t, i, day as i32, mes as i32, anos as i32, semana as i32, code as i32, year, 0);
         for (j, &(a, b, c)) in faixas.iter().enumerate() {
             exe::league_round_set_match_slot(t, i, j as i32, a as i32, b as i32, c as i32, 0);
         }
@@ -272,7 +272,7 @@ pub(crate) unsafe extern "thiscall" fn spa_second_create_table(this: usize) -> u
             exe::league_init_table_row(this, k as u32, c, 0, 0);
             if is_b_team_of_comp_club(c, KEY_CLUB_COMP_SPANISH_FIRST_DIVISION) {
                 covered!("cqm_6 b team in the second division");
-                write_u8(this.table() + (k as i8 as isize as usize).wrapping_mul(league_table_row::SIZE) + 0x37, 0xfc);
+                write_u8(this.table() + (k as i8 as isize as usize).wrapping_mul(league_table_row::SIZE) + league_table_row::STATUS, 0xfc);
             }
             k = k.wrapping_add(1);
             if k as i8 as i16 == this.club_count() {

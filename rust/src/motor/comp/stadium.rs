@@ -1015,14 +1015,14 @@ pub(crate) unsafe extern "thiscall" fn stadium_daily_update(this: usize, today: 
     if list == 0 || (read_usize(this + stadium_obj::BOOKING_COUNT) as i32) <= 0 {
         return;
     }
-    let (dia, ano) = (read_u16(today) as i16, read_u16(today + 2));
+    let (day, year) = (read_u16(today) as i16, read_u16(today + 2));
     // k in 32 bits, the index in 16 signed (like the original: [esp+0x10] and si)
     let mut k = 0u32;
     let mut i = 0i16;
     loop {
         let e = list.wrapping_add((i as i32 as usize).wrapping_mul(12));
         let year_and = read_u16(e + 6);
-        let before = ano > year_and || (ano == year_and && dia > read_u16(e + 4) as i16);
+        let before = year > year_and || (year == year_and && day > read_u16(e + 4) as i16);
         if !before {
             break;
         }
@@ -1250,29 +1250,29 @@ pub(crate) unsafe extern "thiscall" fn stadium_load_from_temp_file(this: usize) 
     if read_u32(this + 4) != 0 && exe::crt_fread(read_usize(this), 0xc, read_u32(this + 4), f) != read_u32(this + 4) {
         return fail(0x113);
     }
-    if exe::crt_fread(this + 0x14, 4, 1, f) != 1 {
+    if exe::crt_fread(this + stadium_obj::VENUE_CAPACITY, 4, 1, f) != 1 {
         return fail(0x11d);
     }
-    if exe::crt_fread(this + 0x10, 4, 1, f) != 1 {
+    if exe::crt_fread(this + stadium_obj::VENUE_COUNT, 4, 1, f) != 1 {
         return fail(0x124);
     }
-    if exe::crt_fread(this + 0x18, 1, 1, f) != 1 {
+    if exe::crt_fread(this + stadium_obj::VENUE_SORT, 1, 1, f) != 1 {
         return fail(0x12b);
     }
-    if read_u32(this + 0x14) != 0 {
-        let v = exe::crt_malloc(read_u32(this + 0x14) << 4);
-        write_usize(this + 0xc, v);
+    if read_u32(this + stadium_obj::VENUE_CAPACITY) != 0 {
+        let v = exe::crt_malloc(read_u32(this + stadium_obj::VENUE_CAPACITY) << 4);
+        write_usize(this + stadium_obj::VENUES, v);
         if v == 0 {
             return fail(0x137);
         }
     }
-    if read_u32(this + 0x10) != 0 {
-        if exe::crt_fread(read_usize(this + 0xc), 0x10, read_u32(this + 0x10), f) != read_u32(this + 0x10) {
+    if read_u32(this + stadium_obj::VENUE_COUNT) != 0 {
+        if exe::crt_fread(read_usize(this + stadium_obj::VENUES), 0x10, read_u32(this + stadium_obj::VENUE_COUNT), f) != read_u32(this + stadium_obj::VENUE_COUNT) {
             return fail(0x145);
         }
         covered!("cqx_13 stadium venues read");
         let mut i = 0i32;
-        while i < read_i32(this + 0x10) {
+        while i < read_i32(this + stadium_obj::VENUE_COUNT) {
             let p = read_usize(this + 0xc) + 0x10 * i as usize + 0xc;
             let id = read_i32(p);
             write_usize(p, if id == -1 { 0 } else { read_usize(G_STADIUM_TABLE).wrapping_add((id as usize).wrapping_mul(0x4e)) }); // cqx13: the venue's stadium
@@ -1299,7 +1299,7 @@ pub(crate) unsafe extern "thiscall" fn compare_stadium_load_from_temp_file(this:
         if b != 0 {
             v.extend((0..12 * n).map(|k| read_u8(b + k)));
         }
-        let (s, m) = (read_usize(this + 0xc), read_i32(this + 0x10).clamp(0, 0x10000) as usize);
+        let (s, m) = (read_usize(this + stadium_obj::VENUES), read_i32(this + stadium_obj::VENUE_COUNT).clamp(0, 0x10000) as usize);
         if s != 0 {
             v.extend((0..16 * m).map(|k| read_u8(s + k)));
         }
@@ -1307,7 +1307,7 @@ pub(crate) unsafe extern "thiscall" fn compare_stadium_load_from_temp_file(this:
         v
     };
     let original = read(this);
-    let (b, s) = (read_usize(this), read_usize(this + 0xc));
+    let (b, s) = (read_usize(this), read_usize(this + stadium_obj::VENUES));
     let c = stadium_load_from_temp_file(this);
     let copy = read(this);
     for (o, mine) in [(0usize, b), (0xc, s)] {

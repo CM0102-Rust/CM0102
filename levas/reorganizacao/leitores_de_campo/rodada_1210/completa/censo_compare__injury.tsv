@@ -1,0 +1,2 @@
+187	0x49	let slot = fixture.addr() + match_record::ROW_MINUTE_OFF + match_record::SIDE_SIZE * lado + 0x49 * k;
+246	0xe	SCOREBOARD.record(ok, || format!("end_player_injury({:x}, {}) plan: kind {:x} e +0xe {}", person.addr(), news, read_u8(e), read_i32(physical_record_of_id(this, read_i32(person.addr())) + 0xe)));

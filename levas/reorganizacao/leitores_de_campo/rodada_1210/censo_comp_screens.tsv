@@ -1,0 +1,329 @@
+50	0x56a	comp_stats_write(stats + 0x56a, 0x64, 1, file, 0x185f);
+55	0x500	comp_stats_write(stats + 0x500, 2, 1, file, 0x1882);
+56	0x506	comp_stats_write(stats + 0x506, 0x5c, 1, file, 0x1889);
+57	0x562	comp_stats_write(stats + 0x562, 4, 1, file, 0x1890);
+132	0x56a	comp_stats_read(stats + 0x56a, 0x64, 1, file, 0x17b7);
+138	0x500	comp_stats_read(stats + 0x500, 2, 1, file, 0x17db);
+139	0x506	comp_stats_read(stats + 0x506, 0x5c, 1, file, 0x17e2);
+140	0x562	comp_stats_read(stats + 0x562, 4, 1, file, 0x17e9);
+176	0x18	copy_record_date(this + 0x18, source + 0x18);
+176	0x18	copy_record_date(this + 0x18, source + 0x18);
+177	0x20	match_record_assign(this + 0x20, source + 0x20);
+177	0x20	match_record_assign(this + 0x20, source + 0x20);
+886	0xc	date(entry + run + 0xc);
+1326	0x23	comp_text_item([0x6e, y as u32, 0x30c, (y + 0x23) as u32, 2, 0, 0xc, 3, yellow, JOB_TEXT as u32, 1]);
+1346	0x14	let button = tel26_add_button([0x6e, y as u32, 0xeb, (y + 0x14) as u32, 0x30, grey, 0xc, 1, pale, JOB_TEXT as u32, 0, 0]);
+1371	0x23	comp_text_item([0x6e, y as u32, 0x30c, (y + 0x23) as u32, 2, 0, 0xc, 3, yellow, JOB_TEXT as u32, 1]);
+1389	0x10	area_bottom = y + exe::font_get_height(3) * r as i32 + 0x10;
+1478	0xe	if table_type == 0 { read_i8(r + row::PLAYED) as i32 + 0xe } else { read_i8(r + block + row::PLAYED) as i32 + 7 }
+1502	0x3c	let rounds: unsafe extern "thiscall" fn(usize, usize, *mut u32, *mut u32, *mut u32) -> usize = core::mem::transmute(read_usize(read_usize(comp) + 0x3c));
+1624	0x23	comp_text_item([0x6e, y as u32, 0x30c, (y + 0x23) as u32, 2, 0, 0xc, 3, yellow, JOB_TEXT as u32, 1]);
+1643	0x23	comp_text_item([0x6e, y as u32, 0x30c, (y + 0x23) as u32, 2, 0, 0xc, 3, yellow, JOB_TEXT as u32, 1]);
+1653	0x14	tel26_add_area(display, [0x6e, y as u32, 0x30c, (y + 0x14) as u32, 5, draw_weights.as_ptr() as u32, 1, 0, 1, 0, u32::MAX])
+1655	0x14	tel26_add_area(display, [0x6e, y as u32, 0x30c, (y + 0x14) as u32, 4, 0, 1, 0, 1, 0, u32::MAX])
+1697	0x34	if read_u8(tie + 0x34) != 1 {
+1707	0x14	if read_u8(tie + 0x14) == 0xff {
+1714	0x34	if read_u8(tie + 0x34) == 3 {
+1729	0x68	if drawn && round + 1 < read_i16(cup_ + c::ROUND_COUNT) as i32 && read_u16(rounds.wrapping_add(rec) + 0x68 + cup_round::ROUND_CODE) != 0x8c {
+1759	0x73	let x2 = (exe::font_text_width(3usize, JOB_TEXT as *const u8) + 0x73) as u32;
+1873	0x14	let area = tel26_add_area(current_human_display(), [0x6e, top as u32, 0x168, (top + 0x14) as u32, 2, 0, 1, 0, 1, 0, u32::MAX]);
+1890	0x19	let y = top + 0x19;
+1899	0x23	comp_text_item([0x6e, y as u32, 0x30c, (y + 0x23) as u32, 2, 0, 0xc, 3, yellow, JOB_TEXT as u32, 1]);
+1900	0x28	let y = y + 0x28;
+1909	0x32	let same = prev != 0 && read_i16(f + 0x32) == read_i16(prev + 0x32) && read_i16(f + 0x30) == read_i16(prev + 0x30);
+1909	0x32	let same = prev != 0 && read_i16(f + 0x32) == read_i16(prev + 0x32) && read_i16(f + 0x30) == read_i16(prev + 0x30);
+1909	0x30	let same = prev != 0 && read_i16(f + 0x32) == read_i16(prev + 0x32) && read_i16(f + 0x30) == read_i16(prev + 0x30);
+1909	0x30	let same = prev != 0 && read_i16(f + 0x32) == read_i16(prev + 0x32) && read_i16(f + 0x30) == read_i16(prev + 0x30);
+1910	0x32	if !same && !(read_i16(f + 0x32) == 0 && read_i16(f + 0x30) == 0) {
+1910	0x30	if !same && !(read_i16(f + 0x32) == 0 && read_i16(f + 0x30) == 0) {
+1915	0x32	exe::comp_util_format_stage_round_name(read_i16(f + 0x32) as i32, read_i16(f + 0x30) as i32, JOB_TEXT, 0x7d0, 0);
+1915	0x30	exe::comp_util_format_stage_round_name(read_i16(f + 0x32) as i32, read_i16(f + 0x30) as i32, JOB_TEXT, 0x7d0, 0);
+1916	0x73	let x2 = (exe::font_text_width(3usize, JOB_TEXT as *const u8) + 0x73).min(0x2f1);
+1917	0x42	if fixtures_tab_round_known(comp, read_i8(f + 0x42) as i32, read_i16(f + 0x34) as i32) != 0 {
+1917	0x34	if fixtures_tab_round_known(comp, read_i8(f + 0x42) as i32, read_i16(f + 0x34) as i32) != 0 {
+1919	0x34	let value = (read_i16(f + 0x34) as i32).wrapping_add((read_i8(f + 0x42) as i32 + 1).wrapping_mul(1000));
+1919	0x42	let value = (read_i16(f + 0x34) as i32).wrapping_add((read_i8(f + 0x42) as i32 + 1).wrapping_mul(1000));
+1962	0x45	if read_u32(comp + 0x45) == 0 {
+1985	0x10	let mut stage = read_i16(e + 0x10) as i32;
+1986	0x12	let round = read_i16(e + 0x12) as i32;
+1991	0xc	let same = prev_entry != 0 && read_i16(e + 0xc) == read_i16(prev_entry + 0xc) && read_i16(e + 0xe) == read_i16(prev_entry + 0xe)
+1991	0xc	let same = prev_entry != 0 && read_i16(e + 0xc) == read_i16(prev_entry + 0xc) && read_i16(e + 0xe) == read_i16(prev_entry + 0xe)
+1991	0xe	let same = prev_entry != 0 && read_i16(e + 0xc) == read_i16(prev_entry + 0xc) && read_i16(e + 0xe) == read_i16(prev_entry + 0xe)
+1991	0xe	let same = prev_entry != 0 && read_i16(e + 0xc) == read_i16(prev_entry + 0xc) && read_i16(e + 0xe) == read_i16(prev_entry + 0xe)
+2006	0xc	exe::new_date(dp as usize, read_u16(e + 0xc) as u32, read_u16(e + 0xe) as u32);
+2006	0xe	exe::new_date(dp as usize, read_u16(e + 0xc) as u32, read_u16(e + 0xe) as u32);
+2047	0x36	let count = read_i16(comp + 0x36);
+2050	0x14	let mut p = read_usize(comp + 0x14) + 4;
+2075	0x36	let n = read_i16(comp + 0x36);
+2077	0x14	while read_u8(read_usize(comp + 0x14) + entry as isize as usize * 6 + 4) == 0 {
+2091	0x14	let e = read_usize(comp + 0x14) + entry as isize as usize * 6;
+2151	0xc	let stage_at = |i: i32| read_usize(read_usize(comp + 0xc) + (i as isize * 4) as usize);
+2153	0x30	if chosen as i32 > read_i32(comp + 0x30) {
+2155	0x18	} else if chosen > -1 && read_usize(stage_at(chosen as i32) + 0x18) == 0 {
+2159	0x34	let update: unsafe extern "thiscall" fn(usize, u32) = core::mem::transmute(read_usize(read_usize(comp) + 0x34));
+2161	0x30	let stages = read_i32(comp + 0x30);
+2166	0x18	if read_usize(stage_at(i as i32) + 0x18) != 0 {
+2189	0x18	if read_usize(o + 0x18) != 0 {
+2190	0x14	menu_item(&mut menu_state, 0x28f, top, 0x30c, top + 0x14, 0x99c518, read_i16(o + 0x3a) as i32, 0, i as i32, 0); // "Stage"
+2190	0x3a	menu_item(&mut menu_state, 0x28f, top, 0x30c, top + 0x14, 0x99c518, read_i16(o + 0x3a) as i32, 0, i as i32, 0); // "Stage"
+2193	0x30	if i as i32 > read_i32(comp + 0x30) {
+2198	0x19	y = top + 0x19;
+2201	0x3a	exe::comp_util_get_stage_name(JOB_TEXT as *mut u8, 0x7d0, read_u16(obj + 0x3a) as u32, 0);
+2202	0x23	comp_text_item([0x6e, y as u32, 0x30c, (y + 0x23) as u32, 2, 0, 0xc, 3, yellow, JOB_TEXT as u32, 1]);
+2207	0x18	let area = if read_u8(read_usize(obj + 0x18) + 0x12) == 0xff {
+2207	0x12	let area = if read_u8(read_usize(obj + 0x18) + 0x12) == 0xff {
+2217	0x18	let year = read_u16(read_usize(comp + 0x18) + 8) as i32 - back;
+2233	0x34	while k < read_i16(obj + 0x34) {
+2234	0x18	let e = read_usize(obj + 0x18) + (k as i32 * 0x13) as usize;
+2291	0x14	let button = tel26_add_button([0x6e, top as u32, 0xeb, (top + 0x14) as u32, 0x30, job_colour(G_GUI_COLOUR_GREY), 0xc, 1, pale, JOB_TEXT as u32, 0, 0]);
+2308	0x19	let y = top + 0x19;
+2309	0x23	comp_text_item([0x6e, y as u32, 0x30c, (y + 0x23) as u32, 2, 0, 0xc, 3, yellow, heading.as_ptr() as u32, 1]);
+2310	0x28	let y = y + 0x28;
+2336	0x42	if read_u8(comp + 0x42) == 2 && club.nation().addr() != 0 {
+2373	0x14	let button = tel26_add_button([0x6e, top as u32, 0xeb, (top + 0x14) as u32, 0x30, grey, 0xc, 1, pale, JOB_TEXT as u32, 0, 0]);
+2393	0x14	let button = tel26_add_button([0x28f, top as u32, 0x30c, (top + 0x14) as u32, 0x30, grey, 0xc, 1, pale, JOB_TEXT as u32, 0, 0]);
+2406	0x19	let y = top + 0x19;
+2407	0x23	comp_text_item([0x6e, y as u32, 0x30c, (y + 0x23) as u32, 2, 0, 0xc, 3, yellow, lb as u32, 1]);
+2408	0x28	let y = y + 0x28;
+2432	0x42	if read_u8(comp + 0x42) == 4 {
+2452	0x38	tel26_area_button([area, 2, row as u32, 1, 0, 1, 2, yellow, (club + 0x38) as u32, 0x7d5, club as u32]);
+2480	0x45	if comp == 0 || (read_u32(comp + 0x45) != 0 && get_screen_param(0x1a) == 0) {
+2778	0xc	let mut day = read_u16(entry + 0xc) as u32;
+2779	0xe	let mut year = read_u16(entry + 0xe) as u32;
+2783	0xc	if found != 0 && day & 0xffff == read_i16(entry + 0xc) as i32 as u32 && year & 0xffff == read_i16(entry + 0xe) as i32 as u32 {
+2783	0xe	if found != 0 && day & 0xffff == read_i16(entry + 0xc) as i32 as u32 && year & 0xffff == read_i16(entry + 0xe) as i32 as u32 {
+2995	0x52	let gender = read_u8(comp + 0x52) as i8 as i32;
+2996	0x38	comp_lang_format()(JOB_TEXT, 0x99c764, gender, gender, comp + 0x38); // "{}<%s - competition>{} History"
+2999	0x50	let history_count: unsafe extern "thiscall" fn(usize) -> i8 = core::mem::transmute(read_usize(read_usize(object) + 0x50));
+3064	0x50	let kind_of: unsafe extern "thiscall" fn(usize) -> i8 = core::mem::transmute(read_usize(vt + 0x50));
+3065	0x88	let has_hosts: unsafe extern "thiscall" fn(usize) -> u32 = core::mem::transmute(read_usize(vt + 0x88));
+3102	0x38	comp_crt_format()(JOB_TEXT, 0x987ff0, club + 0x38); // "  %s"
+3103	0x53	let rec = read_usize(club + 0x53);
+3104	0x71	if rec != 0 && read_u32(rec + 0x71) != 0 {
+3126	0x12	let club = read_usize(entry + 0x12);
+3132	0x16	let club = read_usize(entry + 0x16);
+3662	0x1c	let rankings = read_usize(read_usize(G_NATIONAL_TEAMS) + 0x1c);
+3699	0xc	let points = read_f32(entry + 0xc) as f64 * read_f32(rdata::F32_10) as f64;
+3760	0x439	let year = read_u16(read_usize(G_UEFA_SEEDING) + 0x439) as i32;
+4028	0x10	if read_usize(entry + 0x10) != 0 {
+4030	0xc	while k < read_i32(entry + 0xc) {
+4031	0x10	let other = League(read_usize(read_usize(entry + 0x10) + k as usize * 4));
+4113	0x14	comp_screens_add_stage_menu_item(&mut menu as *mut i32 as *mut i16, 0x28f, top, 0x30c, top + 0x14, group_text, stage_id(exe::comp_get_stage(comp, i)), 0, i, 0);
+4117	0x14	comp_screens_add_stage_menu_item(&mut menu as *mut i32 as *mut i16, 0x28f, top, 0x30c, top + 0x14, stage_text, parent, 0, k, 0);
+4121	0x14	comp_screens_add_stage_menu_item(&mut sub as *mut i32 as *mut i16, 0x210, top, 0x28d, top + 0x14, group_text, stage_id(exe::comp_get_stage(comp, i)), 0, i, 0);
+4134	0x14	comp_screens_add_stage_menu_item(&mut menu as *mut i32 as *mut i16, 0x28f, top, 0x30c, top + 0x14, stage_text, stage_id(s), first_code, k, 0);
+4138	0x14	comp_screens_add_stage_menu_item(&mut menu as *mut i32 as *mut i16, 0x28f, top, 0x30c, top + 0x14, stage_text, stage_id(s), 0, k, 0);
+4145	0x14	comp_screens_add_stage_menu_item(&mut menu as *mut i32 as *mut i16, 0x28f, top, 0x30c, top + 0x14, stage_text, stage_id(s), 0, k, 0);
+4311	0xb4	let x2 = exe::font_text_width(2usize, JOB_TEXT as *const u8) + 0xb4;
+4471	0x124	comp_records_date(this + 0x124);
+4472	0x133	exe::record_holder_construct(this + 0x133);
+4473	0x14b	exe::new_fixedfixture(this + 0x14b);
+4477	0x1eb	comp_youngest_player_record_construct(this + 0x1eb);
+4478	0x22a	comp_oldest_player_record_construct(this + 0x22a);
+4486	0xc	comp_records_date(this + 0xc);
+4494	0xc	comp_records_date(this + 0xc);
+4501	0x11	comp_records_date(this + 0x11);
+4502	0x19	comp_records_date(this + 0x19);
+4510	0x18	comp_records_date(this + 0x18);
+4511	0x20	comp_records_date(this + 0x20);
+4519	0x18	comp_records_date(this + 0x18);
+4520	0x20	comp_records_date(this + 0x20);
+4530	0x19	write_u32(this + 0x19, read_u32(src + 0x19));
+4530	0x19	write_u32(this + 0x19, read_u32(src + 0x19));
+4531	0x1d	write_u16(this + 0x1d, read_u16(src + 0x1d));
+4531	0x1d	write_u16(this + 0x1d, read_u16(src + 0x1d));
+4542	0x1a	write_u32(this + 0x1a, read_u32(src + 0x1a));
+4542	0x1a	write_u32(this + 0x1a, read_u32(src + 0x1a));
+4543	0x1e	write_u16(this + 0x1e, read_u16(src + 0x1e));
+4543	0x1e	write_u16(this + 0x1e, read_u16(src + 0x1e));
+4553	0x1c	write_u8(this + 0x1c, read_u8(src + 0x1c));
+4553	0x1c	write_u8(this + 0x1c, read_u8(src + 0x1c));
+4554	0x1d	write_u32(this + 0x1d, read_u32(src + 0x1d));
+4554	0x1d	write_u32(this + 0x1d, read_u32(src + 0x1d));
+4555	0x21	write_u16(this + 0x21, read_u16(src + 0x21));
+4555	0x21	write_u16(this + 0x21, read_u16(src + 0x21));
+4690	0xc	exe::date_operator_3d(team + at + 0xc, scratch.as_mut_ptr() as usize, G_CURRENT_DATE);
+4715	0x4c	if read_u8(fixture + 0x4c) != 0 {
+4719	0x5ca	write_u32(this + 0x5ca, read_u32(this + 0x5ca).wrapping_add(1));
+4719	0x5ca	write_u32(this + 0x5ca, read_u32(this + 0x5ca).wrapping_add(1));
+4722	0x190	let row = fixture + 0x190 + side * 0x625 + k * 0x49;
+4723	0x32	if read_i32(row) == -1 || read_i32(row + 4) == -1 || (k >= 0xb && read_i8(row + 0x32) == -1) {
+4729	0x25	add(0x582, read_u8(row + 0x25));
+4730	0x26	add(0x586, read_u8(row + 0x26));
+4731	0x21	add(0x58a, read_u8(row + 0x21));
+4733	0x25	add(own, read_u8(row + 0x25));
+4734	0x26	add(own + 4, read_u8(row + 0x26));
+4735	0x21	add(own + 8, read_u8(row + 0x21));
+4780	0x19	6 => read_i32(entry + 0x19) as f64,
+4781	0x2d	7 => read_i32(entry + 0x2d) as f64,
+4782	0x41	8 => read_i32(entry + 0x41) as f64,
+4783	0x55	9 => read_i32(entry + 0x55) as f64,
+4784	0x69	10..=12 => read_u8(entry + 0x69 + (code as usize - 10)) as f64,
+4785	0x6d	13..=19 => read_u8(entry + 0x6d + (code as usize - 13)) as f64,
+4812	0xc	let apps = read_u8(entry + 0xc);
+4815	0xe	2 => read_u8(entry + 0xe) as f64,
+4816	0xf	3 => read_u8(entry + 0xf) as f64,
+4817	0x11	4..=12 => read_u8(entry + 0x11 + (code as usize - 4)) as f64,
+4819	0x29	let minutes = read_i32(entry + 0x29);
+4823	0x1d	let passes = read_i16(entry + 0x1d);
+4827	0x1f	read_i16(entry + 0x1f) as f64 / passes as f64 * hundred
+4830	0x29	let minutes = read_i32(entry + 0x29);
+4837	0x29	let minutes = read_i32(entry + 0x29);
+4841	0x25	let shots = read_i16(entry + 0x25);
+4846	0x27	read_i16(entry + 0x27) as f64 / shots as f64 * hundred
+4854	0x1a	read_i16(entry + 0x1a) as f64 / apps as f64
+4860	0xf	read_u8(entry + 0xf) as f64 / apps as f64
+4881	0x502	let comp = read_usize(this + 0x502);
+4886	0x502	2 => (exe::comp_util_is_league_division(read_i32(read_usize(read_usize(this + 0x502) + 4))) != 0) as u32,
+4887	0x502	8 if read_u8(read_usize(this + 0x502) + 0x42) == 4 => 0,
+4887	0x42	8 if read_u8(read_usize(this + 0x502) + 0x42) == 4 => 0,
+4931	0x56a	let (r, n, same, mo, mr) = crate::comparison::side_by_side(&[(this + 0x56a, 0x64)], || o(this, fixture),
+5008	0x19	sprintf(out, FORMAT_D, read_i32(entry + 0x19 + (code as usize - 6) * 0x14));
+5093	0x29	let minutes = read_i32(entry + 0x29);
+5097	0x1d	let passes = read_i16(entry + 0x1d);
+5101	0x1f	sprintf(out, FORMAT_PCT, ftol(read_i16(entry + 0x1f) as f64 * hundred / passes as f64));
+5104	0x29	let minutes = read_i32(entry + 0x29);
+5112	0x29	let minutes = read_i32(entry + 0x29);
+5116	0x25	let shots = read_i16(entry + 0x25);
+5121	0x27	sprintf(out, FORMAT_PCT, ftol(read_i16(entry + 0x27) as f64 * hundred / shots as f64));
+5130	0x1a	sprintf(out, COMP_STATS_FORMAT_2_DECIMALS, read_i16(entry + 0x1a) as f64 / apps as f64);
+5170	0x6b	if read_i32(rec + 0x6b) == -1 && read_usize(this + r::TEAMS) != 0 {
+5172	0x18	if read_u8(this + 0x18) != 2 {
+5173	0x18	write_u8(this + 0x18, 2);
+5178	0x6b	write_i32(rec + 0x6b, ftol(comp_stats_get_team_entry_value(first, 2)));
+5179	0x6f	write_u32(rec + 0x6f, read_u32(first));
+5180	0x73	write_u16(rec + 0x73, 0);
+5183	0x189	let rating = read_f32(rec + 0x189) as f64;
+5244	0x14	write_u32(this + 0x14, read_u32(source + 0x14));
+5244	0x14	write_u32(this + 0x14, read_u32(source + 0x14));
+5267	0x29	match_record_assign(this + 0x29, source + 0x29);
+5267	0x29	match_record_assign(this + 0x29, source + 0x29);
+5269	0x4c	match_record_assign(this + 0x4c, source + 0x4c);
+5269	0x4c	match_record_assign(this + 0x4c, source + 0x4c);
+5273	0x75	match_record_assign(this + 0x75, source + 0x75);
+5273	0x75	match_record_assign(this + 0x75, source + 0x75);
+5274	0x94	match_record_assign(this + 0x94, source + 0x94);
+5274	0x94	match_record_assign(this + 0x94, source + 0x94);
+5279	0x114	record_holder_assign(this + 0x114, source + 0x114);
+5279	0x114	record_holder_assign(this + 0x114, source + 0x114);
+5283	0x133	record_holder_assign(this + 0x133, source + 0x133);
+5283	0x133	record_holder_assign(this + 0x133, source + 0x133);
+5284	0x14b	match_record_assign(this + 0x14b, source + 0x14b);
+5284	0x14b	match_record_assign(this + 0x14b, source + 0x14b);
+5286	0x16b	record_holder_assign(this + 0x16b, source + 0x16b);
+5286	0x16b	record_holder_assign(this + 0x16b, source + 0x16b);
+5290	0x18d	record_holder_assign(this + 0x18d, source + 0x18d);
+5290	0x18d	record_holder_assign(this + 0x18d, source + 0x18d);
+5295	0x1ad	record_holder_assign(this + 0x1ad, source + 0x1ad);
+5295	0x1ad	record_holder_assign(this + 0x1ad, source + 0x1ad);
+5300	0x1cd	record_holder_assign(this + 0x1cd, source + 0x1cd);
+5300	0x1cd	record_holder_assign(this + 0x1cd, source + 0x1cd);
+5303	0x1eb	exe::player_age_record_assign(this + 0x1eb, source + 0x1eb);
+5303	0x1eb	exe::player_age_record_assign(this + 0x1eb, source + 0x1eb);
+5304	0x22a	exe::player_age_record_assign(this + 0x22a, source + 0x22a);
+5304	0x22a	exe::player_age_record_assign(this + 0x22a, source + 0x22a);
+5350	0x40	write_u16(row(*count), read_u16(read_usize(stats + comp_stats_obj::COMP) + 0x40));
+5522	0xa	let club = read_usize(row + 0xa);
+5590	0x189	write_u32(records + 0x189, 0xbf800000);
+5791	0xd	3 if read_i16(rec + 0xd) > -1 => record_team_value(stats, text, rec, read_i16(rec + 0xd) as i32, 0xf, 0x13, 0x99d774, 0x99d754),
+5791	0xd	3 if read_i16(rec + 0xd) > -1 => record_team_value(stats, text, rec, read_i16(rec + 0xd) as i32, 0xf, 0x13, 0x99d774, 0x99d754),
+5792	0x15	4 if read_i16(rec + 0x15) > -1 => record_team_value(stats, text, rec, read_i16(rec + 0x15) as i32, 0x17, 0x1b, 0x99d774, 0x99d754),
+5792	0x15	4 if read_i16(rec + 0x15) > -1 => record_team_value(stats, text, rec, read_i16(rec + 0x15) as i32, 0x17, 0x1b, 0x99d774, 0x99d754),
+5793	0x1d	5 if read_i8(rec + 0x1d) > -1 => {
+5800	0x23	let year = read_u16(rec + 0x23);
+5801	0x1d	let (yellow, red) = (read_i8(rec + 0x1d) as i32, read_i8(rec + 0x1e) as i32);
+5801	0x1e	let (yellow, red) = (read_i8(rec + 0x1d) as i32, read_i8(rec + 0x1e) as i32);
+5811	0x25	6 if read_i32(rec + 0x25) > -1 => record_attendance(text, rec, 0x25),
+5812	0x48	7 if read_i32(rec + 0x48) > -1 => record_attendance(text, rec, 0x48),
+5813	0x6b	8 if read_i32(rec + 0x6b) > -1 => {
+5820	0x73	let year = read_u16(rec + 0x73);
+5821	0x6b	let average = read_i32(rec + 0x6b);
+5840	0x7d	9 if read_i32(rec + 0x7d) > -1 => record_result(text, rec, 0x75, read_u8(rec + 0xa4)),
+5840	0xa4	9 if read_i32(rec + 0x7d) > -1 => record_result(text, rec, 0x75, read_u8(rec + 0xa4)),
+5841	0x9c	10 if read_i32(rec + 0x9c) > -1 => record_result(text, rec, 0x94, read_u8(rec + 0xa4)),
+5841	0xa4	10 if read_i32(rec + 0x9c) > -1 => record_result(text, rec, 0x94, read_u8(rec + 0xa4)),
+5842	0xb3	11 if read_i32(rec + 0xb3) > -1 => record_run(stats, text, rec, 0xb3, None, true, (0x99d454, 0x99d428)),
+5843	0xcb	12 if read_i32(rec + 0xcb) > -1 => record_run(stats, text, rec, 0xcb, None, true, (0x99d3d4, 0x99d3a8)),
+5844	0xe3	13 if read_i32(rec + 0xe3) > -1 => record_run(stats, text, rec, 0xe3, Some(comp_stats_club::UNBEATEN_RUN), false, (0x99d354, 0x99d324)),
+5845	0xfb	14 if read_i32(rec + 0xfb) > -1 => record_run(stats, text, rec, 0xfb, Some(comp_stats_club::WINLESS_RUN), false, (0x99d2cc, 0x99d29c)),
+5846	0x113	15 if read_i8(rec + 0x113) > -1 => {
+5847	0x114	let holder = rec + 0x114;
+5853	0x130	let year = read_u16(rec + 0x130);
+5854	0x113	let goals = read_i8(rec + 0x113) as i32;
+5865	0x132	16 if read_i8(rec + 0x132) > -1 => record_player_match(text, rec + 0x133, rec + 0x14b, RecordLead::Goals(read_i8(rec + 0x132) as i32)),
+5865	0x133	16 if read_i8(rec + 0x132) > -1 => record_player_match(text, rec + 0x133, rec + 0x14b, RecordLead::Goals(read_i8(rec + 0x132) as i32)),
+5865	0x14b	16 if read_i8(rec + 0x132) > -1 => record_player_match(text, rec + 0x133, rec + 0x14b, RecordLead::Goals(read_i8(rec + 0x132) as i32)),
+5865	0x132	16 if read_i8(rec + 0x132) > -1 => record_player_match(text, rec + 0x133, rec + 0x14b, RecordLead::Goals(read_i8(rec + 0x132) as i32)),
+5866	0x16a	17 if read_i8(rec + 0x16a) > -1 => record_player_count(stats, text, rec, 0x16a, false, (0x99d0cc, 0x99d098)),
+5868	0x189	let rating = read_f32(rec + 0x189);
+5870	0x18d	let holder = rec + 0x18d;
+5876	0x1aa	let year = read_u16(rec + 0x1aa);
+5877	0x1a5	let games = read_i8(rec + 0x1a5) as i32;
+5880	0x189	f(out.as_mut_ptr(), 0x99d024, read_f32(rec + 0x189) as f64, name.as_ptr(), team.as_ptr(), games, season.as_ptr());
+5882	0x189	f(out.as_mut_ptr(), 0x99cfcc, read_f32(rec + 0x189) as f64, name.as_ptr(), team.as_ptr(), games);
+5889	0x1ac	19 if read_i8(rec + 0x1ac) > -1 => record_player_count(stats, text, rec, 0x1ac, false, (0x99cf78, 0x99cf40)),
+5890	0x1cb	20 if read_i8(rec + 0x1cb) > -1 => record_player_count(stats, text, rec, 0x1cb, true, (0x99cec4, 0x99ce60)),
+5891	0x213	21 if read_i32(rec + 0x213) > -1 => record_player_match(text, rec + 0x1f3, rec + 0x20b, RecordLead::Age(rec + 0x1eb)),
+5891	0x1f3	21 if read_i32(rec + 0x213) > -1 => record_player_match(text, rec + 0x1f3, rec + 0x20b, RecordLead::Age(rec + 0x1eb)),
+5891	0x20b	21 if read_i32(rec + 0x213) > -1 => record_player_match(text, rec + 0x1f3, rec + 0x20b, RecordLead::Age(rec + 0x1eb)),
+5891	0x1eb	21 if read_i32(rec + 0x213) > -1 => record_player_match(text, rec + 0x1f3, rec + 0x20b, RecordLead::Age(rec + 0x1eb)),
+5892	0x252	22 if read_i32(rec + 0x252) > -1 => record_player_match(text, rec + 0x232, rec + 0x24a, RecordLead::Age(rec + 0x22a)),
+5892	0x232	22 if read_i32(rec + 0x252) > -1 => record_player_match(text, rec + 0x232, rec + 0x24a, RecordLead::Age(rec + 0x22a)),
+5892	0x24a	22 if read_i32(rec + 0x252) > -1 => record_player_match(text, rec + 0x232, rec + 0x24a, RecordLead::Age(rec + 0x22a)),
+5892	0x22a	22 if read_i32(rec + 0x252) > -1 => record_player_match(text, rec + 0x232, rec + 0x24a, RecordLead::Age(rec + 0x22a)),
+5981	0x14	put(&mut slot, d(o + 0x14));
+5987	0x19	put(&mut slot, d(o + 0x19));
+5988	0x1d	put(&mut slot, zw(o + 0x1d));
+5996	0x189	let rating = ftol(read_f32(rec + 0x189) as f64 * read_f32(rdata::F32_100) as f64);
+6015	0x20	matched(&mut slot, o + 0x20);
+6266	0x14	let arrows = comp_add_area([0x6e, top as u32, 0x168, (top + 0x14) as u32, 2, 0, 1, 0, 1, 0, u32::MAX]);
+6278	0x19	let top = top + 0x19;
+6287	0x23	comp_text_item([0x6e, top as u32, 0x30c, (top + 0x23) as u32, 2, 0, 0xc, 3, job_colour(G_GUI_COLOUR_YELLOW), JOB_TEXT as u32, 1]);
+6288	0x28	let top = top + 0x28;
+6307	0x73	let x2 = (exe::font_text_width(3usize, JOB_TEXT as *const u8) + 0x73).min(0x2f1); // tel22_1 the round heading's width
+6500	0x53	tel26_area_button([area, col, line as u32, 0x30, blue, 0xc, 1, pale, (division + 0x53) as u32, 0x7d0, division as u32]); // the three-letter name [inference]
+6550	0x26	if read_u8(tie + 0x26) != 0xff {
+6551	0x27	d(&mut home_pens, read_i8(tie + 0x27));
+6552	0x26	d(&mut away_pens, read_i8(tie + 0x26));
+6579	0x1e	let (h, a) = if read_u8(tie + 0x1e) == 0xff {
+6580	0x18	if read_u8(tie + 0x18) != 0xff { (0x18, 0x19) } else { (0x14, 0x15) }
+6581	0x28	} else if read_u8(tie + 0x28) == 0xff {
+6582	0x22	if read_u8(tie + 0x22) != 0xff { (0x23, 0x22) } else { (0x1f, 0x1e) }
+6583	0x2c	} else if read_u8(tie + 0x2c) != 0xff {
+6921	0x14	let button = tel26_add_button([0x6e, top as u32, 0xeb, (top + 0x14) as u32, 0x30, job_colour(G_GUI_COLOUR_GREY), 0xc, 1,
+6938	0x19	let top = top + 0x19;
+6939	0x23	comp_text_item([0x6e, top as u32, 0x30c, (top + 0x23) as u32, 2, 0, 0xc, 3, job_colour(G_GUI_COLOUR_YELLOW), heading.as_ptr() as u32, 1]);
+6940	0x28	let top = top + 0x28;
+6944	0x6e	let x = w1 * 0x288 / (w1 + w2) + 0x6e;
+6994	0x14	let button = tel26_add_button([0x6e, top as u32, 0xeb, (top + 0x14) as u32, 0x30, job_colour(G_GUI_COLOUR_GREY), 0xc, 1,
+7020	0x19	let top = top + 0x19;
+7021	0x23	comp_text_item([0x6e, top as u32, 0x30c, (top + 0x23) as u32, 2, 0, 0xc, 3, job_colour(G_GUI_COLOUR_YELLOW), heading.as_ptr() as u32, 1]);
+7022	0x28	let top = top + 0x28;
+7176	0x14	comp_screens_add_stage_menu_item(area as *mut i16, x1, top, x2, top + 0x14, text, code, 0x8c, stage, rounds - 1);
+7179	0x14	comp_screens_add_stage_menu_item(area as *mut i16, x1, top, x2, top + 0x14, text, code, round_code, stage, r);
+7212	0x53	cell(division + 0x53, Some((0x7d0, division)));
+7574	0xc	read_u32(holder + 0xc));
+7580	0xc	let person = staff_at(read_i32(holder + 0xc) as isize).0;
+7581	0x10	if exe::database_staff_matches_names(person, read_u32(holder), read_u32(holder + 4), read_u32(holder + 8), holder + 0x10) != 0 {
+7582	0xc	let person = staff_at(read_i32(holder + 0xc) as isize).0;
+7646	0x19	crt(score.as_mut_ptr(), 0x98c114, read_i8(m + 0x19) as i32, read_i8(m + 0x1a) as i32);
+7646	0x1a	crt(score.as_mut_ptr(), 0x98c114, read_i8(m + 0x19) as i32, read_i8(m + 0x1a) as i32);
+7666	0x1b	let slot = read_i32(m + 0x1b);
+7667	0x11	if exe::match_stats_fixture_entry_matches(read_usize(G_MATCH_STATS), slot, read_i32(m + 0x11), read_i32(m + 0x15),
+7667	0x15	if exe::match_stats_fixture_entry_matches(read_usize(G_MATCH_STATS), slot, read_i32(m + 0x11), read_i32(m + 0x15),
+7669	0x1b	exe::text_add_link(text, score.as_ptr(), LINK_MATCH, read_u32(m + 0x1b) as usize);
+7699	0xc	record_date(r + 0xc, &mut end);
+7724	0x1c	let year = read_u16(holder + 0x1c);
+7760	0x10	marker(read_u8(m + 0x10) as u32, venue.as_mut_ptr(), 5);
+7921	0xc	exe::comp_util_format_stage_round_name(read_i16(m + 0xc) as i32, read_i16(m + 0xe) as i32, buf.as_mut_ptr() as usize, 0xc8, 1);
+7921	0xe	exe::comp_util_format_stage_round_name(read_i16(m + 0xc) as i32, read_i16(m + 0xe) as i32, buf.as_mut_ptr() as usize, 0xc8, 1);
+7939	0x1f	pub(crate) const ATTENDANCE_RECORD_SIZE: usize = 4 + 0x1f;
+8453	0x1d	let yellow = read_i8(r + 0x1d);
+8458	0x1e	f(tp as *mut u8, 0x99ea38, t.gender, t.gender, t.name(), yellow as i32, read_i8(r + 0x1e) as i32);
+8462	0x6b	let average = read_i32(r + 0x6b);
+8543	0x14	let t = CompRecordTeam::at(run + 0x14);
+8571	0x189	let rating = read_f32(r + 0x189);
+8574	0x1cb	20 => read_i8(r + 0x1cb) > -1,
+8588	0x1a5	18 => f(tp as *mut u8, 0x99dcb0, g, g, 0x64, rating as f64, t.name(), p, read_i8(r + 0x1a5) as i32),
+8590	0x1cb	_ => f(tp as *mut u8, 0x99dbb4, g, g, read_i8(r + 0x1cb) as i32, read_i8(r + 0x1cc) as i32, t.name(), p),
+8590	0x1cc	_ => f(tp as *mut u8, 0x99dbb4, g, g, read_i8(r + 0x1cb) as i32, read_i8(r + 0x1cc) as i32, t.name(), p),

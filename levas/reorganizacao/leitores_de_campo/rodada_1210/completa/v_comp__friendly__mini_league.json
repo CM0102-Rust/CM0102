@@ -1,0 +1,60 @@
+[
+ {
+  "line": 7,
+  "offset": "0xee",
+  "base": "this (MiniLeague object, League subclass)",
+  "module": "mini_league",
+  "verdict": "new",
+  "name": "START_DATE",
+  "width": 8,
+  "rust_type": "date (8 bytes)",
+  "description": "date of the mini league's first round; rounds 1 and 2 on the following days",
+  "confidence": "read",
+  "evidence": "save_extra_data writes 8 bytes at +0xee; local const MINI_LEAGUE_START_DATE = 0xee (Date ctor/operator=, read as the first round date)",
+  "new_module": true,
+  "record": "MiniLeague object (League subclass, mini_league.cpp): +0xee the start date"
+ },
+ {
+  "line": 18,
+  "offset": "0xee",
+  "base": "this (MiniLeague object, League subclass)",
+  "module": "mini_league",
+  "verdict": "new",
+  "name": "START_DATE",
+  "width": 8,
+  "rust_type": "date (8 bytes)",
+  "description": "date of the mini league's first round; rounds 1 and 2 on the following days",
+  "confidence": "read",
+  "evidence": "load_extra_data reads the 8-byte date back (MINI_LEAGUE_START_DATE)",
+  "new_module": true,
+  "record": "MiniLeague object (League subclass, mini_league.cpp): +0xee the start date"
+ },
+ {
+  "line": 38,
+  "offset": "0xee",
+  "base": "this (MiniLeague object, League subclass)",
+  "module": "mini_league",
+  "verdict": "new",
+  "name": "START_DATE",
+  "width": 8,
+  "rust_type": "date (8 bytes)",
+  "description": "date of the mini league's first round; rounds 1 and 2 on the following days",
+  "confidence": "read",
+  "evidence": "Date::Date (0x54a110) constructs it in MiniLeague::MiniLeague",
+  "new_module": true,
+  "record": "MiniLeague object (League subclass, mini_league.cpp): +0xee the start date"
+ },
+ {
+  "line": 322,
+  "offset": "0x3d",
+  "base": "r (round date entry, t + round*0x41)",
+  "module": "league_round_date",
+  "verdict": "existing",
+  "name": "VENUE_VALUE",
+  "width": 4,
+  "rust_type": "u32",
+  "description": "venue value of the round's fixtures",
+  "confidence": "read",
+  "evidence": "0x41-byte round date entries; +0x3d dword = 1 (as v_asia_club_champ, v_league)"
+ }
+]

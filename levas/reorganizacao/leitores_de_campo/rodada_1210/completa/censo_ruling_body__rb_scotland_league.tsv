@@ -1,0 +1,4 @@
+7	0xa	let past = read_u8(entry + 0xa); // the points bans of two seasons ago (bits 0..2) and last season (bits 3..5)
+8	0xb	let season = read_u8(entry + 0xb) & 7; // this season's points bans
+127	0xe	let wrong = (0..n).find(|&k| got[k * 0xe..k * 0xe + 0xe] != copy[k * 0xe..k * 0xe + 0xe]);
+127	0xe	let wrong = (0..n).find(|&k| got[k * 0xe..k * 0xe + 0xe] != copy[k * 0xe..k * 0xe + 0xe]);

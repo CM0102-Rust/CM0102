@@ -1,0 +1,55 @@
+[
+ {
+  "line": 580,
+  "offset": "0x6f",
+  "base": "Cup(this).round_table() + round*0x68",
+  "module": "cup_round",
+  "verdict": "existing",
+  "name": "ROUND_CODE + 0x68",
+  "width": 2,
+  "rust_type": "u16",
+  "description": "round code of the round after the fixture's",
+  "confidence": "read",
+  "evidence": "0x6f = 0x68 + 7: ROUND_CODE of round r+1, the round the qualified club reaches (as v_european_cup)",
+  "field_offset": "0x7"
+ },
+ {
+  "line": 789,
+  "offset": "0x52",
+  "base": "club (club_at(club_id))",
+  "module": "club",
+  "verdict": "existing",
+  "name": "SHORT_GENDER_NAME",
+  "width": 1,
+  "rust_type": "i8",
+  "description": "gender byte of the club short name",
+  "confidence": "verified",
+  "evidence": "TClub +0x52 ShortGenderName, passed twice with SHORT_NAME +0x38 to the text formatter (as v_manager_screens)"
+ },
+ {
+  "line": 790,
+  "offset": "0x38",
+  "base": "club",
+  "module": "club",
+  "verdict": "existing",
+  "name": "SHORT_NAME",
+  "width": 26,
+  "rust_type": "[u8; 26]",
+  "description": "club short name",
+  "confidence": "verified",
+  "evidence": "TClub +0x38 ShortName, formatter argument"
+ },
+ {
+  "line": 793,
+  "offset": "0x38",
+  "base": "club",
+  "module": "club",
+  "verdict": "existing",
+  "name": "SHORT_NAME",
+  "width": 26,
+  "rust_type": "[u8; 26]",
+  "description": "club short name used as the link text",
+  "confidence": "verified",
+  "evidence": "TClub +0x38 ShortName passed to text_add_link with code 0x7d5 (club link)"
+ }
+]

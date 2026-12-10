@@ -1,0 +1,8 @@
+8	0x23	exe::date_date_54a110(this + 0x23); // the English body's own date
+39	0x1f	write_u8(this + 0x1f, class.league_rule); // the area's league ruling body
+40	0x20	write_u8(this + 0x20, class.cup_rule); // the area's cup ruling body
+41	0x21	write_u8(this + 0x21, class.continental_rule); // the area's continental ruling body
+42	0x22	write_u8(this + 0x22, 0); // a flag byte, cleared
+191	0xa	let counts = |p: usize| [read_u16(p + ruling_body_entry::YELLOW_CARDS), read_u16(p + 8), read_u16(p + 0xa), read_u16(p + 0xc)];
+191	0xc	let counts = |p: usize| [read_u16(p + ruling_body_entry::YELLOW_CARDS), read_u16(p + 8), read_u16(p + 0xa), read_u16(p + 0xc)];
+227	0x48	write_u8(p + ban_record::FLAGS, ((read_u8(row.addr() + 0x48) == 0) as u8) << 2); // row +0x48: a per-player byte of the match

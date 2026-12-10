@@ -1,0 +1,170 @@
+[
+ {
+  "line": 498,
+  "offset": "0x9c4",
+  "base": "this",
+  "verdict": "not_field",
+  "confidence": "read",
+  "evidence": "arithmetic constant, not a memory offset"
+ },
+ {
+  "line": 580,
+  "offset": "0x73",
+  "base": "this",
+  "verdict": "not_field",
+  "confidence": "read",
+  "evidence": "arithmetic constant, not a memory offset"
+ },
+ {
+  "line": 584,
+  "offset": "0x69",
+  "base": "this",
+  "verdict": "not_field",
+  "confidence": "read",
+  "evidence": "arithmetic constant, not a memory offset"
+ },
+ {
+  "line": 587,
+  "offset": "0x5f",
+  "base": "this",
+  "verdict": "not_field",
+  "confidence": "read",
+  "evidence": "arithmetic constant, not a memory offset"
+ },
+ {
+  "line": 587,
+  "offset": "0xf",
+  "base": "this",
+  "verdict": "not_field",
+  "confidence": "read",
+  "evidence": "arithmetic constant, not a memory offset"
+ },
+ {
+  "line": 838,
+  "offset": "0x4e2",
+  "base": "this",
+  "verdict": "not_field",
+  "confidence": "read",
+  "evidence": "arithmetic constant, not a memory offset"
+ },
+ {
+  "line": 2047,
+  "offset": "0x5f",
+  "base": "this",
+  "verdict": "not_field",
+  "confidence": "read",
+  "evidence": "arithmetic constant, not a memory offset"
+ },
+ {
+  "line": 2118,
+  "offset": "0x5f",
+  "base": "this",
+  "verdict": "not_field",
+  "confidence": "read",
+  "evidence": "arithmetic constant, not a memory offset"
+ },
+ {
+  "line": 3514,
+  "offset": "0x20",
+  "base": "fin.addr()",
+  "module": "finance",
+  "verdict": "new",
+  "name": "LAST_MONTH_TOTALS",
+  "width": 80,
+  "rust_type": "[u8; 80]",
+  "description": "previous month totals (copy of the 0x50-byte month block at month end)",
+  "confidence": "read",
+  "evidence": "month end copies the 0x50 bytes from MONTH_PLAYERS_BOUGHT (+0x70) to +0x20 and zeroes the month block; the reset clears 0x140 bytes from +0x20 (last month, month, season, last season); parallels LAST_SEASON_TOTALS +0xc0"
+ },
+ {
+  "line": 3902,
+  "offset": "0x20",
+  "base": "fin.addr()",
+  "module": "finance",
+  "verdict": "new",
+  "name": "LAST_MONTH_TOTALS",
+  "width": 80,
+  "rust_type": "[u8; 80]",
+  "description": "previous month totals (copy of the 0x50-byte month block at month end)",
+  "confidence": "read",
+  "evidence": "core::ptr::copy(MONTH_PLAYERS_BOUGHT block, fin + 0x20, 0x50) then the month block is zeroed"
+ },
+ {
+  "line": 4101,
+  "offset": "0x150",
+  "base": "fin.addr()",
+  "module": "finance",
+  "verdict": "new",
+  "name": "SEASON_INTEREST_RECEIVED",
+  "width": 4,
+  "rust_type": "i32",
+  "description": "season: bank interest received",
+  "confidence": "read",
+  "evidence": "finance_bank_interest adds 0.25% of a positive balance to +0x150 and +0xb0 and onto the balance; +0xa0 apart from the month slot, as every month/season pair"
+ },
+ {
+  "line": 4102,
+  "offset": "0xb0",
+  "base": "fin.addr()",
+  "module": "finance",
+  "verdict": "new",
+  "name": "MONTH_INTEREST_RECEIVED",
+  "width": 4,
+  "rust_type": "i32",
+  "description": "month: bank interest received",
+  "confidence": "read",
+  "evidence": "finance_bank_interest adds 0.25% of a positive balance here and to +0x150; sits between MONTH_SEASON_TICKETS 0xac and MONTH_OTHER_INCOME 0xb4"
+ },
+ {
+  "line": 4115,
+  "offset": "0x84",
+  "base": "fin.addr()",
+  "module": "finance",
+  "verdict": "new",
+  "name": "MONTH_INTEREST_PAID",
+  "width": 4,
+  "rust_type": "i32",
+  "description": "month: bank interest paid",
+  "confidence": "read",
+  "evidence": "finance_bank_interest adds the 1.2/1.8/2.4% charge on a negative balance here and to +0x124, out of the balance"
+ },
+ {
+  "line": 4116,
+  "offset": "0x124",
+  "base": "fin.addr()",
+  "module": "finance",
+  "verdict": "new",
+  "name": "SEASON_INTEREST_PAID",
+  "width": 4,
+  "rust_type": "i32",
+  "description": "season: bank interest paid",
+  "confidence": "read",
+  "evidence": "finance_bank_interest adds the overdraft interest here and to +0x84; month slot + 0xa0"
+ },
+ {
+  "line": 4151,
+  "offset": "0xa4",
+  "base": "fin.addr()",
+  "module": "finance",
+  "verdict": "new",
+  "name": "MONTH_SPONSORSHIP",
+  "width": 4,
+  "rust_type": "i32",
+  "description": "month: sponsorship income",
+  "confidence": "read",
+  "evidence": "finance_other_costs_and_sponsors adds the reputation-based sponsorship here and to +0x144, onto the balance; between MONTH_GATE_RECEIPTS 0xa0 and MONTH_PRIZE_MONEY 0xa8"
+ },
+ {
+  "line": 4152,
+  "offset": "0x144",
+  "base": "fin.addr()",
+  "module": "finance",
+  "verdict": "new",
+  "name": "SEASON_SPONSORSHIP",
+  "width": 4,
+  "rust_type": "i32",
+  "description": "season: sponsorship income",
+  "confidence": "read",
+  "evidence": "same sponsorship added to +0xa4 (month); month slot + 0xa0"
+ }
+]

@@ -683,8 +683,8 @@ pub(crate) unsafe extern "thiscall" fn hall_of_fame_export_to_csv(this: usize, p
             }
             let mut stamp = read_u32(entry + hf::TIME);
             let tm = exe::at_946c40(&mut stamp as *mut u32 as usize); // localtime
-            exe::date_set(date.as_mut_ptr() as usize, read_u16(tm + 0xc) as u32, read_u8(tm + 0x10) as u32,
-                read_u16(tm + 0x14).wrapping_add(1900) as u32, -1); // tm_mday, tm_mon, tm_year
+            exe::date_set(date.as_mut_ptr() as usize, read_u16(tm + crt_tm::DAY_OF_MONTH) as u32, read_u8(tm + crt_tm::MONTH) as u32,
+                read_u16(tm + crt_tm::YEAR).wrapping_add(1900) as u32, -1); // tm_mday, tm_mon, tm_year
             exe::date_get_short_weekday_date_string(date.as_mut_ptr(), line.as_mut_ptr(), 0xc8, 0xff);
             let ordinal = exe::utils_format_ordinal(rank as i32, -1);
             fprintf(file, 0x9ce4fc, ordinal, entry, entry + hf::CLUB, line.as_ptr(), score); // sx12b_7: one entry line

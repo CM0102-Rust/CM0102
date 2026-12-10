@@ -918,45 +918,45 @@ pub(crate) unsafe extern "thiscall" fn uefa_seeding_load_from_temp_file(this: us
         covered!("cqx_13 uefa seeding without the file");
         return 0;
     }
-    if exe::crt_fread(this + 0x438, 1, 1, f) != 1 {
+    if exe::crt_fread(this + uefa_seeding::NATION_COUNT, 1, 1, f) != 1 {
         show_error_at(0xaa1a1c, 0x5f4);
         return 0;
     }
-    if exe::crt_fread(this, 0x12, read_u8(this + 0x438) as i8 as i32 as u32, f) as i32 != read_u8(this + 0x438) as i8 as i32 {
+    if exe::crt_fread(this, 0x12, read_u8(this + uefa_seeding::NATION_COUNT) as i8 as i32 as u32, f) as i32 != read_u8(this + uefa_seeding::NATION_COUNT) as i8 as i32 {
         show_error_at(0xaa1a1c, 0x5fd);
         return 0;
     }
-    if exe::crt_fread(this + 0x439, 2, 1, f) != 1 {
+    if exe::crt_fread(this + uefa_seeding::SEASON_YEAR, 2, 1, f) != 1 {
         show_error_at(0xaa1a1c, 0x605);
         return 0;
     }
     covered!("cqx_13 uefa seeding read");
     let mut k = 0i8;
-    while k < read_u8(this + 0x438) as i8 {
+    while k < read_u8(this + uefa_seeding::NATION_COUNT) as i8 {
         let e = this + 0x12 * k as usize;
         write_usize(e + 4, read_usize(G_NATION_TABLE).wrapping_add(read_usize(e).wrapping_mul(nation::SIZE))); // cqx13: the nation of the UEFA record
         k += 1;
     }
-    if exe::crt_fread(this + 0x43f, 1, 1, f) != 1 {
+    if exe::crt_fread(this + uefa_seeding::INTERTOTO_VOLUNTEER_COUNT, 1, 1, f) != 1 {
         show_error_at(0xaa1a1c, 0x613);
         return 0;
     }
-    if read_u8(this + 0x43f) != 0 {
-        if read_usize(this + 0x43b) != 0 {
-            exe::crt_free(read_usize(this + 0x43b));
+    if read_u8(this + uefa_seeding::INTERTOTO_VOLUNTEER_COUNT) != 0 {
+        if read_usize(this + uefa_seeding::INTERTOTO_VOLUNTEERS) != 0 {
+            exe::crt_free(read_usize(this + uefa_seeding::INTERTOTO_VOLUNTEERS));
         }
         let l = exe::crt_malloc(0x78);
-        write_usize(this + 0x43b, l);
+        write_usize(this + uefa_seeding::INTERTOTO_VOLUNTEERS, l);
         if l == 0 {
             show_error_at(0xaa1a1c, 0x623);
             return 0;
         }
-        if exe::crt_fread(l, 4, read_u8(this + 0x43f) as i8 as i32 as u32, f) as i32 != read_u8(this + 0x43f) as i8 as i32 {
+        if exe::crt_fread(l, 4, read_u8(this + uefa_seeding::INTERTOTO_VOLUNTEER_COUNT) as i8 as i32 as u32, f) as i32 != read_u8(this + uefa_seeding::INTERTOTO_VOLUNTEER_COUNT) as i8 as i32 {
             show_error_at(0xaa1a1c, 0x62b);
             return 0;
         }
     }
-    if exe::crt_fread(this + 0x440, 0xc, 0x32, f) != 0x32 {
+    if exe::crt_fread(this + uefa_seeding::CUP_FINALS, 0xc, 0x32, f) != 0x32 {
         show_error_at(0xaa1a1c, 0x634);
         return 0;
     }
@@ -972,9 +972,9 @@ pub(crate) unsafe extern "thiscall" fn compare_uefa_seeding_load_from_temp_file(
     let r = original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_UEFA_SEEDING_LOAD_FROM_TEMP_FILE)(this);
     let read = |this: usize| -> Vec<u8> {
         let mut v: Vec<u8> = (0..0x698usize).filter(|k| !(0x43b..0x43f).contains(k)).map(|k| read_u8(this + k)).collect();
-        let l = read_usize(this + 0x43b);
+        let l = read_usize(this + uefa_seeding::INTERTOTO_VOLUNTEERS);
         if l != 0 {
-            v.extend((0..4 * (read_u8(this + 0x43f) as i8).max(0) as usize).map(|k| read_u8(l + k)));
+            v.extend((0..4 * (read_u8(this + uefa_seeding::INTERTOTO_VOLUNTEER_COUNT) as i8).max(0) as usize).map(|k| read_u8(l + k)));
         }
         v
     };
@@ -1002,7 +1002,7 @@ pub(crate) unsafe extern "thiscall" fn uefa_seeding_record_cup_semi_final_losers
     }
     let mut slot: i8 = -1;
     for k in 0..0x32i8 {
-        let e = read_u32(this + 0x440 + 12 * k as usize);
+        let e = read_u32(this + uefa_seeding::CUP_FINALS + 12 * k as usize);
         if e == comp_id {
             slot = k;
             break;
@@ -1015,7 +1015,7 @@ pub(crate) unsafe extern "thiscall" fn uefa_seeding_record_cup_semi_final_losers
         return show_error_at(0xaa1a1c, 0x6b2);
     }
     covered!("cqx_12 semi-final losers");
-    let e = this + 0x440 + 12 * slot as usize;
+    let e = this + uefa_seeding::CUP_FINALS + 12 * slot as usize;
     write_u32(e, comp_id);
     write_u32(e + 4, club_a); // cqx12: the first semi-final loser
     write_u32(e + 8, club_b);
@@ -1026,9 +1026,9 @@ pub(crate) unsafe extern "thiscall" fn uefa_seeding_record_cup_semi_final_losers
 /// equal the original's.
 pub(crate) unsafe extern "thiscall" fn compare_uefa_seeding_record_cup_semi_final_losers(this: usize, comp_id: u32, club_a: u32, club_b: u32) {
     original_fn::<unsafe extern "thiscall" fn(usize, u32, u32, u32)>(IDX_UEFA_SEEDING_RECORD_CUP_SEMI_FINAL_LOSERS)(this, comp_id, club_a, club_b);
-    let original = crate::comparison::MemorySnapshot::read(&[(this + 0x440, 0x258)]);
+    let original = crate::comparison::MemorySnapshot::read(&[(this + uefa_seeding::CUP_FINALS, 0x258)]);
     uefa_seeding_record_cup_semi_final_losers(this, comp_id, club_a, club_b);
-    let copy = crate::comparison::MemorySnapshot::read(&[(this + 0x440, 0x258)]);
+    let copy = crate::comparison::MemorySnapshot::read(&[(this + uefa_seeding::CUP_FINALS, 0x258)]);
     SCOREBOARD.record(copy == original, || format!("uefa_seeding_record_cup_semi_final_losers({}, {:#x}, {:#x}): the slots differ", comp_id, club_a, club_b));
 }
 

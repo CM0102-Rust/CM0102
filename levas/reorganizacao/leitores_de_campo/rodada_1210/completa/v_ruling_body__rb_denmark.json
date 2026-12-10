@@ -1,0 +1,28 @@
+[
+ {
+  "line": 60,
+  "offset": "0xe",
+  "base": "threshold",
+  "module": null,
+  "verdict": "not_field",
+  "name": null,
+  "width": null,
+  "rust_type": null,
+  "description": "arithmetic: next points threshold (+14)",
+  "confidence": "verified",
+  "evidence": "threshold + 0xe on a local integer"
+ },
+ {
+  "line": 110,
+  "offset": "0xe",
+  "base": "threshold",
+  "module": null,
+  "verdict": "not_field",
+  "name": null,
+  "width": null,
+  "rust_type": null,
+  "description": "arithmetic: next points threshold (+14)",
+  "confidence": "verified",
+  "evidence": "threshold + 0xe on a local integer"
+ }
+]

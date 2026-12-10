@@ -450,8 +450,8 @@ pub(crate) unsafe fn select_charity_shield_teams(this: Cup) -> (i32, i32) {
     covered!("cqm_10 english super cup clubs");
     write_u8(l + 4, 0);
     write_u8(l + 5, 0);
-    write_u8(l + 0xa, 0);
-    write_u8(l + 0xb, 0);
+    write_u8(l + cup_team_entry::SEED_LEVEL + 6, 0);
+    write_u8(l + cup_team_entry::STATUS + 6, 0);
     (1, 2)
 }
 

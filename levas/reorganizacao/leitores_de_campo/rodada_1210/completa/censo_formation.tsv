@@ -1,0 +1,16 @@
+155	0x188b	let home = (this + 0x188b + 8 * position as usize) as *mut u64;
+623	0x9b3	let q = (this as isize + (formation_fields::POSITION_LOOKUP as isize) + 0x9b3 + ((9 * k - y) * 12 - x) as isize) as *mut u8;
+639	0x300	*((0xb74c26 + 0x300 * *(0xb77c7a as *const i16) as isize) as *const usize)
+828	0x188b	write_u32(this + 0x188b + 8 * k, *x);
+829	0x188b	write_u32(this + 0x188b + 8 * k + 4, 0xa); // cqg8: the default instruction of the old versions
+832	0x188b	} else if crt_fread_one(this + 0x188b, 0x58, f) == 1 {
+834	0x188b	exe::swap_bytes_64_array(this + 0x188b, 0xb);
+861	0x1887	write_u32(this + 0x1887, 1);
+939	0x30	let (sem_bola, com_bola) = (this + formation_fields::SLOT_COORDINATES + 4 * i, this + formation_fields::SLOT_COORDINATES + 0x30 + 4 * i);
+1068	0x154	exe::formation_set_slot_position(this, slot as u32, read_u16(block + 0x154 + 2 * slot) as u32, 0); // sx10_7: the side's general positions
+1069	0x16a	exe::formation_set_slot_position(this, slot as u32, read_u16(block + 0x16a + 2 * slot) as u32, 1);
+1071	0x180	write_u32(this + formation_fields::FLAGS, read_u32(block + 0x180)); // the side block's team instructions
+1079	0x1887	write_u32(this + 0x1887, 0); // saved [inference]
+1421	0x30	read_u32((this as isize + (formation_fields::SLOT_COORDINATES + 0x30 * phase) as isize + 4 * index) as usize)
+1656	0x1887	write_u32(this + 0x1887, 1); // saved [inference]
+1855	0x1887	&& read_u32(this + 0x1887) == 1;

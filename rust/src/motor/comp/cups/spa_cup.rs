@@ -6,7 +6,7 @@ use super::*;
 /// step fails. Always ends by calling the generic cup update for the date and returns its result.
 pub(crate) unsafe extern "thiscall" fn spa_cup_update_for_date(this: usize, today: usize, stage: u32) -> u32 {
     let this = Cup(this);
-    if this.season_set_up() == 0 && read_i16(read_usize(G_UEFA_SEEDING) + 0x439) as u16 as i32 == this.year() as i32 && stage != 0 { // cqt5: the Copa del Rey year
+    if this.season_set_up() == 0 && read_i16(read_usize(G_UEFA_SEEDING) + uefa_seeding::SEASON_YEAR) as u16 as i32 == this.year() as i32 && stage != 0 { // cqt5: the Copa del Rey year
         for o in [0xa7usize, 0xa3] {
             if read_usize(this.addr() + o) != 0 {
                 exe::crt_free(read_usize(this.addr() + o));

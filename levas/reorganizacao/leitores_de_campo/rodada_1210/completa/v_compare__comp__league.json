@@ -1,0 +1,28 @@
+[
+ {
+  "line": 244,
+  "offset": "0x3b",
+  "base": "table / c (copy)",
+  "module": null,
+  "verdict": "not_field",
+  "name": null,
+  "width": null,
+  "rust_type": null,
+  "description": null,
+  "confidence": "read",
+  "evidence": "0x3b * i: row stride (league_table_row::SIZE)"
+ },
+ {
+  "line": 244,
+  "offset": "0x3b",
+  "base": "table / c (copy)",
+  "module": null,
+  "verdict": "not_field",
+  "name": null,
+  "width": null,
+  "rust_type": null,
+  "description": null,
+  "confidence": "read",
+  "evidence": "0x3b * i: row stride (league_table_row::SIZE)"
+ }
+]

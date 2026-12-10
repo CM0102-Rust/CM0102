@@ -1,0 +1,54 @@
+[
+ {
+  "line": 826,
+  "offset": "0x1e",
+  "base": "c (contract)",
+  "module": "contract",
+  "verdict": "new",
+  "name": "NON_PLAYING_RC",
+  "width": 1,
+  "rust_type": "u8",
+  "description": "non-playing release clause flag",
+  "confidence": "verified",
+  "evidence": "add_release_clause 0x85f7a0 sets byte [ecx+0x1c+type]; staff_contract_get_release_clause_name 0x867a00 type 2 = 'Non Playing Release Clause' (0xa837d4) -> 0x1c+2 = 0x1e"
+ },
+ {
+  "line": 833,
+  "offset": "0x1e",
+  "base": "c (contract)",
+  "module": "contract",
+  "verdict": "new",
+  "name": "NON_PLAYING_RC",
+  "width": 1,
+  "rust_type": "u8",
+  "description": "non-playing release clause flag cleared",
+  "confidence": "verified",
+  "evidence": "same field as line 826"
+ },
+ {
+  "line": 2901,
+  "offset": "0x43",
+  "base": "comp (G_COMP_OBJECT_TABLE entry of the club division)",
+  "module": "league",
+  "verdict": "existing",
+  "name": "COMP_TYPE",
+  "width": 1,
+  "rust_type": "u8",
+  "description": "competition type: 2 = league",
+  "confidence": "verified",
+  "evidence": "comp object; league::COMP_TYPE = 0x43 (1 cup, 2 league); the doc comment says COMP_TYPE 2"
+ },
+ {
+  "line": 3597,
+  "offset": "0x1e",
+  "base": "this (contract)",
+  "module": "contract",
+  "verdict": "new",
+  "name": "NON_PLAYING_RC",
+  "width": 1,
+  "rust_type": "u8",
+  "description": "non-playing release clause flag cleared",
+  "confidence": "verified",
+  "evidence": "clear_bonuses_and_clauses 0x85f800 clears the five clause bytes 0x1c..0x20; type 2 = Non Playing Release Clause (0x867a00)"
+ }
+]

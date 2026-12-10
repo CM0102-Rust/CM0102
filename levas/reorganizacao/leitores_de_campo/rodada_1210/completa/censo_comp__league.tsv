@@ -1,0 +1,35 @@
+342	0x5dc	s = exe::utils_random(read_i16(read_usize(f + fixture::AWAY_CLUB) + club::REPUTATION) as i32 + 0x5dc); // cqc6: the away side with the bonus
+2938	0x3b	let runner_up = read_usize(table + 0x3b);
+2940	0x76	let third = if league.club_count() > 2 { read_usize(table + 0x76) } else { 0 };
+3267	0x54	let v = read_i16(table.addr() + 0x54) as i32 + extra;
+3618	0xa8	let slot_of: unsafe extern "thiscall" fn(usize, usize) -> u8 = core::mem::transmute(read_usize(vt + 0xa8));
+3638	0xac	let write: unsafe extern "thiscall" fn(usize, usize, i32) = core::mem::transmute(read_usize(vt + 0xac));
+3857	0x53	let file_name = this.addr() + 0x53;
+3892	0x20	let class_data: unsafe extern "thiscall" fn(usize, usize) = core::mem::transmute(read_usize(read_usize(this.addr()) + 0x20));
+4001	0x18	read(this.addr() + 0x18, 4);
+4002	0x34	read(this.addr() + 0x34, 2);
+4003	0x18	if read_usize(this.addr() + 0x18) != 0 && read_i16(this.addr() + 0x34) != 0 {
+4003	0x34	if read_usize(this.addr() + 0x18) != 0 && read_i16(this.addr() + 0x34) != 0 {
+4004	0x34	let t = exe::crt_malloc((read_i16_as_i32(this.addr() + 0x34) as u32).wrapping_mul(0x13));
+4005	0x18	write_usize(this.addr() + 0x18, t);
+4006	0x34	exe::crt_fread(t, 0x13, read_i16_as_i32(this.addr() + 0x34) as u32, f);
+4067	0x18	if read_usize(this.addr() + 0x18) != 0 && read_i16(this.addr() + 0x34) != 0 && read_usize(this.addr() + 0x18) != kept[3] {
+4067	0x34	if read_usize(this.addr() + 0x18) != 0 && read_i16(this.addr() + 0x34) != 0 && read_usize(this.addr() + 0x18) != kept[3] {
+4067	0x18	if read_usize(this.addr() + 0x18) != 0 && read_i16(this.addr() + 0x34) != 0 && read_usize(this.addr() + 0x18) != kept[3] {
+4068	0x18	exe::crt_free(read_usize(this.addr() + 0x18));
+4204	0xe	league_load_club_from_id(read_usize(row(k) + league_table_row::H2H_ENTRIES) + 0xe * j as usize); // gra29: the opponent of a head-to-head entry
+4297	0x34	let rows = read_i16_as_i32(this.addr() + 0x34);
+4298	0x18	if read_usize(this.addr() + 0x18) != 0 && rows > 0 {
+4299	0x18	v.extend(bytes(read_usize(this.addr() + 0x18), 0x13 * rows as usize));
+4309	0xd	v.extend(bytes(r, 5).chain(bytes(r + 0xd, league_table_row::SIZE - 0xd)));
+4337	0x1c	v.extend(bytes(st + 0x1c, 0x53 - 0x1c));
+4470	0x53	let name = this.addr() + 0x53;
+4482	0x24	let class_data: unsafe extern "thiscall" fn(usize, usize) = core::mem::transmute(read_usize(read_usize(this.addr()) + 0x24));
+4505	0x18	temp_write(f, a.addr() + 0x18, 4, 1);
+4506	0x34	temp_write(f, a.addr() + 0x34, 2, 1);
+4507	0x18	let averages = read_usize(a.addr() + 0x18);
+4509	0x34	temp_write(f, averages, 0x13, read_i16(a.addr() + 0x34) as i32 as u32);
+4533	0x53	let name_o = name(this + 0x53);
+4536	0x53	let name_r = name(this + 0x53);
+4673	0x18	write_usize(this.addr() + 0x18, 0); // the points-average table
+4717	0x18	&& read_usize(this + 0x18) == 0;

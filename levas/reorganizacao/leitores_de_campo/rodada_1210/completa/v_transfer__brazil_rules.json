@@ -1,0 +1,15 @@
+[
+ {
+  "line": 17,
+  "offset": "0x13",
+  "base": "this (transfer rules)",
+  "module": "transfer_rules",
+  "verdict": "existing",
+  "name": "FOREIGN_PLAYER_LIMIT",
+  "width": 1,
+  "rust_type": "u8",
+  "description": "maximum foreign players in the squad",
+  "confidence": "verified",
+  "evidence": "constructor writes the byte after construct_nation_rules; transfer_rules::FOREIGN_PLAYER_LIMIT (can_sign_player 0x8e8560); written 3"
+ }
+]

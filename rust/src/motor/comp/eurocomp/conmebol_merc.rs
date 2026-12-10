@@ -234,8 +234,8 @@ pub(crate) unsafe fn south_american_cup_schedule(this: League, stage: u32, round
         // the year goes with garbage in the high bytes in the original (the previous register with the word +0x40 over it); the
         // 0x68a160 only uses the low 16 bits: the copy passes the clean year
         let year = (this.year() as u16) as u32;
-        for (r, &(dia, mes, semana, codigo)) in groups.iter().enumerate() {
-            exe::league_round_set_date(t, r as i32, dia as i32, mes as i32, 0, semana as i32, codigo as i32, year, 0);
+        for (r, &(day, mes, semana, code)) in groups.iter().enumerate() {
+            exe::league_round_set_date(t, r as i32, day as i32, mes as i32, 0, semana as i32, code as i32, year, 0);
             exe::league_round_set_match_slot(t, r as i32, 0, -1, -1, -1, 0);
         }
         return t;
@@ -416,7 +416,7 @@ pub(crate) unsafe extern "thiscall" fn conmebol_merc_update_staff_records_for_st
             0 => {
                 let weight = scale_by_round(0x32, 0x64, g.round_number(), 2);
                 let knockout = read_usize(read_usize(this + cup::STAGES) + 0x10);
-                let name = read_u16(read_usize(knockout + cup::ROUND_TABLE).wrapping_add((g.round_number() as isize * cup_round::SIZE as isize) as usize) + 0x6f) as u32;
+                let name = read_u16(read_usize(knockout + cup::ROUND_TABLE).wrapping_add((g.round_number() as isize * cup_round::SIZE as isize) as usize) + cup_round::ROUND_CODE + 0x68) as u32;
                 european_cup_add_qualified_record(club, comp, g.round_prefix() as u16 as u32, name, weight);
             }
             1 => cup_record_final_result(0x86a800, club, g, final_),

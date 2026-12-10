@@ -1,0 +1,23 @@
+780	0x2d	total = random_below(0x96) + 0x2d;
+1153	0x4e	let e = Stadium(read_u32(G_STADIUM_TABLE) as usize + 0x4e * k as usize);
+1178	0x1e	*lista = exe::crt_realloc(*lista, ((*cap + 0x1e) << 4) as u32);
+1253	0x14	if exe::crt_fread(this + 0x14, 4, 1, f) != 1 {
+1256	0x10	if exe::crt_fread(this + 0x10, 4, 1, f) != 1 {
+1259	0x18	if exe::crt_fread(this + 0x18, 1, 1, f) != 1 {
+1262	0x14	if read_u32(this + 0x14) != 0 {
+1263	0x14	let v = exe::crt_malloc(read_u32(this + 0x14) << 4);
+1264	0xc	write_usize(this + 0xc, v);
+1269	0x10	if read_u32(this + 0x10) != 0 {
+1270	0xc	if exe::crt_fread(read_usize(this + 0xc), 0x10, read_u32(this + 0x10), f) != read_u32(this + 0x10) {
+1270	0x10	if exe::crt_fread(read_usize(this + 0xc), 0x10, read_u32(this + 0x10), f) != read_u32(this + 0x10) {
+1270	0x10	if exe::crt_fread(read_usize(this + 0xc), 0x10, read_u32(this + 0x10), f) != read_u32(this + 0x10) {
+1275	0x10	while i < read_i32(this + 0x10) {
+1276	0xc	let p = read_usize(this + 0xc) + 0x10 * i as usize + 0xc;
+1276	0x10	let p = read_usize(this + 0xc) + 0x10 * i as usize + 0xc;
+1276	0xc	let p = read_usize(this + 0xc) + 0x10 * i as usize + 0xc;
+1302	0xc	let (s, m) = (read_usize(this + 0xc), read_i32(this + 0x10).clamp(0, 0x10000) as usize);
+1302	0x10	let (s, m) = (read_usize(this + 0xc), read_i32(this + 0x10).clamp(0, 0x10000) as usize);
+1310	0xc	let (b, s) = (read_usize(this), read_usize(this + 0xc));
+1361	0x10	let venue = |k: i32| read_usize(this + stadium_obj::VENUES) + 0x10 * k as usize + stadium_venue::STADIUM;
+1390	0x10	let before: Vec<usize> = (0..n).map(|k| read_usize(venues + 0x10 * k + stadium_venue::STADIUM)).collect();
+1392	0x10	let after: Vec<usize> = (0..n).map(|k| read_usize(venues + 0x10 * k + stadium_venue::STADIUM)).collect();

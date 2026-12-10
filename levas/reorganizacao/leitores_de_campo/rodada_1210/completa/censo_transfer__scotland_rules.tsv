@@ -1,0 +1,5 @@
+132	0x16	write_u8(out + 0x16, 0x15);
+133	0x17	write_u8(out + 0x17, 3); // sx21_17: three older reserves
+134	0x26	write_u32(out + 0x26, read_u32(KEY_CLUB_COMP_RESERVE));
+141	0x26	write_u32(out + 0x26, read_u32(KEY_CLUB_COMP_SCOTTISH_PREMIER_DIVISION));
+162	0x1c	if entry != 0 && (Fixture(fixture).round_number() as i32) < read_u8(entry + 0x1c) as i8 as i32 + 2 { // sx21_17: two rounds later

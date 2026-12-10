@@ -254,18 +254,18 @@ pub(crate) unsafe fn create_round_table(this: Cup, f: Option<ScheduleStage>, rod
     let ano = this.year() as i32 as u32;
     for op in f.ops {
         match *op {
-            Cqp11D(r, dia, mes, anos, sem, cod, v) => {
-                exe::league_round_set_date(t, r, dia, mes, anos, sem, cod, ano16, v);
+            Cqp11D(r, day, mes, anos, sem, cod, v) => {
+                exe::league_round_set_date(t, r, day, mes, anos, sem, cod, ano16, v);
             }
             Cqp11L(r, j, a, b, c, v) => exe::league_round_set_match_slot(t, r, j, a, b, c, v),
-            Cqp11S(r, dia, mes, anos, sem) => {
-                exe::cup_set_round_draw_date(t, r, dia, mes, anos, sem, ano);
+            Cqp11S(r, day, mes, anos, sem) => {
+                exe::cup_set_round_draw_date(t, r, day, mes, anos, sem, ano);
             }
-            Cqp11J(r, dia, mes, anos, sem, hora, mando) => {
-                exe::cup_set_round_match_date(t, r, dia, mes, anos, sem, hora, ano, mando);
+            Cqp11J(r, day, mes, anos, sem, hora, mando) => {
+                exe::cup_set_round_match_date(t, r, day, mes, anos, sem, hora, ano, mando);
             }
-            Cqp11E(r, vaga, sem, hora, cod, mando) => {
-                exe::cup_set_round_match_day(t, r, vaga, sem, hora, cod, mando);
+            Cqp11E(r, slot, sem, hora, cod, mando) => {
+                exe::cup_set_round_match_day(t, r, slot, sem, hora, cod, mando);
             }
             Cqp11B(o, v) => *((t + o) as *mut u8) = v,
             Cqp11W(o, v) => write_u16(t + o, v),
@@ -283,15 +283,15 @@ pub(crate) unsafe fn written_round_table_bytes(ops: &[AsiaClubChampScheduleOp], 
         match *op {
             Cqp11D(r, ..) => {
                 pega(r as usize * 0x41, 5);
-                pega(r as usize * 0x41 + 0x3d, 4);
+                pega(r as usize * 0x41 + league_round_date::VENUE_VALUE, 4);
             }
             Cqp11L(r, j, ..) => pega(r as usize * 0x41 + 5 + j as usize * 7, 7),
             Cqp11S(r, ..) => pega(r as usize * 0x68, 3),
             Cqp11J(r, ..) => {
                 pega(r as usize * 0x68 + 3, 4);
-                pega(r as usize * 0x68 + 0x13, 4);
+                pega(r as usize * 0x68 + cup_round::VENUE_VALUE, 4);
             }
-            Cqp11E(r, vaga, ..) => pega(r as usize * 0x68 + 0x23 + vaga as usize * 7, 7),
+            Cqp11E(r, slot, ..) => pega(r as usize * 0x68 + cup_round::SLOT_VENUE + slot as usize * 7, 7),
             Cqp11B(o, _) => pega(o, 1),
             Cqp11W(o, _) => pega(o, 2),
             Cqp11X(o, _) => pega(o, 4),
@@ -498,11 +498,11 @@ pub(crate) unsafe extern "thiscall" fn asia_club_champ_build_team_table(this: us
 /// skipped. Returns 1. (Stack frame 0x1594.)
 /// Original: `AsiaClubChamp::select_qualified_clubs` (0x40b950, asia_club_champ.cpp, thiscall, ret 0).
 pub(crate) unsafe extern "thiscall" fn asia_club_champ_select_qualified_clubs(this: usize) -> u32 {
-    write_u32(this + 0xb6, 0x20);
+    write_u32(this + asia_club_champ_fields::QUALIFIED_CLUB_COUNT, 0x20);
     let east: [u32; 23] = core::array::from_fn(|i| read_usize(ASIAN_CLUB_CHAMP_EAST_ZONE_KEYS[i]) as u32);
     let west: [u32; 19] = core::array::from_fn(|i| read_usize(ASIAN_CUP_WINNERS_WEST_ZONE_KEYS[i]) as u32);
     let list = exe::crt_calloc(0x20, 4);
-    write_usize(this + 0xb2, list);
+    write_usize(this + asia_club_champ_fields::QUALIFIED_CLUBS, list);
     if list == 0 {
         show_error_at(0x987a40, 0x289);
         return 0;
@@ -570,7 +570,7 @@ pub(crate) unsafe extern "thiscall" fn compare_asia_club_champ_select_qualified_
     if r == 1 {
         let east: [u32; 23] = core::array::from_fn(|i| read_usize(ASIAN_CLUB_CHAMP_EAST_ZONE_KEYS[i]) as u32);
         let west: [u32; 19] = core::array::from_fn(|i| read_usize(ASIAN_CUP_WINNERS_WEST_ZONE_KEYS[i]) as u32);
-        let list = read_usize(this + 0xb2);
+        let list = read_usize(this + asia_club_champ_fields::QUALIFIED_CLUBS);
         let mut nations: Vec<i32> = Vec::new();
         let mut wrong = 0usize;
         for k in 0..32usize {
@@ -585,8 +585,8 @@ pub(crate) unsafe extern "thiscall" fn compare_asia_club_champ_select_qualified_
             }
             nations.push(nation);
         }
-        let ok = list != 0 && read_usize(this + 0xb6) == 0x20 && wrong == 0;
-        SCOREBOARD.record(ok, || format!("asia_club_champ_select_qualified_clubs({:#x}): list {:#x} +0xb6 {} wrong place {}", this, list, read_usize(this + 0xb6), wrong));
+        let ok = list != 0 && read_usize(this + asia_club_champ_fields::QUALIFIED_CLUB_COUNT) == 0x20 && wrong == 0;
+        SCOREBOARD.record(ok, || format!("asia_club_champ_select_qualified_clubs({:#x}): list {:#x} +0xb6 {} wrong place {}", this, list, read_usize(this + asia_club_champ_fields::QUALIFIED_CLUB_COUNT), wrong));
     }
     r
 }
@@ -726,7 +726,7 @@ pub(crate) unsafe fn asian_club_champ_league_club(this: usize, nation_key: usize
         return None;
     }
     let league = comp_record_of_key(league_key);
-    let list = read_usize(this + 0xb2);
+    let list = read_usize(this + asia_club_champ_fields::QUALIFIED_CLUBS);
     let c = exe::comp_util_get_latest_placed_club(league, 0); // cqx1: the league champion
     if c == read_usize(list) || c == read_usize(list + 0x40) {
         return Some(exe::comp_util_get_latest_placed_club(league, 1));
@@ -783,8 +783,8 @@ pub(crate) unsafe fn build_asian_club_cup(this: Cup, year: i16, record: usize, c
     write_u32(this.addr() + cup::STAGE_COUNT, c.stages);
     this.set_comp_type(1);
     this.set_club_sides(2);
-    write_u32(this.addr() + 0x1c, 0xffff_ffff);
-    write_u32(this.addr() + 0x20, 0xffff_ffff);
+    write_u32(this.addr() + cup::UPPER_DIVISION_ID, 0xffff_ffff);
+    write_u32(this.addr() + cup::LOWER_DIVISION_ID, 0xffff_ffff);
     write_u32(this.addr() + asia_club_champ_fields::QUALIFIED_CLUBS, 0);
     this.set_discipline_index(0x29);
     this.set_substitutes_named(5);
@@ -863,7 +863,7 @@ pub(crate) unsafe fn asia_cup_winner_zone_knockout_stage(this: usize, file: usiz
     }
     for i in 0..n.max(0) as usize {
         covered!(label);
-        write_usize(teams + i * 4, read_usize(read_usize(this + 0xb2) + 0x40 + i * 4)); // cqu11: team i of the west zone
+        write_usize(teams + i * 4, read_usize(read_usize(this + asia_club_champ_fields::QUALIFIED_CLUBS) + 0x40 + i * 4)); // cqu11: team i of the west zone
     }
     let create_schedule: unsafe extern "thiscall" fn(usize, u32, *mut i16, *mut i16, u32) -> usize = core::mem::transmute(read_usize(read_usize(this) + comp_vtable::CREATE_SCHEDULE));
     let (mut rounds, mut extra) = (0i16, 0i16);
@@ -885,7 +885,7 @@ pub(crate) unsafe fn asia_cup_winner_zone_knockout_stage(this: usize, file: usiz
 }
 
 pub(crate) unsafe fn asia_cup_winner_check_zone_stage(name: &str, this: usize, o: impl FnOnce()) {
-    let list = read_usize(this + 0xb2);
+    let list = read_usize(this + asia_club_champ_fields::QUALIFIED_CLUBS);
     let n = read_i16(this + cup::TEAM_COUNT).max(0) as usize;
     if list == 0 || n > 16 {
         return o();

@@ -28,8 +28,8 @@ pub(crate) unsafe extern "stdcall" fn compare_fog_after_match(fixture: usize, da
     // the registers the routine may touch (same tests, without the 0x32 of the reserves: leftover does not hurt)
     let n = read_i32(G_STAFF_COUNT);
     let mut reg: Vec<(usize, usize)> = Vec::new();
-    for lado in 0..2usize {
-        let club = Club(read_usize(fixture.addr() + fixture::AWAY_CLUB - 4 * lado));
+    for side in 0..2usize {
+        let club = Club(read_usize(fixture.addr() + fixture::AWAY_CLUB - 4 * side));
         if exe::human_manager_is_human_club(club, 0, (1) as u32, (0) as u32, 0) == 0 || club.manager().addr() == 0 {
             continue;
         }
@@ -38,8 +38,8 @@ pub(crate) unsafe extern "stdcall" fn compare_fog_after_match(fixture: usize, da
         if obj == 0 {
             continue;
         }
-        for vaga in 0..20usize {
-            let i = read_i32(data + lado * 0x625 + match_record::ROW_STAFF_ID + vaga * 0x49);
+        for slot in 0..20usize {
+            let i = read_i32(data + side * 0x625 + match_record::ROW_STAFF_ID + slot * 0x49);
             let p = read_usize(G_STAFF_TABLE).wrapping_add((i as usize).wrapping_mul(staff::SIZE));
             if i != -1 && p != 0 && *(p as *const i32) < n {
                 reg.push((read_usize(obj).wrapping_add((read_i32(p) as usize).wrapping_mul(9)), 9));

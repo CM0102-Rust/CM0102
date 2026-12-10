@@ -163,12 +163,12 @@ pub(crate) unsafe fn nations_tournament_day(this: League, today: usize, full: u3
                 stage(this.addr());
             }
         }
-        exe::crt_free(read_usize(this.addr() + 0xee));
-        write_u32(this.addr() + 0xee, 0);
+        exe::crt_free(read_usize(this.addr() + nations_tournament::DRAWN_CLUBS));
+        write_u32(this.addr() + nations_tournament::DRAWN_CLUBS, 0);
         if plan.count_as_dword {
-            write_u32(this.addr() + 0xf2, 0);
+            write_u32(this.addr() + nations_tournament::DRAWN_CLUB_COUNT, 0);
         } else {
-            write_u16(this.addr() + 0xf2, 0);
+            write_u16(this.addr() + nations_tournament::DRAWN_CLUB_COUNT, 0);
         }
         this.set_active(1);
     }
@@ -186,8 +186,8 @@ pub(crate) unsafe fn compare_nations_tournament_day(name: &str, this: League, to
     let r = o();
     if draws {
         let stages = this.stages();
-        let count = if plan.count_as_dword { read_u32(this.addr() + 0xf2) } else { read_u16(this.addr() + 0xf2) as u32 };
-        let ok = this.active() == 1 && read_usize(this.addr() + 0xee) == 0 && count == 0 && this.table() != 0 && stages != 0 && read_usize(stages) != 0;
+        let count = if plan.count_as_dword { read_u32(this.addr() + nations_tournament::DRAWN_CLUB_COUNT) } else { read_u16(this.addr() + nations_tournament::DRAWN_CLUB_COUNT) as u32 };
+        let ok = this.active() == 1 && read_usize(this.addr() + nations_tournament::DRAWN_CLUBS) == 0 && count == 0 && this.table() != 0 && stages != 0 && read_usize(stages) != 0;
         SCOREBOARD.record(ok, || format!("{}({:#x}): the draw did not build the groups (+0x45 {})", name, this.addr(), this.active()));
     }
     r

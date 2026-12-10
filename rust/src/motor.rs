@@ -6634,8 +6634,11 @@ routines! {
     Prologue { address: 0x5e9140, bytes: &[0x8a, 0x44, 0x24, 0x0c, 0x3c, 0x0a] } => gre_cup_build_fate_news_text, compare_gre_cup_build_fate_news_text;
     Prologue { address: 0x7d0320, bytes: &[0x81, 0xec, 0x20, 0x04, 0x00, 0x00] } => por_prm_apply_b_team_promotion_limits, compare_por_prm_apply_b_team_promotion_limits;
     Prologue { address: 0x66f4e0, bytes: &[0x6a, 0xff, 0x68, 0xdb, 0xc8, 0x95, 0x00] } => langlib_sprintf, compare_langlib_sprintf;
+    Prologue { address: 0x8936e0, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x81, 0xc1, 0xee, 0x00, 0x00, 0x00] } => swe_second_load_extra_data, compare_swe_second_load_extra_data;
+    Prologue { address: 0x893700, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x81, 0xc1, 0xee, 0x00, 0x00, 0x00] } => swe_second_save_extra_data, compare_swe_second_save_extra_data;
+    Prologue { address: 0x528540, bytes: &[0x81, 0xec, 0xd0, 0x07, 0x00, 0x00] } => load_database, compare_load_database;
 }
-const N: usize = 6476;
+const N: usize = 6479;
 include!(concat!(env!("OUT_DIR"), "/indices.rs")); // IDX_<NAME>: the position of each routine (build.rs)
 
 /// Size of the engine object (the game allocates it with new(0xf63b)): side 1's block (+0xf5f2, 0x36
@@ -8391,6 +8394,8 @@ pub(crate) use self::zipdir::*;
 
 compare_value!(compare_staff_criterion, staff_criterion, IDX_STAFF_CRITERION, () -> u32);
 
+// ---------- r7_02_1: the comparer ----------
+
 // rx04_2: langlib_sprintf, the game's text formatter (Langlib.cpp).
 
 // ---------- cx02_6: the French cups' bench, home-advantage club and League Cup rounds (fra_cup.cpp, fra_lge_cup.cpp) ----------
@@ -9212,7 +9217,7 @@ pub(crate) unsafe fn lib_fixed_hypot(x: i32, y: i32) -> i32 {
 /// The interpreter's error exit: longjmp to the state's jump buffer with `code` (never returns).
 pub(crate) unsafe fn tt_raise(gs: TtLocalState, code: i32) -> ! {
     let f: unsafe extern "C" fn(usize, i32) -> ! = core::mem::transmute(FN_CRT_LONGJMP);
-    f(gs.0 + 0x5a, code)
+    f(gs.0 + tt_local_state::JUMP_BUFFER, code)
 }
 
 /// An interpreter callback: an opcode handler or the instruction loop's trace hook (cdecl, the local state only).
@@ -9245,17 +9250,17 @@ impl TtLocalState {
     /// +8, +0xc, +0x10 the zone pointers 0, 1 and 2 (twilight or glyph).
     pub(crate) unsafe fn zone(self, k: usize) -> TtZone { TtZone(read_usize(self.0 + 8 + 4 * k)) }
     /// +0x14 the projection vector.
-    pub(crate) unsafe fn proj(self) -> (i16, i16) { (read_i16(self.0 + 0x14), read_i16(self.0 + 0x16)) }
-    pub(crate) unsafe fn set_proj(self, x: i16, y: i16) { write_i16(self.0 + 0x14, x); write_i16(self.0 + 0x16, y) }
+    pub(crate) unsafe fn proj(self) -> (i16, i16) { (read_i16(self.0 + tt_local_state::PROJ_X), read_i16(self.0 + tt_local_state::PROJ_Y)) }
+    pub(crate) unsafe fn set_proj(self, x: i16, y: i16) { write_i16(self.0 + tt_local_state::PROJ_X, x); write_i16(self.0 + tt_local_state::PROJ_Y, y) }
     /// +0x18 the freedom vector.
-    pub(crate) unsafe fn free(self) -> (i16, i16) { (read_i16(self.0 + 0x18), read_i16(self.0 + 0x1a)) }
-    pub(crate) unsafe fn set_free(self, x: i16, y: i16) { write_i16(self.0 + 0x18, x); write_i16(self.0 + 0x1a, y) }
+    pub(crate) unsafe fn free(self) -> (i16, i16) { (read_i16(self.0 + tt_local_state::FREE_X), read_i16(self.0 + tt_local_state::FREE_Y)) }
+    pub(crate) unsafe fn set_free(self, x: i16, y: i16) { write_i16(self.0 + tt_local_state::FREE_X, x); write_i16(self.0 + tt_local_state::FREE_Y, y) }
     /// +0x1c the dual projection vector (of the original outline).
-    pub(crate) unsafe fn dual(self) -> (i16, i16) { (read_i16(self.0 + 0x1c), read_i16(self.0 + 0x1e)) }
-    pub(crate) unsafe fn set_dual(self, x: i16, y: i16) { write_i16(self.0 + 0x1c, x); write_i16(self.0 + 0x1e, y) }
+    pub(crate) unsafe fn dual(self) -> (i16, i16) { (read_i16(self.0 + tt_local_state::DUAL_X), read_i16(self.0 + tt_local_state::DUAL_Y)) }
+    pub(crate) unsafe fn set_dual(self, x: i16, y: i16) { write_i16(self.0 + tt_local_state::DUAL_X, x); write_i16(self.0 + tt_local_state::DUAL_Y, y) }
     /// +0x20 the stack pointer (the next free 32-bit slot).
-    pub(crate) unsafe fn stack_ptr(self) -> usize { read_usize(self.0 + 0x20) }
-    pub(crate) unsafe fn set_stack_ptr(self, v: usize) { write_usize(self.0 + 0x20, v) }
+    pub(crate) unsafe fn stack_ptr(self) -> usize { read_usize(self.0 + tt_local_state::STACK_PTR) }
+    pub(crate) unsafe fn set_stack_ptr(self, v: usize) { write_usize(self.0 + tt_local_state::STACK_PTR, v) }
     /// Pops the top of the stack.
     pub(crate) unsafe fn pop(self) -> i32 {
         let sp = self.stack_ptr() - 4;
@@ -9269,27 +9274,27 @@ impl TtLocalState {
         self.set_stack_ptr(sp + 4);
     }
     /// +0x24 the zone array (zone 0 the twilight zone, zone 1 the glyph; `TtZone::SIZE` each).
-    pub(crate) unsafe fn zones(self) -> usize { read_usize(self.0 + 0x24) }
+    pub(crate) unsafe fn zones(self) -> usize { read_usize(self.0 + tt_local_state::ZONES) }
     /// +0x28 the global graphics state.
-    pub(crate) unsafe fn global(self) -> TtGlobalState { TtGlobalState(read_usize(self.0 + 0x28)) }
+    pub(crate) unsafe fn global(self) -> TtGlobalState { TtGlobalState(read_usize(self.0 + tt_local_state::GLOBAL)) }
     /// +0x2c the trace hook (0 without one).
-    pub(crate) unsafe fn trace(self) -> usize { read_usize(self.0 + 0x2c) }
+    pub(crate) unsafe fn trace(self) -> usize { read_usize(self.0 + tt_local_state::TRACE) }
     /// +0x30, +0x34, +0x38 the reference points 0, 1 and 2.
-    pub(crate) unsafe fn set_reference_point(self, k: usize, v: i32) { write_i32(self.0 + 0x30 + 4 * k, v) }
+    pub(crate) unsafe fn set_reference_point(self, k: usize, v: i32) { write_i32(self.0 + tt_local_state::REFERENCE_POINTS + 4 * k, v) }
     /// +0x3c the round state as a number, for the trace hook (0 half grid, 1 grid, 2 double grid, 3 down, 4 up,
     /// 5 off, 6 super, 7 super 45, −1 other).
-    pub(crate) unsafe fn set_round_state_code(self, v: i16) { write_i16(self.0 + 0x3c, v) }
+    pub(crate) unsafe fn set_round_state_code(self, v: i16) { write_i16(self.0 + tt_local_state::ROUND_STATE_CODE, v) }
     /// +0x3e the loop counter (SLOOP value − 1).
-    pub(crate) unsafe fn set_loop(self, v: i16) { write_i16(self.0 + 0x3e, v) }
+    pub(crate) unsafe fn set_loop(self, v: i16) { write_i16(self.0 + tt_local_state::LOOP, v) }
     /// +0x40 the dot product of the projection and the freedom vectors (2.14).
-    pub(crate) unsafe fn proj_dot_free(self) -> i16 { read_i16(self.0 + 0x40) }
-    pub(crate) unsafe fn set_proj_dot_free(self, v: i16) { write_i16(self.0 + 0x40, v) }
+    pub(crate) unsafe fn proj_dot_free(self) -> i16 { read_i16(self.0 + tt_local_state::PROJ_DOT_FREE) }
+    pub(crate) unsafe fn set_proj_dot_free(self, v: i16) { write_i16(self.0 + tt_local_state::PROJ_DOT_FREE, v) }
     /// +0x42 the point mover, +0x46 the projector, +0x4a the dual projector, +0x4e the instruction loop,
     /// +0x52 the control value reader, +0x56 the single width reader (function addresses).
-    pub(crate) unsafe fn set_move_point(self, f: usize) { write_usize(self.0 + 0x42, f) }
-    pub(crate) unsafe fn project_fn(self) -> usize { read_usize(self.0 + 0x46) }
-    pub(crate) unsafe fn set_project(self, f: usize) { write_usize(self.0 + 0x46, f) }
-    pub(crate) unsafe fn set_dual_project(self, f: usize) { write_usize(self.0 + 0x4a, f) }
+    pub(crate) unsafe fn set_move_point(self, f: usize) { write_usize(self.0 + tt_local_state::MOVE_POINT_FN, f) }
+    pub(crate) unsafe fn project_fn(self) -> usize { read_usize(self.0 + tt_local_state::PROJECT_FN) }
+    pub(crate) unsafe fn set_project(self, f: usize) { write_usize(self.0 + tt_local_state::PROJECT_FN, f) }
+    pub(crate) unsafe fn set_dual_project(self, f: usize) { write_usize(self.0 + tt_local_state::DUAL_PROJECT_FN, f) }
 }
 
 /// A zone of points (T2K `fnt_ElementType`, 0x2c bytes): the twilight zone or the glyph's outline. Coordinates are
@@ -9306,9 +9311,9 @@ impl TtZone {
     pub(crate) unsafe fn y(self) -> usize { read_usize(self.0 + 4) }
     /// +8 the original x coordinates, +0xc the original y coordinates (i32 arrays).
     pub(crate) unsafe fn ox(self) -> usize { read_usize(self.0 + 8) }
-    pub(crate) unsafe fn oy(self) -> usize { read_usize(self.0 + 0xc) }
+    pub(crate) unsafe fn oy(self) -> usize { read_usize(self.0 + tt_zone::ORIGINAL_Y) }
     /// +0x28 the per-point flags (u8 array; bit 0 touched in x, bit 1 touched in y).
-    pub(crate) unsafe fn flags(self) -> usize { read_usize(self.0 + 0x28) }
+    pub(crate) unsafe fn flags(self) -> usize { read_usize(self.0 + tt_zone::POINT_FLAGS) }
     /// Adds `d` to point `p`'s current coordinate in `coords` (x or y) and sets `touched` in its flags.
     pub(crate) unsafe fn shift_and_touch(self, coords: usize, p: i32, d: i32, touched: u8) {
         let at = coords.wrapping_add((p as usize).wrapping_mul(4));
@@ -9330,35 +9335,35 @@ impl TtGlobalState {
     pub(crate) unsafe fn cvt(self) -> usize { read_usize(self.0 + 8) }
     /// +0x58 the control value cut-in, +0x5c the single width cut-in, +0x60 the single width (scaled), +0x6c the
     /// minimum distance (26.6).
-    pub(crate) unsafe fn set_cvt_cut_in(self, v: i32) { write_i32(self.0 + 0x58, v) }
-    pub(crate) unsafe fn set_single_width_cut_in(self, v: i32) { write_i32(self.0 + 0x5c, v) }
-    pub(crate) unsafe fn single_width(self) -> i32 { read_i32(self.0 + 0x60) }
-    pub(crate) unsafe fn set_single_width(self, v: i32) { write_i32(self.0 + 0x60, v) }
-    pub(crate) unsafe fn set_min_distance(self, v: i32) { write_i32(self.0 + 0x6c, v) }
+    pub(crate) unsafe fn set_cvt_cut_in(self, v: i32) { write_i32(self.0 + tt_global_state::GRAPHICS_STATE, v) }
+    pub(crate) unsafe fn set_single_width_cut_in(self, v: i32) { write_i32(self.0 + tt_global_state::SINGLE_WIDTH_CUT_IN, v) }
+    pub(crate) unsafe fn single_width(self) -> i32 { read_i32(self.0 + tt_global_state::SINGLE_WIDTH) }
+    pub(crate) unsafe fn set_single_width(self, v: i32) { write_i32(self.0 + tt_global_state::SINGLE_WIDTH, v) }
+    pub(crate) unsafe fn set_min_distance(self, v: i32) { write_i32(self.0 + tt_global_state::MIN_DISTANCE, v) }
     /// +0x70 the round function (one of the `tt_round_*` addresses).
-    pub(crate) unsafe fn round_fn(self) -> usize { read_usize(self.0 + 0x70) }
+    pub(crate) unsafe fn round_fn(self) -> usize { read_usize(self.0 + tt_global_state::ROUND_FN) }
     /// +0x74 the super round period mask, +0x78 the super round 45 period (16.16), +0x7e the phase, +0x80 the
     /// threshold (26.6 shorts).
-    pub(crate) unsafe fn period_mask(self) -> i32 { read_i32(self.0 + 0x74) }
-    pub(crate) unsafe fn period_45(self) -> i32 { read_i32(self.0 + 0x78) }
-    pub(crate) unsafe fn phase(self) -> i16 { read_i16(self.0 + 0x7e) }
-    pub(crate) unsafe fn threshold(self) -> i16 { read_i16(self.0 + 0x80) }
+    pub(crate) unsafe fn period_mask(self) -> i32 { read_i32(self.0 + tt_global_state::PERIOD_MASK) }
+    pub(crate) unsafe fn period_45(self) -> i32 { read_i32(self.0 + tt_global_state::PERIOD_45) }
+    pub(crate) unsafe fn phase(self) -> i16 { read_i16(self.0 + tt_global_state::PHASE) }
+    pub(crate) unsafe fn threshold(self) -> i16 { read_i16(self.0 + tt_global_state::THRESHOLD) }
     /// +0x88 the single width in font units (SSW).
-    pub(crate) unsafe fn set_single_width_units(self, v: i16) { write_i16(self.0 + 0x88, v) }
+    pub(crate) unsafe fn set_single_width_units(self, v: i16) { write_i16(self.0 + tt_global_state::SINGLE_WIDTH_UNITS, v) }
     /// +0x8c the opcode table (256 handler addresses, then the angle tables at +0x400 and +0x4a0).
-    pub(crate) unsafe fn opcode_table(self) -> usize { read_usize(self.0 + 0x8c) }
+    pub(crate) unsafe fn opcode_table(self) -> usize { read_usize(self.0 + tt_global_state::OPCODE_TABLE) }
     /// +0x98 the font-unit scaler: (global state, value) -> 26.6.
     pub(crate) unsafe fn scale(self, v: i16) -> i32 {
-        let f: unsafe extern "C" fn(TtGlobalState, i32) -> i32 = core::mem::transmute(read_usize(self.0 + 0x98));
+        let f: unsafe extern "C" fn(TtGlobalState, i32) -> i32 = core::mem::transmute(read_usize(self.0 + tt_global_state::SCALE_FN));
         f(self, v as i32)
     }
     /// +0xb8 the x stretch and +0xbc the y stretch of non-square pixels (16.16).
-    pub(crate) unsafe fn x_stretch(self) -> i32 { read_i32(self.0 + 0xb8) }
-    pub(crate) unsafe fn y_stretch(self) -> i32 { read_i32(self.0 + 0xbc) }
+    pub(crate) unsafe fn x_stretch(self) -> i32 { read_i32(self.0 + tt_global_state::X_STRETCH) }
+    pub(crate) unsafe fn y_stretch(self) -> i32 { read_i32(self.0 + tt_global_state::Y_STRETCH) }
     /// +0xc0 the angle points and +0xc4 the angle distances (inside the opcode table block).
     pub(crate) unsafe fn set_angle_tables(self, points: usize, distances: usize) {
-        write_usize(self.0 + 0xc0, points);
-        write_usize(self.0 + 0xc4, distances);
+        write_usize(self.0 + tt_global_state::ANGLE_POINTS, points);
+        write_usize(self.0 + tt_global_state::ANGLE_DISTANCES, distances);
     }
 }
 
@@ -9422,7 +9427,7 @@ pub(crate) unsafe extern "C" fn tt_init_opcode_table(global: TtGlobalState) {
     for (k, &h) in TT_OPCODE_HANDLERS.iter().enumerate() {
         write_u32(table + 4 * k, h);
     }
-    let (points, distances) = (table + 0x400, table + 0x4a0);
+    let (points, distances) = (table + tt_opcode_block::ANGLE_POINTS, table + tt_opcode_block::ANGLE_DISTANCES);
     global.set_angle_tables(points, distances);
     for (k, &v) in TT_ANGLE_POINTS.iter().enumerate() {
         write_u32(points + 4 * k, v);
@@ -9560,7 +9565,7 @@ pub(crate) unsafe extern "C" fn compare_tt_init_opcode_table(global: TtGlobalSta
     let mut block = [0u8; 0x4c8];
     let mut state = [0u8; 0xc8];
     let own = TtGlobalState(state.as_mut_ptr() as usize);
-    write_usize(own.0 + 0x8c, block.as_mut_ptr() as usize);
+    write_usize(own.0 + tt_global_state::OPCODE_TABLE, block.as_mut_ptr() as usize);
     tt_init_opcode_table(own);
     let game = global.opcode_table();
     let same = (0..0x49c).all(|k| read_u8(game + k) == block[k]) && (0x4a0..0x4c8).all(|k| read_u8(game + k) == block[k]);
@@ -10211,55 +10216,55 @@ impl GlyphHinter {
     pub(crate) const SIZE: usize = 0x450;
     /// Both magic words in place (and not null).
     pub(crate) unsafe fn is_valid(self) -> bool {
-        self.0 != 0 && read_u32(self.0) == HINTER_MAGIC && read_u32(self.0 + 0x44c) == HINTER_MAGIC_END
+        self.0 != 0 && read_u32(self.0) == HINTER_MAGIC && read_u32(self.0 + glyph_hinter::MAGIC_END) == HINTER_MAGIC_END
     }
     /// +4 the contour count, +6 the contour start points, +0xa the contour end points (i16 arrays).
     pub(crate) unsafe fn contour_count(self) -> i16 { read_i16(self.0 + 4) }
     pub(crate) unsafe fn contour_start(self, c: i32) -> i32 { at_i16(read_usize(self.0 + 6), c) as i32 }
-    pub(crate) unsafe fn contour_end(self, c: i32) -> i32 { at_i16(read_usize(self.0 + 0xa), c) as i32 }
+    pub(crate) unsafe fn contour_end(self, c: i32) -> i32 { at_i16(read_usize(self.0 + glyph_hinter::CONTOUR_ENDS), c) as i32 }
     /// +0xe the on-curve flags (u8 array).
-    pub(crate) unsafe fn on_curve(self, p: i32) -> bool { read_u8(read_usize(self.0 + 0xe).wrapping_add(p as usize)) != 0 }
+    pub(crate) unsafe fn on_curve(self, p: i32) -> bool { read_u8(read_usize(self.0 + glyph_hinter::ON_CURVE).wrapping_add(p as usize)) != 0 }
     /// +0x12 the original x, +0x16 the original y (i16 arrays, font units).
-    pub(crate) unsafe fn oox(self) -> usize { read_usize(self.0 + 0x12) }
-    pub(crate) unsafe fn ooy(self) -> usize { read_usize(self.0 + 0x16) }
+    pub(crate) unsafe fn oox(self) -> usize { read_usize(self.0 + glyph_hinter::ORIGINAL_X) }
+    pub(crate) unsafe fn ooy(self) -> usize { read_usize(self.0 + glyph_hinter::ORIGINAL_Y) }
     /// +0x1a set for a figure glyph (the figure zones 2 and 6 apply only then) [inference].
-    pub(crate) unsafe fn is_figure(self) -> i16 { read_i16(self.0 + 0x1a) }
+    pub(crate) unsafe fn is_figure(self) -> i16 { read_i16(self.0 + glyph_hinter::IS_FIGURE) }
     /// +0x1c the next point and +0x20 the previous point on the contour (i16 arrays).
-    pub(crate) unsafe fn next(self, p: i32) -> i32 { at_i16(read_usize(self.0 + 0x1c), p) as i32 }
-    pub(crate) unsafe fn prev(self, p: i32) -> i32 { at_i16(read_usize(self.0 + 0x20), p) as i32 }
+    pub(crate) unsafe fn next(self, p: i32) -> i32 { at_i16(read_usize(self.0 + glyph_hinter::NEXT_POINT), p) as i32 }
+    pub(crate) unsafe fn prev(self, p: i32) -> i32 { at_i16(read_usize(self.0 + glyph_hinter::PREV_POINT), p) as i32 }
     /// +0x24 the edge point list, +0x2c/+0x30 the per-point midpoints (i16), +0x34/+0x38 the stem partner found along
     /// the forward and the backward direction (i16, −1 for none).
-    pub(crate) unsafe fn edge_list(self) -> usize { read_usize(self.0 + 0x24) }
-    pub(crate) unsafe fn mid_x(self, p: i32) -> i32 { at_i16(read_usize(self.0 + 0x2c), p) as i32 }
-    pub(crate) unsafe fn mid_y(self, p: i32) -> i32 { at_i16(read_usize(self.0 + 0x30), p) as i32 }
+    pub(crate) unsafe fn edge_list(self) -> usize { read_usize(self.0 + glyph_hinter::EDGE_LIST) }
+    pub(crate) unsafe fn mid_x(self, p: i32) -> i32 { at_i16(read_usize(self.0 + glyph_hinter::MID_X), p) as i32 }
+    pub(crate) unsafe fn mid_y(self, p: i32) -> i32 { at_i16(read_usize(self.0 + glyph_hinter::MID_Y), p) as i32 }
     pub(crate) unsafe fn partner(self, forward: bool, p: i32) -> i32 { at_i16(read_usize(self.0 + if forward { 0x34 } else { 0x38 }), p) as i32 }
     /// +0x28 the per-point hint flags (u16 array).
-    pub(crate) unsafe fn flags(self) -> usize { read_usize(self.0 + 0x28) }
+    pub(crate) unsafe fn flags(self) -> usize { read_usize(self.0 + glyph_hinter::POINT_FLAGS) }
     /// +0x40/+0x44 the unit direction from each point toward the next, +0x48/+0x4c from the previous point toward it
     /// (i32 arrays, 2.14; the same vector for an off-curve point).
-    pub(crate) unsafe fn forward_x(self, p: i32) -> i32 { at_i32(read_usize(self.0 + 0x40), p) }
-    pub(crate) unsafe fn forward_y(self, p: i32) -> i32 { at_i32(read_usize(self.0 + 0x44), p) }
-    pub(crate) unsafe fn backward_x(self, p: i32) -> i32 { at_i32(read_usize(self.0 + 0x48), p) }
-    pub(crate) unsafe fn backward_y(self, p: i32) -> i32 { at_i32(read_usize(self.0 + 0x4c), p) }
+    pub(crate) unsafe fn forward_x(self, p: i32) -> i32 { at_i32(read_usize(self.0 + glyph_hinter::FORWARD_DIR_X), p) }
+    pub(crate) unsafe fn forward_y(self, p: i32) -> i32 { at_i32(read_usize(self.0 + glyph_hinter::FORWARD_DIR_Y), p) }
+    pub(crate) unsafe fn backward_x(self, p: i32) -> i32 { at_i32(read_usize(self.0 + glyph_hinter::BACKWARD_DIR_X), p) }
+    pub(crate) unsafe fn backward_y(self, p: i32) -> i32 { at_i32(read_usize(self.0 + glyph_hinter::BACKWARD_DIR_Y), p) }
     /// +0x5c the hint values in 26.6 (i32 × 0x60): the alignment zones by pairs, the x stem widths from slot 0x48, the
     /// y stem widths from slot 0x54.
     pub(crate) unsafe fn hint_value(self, slot: i16) -> i32 { read_i32(self.0.wrapping_add(0x5c).wrapping_add((slot as isize as usize).wrapping_mul(4))) }
     /// +0x29c the units per em.
-    pub(crate) unsafe fn units_per_em(self) -> i16 { read_i16(self.0 + 0x29c) }
+    pub(crate) unsafe fn units_per_em(self) -> i16 { read_i16(self.0 + glyph_hinter::UNITS_PER_EM) }
     /// +0x29e the x and +0x2a2 the y pixels per em.
-    pub(crate) unsafe fn x_ppem(self) -> i32 { read_i32(self.0 + 0x29e) }
-    pub(crate) unsafe fn y_ppem(self) -> i32 { read_i32(self.0 + 0x2a2) }
+    pub(crate) unsafe fn x_ppem(self) -> i32 { read_i32(self.0 + glyph_hinter::X_PPEM) }
+    pub(crate) unsafe fn y_ppem(self) -> i32 { read_i32(self.0 + glyph_hinter::Y_PPEM) }
     /// +0x2a6 the render mode (1 and 2 seen) [inference].
-    pub(crate) unsafe fn mode(self) -> i32 { read_i32(self.0 + 0x2a6) }
+    pub(crate) unsafe fn mode(self) -> i32 { read_i32(self.0 + glyph_hinter::MODE) }
     /// +0x3c8 the original x and +0x3cc the original y scaled to 26.6 (i32 arrays).
-    pub(crate) unsafe fn x_scaled(self) -> usize { read_usize(self.0 + 0x3c8) }
-    pub(crate) unsafe fn y_scaled(self) -> usize { read_usize(self.0 + 0x3cc) }
+    pub(crate) unsafe fn x_scaled(self) -> usize { read_usize(self.0 + glyph_hinter::X_SCALED) }
+    pub(crate) unsafe fn y_scaled(self) -> usize { read_usize(self.0 + glyph_hinter::Y_SCALED) }
     /// +0x41e/+0x422/+0x426 the scale search's upper bound, lower bound and factor (0x1000 = 1.0), +0x42a its step
     /// count, +0x42e the last miss, +0x432 set while it searches.
-    pub(crate) unsafe fn scale_factor(self) -> i32 { read_i32(self.0 + 0x426) }
-    pub(crate) unsafe fn scale_steps(self) -> i32 { read_i32(self.0 + 0x42a) }
+    pub(crate) unsafe fn scale_factor(self) -> i32 { read_i32(self.0 + glyph_hinter::SCALE_FACTOR) }
+    pub(crate) unsafe fn scale_steps(self) -> i32 { read_i32(self.0 + glyph_hinter::SCALE_STEPS) }
     /// +0x448 set when the advance is not rounded (the grey mode of `glyph_hint_outline_and_get_advance`) [inference].
-    pub(crate) unsafe fn unrounded(self) -> bool { read_i32(self.0 + 0x448) != 0 }
+    pub(crate) unsafe fn unrounded(self) -> bool { read_i32(self.0 + glyph_hinter::UNROUNDED) != 0 }
 }
 
 /// The glyph a hinter works on (`ag_ElementType`): +0 the contour count, +2 the point count (i16), +4 the contour
@@ -10272,10 +10277,10 @@ pub(crate) struct HintGlyph(pub(crate) usize);
 #[allow(dead_code)]
 impl HintGlyph {
     pub(crate) unsafe fn point_count(self) -> i16 { read_i16(self.0 + 2) }
-    pub(crate) unsafe fn oox(self) -> usize { read_usize(self.0 + 0xc) }
-    pub(crate) unsafe fn ooy(self) -> usize { read_usize(self.0 + 0x10) }
-    pub(crate) unsafe fn x(self) -> usize { read_usize(self.0 + 0x18) }
-    pub(crate) unsafe fn y(self) -> usize { read_usize(self.0 + 0x1c) }
+    pub(crate) unsafe fn oox(self) -> usize { read_usize(self.0 + hint_glyph::ORIGINAL_X) }
+    pub(crate) unsafe fn ooy(self) -> usize { read_usize(self.0 + hint_glyph::ORIGINAL_Y) }
+    pub(crate) unsafe fn x(self) -> usize { read_usize(self.0 + hint_glyph::HINTED_X) }
+    pub(crate) unsafe fn y(self) -> usize { read_usize(self.0 + hint_glyph::HINTED_Y) }
     /// The hinted coordinates of one axis.
     pub(crate) unsafe fn coords(self, x_axis: bool) -> usize { if x_axis { self.x() } else { self.y() } }
 }
@@ -10303,10 +10308,10 @@ pub(crate) fn round_to_pixel(v: i32) -> i32 {
 /// The scale search back at its start: factor 0x1000, bounds 0x800 and 0x2000, no step.
 /// Original: `glyph_hint_reset_scale_search` (0x9340a0, library_without_asserts, T2K autogrid, cdecl).
 pub(crate) unsafe extern "C" fn glyph_hint_reset_scale_search(h: GlyphHinter) {
-    write_i32(h.0 + 0x426, 0x1000);
-    write_i32(h.0 + 0x422, 0x800);
-    write_i32(h.0 + 0x41e, 0x2000);
-    write_i32(h.0 + 0x42a, 0);
+    write_i32(h.0 + glyph_hinter::SCALE_FACTOR, 0x1000);
+    write_i32(h.0 + glyph_hinter::SCALE_LOWER, 0x800);
+    write_i32(h.0 + glyph_hinter::SCALE_UPPER, 0x2000);
+    write_i32(h.0 + glyph_hinter::SCALE_STEPS, 0);
 }
 
 /// One step of the scale search for point `p` on one axis: its scaled original coordinate, moved toward hint value
@@ -10326,27 +10331,27 @@ pub(crate) unsafe extern "C" fn glyph_hint_refine_scale_step(h: GlyphHinter, g: 
     }
     let rounded = round_to_pixel(target);
     let miss = at_i32(coords, p).wrapping_sub(rounded);
-    write_i32(h.0 + 0x42e, miss);
+    write_i32(h.0 + glyph_hinter::SCALE_LAST_MISS, miss);
     let steps = h.scale_steps();
     if miss != 0 && steps < 0xe {
         if steps != 0 {
             let factor = h.scale_factor();
             let other = if miss > 0 {
-                write_i32(h.0 + 0x41e, factor);
-                read_i32(h.0 + 0x422)
+                write_i32(h.0 + glyph_hinter::SCALE_UPPER, factor);
+                read_i32(h.0 + glyph_hinter::SCALE_LOWER)
             } else {
-                write_i32(h.0 + 0x422, factor);
-                read_i32(h.0 + 0x41e)
+                write_i32(h.0 + glyph_hinter::SCALE_LOWER, factor);
+                read_i32(h.0 + glyph_hinter::SCALE_UPPER)
             };
-            write_i32(h.0 + 0x426, other.wrapping_add(factor) / 2);
+            write_i32(h.0 + glyph_hinter::SCALE_FACTOR, other.wrapping_add(factor) / 2);
         }
-        write_i32(h.0 + 0x432, 1);
-        write_i32(h.0 + 0x42a, steps + 1);
+        write_i32(h.0 + glyph_hinter::SCALE_SEARCHING, 1);
+        write_i32(h.0 + glyph_hinter::SCALE_STEPS, steps + 1);
         return;
     }
     set_i32(coords, p, rounded);
     glyph_hint_reset_scale_search(h);
-    write_i32(h.0 + 0x432, 0);
+    write_i32(h.0 + glyph_hinter::SCALE_SEARCHING, 0);
 }
 
 /// Raises point `to`'s hinted coordinate on one axis to point `from`'s when that is larger.
@@ -10591,7 +10596,7 @@ pub(crate) unsafe extern "C" fn glyph_hint_find_nearest_alignment_zone(h: GlyphH
     let quarter_em = (upem / 4) as i16 as i32;
     let figure = h.is_figure() as i32;
     for k in 0..10i32 {
-        let zone = h.0 + 0x34e + 6 * k as usize;
+        let zone = h.0 + glyph_hinter::ALIGNMENT_ZONES + 6 * k as usize;
         let first = read_i16(zone) as i32;
         let excluded = if first > quarter_em { no_top } else { no_bottom };
         if excluded {
@@ -10793,9 +10798,9 @@ pub(crate) unsafe extern "C" fn glyph_hint_set_distance_by_axis(h: GlyphHinter, 
 /// 4th argument is not read).
 pub(crate) unsafe extern "C" fn glyph_hint_find_nearest_stem_width_index(h: GlyphHinter, x_axis: i16, y_allowed: i16, _a4: i32, distance: i32) -> i32 {
     let (widths, first_slot) = if x_axis != 0 {
-        (h.0 + 0x38a, 0x48)
+        (h.0 + glyph_hinter::X_STEM_WIDTHS, 0x48)
     } else if y_allowed != 0 {
-        (h.0 + 0x3a2, 0x54)
+        (h.0 + glyph_hinter::Y_STEM_WIDTHS, 0x54)
     } else {
         return -1;
     };
@@ -10823,13 +10828,13 @@ pub(crate) unsafe extern "C" fn glyph_hint_find_nearest_stem_width_index(h: Glyp
 /// The largest of the 12 x stem widths (0 when none is positive).
 /// Original: `glyph_hint_max_x_stem_width` (0x934ab0, library_without_asserts, T2K autogrid, cdecl; the result in ax).
 pub(crate) unsafe extern "C" fn glyph_hint_max_x_stem_width(h: GlyphHinter) -> i16 {
-    (0..12).map(|k| read_i16(h.0 + 0x38a + 2 * k)).fold(0, i16::max)
+    (0..12).map(|k| read_i16(h.0 + glyph_hinter::X_STEM_WIDTHS + 2 * k)).fold(0, i16::max)
 }
 
 /// The largest of the 12 y stem widths (0 when none is positive).
 /// Original: `glyph_hint_max_y_stem_width` (0x934ae0, library_without_asserts, T2K autogrid, cdecl; the result in ax).
 pub(crate) unsafe extern "C" fn glyph_hint_max_y_stem_width(h: GlyphHinter) -> i16 {
-    (0..12).map(|k| read_i16(h.0 + 0x3a2 + 2 * k)).fold(0, i16::max)
+    (0..12).map(|k| read_i16(h.0 + glyph_hinter::Y_STEM_WIDTHS + 2 * k)).fold(0, i16::max)
 }
 
 /// Comparers: the pure ones (the zone, the stem width searches) value against value, the low 16 bits where the
@@ -10923,21 +10928,21 @@ pub(crate) unsafe extern "C" fn glyph_hint_collect_stem_widths_checked(h: GlyphH
 /// Original: `glyph_hint_run_pass` (0x934b60, library_without_asserts, T2K autogrid, cdecl; the 4th argument is not
 /// read).
 pub(crate) unsafe extern "C" fn glyph_hint_run_pass(h: GlyphHinter, g: HintGlyph, figure: i16, _a4: i32, mode: i16, x_widths: usize, x_count: usize, y_widths: usize, y_count: usize) -> i32 {
-    write_i16(h.0 + 0x1a, figure);
+    write_i16(h.0 + glyph_hinter::IS_FIGURE, figure);
     write_i16(h.0 + 4, read_i16(g.0));
     write_usize(h.0 + 6, read_usize(g.0 + 4));
-    write_usize(h.0 + 0xa, read_usize(g.0 + 8));
-    write_usize(h.0 + 0xe, read_usize(g.0 + 0x14));
-    write_usize(h.0 + 0x12, g.oox());
-    write_usize(h.0 + 0x16, g.ooy());
+    write_usize(h.0 + glyph_hinter::CONTOUR_ENDS, read_usize(g.0 + 8));
+    write_usize(h.0 + glyph_hinter::ON_CURVE, read_usize(g.0 + hint_glyph::ON_CURVE));
+    write_usize(h.0 + glyph_hinter::ORIGINAL_X, g.oox());
+    write_usize(h.0 + glyph_hinter::ORIGINAL_Y, g.ooy());
     if mode == 3 {
-        if read_i32(h.0 + 0x346) != 0 {
+        if read_i32(h.0 + glyph_hinter::HEIGHTS_DISORDERED) != 0 {
             return -100;
         }
         scale_vertically(h, g);
         return 0;
     }
-    write_i32(h.0 + 0x50, 0);
+    write_i32(h.0 + glyph_hinter::CONSTRAINT_COUNT, 0);
     link_contours(h);
     glyph_hint_outline_compute_point_tangents(h);
     glyph_hint_outline_flag_extrema_points(h);
@@ -10953,7 +10958,7 @@ pub(crate) unsafe extern "C" fn glyph_hint_run_pass(h: GlyphHinter, g: HintGlyph
             }
         }
     }
-    glyph_hint_build_sorted_constraint_list(h, read_usize(h.0 + 0x58), h.0 + 0x50);
+    glyph_hint_build_sorted_constraint_list(h, read_usize(h.0 + glyph_hinter::CONSTRAINT_LIST), h.0 + glyph_hinter::CONSTRAINT_COUNT);
     match mode {
         0 => {
             let fit: unsafe extern "C" fn(HintGlyph, GlyphHinter) -> i32 = core::mem::transmute(FN_GLYPH_HINT_FIT_OUTLINE_BOTH_AXES);
@@ -10968,7 +10973,7 @@ pub(crate) unsafe extern "C" fn glyph_hint_run_pass(h: GlyphHinter, g: HintGlyph
 /// Mode 3 of `glyph_hint_run_pass`: every original y (with the phantom points) through the scale (+0x31e) and offset
 /// (+0x30a) of its height band, by the zone heights at +0x2da..+0x2e0.
 unsafe fn scale_vertically(h: GlyphHinter, g: HintGlyph) {
-    let (h0, h1, h2, h3) = (read_i16(h.0 + 0x2da) as i32, read_i16(h.0 + 0x2dc) as i32, read_i16(h.0 + 0x2de) as i32, read_i16(h.0 + 0x2e0) as i32);
+    let (h0, h1, h2, h3) = (read_i16(h.0 + glyph_hinter::MAIN_HEIGHTS) as i32, read_i16(h.0 + 0x2dc) as i32, read_i16(h.0 + 0x2de) as i32, read_i16(h.0 + 0x2e0) as i32);
     let (oo, out) = (g.ooy(), g.y());
     for p in 0..g.point_count() as i32 + 4 {
         let v = at_i16(oo, p) as i32;
@@ -10983,15 +10988,15 @@ unsafe fn scale_vertically(h: GlyphHinter, g: HintGlyph) {
         } else {
             0
         };
-        let scaled = lib_fixed_mul(read_i32(h.0 + 0x31e + 4 * band), v);
-        set_i32(out, p, scaled.wrapping_add(read_i32(h.0 + 0x30a + 4 * band)));
+        let scaled = lib_fixed_mul(read_i32(h.0 + glyph_hinter::BAND_SCALES + 4 * band), v);
+        set_i32(out, p, scaled.wrapping_add(read_i32(h.0 + glyph_hinter::BAND_OFFSETS + 4 * band)));
     }
 }
 
 /// The next and previous links of every contour (+0x1c, +0x20): a closed ring from its first to its last point; a
 /// contour of one point (or reversed) links its first point to itself.
 unsafe fn link_contours(h: GlyphHinter) {
-    let (next, prev) = (read_usize(h.0 + 0x1c), read_usize(h.0 + 0x20));
+    let (next, prev) = (read_usize(h.0 + glyph_hinter::NEXT_POINT), read_usize(h.0 + glyph_hinter::PREV_POINT));
     let set = |arr: usize, p: i32, v: i32| write_i16(arr.wrapping_add((p as usize).wrapping_mul(2)), v as i16);
     for c in 0..h.contour_count() as i32 {
         let (first, last) = (h.contour_start(c), h.contour_end(c));
@@ -11056,19 +11061,19 @@ pub(crate) unsafe extern "C" fn glyph_hint_outline_compute_point_tangents(h: Gly
                 my = ((cy + dy + 1) >> 1) as i16;
             }
             fixed_normalise_vector_2dot14(&mut fx, &mut fy);
-            set_i32(read_usize(h.0 + 0x40), p, fx);
-            set_i32(read_usize(h.0 + 0x44), p, fy);
+            set_i32(read_usize(h.0 + glyph_hinter::FORWARD_DIR_X), p, fx);
+            set_i32(read_usize(h.0 + glyph_hinter::FORWARD_DIR_Y), p, fy);
             let degenerate = (bx == 0 && fx == 0) || (by == 0 && fy == 0);
             if !h.on_curve(p) || degenerate {
-                set_i32(read_usize(h.0 + 0x48), p, h.forward_x(p));
-                set_i32(read_usize(h.0 + 0x4c), p, h.forward_y(p));
+                set_i32(read_usize(h.0 + glyph_hinter::BACKWARD_DIR_X), p, h.forward_x(p));
+                set_i32(read_usize(h.0 + glyph_hinter::BACKWARD_DIR_Y), p, h.forward_y(p));
             } else {
                 fixed_normalise_vector_2dot14(&mut bx, &mut by);
-                set_i32(read_usize(h.0 + 0x48), p, bx);
-                set_i32(read_usize(h.0 + 0x4c), p, by);
+                set_i32(read_usize(h.0 + glyph_hinter::BACKWARD_DIR_X), p, bx);
+                set_i32(read_usize(h.0 + glyph_hinter::BACKWARD_DIR_Y), p, by);
             }
-            write_i16(read_usize(h.0 + 0x2c).wrapping_add((p as usize).wrapping_mul(2)), mx);
-            write_i16(read_usize(h.0 + 0x30).wrapping_add((p as usize).wrapping_mul(2)), my);
+            write_i16(read_usize(h.0 + glyph_hinter::MID_X).wrapping_add((p as usize).wrapping_mul(2)), mx);
+            write_i16(read_usize(h.0 + glyph_hinter::MID_Y).wrapping_add((p as usize).wrapping_mul(2)), my);
             previous = p;
             px = x;
             py = y;
@@ -11387,8 +11392,8 @@ pub(crate) unsafe extern "C" fn glyph_hint_outline_pair_stem_edges(h: GlyphHinte
     let set16 = |arr: usize, p: i32, v: i16| write_i16(arr.wrapping_add((p as usize).wrapping_mul(2)), v);
     let mut count = 0i32;
     for p in 0..=last {
-        set16(read_usize(h.0 + 0x34), p, -1);
-        set16(read_usize(h.0 + 0x38), p, -1);
+        set16(read_usize(h.0 + glyph_hinter::FORWARD_PARTNER), p, -1);
+        set16(read_usize(h.0 + glyph_hinter::BACKWARD_PARTNER), p, -1);
         let f = hint_flags(h, p);
         if f & 0x83 != 0 && f & 0x7800 != 0 && h.next(p) != p {
             count += 1;
@@ -11421,20 +11426,20 @@ pub(crate) unsafe extern "C" fn glyph_hint_outline_pair_stem_edges(h: GlyphHinte
             if distance < best_forward && ((q_x_class && fp & 0x800 != 0) || (q_y_class && fp & 0x1000 != 0)) {
                 let score = ((dy.wrapping_mul(fx).wrapping_sub(dx.wrapping_mul(fy))) >> 14).wrapping_abs() + distance;
                 if score < best_forward && glyph_hint_stem_edge_faces_point(h, p, q, fx, fy) != 0 {
-                    set16(read_usize(h.0 + 0x34), p, q as i16);
+                    set16(read_usize(h.0 + glyph_hinter::FORWARD_PARTNER), p, q as i16);
                     best_forward = score;
                 }
             }
             if !smooth && distance < best_backward && ((q_x_class && fp & 0x2000 != 0) || (q_y_class && fp & 0x4000 != 0)) {
                 let score = ((dy.wrapping_mul(bx).wrapping_sub(dx.wrapping_mul(by))) >> 14).wrapping_abs() + distance;
                 if score < best_backward && glyph_hint_stem_edge_faces_point(h, p, q, bx, by) != 0 {
-                    set16(read_usize(h.0 + 0x38), p, q as i16);
+                    set16(read_usize(h.0 + glyph_hinter::BACKWARD_PARTNER), p, q as i16);
                     best_backward = score;
                 }
             }
         }
         if smooth {
-            set16(read_usize(h.0 + 0x38), p, h.partner(true, p) as i16);
+            set16(read_usize(h.0 + glyph_hinter::BACKWARD_PARTNER), p, h.partner(true, p) as i16);
         }
         a = a.wrapping_add(1);
     }
@@ -11521,7 +11526,7 @@ const CONSTRAINT_SIZE: usize = 8;
 /// sorted by priority and its length stored (16 bits) in `count`.
 /// Original: `glyph_hint_build_sorted_constraint_list` (0x936060, library_without_asserts, T2K autogrid, cdecl).
 pub(crate) unsafe extern "C" fn glyph_hint_build_sorted_constraint_list(h: GlyphHinter, list: usize, count: usize) {
-    let capacity = read_i32(h.0 + 0x54);
+    let capacity = read_i32(h.0 + glyph_hinter::CONSTRAINT_CAPACITY);
     let mut n = 0i32;
     let record = |k: i32| list.wrapping_add((k as usize).wrapping_mul(CONSTRAINT_SIZE));
     let push = |n: &mut i32, kind: u8, side: Option<u8>, priority: u8, a: i32, b: i32| {
@@ -11599,8 +11604,8 @@ pub(crate) unsafe extern "C" fn glyph_hint_build_sorted_constraint_list(h: Glyph
 /// Original: `glyph_hint_collect_stem_widths` (0x9362b0, library_without_asserts, T2K autogrid, cdecl).
 pub(crate) unsafe extern "C" fn glyph_hint_collect_stem_widths(h: GlyphHinter, g: HintGlyph, x_widths: usize, x_count: usize, y_widths: usize, y_count: usize) -> i32 {
     let limit = (h.units_per_em() as i32 / 3 + 1) as i16;
-    let list = read_usize(h.0 + 0x58);
-    let records = read_i32(h.0 + 0x50);
+    let list = read_usize(h.0 + glyph_hinter::CONSTRAINT_LIST);
+    let records = read_i32(h.0 + glyph_hinter::CONSTRAINT_COUNT);
     // the width of record k on its axis, when it is a stem within the limit: (class, width)
     let width = |k: i32| -> Option<(u8, i16)> {
         let r = list.wrapping_add((k as usize).wrapping_mul(CONSTRAINT_SIZE));
@@ -11620,7 +11625,7 @@ pub(crate) unsafe extern "C" fn glyph_hint_collect_stem_widths(h: GlyphHinter, g
             None => {}
         }
     }
-    let mem = read_usize(h.0 + 0x444);
+    let mem = read_usize(h.0 + glyph_hinter::MEM);
     let mut xs = lib_mem_alloc(mem, nx * 2 + 2);
     let mut ys = lib_mem_alloc(mem, ny * 2 + 2);
     let (mut cx, mut cy, mut result) = (0i32, 0i32, 0);
@@ -11631,7 +11636,7 @@ pub(crate) unsafe extern "C" fn glyph_hint_collect_stem_widths(h: GlyphHinter, g
         xs = 0;
         ys = 0;
     } else {
-        for k in 0..read_i32(h.0 + 0x50) {
+        for k in 0..read_i32(h.0 + glyph_hinter::CONSTRAINT_COUNT) {
             match width(k) {
                 Some((1, w)) => {
                     write_i16(xs + 2 * cx as usize, w);
@@ -11659,13 +11664,13 @@ pub(crate) unsafe extern "C" fn glyph_hint_set_font_params(h: GlyphHinter, param
     if !h.is_valid() {
         return -1;
     }
-    write_i32(h.0 + 0x2a6, mode);
+    write_i32(h.0 + glyph_hinter::MODE, mode);
     if params != 0 {
         for k in 0..0x1b {
-            write_u32(h.0 + 0x34e + 4 * k, read_u32(params + 4 * k));
+            write_u32(h.0 + glyph_hinter::ALIGNMENT_ZONES + 4 * k, read_u32(params + 4 * k));
         }
     }
-    write_u8(h.0 + 0x443, 1);
+    write_u8(h.0 + glyph_hinter::PARAMS_SET, 1);
     0
 }
 
@@ -11675,7 +11680,7 @@ pub(crate) unsafe extern "C" fn glyph_hint_set_font_params(h: GlyphHinter, param
 /// then the hinted advance in whole pixels (rounded) at +0x24.
 /// Original: `glyph_hint_outline_and_get_advance` (0x936510, library_without_asserts, T2K autogrid, cdecl).
 pub(crate) unsafe extern "C" fn glyph_hint_outline_and_get_advance(h: GlyphHinter, g: HintGlyph, mode: i16, figure: i32, a5: i32, unrounded: i16, extra: i16) {
-    write_i32(h.0 + 0x448, (unrounded != 0) as i32);
+    write_i32(h.0 + glyph_hinter::UNROUNDED, (unrounded != 0) as i32);
     let points = g.point_count() as i32;
     let advance = |coords: usize| at_i32(coords, points + 1).wrapping_sub(at_i32(coords, points));
     if mode == 0 {
@@ -11683,13 +11688,13 @@ pub(crate) unsafe extern "C" fn glyph_hint_outline_and_get_advance(h: GlyphHinte
         for k in 0..n {
             set_i32(h.x_scaled(), k, at_i32(g.x(), k));
         }
-        write_i32(g.0 + 0x20, advance(g.x()));
+        write_i32(g.0 + hint_glyph::ADVANCE, advance(g.x()));
         for k in 0..n {
             set_i32(h.y_scaled(), k, at_i32(g.y(), k));
         }
     }
     glyph_hint_run_pass(h, g, figure as i16, a5, mode, 0, 0, 0, 0);
-    write_i32(g.0 + 0x24, advance(g.x()).wrapping_add(0x20) >> 6);
+    write_i32(g.0 + hint_glyph::HINTED_ADVANCE, advance(g.x()).wrapping_add(0x20) >> 6);
 }
 
 /// The hinter's work arrays: (field, block of the allocation, offset in it as a multiple of the point capacity).
@@ -11710,7 +11715,7 @@ const HINTER_OWNED: [usize; 8] = [0x3d0, 0x3c8, 0x1c, 0x28, 0x2c, 0x34, 0x40, 0x
 
 /// Frees a valid hinter's blocks and the hinter itself.
 unsafe fn free_hinter(h: GlyphHinter) {
-    let mem = read_usize(h.0 + 0x444);
+    let mem = read_usize(h.0 + glyph_hinter::MEM);
     for field in HINTER_OWNED {
         lib_mem_free(mem, read_usize(h.0 + field));
     }
@@ -11732,14 +11737,14 @@ pub(crate) unsafe extern "C" fn glyph_hint_create(mem: usize, max_points: i32, u
     for (off, v) in [(0x3c2, 0), (0x3c6, 0), (0x3bc, 0x10), (0x3be, 0x10), (0x3ba, 2), (0x3c0, 0x20), (0x3c4, 0x100)] {
         write_u16(ctx + off, v);
     }
-    write_usize(ctx + 0x444, mem);
+    write_usize(ctx + glyph_hinter::MEM, mem);
     write_u32(ctx, HINTER_MAGIC);
-    write_u32(ctx + 0x44c, HINTER_MAGIC_END);
-    write_i32(ctx + 0x2a6, 1);
-    write_u8(ctx + 0x442, 0);
-    write_u8(ctx + 0x443, 0);
-    write_i32(ctx + 0x34a, n);
-    write_i16(ctx + 0x29c, units_per_em);
+    write_u32(ctx + glyph_hinter::MAGIC_END, HINTER_MAGIC_END);
+    write_i32(ctx + glyph_hinter::MODE, 1);
+    write_u8(ctx + glyph_hinter::ZONES_SCALED, 0);
+    write_u8(ctx + glyph_hinter::PARAMS_SET, 0);
+    write_i32(ctx + glyph_hinter::POINT_CAPACITY, n);
+    write_i16(ctx + glyph_hinter::UNITS_PER_EM, units_per_em);
     let mut blocks = [0usize; 8];
     for (k, size) in HINTER_BLOCKS.iter().enumerate() {
         blocks[k] = lib_mem_alloc(mem, n.wrapping_mul(*size));
@@ -11747,7 +11752,7 @@ pub(crate) unsafe extern "C" fn glyph_hint_create(mem: usize, max_points: i32, u
             write_usize(ctx + field, blocks[block].wrapping_add((n as usize).wrapping_mul(at)));
         }
         if k == 6 {
-            write_i32(ctx + 0x54, n.wrapping_mul(2)); // the constraint capacity
+            write_i32(ctx + glyph_hinter::CONSTRAINT_CAPACITY, n.wrapping_mul(2)); // the constraint capacity
         }
     }
     let complete = [0x3d0, 0x3c8, 0x3cc, 0x1c, 0x28, 0x2c, 0x34, 0x40].iter().all(|&f| read_usize(ctx + f) != 0) && blocks[7] != 0;
@@ -11782,8 +11787,8 @@ pub(crate) unsafe extern "C" fn glyph_hint_set_size(h: GlyphHinter, x_ppem: i32,
     if !h.is_valid() {
         return -1;
     }
-    write_i32(h.0 + 0x29e, x_ppem);
-    write_i32(h.0 + 0x2a2, y_ppem);
+    write_i32(h.0 + glyph_hinter::X_PPEM, x_ppem);
+    write_i32(h.0 + glyph_hinter::Y_PPEM, y_ppem);
     glyph_hint_scale_font_zones(h, 1, small)
 }
 
@@ -11806,14 +11811,14 @@ pub(crate) unsafe extern "C" fn glyph_hint_scale_font_zones(h: GlyphHinter, reco
     let xs = h.x_ppem() << 6;
     let ys = h.y_ppem() << 6;
     let upem = h.units_per_em() as i32;
-    write_u8(c + 0x442, 1);
-    let value = |k: usize| c + 0x5c + 4 * k;
-    let units = |k: usize| c + 0x1dc + 2 * k;
+    write_u8(c + glyph_hinter::ZONES_SCALED, 1);
+    let value = |k: usize| c + glyph_hinter::HINT_VALUES + 4 * k;
+    let units = |k: usize| c + glyph_hinter::HINT_UNITS + 2 * k;
     for k in 0..0x60 {
         write_i32(value(k), 0);
         write_i16(units(k), 0);
     }
-    let zone = |k: usize, field: usize| read_i16(c + 0x34e + 6 * k + field) as i32;
+    let zone = |k: usize, field: usize| read_i16(c + glyph_hinter::ALIGNMENT_ZONES + 6 * k + field) as i32;
     let mode1 = h.mode() == 1;
     let x_height = zone(3, 0);
     write_i16(units(6), x_height as i16);
@@ -11864,19 +11869,19 @@ pub(crate) unsafe extern "C" fn glyph_hint_scale_font_zones(h: GlyphHinter, reco
 unsafe fn set_height_bands(h: GlyphHinter, ys: i32, upem: i32) {
     let c = h.0;
     for (k, unit_slot) in [2usize, 6, 10, 14].into_iter().enumerate() {
-        let height = read_i16(c + 0x1dc + 2 * unit_slot);
-        write_i16(c + 0x2da + 2 * k, height);
+        let height = read_i16(c + glyph_hinter::HINT_UNITS + 2 * unit_slot);
+        write_i16(c + glyph_hinter::MAIN_HEIGHTS + 2 * k, height);
         let exact = (height as i32).wrapping_mul(ys) / upem;
-        let hinted = read_i32(c + 0x5c + 4 * unit_slot);
-        write_i32(c + 0x2aa + 12 * k, exact);
-        write_i32(c + 0x2ae + 12 * k, hinted);
-        write_i32(c + 0x2b2 + 12 * k, hinted.wrapping_sub(exact));
+        let hinted = read_i32(c + glyph_hinter::HINT_VALUES + 4 * unit_slot);
+        write_i32(c + glyph_hinter::HEIGHT_EXACT + 12 * k, exact);
+        write_i32(c + glyph_hinter::HEIGHT_HINTED + 12 * k, hinted);
+        write_i32(c + glyph_hinter::HEIGHT_DELTA + 12 * k, hinted.wrapping_sub(exact));
     }
-    let height = |k: usize| read_i16(c + 0x2da + 2 * k) as i32;
-    let hinted = |k: usize| read_i32(c + 0x2ae + 12 * k);
-    write_i32(c + 0x2f6, upem);
-    write_i32(c + 0x2e2, ys);
-    write_i32(c + 0x30a, read_i32(c + 0x2b2));
+    let height = |k: usize| read_i16(c + glyph_hinter::MAIN_HEIGHTS + 2 * k) as i32;
+    let hinted = |k: usize| read_i32(c + glyph_hinter::HEIGHT_HINTED + 12 * k);
+    write_i32(c + glyph_hinter::BAND_UNIT_SPANS, upem);
+    write_i32(c + glyph_hinter::BAND_SPANS, ys);
+    write_i32(c + glyph_hinter::BAND_OFFSETS, read_i32(c + glyph_hinter::HEIGHT_DELTA));
     write_i32(c + 0x31a, read_i32(c + 0x2d6));
     write_i32(c + 0x2e6, hinted(0).wrapping_sub(hinted(1)));
     write_i32(c + 0x2f2, ys);
@@ -11887,23 +11892,23 @@ unsafe fn set_height_bands(h: GlyphHinter, ys: i32, upem: i32) {
     write_i32(c + 0x2ee, hinted(2).wrapping_sub(hinted(3)));
     write_i32(c + 0x302, height(2) - height(3));
     for k in 0..5 {
-        let scale = lib_fixed_div(read_i32(c + 0x2e2 + 4 * k), read_i32(c + 0x2f6 + 4 * k));
-        write_i32(c + 0x31e + 4 * k, scale);
+        let scale = lib_fixed_div(read_i32(c + glyph_hinter::BAND_SPANS + 4 * k), read_i32(c + glyph_hinter::BAND_UNIT_SPANS + 4 * k));
+        write_i32(c + glyph_hinter::BAND_SCALES + 4 * k, scale);
     }
     // the offsets of the three middle bands (between heights a and b): the average of the two hinted edges minus the
     // band's scaling of the two unit edges
     let middle = |band: usize, a: usize, b: usize, inner: usize| {
-        let scaled = lib_fixed_mul(read_i32(c + 0x31e + 4 * band), height(a) + height(b));
-        write_i32(c + 0x30a + 4 * band, (hinted(inner).wrapping_sub(scaled).wrapping_add(1).wrapping_add(hinted(if inner == a { b } else { a }))) >> 1);
+        let scaled = lib_fixed_mul(read_i32(c + glyph_hinter::BAND_SCALES + 4 * band), height(a) + height(b));
+        write_i32(c + glyph_hinter::BAND_OFFSETS + 4 * band, (hinted(inner).wrapping_sub(scaled).wrapping_add(1).wrapping_add(hinted(if inner == a { b } else { a }))) >> 1);
     };
     middle(1, 1, 0, 1); // x height to cap height
     middle(2, 2, 1, 2); // baseline to x height
     middle(3, 2, 3, 2); // descender to baseline
     for k in 0..4 {
-        write_i32(c + 0x336 + 4 * k, height(k));
+        write_i32(c + glyph_hinter::MAIN_HEIGHTS_COPY + 4 * k, height(k));
     }
     let disordered = height(3) > height(2) || height(2) > height(1) || height(1) > height(0);
-    write_i32(c + 0x346, disordered as i32);
+    write_i32(c + glyph_hinter::HEIGHTS_DISORDERED, disordered as i32);
 }
 
 /// Copies the 12 stem widths at `widths` into the unit slots from `first_slot` and, with `recompute`, scales the non-zero
@@ -11913,14 +11918,14 @@ unsafe fn scale_stem_widths(h: GlyphHinter, widths: usize, first_slot: usize, pp
     for k in 0..12 {
         let w = read_i16(c + widths + 2 * k);
         let slot = first_slot + k;
-        write_i16(c + 0x1dc + 2 * slot, w);
+        write_i16(c + glyph_hinter::HINT_UNITS + 2 * slot, w);
         if recompute != 0 && w != 0 {
-            write_i32(c + 0x5c + 4 * slot, scale_units(w as i32, ppem64, upem).max(0x21));
+            write_i32(c + glyph_hinter::HINT_VALUES + 4 * slot, scale_units(w as i32, ppem64, upem).max(0x21));
         }
     }
-    let first = read_i32(c + 0x5c + 4 * first_slot);
+    let first = read_i32(c + glyph_hinter::HINT_VALUES + 4 * first_slot);
     for k in 1..12 {
-        let at = c + 0x5c + 4 * (first_slot + k);
+        let at = c + glyph_hinter::HINT_VALUES + 4 * (first_slot + k);
         let v = read_i32(at);
         if v != 0 {
             write_i32(at, if first.wrapping_sub(v).wrapping_abs() <= 0x20 { first } else { v });
@@ -11973,13 +11978,13 @@ pub(crate) const TT_SUPER_ROUND_45: usize = 0x936ff0;
 #[allow(dead_code)]
 impl TtLocalState {
     /// +0x30, +0x34, +0x38 the reference points 0, 1 and 2.
-    pub(crate) unsafe fn reference_point(self, k: usize) -> i32 { read_i32(self.0 + 0x30 + 4 * k) }
+    pub(crate) unsafe fn reference_point(self, k: usize) -> i32 { read_i32(self.0 + tt_local_state::REFERENCE_POINTS + 4 * k) }
     /// Points zone pointer `k` (0, 1 or 2) at `zone`.
     pub(crate) unsafe fn set_zone(self, k: usize, zone: usize) { write_usize(self.0 + 8 + 4 * k, zone) }
     /// +0x3e the loop counter (SLOOP value − 1).
-    pub(crate) unsafe fn loop_counter(self) -> i16 { read_i16(self.0 + 0x3e) }
+    pub(crate) unsafe fn loop_counter(self) -> i16 { read_i16(self.0 + tt_local_state::LOOP) }
     /// +0x42 the point mover: moves point `p` of `zone` by `d` along the freedom vector.
-    pub(crate) unsafe fn move_point_fn(self) -> usize { read_usize(self.0 + 0x42) }
+    pub(crate) unsafe fn move_point_fn(self) -> usize { read_usize(self.0 + tt_local_state::MOVE_POINT_FN) }
     pub(crate) unsafe fn move_point(self, zone: TtZone, p: i32, d: i32) {
         let f: TtMovePointFn = core::mem::transmute(self.move_point_fn());
         f(self, zone, p, d)
@@ -11990,22 +11995,22 @@ impl TtLocalState {
         f(self, dx, dy)
     }
     /// +0x4a the dual projector: (dx, dy) measured along the dual projection vector.
-    pub(crate) unsafe fn dual_project_fn(self) -> usize { read_usize(self.0 + 0x4a) }
+    pub(crate) unsafe fn dual_project_fn(self) -> usize { read_usize(self.0 + tt_local_state::DUAL_PROJECT_FN) }
     pub(crate) unsafe fn dual_project(self, dx: i32, dy: i32) -> i32 {
         let f: TtProjectFn = core::mem::transmute(self.dual_project_fn());
         f(self, dx, dy)
     }
     /// +0x4e the instruction loop: runs the instructions from `start` to `end`.
-    pub(crate) unsafe fn interpreter_fn(self) -> TtInterpreterFn { core::mem::transmute(read_usize(self.0 + 0x4e)) }
+    pub(crate) unsafe fn interpreter_fn(self) -> TtInterpreterFn { core::mem::transmute(read_usize(self.0 + tt_local_state::INTERPRETER_FN)) }
     pub(crate) unsafe fn run_instructions(self, start: usize, end: usize) { self.interpreter_fn()(self, start, end) }
     /// +0x52 the control value reader: control value `n` in pixels.
     pub(crate) unsafe fn read_cvt(self, n: i32) -> i32 {
-        let f: TtReadFn = core::mem::transmute(read_usize(self.0 + 0x52));
+        let f: TtReadFn = core::mem::transmute(read_usize(self.0 + tt_local_state::READ_CVT_FN));
         f(self, n)
     }
     /// +0x56 the single width reader.
     pub(crate) unsafe fn read_single_width(self) -> i32 {
-        let f: TtValueFn = core::mem::transmute(read_usize(self.0 + 0x56));
+        let f: TtValueFn = core::mem::transmute(read_usize(self.0 + tt_local_state::READ_SINGLE_WIDTH_FN));
         f(self)
     }
 }
@@ -12013,15 +12018,15 @@ impl TtLocalState {
 #[allow(dead_code)]
 impl TtZone {
     /// +0x10 the original x and +0x14 the original y in font units (i16 arrays).
-    pub(crate) unsafe fn oox(self) -> usize { read_usize(self.0 + 0x10) }
-    pub(crate) unsafe fn ooy(self) -> usize { read_usize(self.0 + 0x14) }
+    pub(crate) unsafe fn oox(self) -> usize { read_usize(self.0 + tt_zone::OOX) }
+    pub(crate) unsafe fn ooy(self) -> usize { read_usize(self.0 + tt_zone::OOY) }
     /// +0x18 the per-point outline flags (u8 array; bit 0 on the curve).
-    pub(crate) unsafe fn on_curve(self) -> usize { read_usize(self.0 + 0x18) }
+    pub(crate) unsafe fn on_curve(self) -> usize { read_usize(self.0 + tt_zone::ON_CURVE) }
     /// +0x1c the number of contours.
-    pub(crate) unsafe fn contour_count(self) -> i16 { read_i16(self.0 + 0x1c) }
+    pub(crate) unsafe fn contour_count(self) -> i16 { read_i16(self.0 + tt_zone::CONTOUR_COUNT) }
     /// +0x20 the first and +0x24 the last point of each contour (i16 arrays).
-    pub(crate) unsafe fn contour_starts(self) -> usize { read_usize(self.0 + 0x20) }
-    pub(crate) unsafe fn contour_ends(self) -> usize { read_usize(self.0 + 0x24) }
+    pub(crate) unsafe fn contour_starts(self) -> usize { read_usize(self.0 + tt_zone::CONTOUR_STARTS) }
+    pub(crate) unsafe fn contour_ends(self) -> usize { read_usize(self.0 + tt_zone::CONTOUR_ENDS) }
 }
 
 #[allow(dead_code)]
@@ -12030,57 +12035,57 @@ impl TtGlobalState {
     pub(crate) unsafe fn stack_base(self) -> usize { read_usize(self.0) }
     pub(crate) unsafe fn storage(self) -> usize { read_usize(self.0 + 4) }
     /// +0xc the pixels per em and +0xe the point size of the current size.
-    pub(crate) unsafe fn ppem(self) -> u16 { read_u16(self.0 + 0xc) }
-    pub(crate) unsafe fn point_size(self) -> u16 { read_u16(self.0 + 0xe) }
+    pub(crate) unsafe fn ppem(self) -> u16 { read_u16(self.0 + tt_global_state::PPEM) }
+    pub(crate) unsafe fn point_size(self) -> u16 { read_u16(self.0 + tt_global_state::POINT_SIZE) }
     /// +0x58 the control value cut-in, +0x5c the single width cut-in, +0x6c the minimum distance.
-    pub(crate) unsafe fn cvt_cut_in(self) -> i32 { read_i32(self.0 + 0x58) }
-    pub(crate) unsafe fn single_width_cut_in(self) -> i32 { read_i32(self.0 + 0x5c) }
-    pub(crate) unsafe fn min_distance(self) -> i32 { read_i32(self.0 + 0x6c) }
+    pub(crate) unsafe fn cvt_cut_in(self) -> i32 { read_i32(self.0 + tt_global_state::GRAPHICS_STATE) }
+    pub(crate) unsafe fn single_width_cut_in(self) -> i32 { read_i32(self.0 + tt_global_state::SINGLE_WIDTH_CUT_IN) }
+    pub(crate) unsafe fn min_distance(self) -> i32 { read_i32(self.0 + tt_global_state::MIN_DISTANCE) }
     /// +0x64 the scan control word (SCANCTRL low half, SCANTYPE high half), +0x68 the instruction control flags.
-    pub(crate) unsafe fn scan_control(self) -> u32 { read_u32(self.0 + 0x64) }
-    pub(crate) unsafe fn set_scan_control(self, v: u32) { write_u32(self.0 + 0x64, v) }
-    pub(crate) unsafe fn instruct_control(self) -> u32 { read_u32(self.0 + 0x68) }
-    pub(crate) unsafe fn set_instruct_control(self, v: u32) { write_u32(self.0 + 0x68, v) }
-    pub(crate) unsafe fn set_round_fn(self, f: usize) { write_usize(self.0 + 0x70, f) }
+    pub(crate) unsafe fn scan_control(self) -> u32 { read_u32(self.0 + tt_global_state::SCAN_CONTROL) }
+    pub(crate) unsafe fn set_scan_control(self, v: u32) { write_u32(self.0 + tt_global_state::SCAN_CONTROL, v) }
+    pub(crate) unsafe fn instruct_control(self) -> u32 { read_u32(self.0 + tt_global_state::INSTRUCT_CONTROL) }
+    pub(crate) unsafe fn set_instruct_control(self, v: u32) { write_u32(self.0 + tt_global_state::INSTRUCT_CONTROL, v) }
+    pub(crate) unsafe fn set_round_fn(self, f: usize) { write_usize(self.0 + tt_global_state::ROUND_FN, f) }
     /// +0x74 the super round period mask, +0x78 the super round 45 period, +0x7c the period, +0x7e the phase, +0x80
     /// the threshold.
-    pub(crate) unsafe fn set_period_mask(self, v: i32) { write_i32(self.0 + 0x74, v) }
-    pub(crate) unsafe fn set_period_45(self, v: i32) { write_i32(self.0 + 0x78, v) }
+    pub(crate) unsafe fn set_period_mask(self, v: i32) { write_i32(self.0 + tt_global_state::PERIOD_MASK, v) }
+    pub(crate) unsafe fn set_period_45(self, v: i32) { write_i32(self.0 + tt_global_state::PERIOD_45, v) }
     pub(crate) unsafe fn period(self) -> i16 { read_i16(self.0 + 0x7c) }
     pub(crate) unsafe fn set_period(self, v: i16) { write_i16(self.0 + 0x7c, v) }
-    pub(crate) unsafe fn set_phase(self, v: i16) { write_i16(self.0 + 0x7e, v) }
-    pub(crate) unsafe fn set_threshold(self, v: i16) { write_i16(self.0 + 0x80, v) }
+    pub(crate) unsafe fn set_phase(self, v: i16) { write_i16(self.0 + tt_global_state::PHASE, v) }
+    pub(crate) unsafe fn set_threshold(self, v: i16) { write_i16(self.0 + tt_global_state::THRESHOLD, v) }
     /// +0x82 the delta base, +0x84 the delta shift, +0x86 the angle weight (SDB, SDS, SANGW).
-    pub(crate) unsafe fn delta_base(self) -> i16 { read_i16(self.0 + 0x82) }
-    pub(crate) unsafe fn set_delta_base(self, v: i16) { write_i16(self.0 + 0x82, v) }
-    pub(crate) unsafe fn delta_shift(self) -> i16 { read_i16(self.0 + 0x84) }
-    pub(crate) unsafe fn set_delta_shift(self, v: i16) { write_i16(self.0 + 0x84, v) }
-    pub(crate) unsafe fn angle_weight(self) -> i16 { read_i16(self.0 + 0x86) }
-    pub(crate) unsafe fn set_angle_weight(self, v: i16) { write_i16(self.0 + 0x86, v) }
+    pub(crate) unsafe fn delta_base(self) -> i16 { read_i16(self.0 + tt_global_state::DELTA_BASE) }
+    pub(crate) unsafe fn set_delta_base(self, v: i16) { write_i16(self.0 + tt_global_state::DELTA_BASE, v) }
+    pub(crate) unsafe fn delta_shift(self) -> i16 { read_i16(self.0 + tt_global_state::DELTA_SHIFT) }
+    pub(crate) unsafe fn set_delta_shift(self, v: i16) { write_i16(self.0 + tt_global_state::DELTA_SHIFT, v) }
+    pub(crate) unsafe fn angle_weight(self) -> i16 { read_i16(self.0 + tt_global_state::ANGLE_WEIGHT) }
+    pub(crate) unsafe fn set_angle_weight(self, v: i16) { write_i16(self.0 + tt_global_state::ANGLE_WEIGHT, v) }
     /// +0x8a the auto flip flag (FLIPON, FLIPOFF).
-    pub(crate) unsafe fn auto_flip(self) -> u8 { read_u8(self.0 + 0x8a) }
-    pub(crate) unsafe fn set_auto_flip(self, v: u8) { write_u8(self.0 + 0x8a, v) }
+    pub(crate) unsafe fn auto_flip(self) -> u8 { read_u8(self.0 + tt_global_state::AUTO_FLIP) }
+    pub(crate) unsafe fn set_auto_flip(self, v: u8) { write_u8(self.0 + tt_global_state::AUTO_FLIP, v) }
     /// +0x90 the function definitions and +0x94 the instruction definitions (8 bytes each: +0 the start inside its
     /// program, +4 the length (u16), +6 the program (u16 for a function, u8 for an instruction, then +7 its opcode)).
-    pub(crate) unsafe fn function_defs(self) -> usize { read_usize(self.0 + 0x90) }
-    pub(crate) unsafe fn instruction_defs(self) -> usize { read_usize(self.0 + 0x94) }
+    pub(crate) unsafe fn function_defs(self) -> usize { read_usize(self.0 + tt_global_state::FUNCTION_DEFS) }
+    pub(crate) unsafe fn instruction_defs(self) -> usize { read_usize(self.0 + tt_global_state::INSTRUCTION_DEFS) }
     /// +0x9c the first byte of each program (0 the font program, 1 the control value program, ...).
-    pub(crate) unsafe fn program_base(self, k: usize) -> usize { read_usize(self.0 + 0x9c + 4 * k) }
+    pub(crate) unsafe fn program_base(self, k: usize) -> usize { read_usize(self.0 + tt_global_state::PROGRAM_BASE + 4 * k) }
     /// +0xb6 square pixels (no stretch), +0xb7 the GETINFO flags (bit 0 rotated, bit 1 stretched).
-    pub(crate) unsafe fn square_pixels(self) -> bool { read_u8(self.0 + 0xb6) != 0 }
-    pub(crate) unsafe fn info_flags(self) -> u8 { read_u8(self.0 + 0xb7) }
+    pub(crate) unsafe fn square_pixels(self) -> bool { read_u8(self.0 + tt_global_state::SQUARE_PIXELS) != 0 }
+    pub(crate) unsafe fn info_flags(self) -> u8 { read_u8(self.0 + tt_global_state::INFO_FLAGS) }
     /// +0xc0 the angle points and +0xc4 the angle distances (AA).
-    pub(crate) unsafe fn angle_points(self) -> usize { read_usize(self.0 + 0xc0) }
-    pub(crate) unsafe fn angle_distances(self) -> usize { read_usize(self.0 + 0xc4) }
+    pub(crate) unsafe fn angle_points(self) -> usize { read_usize(self.0 + tt_global_state::ANGLE_POINTS) }
+    pub(crate) unsafe fn angle_distances(self) -> usize { read_usize(self.0 + tt_global_state::ANGLE_DISTANCES) }
     /// +0xc8 INSTCTRL allowed (set while the control value program runs), +0xc9 the program running (the index of
     /// `program_base`), +0xca the number of instruction definitions.
-    pub(crate) unsafe fn instruct_control_allowed(self) -> bool { read_u8(self.0 + 0xc8) != 0 }
-    pub(crate) unsafe fn current_program(self) -> u8 { read_u8(self.0 + 0xc9) }
-    pub(crate) unsafe fn instruction_def_count(self) -> i16 { read_i16(self.0 + 0xca) }
-    pub(crate) unsafe fn set_instruction_def_count(self, v: i16) { write_i16(self.0 + 0xca, v) }
+    pub(crate) unsafe fn instruct_control_allowed(self) -> bool { read_u8(self.0 + tt_global_state::INSTRUCT_CONTROL_ALLOWED) != 0 }
+    pub(crate) unsafe fn current_program(self) -> u8 { read_u8(self.0 + tt_global_state::CURRENT_PROGRAM) }
+    pub(crate) unsafe fn instruction_def_count(self) -> i16 { read_i16(self.0 + tt_global_state::INSTRUCTION_DEF_COUNT) }
+    pub(crate) unsafe fn set_instruction_def_count(self, v: i16) { write_i16(self.0 + tt_global_state::INSTRUCTION_DEF_COUNT, v) }
     /// The font-unit scaler (+0x98) on a full 32-bit value: (global state, value) -> 26.6.
     pub(crate) unsafe fn scale_distance(self, v: i32) -> i32 {
-        let f: unsafe extern "C" fn(TtGlobalState, i32) -> i32 = core::mem::transmute(read_usize(self.0 + 0x98));
+        let f: unsafe extern "C" fn(TtGlobalState, i32) -> i32 = core::mem::transmute(read_usize(self.0 + tt_global_state::SCALE_FN));
         f(self, v)
     }
 }
@@ -13921,8 +13926,8 @@ pub(crate) unsafe extern "C" fn glyph_hint_read_font_params(params: usize, strea
         write_i16(zone + 2, flat.wrapping_add(overshoot));
     }
     for k in 0..12 {
-        write_i16(params + 0x3c + 2 * k, lib_read_int16(stream));
-        write_i16(params + 0x54 + 2 * k, lib_read_int16(stream));
+        write_i16(params + hint_font_params::X_STEM_WIDTHS + 2 * k, lib_read_int16(stream));
+        write_i16(params + hint_font_params::Y_STEM_WIDTHS + 2 * k, lib_read_int16(stream));
     }
 }
 
@@ -13964,16 +13969,16 @@ unsafe fn glyph_hint_glyph_stem_medians(font: usize, hinter: GlyphHinter, index:
     let (mut a, mut b) = (0i16, 0i16);
     let load: unsafe extern "C" fn(usize, i32, i32, usize, usize) -> usize = core::mem::transmute(FN_LIB_LOAD_GLYPH);
     let glyph = load(font, index, 0, &mut a as *mut i16 as usize, &mut b as *mut i16 as usize);
-    let contours = read_i16(glyph + 0x34); // the glyph's contour count, then +0x36 its point count, +0x38.. its arrays
+    let contours = read_i16(glyph + t2k_glyph::CONTOURS); // the glyph's contour count, then +0x36 its point count, +0x38.. its arrays
     let mut medians = None;
     if contours > 0 {
         // the glyph as the hinter reads it (`HintGlyph`): the counts and the arrays, no hinted coordinates
         let mut outline = [0u32; 10];
         let view = outline.as_mut_ptr() as usize;
         write_i16(view, contours);
-        write_i16(view + 2, read_i16(glyph + 0x36));
+        write_i16(view + 2, read_i16(glyph + t2k_glyph::POINTS));
         for k in 0..5 {
-            write_u32(view + 4 + 4 * k, read_u32(glyph + 0x38 + 4 * k));
+            write_u32(view + 4 + 4 * k, read_u32(glyph + t2k_glyph::STARTS + 4 * k));
         }
         let (mut x_widths, mut x_count, mut y_widths, mut y_count) = (0usize, 0i32, 0usize, 0i32);
         let collect: unsafe extern "C" fn(GlyphHinter, HintGlyph, i16, i32, usize, usize, usize, usize) -> i32 =
@@ -13991,9 +13996,9 @@ unsafe fn glyph_hint_glyph_stem_medians(font: usize, hinter: GlyphHinter, index:
         lib_sort_i16(x_widths, x_count);
         lib_sort_i16(y_widths, y_count);
         medians = Some((at_i16(x_widths, x_count >> 1), at_i16(y_widths, y_count >> 1)));
-        let memory = read_usize(font + 0x5c); // the font's memory context
+        let memory = read_usize(font + tt_font::MEM); // the font's memory context
         lib_mem_free(memory, x_widths);
-        lib_mem_free(read_usize(font + 0x5c), y_widths);
+        lib_mem_free(read_usize(font + tt_font::MEM), y_widths);
     }
     let free: unsafe extern "C" fn(usize) = core::mem::transmute(FN_LIB_GLYPH_FREE);
     free(glyph);
@@ -14024,8 +14029,8 @@ pub(crate) unsafe extern "C" fn glyph_hint_measure_font_params(font: usize, hint
     }
     measure_zone_overshoots(params);
     for k in 0..12 {
-        write_i16(params + 0x3c + 2 * k, 0);
-        write_i16(params + 0x54 + 2 * k, 0);
+        write_i16(params + hint_font_params::X_STEM_WIDTHS + 2 * k, 0);
+        write_i16(params + hint_font_params::Y_STEM_WIDTHS + 2 * k, 0);
     }
     measure_stem_widths(font, hinter, params, sample_glyphs);
     let free_cmap: unsafe extern "C" fn(usize) = core::mem::transmute(FN_LIB_FREE_CMAP);
@@ -14082,8 +14087,8 @@ unsafe fn measure_stem_widths(font: usize, hinter: GlyphHinter, params: usize, s
         let lookup: unsafe extern "C" fn(usize, i32) -> u32 = core::mem::transmute(FN_LIB_CMAP_LOOKUP);
         let index = lookup(font, b'o' as i32) & 0xffff;
         if let Some((x, y)) = glyph_hint_glyph_stem_medians(font, hinter, index as i32) {
-            write_i16(params + 0x3c, x);
-            write_i16(params + 0x54, y);
+            write_i16(params + hint_font_params::X_STEM_WIDTHS, x);
+            write_i16(params + hint_font_params::Y_STEM_WIDTHS, y);
             return;
         }
     }
@@ -14111,11 +14116,11 @@ unsafe fn measure_stem_widths(font: usize, hinter: GlyphHinter, params: usize, s
     lib_sort_i16(xs.as_mut_ptr() as usize, n as i32);
     lib_sort_i16(ys.as_mut_ptr() as usize, n as i32);
     let (x, y) = (xs[n >> 1], ys[n >> 1]);
-    write_i16(params + 0x3c, x);
-    write_i16(params + 0x54, y);
+    write_i16(params + hint_font_params::X_STEM_WIDTHS, x);
+    write_i16(params + hint_font_params::Y_STEM_WIDTHS, y);
     if (x.max(y) as i32) - (x.min(y) as i32) <= 1 {
-        write_i16(params + 0x3c, x.min(y));
-        write_i16(params + 0x54, x.min(y));
+        write_i16(params + hint_font_params::X_STEM_WIDTHS, x.min(y));
+        write_i16(params + hint_font_params::Y_STEM_WIDTHS, x.min(y));
     }
 }
 
@@ -14806,7 +14811,7 @@ pub(crate) unsafe fn t2k_stream_open(mem: usize, source: usize, offset: u32, len
 /// Original: `tt_find_table_by_tag` (0x942290, library_without_asserts, T2K truetype.c, cdecl).
 pub(crate) unsafe extern "C" fn tt_find_table_by_tag(font: usize, tag: u32) -> usize {
     let dir = read_usize(font + tt_font::DIRECTORY);
-    let (n, entries) = (read_i16(dir + 8) as i32, read_usize(dir + 0x10));
+    let (n, entries) = (read_i16(dir + 8) as i32, read_usize(dir + tt_table_directory::ENTRIES));
     for k in 0..n.max(0) as usize {
         let entry = read_usize(entries + 4 * k);
         if read_u32(entry + 4) == tag {
@@ -14824,7 +14829,7 @@ pub(crate) unsafe extern "C" fn tt_open_table_stream(font: usize, tag: u32) -> u
     if entry == 0 {
         return 0;
     }
-    t2k_stream_open(read_usize(font + tt_font::MEM), read_usize(font + tt_font::STREAM), read_u32(entry + 0xc), read_u32(entry + 0x10))
+    t2k_stream_open(read_usize(font + tt_font::MEM), read_usize(font + tt_font::STREAM), read_u32(entry + tt_table_entry::OFFSET), read_u32(entry + tt_table_entry::LENGTH))
 }
 
 /// The glyph count: maxp's count (+8, u16), cut to the loca entry count minus one (+8 of loca) when that count is not
@@ -14878,9 +14883,9 @@ pub(crate) unsafe extern "C" fn tt_read_hmtx_or_vmtx(mem: usize, s: usize, glyph
     write_usize(m, mem);
     write_i32(m + 4, glyphs);
     write_i32(m + 8, metrics);
-    write_usize(m + 0xc, lib_ctx_alloc(mem, glyphs.wrapping_mul(2) as u32));
-    write_usize(m + 0x10, lib_ctx_alloc(mem, glyphs.wrapping_mul(2) as u32));
-    let (bearings, advances) = (read_usize(m + 0xc), read_usize(m + 0x10));
+    write_usize(m + tt_metrics::BEARINGS, lib_ctx_alloc(mem, glyphs.wrapping_mul(2) as u32));
+    write_usize(m + tt_metrics::ADVANCES, lib_ctx_alloc(mem, glyphs.wrapping_mul(2) as u32));
+    let (bearings, advances) = (read_usize(m + tt_metrics::BEARINGS), read_usize(m + tt_metrics::ADVANCES));
     let mut k = 0;
     while k < metrics {
         write_i16(advances + 2 * k as usize, input_stream_read_int16(s));
@@ -14900,7 +14905,7 @@ pub(crate) unsafe extern "C" fn tt_read_hmtx_or_vmtx(mem: usize, s: usize, glyph
 /// Original: `tt_kern_free_format0_table` (0x943960, library_without_asserts, T2K truetype.c, cdecl).
 pub(crate) unsafe extern "C" fn tt_kern_free_format0_table(t: usize) {
     if t != 0 {
-        lib_ctx_free(read_usize(t), read_usize(t + 0xc));
+        lib_ctx_free(read_usize(t), read_usize(t + tt_kern_format0::PAIRS));
         lib_ctx_free(read_usize(t), t);
     }
 }
@@ -14923,26 +14928,26 @@ pub(crate) unsafe extern "C" fn tt_read_kern_table(mem: usize, s: usize) -> usiz
         write_u32(k + 6, input_stream_read_int32(s));
         apple = true;
     }
-    write_usize(k + 0xa, lib_ctx_alloc(mem, read_i32(k + 6).wrapping_mul(4) as u32));
+    write_usize(k + tt_kern::SUBTABLES, lib_ctx_alloc(mem, read_i32(k + 6).wrapping_mul(4) as u32));
     let mut i = 0;
     while i < read_i32(k + 6) {
         let sub = lib_ctx_alloc(mem, 0x10);
         write_usize(sub, mem);
         if apple {
             write_u32(sub + 6, input_stream_read_int32(s));
-            write_i16(sub + 0xa, input_stream_read_int16(s));
+            write_i16(sub + tt_kern_subtable::COVERAGE, input_stream_read_int16(s));
             input_stream_read_int16(s);
-            write_u16(sub + 4, read_u8(sub + 0xa) as u16);
+            write_u16(sub + 4, read_u8(sub + tt_kern_subtable::COVERAGE) as u16);
         } else {
             write_i16(sub + 4, input_stream_read_int16(s));
             write_u32(sub + 6, input_stream_read_int16(s) as u16 as u32);
-            write_i16(sub + 0xa, input_stream_read_int16(s));
+            write_i16(sub + tt_kern_subtable::COVERAGE, input_stream_read_int16(s));
         }
-        write_u32(sub + 0xc, 0);
+        write_u32(sub + tt_kern_subtable::FORMAT0, 0);
         if read_i16(sub + 4) == 0 && read_i32(sub + 6) > 0 {
-            write_usize(sub + 0xc, read_kern_format0(mem, s));
+            write_usize(sub + tt_kern_subtable::FORMAT0, read_kern_format0(mem, s));
         }
-        write_usize(read_usize(k + 0xa) + 4 * i as usize, sub);
+        write_usize(read_usize(k + tt_kern::SUBTABLES) + 4 * i as usize, sub);
         i += 1;
     }
     k
@@ -14955,12 +14960,12 @@ unsafe fn read_kern_format0(mem: usize, s: usize) -> usize {
     for k in 0..4 {
         write_i16(t + 4 + 2 * k, input_stream_read_int16(s));
     }
-    write_usize(t + 0xc, lib_ctx_alloc(mem, read_u16(t + 4) as u32 * 6));
+    write_usize(t + tt_kern_format0::PAIRS, lib_ctx_alloc(mem, read_u16(t + 4) as u32 * 6));
     let mut j = 0u32;
     while j < read_u16(t + 4) as u32 {
-        let pair = read_usize(t + 0xc) + 6 * j as usize;
+        let pair = read_usize(t + tt_kern_format0::PAIRS) + 6 * j as usize;
         write_u32(pair, input_stream_read_int32(s));
-        write_i16(read_usize(t + 0xc) + 6 * j as usize + 4, input_stream_read_int16(s));
+        write_i16(read_usize(t + tt_kern_format0::PAIRS) + 6 * j as usize + 4, input_stream_read_int16(s));
         j += 1;
     }
     t
@@ -14971,7 +14976,7 @@ unsafe fn read_kern_format0(mem: usize, s: usize) -> usize {
 pub(crate) unsafe extern "C" fn tt_font_get_units_per_em(font: usize) -> u32 {
     let head = read_usize(font + tt_font::HEAD);
     if head != 0 {
-        read_u16(head + 0x16) as u32
+        read_u16(head + tt_head::UNITS_PER_EM) as u32
     } else {
         DEFAULT_UNITS_PER_EM
     }
@@ -14981,7 +14986,7 @@ pub(crate) unsafe extern "C" fn tt_font_get_units_per_em(font: usize) -> u32 {
 /// Original: `tt_font_get_max_glyph_points` (0x943d50, library_without_asserts, T2K truetype.c, cdecl).
 pub(crate) unsafe extern "C" fn tt_font_get_max_glyph_points(font: usize) -> i32 {
     let maxp = read_usize(font + tt_font::MAXP);
-    read_i16(maxp + 0xa).max(read_i16(maxp + 0xe)) as i32
+    read_i16(maxp + tt_maxp::MAX_POINTS).max(read_i16(maxp + tt_maxp::MAX_COMPOSITE_POINTS)) as i32
 }
 
 /// Fills the horizontal and vertical line metrics records (+0 present, +4..+0xa ascender, descender, line gap and
@@ -14991,12 +14996,12 @@ pub(crate) unsafe extern "C" fn tt_font_get_max_glyph_points(font: usize) -> i32
 pub(crate) unsafe extern "C" fn tt_font_get_line_metrics(font: usize, h: usize, v: usize) {
     write_u32(v, 0);
     write_u32(h, 0);
-    write_u16(h + 0x14, 0);
-    write_u16(h + 0x16, 0);
-    write_u16(v + 0x14, 0);
-    write_u16(v + 0x16, 0);
-    write_i16(h + 0x14, read_i16(font + tt_font::UNDERLINE_POSITION));
-    write_i16(h + 0x16, read_i16(font + tt_font::UNDERLINE_THICKNESS));
+    write_u16(h + tt_line_metrics::UNDERLINE_POSITION, 0);
+    write_u16(h + tt_line_metrics::UNDERLINE_THICKNESS, 0);
+    write_u16(v + tt_line_metrics::UNDERLINE_POSITION, 0);
+    write_u16(v + tt_line_metrics::UNDERLINE_THICKNESS, 0);
+    write_i16(h + tt_line_metrics::UNDERLINE_POSITION, read_i16(font + tt_font::UNDERLINE_POSITION));
+    write_i16(h + tt_line_metrics::UNDERLINE_THICKNESS, read_i16(font + tt_font::UNDERLINE_THICKNESS));
     fill_line_metrics(read_usize(font + tt_font::HHEA), h);
     fill_line_metrics(read_usize(font + tt_font::VHEA), v);
 }
@@ -15010,13 +15015,13 @@ unsafe fn fill_line_metrics(header: usize, out: usize) {
     for k in 0..4 {
         write_i16(out + 4 + 2 * k, read_i16(header + 8 + 2 * k));
     }
-    write_i32(out + 0xc, read_i16(header + 0x18) as i32);
-    write_i32(out + 0x10, read_i16(header + 0x16) as i32);
+    write_i32(out + tt_line_metrics::CARET_DX, read_i16(header + tt_hhea::CARET_SLOPE_RUN) as i32);
+    write_i32(out + tt_line_metrics::CARET_DY, read_i16(header + tt_hhea::CARET_SLOPE_RISE) as i32);
     let inside = |v: i32| v < 0x10000 && v > -0x10000;
     let mut k = 0;
-    while inside(read_i32(out + 0xc)) && inside(read_i32(out + 0x10)) {
-        write_i32(out + 0xc, read_i32(out + 0xc).wrapping_mul(2));
-        write_i32(out + 0x10, read_i32(out + 0x10).wrapping_mul(2));
+    while inside(read_i32(out + tt_line_metrics::CARET_DX)) && inside(read_i32(out + tt_line_metrics::CARET_DY)) {
+        write_i32(out + tt_line_metrics::CARET_DX, read_i32(out + tt_line_metrics::CARET_DX).wrapping_mul(2));
+        write_i32(out + tt_line_metrics::CARET_DY, read_i32(out + tt_line_metrics::CARET_DY).wrapping_mul(2));
         k += 1;
         if k >= 16 {
             break;
@@ -15036,7 +15041,7 @@ pub(crate) unsafe extern "C" fn tt_font_free_cmap(font: usize) {
             k += 1;
         }
         lib_ctx_free(read_usize(c), read_usize(c + 8));
-        lib_ctx_free(read_usize(c), read_usize(c + 0xc));
+        lib_ctx_free(read_usize(c), read_usize(c + tt_cmap::DATA));
         lib_ctx_free(read_usize(c), c);
     }
     write_u32(font + tt_font::CMAP, 0);
@@ -15170,14 +15175,14 @@ pub(crate) unsafe fn t2k_stream_close(s: usize) {
 /// state; the shift's low byte, masked by the CPU).
 /// Original: `tt_scale_by_shift` (0x941e80, library_without_asserts, T2K truetype.c, cdecl).
 pub(crate) unsafe extern "C" fn tt_scale_by_shift(g: usize, value: i32) -> i32 {
-    read_i32(g + 0xa8).wrapping_mul(value).wrapping_add(read_i32(g + 0xb0)) >> (read_u8(g + 0xb4) & 0x1f)
+    read_i32(g + tt_global_state::SCALE_MULTIPLIER).wrapping_mul(value).wrapping_add(read_i32(g + tt_global_state::SCALE_ROUNDING)) >> (read_u8(g + tt_global_state::SCALE_SHIFT) & 0x1f)
 }
 
 /// Scales a font unit value by division, symmetric about zero: `(value × multiplier + rounding) / divisor`, a negative
 /// value giving `−((rounding − value × multiplier) / divisor)` (truncated divisions).
 /// Original: `tt_scale_by_division` (0x941ea0, library_without_asserts, T2K truetype.c, cdecl).
 pub(crate) unsafe extern "C" fn tt_scale_by_division(g: usize, value: i32) -> i32 {
-    let (m, r, d) = (read_i32(g + 0xa8), read_i32(g + 0xb0), read_i32(g + 0xac));
+    let (m, r, d) = (read_i32(g + tt_global_state::SCALE_MULTIPLIER), read_i32(g + tt_global_state::SCALE_ROUNDING), read_i32(g + tt_global_state::SCALE_DIVISOR));
     if value > -1 {
         m.wrapping_mul(value).wrapping_add(r) / d
     } else {
@@ -15188,7 +15193,7 @@ pub(crate) unsafe extern "C" fn tt_scale_by_division(g: usize, value: i32) -> i3
 /// Scales a font unit value by the 16.16 ratio (+0xa4 of the global state, `fixed_mul`).
 /// Original: `tt_scale_by_fixed_mul` (0x941ef0, library_without_asserts, T2K truetype.c, cdecl).
 pub(crate) unsafe extern "C" fn tt_scale_by_fixed_mul(g: usize, value: i32) -> i32 {
-    fixed_mul(value, read_i32(g + 0xa4))
+    fixed_mul(value, read_i32(g + tt_global_state::SCALE_RATIO))
 }
 
 /// Builds the scale record from the pixel size and the units per em: with `n = size << 6` and `d = units`, both are
@@ -15204,8 +15209,8 @@ pub(crate) unsafe extern "C" fn tt_compute_scale_factor(size: i32, units: i32, o
         d >>= 1;
         n >>= 1;
     }
-    write_i16(out + 0x10, 2);
-    write_i32(out + 0xc, fixed_div(n, d));
+    write_i16(out + tt_scale_record::MODE, 2);
+    write_i32(out + tt_scale_record::RATIO, fixed_div(n, d));
     if n > -0x8000 && n < 0x8000 {
         write_i16(out, n as i16);
         let mut shift = 0u32;
@@ -15220,7 +15225,7 @@ pub(crate) unsafe extern "C" fn tt_compute_scale_factor(size: i32, units: i32, o
         write_i16(out + 2, shift as i16);
         write_i32(out + 4, d);
         write_i32(out + 8, d >> 1);
-        write_i16(out + 0x10, ((d >> (shift & 0x1f)) != 1) as i16);
+        write_i16(out + tt_scale_record::MODE, ((d >> (shift & 0x1f)) != 1) as i16);
     }
 }
 
@@ -15252,14 +15257,14 @@ pub(crate) unsafe extern "C" fn tt_exec_create(mem: usize, s: usize, font: usize
     write_u16(e + tt_exec::UNITS_PER_EM, tt_font_get_units_per_em(font) as u16);
     write_i32(e + tt_exec::X_PPEM, -1);
     write_i32(e + tt_exec::Y_PPEM, 0x7fffa55a);
-    write_usize(g + 0x8c, lib_ctx_alloc(mem, 0x4c8));
+    write_usize(g + tt_global_state::OPCODE_TABLE, lib_ctx_alloc(mem, 0x4c8));
     tt_init_opcode_table(TtGlobalState(g));
-    write_usize(g, lib_ctx_alloc(mem, (read_i16(maxp + 0x1c) as i32).wrapping_shl(2) as u32));
-    write_usize(g + 4, lib_ctx_alloc(mem, (read_i16(maxp + 0x16) as i32).wrapping_shl(2) as u32));
-    for k in 0..(read_i16(maxp + 0x16) as i32).max(0) as usize {
+    write_usize(g, lib_ctx_alloc(mem, (read_i16(maxp + tt_maxp::MAX_STACK_ELEMENTS) as i32).wrapping_shl(2) as u32));
+    write_usize(g + 4, lib_ctx_alloc(mem, (read_i16(maxp + tt_maxp::MAX_STORAGE) as i32).wrapping_shl(2) as u32));
+    for k in 0..(read_i16(maxp + tt_maxp::MAX_STORAGE) as i32).max(0) as usize {
         write_u32(read_usize(g + 4) + 4 * k, 0);
     }
-    let points = (read_i16(maxp + 0xa) as i32).max(read_i16(maxp + 0xe) as i32);
+    let points = (read_i16(maxp + tt_maxp::MAX_POINTS) as i32).max(read_i16(maxp + tt_maxp::MAX_COMPOSITE_POINTS) as i32);
     write_usize(e + tt_exec::WORK, lib_ctx_alloc(read_usize(e), points.wrapping_mul(9).wrapping_add(0x24) as u32));
     write_u32(g + 8, 0);
     write_u32(e + tt_exec::CVT_UNITS, 0);
@@ -15268,27 +15273,27 @@ pub(crate) unsafe extern "C" fn tt_exec_create(mem: usize, s: usize, font: usize
     if cvt != 0 {
         read_control_values(e, s, cvt);
     }
-    write_usize(g + 0x90, lib_ctx_alloc(mem, (read_i16(maxp + 0x18) as i32).wrapping_shl(3) as u32));
-    write_usize(g + 0x94, lib_ctx_alloc(mem, (read_i16(maxp + 0x1a) as i32).wrapping_shl(3) as u32));
+    write_usize(g + tt_global_state::FUNCTION_DEFS, lib_ctx_alloc(mem, (read_i16(maxp + tt_maxp::MAX_FUNCTION_DEFS) as i32).wrapping_shl(3) as u32));
+    write_usize(g + tt_global_state::INSTRUCTION_DEFS, lib_ctx_alloc(mem, (read_i16(maxp + tt_maxp::MAX_INSTRUCTION_DEFS) as i32).wrapping_shl(3) as u32));
     for (k, tag) in [TAG_PREP, TAG_FPGM].into_iter().enumerate() {
         write_u32(e + tt_exec::PREP + 4 * k, 0);
         let table = tt_find_table_by_tag(font, tag);
         if table != 0 {
-            input_stream_seek(s, read_u32(table + 0xc));
-            let length = read_u32(table + 0x10);
+            input_stream_seek(s, read_u32(table + tt_table_entry::OFFSET));
+            let length = read_u32(table + tt_table_entry::LENGTH);
             write_u32(e + tt_exec::PREP_LENGTH + 4 * k, length);
             let program = lib_ctx_alloc(mem, length);
             write_usize(e + tt_exec::PREP + 4 * k, program);
             input_stream_read_bytes(s, program, read_i32(e + tt_exec::PREP_LENGTH + 4 * k));
         }
     }
-    write_default_graphics_state(g + 0x24);
-    init_twilight_zone(e, mem, read_i16(maxp + 0x14));
+    write_default_graphics_state(g + tt_global_state::DEFAULT_GRAPHICS_STATE);
+    init_twilight_zone(e, mem, read_i16(maxp + tt_maxp::MAX_TWILIGHT_POINTS));
     let fpgm = read_usize(e + tt_exec::FPGM);
     if fpgm != 0 {
-        copy_graphics_state(g + 0x24, g + 0x58);
-        write_u8(g + 0xc9, 1);
-        write_u8(g + 0xc8, 1);
+        copy_graphics_state(g + tt_global_state::DEFAULT_GRAPHICS_STATE, g + tt_global_state::GRAPHICS_STATE);
+        write_u8(g + tt_global_state::CURRENT_PROGRAM, 1);
+        write_u8(g + tt_global_state::INSTRUCT_CONTROL_ALLOWED, 1);
         t2k_run_program(e + tt_exec::TWILIGHT_ARRAYS, fpgm, fpgm + read_usize(e + tt_exec::FPGM_LENGTH), g);
     }
     e
@@ -15298,8 +15303,8 @@ pub(crate) unsafe extern "C" fn tt_exec_create(mem: usize, s: usize, font: usize
 /// (2 bytes each, read big-endian), `length / 2` values.
 unsafe fn read_control_values(e: usize, s: usize, cvt: usize) {
     let mem = read_usize(e);
-    let table = t2k_stream_open(mem, s, read_u32(cvt + 0xc), read_u32(cvt + 0x10));
-    let n = read_u32(cvt + 0x10) >> 1;
+    let table = t2k_stream_open(mem, s, read_u32(cvt + tt_table_entry::OFFSET), read_u32(cvt + tt_table_entry::LENGTH));
+    let n = read_u32(cvt + tt_table_entry::LENGTH) >> 1;
     write_usize(e + tt_exec::GLOBAL + 8, lib_ctx_alloc(mem, n.wrapping_mul(4)));
     let units = lib_ctx_alloc(mem, n.wrapping_mul(2));
     write_usize(e + tt_exec::CVT_UNITS, units);
@@ -15317,17 +15322,17 @@ unsafe fn copy_graphics_state(from: usize, to: usize) {
 
 /// The default graphics state (13 dwords at +0x24 of the global state, copied to +0x58 before each program).
 unsafe fn write_default_graphics_state(gs: usize) {
-    write_u32(gs + 0x18, EXE_TT_ROUND_TO_GRID);
-    write_u32(gs + 0x14, 0x40);
+    write_u32(gs + tt_graphics_state::ROUND_FN, EXE_TT_ROUND_TO_GRID);
+    write_u32(gs + tt_graphics_state::MIN_DISTANCE, 0x40);
     write_u32(gs, 0x44);
     write_u32(gs + 4, 0);
-    write_u16(gs + 0x30, 0);
-    write_u8(gs + 0x32, 1);
-    write_u16(gs + 0x2a, 9);
-    write_u16(gs + 0x2c, 3);
-    write_u16(gs + 0x2e, 0x80);
-    write_u32(gs + 0xc, 0);
-    write_u32(gs + 0x10, 0);
+    write_u16(gs + tt_graphics_state::SINGLE_WIDTH_UNITS, 0);
+    write_u8(gs + tt_graphics_state::AUTO_FLIP, 1);
+    write_u16(gs + tt_graphics_state::DELTA_BASE, 9);
+    write_u16(gs + tt_graphics_state::DELTA_SHIFT, 3);
+    write_u16(gs + tt_graphics_state::ANGLE_WEIGHT, 0x80);
+    write_u32(gs + tt_graphics_state::SCAN_CONTROL, 0);
+    write_u32(gs + tt_graphics_state::INSTRUCT_CONTROL, 0);
 }
 
 /// The twilight zone: `n` points in one block of 0x16 bytes each (four 32-bit arrays, two 16-bit, two 8-bit), one
@@ -15365,45 +15370,45 @@ pub(crate) unsafe extern "C" fn tt_exec_set_ppem(e: usize, x_ppem: i32, y_ppem: 
     let g = e + tt_exec::GLOBAL;
     write_i32(e + tt_exec::X_PPEM, x_ppem);
     write_i32(e + tt_exec::Y_PPEM, y_ppem);
-    write_i32(g + 0xb8, 0x10000);
-    write_i32(g + 0xbc, 0x10000);
+    write_i32(g + tt_global_state::X_STRETCH, 0x10000);
+    write_i32(g + tt_global_state::Y_STRETCH, 0x10000);
     if x_ppem == y_ppem {
-        write_u8(g + 0xb6, 1);
-        write_i16(g + 0xc, x_ppem as i16);
+        write_u8(g + tt_global_state::SQUARE_PIXELS, 1);
+        write_i16(g + tt_global_state::PPEM, x_ppem as i16);
     } else {
-        write_u8(g + 0xb6, 0);
+        write_u8(g + tt_global_state::SQUARE_PIXELS, 0);
         if x_ppem > y_ppem {
-            write_i16(g + 0xc, x_ppem as i16);
-            write_i32(g + 0xbc, fixed_div(y_ppem, x_ppem));
+            write_i16(g + tt_global_state::PPEM, x_ppem as i16);
+            write_i32(g + tt_global_state::Y_STRETCH, fixed_div(y_ppem, x_ppem));
         } else {
-            write_i16(g + 0xc, y_ppem as i16);
-            write_i32(g + 0xb8, fixed_div(x_ppem, y_ppem));
+            write_i16(g + tt_global_state::PPEM, y_ppem as i16);
+            write_i32(g + tt_global_state::X_STRETCH, fixed_div(x_ppem, y_ppem));
         }
     }
-    let ppem = read_u16(g + 0xc);
-    write_u32(g + 0x14, 0);
-    write_u16(g + 0xe, ppem);
+    let ppem = read_u16(g + tt_global_state::PPEM);
+    write_u32(g + tt_global_state::ENGINE_COMPENSATION, 0);
+    write_u16(g + tt_global_state::POINT_SIZE, ppem);
     write_u32(g + 0x18, 0);
     write_u32(g + 0x1c, 0);
-    write_u32(g + 0x10, (ppem as u32) << 16);
+    write_u32(g + tt_global_state::FIXED_PPEM, (ppem as u32) << 16);
     write_u32(g + 0x20, 0);
     let mut rec = TtScaleRecord::default();
     tt_compute_scale_factor(ppem as i32, read_u16(e + tt_exec::UNITS_PER_EM) as i32, &mut rec as *mut TtScaleRecord as usize);
     scale_control_values(e, &rec);
-    write_i32(g + 0xa8, rec.multiplier as i32);
-    write_i16(g + 0xb4, rec.shift);
-    write_i32(g + 0xac, rec.divisor);
-    write_i32(g + 0xb0, rec.rounding);
-    write_i32(g + 0xa4, rec.ratio);
+    write_i32(g + tt_global_state::SCALE_MULTIPLIER, rec.multiplier as i32);
+    write_i16(g + tt_global_state::SCALE_SHIFT, rec.shift);
+    write_i32(g + tt_global_state::SCALE_DIVISOR, rec.divisor);
+    write_i32(g + tt_global_state::SCALE_ROUNDING, rec.rounding);
+    write_i32(g + tt_global_state::SCALE_RATIO, rec.ratio);
     clear_twilight_zone(e);
-    let prep = read_usize(g + 0x9c);
+    let prep = read_usize(g + tt_global_state::PROGRAM_BASE);
     if prep != 0 {
-        write_u8(g + 0xc9, 0);
-        copy_graphics_state(g + 0x24, g + 0x58);
-        write_u8(g + 0xc8, 1);
-        write_u16(g + 0xca, 0);
+        write_u8(g + tt_global_state::CURRENT_PROGRAM, 0);
+        copy_graphics_state(g + tt_global_state::DEFAULT_GRAPHICS_STATE, g + tt_global_state::GRAPHICS_STATE);
+        write_u8(g + tt_global_state::INSTRUCT_CONTROL_ALLOWED, 1);
+        write_u16(g + tt_global_state::INSTRUCTION_DEF_COUNT, 0);
         t2k_run_program(e + tt_exec::TWILIGHT_ARRAYS, prep, prep + read_usize(e + tt_exec::PREP_LENGTH), g);
-        copy_graphics_state(g + 0x58, g + 0x24);
+        copy_graphics_state(g + tt_global_state::GRAPHICS_STATE, g + tt_global_state::DEFAULT_GRAPHICS_STATE);
     }
 }
 
@@ -15415,13 +15420,13 @@ unsafe fn scale_control_values(e: usize, rec: &TtScaleRecord) {
     let value = |k: i32| read_i16(units + 2 * k as usize) as i32;
     match rec.mode {
         0 => {
-            write_u32(g + 0x98, EXE_TT_SCALE_BY_SHIFT);
+            write_u32(g + tt_global_state::SCALE_FN, EXE_TT_SCALE_BY_SHIFT);
             for k in 0..n.max(0) {
                 write_i32(scaled + 4 * k as usize, value(k).wrapping_mul(m).wrapping_add(r) >> (shift & 0x1f));
             }
         }
         1 => {
-            write_u32(g + 0x98, EXE_TT_SCALE_BY_DIVISION);
+            write_u32(g + tt_global_state::SCALE_FN, EXE_TT_SCALE_BY_DIVISION);
             for k in 0..n.max(0) {
                 let v = value(k);
                 let s = if v > -1 { m.wrapping_mul(v).wrapping_add(r) / d } else { (r.wrapping_sub(m.wrapping_mul(v)) / d).wrapping_neg() };
@@ -15429,7 +15434,7 @@ unsafe fn scale_control_values(e: usize, rec: &TtScaleRecord) {
             }
         }
         2 => {
-            write_u32(g + 0x98, EXE_TT_SCALE_BY_FIXED_MUL);
+            write_u32(g + tt_global_state::SCALE_FN, EXE_TT_SCALE_BY_FIXED_MUL);
             for k in 0..n.max(0) {
                 write_i32(scaled + 4 * k as usize, fixed_mul(value(k), ratio));
             }
@@ -15459,42 +15464,42 @@ unsafe fn clear_twilight_zone(e: usize) {
 /// of the graphics state.
 /// Original: `tt_exec_hint_glyph` (0x941f10, library_without_asserts, T2K truetype.c, cdecl).
 pub(crate) unsafe extern "C" fn tt_exec_hint_glyph(e: usize, glyph: usize) {
-    if e == 0 || read_u32(glyph + 0x60) == 0 || read_i32(glyph + 0x64) <= 0 {
+    if e == 0 || read_u32(glyph + t2k_glyph::HINTS) == 0 || read_i32(glyph + t2k_glyph::HINT_LENGTH) <= 0 {
         return;
     }
-    let n = read_i16(glyph + 0x36) as i32 + 4;
+    let n = read_i16(glyph + t2k_glyph::POINTS) as i32 + 4;
     let work = read_usize(e + tt_exec::WORK);
     let (old_x, old_y, flags) = (work, work + 4 * n as usize, work + 8 * n as usize);
-    write_u32(e + 0x120, read_u32(glyph + 0x4c));
-    write_u32(e + 0x124, read_u32(glyph + 0x50));
+    write_u32(e + 0x120, read_u32(glyph + t2k_glyph::X));
+    write_u32(e + 0x124, read_u32(glyph + t2k_glyph::Y));
     write_usize(e + 0x128, old_x);
     write_usize(e + 0x12c, old_y);
-    write_u32(e + 0x130, read_u32(glyph + 0x40));
-    write_u32(e + 0x134, read_u32(glyph + 0x44));
-    write_u32(e + 0x138, read_u32(glyph + 0x48));
-    write_u16(e + 0x13c, read_u16(glyph + 0x34));
+    write_u32(e + 0x130, read_u32(glyph + t2k_glyph::OOX));
+    write_u32(e + 0x134, read_u32(glyph + t2k_glyph::OOY));
+    write_u32(e + 0x138, read_u32(glyph + t2k_glyph::ON_CURVE));
+    write_u16(e + 0x13c, read_u16(glyph + t2k_glyph::CONTOURS));
     write_u16(e + 0x13e, 0);
-    write_u32(e + 0x140, read_u32(glyph + 0x38));
-    write_u32(e + 0x144, read_u32(glyph + 0x3c));
+    write_u32(e + 0x140, read_u32(glyph + t2k_glyph::STARTS));
+    write_u32(e + 0x144, read_u32(glyph + t2k_glyph::ENDS));
     write_usize(e + 0x148, flags);
     for k in 0..n.max(0) as usize {
-        write_u32(old_x + 4 * k, read_u32(read_usize(glyph + 0x4c) + 4 * k));
+        write_u32(old_x + 4 * k, read_u32(read_usize(glyph + t2k_glyph::X) + 4 * k));
         write_u8(flags + k, 0);
     }
     for k in 0..n.max(0) as usize {
-        write_u32(old_y + 4 * k, read_u32(read_usize(glyph + 0x50) + 4 * k));
+        write_u32(old_y + 4 * k, read_u32(read_usize(glyph + t2k_glyph::Y) + 4 * k));
     }
     stretch_originals(read_usize(e + 0x134), read_i32(e + tt_exec::GLOBAL + 0xbc), n);
     stretch_originals(read_usize(e + 0x130), read_i32(e + tt_exec::GLOBAL + 0xb8), n);
-    let last = read_i16(glyph + 0x36) as usize;
-    round_phantom_pair(read_usize(glyph + 0x4c) + 4 * last);
-    round_phantom_pair(read_usize(glyph + 0x50) + 4 * last + 8);
+    let last = read_i16(glyph + t2k_glyph::POINTS) as usize;
+    round_phantom_pair(read_usize(glyph + t2k_glyph::X) + 4 * last);
+    round_phantom_pair(read_usize(glyph + t2k_glyph::Y) + 4 * last + 8);
     let g = e + tt_exec::GLOBAL;
-    copy_graphics_state(g + 0x24, g + 0x58);
-    write_u8(g + 0xc9, 0);
-    write_u8(g + 0xc8, 0);
-    let code = read_usize(glyph + 0x60);
-    t2k_run_program(e + tt_exec::TWILIGHT_ARRAYS, code, code + read_usize(glyph + 0x64), g);
+    copy_graphics_state(g + tt_global_state::DEFAULT_GRAPHICS_STATE, g + tt_global_state::GRAPHICS_STATE);
+    write_u8(g + tt_global_state::CURRENT_PROGRAM, 0);
+    write_u8(g + tt_global_state::INSTRUCT_CONTROL_ALLOWED, 0);
+    let code = read_usize(glyph + t2k_glyph::HINTS);
+    t2k_run_program(e + tt_exec::TWILIGHT_ARRAYS, code, code + read_usize(glyph + t2k_glyph::HINT_LENGTH), g);
 }
 
 /// The original coordinates (16-bit) stretched by a ratio other than 1.0 (`fixed_mul`).
@@ -15617,8 +15622,8 @@ unsafe fn cmap_glyph_index(format: i16, table: usize, c: u16) -> u16 {
 
 /// The chosen subtable of a character map, at its length field.
 unsafe fn cmap_subtable(c: usize) -> usize {
-    let record = read_usize(read_usize(c + 8) + 4 * read_i16(c + 0x14) as usize);
-    read_usize(record + 4).wrapping_add(read_usize(c + 0xc)).wrapping_add(2)
+    let record = read_usize(read_usize(c + 8) + 4 * read_i16(c + tt_cmap::SUBTABLE_INDEX) as usize);
+    read_usize(record + 4).wrapping_add(read_usize(c + tt_cmap::DATA)).wrapping_add(2)
 }
 
 /// Loads the character map on first use (`tt_cmap_load` over the cmap table, with the platform and encoding asked
@@ -15626,7 +15631,7 @@ unsafe fn cmap_subtable(c: usize) -> usize {
 unsafe fn tt_font_cmap(font: usize) -> usize {
     if read_u32(font + tt_font::CMAP) == 0 {
         let entry = tt_find_table_by_tag(font, TAG_CMAP);
-        let s = t2k_stream_open(read_usize(font + tt_font::MEM), read_usize(font + tt_font::STREAM), read_u32(entry + 0xc), read_u32(entry + 0x10));
+        let s = t2k_stream_open(read_usize(font + tt_font::MEM), read_usize(font + tt_font::STREAM), read_u32(entry + tt_table_entry::OFFSET), read_u32(entry + tt_table_entry::LENGTH));
         let c = tt_cmap_load(read_usize(font + tt_font::MEM), read_i16(font + tt_font::CMAP_PLATFORM) as i32,
             read_u16(font + tt_font::CMAP_ENCODING) as i32, s);
         write_usize(font + tt_font::CMAP, c);
@@ -15640,7 +15645,7 @@ unsafe fn tt_font_cmap(font: usize) -> usize {
 /// Original: `tt_font_cmap_lookup` (0x942a40, library_without_asserts, T2K truetype.c, cdecl).
 pub(crate) unsafe extern "C" fn tt_font_cmap_lookup(font: usize, c: u32) -> u16 {
     let cmap = tt_font_cmap(font);
-    cmap_glyph_index(read_i16(cmap + 0x16), cmap_subtable(cmap), c as u16)
+    cmap_glyph_index(read_i16(cmap + tt_cmap::FORMAT), cmap_subtable(cmap), c as u16)
 }
 
 /// Parses a cmap table: the version, the subtable records (platform, encoding, 32-bit offset kept to 16 bits), the
@@ -15668,20 +15673,20 @@ pub(crate) unsafe extern "C" fn tt_cmap_load(mem: usize, platform: i32, encoding
     }
     input_stream_rewind(s);
     let size = input_stream_get_size(s);
-    write_i32(c + 0x10, size);
+    write_i32(c + tt_cmap::SIZE, size);
     let data = lib_ctx_alloc(mem, size as u32);
-    write_usize(c + 0xc, data);
-    input_stream_read_bytes(s, data, read_i32(c + 0x10));
-    write_i16(c + 0x14, 0);
+    write_usize(c + tt_cmap::DATA, data);
+    input_stream_read_bytes(s, data, read_i32(c + tt_cmap::SIZE));
+    write_i16(c + tt_cmap::SUBTABLE_INDEX, 0);
     choose_cmap_subtable(c, platform, encoding);
     let format = be16(cmap_subtable(c) - 2);
-    write_i16(c + 0x16, format as i16);
+    write_i16(c + tt_cmap::FORMAT, format as i16);
     if format != 0 && format != 6 && format != 4 {
         lib_ctx_longjmp_error(mem, T2K_ERR_BAD_CMAP_FORMAT);
     }
     for digit in 0..10u16 {
-        let g = cmap_glyph_index(read_i16(c + 0x16), cmap_subtable(c), b'0' as u16 + digit);
-        write_u16(c + 0x18 + 2 * digit as usize, if g == 0 { 0xffff } else { g });
+        let g = cmap_glyph_index(read_i16(c + tt_cmap::FORMAT), cmap_subtable(c), b'0' as u16 + digit);
+        write_u16(c + tt_cmap::DIGIT_GLYPHS + 2 * digit as usize, if g == 0 { 0xffff } else { g });
     }
     c
 }
@@ -15691,7 +15696,7 @@ unsafe fn choose_cmap_subtable(c: usize, platform: i16, encoding: i16) {
     for pass in 0..4 {
         for k in 0..(read_i16(c + 6) as i32).max(0) {
             let record = read_usize(read_usize(c + 8) + 4 * k as usize);
-            let format = be16(read_usize(record + 4).wrapping_add(read_usize(c + 0xc))) as i16;
+            let format = be16(read_usize(record + 4).wrapping_add(read_usize(c + tt_cmap::DATA))) as i16;
             let found = match pass {
                 0 => (format == 0 || format == 4 || format == 6) && platform_matches(record, platform, encoding),
                 1 => format == 0,
@@ -15699,7 +15704,7 @@ unsafe fn choose_cmap_subtable(c: usize, platform: i16, encoding: i16) {
                 _ => format == 4,
             };
             if found {
-                write_i16(c + 0x14, k as i16);
+                write_i16(c + tt_cmap::SUBTABLE_INDEX, k as i16);
                 return;
             }
         }
@@ -15720,7 +15725,7 @@ unsafe fn platform_matches(record: usize, platform: i16, encoding: i16) -> bool 
 /// Original: `tt_font_is_digit_glyph` (0x942f50, library_without_asserts, T2K truetype.c, cdecl).
 pub(crate) unsafe extern "C" fn tt_font_is_digit_glyph(font: usize, glyph: i32) -> i32 {
     let cmap = tt_font_cmap(font);
-    (0..10).any(|k| read_i16(cmap + 0x18 + 2 * k) == glyph as i16) as i32
+    (0..10).any(|k| read_i16(cmap + tt_cmap::DIGIT_GLYPHS + 2 * k) == glyph as i16) as i32
 }
 
 /// Loads glyph `index`: with a glyf table, loca, horizontal or vertical metrics and the index below the glyph count,
@@ -15743,24 +15748,24 @@ pub(crate) unsafe extern "C" fn tt_font_load_glyph(font: usize, index: i32, read
     let offsets = read_usize(loca + 4);
     let (from, to) = (read_u32(offsets + 4 * index as usize), read_u32(offsets + 4 * index as usize + 4));
     let (advance, bearing) = if hmtx != 0 {
-        (read_u16(read_usize(hmtx + 0x10) + 2 * index as usize), read_u16(read_usize(hmtx + 0xc) + 2 * index as usize))
+        (read_u16(read_usize(hmtx + tt_metrics::ADVANCES) + 2 * index as usize), read_u16(read_usize(hmtx + tt_metrics::BEARINGS) + 2 * index as usize))
     } else {
         (0x800, 0)
     };
     let (mut height, mut top) = (0u16, 0u32);
     if vmtx != 0 {
-        height = read_u16(read_usize(vmtx + 0x10) + 2 * index as usize);
-        top = read_u16(read_usize(vmtx + 0xc) + 2 * index as usize) as u32;
+        height = read_u16(read_usize(vmtx + tt_metrics::ADVANCES) + 2 * index as usize);
+        top = read_u16(read_usize(vmtx + tt_metrics::BEARINGS) + 2 * index as usize) as u32;
     } else {
         let hhea = read_usize(font + tt_font::HHEA);
         if hhea != 0 {
-            height = read_u16(hhea + 0xc).wrapping_sub(read_u16(hhea + 0xa)).wrapping_add(read_u16(hhea + 8));
+            height = read_u16(hhea + tt_hhea::LINE_GAP).wrapping_sub(read_u16(hhea + tt_hhea::DESCENDER)).wrapping_add(read_u16(hhea + 8));
             top = (height / 10) as u32;
         }
     }
     let g = if to > from {
-        let s = t2k_stream_open_scratch(mem, read_usize(font + tt_font::STREAM), read_u32(glyf + 0xc).wrapping_add(from), to - from);
-        let g = if read_i16(read_usize(font + tt_font::HEAD) + 0x38) == GLYPH_FORMAT_T2K {
+        let s = t2k_stream_open_scratch(mem, read_usize(font + tt_font::STREAM), read_u32(glyf + tt_table_entry::OFFSET).wrapping_add(from), to - from);
+        let g = if read_i16(read_usize(font + tt_font::HEAD) + tt_head::GLYPH_DATA_FORMAT) == GLYPH_FORMAT_T2K {
             glyph_outline_read_from_stream(mem, s, read_hints, bearing as i32, advance as i32, top as i32, height as i32, read_usize(font + 0x60))
         } else {
             tt_glyph_decode_outline(mem, s, read_hints, bearing as i32, advance as i32, top as i32, height as i32)
@@ -15994,22 +15999,22 @@ pub(crate) unsafe extern "C" fn tt_font_load_tables(font: usize, s: usize, ttc_i
         write_u32(ttc + 4, input_stream_read_int32(s));
         let n = input_stream_read_int32(s);
         write_u32(ttc + 8, n);
-        write_usize(ttc + 0xc, lib_ctx_alloc(mem, n.wrapping_mul(4)));
+        write_usize(ttc + tt_collection::FONT_OFFSETS, lib_ctx_alloc(mem, n.wrapping_mul(4)));
         let mut k = 0u32;
         while k < read_u32(ttc + 8) {
-            write_u32(read_usize(ttc + 0xc) + 4 * k as usize, input_stream_read_int32(s));
+            write_u32(read_usize(ttc + tt_collection::FONT_OFFSETS) + 4 * k as usize, input_stream_read_int32(s));
             k += 1;
         }
     }
     input_stream_rewind(s);
     write_usize(font + tt_font::COLLECTION, ttc);
     if ttc != 0 {
-        input_stream_seek(s, read_u32(read_usize(ttc + 0xc) + 4 * ttc_index as usize));
+        input_stream_seek(s, read_u32(read_usize(ttc + tt_collection::FONT_OFFSETS) + 4 * ttc_index as usize));
     }
     read_table_directory(font, s);
     let head = tt_find_table_by_tag(font, TAG_HEAD);
     if head != 0 {
-        let t = t2k_stream_open(read_usize(font + tt_font::MEM), s, read_u32(head + 0xc), read_u32(head + 0x10));
+        let t = t2k_stream_open(read_usize(font + tt_font::MEM), s, read_u32(head + tt_table_entry::OFFSET), read_u32(head + tt_table_entry::LENGTH));
         let h = lib_ctx_alloc(read_usize(font + tt_font::MEM), 0x3a);
         write_usize(h, read_usize(font + tt_font::MEM));
         read_fields(t, h + 4, &[4, 4, 4, 4, 2, 2, 4, 4, 4, 4, 2, 2, 2, 2, 2, 2, 2, 2, 2]);
@@ -16019,13 +16024,13 @@ pub(crate) unsafe extern "C" fn tt_font_load_tables(font: usize, s: usize, ttc_i
     for (tag, field) in [(TAG_HHEA, tt_font::HHEA), (TAG_VHEA, tt_font::VHEA)] {
         let e = tt_find_table_by_tag(font, tag);
         if e != 0 {
-            let t = t2k_stream_open(read_usize(font + tt_font::MEM), s, read_u32(e + 0xc), read_u32(e + 0x10));
+            let t = t2k_stream_open(read_usize(font + tt_font::MEM), s, read_u32(e + tt_table_entry::OFFSET), read_u32(e + tt_table_entry::LENGTH));
             write_usize(font + field, tt_read_hhea_or_vhea(read_usize(font + tt_font::MEM), t));
             t2k_stream_close(t);
         }
     }
     let e = tt_find_table_by_tag(font, TAG_MAXP);
-    let t = t2k_stream_open(read_usize(font + tt_font::MEM), s, read_u32(e + 0xc), read_u32(e + 0x10));
+    let t = t2k_stream_open(read_usize(font + tt_font::MEM), s, read_u32(e + tt_table_entry::OFFSET), read_u32(e + tt_table_entry::LENGTH));
     let m = lib_ctx_alloc(read_usize(font + tt_font::MEM), 0x24);
     write_usize(m, read_usize(font + tt_font::MEM));
     read_fields(t, m + 4, &[4, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2]);
@@ -16040,7 +16045,7 @@ pub(crate) unsafe extern "C" fn tt_font_load_tables(font: usize, s: usize, ttc_i
     }
     write_u32(font + tt_font::KERN, 0);
     if kern != 0 {
-        let t = t2k_stream_open(read_usize(font + tt_font::MEM), s, read_u32(kern + 0xc), read_u32(kern + 0x10));
+        let t = t2k_stream_open(read_usize(font + tt_font::MEM), s, read_u32(kern + tt_table_entry::OFFSET), read_u32(kern + tt_table_entry::LENGTH));
         write_usize(font + tt_font::KERN, tt_read_kern_table(read_usize(font + tt_font::MEM), t));
         t2k_stream_close(t);
     }
@@ -16051,7 +16056,7 @@ pub(crate) unsafe extern "C" fn tt_font_load_tables(font: usize, s: usize, ttc_i
         write_u16(font + tt_font::UNDERLINE_THICKNESS, 0);
         return;
     }
-    input_stream_seek(s, read_u32(post + 0xc).wrapping_add(8));
+    input_stream_seek(s, read_u32(post + tt_table_entry::OFFSET).wrapping_add(8));
     write_i16(font + tt_font::UNDERLINE_POSITION, input_stream_read_int16(s));
     write_i16(font + tt_font::UNDERLINE_THICKNESS, input_stream_read_int16(s));
 }
@@ -16074,10 +16079,10 @@ unsafe fn read_table_directory(font: usize, s: usize) {
     let d = lib_ctx_alloc(mem, 0x14);
     write_usize(d, mem);
     read_fields(s, d + 4, &[4, 2, 2, 2, 2]);
-    write_usize(d + 0x10, lib_ctx_alloc(mem, (read_i16(d + 8) as i32).wrapping_shl(2) as u32));
+    write_usize(d + tt_table_directory::ENTRIES, lib_ctx_alloc(mem, (read_i16(d + 8) as i32).wrapping_shl(2) as u32));
     let mut k = 0;
     while k < read_i16(d + 8) as i32 {
-        write_usize(read_usize(d + 0x10) + 4 * k as usize, tt_read_table_directory_entry(mem, s));
+        write_usize(read_usize(d + tt_table_directory::ENTRIES) + 4 * k as usize, tt_read_table_directory_entry(mem, s));
         k += 1;
     }
     write_usize(font + tt_font::DIRECTORY, d);
@@ -16090,13 +16095,13 @@ unsafe fn read_loca(font: usize, s: usize) {
     if e == 0 {
         return;
     }
-    let t = t2k_stream_open(read_usize(font + tt_font::MEM), s, read_u32(e + 0xc), read_u32(e + 0x10));
+    let t = t2k_stream_open(read_usize(font + tt_font::MEM), s, read_u32(e + tt_table_entry::OFFSET), read_u32(e + tt_table_entry::LENGTH));
     let mem = read_usize(font + tt_font::MEM);
-    let format = read_i16(read_usize(font + tt_font::HEAD) + 0x36);
+    let format = read_i16(read_usize(font + tt_font::HEAD) + tt_head::INDEX_TO_LOC_FORMAT);
     let l = lib_ctx_alloc(mem, 0xe);
-    let n = read_i32(e + 0x10) >> ((format as u32).wrapping_add(1) & 0x1f);
+    let n = read_i32(e + tt_table_entry::LENGTH) >> ((format as u32).wrapping_add(1) & 0x1f);
     write_usize(l, mem);
-    write_i16(l + 0xc, format);
+    write_i16(l + tt_loca::FORMAT, format);
     write_i32(l + 8, n);
     write_usize(l + 4, lib_ctx_alloc(mem, n.wrapping_mul(4) as u32));
     for k in 0..n.max(0) as usize {
@@ -16118,9 +16123,9 @@ unsafe fn read_metrics(font: usize, s: usize, tag: u32, header: usize, field: us
     if e == 0 || read_u32(font + header) == 0 {
         return;
     }
-    let t = t2k_stream_open(read_usize(font + tt_font::MEM), s, read_u32(e + 0xc), read_u32(e + 0x10));
+    let t = t2k_stream_open(read_usize(font + tt_font::MEM), s, read_u32(e + tt_table_entry::OFFSET), read_u32(e + tt_table_entry::LENGTH));
     let glyphs = tt_font_get_glyph_count(font);
-    let metrics = read_u16(read_usize(font + header) + 0x26) as i32;
+    let metrics = read_u16(read_usize(font + header) + tt_hhea::METRICS_COUNT) as i32;
     write_usize(font + field, tt_read_hmtx_or_vmtx(read_usize(font + tt_font::MEM), t, glyphs, metrics));
     t2k_stream_close(t);
     let style = read_usize(font + tt_font::STYLE_METRICS_FN);
@@ -16142,7 +16147,7 @@ unsafe fn free_font_tables(font: usize) {
     if d != 0 {
         let mut k = 0;
         while k < read_i16(d + 8) as i32 {
-            let e = read_usize(read_usize(d + 0x10) + 4 * k as usize);
+            let e = read_usize(read_usize(d + tt_table_directory::ENTRIES) + 4 * k as usize);
             lib_ctx_free(read_usize(e), e);
             k += 1;
         }
@@ -16179,9 +16184,9 @@ unsafe fn free_font_tables(font: usize) {
     if kern != 0 {
         let mut k = 0;
         while k < read_i32(kern + 6) {
-            let sub = read_usize(read_usize(kern + 0xa) + 4 * k as usize);
+            let sub = read_usize(read_usize(kern + tt_kern::SUBTABLES) + 4 * k as usize);
             if read_i16(sub + 4) == 0 {
-                tt_kern_free_format0_table(read_usize(sub + 0xc));
+                tt_kern_free_format0_table(read_usize(sub + tt_kern_subtable::FORMAT0));
             }
             lib_ctx_free(read_usize(sub), sub);
             k += 1;
@@ -16694,7 +16699,7 @@ unsafe fn embolden_offset(units: i16, strength: usize) -> i32 {
 pub(crate) unsafe extern "C" fn font_embolden_advance_widths(m: usize, _mem: usize, units: i32, strength: usize) {
     let d = embolden_offset(units as i16, strength) as i16;
     for k in 0..read_i32(m + 4).max(0) as usize {
-        let at = read_usize(m + 0x10) + 2 * k;
+        let at = read_usize(m + tt_metrics::ADVANCES) + 2 * k;
         write_i16(at, read_i16(at).wrapping_add(d.wrapping_mul(2)));
     }
 }
@@ -16903,7 +16908,7 @@ pub(crate) unsafe extern "C" fn compare_font_embolden_advance_widths(m: usize, m
     let o = original_fn::<unsafe extern "C" fn(usize, usize, i32, usize)>(IDX_FONT_EMBOLDEN_ADVANCE_WIDTHS);
     let n = read_i32(m + 4);
     let bytes = if (0..0x10000).contains(&n) { 2 * n as usize } else { 0 };
-    let (_, _, same, _, _) = crate::comparison::side_by_side(&[(read_usize(m + 0x10), bytes)], || o(m, mem, units, strength),
+    let (_, _, same, _, _) = crate::comparison::side_by_side(&[(read_usize(m + tt_metrics::ADVANCES), bytes)], || o(m, mem, units, strength),
         || font_embolden_advance_widths(m, mem, units, strength));
     SCOREBOARD.record(same, || "font_embolden_advance_widths differs".to_string());
 }
@@ -16929,7 +16934,7 @@ pub(crate) mod t2k_scaler {
     pub(crate) const SETTINGS: usize = 0x139;
     pub(crate) const SFNT_MEM: usize = 0x5c;
     pub(crate) const MEM: usize = 0x4;
-    pub(crate) const ADVANCE_X: usize = 0xa8;
+    pub(crate) const HORIZONTAL_LEFT: usize = 0xa8;
     pub(crate) const LEFT: usize = 0xc4;
     pub(crate) const GLYPH: usize = 0xc8;
     pub(crate) const WIDTH: usize = 0xce;
@@ -17066,7 +17071,7 @@ pub(crate) unsafe extern "C" fn t2k_purge_memory_internal(t: usize, level: i32) 
 /// `−((rounding − product) / divisor)`; mode 2 `fixed_mul(ratio, v)`.
 /// Original: `t2k_scale_coordinates` (0x93f9a0, library_without_asserts, T2K t2k.c, cdecl).
 pub(crate) unsafe extern "C" fn t2k_scale_coordinates(from: usize, to: usize, n: i32, rec: usize) {
-    let (mode, rounding, multiplier) = (read_i16(rec + 0x10), read_i32(rec + 8), read_i16(rec) as i32);
+    let (mode, rounding, multiplier) = (read_i16(rec + tt_scale_record::MODE), read_i32(rec + 8), read_i16(rec) as i32);
     let count = n.max(0) as usize;
     match mode {
         0 => {
@@ -17084,7 +17089,7 @@ pub(crate) unsafe extern "C" fn t2k_scale_coordinates(from: usize, to: usize, n:
             }
         }
         2 => {
-            let ratio = read_i32(rec + 0xc);
+            let ratio = read_i32(rec + tt_scale_record::RATIO);
             for k in 0..count {
                 write_i32(to + 4 * k, fixed_mul(ratio, read_i16(from + 2 * k) as i32));
             }
@@ -17105,7 +17110,7 @@ pub(crate) unsafe extern "C" fn t2k_apply_five_tap_bitmap_filter(t: usize) {
     write_i32(t + t2k_scaler::WIDTH, row);
     let size = row.wrapping_mul(height);
     write_i32(t + t2k_scaler::LEFT, read_i32(t + t2k_scaler::LEFT).wrapping_sub(0x80));
-    write_i32(t + t2k_scaler::ADVANCE_X, read_i32(t + t2k_scaler::ADVANCE_X).wrapping_sub(0x80));
+    write_i32(t + t2k_scaler::HORIZONTAL_LEFT, read_i32(t + t2k_scaler::HORIZONTAL_LEFT).wrapping_sub(0x80));
     let out = lib_ctx_alloc(read_usize(t + t2k_scaler::MEM), size as u32);
     if size > 0 {
         core::ptr::write_bytes(out as *mut u8, 0, size as usize);
@@ -17150,7 +17155,7 @@ pub(crate) unsafe extern "C" fn compare_t2k_scale_coordinates(from: usize, to: u
     let o = original_fn::<unsafe extern "C" fn(usize, usize, i32, usize)>(IDX_T2K_SCALE_COORDINATES);
     let bytes = if (0..0x10000).contains(&n) { 4 * n as usize } else { 0 };
     let (_, _, same, _, _) = crate::comparison::side_by_side(&[(to, bytes)], || o(from, to, n, rec), || t2k_scale_coordinates(from, to, n, rec));
-    SCOREBOARD.record(same, || format!("t2k_scale_coordinates(n = {}, mode {}) differs", n, read_i16(rec + 0x10)));
+    SCOREBOARD.record(same, || format!("t2k_scale_coordinates(n = {}, mode {}) differs", n, read_i16(rec + tt_scale_record::MODE)));
 }
 
 pub(crate) unsafe extern "C" fn compare_t2k_apply_five_tap_bitmap_filter(t: usize) {
@@ -17207,13 +17212,13 @@ pub(crate) unsafe extern "C" fn t2k_render_glyph_internal(t: usize, code: i32, d
     let auto_hint;
     if tt_hint != 0 {
         let head = read_usize(read_usize(t + t2k_scaler::FONT) + tt_font::HEAD);
-        if head == 0 || read_i16(head + 0x38) == 2000 || read_i16(head + 0x38) == 2001 {
+        if head == 0 || read_i16(head + tt_head::GLYPH_DATA_FORMAT) == 2000 || read_i16(head + tt_head::GLYPH_DATA_FORMAT) == 2001 {
             cmd |= 1;
             tt_hint = 0;
             auto_hint = cmd & 0x281 != 0;
         } else {
             cmd &= 0xfffe;
-            let smallest = read_i16(head + 0x32) as i32;
+            let smallest = read_i16(head + tt_head::LOWEST_REC_PPEM) as i32;
             if read_i32(t + t2k_scaler::X_PPEM) < smallest || read_i32(t + t2k_scaler::Y_PPEM) < smallest {
                 cmd &= 0xff7f;
                 tt_hint = 0;
@@ -17520,7 +17525,7 @@ unsafe fn finish_glyph(t: usize, g: usize, n: i32, depth: i32, cmd: u32, aw: u16
     if read_u32(t + 0x1c) == 0 {
         transform_points(t, xs, ys, n);
     }
-    write_i32(t + 0x94, read_i32(x(n + 1)).wrapping_sub(read_i32(x(n))));
+    write_i32(t + t2k_scaler::ADVANCE, read_i32(x(n + 1)).wrapping_sub(read_i32(x(n))));
     write_i32(t + 0x98, read_i32(y(n + 1)).wrapping_sub(read_i32(y(n))));
     write_i32(t + 0xb0, read_i32(x(n + 2)).wrapping_sub(read_i32(x(n + 3))));
     write_i32(t + 0xb4, read_i32(y(n + 2)).wrapping_sub(read_i32(y(n + 3))));
@@ -17597,13 +17602,13 @@ unsafe fn render_bitmap(t: usize, g: usize, n: i32, cmd: u32, grey: i32) {
             read_usize(g + t2k_glyph::ENDS), xs, ys, read_usize(g + t2k_glyph::ON_CURVE), grey, read_i16(g + t2k_glyph::CURVE_ORDER) as i32,
             dropout as i32, column_dropout as i32, read_i32(t + 0x122));
         t2k_scan_convert_to_bitmap(sc, small as usize, (cmd & 0x20) as i32);
-        write_i32(t + 0xce, read_i32(sc + 4).wrapping_sub(read_i32(sc)));
-        write_i32(t + 0xd2, read_i32(sc + 0xc).wrapping_sub(read_i32(sc + 8)));
-        write_i32(t + 0xa4, read_i32(sc + 0x10));
-        write_i32(t + 0xa8, read_i32(sc + 0x14));
+        write_i32(t + t2k_scaler::WIDTH, read_i32(sc + 4).wrapping_sub(read_i32(sc)));
+        write_i32(t + t2k_scaler::HEIGHT, read_i32(sc + 0xc).wrapping_sub(read_i32(sc + 8)));
+        write_i32(t + t2k_scaler::TOP, read_i32(sc + 0x10));
+        write_i32(t + t2k_scaler::HORIZONTAL_LEFT, read_i32(sc + 0x14));
         write_i32(t + 0xc0, read_i32(sc + 0x10));
-        write_i32(t + 0xc4, read_i32(sc + 0x14));
-        write_i32(t + 0xd6, read_i32(sc + 0x18));
+        write_i32(t + t2k_scaler::LEFT, read_i32(sc + 0x14));
+        write_i32(t + t2k_scaler::ROW_BYTES, read_i32(sc + 0x18));
         if grey as u8 == 0 && read_u32(t + 0x1c) != 0 {
             if read_u32(sc + t2k_scan::ROW_DROPOUT_USED) == 0 && index < 0x800 {
                 write_u8(bitset(0x10), read_u8(bitset(0x10)) | mask);
@@ -17614,7 +17619,7 @@ unsafe fn render_bitmap(t: usize, g: usize, n: i32, cmd: u32, grey: i32) {
         }
     }
     let at = |a: usize, k: i32| read_i32(a + 4 * k as usize);
-    write_i32(t + 0xc4, read_i32(t + 0xc4).wrapping_sub(at(xs, n + 2)));
+    write_i32(t + t2k_scaler::LEFT, read_i32(t + t2k_scaler::LEFT).wrapping_sub(at(xs, n + 2)));
     write_i32(t + 0xc0, read_i32(t + 0xc0).wrapping_sub(at(ys, n + 2)));
     if read_i32(g + 0xa) < 1 {
         write_u32(t + t2k_scaler::BITMAP, read_u32(sc + 0x1c));
@@ -17622,13 +17627,13 @@ unsafe fn render_bitmap(t: usize, g: usize, n: i32, cmd: u32, grey: i32) {
         write_u32(t + t2k_scaler::BITMAP_2, 0);
     }
     if at(xs, n) != 0 {
-        write_i32(t + 0xa8, read_i32(t + 0xa8).wrapping_sub(at(xs, n)));
+        write_i32(t + t2k_scaler::HORIZONTAL_LEFT, read_i32(t + t2k_scaler::HORIZONTAL_LEFT).wrapping_sub(at(xs, n)));
     }
     if at(ys, n) != 0 {
-        write_i32(t + 0xa4, read_i32(t + 0xa4).wrapping_sub(at(ys, n)));
+        write_i32(t + t2k_scaler::TOP, read_i32(t + t2k_scaler::TOP).wrapping_sub(at(ys, n)));
     }
-    write_i32(t + 0xa8, read_i32(t + 0xa8) & !0x3f);
-    write_i32(t + 0xa4, read_i32(t + 0xa4) & !0x3f);
+    write_i32(t + t2k_scaler::HORIZONTAL_LEFT, read_i32(t + t2k_scaler::HORIZONTAL_LEFT) & !0x3f);
+    write_i32(t + t2k_scaler::TOP, read_i32(t + t2k_scaler::TOP) & !0x3f);
     t2k_scan_converter_delete(sc);
 }
 
@@ -18517,11 +18522,11 @@ impl FitEdge {
     unsafe fn set_group(self, v: i16) { write_i16(self.0 + 6, v) }
     unsafe fn partner_group(self) -> i16 { read_i16(self.0 + 8) }
     unsafe fn set_partner_group(self, v: i16) { write_i16(self.0 + 8, v) }
-    unsafe fn link(self) -> i16 { read_i16(self.0 + 0xa) }
-    unsafe fn set_link(self, v: i16) { write_i16(self.0 + 0xa, v) }
-    unsafe fn flags(self) -> u16 { read_u16(self.0 + 0xc) }
+    unsafe fn link(self) -> i16 { read_i16(self.0 + fit_edge::LINK) }
+    unsafe fn set_link(self, v: i16) { write_i16(self.0 + fit_edge::LINK, v) }
+    unsafe fn flags(self) -> u16 { read_u16(self.0 + fit_edge::FLAGS) }
     unsafe fn has(self, f: u16) -> bool { self.flags() & f != 0 }
-    unsafe fn add(self, f: u16) { write_u16(self.0 + 0xc, self.flags() | f) }
+    unsafe fn add(self, f: u16) { write_u16(self.0 + fit_edge::FLAGS, self.flags() | f) }
 }
 
 /// The sorted edge list: an array of pointers to `FitEdge`s (indexes as the original reads them, unchecked).
@@ -18574,10 +18579,10 @@ struct FitAxis {
 /// Original: `glyph_hint_fit_outline_both_axes` (0x93c680, library_without_asserts, T2K autogrid, cdecl: glyph,
 /// hinter).
 pub(crate) unsafe extern "C" fn glyph_hint_fit_outline_both_axes(g: HintGlyph, h: GlyphHinter) -> i32 {
-    let tenth = read_i16(h.0 + 0x29c) as i32 / 100;
+    let tenth = read_i16(h.0 + glyph_hinter::UNITS_PER_EM) as i32 / 100;
     let group_gap = tenth / 10 + 1;
     let near_gap = tenth * 3 + 1;
-    let groups = read_usize(h.0 + 0x3c);
+    let groups = read_usize(h.0 + glyph_hinter::POINT_GROUPS);
     let last = h.contour_end(h.contour_count() as i32 - 1);
     let capacity = last * 2 + 0x12;
     // the scale search's state of the fitting (+0x3f8..+0x3fc, +0x43e, +0x440)
@@ -18586,7 +18591,7 @@ pub(crate) unsafe extern "C" fn glyph_hint_fit_outline_both_axes(g: HintGlyph, h
     write_i16(h.0 + 0x3f8, 0);
     write_i16(h.0 + 0x43e, 1);
     write_i16(h.0 + 0x440, 0);
-    let mem = read_usize(h.0 + 0x444);
+    let mem = read_usize(h.0 + glyph_hinter::MEM);
     let records = lib_mem_alloc(mem, capacity.wrapping_mul(FIT_EDGE_SIZE));
     let edges = FitEdges(lib_mem_alloc(mem, capacity.wrapping_mul(4)));
     let mut plain = false;
@@ -18635,7 +18640,7 @@ unsafe fn push_fit_edge(records: usize, edges: FitEdges, n: &mut i32, point: i32
     edges.set(*n, e);
     write_i16(e.0, point as i16);
     write_i16(e.0 + 2, partner as i16);
-    write_u16(e.0 + 0xc, flags);
+    write_u16(e.0 + fit_edge::FLAGS, flags);
     *n += 1;
     e
 }
@@ -18645,8 +18650,8 @@ unsafe fn push_fit_edge(records: usize, edges: FitEdges, n: &mut i32, point: i32
 unsafe fn collect_fit_edges(h: GlyphHinter, g: HintGlyph, axis: &FitAxis, records: usize, edges: FitEdges, last: i32, plain: &mut bool) -> (i32, i32, i32) {
     let (along, across) = (axis.along, axis.across);
     let mut n = 0;
-    let constraints = read_usize(h.0 + 0x58);
-    for k in 0..read_i32(h.0 + 0x50) {
+    let constraints = read_usize(h.0 + glyph_hinter::CONSTRAINT_LIST);
+    for k in 0..read_i32(h.0 + glyph_hinter::CONSTRAINT_COUNT) {
         let c = constraints.wrapping_add((k as usize).wrapping_mul(8));
         if read_u8(c) != CONSTRAINT_STEM || read_u8(c + 1) != axis.class {
             continue;
@@ -18921,26 +18926,26 @@ unsafe fn place_fit_edges(h: GlyphHinter, g: HintGlyph, axis: &FitAxis, edges: F
         let slot = edges.at(i).slot();
         if slot >= 0 && i != zone_at {
             glyph_hint_refine_scale_step(h, g, x, slot, p as i16);
-            if read_i32(h.0 + 0x432) != 0 {
+            if read_i32(h.0 + glyph_hinter::SCALE_SEARCHING) != 0 {
                 // the scale search goes on: back to the last zone edge, the edges after it unplaced
                 covered!("rx03_12 scale search restart");
                 reach = zone_at;
                 i = m - 1;
                 if i > zone_at {
                     for k in (zone_at + 1..=i).rev() {
-                        let r = edges.at(k).0 + 0xc;
+                        let r = edges.at(k).0 + fit_edge::FLAGS;
                         write_u16(r, read_u16(r) & !EDGE_PLACED);
                     }
                     i = zone_at;
                 }
                 continue;
             }
-            if read_i32(h.0 + 0x42e) != 0 {
+            if read_i32(h.0 + glyph_hinter::SCALE_LAST_MISS) != 0 {
                 let (a, b) = (edges.at(zone_at).point(), p);
                 for k in zone_at + 1..i {
                     let q = edges.at(k).point();
                     interpolate_fit_point(h, g, axis, a, q, b);
-                    if read_i32(h.0 + 0x448) == 0 {
+                    if read_i32(h.0 + glyph_hinter::UNROUNDED) == 0 {
                         round_fit_point(h, g, axis, q);
                     }
                 }
@@ -20094,12 +20099,12 @@ struct RecordHolder(usize);
 impl RecordHolder {
     /// The holder's name (`exe::database_format_name_from_ids`, mode 1, 200 bytes).
     unsafe fn name(self, buf: &mut [u8; 0xc8]) {
-        exe::database_format_name_from_ids(read_u32(self.0), read_u32(self.0 + 4), read_u32(self.0 + 8), buf.as_mut_ptr(), 0xc8, 1, read_u32(self.0 + 0xc));
+        exe::database_format_name_from_ids(read_u32(self.0), read_u32(self.0 + 4), read_u32(self.0 + 8), buf.as_mut_ptr(), 0xc8, 1, read_u32(self.0 + record_holder::STAFF_ID));
     }
     /// The person's link (0x7d7) when his names still match (`exe::database_staff_matches_names`).
     unsafe fn link(self, out: usize, name: &[u8; 0xc8]) {
-        let staff = staff_at(read_i32(self.0 + 0xc) as isize);
-        if exe::database_staff_matches_names(staff, read_u32(self.0), read_u32(self.0 + 4), read_u32(self.0 + 8), self.0 + 0x10) != 0 {
+        let staff = staff_at(read_i32(self.0 + record_holder::STAFF_ID) as isize);
+        if exe::database_staff_matches_names(staff, read_u32(self.0), read_u32(self.0 + 4), read_u32(self.0 + 8), self.0 + record_holder::DATE) != 0 {
             exe::text_add_link(out, name.as_ptr(), 0x7d7, staff);
         }
     }
@@ -20341,9 +20346,9 @@ pub(crate) mod club_history_consts {
 #[allow(dead_code)]
 mod comp_stats_season_end {
     /// i32 / u32 / u16 in the all-time records (+0x6b): the most points in a season, the club and the season's year.
-    pub(crate) const ALL_TIME_MOST_POINTS: usize = 0x91;
-    pub(crate) const ALL_TIME_MOST_POINTS_CLUB: usize = 0x95;
-    pub(crate) const ALL_TIME_MOST_POINTS_YEAR: usize = 0x99;
+    pub(crate) const ALL_TIME_BEST_AVERAGE_ATTENDANCE: usize = 0x91;
+    pub(crate) const ALL_TIME_BEST_AVERAGE_ATTENDANCE_CLUB: usize = 0x95;
+    pub(crate) const ALL_TIME_BEST_AVERAGE_ATTENDANCE_YEAR: usize = 0x99;
     /// The all-time rating record (+0x189): f32 rating, the holder's name reference, the games (byte), the club and
     /// the season's year (word).
     pub(crate) const ALL_TIME_RATING: usize = 0x1af;
@@ -21322,6 +21327,10 @@ pub(crate) mod search_filters_fields {
 /// The fields of a `SearchFilters` block the screen reads.
 #[allow(dead_code)]
 mod search_filters_block {
+    pub(super) const NATIONALITY_OPTION: usize = 0x8; // 4 byte(s): remembered nationality option low dword (4, 8, 0x10 or 0x20)
+    pub(super) const NATIONALITY_OPTION_HIGH: usize = 0xc; // 4 byte(s): high dword of the remembered nationality option (pair with +8)
+    pub(super) const BASED_IN_OPTION: usize = 0x10; // 4 byte(s): remembered based-in option low dword (0x800000 or 0x1000000)
+    pub(super) const BASED_IN_OPTION_HIGH: usize = 0x14; // 4 byte(s): high dword of the remembered based-in option (pair with +0x10)
     /// u32 x2: the general flag mask (low, high).
     pub(super) const MASK_LOW: usize = 0x0;
     pub(super) const MASK_HIGH: usize = 0x4;
@@ -21819,16 +21828,16 @@ pub(crate) mod comp_stats_obj {
     /// The current season's records (`SEASON_RECORDS_SIZE` bytes).
     pub(crate) const SEASON_RECORDS: usize = 0x28f;
     /// u32 / u32 / u16 inside the season records (+0x6b): the most points, the club and a word cleared with them.
-    pub(crate) const SEASON_MOST_POINTS: usize = 0x2fa;
-    pub(crate) const SEASON_MOST_POINTS_CLUB: usize = 0x2fe;
-    pub(crate) const SEASON_MOST_POINTS_EXTRA: usize = 0x302;
+    pub(crate) const SEASON_BEST_AVERAGE_ATTENDANCE: usize = 0x2fa;
+    pub(crate) const SEASON_BEST_AVERAGE_ATTENDANCE_CLUB: usize = 0x2fe;
+    pub(crate) const SEASON_BEST_AVERAGE_ATTENDANCE_YEAR: usize = 0x302;
     /// The season rating record inside the season records (+0x189): f32 rating, the holder's name reference, the
     /// appearances (byte), the club (dword) and a word cleared with them.
     pub(crate) const SEASON_RATING: usize = 0x418;
     pub(crate) const SEASON_RATING_HOLDER: usize = 0x41c;
     pub(crate) const SEASON_RATING_GAMES: usize = 0x434;
     pub(crate) const SEASON_RATING_CLUB: usize = 0x435;
-    pub(crate) const SEASON_RATING_EXTRA: usize = 0x439;
+    pub(crate) const SEASON_RATING_YEAR: usize = 0x439;
     /// The two keys of the archived seasons in the file list (`COMP_STATS_ARCHIVE_LIST`).
     pub(crate) const ARCHIVE_KEY1: usize = 0x4f8;
     pub(crate) const ARCHIVE_KEY2: usize = 0x4fc;
@@ -23796,13 +23805,13 @@ unsafe extern "thiscall" fn port_6d6f70(this: usize, a1: u32, a2: u32, a3: u32, 
         });
         return;
     }
-    let nivel = DEPTH.fetch_add(1, Relaxed);
+    let level = DEPTH.fetch_add(1, Relaxed);
     // in the autotest the narrator is fake: the call is only recorded
     if !SYNTHETIC.load(Relaxed) {
         f(this, a1, a2, a3, a4, a5, a6, a7);
     }
     DEPTH.fetch_sub(1, Relaxed);
-    if nivel == 0 && RECORDING_6D6F70.load(Relaxed) {
+    if level == 0 && RECORDING_6D6F70.load(Relaxed) {
         let depois = crate::comparison::MemorySnapshot::read(&crate::rng::STATE_REGIONS);
         TAPE_6D6F70.lock().unwrap_or_else(|e| e.into_inner()).push((this, [a1, a2, a3, a4, a5, a6, a7], depois));
     }
@@ -23898,10 +23907,10 @@ pub unsafe fn instalar(comparando: bool) {
         if comparando && (PROLOGOS[i].address == 0x6f5c30 || PROLOGOS[i].address == 0x70dfd0 || PROLOGOS[i].address == 0x867560) {
             continue;
         }
-        let destino = if comparando { comp[i] } else { rust[i] };
-        let feito = detours::hook(nomes[i], &PROLOGOS[i], destino);
+        let target = if comparando { comp[i] } else { rust[i] };
+        let done = detours::hook(nomes[i], &PROLOGOS[i], target);
         // refused (routine changed by another patch): orig(i) calls the exe itself, which runs without a detour
-        ORIGINAIS[i] = feito.unwrap_or(PROLOGOS[i].address);
+        ORIGINAIS[i] = done.unwrap_or(PROLOGOS[i].address);
     }
     if comparando {
         linha("engine: comparison mode (original x Rust)");
@@ -23921,7 +23930,7 @@ static DIAG_CLUB: AtomicUsize = AtomicUsize::new(usize::MAX);
 static DIAG_MARK: AtomicUsize = AtomicUsize::new(0);
 
 unsafe fn diag_contract(c: usize) -> String {
-    format!("+0x44 {} +0x45 {:#x} +0x40 {:#x} +0x49 {} +0x4e {:#x} +0x4f {:#x}", read_u8(c + 0x44) as i8, read_u32(c + 0x45), read_u32(c + 0x40), read_u8(c + 0x49), read_u8(c + 0x4e), read_u8(c + 0x4f))
+    format!("+0x44 {} +0x45 {:#x} +0x40 {:#x} +0x49 {} +0x4e {:#x} +0x4f {:#x}", read_u8(c + contract::MORALE) as i8, read_u32(c + contract::GRIEVANCES), read_u32(c + contract::FLAGS), read_u8(c + contract::LEAVING_ON_BOSMAN), read_u8(c + contract::TRANSFER_STATUS), read_u8(c + contract::SQUAD_STATUS))
 }
 
 static DIAG_CALLS: AtomicU32 = AtomicU32::new(0);
@@ -23944,12 +23953,12 @@ unsafe extern "thiscall" fn diag_complaint(c: usize, f: u32, z: u32) -> u32 {
     if c != 0 {
         diag_sample(c, "queixa");
     }
-    let alvo = c != 0 && (read_u32(c) as usize == DIAG_PERSON.load(Relaxed) || read_u32(c + 4) as usize == DIAG_CLUB.load(Relaxed));
-    if alvo {
+    let target = c != 0 && (read_u32(c) as usize == DIAG_PERSON.load(Relaxed) || read_u32(c + 4) as usize == DIAG_CLUB.load(Relaxed));
+    if target {
         linha(&format!("diag complaint person {} complaint {:#x} z {} before: {}", read_u32(c), f, z, diag_contract(c)));
     }
     let r = core::mem::transmute::<usize, unsafe extern "thiscall" fn(usize, u32, u32) -> u32>(DIAG_COMPLAINT.load(Relaxed))(c, f, z);
-    if alvo {
+    if target {
         linha(&format!("diag complaint person {} returned {} after: {}", read_u32(c), r, diag_contract(c)));
     }
     // CM_DIAG_FORCAR=Q: a synthetic complaint Q on person P's contract, once, right after the game's first complaint
@@ -23973,12 +23982,12 @@ unsafe extern "thiscall" fn diag_mark(c: usize, f: u32) -> u32 {
     if c != 0 {
         diag_sample(c, "marca");
     }
-    let alvo = c != 0 && (read_u32(c) as usize == DIAG_PERSON.load(Relaxed) || read_u32(c + 4) as usize == DIAG_CLUB.load(Relaxed));
-    if alvo {
+    let target = c != 0 && (read_u32(c) as usize == DIAG_PERSON.load(Relaxed) || read_u32(c + 4) as usize == DIAG_CLUB.load(Relaxed));
+    if target {
         linha(&format!("diag mark person {} mark {:#x} before: {}", read_u32(c), f, diag_contract(c)));
     }
     let r = core::mem::transmute::<usize, unsafe extern "thiscall" fn(usize, u32) -> u32>(DIAG_MARK.load(Relaxed))(c, f);
-    if alvo {
+    if target {
         linha(&format!("diag mark person {} returned {} after: {}", read_u32(c), r, diag_contract(c)));
     }
     r
@@ -24006,14 +24015,14 @@ pub unsafe fn install_passthrough() {
 unsafe fn grid_inconsistent(m: Engine) -> Option<String> {
     for x in 0..9i8 {
         for y in 0..12i8 {
-            let casa = m.cell(x, y).addr();
+            let home = m.cell(x, y).addr();
             for l in 0..2usize {
-                let n = read_i8(casa + (0x58 + l));
+                let n = read_i8(home + (0x58 + l));
                 if !(0..=11).contains(&n) {
                     return Some(format!("cell ({},{}) side {} count {}", x, y, l, n));
                 }
                 for i in 0..n as usize {
-                    let p = MatchPlayer(read_usize(casa + 4 * (11 * l + i)));
+                    let p = MatchPlayer(read_usize(home + 4 * (11 * l + i)));
                     let base = m.player(l as i8, 0).addr();
                     if p.addr() < base || p.addr() >= base + 20 * 0x1be || (p.addr() - base) % 0x1be != 0 {
                         return Some(format!("casa ({},{}) lado {} entrada {}/{} = {:#x}", x, y, l, i, n, p.addr()));
@@ -24067,21 +24076,21 @@ pub unsafe fn autoteste(casos: u64) {
                 *((m + campo + lado * 4) as *mut usize) = t.as_ptr() as usize;
             }
             let x = s.next_u64();
-            *((m + 0x8eaf) as *mut u8) = x as u8;
-            *((m + 0x8eb0) as *mut u8) = (x >> 8) as u8;
-            *((m + 0x8ed8) as *mut u16) = (x >> 16) as u16;
+            *((m + engine::OFFSIDE_LINE) as *mut u8) = x as u8;
+            *((m + engine::OFFSIDE_LINE_SIDE1) as *mut u8) = (x >> 8) as u8;
+            *((m + engine::BALL_DIRECTION) as *mut u16) = (x >> 16) as u16;
             let j = jogador.as_mut_ptr() as usize;
             let y = s.next_u64();
-            *((j + 0x19) as *mut i8) = (y % 15) as i8 - 2; // -2..=12
-            *((j + 0x27) as *mut i8) = ((y >> 8) % 2) as i8;
-            *((j + 0x103) as *mut i8) = ((y >> 16) % 13) as i8 - 2;
+            *((j + match_player::POSITION) as *mut i8) = (y % 15) as i8 - 2; // -2..=12
+            *((j + match_player::SIDE) as *mut i8) = ((y >> 8) % 2) as i8;
+            *((j + match_player::CELL_Y) as *mut i8) = ((y >> 16) % 13) as i8 - 2;
             let lado = [0u8, 1, 2, 255][((y >> 24) % 4) as usize];
             compare_table_a(m, j);
             compare_table_b(m, j);
             compare_diferenca(m, lado, (y >> 32) as u8);
             compare_band(lado, ((y >> 40) % 10) as i8 - 1, ((y >> 44) % 14) as i8 - 1);
             compare_limit(lado, ((y >> 48) % 14) as i8 - 2);
-            *((j + 0x27) as *mut i8) = [0i8, 1, 2, -1][((y >> 52) % 4) as usize];
+            *((j + match_player::SIDE) as *mut i8) = [0i8, 1, 2, -1][((y >> 52) % 4) as usize];
             compare_player_condition(j);
             // coordinates with differences of -5..=5 (the global table is read from the game itself)
             let z = s.next_u64();
@@ -24090,51 +24099,51 @@ pub unsafe fn autoteste(casos: u64) {
             compare_by_difference(m, a, b, c, d);
             // routines that take side and values from the player itself
             let w = s.next_u64();
-            *((j + 0x27) as *mut i8) = [0i8, 1, 2, -1][(w % 4) as usize];
-            *((j + 0x19) as *mut i8) = ((w >> 4) % 15) as i8 - 2;
-            *((j + 0x102) as *mut i8) = ((w >> 8) % 10) as i8 - 1;
-            *((j + 0x103) as *mut i8) = ((w >> 12) % 15) as i8 - 2;
+            *((j + match_player::SIDE) as *mut i8) = [0i8, 1, 2, -1][(w % 4) as usize];
+            *((j + match_player::POSITION) as *mut i8) = ((w >> 4) % 15) as i8 - 2;
+            *((j + match_player::CELL_X) as *mut i8) = ((w >> 8) % 10) as i8 - 1;
+            *((j + match_player::CELL_Y) as *mut i8) = ((w >> 12) % 15) as i8 - 2;
             let o = outro.as_ptr() as usize;
             for (campo, bit) in [(0xf582usize, 20), (0xf586, 22), (0xf58a, 24)] {
                 *((m + campo) as *mut usize) = if (w >> bit) & 1 == 1 { j } else { o };
             }
-            *((j + 0x19e) as *mut usize) = if (w >> 26) % 4 == 0 { 0 } else { m };
-            *((m + 0x8eac) as *mut u8) = (w >> 32) as u8;
-            *((m + 0x8ead) as *mut u8) = (w >> 40) as u8;
+            *((j + match_player::ENGINE) as *mut usize) = if (w >> 26) % 4 == 0 { 0 } else { m };
+            *((m + engine::GOALKEEPER_NEAREST) as *mut u8) = (w >> 32) as u8;
+            *((m + engine::GOALKEEPER_NEAREST_SIDE1) as *mut u8) = (w >> 40) as u8;
             compare_player_difference(m, j);
             compare_player_limit(j);
             compare_player_band(j, lado);
             // the ones going through 0x6c38c0 only get side 0 or 1 (index of the side table)
-            let lado_real = *((j + 0x27) as *const i8);
-            *((j + 0x27) as *mut i8) = ((w >> 16) % 2) as i8;
+            let side_real = *((j + match_player::SIDE) as *const i8);
+            *((j + match_player::SIDE) as *mut i8) = ((w >> 16) % 2) as i8;
             compare_player_table(j);
             compare_side_byte(m, j);
             // batch 3 (with side 0 or 1 still holding: 0x6f4600 indexes the side's block).
             // 0x6f4600 always has an engine (with 0x19e zeroed the original reads address 0 and crashes).
-            *((j + 0x19e) as *mut usize) = m;
+            *((j + match_player::ENGINE) as *mut usize) = m;
             let u = s.next_u64();
             for k in 0..16 {
-                *((m + 0x91e2 + 6371 * ((j + 0x27) as *const u8).read() as usize + 0x5b4 + k) as *mut u8) = (u >> (k * 4)) as u8;
+                *((m + engine::TACTICS + 6371 * ((j + match_player::SIDE) as *const u8).read() as usize + formation_fields::MARKING_TYPES + k) as *mut u8) = (u >> (k * 4)) as u8;
             }
-            *((j + 0x108) as *mut u8) = (u >> 3) as u8;
-            *((j + 0x10a) as *mut u8) = (u >> 11) as u8;
-            *((j + 0x2b) as *mut i8) = ((u >> 19) % 5) as i8 - 1;
-            *((m + 0x8eb2) as *mut u8) = ((u >> 22) % 3 == 0) as u8;
-            *((m + 0xf57a) as *mut usize) = if (u >> 24) % 5 == 0 { j } else { o };
-            *((j + 0x19) as *mut i8) = ((u >> 27) % 11) as i8;
-            compare_position_byte(m + 0x91e2, ((u >> 31) % 16) as i8);
+            *((j + match_player::MOMENT_MARKING) as *mut u8) = (u >> 3) as u8;
+            *((j + match_player::MOMENT_POSITIONING) as *mut u8) = (u >> 11) as u8;
+            *((j + match_player::BUSY) as *mut i8) = ((u >> 19) % 5) as i8 - 1;
+            *((m + engine::RESTART_TYPE) as *mut u8) = ((u >> 22) % 3 == 0) as u8;
+            *((m + engine::SET_PIECE_TAKER) as *mut usize) = if (u >> 24) % 5 == 0 { j } else { o };
+            *((j + match_player::POSITION) as *mut i8) = ((u >> 27) % 11) as i8;
+            compare_position_byte(m + engine::TACTICS, ((u >> 31) % 16) as i8);
             compare_field_by_position(j);
             compare_can_choose(m, if (u >> 33) % 8 == 0 { 0 } else { j }, ((u >> 36) % 10) as i8 - 1, ((u >> 40) % 15) as i8 - 2);
-            *((j + 0x27) as *mut i8) = lado_real;
+            *((j + match_player::SIDE) as *mut i8) = side_real;
             // direction: neighbouring coordinates (including the same point and the fixed cases), attributes
             let v = s.next_u64();
             let pp = pessoa.as_mut_ptr() as usize;
-            *((j + 0x6d) as *mut usize) = pp;
-            *((pp + 0x30) as *mut i8) = ((v >> 4) % 21) as i8;
-            *((pp + 0x3b) as *mut i8) = ((v >> 9) % 21) as i8;
-            *((j + 0x10c) as *mut i8) = ((v >> 14) % 21) as i8;
-            *((j + 0x105) as *mut i8) = ((v >> 19) % 21) as i8;
-            *((j + 0x19a) as *mut u16) = (v >> 24) as u16;
+            *((j + match_player::PLAYER) as *mut usize) = pp;
+            *((pp + player_sheet::LEFT_FOOT) as *mut i8) = ((v >> 4) % 21) as i8;
+            *((pp + player_sheet::RIGHT_FOOT) as *mut i8) = ((v >> 9) % 21) as i8;
+            *((j + match_player::MOMENT_AGILITY) as *mut i8) = ((v >> 14) % 21) as i8;
+            *((j + match_player::MOMENT_ANTICIPATION) as *mut i8) = ((v >> 19) % 21) as i8;
+            *((j + match_player::FACING) as *mut u16) = (v >> 24) as u16;
             let (a, b) = (((v >> 40) % 12) as i8, ((v >> 44) % 12) as i8);
             let (c, d) = if v % 3 == 0 {
                 (a, b) // same point
@@ -24149,39 +24158,39 @@ pub unsafe fn autoteste(casos: u64) {
             let q = s.next_u64();
             let faixas = [9500.0f32, 8750.0, 7750.0, 0.0, 10000.0, 100.0];
             let base = faixas[(q % 6) as usize];
-            *((j + 0x4d) as *mut f32) = base + ((q >> 8) % 2001) as f32 / 10.0 - 100.0;
-            *((j + 0xd5) as *mut f32) = ((q >> 20) % 400) as f32 / 10.0 - 5.0;
+            *((j + match_player::STAMINA) as *mut f32) = base + ((q >> 8) % 2001) as f32 / 10.0 - 100.0;
+            *((j + match_player::STAMINA_ATTRIBUTE) as *mut f32) = ((q >> 20) % 400) as f32 / 10.0 - 5.0;
             let x = ((q >> 30) % 5000) as f32 / 7.0;
             let codigo = [-1i16, 19, 21, 33, 36, 46, 20, 47, 18, 0, -2, 1000][((q >> 44) % 12) as usize];
             compare_tire_fatigue(j, x, codigo);
-            *((j + 0x10c) as *mut i8) = ((q >> 50) % 25) as i8 - 2;
-            *((j + 0x19a) as *mut i16) = ((q >> 54) % 400) as i16 - 20;
-            compare_facing(j, read_i8(j + 0x102).wrapping_add(((q >> 58) % 11) as i8 - 5), read_i8(j + 0x103).wrapping_add(((q >> 61) % 7) as i8 - 3));
+            *((j + match_player::MOMENT_AGILITY) as *mut i8) = ((q >> 50) % 25) as i8 - 2;
+            *((j + match_player::FACING) as *mut i16) = ((q >> 54) % 400) as i16 - 20;
+            compare_facing(j, read_i8(j + match_player::CELL_X).wrapping_add(((q >> 58) % 11) as i8 - 5), read_i8(j + match_player::CELL_Y).wrapping_add(((q >> 61) % 7) as i8 - 3));
             // batch 5
             let g = s.next_u64();
             let gp = grupo.as_mut_ptr() as usize;
             for (k, jog) in jogadores.iter_mut().enumerate() {
                 let jp = jog.as_mut_ptr() as usize;
-                *((jp + 0x2b) as *mut i8) = ((g >> (k % 32)) % 4) as i8 - 1;
-                *((jp + 0x19) as *mut i8) = ((g >> ((k + 7) % 40)) % 13) as i8 - 2;
+                *((jp + match_player::BUSY) as *mut i8) = ((g >> (k % 32)) % 4) as i8 - 1;
+                *((jp + match_player::POSITION) as *mut i8) = ((g >> ((k + 7) % 40)) % 13) as i8 - 2;
                 *((gp + (k / 11) * 44 + (k % 11) * 4) as *mut usize) = jp;
             }
-            *((gp + 0x58) as *mut i8) = (g % 13) as i8 - 1;
-            *((gp + 0x59) as *mut i8) = ((g >> 5) % 13) as i8 - 1;
-            let lado_g = ((g >> 10) % 2) as i8;
+            *((gp + grid_cell::OCCUPANT_COUNT) as *mut i8) = (g % 13) as i8 - 1;
+            *((gp + grid_cell::OCCUPANT_COUNT + 1) as *mut i8) = ((g >> 5) % 13) as i8 - 1;
+            let side_g = ((g >> 10) % 2) as i8;
             let modo = [0i8, 1, 2, 2][((g >> 12) % 4) as usize];
-            compare_procurar(m, lado_g, gp, (g >> 14) as u32, (g >> 20) as u32, (g >> 26) as u32, (g >> 32) as u32, modo);
+            compare_procurar(m, side_g, gp, (g >> 14) as u32, (g >> 20) as u32, (g >> 26) as u32, (g >> 32) as u32, modo);
             let h = s.next_u64();
-            *((j + 0x27) as *mut i8) = [0i8, 1, 2][(h % 3) as usize];
-            *((j + 0x102) as *mut i8) = ((h >> 2) % 9) as i8 - 1;
-            *((j + 0x103) as *mut i8) = ((h >> 6) % 14) as i8 - 1;
+            *((j + match_player::SIDE) as *mut i8) = [0i8, 1, 2][(h % 3) as usize];
+            *((j + match_player::CELL_X) as *mut i8) = ((h >> 2) % 9) as i8 - 1;
+            *((j + match_player::CELL_Y) as *mut i8) = ((h >> 6) % 14) as i8 - 1;
             compare_reaches(j, ((h >> 10) % 9) as i8 - 1, ((h >> 14) % 14) as i8 - 1);
-            *((j + 0x27) as *mut i8) = lado_real;
+            *((j + match_player::SIDE) as *mut i8) = side_real;
             // kick: angle by the global table (via fake engine), varied strength and attributes
-            *((j + 0x19e) as *mut usize) = m;
-            *((j + 0x19a) as *mut i16) = ((h >> 18) % 400) as i16 - 20;
-            *((j + 0x2c) as *mut u8) = (h >> 27) as u8;
-            *((j + 0xe5) as *mut f32) = ((h >> 30) % 300) as f32 / 7.0;
+            *((j + match_player::ENGINE) as *mut usize) = m;
+            *((j + match_player::FACING) as *mut i16) = ((h >> 18) % 400) as i16 - 20;
+            *((j + match_player::PREFERRED_FOOT) as *mut u8) = (h >> 27) as u8;
+            *((j + match_player::TECHNIQUE) as *mut f32) = ((h >> 30) % 300) as f32 / 7.0;
             let codigo = [0i16, 1, 3, 0x33, 0x5b, 0x40, 100, -1][((h >> 40) % 8) as usize];
             let (a, b) = (((h >> 43) % 12) as i8, ((h >> 47) % 12) as i8);
             let mut saida = 0xffffu16;
@@ -24191,18 +24200,18 @@ pub unsafe fn autoteste(casos: u64) {
             for k in 0..40usize {
                 let p = Engine(m).player(((k / 20)) as i8, k % 20).addr();
                 let z = e.rotate_left(k as u32 * 3);
-                *((p + 0x19) as *mut i8) = (z % 13) as i8 - 2;
-                *((p + 0x27) as *mut i8) = (k / 20) as i8;
-                *((p + 0x102) as *mut i8) = ((z >> 4) % 9) as i8;
-                *((p + 0x103) as *mut i8) = ((z >> 8) % 12) as i8;
-                *((p + 0x19e) as *mut usize) = m;
+                *((p + match_player::POSITION) as *mut i8) = (z % 13) as i8 - 2;
+                *((p + match_player::SIDE) as *mut i8) = (k / 20) as i8;
+                *((p + match_player::CELL_X) as *mut i8) = ((z >> 4) % 9) as i8;
+                *((p + match_player::CELL_Y) as *mut i8) = ((z >> 8) % 12) as i8;
+                *((p + match_player::ENGINE) as *mut usize) = m;
             }
             for k in 0..8usize {
-                let casa = m + engine::GRID + grid_cell::OCCUPANT_COUNT + ((e >> (k * 7)) % 9700) as usize;
-                *(casa as *mut u8) = ((e >> (k * 5)) % 3 == 0) as u8;
+                let home = m + engine::GRID + grid_cell::OCCUPANT_COUNT + ((e >> (k * 7)) % 9700) as usize;
+                *(home as *mut u8) = ((e >> (k * 5)) % 3 == 0) as u8;
             }
             let jj = Engine(m).player((((e >> 50) % 2)) as i8, (((e >> 52) % 20)) as usize).addr();
-            *((jj + 0x19) as *mut i8) = 3;
+            *((jj + match_player::POSITION) as *mut i8) = 3;
             compare_distance_to_point(jj, ((e >> 40) % 9) as i8, ((e >> 44) % 12) as i8);
             compare_distance_to_goal(jj);
             compare_mais_perto(m, jj);
@@ -24211,7 +24220,7 @@ pub unsafe fn autoteste(casos: u64) {
             for cel in 0..108usize {
                 let g = m + engine::GRID + GRID_CELL_SIZE * cel;
                 for l in 0..2usize {
-                    *((g + 0x58 + l) as *mut i8) = ((w2.rotate_left((cel * 2 + l) as u32) >> 3) % 4) as i8;
+                    *((g + grid_cell::OCCUPANT_COUNT + l) as *mut i8) = ((w2.rotate_left((cel * 2 + l) as u32) >> 3) % 4) as i8;
                     for k in 0..11usize {
                         *((g + 44 * l + 4 * k) as *mut usize) = jogadores[(cel + k + l) % 22].as_ptr() as usize;
                     }
@@ -24226,12 +24235,12 @@ pub unsafe fn autoteste(casos: u64) {
             };
             compare_players_in_line(m, x1, y1, x2, y2);
             let v2 = s.next_u64();
-            *((j + 0x19e) as *mut usize) = m;
-            *((j + 0x27) as *mut i8) = (v2 % 2) as i8;
-            *((j + 0x102) as *mut i8) = ((v2 >> 2) % 9) as i8;
-            *((j + 0x103) as *mut i8) = ((v2 >> 6) % 12) as i8;
-            *((j + 0x10b) as *mut i8) = ((v2 >> 10) % 21) as i8;
-            *((j + 0x19a) as *mut i16) = ((v2 >> 15) % 360) as i16;
+            *((j + match_player::ENGINE) as *mut usize) = m;
+            *((j + match_player::SIDE) as *mut i8) = (v2 % 2) as i8;
+            *((j + match_player::CELL_X) as *mut i8) = ((v2 >> 2) % 9) as i8;
+            *((j + match_player::CELL_Y) as *mut i8) = ((v2 >> 6) % 12) as i8;
+            *((j + match_player::MOMENT_VISION) as *mut i8) = ((v2 >> 10) % 21) as i8;
+            *((j + match_player::FACING) as *mut i16) = ((v2 >> 15) % 360) as i16;
             let (a, b) = (((v2 >> 24) % 9) as i8, ((v2 >> 28) % 12) as i8);
             let mut saida = 0u8;
             let ptr = if (v2 >> 32) % 3 == 0 { core::ptr::null_mut() } else { &mut saida as *mut u8 };
@@ -24243,30 +24252,30 @@ pub unsafe fn autoteste(casos: u64) {
                 for (k, b) in f.iter_mut().enumerate() {
                     *b = (o2.rotate_left((k % 64) as u32) as u8) ^ (k as u8).wrapping_mul(37) ^ (l as u8);
                 }
-                *((m + 0xf56e + 4 * l) as *mut usize) = f.as_ptr() as usize + 1200;
+                *((m + engine::FORMATION_TABLE + 4 * l) as *mut usize) = f.as_ptr() as usize + 1200;
             }
             for lado_m in 0..2usize {
-                *((m + 0x9766 + 6371 * lado_m) as *mut u32) = (o2 >> (lado_m * 16)) as u32 & 0x1d000;
+                *((m + engine::TACTICS_FLAGS + 6371 * lado_m) as *mut u32) = (o2 >> (lado_m * 16)) as u32 & 0x1d000;
                 for pos in 0..14usize {
-                    let marcas = m + 0x91e2 + 6371 * lado_m + 0x188b + 8 * pos;
+                    let marcas = m + engine::TACTICS + 6371 * lado_m + formation_fields::PLAYER_INSTRUCTIONS + 8 * pos;
                     *(marcas as *mut u64) = o2.rotate_left((pos * 5 + lado_m * 3) as u32) & 0xc00a_0000_c00a_0000;
                 }
             }
             *((m + 6) as *mut i8) = ((o2 >> 3) % 2) as i8;
             *((m + 7) as *mut i8) = ((o2 >> 4) % 2) as i8;
-            *((m + 0x8ea7) as *mut i8) = ((o2 >> 5) % 12) as i8 - 2;
-            *((m + 0x8ea8) as *mut i8) = ((o2 >> 9) % 15) as i8 - 2;
-            *((m + 0x8ea9) as *mut i8) = [-1i8, 0, 3][((o2 >> 13) % 3) as usize];
-            *((m + 0x8eae) as *mut i8) = ((o2 >> 15) % 3) as i8;
-            *((m + 0x8eb1) as *mut i8) = ((o2 >> 17) % 3) as i8 - 1;
-            *((m + 0xf57a) as *mut usize) = if (o2 >> 19) % 3 == 0 { 0 } else { jogadores[((o2 >> 21) % 22) as usize].as_ptr() as usize };
+            *((m + engine::BALL_X) as *mut i8) = ((o2 >> 5) % 12) as i8 - 2;
+            *((m + engine::BALL_Y) as *mut i8) = ((o2 >> 9) % 15) as i8 - 2;
+            *((m + engine::BALL_HEIGHT) as *mut i8) = [-1i8, 0, 3][((o2 >> 13) % 3) as usize];
+            *((m + engine::POSSESSION_SIDE) as *mut i8) = ((o2 >> 15) % 3) as i8;
+            *((m + engine::SET_PIECE_KIND) as *mut i8) = ((o2 >> 17) % 3) as i8 - 1;
+            *((m + engine::SET_PIECE_TAKER) as *mut usize) = if (o2 >> 19) % 3 == 0 { 0 } else { jogadores[((o2 >> 21) % 22) as usize].as_ptr() as usize };
             let p2 = s.next_u64();
-            *((j + 0x27) as *mut i8) = (p2 % 2) as i8;
-            *((j + 0x19) as *mut i8) = ((p2 >> 1) % 13) as i8 - 1;
-            *((j + 0x102) as *mut i8) = ((p2 >> 5) % 12) as i8 - 2;
-            *((j + 0x103) as *mut i8) = ((p2 >> 9) % 15) as i8 - 2;
-            *((j + 0x19e) as *mut usize) = m;
-            compare_marcas(m + 0x91e2, ((p2 >> 14) % 14) as i8);
+            *((j + match_player::SIDE) as *mut i8) = (p2 % 2) as i8;
+            *((j + match_player::POSITION) as *mut i8) = ((p2 >> 1) % 13) as i8 - 1;
+            *((j + match_player::CELL_X) as *mut i8) = ((p2 >> 5) % 12) as i8 - 2;
+            *((j + match_player::CELL_Y) as *mut i8) = ((p2 >> 9) % 15) as i8 - 2;
+            *((j + match_player::ENGINE) as *mut usize) = m;
+            compare_marcas(m + engine::TACTICS, ((p2 >> 14) % 14) as i8);
             compare_attacking_role(j);
             compare_defending_role(j);
             let (mut sx, mut sy) = (0x55i8, 0x55i8);
@@ -24275,8 +24284,8 @@ pub unsafe fn autoteste(casos: u64) {
             let y2 = s.next_u64();
             for k in 0..40usize {
                 let p = Engine(m).player(((k / 20)) as i8, k % 20).addr();
-                *((p + 0x103) as *mut i8) = (y2.rotate_left(k as u32 * 2) % 16) as i8 - 2;
-                *((p + 0x19) as *mut i8) = (y2.rotate_left(k as u32 * 3 + 1) % 13) as i8 - 2;
+                *((p + match_player::CELL_Y) as *mut i8) = (y2.rotate_left(k as u32 * 2) % 16) as i8 - 2;
+                *((p + match_player::POSITION) as *mut i8) = (y2.rotate_left(k as u32 * 3 + 1) % 13) as i8 - 2;
             }
             compare_linhas(m);
             // batch 10: player update (all roles, varied attributes and ranges)
@@ -24288,32 +24297,32 @@ pub unsafe fn autoteste(casos: u64) {
                 let teto = if *o <= 2 { 100 } else { 24 };
                 *((j + o) as *mut u8) = if v & 1 == 0 { 0 } else { (1 + (v >> 1) % teto) as u8 };
             }
-            *((j + 0x1f) as *mut i8) = [-1i8, 10, 30, 31, 50][((z2 >> 2) % 5) as usize];
-            *((j + 0x2b) as *mut i8) = ((z2 >> 5) % 5) as i8 - 2;
-            *((j + 0x1a2) as *mut f32) = ((z2 >> 8) % 140) as f32 + 0.25;
+            *((j + match_player::MINUTE_ON) as *mut i8) = [-1i8, 10, 30, 31, 50][((z2 >> 2) % 5) as usize];
+            *((j + match_player::BUSY) as *mut i8) = ((z2 >> 5) % 5) as i8 - 2;
+            *((j + match_player::CONFIDENCE) as *mut f32) = ((z2 >> 8) % 140) as f32 + 0.25;
             // word 0x35: half the time exactly at a threshold of the code (or a neighbour)
             const THRESHOLDS: [i16; 14] = [0x1cb5, 0x1cb6, 0x1b57, 0x1676, 0x1675, 0x1a5d, 0x186a, 0x1c52, 0x1c53, 0x1d4c, 0x1d4d, 0x1e46, 0x222e, 0x109a];
-            *((j + 0x35) as *mut i16) = if (z2 >> 15) & 1 == 0 {
+            *((j + match_player::MATCH_RATING) as *mut i16) = if (z2 >> 15) & 1 == 0 {
                 THRESHOLDS[((z2 >> 16) % 14) as usize] + ((z2 >> 20) % 3) as i16 - 1
             } else {
                 3500 + ((z2 >> 16) % 6500) as i16
             };
-            *((pp + 0x5d) as *mut i8) = ((z2 >> 30) % 25) as i8;
-            *((j + 0x69) as *mut usize) = pp;
-            *((j + 0x27) as *mut i8) = ((z2 >> 35) % 2) as i8;
-            *((j + 0x19) as *mut i8) = ((z2 >> 36) % 11) as i8;
-            *((j + 0x19e) as *mut usize) = if (z2 >> 40) % 9 == 0 { 0 } else { m };
-            *((m + 0xf5bd) as *mut i8) = ((z2 >> 42) % 5) as i8 - 1;
-            *((m + 0xf5f3) as *mut i8) = ((z2 >> 45) % 5) as i8 - 1;
-            *((m + 0xf5bf) as *mut u8) = ((z2 >> 48) % 4) as u8;
-            *((m + 0xf5bf + 54) as *mut u8) = ((z2 >> 50) % 4) as u8;
-            *((m + 0x8ed0) as *mut i16) = ((z2 >> 52) % 900) as i16 - 100;
+            *((pp + staff::TEMPERAMENT) as *mut i8) = ((z2 >> 30) % 25) as i8;
+            *((j + match_player::STAFF) as *mut usize) = pp;
+            *((j + match_player::SIDE) as *mut i8) = ((z2 >> 35) % 2) as i8;
+            *((j + match_player::POSITION) as *mut i8) = ((z2 >> 36) % 11) as i8;
+            *((j + match_player::ENGINE) as *mut usize) = if (z2 >> 40) % 9 == 0 { 0 } else { m };
+            *((m + engine::SCORE) as *mut i8) = ((z2 >> 42) % 5) as i8 - 1;
+            *((m + engine::SCORE_SIDE1) as *mut i8) = ((z2 >> 45) % 5) as i8 - 1;
+            *((m + engine::SHOTS_ON_TARGET) as *mut u8) = ((z2 >> 48) % 4) as u8;
+            *((m + engine::SHOTS_ON_TARGET + 54) as *mut u8) = ((z2 >> 50) % 4) as u8;
+            *((m + engine::CLOCK) as *mut i16) = ((z2 >> 52) % 900) as i16 - 100;
             compare_atualizar(j);
-            *((j + 0x19e) as *mut usize) = m;
+            *((j + match_player::ENGINE) as *mut usize) = m;
             // batch 11
             let q1 = s.next_u64();
             let q2 = s.next_u64();
-            *((j + 0x4d) as *mut f32) = ((q1 >> 2) % 12000) as f32 / 1.5;
+            *((j + match_player::STAMINA) as *mut f32) = ((q1 >> 2) % 12000) as f32 / 1.5;
             for o in 0x10eusize..=0x117 {
                 *((j + o) as *mut i8) = (q1.rotate_left(o as u32) % 30) as i8 - 3;
             }
@@ -24329,15 +24338,15 @@ pub unsafe fn autoteste(casos: u64) {
             for k in 0..40usize {
                 let p = Engine(m).player(((k / 20)) as i8, k % 20).addr();
                 let r = q2.rotate_left(k as u32 * 3);
-                *((p + 0x19) as *mut i8) = [(r % 13) as i8 - 2, -2, -1, 0][((r >> 8) % 4) as usize];
-                *((p + 0x1a) as *mut i8) = (r >> 12) as i8 % 12;
-                *((p + 0x20) as *mut i8) = if (r >> 20) & 1 == 0 { -1 } else { 0 };
-                *((p + 0x102) as *mut i8) = ((r >> 24) % 10) as i8 - 1;
-                *((p + 0x103) as *mut i8) = ((r >> 28) % 13) as i8 - 1;
+                *((p + match_player::POSITION) as *mut i8) = [(r % 13) as i8 - 2, -2, -1, 0][((r >> 8) % 4) as usize];
+                *((p + match_player::PREVIOUS_POSITION) as *mut i8) = (r >> 12) as i8 % 12;
+                *((p + match_player::MINUTE_OFF) as *mut i8) = if (r >> 20) & 1 == 0 { -1 } else { 0 };
+                *((p + match_player::CELL_X) as *mut i8) = ((r >> 24) % 10) as i8 - 1;
+                *((p + match_player::CELL_Y) as *mut i8) = ((r >> 28) % 13) as i8 - 1;
             }
             let algum = |sh: u32| Engine(m).player((((q2 >> sh) % 2)) as i8, (((q2 >> (sh + 1)) % 20)) as usize).addr();
-            *((m + 0xf59e) as *mut usize) = if (q2 >> 40) % 3 == 0 { 0 } else { algum(41) };
-            *((m + 0xf5a2) as *mut usize) = if (q2 >> 47) % 3 == 0 { 0 } else { algum(48) };
+            *((m + engine::GOALKEEPER) as *mut usize) = if (q2 >> 40) % 3 == 0 { 0 } else { algum(41) };
+            *((m + engine::GOALKEEPER_SIDE1) as *mut usize) = if (q2 >> 47) % 3 == 0 { 0 } else { algum(48) };
             compare_hold_position_one(m, ((q2 >> 55) % 3) as i8);
             let jj = algum(57);
             compare_caminho(m, jj, ((q2 >> 63) & 1) as i8);
@@ -24356,19 +24365,19 @@ pub unsafe fn autoteste(casos: u64) {
             compare_gravar_8ea8(m, (g2 >> 16) as u8);
             compare_gravar_8eaa(m, (g2 >> 24) as u8);
             compare_write_8ed8(m, (g2 >> 32) as u16);
-            *((m + 0x8f7a) as *mut u32) = (g2 >> 3) as u32;
-            *((m + 0x8f7e) as *mut u8) = (g2 >> 11) as u8;
+            *((m + engine::COMMENTATOR) as *mut u32) = (g2 >> 3) as u32;
+            *((m + engine::ACTIVE_LIST) as *mut u8) = (g2 >> 11) as u8;
             compare_read_8f7a(m);
-            *((m + 0x8d46) as *mut i8) = ((g2 >> 40) % 30) as i8 - 5;
-            *((m + 0x8d47) as *mut i8) = ((g2 >> 45) % 30) as i8 - 5;
+            *((m + engine::POSSESSION_COUNTER) as *mut i8) = ((g2 >> 40) % 30) as i8 - 5;
+            *((m + engine::POSSESSION_COUNTER + 1) as *mut i8) = ((g2 >> 45) % 30) as i8 - 5;
             compare_posse(m, [-1i8, 0, 1, 2][((g2 >> 50) % 4) as usize]);
-            *((j + 0x101) as *mut i8) = ((g2 >> 52) % 8) as i8 - 1;
+            *((j + match_player::MARKER_COUNT) as *mut i8) = ((g2 >> 52) % 8) as i8 - 1;
             for k in 0..8usize {
-                *((j + 0x1ae + 4 * k) as *mut usize) = (g2 >> (k * 3)) as usize % 5;
+                *((j + match_player::MARKERS + 4 * k) as *mut usize) = (g2 >> (k * 3)) as usize % 5;
             }
             compare_in_list(j, ((g2 >> 56) % 6) as usize);
             for k in 0..4usize {
-                *((m + 0xf58e + 4 * k) as *mut usize) = jogadores[k].as_ptr() as usize;
+                *((m + engine::LOWEST_Y_PLAYER + 4 * k) as *mut usize) = jogadores[k].as_ptr() as usize;
             }
             compare_extremos(m);
             // batch 13 (blocks already filled; some 0x2b zeroed; grid with counts)
@@ -24376,7 +24385,7 @@ pub unsafe fn autoteste(casos: u64) {
             for k in 0..40usize {
                 let p = Engine(m).player(((k / 20)) as i8, k % 20).addr();
                 if (h3 >> (k % 60)) & 1 == 0 {
-                    *((p + 0x2b) as *mut i8) = 0;
+                    *((p + match_player::BUSY) as *mut i8) = 0;
                 }
             }
             for cel in 0..108usize {
@@ -24391,12 +24400,12 @@ pub unsafe fn autoteste(casos: u64) {
             let jj3 = Engine(m).player((((h3 >> 12) % 2)) as i8, (((h3 >> 13) % 20)) as usize).addr();
             compare_atras(m, jj3);
             let mut alvo = -2i32;
-            *((m + 0x4792) as *mut usize) = if (h3 >> 18) & 1 == 0 { &mut alvo as *mut i32 as usize } else { m + 0x10 };
+            *((m + engine::MATCH) as *mut usize) = if (h3 >> 18) & 1 == 0 { &mut alvo as *mut i32 as usize } else { m + 0x10 };
             compare_no_match(m);
             compare_pressao_area(m, ((h3 >> 19) % 2) as i8);
             let (a3, b3) = (((h3 >> 20) % 10) as i8 - 1, ((h3 >> 24) % 13) as i8 - 1);
             compare_nearest_to_point(m, jj3, a3, b3);
-            compare_nearest_to_point(m, jj3, read_i8(jj3 + 0x102), read_i8(jj3 + 0x103));
+            compare_nearest_to_point(m, jj3, read_i8(jj3 + match_player::CELL_X), read_i8(jj3 + match_player::CELL_Y));
             compare_pressao_ponto(m, ((h3 >> 28) % 2) as i8, a3, b3, ((h3 >> 29) & 1) as i8);
             compare_smallest_distance(m, ((h3 >> 30) % 2) as i8, a3, b3, ((h3 >> 31) & 1) as i8);
             // batch 14 (tables with varied role bits, including none and 0x700)
@@ -24416,42 +24425,42 @@ pub unsafe fn autoteste(casos: u64) {
             // batch 15 (accessors; range extremes and sides outside 0/1)
             let h5 = s.next_u64();
             let h6 = s.next_u64();
-            *((j + 0x19a) as *mut u16) = h5 as u16;
+            *((j + match_player::FACING) as *mut u16) = h5 as u16;
             compare_direction(j);
-            *((m + 0xf59e) as *mut usize) = if h6 & 1 == 0 { j } else { o };
-            *((m + 0xf5a2) as *mut usize) = if h6 & 2 == 0 { j } else { o };
+            *((m + engine::GOALKEEPER) as *mut usize) = if h6 & 1 == 0 { j } else { o };
+            *((m + engine::GOALKEEPER_SIDE1) as *mut usize) = if h6 & 2 == 0 { j } else { o };
             compare_clear_stored(m, [0u8, 1, 2, 255][((h5 >> 16) % 4) as usize]);
-            *((j + 0x102) as *mut i8) = if (h5 >> 18) & 1 == 0 { ((h5 >> 19) % 11) as i8 - 1 } else { (h5 >> 19) as i8 };
+            *((j + match_player::CELL_X) as *mut i8) = if (h5 >> 18) & 1 == 0 { ((h5 >> 19) % 11) as i8 - 1 } else { (h5 >> 19) as i8 };
             compare_x_fora(j);
-            *((j + 0x19e) as *mut usize) = m;
-            *((m + 0xf582) as *mut usize) = if (h5 >> 27) & 1 == 0 { j } else { o };
+            *((j + match_player::ENGINE) as *mut usize) = m;
+            *((m + engine::BALL_HOLDER) as *mut usize) = if (h5 >> 27) & 1 == 0 { j } else { o };
             compare_is_the_stored(j);
-            *((m + 0x475a) as *mut u8) = if (h5 >> 28) % 3 == 0 { 0 } else { (h5 >> 30) as u8 | 1 };
-            *((m + 0x4761) as *mut usize) = if (h5 >> 38) % 4 == 0 { 0 } else { j };
-            *((j + 0x27) as *mut i8) = [0i8, 1, 2, -1][((h5 >> 40) % 4) as usize];
+            *((m + engine::PENDING_PLAY_KIND) as *mut u8) = if (h5 >> 28) % 3 == 0 { 0 } else { (h5 >> 30) as u8 | 1 };
+            *((m + engine::PENDING_PLAY_OFFENDER) as *mut usize) = if (h5 >> 38) % 4 == 0 { 0 } else { j };
+            *((j + match_player::SIDE) as *mut i8) = [0i8, 1, 2, -1][((h5 >> 40) % 4) as usize];
             compare_side_of_move(m);
             compare_side_state(j);
             compare_opponent_state(j);
-            *((j + 0x103) as *mut i8) = if (h5 >> 42) & 1 == 0 { ((h5 >> 43) % 14) as i8 - 1 } else { (h5 >> 43) as i8 };
+            *((j + match_player::CELL_Y) as *mut i8) = if (h5 >> 42) & 1 == 0 { ((h5 >> 43) % 14) as i8 - 1 } else { (h5 >> 43) as i8 };
             compare_near_goal(j);
             compare_player_in_block(m, (h6 >> 3) as i8, (h6 >> 11) as i8);
-            *((j + 0x27) as *mut i8) = ((h5 >> 51) % 2) as i8;
-            *((j + 0x1a) as *mut i8) = if (h5 >> 52) & 1 == 0 { ((h5 >> 53) % 14) as i8 - 2 } else { (h5 >> 53) as i8 };
+            *((j + match_player::SIDE) as *mut i8) = ((h5 >> 51) % 2) as i8;
+            *((j + match_player::PREVIOUS_POSITION) as *mut i8) = if (h5 >> 52) & 1 == 0 { ((h5 >> 53) % 14) as i8 - 2 } else { (h5 >> 53) as i8 };
             compare_table_a_1a(m, j);
-            *((m + 0x8ed4) as *mut u16) = [0x1efu16, 0x3de, 0, h6 as u16][((h6 >> 20) % 4) as usize];
-            *((j + 0x38) as *mut u8) = (h6 >> 22) as u8;
-            *((m + 0x4792) as *mut usize) = j;
+            *((m + engine::PERIOD_END) as *mut u16) = [0x1efu16, 0x3de, 0, h6 as u16][((h6 >> 20) % 4) as usize];
+            *((j + fixture::TIE_RULES) as *mut u8) = (h6 >> 22) as u8;
+            *((m + engine::MATCH) as *mut usize) = j;
             compare_marked_moment(m);
             let v19c = [200i16, 201, -200, -201, i16::MIN, i16::MAX, 0, (h6 >> 30) as i16 % 400][((h6 >> 46) % 8) as usize];
             compare_write_19c(j, v19c);
             compare_set_piece_code([12i16, 13, 21, 37, 46, 59, (h6 >> 49) as i16 % 70, (h6 >> 32) as i16][((h6 >> 61) % 8) as usize]);
             for o2 in 0..16 {
-                *((m + 0x475a + o2) as *mut u8) = (h6 >> (o2 * 4)) as u8;
+                *((m + engine::PENDING_PLAY_KIND + o2) as *mut u8) = (h6 >> (o2 * 4)) as u8;
             }
             compare_clear_move(m);
             for k in 0..40usize {
                 let p = Engine(m).player(((k / 20)) as i8, k % 20).addr();
-                *((p + 0x19) as *mut i8) = (h6.rotate_left(k as u32) % 12) as i8 - 1;
+                *((p + match_player::POSITION) as *mut i8) = (h6.rotate_left(k as u32) % 12) as i8 - 1;
             }
             compare_add_disposition(m, ((h5 >> 60) % 2) as i8, (h6 >> 7) as i16);
             // batch 16 (role tables of the 14th batch still holding)
@@ -24462,55 +24471,55 @@ pub unsafe fn autoteste(casos: u64) {
             compare_split_e(m, ((h7 >> 1) % 2) as i8, delta7);
             compare_split_f(m, ((h7 >> 2) % 2) as i8, delta7);
             // guard by the player (0x4761), not by the other (0x4765): the two vary independently
-            *((m + 0x4761) as *mut usize) = if (h7 >> 3) % 3 == 0 { j } else { 0 };
-            *((m + 0x4765) as *mut usize) = if (h7 >> 4) % 2 == 0 { o } else { 0 };
+            *((m + engine::PENDING_PLAY_OFFENDER) as *mut usize) = if (h7 >> 3) % 3 == 0 { j } else { 0 };
+            *((m + engine::PENDING_PLAY_VICTIM) as *mut usize) = if (h7 >> 4) % 2 == 0 { o } else { 0 };
             compare_record_move(m, (h8 >> 1) as u16, if (h8 >> 17) % 4 == 0 { 0 } else { j as u32 }, (h8 >> 19) as u32, (h8 >> 2) as u8, (h8 >> 10) as u8, (h8 >> 18) as u8, (h8 >> 26) as u8, (h8 >> 34) as u8, (h8 >> 42) as u8);
-            *((j + 0x101) as *mut i8) = ((h7 >> 5) % 6) as i8 - 1;
+            *((j + match_player::MARKER_COUNT) as *mut i8) = ((h7 >> 5) % 6) as i8 - 1;
             for k in 0..4usize {
-                *((j + 0x1ae + 4 * k) as *mut usize) = (h7 >> (8 + k * 3)) as usize % 5;
+                *((j + match_player::MARKERS + 4 * k) as *mut usize) = (h7 >> (8 + k * 3)) as usize % 5;
             }
             compare_remove_from_list(j, ((h7 >> 24) % 6) as usize);
-            *((j + 0x27) as *mut i8) = [0i8, 1, 2, -1][((h7 >> 28) % 4) as usize];
-            *((m as isize + 0x4592 + read_i8(j + 0x27) as isize) as *mut i8) = ((h7 >> 30) % 14) as i8 - 2;
+            *((j + match_player::SIDE) as *mut i8) = [0i8, 1, 2, -1][((h7 >> 28) % 4) as usize];
+            *((m as isize + (engine::ON_PITCH_COUNT as isize) + read_i8(j + match_player::SIDE) as isize) as *mut i8) = ((h7 >> 30) % 14) as i8 - 2;
             compare_take_the_field(m, j);
-            *((j + 0x27) as *mut i8) = [0i8, 1, 2, -1][((h7 >> 34) % 4) as usize];
-            *((j + 0x19e) as *mut usize) = m;
-            *((j + 0x102) as *mut i8) = ((h7 >> 36) % 11) as i8 - 1;
-            *((j + 0x103) as *mut i8) = ((h7 >> 40) % 14) as i8 - 1;
+            *((j + match_player::SIDE) as *mut i8) = [0i8, 1, 2, -1][((h7 >> 34) % 4) as usize];
+            *((j + match_player::ENGINE) as *mut usize) = m;
+            *((j + match_player::CELL_X) as *mut i8) = ((h7 >> 36) % 11) as i8 - 1;
+            *((j + match_player::CELL_Y) as *mut i8) = ((h7 >> 40) % 14) as i8 - 1;
             compare_in_danger(j);
             // batch 17
             let h9 = s.next_u64();
             let h10 = s.next_u64();
-            *((m + 0x475a) as *mut i8) = [0i8, 8, 1, 5][(h9 % 4) as usize];
-            *((m + 0x4761) as *mut usize) = if (h9 >> 2) % 5 == 0 { 0 } else { j };
-            *((j + 0x27) as *mut i8) = [0i8, 1, 2][((h9 >> 5) % 3) as usize];
-            *((m + 0x8eae) as *mut i8) = [0i8, 1, 2][((h9 >> 7) % 3) as usize];
-            *((m + 0x475b) as *mut i8) = ((h9 >> 9) % 10) as i8 - 1;
-            *((m + 0x475c) as *mut i8) = ((h9 >> 13) % 14) as i8 - 1;
+            *((m + engine::PENDING_PLAY_KIND) as *mut i8) = [0i8, 8, 1, 5][(h9 % 4) as usize];
+            *((m + engine::PENDING_PLAY_OFFENDER) as *mut usize) = if (h9 >> 2) % 5 == 0 { 0 } else { j };
+            *((j + match_player::SIDE) as *mut i8) = [0i8, 1, 2][((h9 >> 5) % 3) as usize];
+            *((m + engine::POSSESSION_SIDE) as *mut i8) = [0i8, 1, 2][((h9 >> 7) % 3) as usize];
+            *((m + engine::PENDING_PLAY_X) as *mut i8) = ((h9 >> 9) % 10) as i8 - 1;
+            *((m + engine::PENDING_PLAY_Y) as *mut i8) = ((h9 >> 13) % 14) as i8 - 1;
             compare_check_move(m);
             for k in 0..40usize {
                 let p = Engine(m).player(((k / 20)) as i8, k % 20).addr();
                 let r = h10.rotate_left(k as u32 * 5);
-                *((p + 0x19) as *mut i8) = (r % 12) as i8 - 1;
-                *((p + 0x102) as *mut i8) = ((r >> 4) % 9) as i8;
-                *((p + 0x103) as *mut i8) = ((r >> 8) % 12) as i8;
+                *((p + match_player::POSITION) as *mut i8) = (r % 12) as i8 - 1;
+                *((p + match_player::CELL_X) as *mut i8) = ((r >> 4) % 9) as i8;
+                *((p + match_player::CELL_Y) as *mut i8) = ((r >> 8) % 12) as i8;
             }
             let (x9, y9) = (((h9 >> 20) % 11) as i8 - 1, ((h9 >> 24) % 15) as i8 - 2);
             compare_clear_path(m, [0i8, 1, 2, -1][((h9 >> 28) % 4) as usize], x9, y9);
             let pp9 = Engine(m).player((((h9 >> 30) % 2)) as i8, (((h9 >> 31) % 20)) as usize).addr();
-            compare_clear_path(m, ((h9 >> 36) % 2) as i8, read_i8(pp9 + 0x102), read_i8(pp9 + 0x103));
-            *((j + 0x19e) as *mut usize) = m;
-            *((j + 0x27) as *mut i8) = [0i8, 1, 2, -1][((h9 >> 37) % 4) as usize];
-            *((j + 0x102) as *mut i8) = ((h9 >> 39) % 9) as i8;
-            *((j + 0x103) as *mut i8) = ((h9 >> 43) % 12) as i8;
-            *((j + 0x10c) as *mut i8) = ((h9 >> 47) % 25) as i8 - 2;
-            let (xa, ya) = if (h9 >> 52) % 6 == 0 { (read_i8(j + 0x102), read_i8(j + 0x103)) } else { (((h9 >> 55) % 9) as i8, ((h9 >> 59) % 12) as i8) };
+            compare_clear_path(m, ((h9 >> 36) % 2) as i8, read_i8(pp9 + match_player::CELL_X), read_i8(pp9 + match_player::CELL_Y));
+            *((j + match_player::ENGINE) as *mut usize) = m;
+            *((j + match_player::SIDE) as *mut i8) = [0i8, 1, 2, -1][((h9 >> 37) % 4) as usize];
+            *((j + match_player::CELL_X) as *mut i8) = ((h9 >> 39) % 9) as i8;
+            *((j + match_player::CELL_Y) as *mut i8) = ((h9 >> 43) % 12) as i8;
+            *((j + match_player::MOMENT_AGILITY) as *mut i8) = ((h9 >> 47) % 25) as i8 - 2;
+            let (xa, ya) = if (h9 >> 52) % 6 == 0 { (read_i8(j + match_player::CELL_X), read_i8(j + match_player::CELL_Y)) } else { (((h9 >> 55) % 9) as i8, ((h9 >> 59) % 12) as i8) };
             if (h9 >> 63) == 1 {
                 // at the exact threshold: 0x10c + 10 equal to the difference of the words
-                let fundo9: i8 = if read_i8(j + 0x27) != 0 { 11 } else { 0 };
-                let dif = (by_difference(m, xa, ya, 4, fundo9) as i16 as i32 - by_difference(m, xa, ya, read_i8(j + 0x102), read_i8(j + 0x103)) as i16 as i32).abs() - 10;
+                let fundo9: i8 = if read_i8(j + match_player::SIDE) != 0 { 11 } else { 0 };
+                let dif = (by_difference(m, xa, ya, 4, fundo9) as i16 as i32 - by_difference(m, xa, ya, read_i8(j + match_player::CELL_X), read_i8(j + match_player::CELL_Y)) as i16 as i32).abs() - 10;
                 if (-128..=127).contains(&dif) {
-                    *((j + 0x10c) as *mut i8) = dif as i8;
+                    *((j + match_player::MOMENT_AGILITY) as *mut i8) = dif as i8;
                 }
             }
             compare_reaches_the_point(j, xa, ya);
@@ -24528,24 +24537,24 @@ pub unsafe fn autoteste(casos: u64) {
             for k in 0..40usize {
                 let p = Engine(m).player(((k / 20)) as i8, k % 20).addr();
                 let r = h11.rotate_left(k as u32 * 3) ^ h12.rotate_right(k as u32);
-                *((p + 0x19) as *mut i8) = (r % 13) as i8 - 2;
-                *((p + 0x20) as *mut u8) = if (r >> 4) % 3 == 0 { 0xff } else { (r >> 6) as u8 };
-                *((p + 0x35) as *mut i16) = if (r >> 9) % 4 == 0 { (r >> 12) as i16 } else { ((r >> 12) % 400) as i16 - 100 };
+                *((p + match_player::POSITION) as *mut i8) = (r % 13) as i8 - 2;
+                *((p + match_player::MINUTE_OFF) as *mut u8) = if (r >> 4) % 3 == 0 { 0xff } else { (r >> 6) as u8 };
+                *((p + match_player::MATCH_RATING) as *mut i16) = if (r >> 9) % 4 == 0 { (r >> 12) as i16 } else { ((r >> 12) % 400) as i16 - 100 };
                 for (o, sh) in [(0x03usize, 28), (0x06, 33), (0x0c, 38), (0x10, 43)] {
                     *((p + o) as *mut u8) = if (r >> 48) % 4 == 0 { (r >> sh) as u8 } else { ((r >> sh) % 21) as u8 };
                 }
-                *((p + 0x69) as *mut usize) = fichas.as_ptr().add(k) as usize;
-                *((p + 0x6d) as *mut usize) = if (r >> 50) % 5 == 0 { 0 } else { pessoas[k % 4].as_ptr() as usize };
+                *((p + match_player::STAFF) as *mut usize) = fichas.as_ptr().add(k) as usize;
+                *((p + match_player::PLAYER) as *mut usize) = if (r >> 50) % 5 == 0 { 0 } else { pessoas[k % 4].as_ptr() as usize };
             }
             let partida11 = jogadores[0].as_mut_ptr() as usize;
-            *((partida11 + 0x4d) as *mut u8) = (((h11 >> 40) % 10) as u8) | (((h11 >> 44) as u8) & 0xf0);
-            *((m + 0x4792) as *mut usize) = partida11;
+            *((partida11 + fixture::SQUAD_RULES) as *mut u8) = (((h11 >> 40) % 10) as u8) | (((h11 >> 44) as u8) & 0xf0);
+            *((m + engine::MATCH) as *mut usize) = partida11;
             compare_choose_standout(m);
             let alto11 = [0u32, 0x3f800000, 0x40000000, 0x12345600, 0xffffff00][((h11 >> 50) % 5) as usize];
             compare_choose_by_role_b(m, (alto11 & !0xff) | ((h11 >> 53) % 2) as u32);
-            *((m + 0x8eae) as *mut i8) = [0i8, 1, 2, -1][((h12 >> 54) % 4) as usize];
-            *((j + 0x27) as *mut i8) = ((h12 >> 56) % 2) as i8;
-            *((j + 0x19) as *mut i8) = ((h12 >> 57) % 17) as i8 - 2;
+            *((m + engine::POSSESSION_SIDE) as *mut i8) = [0i8, 1, 2, -1][((h12 >> 54) % 4) as usize];
+            *((j + match_player::SIDE) as *mut i8) = ((h12 >> 56) % 2) as i8;
+            *((j + match_player::POSITION) as *mut i8) = ((h12 >> 57) % 17) as i8 - 2;
             let (mut fx, mut fy) = (0u8, 0u8);
             compare_formation_square(m, j, &mut fx, &mut fy);
             // batch 19: counts (zeros, negatives and sums that overflow) and attributes
@@ -24559,7 +24568,7 @@ pub unsafe fn autoteste(casos: u64) {
                     2 => (r >> 8) as i32,
                     _ => ((r >> 8) % 300) as i32,
                 };
-                *((m + 0x8f02 + 4 * k) as *mut i32) = v;
+                *((m + engine::SIDE0_POSSESSION_HIGH + 4 * k) as *mut i32) = v;
             }
             compare_compute_percentages(m, ((h13 >> 3) % 6) as i8 - 1);
             for k in 0..40usize {
@@ -24585,69 +24594,69 @@ pub unsafe fn autoteste(casos: u64) {
             for k in 0..40usize {
                 let p = Engine(m).player(((k / 20)) as i8, k % 20).addr();
                 let r = h15.rotate_left(k as u32 * 3) ^ h16.rotate_right(k as u32 * 5);
-                *((p + 0x1a2) as *mut f32) = [100.0f32, 0.0, 50.0, 99.5][(r % 4) as usize] + ((r >> 2) % 400) as f32 / 8.0 - 25.0;
-                *((p + 0x69) as *mut usize) = if (r >> 12) % 5 == 0 { 0 } else { pessoas[k % 4].as_ptr() as usize };
-                *((p + 0xff) as *mut i8) = ((r >> 15) % 40) as i8 - 8;
-                *((p + 0x1a6) as *mut usize) = if (r >> 21) % 2 == 0 { j } else { 0 };
+                *((p + match_player::CONFIDENCE) as *mut f32) = [100.0f32, 0.0, 50.0, 99.5][(r % 4) as usize] + ((r >> 2) % 400) as f32 / 8.0 - 25.0;
+                *((p + match_player::STAFF) as *mut usize) = if (r >> 12) % 5 == 0 { 0 } else { pessoas[k % 4].as_ptr() as usize };
+                *((p + match_player::ANGER) as *mut i8) = ((r >> 15) % 40) as i8 - 8;
+                *((p + match_player::LAST_FOULED_BY) as *mut usize) = if (r >> 21) % 2 == 0 { j } else { 0 };
             }
             let pk = Engine(m).player((((h16 >> 30) % 2)) as i8, (((h16 >> 31) % 20)) as usize).addr();
-            *((pk + 0x69) as *mut usize) = pessoas[0].as_ptr() as usize;
+            *((pk + match_player::STAFF) as *mut usize) = pessoas[0].as_ptr() as usize;
             let fat = [1.0f32, 0.0, 0.5, 1.5, 2.0, 0.95][((h15 >> 40) % 6) as usize] + ((h15 >> 43) % 9) as f32 / 64.0;
             compare_apply_factor(pk, fat);
             compare_value_by_condition(pk, [0usize, j, o][((h15 >> 47) % 3) as usize]);
-            compare_value_by_condition(pk, *((pk + 0x1a6) as *const usize));
+            compare_value_by_condition(pk, *((pk + match_player::LAST_FOULED_BY) as *const usize));
             let jt = if (h16 >> 36) % 2 == 0 { pk } else { j };
-            *((j + 0x27) as *mut i8) = ((h16 >> 37) % 2) as i8;
+            *((j + match_player::SIDE) as *mut i8) = ((h16 >> 37) % 2) as i8;
             compare_apply_to_team(m, jt, fat);
             compare_apply_to_side(m, ((h16 >> 38) % 2) as i8, fat);
             compare_choose_by_condition(m, ((h16 >> 39) % 2) as i8, [2u32, 0, 1, 0x102, (h16 >> 40) as u32][((h16 >> 44) % 5) as usize]);
             // batch 21
             let h17 = s.next_u64();
             let h18 = s.next_u64();
-            *((j + 0x1bc) as *mut u16) = h17 as u16;
+            *((j + match_player::STARTING_POSITION) as *mut u16) = h17 as u16;
             compare_read_1bc(j);
-            *((j + 0x2b) as *mut u8) = (h17 >> 16) as u8;
+            *((j + match_player::BUSY) as *mut u8) = (h17 >> 16) as u8;
             compare_add_2b(j, (h17 >> 24) as u8);
             compare_write_2b(j, (h17 >> 32) as u8);
-            *((j + 0x27) as *mut i8) = ((h17 >> 40) % 2) as i8;
-            *((j + 0x19) as *mut i8) = ((h17 >> 41) % 15) as i8 - 2;
-            *((j + 0x1a) as *mut i8) = ((h17 >> 45) % 15) as i8 - 2;
-            *((j + 0x103) as *mut i8) = ((h17 >> 49) % 13) as i8 - 1;
-            *((m + 0xf582) as *mut usize) = if (h17 >> 53) & 1 == 0 { j } else { o };
-            *((j + 0x19e) as *mut usize) = if (h17 >> 54) % 4 == 0 { 0 } else { m };
+            *((j + match_player::SIDE) as *mut i8) = ((h17 >> 40) % 2) as i8;
+            *((j + match_player::POSITION) as *mut i8) = ((h17 >> 41) % 15) as i8 - 2;
+            *((j + match_player::PREVIOUS_POSITION) as *mut i8) = ((h17 >> 45) % 15) as i8 - 2;
+            *((j + match_player::CELL_Y) as *mut i8) = ((h17 >> 49) % 13) as i8 - 1;
+            *((m + engine::BALL_HOLDER) as *mut usize) = if (h17 >> 53) & 1 == 0 { j } else { o };
+            *((j + match_player::ENGINE) as *mut usize) = if (h17 >> 54) % 4 == 0 { 0 } else { m };
             compare_player_table_a_1a(j);
             compare_player_table_b(j);
             compare_difference_of_player(j);
             compare_role_880(j);
-            *((j + 0x19e) as *mut usize) = m;
+            *((j + match_player::ENGINE) as *mut usize) = m;
             for t in tabelas.iter_mut() {
                 for (k, v) in t.iter_mut().enumerate() {
                     *v = [0x80u16, 0x800, 0x880, 0, (h18 >> k) as u16][((h18 >> (k * 3)) % 5) as usize];
                 }
             }
             compare_role_880(j);
-            *((j + 0x19) as *mut i8) = ((h17 >> 56) % 14) as i8 - 1;
-            *((m + 0x9766 + 6371 * read_i8(j + 0x27) as usize) as *mut u32) = (h18 as u32) & 0x1801000;
-            *((m + 6 + read_i8(j + 0x27) as usize) as *mut u8) = (h18 >> 32) as u8;
+            *((j + match_player::POSITION) as *mut i8) = ((h17 >> 56) % 14) as i8 - 1;
+            *((m + engine::TACTICS_FLAGS + 6371 * read_i8(j + match_player::SIDE) as usize) as *mut u32) = (h18 as u32) & 0x1801000;
+            *((m + 6 + read_i8(j + match_player::SIDE) as usize) as *mut u8) = (h18 >> 32) as u8;
             compare_player_marks_rot(j);
             compare_mark_800000(j);
-            *((j + 0x27) as *mut i8) = [0i8, 1, 2, -1][((h18 >> 40) % 4) as usize];
-            *((m + 0x8ea8) as *mut i8) = ((h18 >> 42) % 14) as i8 - 1;
+            *((j + match_player::SIDE) as *mut i8) = [0i8, 1, 2, -1][((h18 >> 40) % 4) as usize];
+            *((m + engine::BALL_Y) as *mut i8) = ((h18 >> 42) % 14) as i8 - 1;
             compare_near_own_goal(j);
-            *((m + 0x1a7) as *mut u8) = (h18 >> 8) as u8 | 1;
+            *((m + engine::SHOT_PENDING) as *mut u8) = (h18 >> 8) as u8 | 1;
             compare_release_ball(j);
             let dono = jogadores[1].as_mut_ptr() as usize;
-            *((dono + 0x23) as *mut usize) = Engine(m).player(((h18 >> 46) % 2) as i8, 0).addr();
-            let alvo21 = if (h18 >> 47) % 4 == 0 { 0x1234 } else { *((Engine(m).player(((h18 >> 46) % 2) as i8, ((h18 >> 49) % 20) as usize).addr() + 0x69) as *const usize) };
+            *((dono + match_manager::PLAYERS) as *mut usize) = Engine(m).player(((h18 >> 46) % 2) as i8, 0).addr();
+            let alvo21 = if (h18 >> 47) % 4 == 0 { 0x1234 } else { *((Engine(m).player(((h18 >> 46) % 2) as i8, ((h18 >> 49) % 20) as usize).addr() + match_player::STAFF) as *const usize) };
             compare_player_by_record(dono, alvo21);
             let cod = [0x1f40u32 - 1, 0x1f40, 0x1f40 + 0x2a4, 0x1f40 + 0x2a5, 0x1f40 + ((h18 >> 52) % 0x2a5) as u32, (h18 >> 20) as u32][((h18 >> 61) % 6) as usize];
             // the table (0xb68788) is in the uninitialised area and is zeroed at start: temporary values
             let ic = ((cod & 0x7fff) as i32 - 0x1f40) as i16;
-            let alvo_t = (0xb68788 + 18 * ic.clamp(0, 0x2a5) as usize) as *mut u8;
-            let antes = *alvo_t;
-            *alvo_t = (h17 >> 8) as u8 | 1;
+            let target_t = (0xb68788 + 18 * ic.clamp(0, 0x2a5) as usize) as *mut u8;
+            let antes = *target_t;
+            *target_t = (h17 >> 8) as u8 | 1;
             compare_code_byte(cod | (((h18 >> 15) as u32 & 1) << 15) | ((h17 as u32) & 0xffff0000));
-            *alvo_t = antes;
+            *target_t = antes;
             // batch 22
             let h19 = s.next_u64();
             let h20 = s.next_u64();
@@ -24656,20 +24665,20 @@ pub unsafe fn autoteste(casos: u64) {
                     *v = [0u16, 1, 0x80, 0x100, 0x200, 0x400, 0x800, 0x880, (h20 >> k) as u16][((h20 >> (k * 4)) % 9) as usize];
                 }
             }
-            *((j + 0x19e) as *mut usize) = if (h19 >> 60) % 6 == 0 { 0 } else { m };
-            *((j + 0x27) as *mut i8) = ((h19 >> 2) % 2) as i8;
-            *((j + 0x19) as *mut i8) = ((h19 >> 3) % 11) as i8;
-            *((j + 0x10a) as *mut i8) = ((h19 >> 7) % 14) as i8 - 2;
+            *((j + match_player::ENGINE) as *mut usize) = if (h19 >> 60) % 6 == 0 { 0 } else { m };
+            *((j + match_player::SIDE) as *mut i8) = ((h19 >> 2) % 2) as i8;
+            *((j + match_player::POSITION) as *mut i8) = ((h19 >> 3) % 11) as i8;
+            *((j + match_player::MOMENT_POSITIONING) as *mut i8) = ((h19 >> 7) % 14) as i8 - 2;
             let pe22 = pessoas[0].as_mut_ptr();
-            *((j + 0x6d) as *mut usize) = pe22 as usize;
+            *((j + match_player::PLAYER) as *mut usize) = pe22 as usize;
             for (o, sh) in [(0x17usize, 11), (0x18, 16), (0x19, 21)] {
                 *pe22.add(o) = ((h19 >> sh) % 45) as u8;
             }
             compare_adjusted_rating(j, ((h19 >> 26) % 30) as i8 - 10);
-            *((j + 0x19e) as *mut usize) = m;
-            *((m + 0x477a) as *mut i32) = if (h19 >> 31) % 2 == 0 { -1 } else { (h19 >> 32) as i32 & 0xffff };
-            *((j + 0x35) as *mut i16) = [7500i16, 7501, 7499, 9000, 3000, -5, (h20 >> 20) as i16][((h19 >> 34) % 7) as usize];
-            *((j + 0x17) as *mut i8) = ((h19 >> 37) % 26) as i8 - 3;
+            *((j + match_player::ENGINE) as *mut usize) = m;
+            *((m + engine::ADJUSTED_PLAYER_ID) as *mut i32) = if (h19 >> 31) % 2 == 0 { -1 } else { (h19 >> 32) as i32 & 0xffff };
+            *((j + match_player::MATCH_RATING) as *mut i16) = [7500i16, 7501, 7499, 9000, 3000, -5, (h20 >> 20) as i16][((h19 >> 34) % 7) as usize];
+            *((j + match_player::MATCH_FORM) as *mut i8) = ((h19 >> 37) % 26) as i8 - 3;
             compare_adjust_17(j, if (h19 >> 42) % 4 == 0 { 0 } else { ((h19 >> 44) % 25) as i8 - 12 });
             // batch 23: possession (previous owner, pass from the same side or not, zones, role 1)
             let h21 = s.next_u64();
@@ -24680,25 +24689,25 @@ pub unsafe fn autoteste(casos: u64) {
                 }
             }
             let o23 = outro.as_ptr() as usize;
-            *((o23 + 0x19e) as *mut usize) = m;
-            *((j + 0x19e) as *mut usize) = m;
+            *((o23 + match_player::ENGINE) as *mut usize) = m;
+            *((j + match_player::ENGINE) as *mut usize) = m;
             // side only 0, 1 or 2: with -1 the original's role table reads before the engine and crashes
-            *((j + 0x27) as *mut i8) = [0i8, 1, 0, 1, 2][((h21 >> 1) % 5) as usize];
-            *((j + 0x19) as *mut i8) = ((h21 >> 4) % 11) as i8;
-            *((j + 0x102) as *mut i8) = ((h21 >> 8) % 10) as i8 - 1;
-            *((j + 0x103) as *mut i8) = ((h21 >> 12) % 14) as i8 - 1;
-            *((j + 0x19a) as *mut u16) = (h21 >> 16) as u16;
+            *((j + match_player::SIDE) as *mut i8) = [0i8, 1, 0, 1, 2][((h21 >> 1) % 5) as usize];
+            *((j + match_player::POSITION) as *mut i8) = ((h21 >> 4) % 11) as i8;
+            *((j + match_player::CELL_X) as *mut i8) = ((h21 >> 8) % 10) as i8 - 1;
+            *((j + match_player::CELL_Y) as *mut i8) = ((h21 >> 12) % 14) as i8 - 1;
+            *((j + match_player::FACING) as *mut u16) = (h21 >> 16) as u16;
             let pb = Engine(m).player(((h21 >> 32) % 2) as i8, ((h21 >> 33) % 20) as usize).addr();
-            *((m + 0xf582) as *mut usize) = [0, o23, pb, j][((h21 >> 38) % 4) as usize];
+            *((m + engine::BALL_HOLDER) as *mut usize) = [0, o23, pb, j][((h21 >> 38) % 4) as usize];
             let ps = Engine(m).player(((h21 >> 40) % 2) as i8, ((h21 >> 41) % 20) as usize).addr();
-            *((ps + 0x19e) as *mut usize) = m;
-            *((pb + 0x19e) as *mut usize) = m;
-            *((m + 0xf576) as *mut usize) = if (h21 >> 46) % 4 == 0 { 0 } else { ps };
+            *((ps + match_player::ENGINE) as *mut usize) = m;
+            *((pb + match_player::ENGINE) as *mut usize) = m;
+            *((m + engine::PASSER) as *mut usize) = if (h21 >> 46) % 4 == 0 { 0 } else { ps };
             for (k, v) in [0x1a4usize, 0x1a5, 0x1a6, 0x1a7, 0x1cd, 0x8ea9, 0x8eab, 0x8eb1, 0x8eaa, 0x8d46, 0x8d47].iter().enumerate() {
                 let r = (h22 >> (k * 5)) as u8;
                 *((m + v) as *mut u8) = match r % 4 { 0 => 0, 1 => 1, 2 => 0xff, _ => r };
             }
-            *((m + 0x4782) as *mut u32) = (h22 >> 13) as u32;
+            *((m + engine::MOMENTUM_A) as *mut u32) = (h22 >> 13) as u32;
             compare_take_ball(j);
             // batch 24
             let h23 = s.next_u64();
@@ -24712,18 +24721,18 @@ pub unsafe fn autoteste(casos: u64) {
             // kick: player of the move, ball owner and the line
             let jl = Engine(m).player(((h23 >> 31) % 2) as i8, ((h23 >> 32) % 20) as usize).addr();
             let dn = Engine(m).player(((h23 >> 37) % 2) as i8, ((h23 >> 38) % 20) as usize).addr();
-            *((m + 0x475a) as *mut u8) = if (h23 >> 43) % 5 == 0 { 0 } else { 3 };
-            *((m + 0x4761) as *mut usize) = if (h23 >> 45) % 6 == 0 { 0 } else { jl };
-            *((m + 0xf582) as *mut usize) = if (h23 >> 47) % 6 == 0 { 0 } else { dn };
-            *((m + 0x8ea8) as *mut i8) = ((h23 >> 49) % 13) as i8 - 1;
-            *((m + 0x475c) as *mut i8) = ((h23 >> 53) % 13) as i8 - 1;
+            *((m + engine::PENDING_PLAY_KIND) as *mut u8) = if (h23 >> 43) % 5 == 0 { 0 } else { 3 };
+            *((m + engine::PENDING_PLAY_OFFENDER) as *mut usize) = if (h23 >> 45) % 6 == 0 { 0 } else { jl };
+            *((m + engine::BALL_HOLDER) as *mut usize) = if (h23 >> 47) % 6 == 0 { 0 } else { dn };
+            *((m + engine::BALL_Y) as *mut i8) = ((h23 >> 49) % 13) as i8 - 1;
+            *((m + engine::PENDING_PLAY_Y) as *mut i8) = ((h23 >> 53) % 13) as i8 - 1;
             compare_move_counts(m);
-            *((m + 0x475a) as *mut u8) = if (h24 >> 3) % 3 == 0 { 3 } else { 0 };
-            *((m + 0x8ea9) as *mut i8) = ((h24 >> 5) % 5) as i8 - 1;
+            *((m + engine::PENDING_PLAY_KIND) as *mut u8) = if (h24 >> 3) % 3 == 0 { 3 } else { 0 };
+            *((m + engine::BALL_HEIGHT) as *mut i8) = ((h24 >> 5) % 5) as i8 - 1;
             let jf = if (h24 >> 8) % 2 == 0 { jl } else { dn };
-            *((jf + 0x14) as *mut u8) = [(h24 >> 9) as u8 % 25, 200, 255][((h24 >> 60) % 3) as usize];
-            *((jf + 0x102) as *mut i8) = ((h24 >> 17) % 10) as i8 - 1;
-            *((jf + 0x103) as *mut i8) = [0i8, 1, 10, 11, ((h24 >> 21) % 12) as i8][((h24 >> 25) % 5) as usize];
+            *((jf + match_player::FOULS) as *mut u8) = [(h24 >> 9) as u8 % 25, 200, 255][((h24 >> 60) % 3) as usize];
+            *((jf + match_player::CELL_X) as *mut i8) = ((h24 >> 17) % 10) as i8 - 1;
+            *((jf + match_player::CELL_Y) as *mut i8) = [0i8, 1, 10, 11, ((h24 >> 21) % 12) as i8][((h24 >> 25) % 5) as usize];
             *((arb + 8) as *mut u16) = (h24 >> 28) as u16;
             let (mut t24, mut v24) = (0u8, 0u8);
             compare_decide_foul(arb, jf, if (h24 >> 44) % 2 == 0 { 0x25 } else { (h24 >> 45) as u16 % 64 }, &mut t24, &mut v24);
@@ -24732,24 +24741,24 @@ pub unsafe fn autoteste(casos: u64) {
             let h26 = s.next_u64();
             let jc = Engine(m).player(((h25 >> 1) % 2) as i8, ((h25 >> 2) % 20) as usize).addr();
             let oc = Engine(m).player(((h25 >> 7) % 2) as i8, ((h25 >> 8) % 20) as usize).addr();
-            *((jc + 0x24) as *mut u8) = [0u8, 0, 1, 2][((h25 >> 13) % 4) as usize];
-            *((jc + 0x102) as *mut i8) = ((h25 >> 15) % 10) as i8 - 1;
-            *((jc + 0x103) as *mut i8) = [0i8, 1, 10, 11, ((h25 >> 19) % 12) as i8][((h25 >> 23) % 5) as usize];
-            *((m + 0x8eb3) as *mut u8) = ((h25 >> 26) % 6 == 0) as u8;
-            *((m + 0x8ed0) as *mut i16) = [0i16, 495, 496, 506, 1000, -600, (h26 >> 3) as i16][((h25 >> 29) % 7) as usize];
+            *((jc + match_player::YELLOW_CARDS) as *mut u8) = [0u8, 0, 1, 2][((h25 >> 13) % 4) as usize];
+            *((jc + match_player::CELL_X) as *mut i8) = ((h25 >> 15) % 10) as i8 - 1;
+            *((jc + match_player::CELL_Y) as *mut i8) = [0i8, 1, 10, 11, ((h25 >> 19) % 12) as i8][((h25 >> 23) % 5) as usize];
+            *((m + engine::SHOOTOUT_STATE) as *mut u8) = ((h25 >> 26) % 6 == 0) as u8;
+            *((m + engine::CLOCK) as *mut i16) = [0i16, 495, 496, 506, 1000, -600, (h26 >> 3) as i16][((h25 >> 29) % 7) as usize];
             let mut tc = [1u8, 1, 1, 7, 2, 0][((h25 >> 32) % 6) as usize];
             let mut pc = 0f32;
             let sev = ((h25 >> 35) % 30) as i8 - 5;
             let flag = ((h25 >> 40) % 3 == 0) as u8 | (((h25 >> 41) as u8) & 0xfe & if (h25 >> 49) % 5 == 0 { 0xff } else { 0 });
             compare_punish_foul(arb, jc, &mut tc, ((h25 >> 42) % 90) as i8, sev, flag, &mut pc);
             let mut tc2 = [1u8, 1, 1, 7, 2, 0][((h26 >> 32) % 6) as usize];
-            *((jc + 0x19) as *mut i8) = if (h26 >> 36) % 7 == 0 { -1 } else { ((h26 >> 37) % 11) as i8 };
+            *((jc + match_player::POSITION) as *mut i8) = if (h26 >> 36) % 7 == 0 { -1 } else { ((h26 >> 37) % 11) as i8 };
             compare_punish_move(arb, jc, oc, &mut tc2, ((h26 >> 41) % 90) as i8, ((h26 >> 48) % 30) as i8 - 5, ((h26 >> 54) % 3 == 0) as u8, &mut pc, ((h26 >> 56) % 2) as u8);
             // batch 26: the referee inside the engine (0xf5b2: engine, person, value)
             let h27 = s.next_u64();
-            *((m + 0xf5b2) as *mut usize) = m;
-            *((m + 0xf5b6) as *mut usize) = if h27 % 4 == 0 { 0 } else { pe24 as usize };
-            *((m + 0xf5ba) as *mut u16) = (h27 >> 8) as u16;
+            *((m + engine::REFEREE) as *mut usize) = m;
+            *((m + engine::REFEREE) as *mut usize) = if h27 % 4 == 0 { 0 } else { pe24 as usize };
+            *((m + engine::REFEREE_RATING) as *mut u16) = (h27 >> 8) as u16;
             let (mut t26, mut v26) = (0u8, 0u8);
             compare_engine_decide_foul(m, jf, if (h27 >> 24) % 2 == 0 { 0x25 } else { (h27 >> 25) as u16 % 64 }, &mut t26, &mut v26);
             let mut tc3 = [1u8, 1, 7, 2][((h27 >> 32) % 4) as usize];
@@ -24762,38 +24771,38 @@ pub unsafe fn autoteste(casos: u64) {
             let h29 = s.next_u64();
             let l27 = [0i8, 1, 0, 1, 2][(h28 % 5) as usize];
             let (lin0, lin1) = (((h28 >> 3) % 8) as i8 + 2, ((h28 >> 6) % 8) as i8 + 2);
-            *((m + 0x8eaf) as *mut i8) = lin0;
-            *((m + 0x8eb0) as *mut i8) = lin1;
-            *((m + 0x475a) as *mut u8) = if (h28 >> 9) % 4 == 0 { 3 } else { 0 };
+            *((m + engine::OFFSIDE_LINE) as *mut i8) = lin0;
+            *((m + engine::OFFSIDE_LINE_SIDE1) as *mut i8) = lin1;
+            *((m + engine::PENDING_PLAY_KIND) as *mut u8) = if (h28 >> 9) % 4 == 0 { 3 } else { 0 };
             pe24.add(0x29).write(((h28 >> 11) % 30) as u8);
             for k in 0..40usize {
                 let p = Engine(m).player(((k / 20)) as i8, k % 20).addr();
                 let r = h29.rotate_left(k as u32 * 3);
                 let base = if k < 20 { lin0 } else { lin1 };
-                *((p + 0x103) as *mut i8) = base + (r % 6) as i8 - 2;
-                *((p + 0x107) as *mut i8) = ((r >> 3) % 25) as i8 - 3;
+                *((p + match_player::CELL_Y) as *mut i8) = base + (r % 6) as i8 - 2;
+                *((p + match_player::MOMENT_MOVEMENT) as *mut i8) = ((r >> 3) % 25) as i8 - 3;
             }
             let pas = if (h28 >> 16) % 3 == 0 { 0 } else { Engine(m).player(l27.max(0).min(1), ((h28 >> 18) % 20) as usize).addr() };
             let linha27 = ((h28 >> 24) % 12) as i8;
             let y27 = if (h28 >> 28) % 2 == 0 { linha27 + if l27 == 0 { 1 } else { -1 } } else { ((h28 >> 29) % 12) as i8 };
-            compare_look_for_offside(m + 0xf5b2, l27, linha27, y27, pas);
+            compare_look_for_offside(m + engine::REFEREE, l27, linha27, y27, pas);
             compare_engine_look_for_offside(m, l27, linha27, ((h29 >> 50) % 12) as i8, pas);
             // batch 28: card by severity (the referee's person always present here)
             let h30 = s.next_u64();
             let h31 = s.next_u64();
             pe24.add(0x25).write([0u8, 2, 3, 6, 7, 12, 13, 18, 19, 30][(h30 % 10) as usize]);
             pe24.add(0x24).write(((h30 >> 4) % 4) as u8);
-            *((m + 0xf5b6) as *mut usize) = pe24 as usize;
+            *((m + engine::REFEREE) as *mut usize) = pe24 as usize;
             let jg = Engine(m).player(((h30 >> 6) % 2) as i8, ((h30 >> 7) % 20) as usize).addr();
-            *((jg + 0x14) as *mut u8) = [((h30 >> 12) % 25) as u8, 200, 0][((h30 >> 17) % 3) as usize];
-            *((jg + 0x19) as *mut i8) = if (h30 >> 19) % 6 == 0 { -1 } else { 3 };
-            *((jg + 0x23) as *mut u8) = [0u8, 0, 1, 2][((h30 >> 22) % 4) as usize];
-            *((jg + 0x24) as *mut u8) = [0u8, 0, 1, 2][((h30 >> 24) % 4) as usize];
+            *((jg + match_player::FOULS) as *mut u8) = [((h30 >> 12) % 25) as u8, 200, 0][((h30 >> 17) % 3) as usize];
+            *((jg + match_player::POSITION) as *mut i8) = if (h30 >> 19) % 6 == 0 { -1 } else { 3 };
+            *((jg + match_player::RED_CARDS) as *mut u8) = [0u8, 0, 1, 2][((h30 >> 22) % 4) as usize];
+            *((jg + match_player::YELLOW_CARDS) as *mut u8) = [0u8, 0, 1, 2][((h30 >> 24) % 4) as usize];
             let mut tg = 0u8;
             let gv = [1u8, 2, 3, 4, 5, 6, 0, 7][((h30 >> 26) % 8) as usize];
             let fg = ((h30 >> 29) % 4 == 0) as u8;
             if (h30 >> 31) & 1 == 0 {
-                compare_card_by_severity(m + 0xf5b2, jg, &mut tg, gv, fg);
+                compare_card_by_severity(m + engine::REFEREE, jg, &mut tg, gv, fg);
             } else {
                 compare_engine_card_by_severity(m, jg, &mut tg, gv, fg);
             }
@@ -24817,9 +24826,9 @@ pub unsafe fn autoteste(casos: u64) {
             compare_choose_by_role_e(m, (alto32 & !0xff) | ((h32 >> 53) % 2) as u32, if (h32 >> 54) % 3 == 0 { 0x100 } else { (h32 >> 56) as u32 & 0xff });
             // batch 30: window of 55 instants (index near the end), zones, periods
             let h33 = s.next_u64();
-            *((m + 0x8ed4) as *mut u16) = [0x1efu16, 0x3de, 0x100, (h33 >> 4) as u16][(h33 % 4) as usize];
-            *((m + 0x8ea8) as *mut i8) = [3i8, 4, 7, 8, -1, 11, ((h33 >> 20) % 14) as i8][((h33 >> 2) % 7) as usize];
-            *((m + 0x8e9b) as *mut i8) = [0i8, 53, 54, ((h33 >> 24) % 55) as i8][((h33 >> 6) % 4) as usize];
+            *((m + engine::PERIOD_END) as *mut u16) = [0x1efu16, 0x3de, 0x100, (h33 >> 4) as u16][(h33 % 4) as usize];
+            *((m + engine::BALL_Y) as *mut i8) = [3i8, 4, 7, 8, -1, 11, ((h33 >> 20) % 14) as i8][((h33 >> 2) % 7) as usize];
+            *((m + engine::POSSESSION_WINDOW_INDEX) as *mut i8) = [0i8, 53, 54, ((h33 >> 24) % 55) as i8][((h33 >> 6) % 4) as usize];
             for k in 0..0x30usize {
                 *((m + 0x1f0 + k) as *mut u8) = (h33.rotate_left(k as u32)) as u8;
             }
@@ -24834,24 +24843,24 @@ pub unsafe fn autoteste(casos: u64) {
             for k in 0..40usize {
                 let p = Engine(m).player(((k / 20)) as i8, k % 20).addr();
                 let r = h34.rotate_left(k as u32 * 7);
-                *((p + 0x35) as *mut i16) = [-600i16, 499, 500, 1499, 1500, 10499, 10500, 12000, (r >> 8) as i16][(r % 9) as usize];
+                *((p + match_player::MATCH_RATING) as *mut i16) = [-600i16, 499, 500, 1499, 1500, 10499, 10500, 12000, (r >> 8) as i16][(r % 9) as usize];
                 for o in [1usize, 2, 4, 5, 7, 8, 9, 0xa, 0xb, 0xd, 0xe, 0xf, 0x12, 0x23, 0x24] {
                     *((p + o) as *mut u8) = (r >> (o % 50)) as u8;
                 }
             }
-            *((m + 0xf5bd) as *mut u8) = [0u8, 3, 200, (h34 >> 10) as u8][((h34 >> 2) % 4) as usize];
-            *((m + 0xf5f3) as *mut u8) = [0u8, 2, 100, (h34 >> 18) as u8][((h34 >> 4) % 4) as usize];
-            *((m + 0x8ed4) as *mut u16) = [0x1efu16, 0x3de, 7][((h34 >> 6) % 3) as usize];
+            *((m + engine::SCORE) as *mut u8) = [0u8, 3, 200, (h34 >> 10) as u8][((h34 >> 2) % 4) as usize];
+            *((m + engine::SCORE_SIDE1) as *mut u8) = [0u8, 2, 100, (h34 >> 18) as u8][((h34 >> 4) % 4) as usize];
+            *((m + engine::PERIOD_END) as *mut u16) = [0x1efu16, 0x3de, 7][((h34 >> 6) % 3) as usize];
             compare_match_summary(m, [0i16, 1, 0x3de, 2, -1][((h34 >> 8) % 5) as usize]);
             // batch 32: the closest on the side (including the own cell: distance zero)
             let h35 = s.next_u64();
             for k in 0..40usize {
                 let p = Engine(m).player(((k / 20)) as i8, k % 20).addr();
                 let r = h35.rotate_left(k as u32 * 3);
-                *((p + 0x19) as *mut i8) = (r % 13) as i8 - 2;
-                *((p + 0x2b) as *mut i8) = ((r >> 4) % 4) as i8 - 1;
-                *((p + 0x102) as *mut i8) = ((r >> 8) % 9) as i8;
-                *((p + 0x103) as *mut i8) = ((r >> 12) % 12) as i8;
+                *((p + match_player::POSITION) as *mut i8) = (r % 13) as i8 - 2;
+                *((p + match_player::BUSY) as *mut i8) = ((r >> 4) % 4) as i8 - 1;
+                *((p + match_player::CELL_X) as *mut i8) = ((r >> 8) % 9) as i8;
+                *((p + match_player::CELL_Y) as *mut i8) = ((r >> 12) % 12) as i8;
             }
             compare_closest_on_side(m, ((h35 >> 40) % 2) as i8, ((h35 >> 41) % 12) as i8, ((h35 >> 45) % 9) as i8, [0u8, 1, 2][((h35 >> 49) % 3) as usize]);
             // batch 33: the goalkeeper (role 1 almost always), in the area or outside, close to the ball
@@ -24862,77 +24871,77 @@ pub unsafe fn autoteste(casos: u64) {
                     *v = if (h37 >> k) % 5 == 0 { 2 } else { 1 };
                 }
             }
-            *((j + 0x19e) as *mut usize) = m;
-            *((j + 0x27) as *mut i8) = ((h36 >> 1) % 2) as i8;
-            *((j + 0x19) as *mut i8) = ((h36 >> 2) % 11) as i8;
-            *((j + 0x2b) as *mut i8) = [0i8, 1, 2, -1][((h36 >> 6) % 4) as usize];
-            *((j + 0x102) as *mut i8) = [1i8, 2, 4, 6, 7][((h36 >> 8) % 5) as usize];
-            let yg = if read_i8(j + 0x27) == 1 { [9i8, 10, 11, 5][((h36 >> 11) % 4) as usize] } else { [0i8, 1, 2, 5][((h36 >> 11) % 4) as usize] };
-            *((j + 0x103) as *mut i8) = yg;
-            *((j + 0x168) as *mut i16) = ((h36 >> 13) % 1200) as i16 - 100;
-            *((j + 0x16a) as *mut i16) = ((h36 >> 24) % 1200) as i16 - 100;
-            *((j + 0x3b) as *mut i16) = ((h36 >> 35) % 300) as i16;
-            *((j + 0xd1) as *mut f32) = ((h36 >> 44) % 200) as f32 / 4.0;
-            *((j + 0xf) as *mut u8) = (h36 >> 52) as u8;
-            *((m + 0x8ea7) as *mut i8) = ((h37 >> 40) % 9) as i8;
-            *((m + 0x8ea8) as *mut i8) = yg + ((h37 >> 44) % 5) as i8 - 2;
-            *((m + 0x8eaa) as *mut i8) = ((h37 >> 48) % 30) as i8 - 3;
+            *((j + match_player::ENGINE) as *mut usize) = m;
+            *((j + match_player::SIDE) as *mut i8) = ((h36 >> 1) % 2) as i8;
+            *((j + match_player::POSITION) as *mut i8) = ((h36 >> 2) % 11) as i8;
+            *((j + match_player::BUSY) as *mut i8) = [0i8, 1, 2, -1][((h36 >> 6) % 4) as usize];
+            *((j + match_player::CELL_X) as *mut i8) = [1i8, 2, 4, 6, 7][((h36 >> 8) % 5) as usize];
+            let yg = if read_i8(j + match_player::SIDE) == 1 { [9i8, 10, 11, 5][((h36 >> 11) % 4) as usize] } else { [0i8, 1, 2, 5][((h36 >> 11) % 4) as usize] };
+            *((j + match_player::CELL_Y) as *mut i8) = yg;
+            *((j + match_player::MOVE_SKILL + 0x4e) as *mut i16) = ((h36 >> 13) % 1200) as i16 - 100;
+            *((j + match_player::MOVE_SKILL + 0x50) as *mut i16) = ((h36 >> 24) % 1200) as i16 - 100;
+            *((j + match_player::EFFECTIVE_ABILITY) as *mut i16) = ((h36 >> 35) % 300) as i16;
+            *((j + match_player::REFLEXES) as *mut f32) = ((h36 >> 44) % 200) as f32 / 4.0;
+            *((j + match_player::GOALS_CONCEDED) as *mut u8) = (h36 >> 52) as u8;
+            *((m + engine::BALL_X) as *mut i8) = ((h37 >> 40) % 9) as i8;
+            *((m + engine::BALL_Y) as *mut i8) = yg + ((h37 >> 44) % 5) as i8 - 2;
+            *((m + engine::BALL_ROLL) as *mut i8) = ((h37 >> 48) % 30) as i8 - 3;
             let (mut sd, mut rb) = (0u8, 0u8);
             let cod = [3i8, 4, 5, 26, 27, 0x33, 1, -2, ((h37 >> 52) % 60) as i8][((h37 >> 56) % 9) as usize];
-            let alvo_y = yg + ((h37 >> 20) % 5) as i8 - 2;
-            compare_goalkeeper_save(j, ((h37 >> 24) % 9) as i8, alvo_y, ((h37 >> 28) % 2) as u8, cod, &mut sd, &mut rb);
+            let target_y = yg + ((h37 >> 20) % 5) as i8 - 2;
+            compare_goalkeeper_save(j, ((h37 >> 24) % 9) as i8, target_y, ((h37 >> 28) % 2) as u8, cod, &mut sd, &mut rb);
             // batch 34: consistent grid in both cells (lists with valid players)
             let h38 = s.next_u64();
             let lj = ((h38 >> 1) % 2) as i8;
             let jm = Engine(m).player(lj, ((h38 >> 2) % 20) as usize).addr();
             let (ox, oy) = (((h38 >> 7) % 9) as i8, ((h38 >> 11) % 12) as i8);
             let (nx, ny) = if (h38 >> 15) % 6 == 0 { (ox, oy) } else { (((h38 >> 18) % 9) as i8, ((h38 >> 22) % 12) as i8) };
-            *((jm + 0x102) as *mut i8) = ox;
-            *((jm + 0x103) as *mut i8) = oy;
+            *((jm + match_player::CELL_X) as *mut i8) = ox;
+            *((jm + match_player::CELL_Y) as *mut i8) = oy;
             let ca = Engine(m).cell(ox, oy).addr();
             let cn = Engine(m).cell(nx, ny).addr();
             let n_ant = 1 + ((h38 >> 26) % 11) as i8;
-            *((ca + 0x58 + lj as usize) as *mut i8) = n_ant;
+            *((ca + grid_cell::OCCUPANT_COUNT + lj as usize) as *mut i8) = n_ant;
             for i in 0..11usize {
                 let outro_j = Engine(m).player(lj, ((h38 >> (30 + i % 20)) % 20) as usize).addr();
                 *((ca as isize + 4 * (11 * lj as isize + i as isize)) as *mut usize) = if i % 5 == 4 { 0 } else { outro_j };
             }
-            *((jm + 0x28) as *mut i8) = if (h38 >> 40) % 4 == 0 { -1 } else { ((h38 >> 42) % n_ant as u64) as i8 };
+            *((jm + match_player::CELL_SLOT) as *mut i8) = if (h38 >> 40) % 4 == 0 { -1 } else { ((h38 >> 42) % n_ant as u64) as i8 };
             if cn != ca {
-                *((cn + 0x58 + lj as usize) as *mut i8) = ((h38 >> 46) % 11) as i8;
-            } else if read_i8(jm + 0x28) < 0 {
-                *((cn + 0x58 + lj as usize) as *mut i8) = ((h38 >> 46) % 11) as i8;
+                *((cn + grid_cell::OCCUPANT_COUNT + lj as usize) as *mut i8) = ((h38 >> 46) % 11) as i8;
+            } else if read_i8(jm + match_player::CELL_SLOT) < 0 {
+                *((cn + grid_cell::OCCUPANT_COUNT + lj as usize) as *mut i8) = ((h38 >> 46) % 11) as i8;
             }
-            *((m + 0xf582) as *mut usize) = if (h38 >> 50) % 2 == 0 { jm } else { o };
+            *((m + engine::BALL_HOLDER) as *mut usize) = if (h38 >> 50) % 2 == 0 { jm } else { o };
             compare_move_to(jm, nx, ny);
             // batch 35: choice of cell (grid with small counts and valid lists)
             let h39 = s.next_u64();
             let h40 = s.next_u64();
             let lc = ((h39 >> 1) % 2) as i8;
             let jc5 = Engine(m).player(lc, ((h39 >> 2) % 20) as usize).addr();
-            *((jc5 + 0x102) as *mut i8) = [0i8, 1, 2, 3, 4, 5, 6, 7, 8][((h39 >> 7) % 9) as usize];
-            *((jc5 + 0x103) as *mut i8) = ((h39 >> 11) % 12) as i8;
-            *((jc5 + 0x19) as *mut i8) = ((h39 >> 15) % 11) as i8;
+            *((jc5 + match_player::CELL_X) as *mut i8) = [0i8, 1, 2, 3, 4, 5, 6, 7, 8][((h39 >> 7) % 9) as usize];
+            *((jc5 + match_player::CELL_Y) as *mut i8) = ((h39 >> 11) % 12) as i8;
+            *((jc5 + match_player::POSITION) as *mut i8) = ((h39 >> 15) % 11) as i8;
             for (o, sh) in [(0x105usize, 19), (0x106, 21), (0x107, 23), (0x2c, 25), (0x2d, 27)] {
                 *((jc5 + o) as *mut i8) = ((h39 >> sh) % 4) as i8 - (o == 0x2d) as i8 * 0;
             }
-            *((jc5 + 0x6d) as *mut usize) = pessoas[2].as_ptr() as usize;
+            *((jc5 + match_player::PLAYER) as *mut usize) = pessoas[2].as_ptr() as usize;
             pessoas[2][0x26] = ((h39 >> 29) % 20) as u8;
-            *((jc5 + 0xe1) as *mut f32) = ((h39 >> 34) % 40) as f32 / 3.0;
-            *((jc5 + 0x19a) as *mut u16) = ((h39 >> 40) % 360) as u16;
-            *((m + 0x8eaf) as *mut i8) = ((h40 >> 1) % 8) as i8 + 2;
-            *((m + 0x8eb0) as *mut i8) = ((h40 >> 4) % 8) as i8 + 2;
+            *((jc5 + match_player::TEAMWORK) as *mut f32) = ((h39 >> 34) % 40) as f32 / 3.0;
+            *((jc5 + match_player::FACING) as *mut u16) = ((h39 >> 40) % 360) as u16;
+            *((m + engine::OFFSIDE_LINE) as *mut i8) = ((h40 >> 1) % 8) as i8 + 2;
+            *((m + engine::OFFSIDE_LINE_SIDE1) as *mut i8) = ((h40 >> 4) % 8) as i8 + 2;
             for i in 0..2usize {
-                *((m + 6371 * i + 0x9766) as *mut u32) = (h40 >> (8 + i)) as u32 & 0x400;
+                *((m + 6371 * i + engine::TACTICS_FLAGS) as *mut u32) = (h40 >> (8 + i)) as u32 & 0x400;
             }
             for cel in 0..108usize {
                 for l in 0..2usize {
                     let r = h40.rotate_left((cel * 2 + l) as u32 % 64);
-                    let casa = m + engine::GRID + GRID_CELL_SIZE * cel;
+                    let home = m + engine::GRID + GRID_CELL_SIZE * cel;
                     let n = if r % 5 == 0 { (1 + (r >> 3) % 2) as i8 } else { 0 };
-                    *((casa + 0x58 + l) as *mut i8) = n;
+                    *((home + grid_cell::OCCUPANT_COUNT + l) as *mut i8) = n;
                     for i in 0..2usize {
-                        *((casa + 4 * (11 * l + i)) as *mut usize) = Engine(m).player(l as i8, ((r >> (8 + i * 5)) % 20) as usize).addr();
+                        *((home + 4 * (11 * l + i)) as *mut usize) = Engine(m).player(l as i8, ((r >> (8 + i * 5)) % 20) as usize).addr();
                     }
                 }
             }
@@ -24946,24 +24955,24 @@ pub unsafe fn autoteste(casos: u64) {
             // batch 36: control (codes from the table, goalkeeper in the area, ball with or without owner)
             let h41 = s.next_u64();
             let h42 = s.next_u64();
-            *((j + 0x19e) as *mut usize) = m;
-            *((j + 0x27) as *mut i8) = (h41 % 2) as i8;
-            *((j + 0x19) as *mut i8) = ((h41 >> 1) % 11) as i8;
-            *((j + 0x102) as *mut i8) = ((h41 >> 5) % 9) as i8;
-            *((j + 0x103) as *mut i8) = [0i8, 1, 10, 11, ((h41 >> 9) % 12) as i8][((h41 >> 13) % 5) as usize];
+            *((j + match_player::ENGINE) as *mut usize) = m;
+            *((j + match_player::SIDE) as *mut i8) = (h41 % 2) as i8;
+            *((j + match_player::POSITION) as *mut i8) = ((h41 >> 1) % 11) as i8;
+            *((j + match_player::CELL_X) as *mut i8) = ((h41 >> 5) % 9) as i8;
+            *((j + match_player::CELL_Y) as *mut i8) = [0i8, 1, 10, 11, ((h41 >> 9) % 12) as i8][((h41 >> 13) % 5) as usize];
             for k in 0..0x40usize {
-                *((j + 0x11a + 2 * k) as *mut u16) = (h42.rotate_left(k as u32) as u16) % 600;
+                *((j + match_player::MOVE_SKILL + 2 * k) as *mut u16) = (h42.rotate_left(k as u32) as u16) % 600;
             }
-            *((j + 0x4d) as *mut f32) = ((h41 >> 16) % 10000) as f32 + 0.5;
-            *((j + 0x75) as *mut f32) = ((h41 >> 30) % 50) as f32 / 2.0;
-            *((j + 0x19a) as *mut i16) = ((h41 >> 36) % 360) as i16;
-            *((j + 0x19c) as *mut i16) = ((h41 >> 45) % 100) as i16;
-            *((m + 0x8ed8) as *mut i16) = ((h42 >> 3) % 360) as i16;
-            *((m + 0x8ea9) as *mut i8) = [4i8, 3, 5, 6, -1, 9][((h42 >> 12) % 6) as usize];
-            *((m + 0x8eaa) as *mut i8) = ((h42 >> 15) % 12) as i8 - 3;
+            *((j + match_player::STAMINA) as *mut f32) = ((h41 >> 16) % 10000) as f32 + 0.5;
+            *((j + match_player::AGGRESSION) as *mut f32) = ((h41 >> 30) % 50) as f32 / 2.0;
+            *((j + match_player::FACING) as *mut i16) = ((h41 >> 36) % 360) as i16;
+            *((j + match_player::BALL_CONTROL) as *mut i16) = ((h41 >> 45) % 100) as i16;
+            *((m + engine::BALL_DIRECTION) as *mut i16) = ((h42 >> 3) % 360) as i16;
+            *((m + engine::BALL_HEIGHT) as *mut i8) = [4i8, 3, 5, 6, -1, 9][((h42 >> 12) % 6) as usize];
+            *((m + engine::BALL_ROLL) as *mut i8) = ((h42 >> 15) % 12) as i8 - 3;
             let dono36 = [j, o, 0][((h42 >> 20) % 3) as usize];
-            *((m + 0xf582) as *mut usize) = dono36;
-            *((o + 0x19c) as *mut i16) = ((h42 >> 40) % 90) as i16 + 1;
+            *((m + engine::BALL_HOLDER) as *mut usize) = dono36;
+            *((o + match_player::BALL_CONTROL) as *mut i16) = ((h42 >> 40) % 90) as i16 + 1;
             let especiais = [37i8, 42, 43, 44, 45, 46, 47, 49, 50, 0x15, 0x25]; // 48 would hit the original's error (message box)
             let todos = [1i8, 12, 19, 21, 33, 34, 36, 37, 41, 42, 43, 44, 45, 46, 47, 49, 50, 0x15, 0x25];
             let mut cod36 = if dono36 == 0 { especiais[((h42 >> 24) % especiais.len() as u64) as usize] } else { todos[((h42 >> 24) % todos.len() as u64) as usize] };
@@ -24978,9 +24987,9 @@ pub unsafe fn autoteste(casos: u64) {
             for cel in 0..108usize {
                 for l in 0..2usize {
                     let r = h43.rotate_left((cel * 3 + l) as u32 % 64);
-                    let casa = m + engine::GRID + GRID_CELL_SIZE * cel;
-                    *((casa + 0x58 + l) as *mut i8) = if r % 4 == 0 { 1 } else { 0 };
-                    *((casa + 44 * l) as *mut usize) = Engine(m).player(l as i8, ((r >> 5) % 20) as usize).addr();
+                    let home = m + engine::GRID + GRID_CELL_SIZE * cel;
+                    *((home + grid_cell::OCCUPANT_COUNT + l) as *mut i8) = if r % 4 == 0 { 1 } else { 0 };
+                    *((home + 44 * l) as *mut usize) = Engine(m).player(l as i8, ((r >> 5) % 20) as usize).addr();
                 }
             }
             compare_trace_move(m, tx0, ty0, tx1, ty1, cod37, (h43 >> 26) as u32 & 0x1ff | 0xabcd0000, (h43 >> 40) as u32 & 0x7);
@@ -24988,19 +24997,19 @@ pub unsafe fn autoteste(casos: u64) {
             let h44 = s.next_u64();
             let clubes = [0x1000u32, 0x2000, 0x3000, 0x4000];
             for k in 0..10usize {
-                let jg = jogos.as_mut_ptr() as usize + 0x69 * k + 0x20;
+                let jg = jogos.as_mut_ptr() as usize + 0x69 * k + day_match::HOME_CLUB;
                 let r = h44.rotate_left(k as u32 * 6);
                 *(jg as *mut u32) = clubes[(r % 4) as usize];
                 *((jg + 4) as *mut u32) = clubes[((r >> 2) % 4) as usize];
                 *((jg + 0x3b) as *mut u32) = if (r >> 4) % 3 == 0 { 0 } else { 7 };
             }
             let dia = jogadores[4].as_mut_ptr() as usize;
-            *((dia + 0x19) as *mut usize) = jogos.as_ptr() as usize;
-            *((dia + 0x21) as *mut i32) = ((h44 >> 10) % 12) as i32 - 1;
+            *((dia + match_day_fields::MATCHES) as *mut usize) = jogos.as_ptr() as usize;
+            *((dia + match_day_fields::MATCH_COUNT) as *mut i32) = ((h44 >> 10) % 12) as i32 - 1;
             compare_has_match(dia, [0x1000u32, 0x3000, 0x5000][((h44 >> 14) % 3) as usize], ((h44 >> 16) % 2) as u32);
             let jogo44 = jogadores[3].as_mut_ptr() as usize;
-            *((jogo44 + 0x1c) as *mut u32) = 0x1000;
-            *((jogo44 + 0x20) as *mut u32) = 0x2000;
+            *((jogo44 + fixture::HOME_CLUB) as *mut u32) = 0x1000;
+            *((jogo44 + fixture::AWAY_CLUB) as *mut u32) = 0x2000;
             for (k, o) in [0x43usize, 0x44, 0x47, 0x48, 0x49, 0x4a].iter().enumerate() {
                 *((jogo44 + o) as *mut i8) = [-1i8, 0, 1, 2, 3][((h44 >> (20 + k * 3)) % 5) as usize];
             }
@@ -25009,26 +25018,26 @@ pub unsafe fn autoteste(casos: u64) {
             let h45 = s.next_u64();
             let h46 = s.next_u64();
             let h47 = s.next_u64();
-            *((j + 0x19e) as *mut usize) = m;
-            *((j + 0x27) as *mut i8) = (h45 % 2) as i8;
-            *((j + 0x19) as *mut i8) = ((h45 >> 1) % 11) as i8;
-            *((j + 0x102) as *mut i8) = ((h45 >> 5) % 9) as i8;
-            *((j + 0x103) as *mut i8) = [0i8, 1, 2, 9, 10, 11, ((h45 >> 9) % 12) as i8][((h45 >> 13) % 7) as usize];
-            *((j + 0x10b) as *mut i8) = ((h45 >> 16) % 22) as i8;
-            *((j + 0x109) as *mut i8) = ((h45 >> 21) % 26) as i8 - 5;
+            *((j + match_player::ENGINE) as *mut usize) = m;
+            *((j + match_player::SIDE) as *mut i8) = (h45 % 2) as i8;
+            *((j + match_player::POSITION) as *mut i8) = ((h45 >> 1) % 11) as i8;
+            *((j + match_player::CELL_X) as *mut i8) = ((h45 >> 5) % 9) as i8;
+            *((j + match_player::CELL_Y) as *mut i8) = [0i8, 1, 2, 9, 10, 11, ((h45 >> 9) % 12) as i8][((h45 >> 13) % 7) as usize];
+            *((j + match_player::MOMENT_VISION) as *mut i8) = ((h45 >> 16) % 22) as i8;
+            *((j + match_player::MOMENT_FLAIR) as *mut i8) = ((h45 >> 21) % 26) as i8 - 5;
             // words by shot type (0x11a + 2 x type, up to 0x3a); then comes 0x19e (engine)
             for k in 0..0x3busize {
-                *((j + 0x11a + 2 * k) as *mut i16) = (h46.rotate_left(k as u32 % 64) % 700) as i16;
+                *((j + match_player::MOVE_SKILL + 2 * k) as *mut i16) = (h46.rotate_left(k as u32 % 64) % 700) as i16;
             }
-            *((j + 0x29) as *mut i16) = ((h45 >> 26) % 400) as i16;
-            *((j + 0x19c) as *mut i16) = ((h45 >> 35) % 300) as i16 - 50;
-            *((j + 0x198) as *mut i16) = if (h45 >> 44) % 9 == 0 { 0x3b } else { 7 };
-            *((j + 0x4d) as *mut f32) = ((h47 >> 1) % 10001) as f32;
+            *((j + match_player::SPACE_ON_BALL) as *mut i16) = ((h45 >> 26) % 400) as i16;
+            *((j + match_player::BALL_CONTROL) as *mut i16) = ((h45 >> 35) % 300) as i16 - 50;
+            *((j + match_player::ACTION) as *mut i16) = if (h45 >> 44) % 9 == 0 { 0x3b } else { 7 };
+            *((j + match_player::STAMINA) as *mut f32) = ((h47 >> 1) % 10001) as f32;
             for (o, sh) in [(0x79usize, 15), (0x81, 21), (0xe5, 27), (0xa1, 33), (0xb1, 39)] {
                 *((j + o) as *mut f32) = ((h47 >> sh) % 120) as f32 / 4.0;
             }
-            *((m + 0x8ea9) as *mut i8) = [0i8, 0, 1, 2, 3, 4, 5, -1][((h47 >> 45) % 8) as usize];
-            *((m + 0x4756) as *mut i8) = ((h47 >> 48) % 6) as i8;
+            *((m + engine::BALL_HEIGHT) as *mut i8) = [0i8, 0, 1, 2, 3, 4, 5, -1][((h47 >> 45) % 8) as usize];
+            *((m + engine::WEATHER) as *mut i8) = ((h47 >> 48) % 6) as i8;
             *((m + 1) as *mut i8) = [2i8, 0x20, 0, 5][((h47 >> 51) % 4) as usize];
             for t in tabelas.iter_mut() {
                 for (k, v) in t.iter_mut().enumerate() {
@@ -25064,11 +25073,11 @@ pub unsafe fn autoteste(casos: u64) {
             for k in 0..20usize {
                 let p = Engine(m).player(l42, k).addr();
                 let r = h48.rotate_left(k as u32 * 3) ^ h49.rotate_right(k as u32 * 7);
-                *((p + 0x19) as *mut i8) = if r % 7 == 0 { -1 } else { ((r >> 3) % 11) as i8 };
-                *((p + 0x69) as *mut usize) = fichas.as_ptr().add(k) as usize;
-                *((p + 0x6d) as *mut usize) = pessoas[(r >> 7) as usize % 4].as_ptr() as usize;
-                *((p + 0x35) as *mut i16) = [7920i16, 7923, 5940, 5953, 5610, 5622, 6270, 6278, 6930, 6941, 7590, 7615, ((r >> 10) % 9000) as i16][((r >> 24) % 13) as usize];
-                *((p + 0x4d) as *mut f32) = ((r >> 30) % 10001) as f32;
+                *((p + match_player::POSITION) as *mut i8) = if r % 7 == 0 { -1 } else { ((r >> 3) % 11) as i8 };
+                *((p + match_player::STAFF) as *mut usize) = fichas.as_ptr().add(k) as usize;
+                *((p + match_player::PLAYER) as *mut usize) = pessoas[(r >> 7) as usize % 4].as_ptr() as usize;
+                *((p + match_player::MATCH_RATING) as *mut i16) = [7920i16, 7923, 5940, 5953, 5610, 5622, 6270, 6278, 6930, 6941, 7590, 7615, ((r >> 10) % 9000) as i16][((r >> 24) % 13) as usize];
+                *((p + match_player::STAMINA) as *mut f32) = ((r >> 30) % 10001) as f32;
                 for (n, o) in [0xddusize, 0xcd, 0xc1, 0x7d, 0xf1, 0xc5, 0x9d, 0xa9, 0x8d, 0x95, 0x71, 0xb9, 0x99, 0xd1, 0xa5, 0x75, 0xad].iter().enumerate() {
                     let z = h49.rotate_left((k * 17 + n) as u32 % 64) ^ r;
                     *((p + o) as *mut f32) = (z % 4000) as f32 / 100.0 - if z % 13 == 0 { 15.0 } else { 0.0 };
@@ -25076,11 +25085,11 @@ pub unsafe fn autoteste(casos: u64) {
             }
             let pa = partida42.as_mut_ptr() as usize;
             let (c42, f42, j42, x42) = (clube42[0].as_mut_ptr() as usize, clube42[1].as_mut_ptr() as usize, jogo42.as_mut_ptr() as usize, comp42.as_mut_ptr() as usize);
-            *((pa + 0x14) as *mut usize) = if (h48 >> 40) % 6 == 0 { 0 } else { j42 };
-            *((pa + 0x1c) as *mut usize) = if (h48 >> 43) % 8 == 0 { 0 } else { c42 };
-            *((pa + 0x20) as *mut usize) = if (h48 >> 46) % 8 == 0 { 0 } else { f42 };
-            *((c42 + 0x53) as *mut usize) = if (h48 >> 49) % 8 == 0 { 0 } else { x42 };
-            *((j42 + 0x5d) as *mut usize) = if (h48 >> 52) % 4 == 0 { 0 } else { x42 };
+            *((pa + fixture::COMPETITION) as *mut usize) = if (h48 >> 40) % 6 == 0 { 0 } else { j42 };
+            *((pa + fixture::HOME_CLUB) as *mut usize) = if (h48 >> 43) % 8 == 0 { 0 } else { c42 };
+            *((pa + fixture::AWAY_CLUB) as *mut usize) = if (h48 >> 46) % 8 == 0 { 0 } else { f42 };
+            *((c42 + club::NATION) as *mut usize) = if (h48 >> 49) % 8 == 0 { 0 } else { x42 };
+            *((j42 + competition::NATION) as *mut usize) = if (h48 >> 52) % 4 == 0 { 0 } else { x42 };
             let ids = [KEY_NATION_GERMANY, KEY_NATION_SCOTLAND, KEY_NATION_BELGIUM, KEY_NATION_SWEDEN, KEY_NATION_NORWAY, KEY_NATION_ENGLAND, KEY_NATION_HOLLAND, KEY_NATION_DENMARK, KEY_NATION_PORTUGAL, KEY_NATION_FRANCE];
             // the game's competitions may be empty at the start: distinct values during the test
             let ids_antes: Vec<u32> = ids.iter().map(|&a| *(a as *const u32)).collect();
@@ -25089,13 +25098,13 @@ pub unsafe fn autoteste(casos: u64) {
             }
             *(x42 as *mut u32) = if (h48 >> 55) % 11 == 10 { 0x1234 } else { 0x7000 + ((h48 >> 55) % 11) as u32 };
             let reps = [1000i16, 1001, 1251, 751, 251, 0, -250, -249, -751, -750, 2500, 2499, 30000, -30000];
-            *((c42 + 0x80) as *mut i16) = reps[((h49 >> 40) % 14) as usize];
-            *((f42 + 0x80) as *mut i16) = if (h49 >> 44) % 3 == 0 { 0 } else { reps[((h49 >> 46) % 14) as usize] };
-            *((m + 0x4792) as *mut usize) = pa;
-            *((m + 0xf5bd) as *mut u8) = ((h49 >> 50) % 2) as u8;
-            *((m + 0xf5f3) as *mut u8) = ((h49 >> 51) % 2) as u8;
+            *((c42 + club::REPUTATION) as *mut i16) = reps[((h49 >> 40) % 14) as usize];
+            *((f42 + club::REPUTATION) as *mut i16) = if (h49 >> 44) % 3 == 0 { 0 } else { reps[((h49 >> 46) % 14) as usize] };
+            *((m + engine::MATCH) as *mut usize) = pa;
+            *((m + engine::SCORE) as *mut u8) = ((h49 >> 50) % 2) as u8;
+            *((m + engine::SCORE_SIDE1) as *mut u8) = ((h49 >> 51) % 2) as u8;
             for o in 0..0x10usize {
-                *((m + 0x1d8 + 2 * o) as *mut u16) = (h49 >> (o * 3)) as u16;
+                *((m + engine::SIDE_REPUTATION + 2 + 2 * o) as *mut u16) = (h49 >> (o * 3)) as u16;
             }
             compare_team_strength(m, l42);
             // batch 43: kick-off (consistent grid, formations with distinct cells)
@@ -25128,33 +25137,33 @@ pub unsafe fn autoteste(casos: u64) {
                 let l = k / 20;
                 let p = Engine(m).player(l as i8, k % 20).addr();
                 let r = h51.rotate_left(k as u32 * 3) ^ h50.rotate_right(k as u32);
-                *((p + 0x27) as *mut i8) = l as i8;
-                *((p + 0x19) as *mut i8) = if r % 6 == 0 { -1 } else { ((k + desloc) % 13) as i8 };
-                *((p + 0x19e) as *mut usize) = m; // 0 would only crash in the original (the grid is read through the player's engine)
-                *((p + 0x6d) as *mut usize) = pessoas[k % 4].as_ptr() as usize;
-                *((p + 0x10c) as *mut i8) = ((r >> 8) % 21) as i8;
-                *((p + 0x105) as *mut i8) = ((r >> 13) % 21) as i8;
+                *((p + match_player::SIDE) as *mut i8) = l as i8;
+                *((p + match_player::POSITION) as *mut i8) = if r % 6 == 0 { -1 } else { ((k + desloc) % 13) as i8 };
+                *((p + match_player::ENGINE) as *mut usize) = m; // 0 would only crash in the original (the grid is read through the player's engine)
+                *((p + match_player::PLAYER) as *mut usize) = pessoas[k % 4].as_ptr() as usize;
+                *((p + match_player::MOMENT_AGILITY) as *mut i8) = ((r >> 8) % 21) as i8;
+                *((p + match_player::MOMENT_ANTICIPATION) as *mut i8) = ((r >> 13) % 21) as i8;
                 let (rx, ry) = (((r >> 18) % 9) as i8, ((r >> 22) % 12) as i8);
-                *((p + 0x102) as *mut i8) = rx;
-                *((p + 0x103) as *mut i8) = ry;
-                let casa = Engine(m).cell(rx, ry).addr();
-                let n = read_i8(casa + (0x58 + l));
-                *((casa as isize + 4 * (11 * l as isize + n as isize)) as *mut usize) = p;
-                *((casa + 0x58 + l) as *mut i8) = n + 1;
-                *((p + 0x28) as *mut i8) = n;
+                *((p + match_player::CELL_X) as *mut i8) = rx;
+                *((p + match_player::CELL_Y) as *mut i8) = ry;
+                let home = Engine(m).cell(rx, ry).addr();
+                let n = read_i8(home + (0x58 + l));
+                *((home as isize + 4 * (11 * l as isize + n as isize)) as *mut usize) = p;
+                *((home + grid_cell::OCCUPANT_COUNT + l) as *mut i8) = n + 1;
+                *((p + match_player::CELL_SLOT) as *mut i8) = n;
             }
             // sometimes a side with nobody in positions 0..=10 (the kick-off without a player: byte 0 of the engine)
             if (h51 >> 58) % 4 == 0 {
                 let lv = ((h51 >> 60) % 2) as usize;
                 for k in 0..20usize {
-                    *((Engine(m).player(lv as i8, k).addr() + 0x19) as *mut i8) = [-1i8, 11, 12][(k + (h51 >> 62) as usize) % 3];
+                    *((Engine(m).player(lv as i8, k).addr() + match_player::POSITION) as *mut i8) = [-1i8, 11, 12][(k + (h51 >> 62) as usize) % 3];
                 }
             }
             let bloco = |x: u64| Engine(m).player(((x % 2)) as i8, (((x >> 1) % 20)) as usize).addr();
-            *((m + 0xf582) as *mut usize) = if (h51 >> 40) % 3 == 0 { 0 } else { bloco(h51 >> 42) };
-            *((m + 0xf576) as *mut usize) = if (h51 >> 48) % 3 == 0 { 0 } else { bloco(h51 >> 50) };
-            *((m + 0x8eae) as *mut i8) = [0i8, 1, -1, 2][((h51 >> 56) % 4) as usize];
-            *((m + 0x8ed8) as *mut u16) = (h51 >> 20) as u16;
+            *((m + engine::BALL_HOLDER) as *mut usize) = if (h51 >> 40) % 3 == 0 { 0 } else { bloco(h51 >> 42) };
+            *((m + engine::PASSER) as *mut usize) = if (h51 >> 48) % 3 == 0 { 0 } else { bloco(h51 >> 50) };
+            *((m + engine::POSSESSION_SIDE) as *mut i8) = [0i8, 1, -1, 2][((h51 >> 56) % 4) as usize];
+            *((m + engine::BALL_DIRECTION) as *mut u16) = (h51 >> 20) as u16;
             *(m as *mut u8) = 0;
             static WARNINGS47: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
             let avisar = || WARNINGS47.fetch_add(1, std::sync::atomic::Ordering::Relaxed) < 6;
@@ -25173,9 +25182,9 @@ pub unsafe fn autoteste(casos: u64) {
             // batch 47: fine positions (the kick-off grid stays consistent; positions 0..=10)
             for k in 0..40usize {
                 let p = Engine(m).player(((k / 20)) as i8, k % 20).addr();
-                let v = read_i8(p + 0x19);
+                let v = read_i8(p + match_player::POSITION);
                 if !(0..=10).contains(&v) {
-                    *((p + 0x19) as *mut i8) = (k % 11) as i8;
+                    *((p + match_player::POSITION) as *mut i8) = (k % 11) as i8;
                 }
                 *(p as *mut u8) = (h51 >> (k % 50)) as u8;
             }
@@ -25192,33 +25201,33 @@ pub unsafe fn autoteste(casos: u64) {
                 let jt = Engine(m).player(lj as i8, ((h60 >> 2) % 20) as usize).addr();
                 for k in 0..40usize {
                     let p = Engine(m).player(((k / 20)) as i8, k % 20).addr();
-                    *((p + 0x1aa) as *mut usize) = 0;
-                    *((p + 0x101) as *mut i8) = 0;
+                    *((p + match_player::MARKING_TARGET) as *mut usize) = 0;
+                    *((p + match_player::MARKER_COUNT) as *mut i8) = 0;
                 }
                 // jt marks someone (who has it in the list) and is marked by up to 3
                 let alvo = Engine(m).player((1 - lj) as i8, ((h60 >> 8) % 20) as usize).addr();
                 if (h60 >> 13) % 3 != 0 {
-                    *((jt + 0x1aa) as *mut usize) = alvo;
-                    *((alvo + 0x101) as *mut i8) = 1;
-                    *((alvo + 0x1ae) as *mut usize) = if (h60 >> 15) % 4 == 0 { m } else { jt };
+                    *((jt + match_player::MARKING_TARGET) as *mut usize) = alvo;
+                    *((alvo + match_player::MARKER_COUNT) as *mut i8) = 1;
+                    *((alvo + match_player::MARKERS) as *mut usize) = if (h60 >> 15) % 4 == 0 { m } else { jt };
                 }
                 let nm = ((h60 >> 17) % 4) as i8;
-                *((jt + 0x101) as *mut i8) = nm;
+                *((jt + match_player::MARKER_COUNT) as *mut i8) = nm;
                 for i in 0..nm as usize {
                     let q = Engine(m).player((1 - lj) as i8, ((h60 >> (20 + 3 * i)) % 20) as usize).addr();
-                    *((jt + 0x1ae + 4 * i) as *mut usize) = q;
-                    *((q + 0x1aa) as *mut usize) = [jt, 0, alvo][((h60 >> (30 + 2 * i)) % 3) as usize];
+                    *((jt + match_player::MARKERS + 4 * i) as *mut usize) = q;
+                    *((q + match_player::MARKING_TARGET) as *mut usize) = [jt, 0, alvo][((h60 >> (30 + 2 * i)) % 3) as usize];
                 }
-                *((m + 0xf59e) as *mut usize) = if (h60 >> 34) % 3 == 0 { jt } else { 0 };
-                *((m + 0xf5a2) as *mut usize) = if (h60 >> 36) % 3 == 0 { jt } else { 0 };
+                *((m + engine::GOALKEEPER) as *mut usize) = if (h60 >> 34) % 3 == 0 { jt } else { 0 };
+                *((m + engine::GOALKEEPER_SIDE1) as *mut usize) = if (h60 >> 36) % 3 == 0 { jt } else { 0 };
                 // human manager
                 let globais60 = [0xae2364usize, G_HUMAN_MANAGER];
                 let antes60: Vec<u32> = globais60.iter().map(|&a| *(a as *const u32)).collect();
                 *(G_STAFF_COUNT as *mut i32) = 1000;
                 let regs60 = tecnicos56.as_mut_ptr() as usize;
                 for k in 0..16usize {
-                    *((regs60 + 42735 * k + 0x9a01) as *mut u32) = if (h61 >> k) % 2 == 0 { 0 } else { 7 };
-                    *((regs60 + 42735 * k + 0x9a05) as *mut u8) = ((h61 >> (k + 16)) % 2) as u8;
+                    *((regs60 + 42735 * k + human_manager_record::ON_HOLIDAY) as *mut u32) = if (h61 >> k) % 2 == 0 { 0 } else { 7 };
+                    *((regs60 + 42735 * k + human_manager_record::CONTROLS_RESERVE_TEAM) as *mut u8) = ((h61 >> (k + 16)) % 2) as u8;
                 }
                 let gerente60 = [regs60, 16usize];
                 *(G_HUMAN_MANAGER as *mut usize) = gerente60.as_ptr() as usize;
@@ -25226,8 +25235,8 @@ pub unsafe fn autoteste(casos: u64) {
                 *(tec60.as_mut_ptr() as *mut i32) = [1000 - 16, 999, 1000, 983, 5][((h61 >> 32) % 5) as usize];
                 tec60[0x5f] = ((h61 >> 35) % 3) as u8;
                 for l in 0..2usize {
-                    *((m + 0x904d + 208 * l) as *mut usize) = if (h61 >> (37 + l)) % 3 == 0 { 0 } else { tec60.as_ptr() as usize };
-                    *((m + 0x904b + 208 * l) as *mut u8) = ((h61 >> (40 + l)) % 2) as u8;
+                    *((m + engine::SIDE0_MANAGER + 208 * l) as *mut usize) = if (h61 >> (37 + l)) % 3 == 0 { 0 } else { tec60.as_ptr() as usize };
+                    *((m + engine::SIDE0_MANAGER_TACTIC_SLOT + 208 * l) as *mut u8) = ((h61 >> (40 + l)) % 2) as u8;
                 }
                 let globais_sel = [0xae235cusize, G_NATION_COUNT];
                 let antes_sel: Vec<u32> = globais_sel.iter().map(|&a| *(a as *const u32)).collect();
@@ -25235,9 +25244,9 @@ pub unsafe fn autoteste(casos: u64) {
                 *(G_NATION_COUNT as *mut i32) = 200;
                 let clubes60 = [[4500i32 + ((h61 >> 42) % 2) as i32 * 200], [4500i32 + ((h61 >> 43) % 2) as i32 * 200]];
                 let pa60 = partida50.as_mut_ptr() as usize;
-                *((pa60 + 0x1c) as *mut usize) = clubes60[0].as_ptr() as usize;
-                *((pa60 + 0x20) as *mut usize) = clubes60[1].as_ptr() as usize;
-                *((m + 0x4792) as *mut usize) = pa60;
+                *((pa60 + fixture::HOME_CLUB) as *mut usize) = clubes60[0].as_ptr() as usize;
+                *((pa60 + fixture::AWAY_CLUB) as *mut usize) = clubes60[1].as_ptr() as usize;
+                *((m + engine::MATCH) as *mut usize) = pa60;
                 compare_take_off_pitch(m, jt, [-1i8, -3, 0, 1, -2][((h61 >> 44) % 5) as usize]);
                 // batch 56: choose the taker (types without the club's tactics: the object at
                 // 0xde1d08 only exists with the database loaded; corners and free kicks near the goal are left to the real game)
@@ -25245,7 +25254,7 @@ pub unsafe fn autoteste(casos: u64) {
                     // contiguous records, like the game's person vector (0xae23bc, 110 bytes each): the human manager's
                     // penalty list keeps indices into it
                     let mut fichas56 = vec![0u8; 110 * 20];
-                    let pessoas_antes = *(G_STAFF_TABLE as *const usize);
+                    let persons_before = *(G_STAFF_TABLE as *const usize);
                     *(G_STAFF_TABLE as *mut usize) = fichas56.as_mut_ptr() as usize;
                     let mut pessoas56 = vec![[0u8; 0x30]; 20];
                     let mut excl56 = [0u8; 40];
@@ -25255,7 +25264,7 @@ pub unsafe fn autoteste(casos: u64) {
                     // the coordinates do not change, so as not to undo the grid)
                     let bloco56 = Engine(m).player(lado56, 0).addr();
                     let antes_bloco56 = core::slice::from_raw_parts(bloco56 as *const u8, 20 * 0x1be).to_vec();
-                    let tab = *((m + 0x8ebc + 4 * lado56 as usize) as *const usize) as *mut u16;
+                    let tab = *((m + engine::POSITION_TABLE + 4 * lado56 as usize) as *const usize) as *mut u16;
                     for i in 0..11 {
                         let z = s.next_u64();
                         *tab.add(i) = [1u16, 0x40, 0x41, 0, 2, z as u16][(z % 6) as usize];
@@ -25264,17 +25273,17 @@ pub unsafe fn autoteste(casos: u64) {
                         let q = Engine(m).player(lado56, k).addr();
                         let z = s.next_u64();
                         let z2 = s.next_u64();
-                        *((q + 0x19) as *mut i8) = [0i8, 3, 7, 10, 11, 12, -1, 5][(z % 8) as usize];
-                        *((q + 0x27) as *mut i8) = lado56;
-                        *((q + 0x69) as *mut usize) = fichas56.as_mut_ptr() as usize + 110 * k;
-                        *((q + 0x6d) as *mut usize) = if (z >> 3) % 9 == 0 { 0 } else { pessoas56[k].as_mut_ptr() as usize };
+                        *((q + match_player::POSITION) as *mut i8) = [0i8, 3, 7, 10, 11, 12, -1, 5][(z % 8) as usize];
+                        *((q + match_player::SIDE) as *mut i8) = lado56;
+                        *((q + match_player::STAFF) as *mut usize) = fichas56.as_mut_ptr() as usize + 110 * k;
+                        *((q + match_player::PLAYER) as *mut usize) = if (z >> 3) % 9 == 0 { 0 } else { pessoas56[k].as_mut_ptr() as usize };
                         for (n, o) in [0xddusize, 0xe9, 0x89, 0xad, 0xc9, 0xa1].iter().enumerate() {
                             let y = z2.rotate_left(n as u32 * 11) ^ z;
                             *((q + o) as *mut f32) = [0.0f32, 1.0, 10.5, 20.0, -3.0, ((y >> 8) % 4000) as f32 / 100.0][(y % 6) as usize];
                         }
-                        *((q + 0x109) as *mut i8) = ((z >> 16) % 21) as i8 - 1;
-                        fichas56[110 * k + 0x18] = [17u8, 19, 20, 23, 24, 30][((z >> 21) % 6) as usize];
-                        fichas56[110 * k + 0x5a] = [0u8, 0, 1, 2, 5][((z >> 24) % 5) as usize];
+                        *((q + match_player::MOMENT_FLAIR) as *mut i8) = ((z >> 16) % 21) as i8 - 1;
+                        fichas56[110 * k + staff::AGE] = [17u8, 19, 20, 23, 24, 30][((z >> 21) % 6) as usize];
+                        fichas56[110 * k + staff::PRESSURE] = [0u8, 0, 1, 2, 5][((z >> 24) % 5) as usize];
                         pessoas56[k][0xf] = ((z >> 27) % 21) as u8;
                         *(pessoas56[k].as_mut_ptr().add(0xb) as *mut i16) = [0i16, 100, 10000, 20000, -50][((z >> 32) % 5) as usize];
                         pessoas56[k][0x29] = [0u8, 1, 10, 20, 0xf0][((z >> 36) % 5) as usize];
@@ -25282,45 +25291,45 @@ pub unsafe fn autoteste(casos: u64) {
                     }
                     // always a valid candidate (without tactics and without excluding: the original gives a fatal error with nobody)
                     let q0 = Engine(m).player(lado56, (r0 >> 1) as usize % 20).addr();
-                    *((q0 + 0x19) as *mut i8) = 4;
-                    *((q0 + 0x6d) as *mut usize) = pessoas56[0].as_mut_ptr() as usize;
+                    *((q0 + match_player::POSITION) as *mut i8) = 4;
+                    *((q0 + match_player::PLAYER) as *mut usize) = pessoas56[0].as_mut_ptr() as usize;
                     let gq = Engine(m).player(lado56, (r0 >> 6) as usize % 20).addr();
-                    *((m + 0xf59e) as *mut usize) = if (r0 >> 11) % 3 == 0 { gq } else { 0 };
-                    *((m + 0xf5a2) as *mut usize) = if (r0 >> 13) % 3 == 0 { gq } else { 0 };
+                    *((m + engine::GOALKEEPER) as *mut usize) = if (r0 >> 11) % 3 == 0 { gq } else { 0 };
+                    *((m + engine::GOALKEEPER_SIDE1) as *mut usize) = if (r0 >> 13) % 3 == 0 { gq } else { 0 };
                     if gq == q0 {
-                        *((m + 0xf59e) as *mut usize) = 0;
-                        *((m + 0xf5a2) as *mut usize) = 0;
+                        *((m + engine::GOALKEEPER) as *mut usize) = 0;
+                        *((m + engine::GOALKEEPER_SIDE1) as *mut usize) = 0;
                     }
                     let a7 = [-1i8, 0, 1, 2, 4, 6, 7, 8, 9][((r0 >> 15) % 9) as usize];
                     let a8 = [-1i8, 0, 1, 2, 5, 9, 10, 11, 12][((r0 >> 19) % 9) as usize];
-                    *((m + 0x8ea7) as *mut i8) = a7;
-                    *((m + 0x8ea8) as *mut i8) = a8;
-                    let mut tipo = [1i8, 2, 4, 5, 5, 5, 6, 7, 8][((r0 >> 23) % 9) as usize];
+                    *((m + engine::BALL_X) as *mut i8) = a7;
+                    *((m + engine::BALL_Y) as *mut i8) = a8;
+                    let mut kind = [1i8, 2, 4, 5, 5, 5, 6, 7, 8][((r0 >> 23) % 9) as usize];
                     let ofs = if lado56 != 0 { 0 } else { 11 };
                     let (cx, ax) = ((a7 as i32 - 4).abs(), (a8 as i32 - ofs).abs());
-                    if (tipo == 6 || tipo == 7) && (2..=6).contains(&a7) && cx <= 8 && ax <= 11 && (distance_table_cell(ax, cx) as f64) < read_f64(rdata::F64_4_1) {
-                        tipo = 8; // near the goal the free kick consults the tactics
+                    if (kind == 6 || kind == 7) && (2..=6).contains(&a7) && cx <= 8 && ax <= 11 && (distance_table_cell(ax, cx) as f64) < read_f64(rdata::F64_4_1) {
+                        kind = 8; // near the goal the free kick consults the tactics
                     }
-                    let excl = if tipo == 5 && (r0 >> 27) % 3 == 0 { excl56.as_ptr() as usize } else { 0 };
+                    let excl = if kind == 5 && (r0 >> 27) % 3 == 0 { excl56.as_ptr() as usize } else { 0 };
                     // human manager's penalty takers list (0x601070: record + 0x1e05 with 0x9a69 = 0):
                     // records of the players in some of the 50 slots
                     let i56 = *(tec60.as_ptr() as *const i32) - 1000 + 16;
                     if (0..16).contains(&i56) {
                         let reg = regs60 + 42735 * i56 as usize;
-                        if tipo == 5 && (r0 >> 30) % 2 == 0 {
+                        if kind == 5 && (r0 >> 30) % 2 == 0 {
                             // half of the penalties through the list path (manager with mark 0x5f, without 0x9a01)
                             tec60[0x5f] = 1;
-                            *((reg + 0x9a01) as *mut u32) = 0;
-                            *((m + 0x904d + 208 * lado56 as usize) as *mut usize) = tec60.as_ptr() as usize;
+                            *((reg + human_manager_record::ON_HOLIDAY) as *mut u32) = 0;
+                            *((m + engine::SIDE0_MANAGER + 208 * lado56 as usize) as *mut usize) = tec60.as_ptr() as usize;
                         }
                         for b in 0..50usize {
                             let z = s.next_u64();
-                            *((reg + 0x1e05 + 4 * b) as *mut i32) = if z % 4 == 0 { ((z >> 8) % 20) as i32 } else { -1 };
+                            *((reg + human_tactic_slot::SQUAD_NUMBERS + 4 * b) as *mut i32) = if z % 4 == 0 { ((z >> 8) % 20) as i32 } else { -1 };
                         }
                     }
-                    compare_choose_taker(m, lado56, tipo, excl);
+                    compare_choose_taker(m, lado56, kind, excl);
                     core::ptr::copy_nonoverlapping(antes_bloco56.as_ptr(), bloco56 as *mut u8, antes_bloco56.len());
-                    *(G_STAFF_TABLE as *mut usize) = pessoas_antes;
+                    *(G_STAFF_TABLE as *mut usize) = persons_before;
                 }
                 for (i, &a) in globais60.iter().enumerate() {
                     *(a as *mut u32) = antes60[i];
@@ -25331,33 +25340,33 @@ pub unsafe fn autoteste(casos: u64) {
             }
             // batch 44: rolling ball (impulse, directions at the edges, exits from the pitch)
             let h52 = s.next_u64();
-            *((m + 0xf582) as *mut usize) = if h52 % 9 == 0 { j } else { 0 };
-            *((m + 0xf57a) as *mut usize) = if (h52 >> 4) % 9 == 0 { o } else { 0 };
-            *((m + 0x8eaa) as *mut i8) = [0i8, 1, 1, 1, 2, 3, 5, -1][((h52 >> 8) % 8) as usize];
-            *((m + 0x8eb2) as *mut u8) = if (h52 >> 11) % 6 == 0 { [1u8, 2, 3][((h52 >> 14) % 3) as usize] } else { 0 };
-            *((m + 0x8ea9) as *mut i8) = [0i8, 1, 2, 7, -1][((h52 >> 16) % 5) as usize];
+            *((m + engine::BALL_HOLDER) as *mut usize) = if h52 % 9 == 0 { j } else { 0 };
+            *((m + engine::SET_PIECE_TAKER) as *mut usize) = if (h52 >> 4) % 9 == 0 { o } else { 0 };
+            *((m + engine::BALL_ROLL) as *mut i8) = [0i8, 1, 1, 1, 2, 3, 5, -1][((h52 >> 8) % 8) as usize];
+            *((m + engine::RESTART_TYPE) as *mut u8) = if (h52 >> 11) % 6 == 0 { [1u8, 2, 3][((h52 >> 14) % 3) as usize] } else { 0 };
+            *((m + engine::BALL_HEIGHT) as *mut i8) = [0i8, 1, 2, 7, -1][((h52 >> 16) % 5) as usize];
             let dirs = [0i16, 359, 40, 41, 49, 50, 130, 131, 139, 140, 220, 221, 229, 230, 310, 311, 319, 320, -10, 400];
-            *((m + 0x8ed8) as *mut i16) = if (h52 >> 20) % 4 == 0 { ((h52 >> 24) % 420) as i16 - 30 } else { dirs[((h52 >> 33) % 20) as usize] };
-            *((m + 0x8ea7) as *mut i8) = [0i8, 8, 4, 1, 7, -1, 9][((h52 >> 38) % 7) as usize];
-            *((m + 0x8ea8) as *mut i8) = [0i8, 11, 5, 1, 10, -1, 12][((h52 >> 41) % 7) as usize];
-            *((m + 0x8eab) as *mut i8) = [0i8, 1, 2][((h52 >> 44) % 3) as usize];
-            *((m + 0x8eae) as *mut i8) = [0i8, 1, -1][((h52 >> 46) % 3) as usize];
+            *((m + engine::BALL_DIRECTION) as *mut i16) = if (h52 >> 20) % 4 == 0 { ((h52 >> 24) % 420) as i16 - 30 } else { dirs[((h52 >> 33) % 20) as usize] };
+            *((m + engine::BALL_X) as *mut i8) = [0i8, 8, 4, 1, 7, -1, 9][((h52 >> 38) % 7) as usize];
+            *((m + engine::BALL_Y) as *mut i8) = [0i8, 11, 5, 1, 10, -1, 12][((h52 >> 41) % 7) as usize];
+            *((m + engine::LAST_POSSESSION_SIDE) as *mut i8) = [0i8, 1, 2][((h52 >> 44) % 3) as usize];
+            *((m + engine::POSSESSION_SIDE) as *mut i8) = [0i8, 1, -1][((h52 >> 46) % 3) as usize];
             compare_roll_ball(m);
             // batch 67: order of the players (keeps the list, the count and 0xb67a64)
             {
                 let mut antes67 = [0u8; 4 * 40];
-                core::ptr::copy_nonoverlapping((m + 0x8f7e) as *const u8, antes67.as_mut_ptr(), antes67.len());
-                let (n67, g67) = (*((m + 0x8eb8) as *const u8), *(G_ACTION_ORDER_MATCH_ENGINE as *const u32));
+                core::ptr::copy_nonoverlapping((m + engine::ACTIVE_LIST) as *const u8, antes67.as_mut_ptr(), antes67.len());
+                let (n67, g67) = (*((m + engine::ACTIVE_LIST_COUNT) as *const u8), *(G_ACTION_ORDER_MATCH_ENGINE as *const u32));
                 compare_player_order(m);
-                core::ptr::copy_nonoverlapping(antes67.as_ptr(), (m + 0x8f7e) as *mut u8, antes67.len());
-                *((m + 0x8eb8) as *mut u8) = n67;
+                core::ptr::copy_nonoverlapping(antes67.as_ptr(), (m + engine::ACTIVE_LIST) as *mut u8, antes67.len());
+                *((m + engine::ACTIVE_LIST_COUNT) as *mut u8) = n67;
                 *(G_ACTION_ORDER_MATCH_ENGINE as *mut u32) = g67;
             }
             // batch 45: condition test (condition 0..100, below 1 divides by zero)
             let h53 = s.next_u64();
             let cond = [0.0f32, 0.5, 0.999, 1.0, 1.5, 100.0, 99.99, 10.0, 31.62, ((h53 >> 8) % 100_001) as f32 / 1000.0][((h53 >> 4) % 10) as usize];
-            *((j + 0x1a2) as *mut f32) = cond;
-            *((j + 0x1a6) as *mut usize) = if (h53 >> 30) % 2 == 0 { o } else { 0 };
+            *((j + match_player::CONFIDENCE) as *mut f32) = cond;
+            *((j + match_player::LAST_FOULED_BY) as *mut usize) = if (h53 >> 30) % 2 == 0 { o } else { 0 };
             let alvo53 = [0usize, o, j][((h53 >> 32) % 3) as usize];
             let cod53 = [1i8, 2, 3, 4, 5, 0, 6, -1, 1, 2, 5][((h53 >> 35) % 11) as usize];
             compare_condition_test(j, cod53, alvo53);
@@ -25367,9 +25376,9 @@ pub unsafe fn autoteste(casos: u64) {
             let pe46 = pessoa46.as_mut_ptr() as usize;
             let cand = [j, o, 0, 0x1234usize]; // 0: empty slot (the null target cannot match it)
             for k in 0..6usize {
-                *((pf + 0x1c + 4 * k) as *mut usize) = cand[((h54 >> (k * 2)) % 4) as usize];
+                *((pf + preferences::STAFF_FAVOURITE_STAFF1 + 4 * k) as *mut usize) = cand[((h54 >> (k * 2)) % 4) as usize];
             }
-            *((pe46 + 0x65) as *mut usize) = if (h54 >> 12) % 6 == 0 { 0 } else { pf };
+            *((pe46 + staff::STAFF_PREFERENCES) as *mut usize) = if (h54 >> 12) % 6 == 0 { 0 } else { pf };
             let alvo54 = [0usize, j, o, 0, 0x1234][((h54 >> 15) % 5) as usize];
             let quem54 = if (h54 >> 18) % 7 == 0 { 0 } else { pe46 };
             compare_likes(alvo54, quem54);
@@ -25380,7 +25389,7 @@ pub unsafe fn autoteste(casos: u64) {
             }
             compare_likes_club(quem54, alvo54);
             compare_dislikes_club(quem54, alvo54);
-            let base54 = m + 0x91e2; // side 0: +0x187f still inside the fake engine
+            let base54 = m + engine::TACTICS; // side 0: +0x187f still inside the fake engine
             *((base54 + 0x187f) as *mut u32) = (h54 >> 8) as u32 | 1;
             let v54 = (h54 >> 20) as u32;
             let ficha54: *const u32 = if (h54 >> 52) % 4 == 0 { core::ptr::null() } else { &v54 };
@@ -25428,8 +25437,8 @@ pub unsafe fn autoteste(casos: u64) {
             let regs56 = tecnicos56.as_mut_ptr() as usize;
             for k in 0..16usize {
                 let r = regs56 + 42735 * k;
-                *((r + 0x9a01) as *mut u32) = (h56 as u32).rotate_left(k as u32);
-                *((r + 0x9a05) as *mut u8) = if (h56 >> (k + 20)) % 3 == 0 { 0 } else { (k as u8) | 0x40 };
+                *((r + human_manager_record::ON_HOLIDAY) as *mut u32) = (h56 as u32).rotate_left(k as u32);
+                *((r + human_manager_record::CONTROLS_RESERVE_TEAM) as *mut u8) = if (h56 >> (k + 20)) % 3 == 0 { 0 } else { (k as u8) | 0x40 };
             }
             let obj56 = [regs56, ntec as usize];
             let id56 = [[npes56 - 16, npes56 - 17, npes56 - 16 + ntec - 1, npes56 - 16 + ntec, npes56 - 1, npes56 - 20 + ((h56 >> 40) % 30) as i32][((h56 >> 44) % 6) as usize]];
@@ -25448,8 +25457,8 @@ pub unsafe fn autoteste(casos: u64) {
                 pessoa62[9] = if (h56 >> 53) % 3 == 0 { 0 } else { clube62.as_ptr() as u32 };
                 for k in 0..16usize {
                     let r = regs56 + 42735 * k;
-                    *((r + 0x9ace) as *mut u32) = (h56 as u32).rotate_right(k as u32);
-                    *((r + 0x9a06) as *mut u8) = if (h56 >> (k + 24)) % 3 == 0 { 0 } else { 0x80 | k as u8 };
+                    *((r + human_manager_record::COMPUTER_CONTROLLED) as *mut u32) = (h56 as u32).rotate_right(k as u32);
+                    *((r + human_manager_record::CONTROLS_ALL_NATIONAL_TEAMS) as *mut u8) = if (h56 >> (k + 24)) % 3 == 0 { 0 } else { 0x80 | k as u8 };
                 }
                 *(tab56 as *mut usize) = pessoa62.as_ptr() as usize;
                 // manager 0 with another valid person: picking the wrong slot shows up
@@ -25481,35 +25490,35 @@ pub unsafe fn autoteste(casos: u64) {
                 for k in 0..16usize {
                     let r = regs56 + 42735 * k;
                     if (h63 >> k) & 1 == 0 {
-                        *((r + 0x9ace) as *mut u32) = 0;
+                        *((r + human_manager_record::COMPUTER_CONTROLLED) as *mut u32) = 0;
                     }
                     if (h63 >> (k + 16)) & 1 == 0 {
-                        *((r + 0x9a01) as *mut u32) = 0;
+                        *((r + human_manager_record::ON_HOLIDAY) as *mut u32) = 0;
                     }
                 }
                 let tecnicos63 = [0usize, pessoa62.as_ptr() as usize, outra62.as_ptr() as usize];
-                let mut clube_b63 = [0u8; 0x100];
-                *(clube_b63.as_mut_ptr() as *mut i32) = 100;
-                *(clube_b63.as_mut_ptr().add(0xcf) as *mut usize) = tecnicos63[((h63 >> 34) % 3) as usize];
+                let mut club_b63 = [0u8; 0x100];
+                *(club_b63.as_mut_ptr() as *mut i32) = 100;
+                *(club_b63.as_mut_ptr().add(0xcf) as *mut usize) = tecnicos63[((h63 >> 34) % 3) as usize];
                 let nacao63 = [0i32; 4];
-                *(G_CLUB_TABLE as *mut usize) = (clube_b63.as_ptr() as usize).wrapping_sub(club::SIZE * 4600);
+                *(G_CLUB_TABLE as *mut usize) = (club_b63.as_ptr() as usize).wrapping_sub(club::SIZE * 4600);
                 *(G_NATION_TABLE as *mut u32) = 1;
-                let mut clube_a63 = [0u8; 0x100];
-                *(clube_a63.as_mut_ptr() as *mut i32) = [100i32, 4650, 4850][((h63 >> 36) % 3) as usize];
-                *(clube_a63.as_mut_ptr().add(0xcf) as *mut usize) = tecnicos63[((h63 >> 38) % 3) as usize];
-                *(clube_a63.as_mut_ptr().add(0x53) as *mut usize) = nacao63.as_ptr() as usize;
+                let mut club_a63 = [0u8; 0x100];
+                *(club_a63.as_mut_ptr() as *mut i32) = [100i32, 4650, 4850][((h63 >> 36) % 3) as usize];
+                *(club_a63.as_mut_ptr().add(0xcf) as *mut usize) = tecnicos63[((h63 >> 38) % 3) as usize];
+                *(club_a63.as_mut_ptr().add(0x53) as *mut usize) = nacao63.as_ptr() as usize;
                 compare_human_club(
-                    clube_a63.as_ptr() as usize,
+                    club_a63.as_ptr() as usize,
                     ((h63 >> 40) & 1) as u32,
                     ((h63 >> 41) & 1) as u8,
                     tecnicos63[((h63 >> 42) % 3) as usize],
                     ((h63 >> 44) % 3 == 0) as u32,
                 );
                 // batch 82: class of the national side (clube_a63 goes through 0x5409b0 as in 63)
-                compare_national_side_class(clube_a63.as_ptr() as usize, ((h63 >> 45) & 1) as u32);
+                compare_national_side_class(club_a63.as_ptr() as usize, ((h63 >> 45) & 1) as u32);
                 // batch 83: class by the person's national side (no national side or with clube_a63)
                 let mut pessoa83 = [0u8; 0x60];
-                *(pessoa83.as_mut_ptr().add(0x24) as *mut usize) = if (h63 >> 47) % 4 == 0 { 0 } else { clube_a63.as_ptr() as usize };
+                *(pessoa83.as_mut_ptr().add(0x24) as *mut usize) = if (h63 >> 47) % 4 == 0 { 0 } else { club_a63.as_ptr() as usize };
                 pessoa83[0x5e] = (h63 >> 50) as u8;
                 compare_class_by_national_side(pessoa83.as_ptr() as usize);
                 // batch 84: bytes of the national side's block, special national sides (0x9d00a4/a8 with the
@@ -25519,16 +25528,16 @@ pub unsafe fn autoteste(casos: u64) {
                     *b = (h63.rotate_left(k as u32 % 64) as u8) ^ (k as u8).wrapping_mul(7);
                 }
                 let obj84 = [0usize, blocos84.as_mut_ptr() as usize];
-                compare_national_side_byte_42(obj84.as_ptr() as usize, clube_a63.as_ptr() as usize, ((h63 >> 48) & 1) as u32);
-                compare_national_side_byte_43(obj84.as_ptr() as usize, clube_a63.as_ptr() as usize, ((h63 >> 49) & 1) as u32);
+                compare_national_side_byte_42(obj84.as_ptr() as usize, club_a63.as_ptr() as usize, ((h63 >> 48) & 1) as u32);
+                compare_national_side_byte_43(obj84.as_ptr() as usize, club_a63.as_ptr() as usize, ((h63 >> 49) & 1) as u32);
                 let especiais84 = (*(G_KEY_CLUB_MLS_ALL_STARS_EAST as *const u32), *(G_KEY_CLUB_MLS_ALL_STARS_WEST as *const u32));
                 *(G_KEY_CLUB_MLS_ALL_STARS_EAST as *mut u32) = [4650u32, 7, 9][((h63 >> 51) % 3) as usize];
                 *(G_KEY_CLUB_MLS_ALL_STARS_WEST as *mut u32) = [100u32, 8][((h63 >> 53) % 2) as usize];
-                compare_national_or_special(clube_a63.as_ptr() as usize);
+                compare_national_or_special(club_a63.as_ptr() as usize);
                 *(G_KEY_CLUB_MLS_ALL_STARS_EAST as *mut u32) = especiais84.0;
                 *(G_KEY_CLUB_MLS_ALL_STARS_WEST as *mut u32) = especiais84.1;
                 let mut pref84 = [0usize; 8];
-                pref84[4 + ((h63 >> 54) % 3) as usize] = if (h63 >> 56) & 1 == 0 { clube_b63.as_ptr() as usize } else { 1 };
+                pref84[4 + ((h63 >> 54) % 3) as usize] = if (h63 >> 56) & 1 == 0 { club_b63.as_ptr() as usize } else { 1 };
                 let mut pessoa84 = [0u8; 0x70];
                 *(pessoa84.as_mut_ptr().add(0x1a) as *mut usize) = nacao63.as_ptr() as usize;
                 *(pessoa84.as_mut_ptr().add(0x65) as *mut usize) = pref84.as_ptr() as usize;
@@ -25561,19 +25570,19 @@ pub unsafe fn autoteste(casos: u64) {
                     for lado in 0..2usize {
                         for v in 0..20usize {
                             let z = h75.rotate_right((lado * 20 + v) as u32) ^ (v as u64 * 0x5bd1);
-                            let e = dados75.as_mut_ptr().add(lado * 0x625 + 0x190 + v * 0x49);
+                            let e = dados75.as_mut_ptr().add(lado * 0x625 + match_record::ROW_STAFF_ID + v * 0x49);
                             *(e as *mut i32) = if z % 7 == 0 { -1 } else { ((z >> 4) % 64) as i32 };
                             *(e.add(4) as *mut i32) = if (z >> 12) % 7 == 0 { -1 } else { 5 };
                             *e.add(0x32) = if (z >> 16) % 3 == 0 { 0xff } else { 1 };
                         }
                     }
                     let mut partida75 = [0usize; 9];
-                    partida75[7] = clube_a63.as_ptr() as usize;
+                    partida75[7] = club_a63.as_ptr() as usize;
                     // side 1 (+0x1c) with another manager (or none): swapping the sides shows up
-                    let mut clube_1_75 = clube_a63;
-                    *(clube_1_75.as_mut_ptr().add(0xcf) as *mut usize) = tecnicos63[((h75 >> 1) % 3) as usize];
-                    partida75[8] = clube_a63.as_ptr() as usize;
-                    partida75[7] = clube_1_75.as_ptr() as usize;
+                    let mut club_1_75 = club_a63;
+                    *(club_1_75.as_mut_ptr().add(0xcf) as *mut usize) = tecnicos63[((h75 >> 1) % 3) as usize];
+                    partida75[8] = club_a63.as_ptr() as usize;
+                    partida75[7] = club_1_75.as_ptr() as usize;
                     compare_fog_after_match(partida75.as_ptr() as usize, dados75.as_ptr() as usize);
                     // the person directly, with and without a scout (the RNG only comes in with one)
                     let mut obs75 = [0u8; 0x20];
@@ -25591,8 +25600,8 @@ pub unsafe fn autoteste(casos: u64) {
                     for k in 0..40usize {
                         let z = h76.rotate_left(k as u32 * 3) ^ (k as u64 * 0x2545);
                         entradas76[37 * k] = if z % 3 == 0 { 11 } else { (z >> 2) as u8 % 14 };
-                        *(entradas76.as_mut_ptr().add(37 * k + 0xf) as *mut u32) = 700 + ((z >> 8) % 6) as u32;
-                        *(entradas76.as_mut_ptr().add(37 * k + 0x13) as *mut u32) = 700 + ((z >> 16) % 6) as u32;
+                        *(entradas76.as_mut_ptr().add(37 * k + shortlist_slot::TARGET_STAFF_ID) as *mut u32) = 700 + ((z >> 8) % 6) as u32;
+                        *(entradas76.as_mut_ptr().add(37 * k + shortlist_slot::REPLACEMENT_STAFF_ID) as *mut u32) = 700 + ((z >> 16) % 6) as u32;
                     }
                     let id76 = ((h76 >> 30) % 20) as usize;
                     let mut listas76 = [0u8; 9 * 20 + 4];
@@ -25656,7 +25665,7 @@ pub unsafe fn autoteste(casos: u64) {
                     let mut ptrs78 = [0usize; 16];
                     for k in 0..16usize {
                         let z = h78.rotate_left(k as u32 * 4) ^ (k as u64 * 0x9e3);
-                        *(tabela78.as_mut_ptr().add(107 * k + 0x5d) as *mut u32) = if z % 4 == 0 { 0 } else { z as u32 | 1 };
+                        *(tabela78.as_mut_ptr().add(107 * k + competition::NATION) as *mut u32) = if z % 4 == 0 { 0 } else { z as u32 | 1 };
                         let o = &mut objs78[k];
                         o[0x43] = [2u8, 2, 1, 0][((z >> 3) % 4) as usize];
                         *(o.as_mut_ptr().add(0x3e) as *mut u16) = if (z >> 5) % 5 == 0 { 0 } else { 3 };
@@ -25742,8 +25751,8 @@ pub unsafe fn autoteste(casos: u64) {
                     let mut jogadores80 = vec![0u8; 20 * 0x1be];
                     for i in 0..20usize {
                         let z = h80.rotate_right(i as u32 * 3);
-                        jogadores80[i * 0x1be + 0x19] = [0xfeu8, 0xff, (z % 11) as u8, (z % 13) as u8][((z >> 8) % 4) as usize];
-                        jogadores80[i * 0x1be + 0x1a] = ((z >> 12) % 12) as u8;
+                        jogadores80[i * 0x1be + match_player::POSITION] = [0xfeu8, 0xff, (z % 11) as u8, (z % 13) as u8][((z >> 8) % 4) as usize];
+                        jogadores80[i * 0x1be + match_player::PREVIOUS_POSITION] = ((z >> 12) % 12) as u8;
                     }
                     // always with a sector bit (1..0x40): without it the original shows formation.cpp's error box
                     let mascara80 = ((h80 >> 13) as u32 & 0xfff) | 0x200 | 1 << ((h80 >> 5) % 7);
@@ -25833,10 +25842,10 @@ pub unsafe fn autoteste(casos: u64) {
                     }
                 }
                 let humano65 = ((h63 >> 54) & 1) as u32;
-                compare_tactics_row(clube_a63.as_ptr() as usize, humano65);
+                compare_tactics_row(club_a63.as_ptr() as usize, humano65);
                 let mut obj65 = [0u8; 0x608];
                 *(obj65.as_mut_ptr().add(0x601) as *mut usize) = TABELA65.as_ptr() as usize;
-                compare_tactics_byte(obj65.as_mut_ptr() as usize, clube_a63.as_ptr() as usize, ((h63 >> 56) % 11) as i8, humano65);
+                compare_tactics_byte(obj65.as_mut_ptr() as usize, club_a63.as_ptr() as usize, ((h63 >> 56) % 11) as i8, humano65);
                 // batch 68: slots of the tactics row (indices at +2.., +0x52, +0x56) over
                 // 30 synthetic persons of 110 bytes; the table is restored (mark_slot writes +0x52)
                 {
@@ -25859,12 +25868,12 @@ pub unsafe fn autoteste(casos: u64) {
                             let z = h68.rotate_left((v + n) as u32);
                             *((r + 2 + 4 * v) as *mut i32) = if z % 5 == 0 { -1 } else { ((z >> 8) % 30) as i32 };
                         }
-                        *((r + 0x52) as *mut i32) = 7000 + ((h68 >> (n + 3)) % 30) as i32;
-                        *((r + 0x56) as *mut i32) = [-1i32, 0, 5, 29, -7][((h68 >> (n + 9)) % 5) as usize];
-                        *((r + 0x5a) as *mut i32) = [-1i32, 3, 12][((h68 >> (n + 17)) % 3) as usize];
+                        *((r + tactics_row::CAPTAIN) as *mut i32) = 7000 + ((h68 >> (n + 3)) % 30) as i32;
+                        *((r + tactics_row::PLAYMAKER) as *mut i32) = [-1i32, 0, 5, 29, -7][((h68 >> (n + 9)) % 5) as usize];
+                        *((r + tactics_row::SECOND_PLAYMAKER) as *mut i32) = [-1i32, 3, 12][((h68 >> (n + 17)) % 3) as usize];
                     }
                     let o68 = obj65.as_mut_ptr() as usize;
-                    let c68 = clube_a63.as_ptr() as usize;
+                    let c68 = club_a63.as_ptr() as usize;
                     compare_marked_slot(o68, c68, humano65, ((h68 >> 40) & 1) as u32);
                     compare_mark_slot(o68, c68, ((h68 >> 41) % 20) as i8, humano65);
                     compare_row_person(o68, c68, ((h68 >> 46) % 2) as i8, humano65);
@@ -25986,8 +25995,8 @@ pub unsafe fn autoteste(casos: u64) {
                         for k in 0..4usize {
                             let z = h74.rotate_left(9 * k as u32);
                             *(regs74.as_mut_ptr().add(80 * k + 4) as *mut u32) = match z % 4 { 0 => id_c74, 1 => 2000 + (z >> 8) as u32 % 82, 2 => 1000 + (z >> 8) as u32 % 82, _ => 4321 };
-                            regs74[80 * k + 0x4f] = (z >> 16) as u8;
-                            regs74[80 * k + 0x44] = (z >> 24) as u8;
+                            regs74[80 * k + contract::SQUAD_STATUS] = (z >> 16) as u8;
+                            regs74[80 * k + contract::MORALE] = (z >> 24) as u8;
                         }
                         let obj74 = [regs74.as_ptr() as usize, 0];
                         *(G_CONTRACT_MANAGER as *mut usize) = obj74.as_ptr() as usize;
@@ -26041,14 +26050,14 @@ pub unsafe fn autoteste(casos: u64) {
                 let mut partida64 = [0u8; 0x48];
                 partida64[0x3a] = [0u8, 1, 9, 2][((h63 >> 46) % 4) as usize];
                 partida64[0x40] = ((h63 >> 48) & 1) as u8;
-                *(partida64.as_mut_ptr().add(0x1c) as *mut usize) = clube_a63.as_ptr() as usize;
-                *(partida64.as_mut_ptr().add(0x20) as *mut usize) = clube_b63.as_ptr() as usize;
-                let antes64 = (*((m + 0x4792) as *const usize), *((m + 0x1ab) as *const u16), *((m + 0x9766) as *const u32), *((m + 0x9766 + 6371) as *const u32));
-                *((m + 0x4792) as *mut usize) = partida64.as_ptr() as usize;
-                *((m + 0x1ab) as *mut u8) = 2 + ((h63 >> 49) % 4) as u8;
-                *((m + 0x1ac) as *mut u8) = 2 + ((h63 >> 51) % 4) as u8;
-                *((m + 0x9766) as *mut u32) = (h63 >> 20) as u32 & 0x4400;
-                *((m + 0x9766 + 6371) as *mut u32) = (h63 >> 30) as u32 & 0x4400;
+                *(partida64.as_mut_ptr().add(0x1c) as *mut usize) = club_a63.as_ptr() as usize;
+                *(partida64.as_mut_ptr().add(0x20) as *mut usize) = club_b63.as_ptr() as usize;
+                let antes64 = (*((m + engine::MATCH) as *const usize), *((m + engine::SIDE_STANCE) as *const u16), *((m + engine::TACTICS_FLAGS) as *const u32), *((m + engine::TACTICS_FLAGS + 6371) as *const u32));
+                *((m + engine::MATCH) as *mut usize) = partida64.as_ptr() as usize;
+                *((m + engine::SIDE_STANCE) as *mut u8) = 2 + ((h63 >> 49) % 4) as u8;
+                *((m + engine::SIDE_STANCE + 1) as *mut u8) = 2 + ((h63 >> 51) % 4) as u8;
+                *((m + engine::TACTICS_FLAGS) as *mut u32) = (h63 >> 20) as u32 & 0x4400;
+                *((m + engine::TACTICS_FLAGS + 6371) as *mut u32) = (h63 >> 30) as u32 & 0x4400;
                 compare_side_under_control(m, ((h63 >> 53) & 1) as i8);
                 // batch 66: penalty order by the tactics table (both sides with a human
                 // manager with mark 0x5f and without 0x9a01; +0x904b only with a national side, otherwise the choose_taker
@@ -26060,38 +26069,38 @@ pub unsafe fn autoteste(casos: u64) {
                         *(t.as_mut_ptr() as *mut u8).add(0x5f) = 1;
                     }
                     for t in tec66.iter() {
-                        *((regs66(t) + 0x9a01) as *mut u32) = 0;
+                        *((regs66(t) + human_manager_record::ON_HOLIDAY) as *mut u32) = 0;
                     }
                     partida64[0x41] = ((h63 >> 57) & 1) as u8;
-                    let antes66 = (*(G_TACTICS as *const usize), *((m + 0x904d) as *const usize), *((m + 0x911d) as *const usize),
-                        *((m + 0x904b) as *const u8), *((m + 0x911b) as *const u8));
+                    let antes66 = (*(G_TACTICS as *const usize), *((m + engine::SIDE0_MANAGER) as *const usize), *((m + engine::SIDE0_MANAGER + 0xd0) as *const usize),
+                        *((m + engine::SIDE0_MANAGER_TACTIC_SLOT) as *const u8), *((m + engine::SIDE0_MANAGER_TACTIC_SLOT + 0xd0) as *const u8));
                     // the mark goes to +0x8eda + 20 x side + table byte (signed): up to 128 bytes around
                     let mut marcas66 = [0u8; 0x140];
                     let mut ordem66 = [0u8; 22];
-                    core::ptr::copy_nonoverlapping((m + 0x8eda - 0x80) as *const u8, marcas66.as_mut_ptr(), 0x140);
-                    core::ptr::copy_nonoverlapping((m + 0x1af) as *const u8, ordem66.as_mut_ptr(), 22);
+                    core::ptr::copy_nonoverlapping((m + engine::SHOOTOUT_TAKEN - 0x80) as *const u8, marcas66.as_mut_ptr(), 0x140);
+                    core::ptr::copy_nonoverlapping((m + engine::PENALTY_TAKER_ORDER) as *const u8, ordem66.as_mut_ptr(), 22);
                     let mut obj66 = [0u8; 0x608];
                     *(obj66.as_mut_ptr().add(0x601) as *mut usize) = TABELA65.as_ptr() as usize;
                     *(G_TACTICS as *mut usize) = obj66.as_ptr() as usize;
                     let ta = ((h63 >> 58) & 1) as usize;
-                    *((m + 0x904d) as *mut usize) = tec66[ta].as_ptr() as usize;
-                    *((m + 0x911d) as *mut usize) = tec66[1 - ta].as_ptr() as usize;
-                    let sel_a = *(clube_a63.as_ptr() as *const i32) >= 4600;
-                    *((m + 0x904b) as *mut u8) = (sel_a && (h63 >> 59) & 1 == 1) as u8;
-                    *((m + 0x911b) as *mut u8) = 0;
+                    *((m + engine::SIDE0_MANAGER) as *mut usize) = tec66[ta].as_ptr() as usize;
+                    *((m + engine::SIDE0_MANAGER + 0xd0) as *mut usize) = tec66[1 - ta].as_ptr() as usize;
+                    let sel_a = *(club_a63.as_ptr() as *const i32) >= 4600;
+                    *((m + engine::SIDE0_MANAGER_TACTIC_SLOT) as *mut u8) = (sel_a && (h63 >> 59) & 1 == 1) as u8;
+                    *((m + engine::SIDE0_MANAGER_TACTIC_SLOT + 0xd0) as *mut u8) = 0;
                     compare_penalty_order(m);
                     *(G_TACTICS as *mut usize) = antes66.0;
-                    *((m + 0x904d) as *mut usize) = antes66.1;
-                    *((m + 0x911d) as *mut usize) = antes66.2;
-                    *((m + 0x904b) as *mut u8) = antes66.3;
-                    *((m + 0x911b) as *mut u8) = antes66.4;
-                    core::ptr::copy_nonoverlapping(marcas66.as_ptr(), (m + 0x8eda - 0x80) as *mut u8, 0x140);
-                    core::ptr::copy_nonoverlapping(ordem66.as_ptr(), (m + 0x1af) as *mut u8, 22);
+                    *((m + engine::SIDE0_MANAGER) as *mut usize) = antes66.1;
+                    *((m + engine::SIDE0_MANAGER + 0xd0) as *mut usize) = antes66.2;
+                    *((m + engine::SIDE0_MANAGER_TACTIC_SLOT) as *mut u8) = antes66.3;
+                    *((m + engine::SIDE0_MANAGER_TACTIC_SLOT + 0xd0) as *mut u8) = antes66.4;
+                    core::ptr::copy_nonoverlapping(marcas66.as_ptr(), (m + engine::SHOOTOUT_TAKEN - 0x80) as *mut u8, 0x140);
+                    core::ptr::copy_nonoverlapping(ordem66.as_ptr(), (m + engine::PENALTY_TAKER_ORDER) as *mut u8, 22);
                 }
-                *((m + 0x4792) as *mut usize) = antes64.0;
-                *((m + 0x1ab) as *mut u16) = antes64.1;
-                *((m + 0x9766) as *mut u32) = antes64.2;
-                *((m + 0x9766 + 6371) as *mut u32) = antes64.3;
+                *((m + engine::MATCH) as *mut usize) = antes64.0;
+                *((m + engine::SIDE_STANCE) as *mut u16) = antes64.1;
+                *((m + engine::TACTICS_FLAGS) as *mut u32) = antes64.2;
+                *((m + engine::TACTICS_FLAGS + 6371) as *mut u32) = antes64.3;
                 for (i, &a) in globais63.iter().enumerate() {
                     *(a as *mut u32) = antes63[i];
                 }
@@ -26129,14 +26138,14 @@ pub unsafe fn autoteste(casos: u64) {
                 *(a as *mut u32) = antes57[i];
             }
             let pa57 = partida50.as_mut_ptr() as usize;
-            *((pa57 + 0x30) as *mut i16) = [3i16, 13, 23, 4, 1003, 993, ((h57 >> 6) % 2000) as i16 - 500][((h57 >> 17) % 7) as usize];
-            *((pa57 + 0x38) as *mut u16) = [0u16, 4, 0x4000, 0x4004, (h57 >> 20) as u16][((h57 >> 36) % 5) as usize];
-            *((pa57 + 0x4b) as *mut i8) = [-1i8, 0, 1, 2, 3, 5][((h57 >> 39) % 6) as usize];
-            *((pa57 + 0x4c) as *mut i8) = [0i8, 1, 2, 3, 4][((h57 >> 42) % 5) as usize];
-            *((m + 0x4792) as *mut usize) = pa57;
-            *((m + 0xf5bd) as *mut u8) = ((h57 >> 45) % 5) as u8;
-            *((m + 0xf5f3) as *mut u8) = ((h57 >> 48) % 5) as u8;
-            *((m + 0x8ed4) as *mut i16) = [0x3dei16, 0x3df, 0, 2000, -5][((h57 >> 51) % 5) as usize];
+            *((pa57 + fixture::ROUND_NAME) as *mut i16) = [3i16, 13, 23, 4, 1003, 993, ((h57 >> 6) % 2000) as i16 - 500][((h57 >> 17) % 7) as usize];
+            *((pa57 + fixture::TIE_RULES) as *mut u16) = [0u16, 4, 0x4000, 0x4004, (h57 >> 20) as u16][((h57 >> 36) % 5) as usize];
+            *((pa57 + fixture::HOME_AGGREGATE) as *mut i8) = [-1i8, 0, 1, 2, 3, 5][((h57 >> 39) % 6) as usize];
+            *((pa57 + fixture::AWAY_AGGREGATE) as *mut i8) = [0i8, 1, 2, 3, 4][((h57 >> 42) % 5) as usize];
+            *((m + engine::MATCH) as *mut usize) = pa57;
+            *((m + engine::SCORE) as *mut u8) = ((h57 >> 45) % 5) as u8;
+            *((m + engine::SCORE_SIDE1) as *mut u8) = ((h57 >> 48) % 5) as u8;
+            *((m + engine::PERIOD_END) as *mut i16) = [0x3dei16, 0x3df, 0, 2000, -5][((h57 >> 51) % 5) as usize];
             let mut saidas57 = [0x77u8; 5];
             let sp = saidas57.as_mut_ptr();
             compare_aggregate_score(m, ((h57 >> 54) % 2) as i8, sp as *mut i8, sp.add(1) as *mut i8, sp.add(2), sp.add(3), sp.add(4), [0u8, 1, 0x80][((h57 >> 56) % 3) as usize]);
@@ -26148,16 +26157,16 @@ pub unsafe fn autoteste(casos: u64) {
                     let _ = (h59, ti, i);
                     let r = s.next_u64(); // one draw per entry: rotations of the same number come out correlated
                     let setor = [1u16, 2, 4, 8, 0x10, 0x20, 0x40, 6, 0x48][(r % 9) as usize];
-                    let lado_r = [0x80u16, 0x100, 0x200, 0x400, 0x800, 0x180, 0xa00][((r >> 4) % 7) as usize];
-                    *v = setor | lado_r;
+                    let side_r = [0x80u16, 0x100, 0x200, 0x400, 0x800, 0x180, 0xa00][((r >> 4) % 7) as usize];
+                    *v = setor | side_r;
                 }
             }
             for k in 0..40usize {
                 let p = Engine(m).player(((k / 20)) as i8, k % 20).addr();
                 let r = h58.rotate_left(k as u32 * 5);
-                *((p + 0x19) as *mut i8) = if r % 5 == 0 { -1 } else { ((r >> 3) % 11) as i8 };
-                *((p + 0x27) as *mut i8) = (k / 20) as i8;
-                *((p + 0x19e) as *mut usize) = m;
+                *((p + match_player::POSITION) as *mut i8) = if r % 5 == 0 { -1 } else { ((r >> 3) % 11) as i8 };
+                *((p + match_player::SIDE) as *mut i8) = (k / 20) as i8;
+                *((p + match_player::ENGINE) as *mut usize) = m;
             }
             for i in 0..10u32 {
                 let k = ((h58 >> (i * 6)) % 40) as i8;
@@ -26167,33 +26176,33 @@ pub unsafe fn autoteste(casos: u64) {
             // opposing formation closed, 0x106, tables A/B of the marked player)
             {
                 let mut pessoas59 = vec![0u8; 110 * 24];
-                let pessoas_antes = *(G_STAFF_TABLE as *const usize);
+                let persons_before = *(G_STAFF_TABLE as *const usize);
                 *(G_STAFF_TABLE as *mut usize) = pessoas59.as_mut_ptr() as usize;
                 let r0 = s.next_u64();
                 let l59 = (r0 % 2) as usize;
                 let o59 = 1 - l59;
                 let blocos = [Engine(m).player(0, 0).addr(), Engine(m).player(1, 0).addr()];
                 let antes59: Vec<Vec<u8>> = blocos.iter().map(|&b| core::slice::from_raw_parts(b as *const u8, 20 * 0x1be).to_vec()).collect();
-                let form = m + 0x91e2 + 6371 * l59;
+                let form = m + engine::TACTICS + 6371 * l59;
                 let antes_form = core::slice::from_raw_parts(form as *const u8, 6371).to_vec();
-                let form_o = m + 0x91e2 + 6371 * o59;
-                let antes_fo = *((form_o + 0x187b) as *const u32);
-                let antes_af = *((m + 0xaf + o59) as *const u8);
+                let form_o = m + engine::TACTICS + 6371 * o59;
+                let antes_fo = *((form_o + formation_fields::FORMATION_MASK) as *const u32);
+                let antes_af = *((m + engine::SIDE_OUT_OF_POSITION + o59) as *const u8);
                 for k in 0..20usize {
                     let z = s.next_u64();
                     let q = Engine(m).player(o59 as i8, k).addr();
-                    *((q + 0x19) as *mut i8) = if z % 5 == 0 { -1 } else { (k % 11) as i8 };
-                    *((q + 0x69) as *mut usize) = pessoas59.as_ptr() as usize + 110 * ((z >> 4) % 24) as usize;
-                    *((q + 0x27) as *mut i8) = o59 as i8;
-                    *((q + 0x19e) as *mut usize) = if (z >> 9) % 7 == 0 { 0 } else { m };
+                    *((q + match_player::POSITION) as *mut i8) = if z % 5 == 0 { -1 } else { (k % 11) as i8 };
+                    *((q + match_player::STAFF) as *mut usize) = pessoas59.as_ptr() as usize + 110 * ((z >> 4) % 24) as usize;
+                    *((q + match_player::SIDE) as *mut i8) = o59 as i8;
+                    *((q + match_player::ENGINE) as *mut usize) = if (z >> 9) % 7 == 0 { 0 } else { m };
                 }
                 for pos in 0..11usize {
                     let z = s.next_u64();
-                    *((form + 0x5b4 + pos) as *mut u8) = [4u8, 0x14, 0x10, 0, 0x15, 5][(z % 6) as usize];
-                    *((form + 0x5bf + 4 * pos) as *mut i32) = if z % 7 == 3 { -1 } else { ((z >> 4) % 24) as i32 };
+                    *((form + formation_fields::MARKING_TYPES + pos) as *mut u8) = [4u8, 0x14, 0x10, 0, 0x15, 5][(z % 6) as usize];
+                    *((form + formation_fields::DESIGNATED_PEOPLE + 4 * pos) as *mut i32) = if z % 7 == 3 { -1 } else { ((z >> 4) % 24) as i32 };
                 }
-                *((form_o + 0x187b) as *mut u32) = if (r0 >> 2) % 3 == 0 { 0x1000_0000 } else { (r0 >> 8) as u32 & 0xefff_ffff };
-                *((m + 0xaf + o59) as *mut u8) = [0u8, 1, 2, 5][((r0 >> 5) % 4) as usize];
+                *((form_o + formation_fields::FORMATION_MASK) as *mut u32) = if (r0 >> 2) % 3 == 0 { 0x1000_0000 } else { (r0 >> 8) as u32 & 0xefff_ffff };
+                *((m + engine::SIDE_OUT_OF_POSITION + o59) as *mut u8) = [0u8, 1, 2, 5][((r0 >> 5) % 4) as usize];
                 // tables A/B belong to the whole case: they are restored at the end (values from here lock later sections)
                 let antes_tabelas: Vec<Vec<u16>> = tabelas.clone();
                 for (ti, t) in tabelas.iter_mut().enumerate() {
@@ -26205,28 +26214,28 @@ pub unsafe fn autoteste(casos: u64) {
                 for _ in 0..4 {
                     let z = s.next_u64();
                     let j = Engine(m).player(l59 as i8, (z % 20) as usize).addr();
-                    *((j + 0x19e) as *mut usize) = m;
-                    *((j + 0x27) as *mut i8) = l59 as i8;
-                    *((j + 0x19) as *mut i8) = ((z >> 5) % 11) as i8;
-                    *((j + 0x106) as *mut u8) = ((z >> 9) % 2) as u8;
+                    *((j + match_player::ENGINE) as *mut usize) = m;
+                    *((j + match_player::SIDE) as *mut i8) = l59 as i8;
+                    *((j + match_player::POSITION) as *mut i8) = ((z >> 5) % 11) as i8;
+                    *((j + match_player::MOMENT_DECISIONS) as *mut u8) = ((z >> 9) % 2) as u8;
                     let alvo77 = compare_designated_marked(j);
                     // batch 77: how many and who mark the target (or the player itself)
                     let alvo77 = if alvo77 != 0 && (z >> 20) % 4 != 0 { alvo77 } else { j };
                     // those of the other side with valid engine and side during both calls (0x7160f0 reads both)
-                    let outro77 = (*((alvo77 + 0x27) as *const i8) == 0) as i8;
+                    let outro77 = (*((alvo77 + match_player::SIDE) as *const i8) == 0) as i8;
                     let guardados77: Vec<(usize, u8)> = (0..20).map(|k| {
                         let q = Engine(m).player(outro77, k).addr();
-                        let g = (*((q + 0x19e) as *const usize), *((q + 0x27) as *const u8));
-                        *((q + 0x19e) as *mut usize) = m;
-                        *((q + 0x27) as *mut i8) = outro77;
+                        let g = (*((q + match_player::ENGINE) as *const usize), *((q + match_player::SIDE) as *const u8));
+                        *((q + match_player::ENGINE) as *mut usize) = m;
+                        *((q + match_player::SIDE) as *mut i8) = outro77;
                         g
                     }).collect();
                     compare_how_many_mark(m, alvo77);
                     compare_who_marks(m, alvo77);
                     for (k, &(g, l)) in guardados77.iter().enumerate() {
                         let q = Engine(m).player(outro77, k).addr();
-                        *((q + 0x19e) as *mut usize) = g;
-                        *((q + 0x27) as *mut u8) = l;
+                        *((q + match_player::ENGINE) as *mut usize) = g;
+                        *((q + match_player::SIDE) as *mut u8) = l;
                     }
                     compare_designated_for_position(form, [-1i8, 0, 5, 10][((z >> 12) % 4) as usize]);
                 }
@@ -26234,9 +26243,9 @@ pub unsafe fn autoteste(casos: u64) {
                     core::ptr::copy_nonoverlapping(antes59[i].as_ptr(), b as *mut u8, antes59[i].len());
                 }
                 core::ptr::copy_nonoverlapping(antes_form.as_ptr(), form as *mut u8, antes_form.len());
-                *((form_o + 0x187b) as *mut u32) = antes_fo;
-                *((m + 0xaf + o59) as *mut u8) = antes_af;
-                *(G_STAFF_TABLE as *mut usize) = pessoas_antes;
+                *((form_o + formation_fields::FORMATION_MASK) as *mut u32) = antes_fo;
+                *((m + engine::SIDE_OUT_OF_POSITION + o59) as *mut u8) = antes_af;
+                *(G_STAFF_TABLE as *mut usize) = persons_before;
                 for (t, a) in tabelas.iter_mut().zip(antes_tabelas.iter()) {
                     t.copy_from_slice(a);
                 }
@@ -26249,12 +26258,12 @@ pub unsafe fn autoteste(casos: u64) {
                     0x400_0000, 0x800_0000, 0x1000_0000, 0x2000_0000, 0x4000_0000, 0x8000_0000, 1 << 32, 2 << 32];
                 let mais: [u64; 2] = [4 << 32, 8 << 32];
                 let lado58 = (s.next_u64() % 2) as usize;
-                let tabela58 = m + 0x91e2 + 6371 * lado58;
+                let tabela58 = m + engine::TACTICS + 6371 * lado58;
                 for _ in 0..3 {
                     let z = s.next_u64();
                     let b = if z % 18 == 0 { mais[((z >> 8) % 2) as usize] } else { bits[((z >> 8) % 34) as usize] };
-                    *((tabela58 + 0x188b + 8 * ((z >> 16) % 11) as usize) as *mut u64) = s.next_u64();
-                    *((tabela58 + 0x187f) as *mut u32) = 0x5555;
+                    *((tabela58 + formation_fields::PLAYER_INSTRUCTIONS + 8 * ((z >> 16) % 11) as usize) as *mut u64) = s.next_u64();
+                    *((tabela58 + formation_fields::CHANGED_FLAG) as *mut u32) = 0x5555;
                     compare_set_square(tabela58, ((z >> 16) % 11) as i8, b);
                 }
                 let bloco58 = Engine(m).player(lado58 as i8, 0).addr();
@@ -26262,10 +26271,10 @@ pub unsafe fn autoteste(casos: u64) {
                 for k in 0..20usize {
                     let q = bloco58 + k * 0x1be;
                     let z = s.next_u64();
-                    *((q + 0x19) as *mut i8) = if z % 6 == 0 { -1 } else { ((z >> 3) % 11) as i8 };
+                    *((q + match_player::POSITION) as *mut i8) = if z % 6 == 0 { -1 } else { ((z >> 3) % 11) as i8 };
                     let pd = pessoas[k % 4].as_ptr() as usize;
-                    *((q + 0x6d) as *mut usize) = pd;
-                    *((q + 0x4d) as *mut f32) = [0.0f32, 5000.0, 7000.5, 8000.0, 8500.0, 9999.9, ((z >> 8) % 10000) as f32][((z >> 24) % 7) as usize];
+                    *((q + match_player::PLAYER) as *mut usize) = pd;
+                    *((q + match_player::STAMINA) as *mut f32) = [0.0f32, 5000.0, 7000.5, 8000.0, 8500.0, 9999.9, ((z >> 8) % 10000) as f32][((z >> 24) % 7) as usize];
                 }
                 for pd in pessoas.iter_mut() {
                     let z = s.next_u64();
@@ -26280,13 +26289,13 @@ pub unsafe fn autoteste(casos: u64) {
             for l in 0..2usize {
                 for pos in 0..16usize {
                     let r = s.next_u64();
-                    *((m + 0x91e2 + 6371 * l + 0x5b4 + pos) as *mut u8) = [0x14u8, 0x10, 4, 0x15, 0, (r >> 8) as u8][(r % 6) as usize];
+                    *((m + engine::TACTICS + 6371 * l + formation_fields::MARKING_TYPES + pos) as *mut u8) = [0x14u8, 0x10, 4, 0x15, 0, (r >> 8) as u8][(r % 6) as usize];
                 }
             }
             for k in 0..40usize {
                 let p = Engine(m).player(((k / 20)) as i8, k % 20).addr();
                 let r = s.next_u64();
-                *((p + 0x69) as *mut usize) = if r % 5 == 0 { 0 } else { fichas.as_ptr().add(k) as usize };
+                *((p + match_player::STAFF) as *mut usize) = if r % 5 == 0 { 0 } else { fichas.as_ptr().add(k) as usize };
             }
             for (k, f) in fichas.iter_mut().enumerate() {
                 *f = 0x1000 + k as u32;
@@ -26303,7 +26312,7 @@ pub unsafe fn autoteste(casos: u64) {
                 *(G_CLUB_COUNT as *mut i32) = 5000;
                 *(G_NATION_COUNT as *mut i32) = 200;
                 *(G_PLAYER_STATS as *mut usize) = est.as_mut_ptr() as usize;
-                let antes_m = *((m + 0x4792) as *const usize);
+                let antes_m = *((m + engine::MATCH) as *const usize);
                 for _ in 0..6 {
                     let r: Vec<u64> = (0..12).map(|_| s.next_u64()).collect();
                     for (i, e) in est.iter_mut().enumerate() {
@@ -26311,45 +26320,45 @@ pub unsafe fn autoteste(casos: u64) {
                     }
                     let pp = pa.as_mut_ptr() as usize;
                     *(pp as *mut i32) = if r[6] % 6 == 0 { -2 } else { 1 };
-                    *((pp + 0x14) as *mut usize) = cp.as_mut_ptr() as usize;
-                    *((pp + 0x1c) as *mut usize) = cl[0].as_mut_ptr() as usize;
-                    *((pp + 0x20) as *mut usize) = cl[1].as_mut_ptr() as usize;
-                    *((pp + 0x40) as *mut u8) = (r[6] >> 4) as u8 % 2;
-                    *((pp + 0x3a) as *mut u8) = [8u8, 8, 8, 0, 7][((r[6] >> 8) % 5) as usize];
-                    *((pp + 0x32) as *mut u16) = [0x41eu16, 0x41f, 0x423, 0x426, 0x427, (r[7] >> 16) as u16][(r[7] % 6) as usize];
-                    *((pp + 0x30) as *mut u16) = [0x77u16, 0x78, 0x7c, 0x7d, 0x81, 0x82, 0x87, 0x88, 0x95, 0x96, 0x9b, 0x9c][((r[7] >> 8) % 12) as usize];
-                    *((cp.as_mut_ptr() as usize + 0x69) as *mut i16) = [0i16, 5, 10, 19, 20, 35, 30, -3, ((r[8] >> 8) % 21) as i16][(r[8] % 9) as usize];
+                    *((pp + fixture::COMPETITION) as *mut usize) = cp.as_mut_ptr() as usize;
+                    *((pp + fixture::HOME_CLUB) as *mut usize) = cl[0].as_mut_ptr() as usize;
+                    *((pp + fixture::AWAY_CLUB) as *mut usize) = cl[1].as_mut_ptr() as usize;
+                    *((pp + fixture::HOME_SIDE_MARK) as *mut u8) = (r[6] >> 4) as u8 % 2;
+                    *((pp + fixture::CATEGORY) as *mut u8) = [8u8, 8, 8, 0, 7][((r[6] >> 8) % 5) as usize];
+                    *((pp + fixture::ROUND_PREFIX) as *mut u16) = [0x41eu16, 0x41f, 0x423, 0x426, 0x427, (r[7] >> 16) as u16][(r[7] % 6) as usize];
+                    *((pp + fixture::ROUND_NAME) as *mut u16) = [0x77u16, 0x78, 0x7c, 0x7d, 0x81, 0x82, 0x87, 0x88, 0x95, 0x96, 0x9b, 0x9c][((r[7] >> 8) % 12) as usize];
+                    *((cp.as_mut_ptr() as usize + competition::REPUTATION) as *mut i16) = [0i16, 5, 10, 19, 20, 35, 30, -3, ((r[8] >> 8) % 21) as i16][(r[8] % 9) as usize];
                     for (i, c) in cl.iter_mut().enumerate() {
                         let z = r[9 + i];
                         *(c.as_mut_ptr() as *mut i32) = [4600i32, 4599, 4800, 0][(z % 4) as usize];
-                        *((c.as_mut_ptr() as usize + 0x80) as *mut i16) = [0i16, 499, 500, 999, 1000, 4999, 5000, 9999, 10000, ((z >> 8) % 12000) as i16][((z >> 4) % 10) as usize];
+                        *((c.as_mut_ptr() as usize + club::REPUTATION) as *mut i16) = [0i16, 499, 500, 999, 1000, 4999, 5000, 9999, 10000, ((z >> 8) % 12000) as i16][((z >> 4) % 10) as usize];
                     }
                     // level 21..=28 with codes 0x78.. would give weight 0 (division by zero in the original): outside the test
-                    *((m + 0x4792) as *mut usize) = pp;
-                    *((m + 0x1d6) as *mut u32) = 0x55555555;
+                    *((m + engine::MATCH) as *mut usize) = pp;
+                    *((m + engine::SIDE_REPUTATION) as *mut u32) = 0x55555555;
                     let valor = [0f32, 6.8, 1.0, 3.5, 10.0, 40.0][(r[11] % 6) as usize] + ((r[11] >> 8) % 1000) as f32 / 300.0 - 1.5;
                     compare_new_reputation(m, ((r[11] >> 20) % 2) as i8, valor, ((r[11] >> 21) % 2) as u8, ((r[11] >> 22) % 2) as u8);
                     // batch 55: player's reputation (same match; record, the player's club)
                     let mut reg = [0u8; 0x20];
                     let mut jog = [0u8; 0x70];
-                    let mut ficha = [0u8; 0x10];
+                    let mut sheet = [0u8; 0x10];
                     let rr = s.next_u64();
-                    let (rp, jp, fp) = (reg.as_mut_ptr() as usize, jog.as_mut_ptr() as usize, ficha.as_mut_ptr() as usize);
-                    *((rp + 0x1b) as *mut usize) = if rr % 23 == 0 { 0 } else { jp };
-                    *((jp + 0x69) as *mut usize) = if rr % 19 == 1 { 0 } else { fp };
+                    let (rp, jp, fp) = (reg.as_mut_ptr() as usize, jog.as_mut_ptr() as usize, sheet.as_mut_ptr() as usize);
+                    *((rp + match_manager::MANAGER) as *mut usize) = if rr % 23 == 0 { 0 } else { jp };
+                    *((jp + staff::NON_PLAYER) as *mut usize) = if rr % 19 == 1 { 0 } else { fp };
                     for (i, o) in [8usize, 0xa, 0xc].iter().enumerate() {
                         let z = s.next_u64();
                         *((fp + o) as *mut i16) = [0i16, 1, 999, 1000, 3000, 4999, 5000, 9999, 10000, ((z >> 8) % 12000) as i16][((z >> (i * 4)) % 10) as usize];
                     }
                     let alvo = cl[1].as_mut_ptr() as usize;
-                    *((jp + 0x1a) as *mut usize) = [alvo, 0x1234, 0][((rr >> 8) % 3) as usize];
-                    *((cl[0].as_mut_ptr() as usize + 0x53) as *mut usize) = [alvo, 0x4321, 0][((rr >> 10) % 3) as usize];
-                    *((cl[1].as_mut_ptr() as usize + 0x53) as *mut usize) = [alvo, 0x4321, 0][((rr >> 12) % 3) as usize];
-                    *((cp.as_mut_ptr() as usize + 0x5d) as *mut usize) = [alvo, 0x5678, 0][((rr >> 14) % 3) as usize];
+                    *((jp + staff::NATION) as *mut usize) = [alvo, 0x1234, 0][((rr >> 8) % 3) as usize];
+                    *((cl[0].as_mut_ptr() as usize + club::NATION) as *mut usize) = [alvo, 0x4321, 0][((rr >> 10) % 3) as usize];
+                    *((cl[1].as_mut_ptr() as usize + club::NATION) as *mut usize) = [alvo, 0x4321, 0][((rr >> 12) % 3) as usize];
+                    *((cp.as_mut_ptr() as usize + competition::NATION) as *mut usize) = [alvo, 0x5678, 0][((rr >> 14) % 3) as usize];
                     let lado55 = ((rr >> 16) % 2) as usize;
                     compare_player_reputation(rp, cl[lado55].as_mut_ptr() as usize, cl[1 - lado55].as_mut_ptr() as usize, pp, valor, ((rr >> 17) % 2) as u8, ((rr >> 18) % 2) as u8);
                 }
-                *((m + 0x4792) as *mut usize) = antes_m;
+                *((m + engine::MATCH) as *mut usize) = antes_m;
                 for (i, &a) in globais.iter().enumerate() {
                     *(a as *mut u32) = antes[i];
                 }

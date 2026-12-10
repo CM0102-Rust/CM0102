@@ -1,0 +1,15 @@
+[
+ {
+  "line": 133,
+  "offset": "0x42",
+  "base": "team_table() + senior",
+  "module": "cup_team_entry",
+  "verdict": "existing",
+  "name": "CLUB + 0x42",
+  "width": 4,
+  "rust_type": "usize",
+  "description": "club of team table entry 11 + n",
+  "confidence": "read",
+  "evidence": "6-byte cup team entries; 0x42 = 11 x 6, entry +0 club, +4 class and +5 status written next"
+ }
+]

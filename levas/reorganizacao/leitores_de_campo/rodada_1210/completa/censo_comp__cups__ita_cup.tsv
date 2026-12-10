@@ -1,0 +1,7 @@
+387	0x3b	let of = group_table(this, i) + 0x3b;
+405	0x40	write_usize(teams + 0x40 + (l / 0x3b) * 4, c); // cqr9: os 6 melhores segundos
+949	0x3c	let table: unsafe extern "thiscall" fn(usize, u32, usize, usize, u32) -> usize = core::mem::transmute(read_usize(vt + 0x3c));
+1054	0x52	let b = read_u8(club + 0x52) as i8 as i32;
+1056	0x38	sprintf(0xde1f64, 0x9ea270, b, b, club + 0x38);
+1058	0x38	exe::text_add_link(text, (club + 0x38) as usize as *const u8, 0x7d5, club); // cqx7: the club link
+1217	0x6f	let name = read_u16(read_usize(knockout + cup::ROUND_TABLE).wrapping_add((r * cup_round::SIZE as isize) as usize) + 0x6f) as u32;
