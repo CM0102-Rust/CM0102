@@ -168,6 +168,7 @@ EN = {
  'texto_do_evento': 'event_text', 'confirmar_partida_em_rede': 'confirm_network_match',
  'narrar_no_painel': 'commentate_on_panel',
  'abrir_no_conteiner': 'open_in_container', 'buscar_no_conteiner': 'seek_in_container', 'posicao_no_conteiner': 'position_in_container',
+ 'swe_second_load_extra_data': 'SweSecond::load_extra_data', 'swe_second_save_extra_data': 'SweSecond::save_extra_data', 'load_database': 'load_database',
  'langlib_sprintf': 'langlib_sprintf',
  'por_prm_apply_b_team_promotion_limits': 'PorPrm::apply_b_team_promotion_limits',
  'russia_awards_on_month_change': 'RussiaAwards::on_month_change', 'scotland_awards_on_month_change': 'ScotlandAwards::on_month_change', 'greece_rules_fill_squad_restrictions': 'greece_rules_fill_squad_restrictions', 'croatia_rules_fill_squad_restrictions': 'croatia_rules_fill_squad_restrictions', 'poland_rules_fill_squad_restrictions': 'poland_rules_fill_squad_restrictions', 'russia_rules_fill_squad_restrictions': 'russia_rules_fill_squad_restrictions', 'turkey_rules_fill_squad_restrictions': 'turkey_rules_fill_squad_restrictions', 'greece_rules_can_loan_player': 'greece_rules_can_loan_player', 'gre_cup_update_staff_records_for_status': 'GreCup::update_staff_records_for_status', 'gre_cup_set_club_progress': 'GreCup::set_club_progress', 'gre_cup_set_fixture_substitutes': 'GreCup::set_fixture_substitutes', 'gre_cup_build_fate_news_text': 'GreCup::build_fate_news_text',
