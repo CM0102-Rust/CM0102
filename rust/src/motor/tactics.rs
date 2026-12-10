@@ -306,7 +306,7 @@ pub(crate) unsafe fn quick_simulation_with(m: usize, call: &mut dyn FnMut(usize,
                 };
                 let p = jog(side, i);
                 let f = (read_f32(p + match_player::JUMPING) as f64 + read_f32(rdata::F32_15) as f64) as f32;
-                let r = random((word(engine::TEAM_STRENGTH + engine::TEAM_STRENGTH + 0x18, other) + 100) / 7);
+                let r = random((word(engine::TEAM_STRENGTH + 0x18, other) + 100) / 7);
                 if !(r as f64 >= f as f64) {
                     mais16((m + engine::HEADERS_WON + side * 0x36) as *mut i16);
                     add(MatchPlayer(p), 0x14);
@@ -326,7 +326,7 @@ pub(crate) unsafe fn quick_simulation_with(m: usize, call: &mut dyn FnMut(usize,
             // the other side’s cards, or the type of the move
             local_28 = 0;
             let mut c20 = false;
-            if random(word(engine::TEAM_STRENGTH + engine::TEAM_STRENGTH + 0x10, other)) > random(0x640) {
+            if random(word(engine::TEAM_STRENGTH + 0x10, other)) > random(0x640) {
                 let mo = m + other * 0x36;
                 more((mo + engine::SIDE_FOUL_TALLY) as *mut u8);
                 let send_off = |c: u8, call: &mut dyn FnMut(usize, usize, [u32; 5]) -> u32| {
@@ -337,12 +337,12 @@ pub(crate) unsafe fn quick_simulation_with(m: usize, call: &mut dyn FnMut(usize,
                     team_strength(m, other as i8);
                     narrate(call, event::SENT_OFF, c, other);
                 };
-                if random(word(engine::TEAM_STRENGTH + engine::TEAM_STRENGTH + 0x10, other)) > random(0x61a8) {
+                if random(word(engine::TEAM_STRENGTH + 0x10, other)) > random(0x61a8) {
                     covered!("quick simulation sending off");
                     let c = choose_by_condition(m, other as i8, 4);
                     add(MatchPlayer(jog(other, c as i8)), -0xfa);
                     send_off(c, call);
-                } else if random(word(engine::TEAM_STRENGTH + engine::TEAM_STRENGTH + 0x10, other)) > random(0x6a4) {
+                } else if random(word(engine::TEAM_STRENGTH + 0x10, other)) > random(0x6a4) {
                     covered!("quick simulation give_yellow_card");
                     let c = choose_by_condition(m, other as i8, 2);
                     let p = jog(other, c as i8);
@@ -395,7 +395,7 @@ pub(crate) unsafe fn quick_simulation_with(m: usize, call: &mut dyn FnMut(usize,
                 read_f32(rdata::F32_0_75) as f64
             };
             let (v, repartir_outro): (f64, unsafe extern "thiscall" fn(usize, i8, i16)) = if c20 {
-                (word(engine::TEAM_STRENGTH + engine::TEAM_STRENGTH + 0x18, other) as f64 * x * read_f64(rdata::F64_6_1), split_c)
+                (word(engine::TEAM_STRENGTH + 0x18, other) as f64 * x * read_f64(rdata::F64_6_1), split_c)
             } else {
                 (word(engine::TEAM_STRENGTH, other) as f64 * x * read_f64(rdata::F64_4_8), split_b)
             };
@@ -416,7 +416,7 @@ pub(crate) unsafe fn quick_simulation_with(m: usize, call: &mut dyn FnMut(usize,
                 }
                 more((ml + engine::SHOTS) as *mut u8);
                 let c8 = choose_by_role_e(m, side as u32, c20 as u32) as i8;
-                let a = if c20 { random(word(engine::TEAM_STRENGTH + engine::TEAM_STRENGTH + 0x14, side)) } else { random(word(engine::TEAM_STRENGTH + engine::TEAM_STRENGTH + 0x8, side) * (local_28 as i32 + 1)) };
+                let a = if c20 { random(word(engine::TEAM_STRENGTH + 0x14, side)) } else { random(word(engine::TEAM_STRENGTH + 0x8, side) * (local_28 as i32 + 1)) };
                 let us = a as i16 as i32;
                 if us + 0xa5 > random(0x172) + (0x168 - l24 as i32) {
                     more((ml + engine::SHOTS_ON_TARGET) as *mut u8);
@@ -425,7 +425,7 @@ pub(crate) unsafe fn quick_simulation_with(m: usize, call: &mut dyn FnMut(usize,
                     } else {
                         split_e(m, side as i8, a as i16);
                     }
-                    if us + 0x2d > random((7 - local_28 as i32 * 3) * word(engine::TEAM_STRENGTH + engine::TEAM_STRENGTH + 0xc, other)) {
+                    if us + 0x2d > random((7 - local_28 as i32 * 3) * word(engine::TEAM_STRENGTH + 0xc, other)) {
                         covered!("quick simulation goal");
                         let c9 = choose_by_role_c(m, side as u32, local_28 as u32);
                         let p = jog(side, c9 as i8);

@@ -3753,9 +3753,9 @@ pub(crate) unsafe fn history_tab_playing_career(p: Staff, top: i32, bottom: i32,
                 add(14, read_i16(e + 0x12) as i32);
                 for w in 0..6usize {
                     let a = t + 0x3c + 2 * w;
-                    write_i16(a, read_i16(a).wrapping_add(read_i16(e + career_entry::STATS + 0x10 + 2 * w)));
+                    write_i16(a, read_i16(a).wrapping_add(read_i16(e + 0x14 + 2 * w)));
                 }
-                add(18, read_i32(e + career_entry::STATS + 0x1c));
+                add(18, read_i32(e + 0x20));
             } else {
                 covered!("tel09_2 history tab loan season");
                 staff_tab_cell(body, 0, row, 0x30, job_colour(G_GUI_COLOUR_DARK_BLUE), 0xc, 1, G_GUI_COLOUR_PALE_GREY, JOB_TEXT);

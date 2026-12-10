@@ -936,7 +936,7 @@ pub(crate) unsafe extern "thiscall" fn set_slot_position(this: usize, home: u32,
         for altura in 0..4usize {
             let arg = band as u32 | (altura as u32) << 16;
             let i = altura + 4 * (band + 6 * s);
-            let (sem_bola, com_bola) = (this + formation_fields::SLOT_COORDINATES + 4 * i, this + formation_fields::SLOT_COORDINATES + formation_fields::SLOT_COORDINATES + 0x30 + 4 * i);
+            let (sem_bola, com_bola) = (this + formation_fields::SLOT_COORDINATES + 4 * i, this + formation_fields::SLOT_COORDINATES + 0x30 + 4 * i);
             let (g, e) = (read_i16(general) as u16 as u32, read_i16(extra_of_home) as u16 as u32);
             let (a, b) = if g == e {
                 (g, g) // the same position with and without the ball

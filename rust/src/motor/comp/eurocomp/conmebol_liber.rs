@@ -358,7 +358,7 @@ pub(crate) unsafe extern "thiscall" fn conmebol_liber_update_staff_records_for_s
                 let weight = scale_by_round(0x32, 0x64, game.round_number(), 4);
                 let knockout = Cup(read_usize(this.stages() + 0x1c));
                 let r = game.round_number() as isize;
-                let round = (knockout.addr() as u32 & 0xffff_0000) | read_u16(knockout.round_table().wrapping_add((r * (cup_round::SIZE as isize)) as usize) + cup_round::ROUND_CODE + cup_round::ROUND_CODE + 0x68) as u32;
+                let round = (knockout.addr() as u32 & 0xffff_0000) | read_u16(knockout.round_table().wrapping_add((r * (cup_round::SIZE as isize)) as usize) + cup_round::ROUND_CODE + 0x68) as u32;
                 european_cup_add_qualified_record(club, comp, (game.round_prefix() as u16) as u32, round, weight);
             }
             1 => {

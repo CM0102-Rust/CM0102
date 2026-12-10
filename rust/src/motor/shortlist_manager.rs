@@ -3096,7 +3096,7 @@ pub(crate) unsafe extern "thiscall" fn sort_position_lists(this: usize) {
             let p = Staff((staff_records_staff_by_id(read_usize(read_usize(this + shortlist_manager_fields::POSITION_LISTS_BY_PERSON + slot * 4) + o))).addr());
             let k = contract_with_own_club(p);
             if slot == 15 {
-                write_u32(read_usize(this + shortlist_manager_fields::POSITION_LISTS_BY_PERSON + shortlist_manager_fields::POSITION_LISTS_BY_PERSON + 0x3c) + o + 8, p.value() as u32);
+                write_u32(read_usize(this + shortlist_manager_fields::POSITION_LISTS_BY_PERSON + 0x3c) + o + 8, p.value() as u32);
                 j += 1;
                 o += 12;
                 continue;

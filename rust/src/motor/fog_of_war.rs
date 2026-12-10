@@ -1442,7 +1442,7 @@ pub(crate) unsafe fn font_find_folder_once() {
         return;
     }
     exe::at_9466d0(ff::FOLDER, path as *const u8, 0x104);
-    write_u8(ff::FOLDER + font_files::FOLDER + 0x103, 0);
+    write_u8(ff::FOLDER + 0x103, 0);
     let scan: unsafe extern "C" fn() -> u32 = core::mem::transmute(FN_FONT_SCAN_FOLDER);
     if scan() != 0 {
         write_u32(ff::SCANNED, 1);

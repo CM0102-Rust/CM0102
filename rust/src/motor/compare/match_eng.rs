@@ -402,7 +402,7 @@ pub(crate) unsafe extern "thiscall" fn compare_kick_off(this: usize) {
 /// Comparer for `roll_ball`.
 pub(crate) unsafe extern "thiscall" fn compare_roll_ball(this: usize) {
     let o = original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_ROLL_BALL);
-    let extra = [(this + engine::SHOOTOUT_KICKS_TAKEN + 1, 0x40), (this + engine::BALL_RECEIVER + 2, 0x10), (this + engine::FORMATION_TABLE + 2, 0x20), (this + engine::PENDING_INCIDENTS + engine::PENDING_INCIDENTS + 0xef, 0x10)];
+    let extra = [(this + engine::SHOOTOUT_KICKS_TAKEN + 1, 0x40), (this + engine::BALL_RECEIVER + 2, 0x10), (this + engine::FORMATION_TABLE + 2, 0x20), (this + engine::PENDING_INCIDENTS + 0xef, 0x10)];
     let (igual, k) = compare_with_commentary_at(&extra, || o(this), |c| roll_loose_ball_with(Engine(this), c));
     SCOREBOARD.record(igual, || format!("roll_ball ({} comentarios)", k));
 }
@@ -793,7 +793,7 @@ pub(crate) unsafe extern "thiscall" fn compare_period_completed(m: usize) -> u8 
     }
     let t = Fixture(m.r#match());
     let mut reg = crate::rng::STATE_REGIONS.to_vec();
-    reg.extend([(m.addr() + engine::PENDING_INCIDENTS + engine::PENDING_INCIDENTS + 0xef, 0x30), (m.addr() + engine::GRID, 0x8f00 - 0x215e), (m.addr() + engine::FORMATION_TABLE, 0xd8), (t.addr() + fixture::TIE_RULES, 0x18)]);
+    reg.extend([(m.addr() + engine::PENDING_INCIDENTS + 0xef, 0x30), (m.addr() + engine::GRID, 0x8f00 - 0x215e), (m.addr() + engine::FORMATION_TABLE, 0xd8), (t.addr() + fixture::TIE_RULES, 0x18)]);
     let (r, n, igual, sequencia, k) = compare_com_fita(reg, || o(m.addr()), |chamar| {
         period_completed_with(m, &mut |rotina, this, args| {
             chamar(rotina, this, args, match rotina {
@@ -820,7 +820,7 @@ pub(crate) unsafe extern "thiscall" fn compare_deflect_ball(this: usize, x: i8, 
         return;
     }
     let mut reg = crate::rng::STATE_REGIONS.to_vec();
-    reg.extend([(this.addr() + engine::PENDING_INCIDENTS + engine::PENDING_INCIDENTS + 0xef, 0x30), (this.addr() + engine::GRID, 0x8f00 - 0x215e), (this.addr() + engine::FORMATION_TABLE, 0xa0)]);
+    reg.extend([(this.addr() + engine::PENDING_INCIDENTS + 0xef, 0x30), (this.addr() + engine::GRID, 0x8f00 - 0x215e), (this.addr() + engine::FORMATION_TABLE, 0xa0)]);
     let (_, _, igual, sequencia, k) = compare_com_fita(reg, || o(this.addr(), x, y, spread, side, inside, cansa, shooter), |chamar| {
         deflect_ball_with(this, x, y, spread, side, inside, cansa, MatchPlayer(shooter), &mut |rotina, target, args| {
             chamar(rotina, target, args, if rotina == 0x6cd490 { [0xff, 0, 0, 0, 0] } else { [u32::MAX, 0, 0, 0, 0] })
@@ -843,7 +843,7 @@ pub(crate) unsafe extern "thiscall" fn compare_line_up_set_piece(this: usize) {
     }
     let o = original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_LINE_UP_SET_PIECE);
     let mut reg = crate::rng::STATE_REGIONS.to_vec();
-    reg.extend([(this.addr() + engine::PENDING_INCIDENTS + engine::PENDING_INCIDENTS + 0xef, 0x30), (this.addr() + engine::GRID, 0x8f00 - 0x215e), (this.addr() + engine::FORMATION_TABLE, 0x90)]);
+    reg.extend([(this.addr() + engine::PENDING_INCIDENTS + 0xef, 0x30), (this.addr() + engine::GRID, 0x8f00 - 0x215e), (this.addr() + engine::FORMATION_TABLE, 0x90)]);
     let side_b = this.possession_side();
     let (_, _, igual, _, _) = crate::comparison::side_by_side(&reg, || o(this.addr()), || crate::rng::without_counting(|| line_up_set_piece(this.addr())));
     SCOREBOARD.record(igual, || format!("line_up_set_piece(side {})", side_b));
@@ -865,7 +865,7 @@ pub(crate) unsafe extern "thiscall" fn compare_line_up_kickoff(this: usize) {
     // everything the arrangement (and what it calls) writes: the 0x1a0 engine, the grid, the 40 players, the
     // ball and possessions (0x215e..0x8f00) and the pointers at 0xf56e
     let mut reg = crate::rng::STATE_REGIONS.to_vec();
-    reg.extend([(this.addr() + engine::PENDING_INCIDENTS + engine::PENDING_INCIDENTS + 0xef, 0x30), (this.addr() + engine::GRID, 0x8f00 - 0x215e), (this.addr() + engine::FORMATION_TABLE, 0x48)]);
+    reg.extend([(this.addr() + engine::PENDING_INCIDENTS + 0xef, 0x30), (this.addr() + engine::GRID, 0x8f00 - 0x215e), (this.addr() + engine::FORMATION_TABLE, 0x48)]);
     let (_, _, igual, _, _) = crate::comparison::side_by_side(&reg, || o(this.addr()), || crate::rng::without_counting(|| line_up_kickoff(this.addr())));
     SCOREBOARD.record(igual, || format!("line_up_kickoff(side {})", this.possession_side()));
 }

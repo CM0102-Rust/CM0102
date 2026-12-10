@@ -139,7 +139,7 @@ pub(crate) unsafe extern "C" fn compare_post_match_players(fixture: usize, t: us
         if id > -1 {
             let manager = Staff((g(G_STAFF_TABLE) as isize + id as isize * (staff::SIZE as isize)) as usize);
             let mut sheets = vec![manager.non_player()];
-            for a in [club.assistant_manager(), read_usize(club.addr() + club::COACHES), g(club.addr() + club::COACHES + club::COACHES + 0x4), g(club.addr() + club::COACHES + club::COACHES + 0x8), g(club.addr() + club::COACHES + club::COACHES + 0xc), g(club.addr() + club::COACHES + club::COACHES + 0x10)] {
+            for a in [club.assistant_manager(), read_usize(club.addr() + club::COACHES), g(club.addr() + club::COACHES + 0x4), g(club.addr() + club::COACHES + 0x8), g(club.addr() + club::COACHES + 0xc), g(club.addr() + club::COACHES + 0x10)] {
                 if a != 0 {
                     sheets.push(NonPlayer(g(a + staff::NON_PLAYER)));
                 }

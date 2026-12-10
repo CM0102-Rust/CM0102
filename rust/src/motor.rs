@@ -24757,7 +24757,7 @@ pub unsafe fn autoteste(casos: u64) {
             // batch 26: the referee inside the engine (0xf5b2: engine, person, value)
             let h27 = s.next_u64();
             *((m + engine::REFEREE) as *mut usize) = m;
-            *((m + engine::REFEREE) as *mut usize) = if h27 % 4 == 0 { 0 } else { pe24 as usize };
+            *((m + engine::REFEREE_ID) as *mut usize) = if h27 % 4 == 0 { 0 } else { pe24 as usize };
             *((m + engine::REFEREE_RATING) as *mut u16) = (h27 >> 8) as u16;
             let (mut t26, mut v26) = (0u8, 0u8);
             compare_engine_decide_foul(m, jf, if (h27 >> 24) % 2 == 0 { 0x25 } else { (h27 >> 25) as u16 % 64 }, &mut t26, &mut v26);
@@ -24792,7 +24792,7 @@ pub unsafe fn autoteste(casos: u64) {
             let h31 = s.next_u64();
             pe24.add(0x25).write([0u8, 2, 3, 6, 7, 12, 13, 18, 19, 30][(h30 % 10) as usize]);
             pe24.add(0x24).write(((h30 >> 4) % 4) as u8);
-            *((m + engine::REFEREE) as *mut usize) = pe24 as usize;
+            *((m + engine::REFEREE_ID) as *mut usize) = pe24 as usize;
             let jg = Engine(m).player(((h30 >> 6) % 2) as i8, ((h30 >> 7) % 20) as usize).addr();
             *((jg + match_player::FOULS) as *mut u8) = [((h30 >> 12) % 25) as u8, 200, 0][((h30 >> 17) % 3) as usize];
             *((jg + match_player::POSITION) as *mut i8) = if (h30 >> 19) % 6 == 0 { -1 } else { 3 };

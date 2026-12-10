@@ -1788,7 +1788,7 @@ pub(crate) unsafe fn news_fixture_list(news: usize, body: u32, out: usize) -> u3
         let base = news + news_item::DATA + 0xc + 16 * k;
         let (w1, w2) = (read_u16(base), read_u16(base + 4));
         let o = news_club(read_u32(base + 8));
-        let home = read_u16(base + news_item::DATA + 0x18) != 0;
+        let home = read_u16(base + 0xc) != 0;
         opp[k] = o;
         let g = news_g(o + club::SHORT_GENDER_NAME);
         f(gp + 0x3d * k, if home { 0xa68078 } else { 0xa6804c }, g, g, o + club::SHORT_NAME);

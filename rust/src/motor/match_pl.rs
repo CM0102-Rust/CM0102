@@ -5873,21 +5873,21 @@ pub(crate) unsafe fn execute_pass_injected(p: MatchPlayer, x: i8, y: i8, kind_in
     let wp = |o: usize| read_i16(p.addr() + o);
     let mut bp: i16 = match tipo {
         6..=8 => pass_rating_by_position(p, wp(0x11a + tipo as usize * 2), l20, l14),
-        0x5e => pass_rating_by_position(p, wp(match_player::MOVE_SKILL + match_player::MOVE_SKILL + 0x10), l20, l14),
+        0x5e => pass_rating_by_position(p, wp(match_player::MOVE_SKILL + 0x10), l20, l14),
         0x34 | 0x37 => {
             l13 = true;
-            wp(match_player::MOVE_SKILL + match_player::MOVE_SKILL + 0x68).wrapping_sub((l14 as i16 as i32 / 5) as i16).wrapping_add(300)
+            wp(match_player::MOVE_SKILL + 0x68).wrapping_sub((l14 as i16 as i32 / 5) as i16).wrapping_add(300)
         }
         0x36 => {
             l13 = true;
-            wp(match_player::MOVE_SKILL + match_player::MOVE_SKILL + 0x6c).wrapping_sub((l14 as i16).wrapping_add(l14 as i16))
+            wp(match_player::MOVE_SKILL + 0x6c).wrapping_sub((l14 as i16).wrapping_add(l14 as i16))
         }
         0x5a => {
             l13 = true;
-            wp(match_player::MOVE_SKILL + match_player::MOVE_SKILL + 0x3c).wrapping_sub(l14 as i16).wrapping_add(300)
+            wp(match_player::MOVE_SKILL + 0x3c).wrapping_sub(l14 as i16).wrapping_add(300)
         }
-        0x5b | 0x5c => wp(match_player::MOVE_SKILL + match_player::MOVE_SKILL + 0x7a).wrapping_sub(l14 as i16),
-        0x5d => wp(match_player::MOVE_SKILL + match_player::MOVE_SKILL + 0x16).wrapping_sub(l20 as i16).wrapping_sub(l14 as i16),
+        0x5b | 0x5c => wp(match_player::MOVE_SKILL + 0x7a).wrapping_sub(l14 as i16),
+        0x5d => wp(match_player::MOVE_SKILL + 0x16).wrapping_sub(l20 as i16).wrapping_sub(l14 as i16),
         _ => wp(0x11a + (tipo as isize * 2) as usize).wrapping_sub(l20 as i16).wrapping_sub(l14 as i16),
     };
     if m.ball_height() == 5 && d as f64 > read_f64(rdata::F64_2_1) {
@@ -8129,83 +8129,83 @@ pub(crate) unsafe extern "thiscall" fn match_performance(this: usize, marcar: u8
     let blq = ftol_x87(((bl as i32 as f64) * (bl as i32 as f64) + read_f64(rdata::F64_1)) * read_f64(rdata::F64_0_5)) as i16 as i32;
     let v = (blq + t(match_player::HANDLING) + t(match_player::POSITIONING) + t(match_player::JUMPING) + t(match_player::DECISIONS) + t(match_player::ANTICIPATION)) / 6;
     word(match_player::MOVE_SKILL, v);
-    word(match_player::MOVE_SKILL + match_player::MOVE_SKILL + 0x2, v);
-    word(match_player::MOVE_SKILL + match_player::MOVE_SKILL + 0x4, t(match_player::HEADING));
-    word(match_player::MOVE_SKILL + match_player::MOVE_SKILL + 0x6, t(match_player::HEADING));
-    word(match_player::MOVE_SKILL + match_player::MOVE_SKILL + 0x8, (t(match_player::BALANCE) + t(match_player::HEADING)) / 2);
-    word(match_player::MOVE_SKILL + match_player::MOVE_SKILL + 0xa, (qd(match_player::AGILITY) + qd(match_player::FLAIR) + qd(match_player::TECHNIQUE) + qd(match_player::BALANCE) + 100) / 5);
-    word(match_player::MOVE_SKILL + match_player::MOVE_SKILL + 0x72, t(match_player::HEADING));
-    word(match_player::MOVE_SKILL + match_player::MOVE_SKILL + 0x76, (qd(match_player::BRAVERY) + qd(match_player::AGILITY)) / 2);
-    word(match_player::MOVE_SKILL + match_player::MOVE_SKILL + 0x74, (d(match_player::FINISHING) + 300) / 5);
-    word(match_player::MOVE_SKILL + match_player::MOVE_SKILL + 0xc, t(match_player::CROSSING));
-    word(match_player::MOVE_SKILL + match_player::MOVE_SKILL + 0xe, t(match_player::CROSSING));
-    word(match_player::MOVE_SKILL + match_player::MOVE_SKILL + 0x10, t(match_player::CROSSING));
-    word(match_player::MOVE_SKILL + match_player::MOVE_SKILL + 0x12, (t(match_player::PASSING) + 200) / 2);
-    word(match_player::MOVE_SKILL + match_player::MOVE_SKILL + 0x7c, (t(match_player::PASSING) + 200) / 2);
-    word(match_player::MOVE_SKILL + match_player::MOVE_SKILL + 0x14, qd(match_player::PASSING));
-    word(match_player::MOVE_SKILL + match_player::MOVE_SKILL + 0x16, (d(match_player::PASSING) + 200) / 3);
-    word(match_player::MOVE_SKILL + match_player::MOVE_SKILL + 0x18, qd(match_player::TECHNIQUE));
-    word(match_player::MOVE_SKILL + match_player::MOVE_SKILL + 0x1a, t(match_player::TECHNIQUE));
-    word(match_player::MOVE_SKILL + match_player::MOVE_SKILL + 0x1c, (qd(match_player::TECHNIQUE) + t(match_player::TECHNIQUE)) / 2);
-    word(match_player::MOVE_SKILL + match_player::MOVE_SKILL + 0x1e, (t(match_player::TECHNIQUE) + t(match_player::AGILITY) + t(match_player::BALANCE) + t(match_player::STRENGTH)) / 4);
-    word(match_player::MOVE_SKILL + match_player::MOVE_SKILL + 0x20, (t(match_player::TECHNIQUE) + t(match_player::BALANCE) + t(match_player::STRENGTH)) / 3);
-    word(match_player::MOVE_SKILL + match_player::MOVE_SKILL + 0x22, ftol_x87((qd(match_player::TECHNIQUE) + d(match_player::TECHNIQUE) + t(match_player::ACCELERATION)) as f64 * read_f64(rdata::F64_0_2298850575)) as i32);
-    word(match_player::MOVE_SKILL + match_player::MOVE_SKILL + 0x24, ftol_x87((d(match_player::PACE) + d(match_player::DRIBBLING) + qd(match_player::DRIBBLING) + t(match_player::TECHNIQUE)) as f64 * read_f64(rdata::F64_0_1538461538)) as i32);
-    word(match_player::MOVE_SKILL + match_player::MOVE_SKILL + 0x28, (t(match_player::AGILITY) + t(match_player::BALANCE)) / 2);
-    word(match_player::MOVE_SKILL + match_player::MOVE_SKILL + 0x2c, t(match_player::FINISHING));
-    word(match_player::MOVE_SKILL + match_player::MOVE_SKILL + 0x2e, t(match_player::FINISHING));
+    word(match_player::MOVE_SKILL + 0x2, v);
+    word(match_player::MOVE_SKILL + 0x4, t(match_player::HEADING));
+    word(match_player::MOVE_SKILL + 0x6, t(match_player::HEADING));
+    word(match_player::MOVE_SKILL + 0x8, (t(match_player::BALANCE) + t(match_player::HEADING)) / 2);
+    word(match_player::MOVE_SKILL + 0xa, (qd(match_player::AGILITY) + qd(match_player::FLAIR) + qd(match_player::TECHNIQUE) + qd(match_player::BALANCE) + 100) / 5);
+    word(match_player::MOVE_SKILL + 0x72, t(match_player::HEADING));
+    word(match_player::MOVE_SKILL + 0x76, (qd(match_player::BRAVERY) + qd(match_player::AGILITY)) / 2);
+    word(match_player::MOVE_SKILL + 0x74, (d(match_player::FINISHING) + 300) / 5);
+    word(match_player::MOVE_SKILL + 0xc, t(match_player::CROSSING));
+    word(match_player::MOVE_SKILL + 0xe, t(match_player::CROSSING));
+    word(match_player::MOVE_SKILL + 0x10, t(match_player::CROSSING));
+    word(match_player::MOVE_SKILL + 0x12, (t(match_player::PASSING) + 200) / 2);
+    word(match_player::MOVE_SKILL + 0x7c, (t(match_player::PASSING) + 200) / 2);
+    word(match_player::MOVE_SKILL + 0x14, qd(match_player::PASSING));
+    word(match_player::MOVE_SKILL + 0x16, (d(match_player::PASSING) + 200) / 3);
+    word(match_player::MOVE_SKILL + 0x18, qd(match_player::TECHNIQUE));
+    word(match_player::MOVE_SKILL + 0x1a, t(match_player::TECHNIQUE));
+    word(match_player::MOVE_SKILL + 0x1c, (qd(match_player::TECHNIQUE) + t(match_player::TECHNIQUE)) / 2);
+    word(match_player::MOVE_SKILL + 0x1e, (t(match_player::TECHNIQUE) + t(match_player::AGILITY) + t(match_player::BALANCE) + t(match_player::STRENGTH)) / 4);
+    word(match_player::MOVE_SKILL + 0x20, (t(match_player::TECHNIQUE) + t(match_player::BALANCE) + t(match_player::STRENGTH)) / 3);
+    word(match_player::MOVE_SKILL + 0x22, ftol_x87((qd(match_player::TECHNIQUE) + d(match_player::TECHNIQUE) + t(match_player::ACCELERATION)) as f64 * read_f64(rdata::F64_0_2298850575)) as i32);
+    word(match_player::MOVE_SKILL + 0x24, ftol_x87((d(match_player::PACE) + d(match_player::DRIBBLING) + qd(match_player::DRIBBLING) + t(match_player::TECHNIQUE)) as f64 * read_f64(rdata::F64_0_1538461538)) as i32);
+    word(match_player::MOVE_SKILL + 0x28, (t(match_player::AGILITY) + t(match_player::BALANCE)) / 2);
+    word(match_player::MOVE_SKILL + 0x2c, t(match_player::FINISHING));
+    word(match_player::MOVE_SKILL + 0x2e, t(match_player::FINISHING));
     // the square of +0xe5 stays on the x87 stack between the following calculations
     let e5q = (this.technique() as f64) * (this.technique() as f64);
     let a = ftol_x87((e5q + read_f64(rdata::F64_1)) * read_f64(rdata::F64_0_5)) as i16 as i32;
     let t99 = t(match_player::FINISHING);
-    word(match_player::MOVE_SKILL + match_player::MOVE_SKILL + 0x30, (a + t99) / 2);
-    word(match_player::MOVE_SKILL + match_player::MOVE_SKILL + 0x32, (t(match_player::TECHNIQUE) + t99) / 2);
+    word(match_player::MOVE_SKILL + 0x30, (a + t99) / 2);
+    word(match_player::MOVE_SKILL + 0x32, (t(match_player::TECHNIQUE) + t99) / 2);
     let bq = ftol_x87(((e5q + e5q) + read_f64(rdata::F64_1)) * read_f64(rdata::F64_0_5)) as i16 as i32;
     let d99 = d(match_player::FINISHING);
     let tc5 = t(match_player::PASSING);
-    word(match_player::MOVE_SKILL + match_player::MOVE_SKILL + 0x36, (bq + d99 + tc5) / 5);
-    word(match_player::MOVE_SKILL + match_player::MOVE_SKILL + 0x34, (bq + d99 + tc5) / 5);
-    word(match_player::MOVE_SKILL + match_player::MOVE_SKILL + 0x38, (qd(match_player::FLAIR) + d99 + bq + tc5) / 6);
-    word(match_player::MOVE_SKILL + match_player::MOVE_SKILL + 0x3a, (t(match_player::STRENGTH) + t99) / 2);
-    word(match_player::MOVE_SKILL + match_player::MOVE_SKILL + 0x3c, qd(match_player::PASSING));
-    word(match_player::MOVE_SKILL + match_player::MOVE_SKILL + 0x78, qd(match_player::PASSING));
-    word(match_player::MOVE_SKILL + match_player::MOVE_SKILL + 0x3e, (a + tc5) / 2);
-    word(match_player::MOVE_SKILL + match_player::MOVE_SKILL + 0x40, (a + tc5) / 2);
-    word(match_player::MOVE_SKILL + match_player::MOVE_SKILL + 0x7a, t(match_player::HEADING));
+    word(match_player::MOVE_SKILL + 0x36, (bq + d99 + tc5) / 5);
+    word(match_player::MOVE_SKILL + 0x34, (bq + d99 + tc5) / 5);
+    word(match_player::MOVE_SKILL + 0x38, (qd(match_player::FLAIR) + d99 + bq + tc5) / 6);
+    word(match_player::MOVE_SKILL + 0x3a, (t(match_player::STRENGTH) + t99) / 2);
+    word(match_player::MOVE_SKILL + 0x3c, qd(match_player::PASSING));
+    word(match_player::MOVE_SKILL + 0x78, qd(match_player::PASSING));
+    word(match_player::MOVE_SKILL + 0x3e, (a + tc5) / 2);
+    word(match_player::MOVE_SKILL + 0x40, (a + tc5) / 2);
+    word(match_player::MOVE_SKILL + 0x7a, t(match_player::HEADING));
     let ddq = (this.tackling() as f64) * (this.tackling() as f64);
     let c = ftol_x87(((ddq + ddq) + read_f64(rdata::F64_1)) * read_f64(rdata::F64_0_5)) as i16 as i32;
     let t81 = t(match_player::BALANCE);
     let t7d = t(match_player::ANTICIPATION);
-    word(match_player::MOVE_SKILL + match_player::MOVE_SKILL + 0x42, (t81 + t7d + c) / 4);
-    word(match_player::MOVE_SKILL + match_player::MOVE_SKILL + 0x26, (qd(match_player::PACE) + t81 + t7d + c) / 5);
-    word(match_player::MOVE_SKILL + match_player::MOVE_SKILL + 0x44, ftol_x87((ddq + read_f64(rdata::F64_1)) * read_f64(rdata::F64_0_5)) as i32);
-    word(match_player::MOVE_SKILL + match_player::MOVE_SKILL + 0x46, ftol_x87(qd(match_player::BRAVERY) as f64 * read_f64(rdata::F64_0_9090909091)) as i32);
+    word(match_player::MOVE_SKILL + 0x42, (t81 + t7d + c) / 4);
+    word(match_player::MOVE_SKILL + 0x26, (qd(match_player::PACE) + t81 + t7d + c) / 5);
+    word(match_player::MOVE_SKILL + 0x44, ftol_x87((ddq + read_f64(rdata::F64_1)) * read_f64(rdata::F64_0_5)) as i32);
+    word(match_player::MOVE_SKILL + 0x46, ftol_x87(qd(match_player::BRAVERY) as f64 * read_f64(rdata::F64_0_9090909091)) as i32);
     let t79 = t(match_player::AGILITY);
-    word(match_player::MOVE_SKILL + match_player::MOVE_SKILL + 0x48, ftol_x87((t7d + t79) as f64 * read_f64(rdata::F64_0_4)) as i32);
-    word(match_player::MOVE_SKILL + match_player::MOVE_SKILL + 0x4c, (qd(match_player::STRENGTH) + t81) / 2);
+    word(match_player::MOVE_SKILL + 0x48, ftol_x87((t7d + t79) as f64 * read_f64(rdata::F64_0_4)) as i32);
+    word(match_player::MOVE_SKILL + 0x4c, (qd(match_player::STRENGTH) + t81) / 2);
     let bq2 = ftol_x87(((bl as i32 * bl as i32) as f64 + read_f64(rdata::F64_1)) * read_f64(rdata::F64_0_5)) as i16 as i32;
     let ba5 = bq2 + t(match_player::HANDLING);
-    word(match_player::MOVE_SKILL + match_player::MOVE_SKILL + 0x4e, (ba5 + t79) / 3);
-    word(match_player::MOVE_SKILL + match_player::MOVE_SKILL + 0x50, (ba5 + t79) / 3);
-    word(match_player::MOVE_SKILL + match_player::MOVE_SKILL + 0x52, (t(match_player::BRAVERY) + ba5) / 3);
-    word(match_player::MOVE_SKILL + match_player::MOVE_SKILL + 0x54, 200);
+    word(match_player::MOVE_SKILL + 0x4e, (ba5 + t79) / 3);
+    word(match_player::MOVE_SKILL + 0x50, (ba5 + t79) / 3);
+    word(match_player::MOVE_SKILL + 0x52, (t(match_player::BRAVERY) + ba5) / 3);
+    word(match_player::MOVE_SKILL + 0x54, 200);
     let dd9 = d(match_player::STRENGTH);
-    word(match_player::MOVE_SKILL + match_player::MOVE_SKILL + 0x5e, 200);
-    word(match_player::MOVE_SKILL + match_player::MOVE_SKILL + 0x58, 400);
-    word(match_player::MOVE_SKILL + match_player::MOVE_SKILL + 0x5a, 400);
-    word(match_player::MOVE_SKILL + match_player::MOVE_SKILL + 0x56, (dd9 + 400) / 2);
-    word(match_player::MOVE_SKILL + match_player::MOVE_SKILL + 0x5c, (dd9 + 400) / 2);
-    word(match_player::MOVE_SKILL + match_player::MOVE_SKILL + 0x60, 200);
-    word(match_player::MOVE_SKILL + match_player::MOVE_SKILL + 0x62, 200);
-    word(match_player::MOVE_SKILL + match_player::MOVE_SKILL + 0x64, 200);
-    word(match_player::MOVE_SKILL + match_player::MOVE_SKILL + 0x66, (t(match_player::PENALTIES) + 200) / 2);
-    word(match_player::MOVE_SKILL + match_player::MOVE_SKILL + 0x68, qd(match_player::CORNERS));
-    word(match_player::MOVE_SKILL + match_player::MOVE_SKILL + 0x6a, qd(match_player::FREE_KICKS));
-    word(match_player::MOVE_SKILL + match_player::MOVE_SKILL + 0x2a, qd(match_player::JUMPING));
-    word(match_player::MOVE_SKILL + match_player::MOVE_SKILL + 0x6c, t(match_player::THROW_INS));
-    word(match_player::MOVE_SKILL + match_player::MOVE_SKILL + 0x6e, qd(match_player::FREE_KICKS));
-    word(match_player::MOVE_SKILL + match_player::MOVE_SKILL + 0x4a, 200);
-    word(match_player::MOVE_SKILL + match_player::MOVE_SKILL + 0x70, (qd(match_player::BALANCE) + qd(match_player::STRENGTH)) / 2);
+    word(match_player::MOVE_SKILL + 0x5e, 200);
+    word(match_player::MOVE_SKILL + 0x58, 400);
+    word(match_player::MOVE_SKILL + 0x5a, 400);
+    word(match_player::MOVE_SKILL + 0x56, (dd9 + 400) / 2);
+    word(match_player::MOVE_SKILL + 0x5c, (dd9 + 400) / 2);
+    word(match_player::MOVE_SKILL + 0x60, 200);
+    word(match_player::MOVE_SKILL + 0x62, 200);
+    word(match_player::MOVE_SKILL + 0x64, 200);
+    word(match_player::MOVE_SKILL + 0x66, (t(match_player::PENALTIES) + 200) / 2);
+    word(match_player::MOVE_SKILL + 0x68, qd(match_player::CORNERS));
+    word(match_player::MOVE_SKILL + 0x6a, qd(match_player::FREE_KICKS));
+    word(match_player::MOVE_SKILL + 0x2a, qd(match_player::JUMPING));
+    word(match_player::MOVE_SKILL + 0x6c, t(match_player::THROW_INS));
+    word(match_player::MOVE_SKILL + 0x6e, qd(match_player::FREE_KICKS));
+    word(match_player::MOVE_SKILL + 0x4a, 200);
+    word(match_player::MOVE_SKILL + 0x70, (qd(match_player::BALANCE) + qd(match_player::STRENGTH)) / 2);
 
     // the 63 words of +0x11a adjusted by +0x37 (the original’s case table)
     const CASOS: [u8; 63] = [
@@ -9067,7 +9067,7 @@ pub(crate) unsafe extern "thiscall" fn shot_value(this: usize, kind: *mut i8, so
     let dist = if side_of_player(j) == 0 { distance_table_cell_yx(y - 0xb, x - 4) } else { distance_table_cell_yx(y, x - 4) } as f64;
     if *kind == 0x33 {
         *sound = 0x1f7f;
-        return (random(w(match_player::MOVE_SKILL + match_player::MOVE_SKILL + 0x66) as i32 * 5) + 0x96) as u16;
+        return (random(w(match_player::MOVE_SKILL + 0x66) as i32 * 5) + 0x96) as u16;
     }
     // choice of type
     'escolha: {
@@ -9130,16 +9130,16 @@ pub(crate) unsafe extern "thiscall" fn shot_value(this: usize, kind: *mut i8, so
                 if !can_shoot_from_here(j) {
                     return minus_mil(kind, sound);
                 }
-                let mut v = random(w(match_player::MOVE_SKILL + match_player::MOVE_SKILL + 0x2c) as i32) as i16;
+                let mut v = random(w(match_player::MOVE_SKILL + 0x2c) as i32) as i16;
                 *kind = 0x16;
-                greater(&mut v, random(w(match_player::MOVE_SKILL + match_player::MOVE_SKILL + 0x34) as i32 + 20 * b13 as i32), 0x1a, kind);
+                greater(&mut v, random(w(match_player::MOVE_SKILL + 0x34) as i32 + 20 * b13 as i32), 0x1a, kind);
                 if dist >= read_f64(rdata::F64_1_5) {
-                    greater(&mut v, random(w(match_player::MOVE_SKILL + match_player::MOVE_SKILL + 0x38) as i32), 0x1c, kind);
+                    greater(&mut v, random(w(match_player::MOVE_SKILL + 0x38) as i32), 0x1c, kind);
                 }
                 let a = random(0x1f4);
                 let b = random(0x96);
-                greater(&mut v, random(w(match_player::MOVE_SKILL + match_player::MOVE_SKILL + 0x3a) as i32 - a + b), 0x1d, kind);
-                if random(w(match_player::MOVE_SKILL + match_player::MOVE_SKILL + 0x2e) as i32) as i16 > v {
+                greater(&mut v, random(w(match_player::MOVE_SKILL + 0x3a) as i32 - a + b), 0x1d, kind);
+                if random(w(match_player::MOVE_SKILL + 0x2e) as i32) as i16 > v {
                     *kind = 0x17;
                 }
             }
@@ -9147,13 +9147,13 @@ pub(crate) unsafe extern "thiscall" fn shot_value(this: usize, kind: *mut i8, so
                 if !can_shoot_from_here(j) {
                     return minus_mil(kind, sound);
                 }
-                let mut v = random(w(match_player::MOVE_SKILL + match_player::MOVE_SKILL + 0x36) as i32 + 22 * b13 as i32) as i16;
+                let mut v = random(w(match_player::MOVE_SKILL + 0x36) as i32 + 22 * b13 as i32) as i16;
                 *kind = 0x1b;
                 let a = random(0x1f4);
                 let b = random(0x96);
-                greater(&mut v, random(w(match_player::MOVE_SKILL + match_player::MOVE_SKILL + 0x3a) as i32 - a + b), 0x1d, kind);
-                greater(&mut v, random(w(match_player::MOVE_SKILL + match_player::MOVE_SKILL + 0x2c) as i32), 0x16, kind);
-                if random(w(match_player::MOVE_SKILL + match_player::MOVE_SKILL + 0x32) as i32) as i16 > v {
+                greater(&mut v, random(w(match_player::MOVE_SKILL + 0x3a) as i32 - a + b), 0x1d, kind);
+                greater(&mut v, random(w(match_player::MOVE_SKILL + 0x2c) as i32), 0x16, kind);
+                if random(w(match_player::MOVE_SKILL + 0x32) as i32) as i16 > v {
                     *kind = 0x19;
                 }
             }
@@ -9165,9 +9165,9 @@ pub(crate) unsafe extern "thiscall" fn shot_value(this: usize, kind: *mut i8, so
                     *kind = 5;
                     break 'escolha;
                 }
-                let v = random(w(match_player::MOVE_SKILL + match_player::MOVE_SKILL + 0x36) as i32 + 22 * b13 as i32) as i16;
+                let v = random(w(match_player::MOVE_SKILL + 0x36) as i32 + 22 * b13 as i32) as i16;
                 *kind = 0x1b;
-                if random(w(match_player::MOVE_SKILL + match_player::MOVE_SKILL + 0x30) as i32) as i16 > v {
+                if random(w(match_player::MOVE_SKILL + 0x30) as i32) as i16 > v {
                     *kind = 0x18;
                 }
             }
