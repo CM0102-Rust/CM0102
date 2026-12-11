@@ -35,6 +35,11 @@ N=$1
 DATA=${2:-2001-08-20}
 mkdir -p "$RAIZ/levas/$N"
 cd "$RAIZ/engenharia-reversa"
+# 11/12/2026: a chain killed in the middle of a mutation leaves it applied (batch 382: cx04_6 stayed in the code for
+# hours and went into the base careers); refuse to start on code that still carries a mutation mark
+if grep -rnE "/\* mutation \*/|// mutation(:|$| \(|;)" "$RAIZ/rust/src" --include=*.rs | grep -v "^[^:]*:[0-9]*: *//" ; then
+  echo "=== MUTACAO ESQUECIDA NO CODIGO: restaure antes (a linha acima)"; exit 1
+fi
 CONF="--confirmar $DATA"; [ "$DATA" = "-" ] && CONF=""
 SAVE=""; [ -f "$RAIZ/levas/$N/SAVE" ] && SAVE=1
 # levas/N/BASE (24/11/2026, Lucas): the career created with that database (NORMAL loads the lower divisions); simular.py
@@ -85,9 +90,10 @@ PY
   ( ( cd "$BAN/engenharia-reversa"     && python -u simular.py --ate $ATE_REAL --motor sim --modo comparar --limite $LIM_REAL "${L[@]}"     && grep -aE "DIVERG|EXCECAO|EXCEPTION" ../jogo_testes/ddraw.log | head -5 | cut -c1-300     && grep -aE "comparacoes|comparisons" ../jogo_testes/ddraw.log | tail -3     && grep -a "sonda_lixo" ../jogo_testes/ddraw.log | tail -1 ) > "$PAR.parcial" 2>&1; mv "$PAR.parcial" "$PAR" ) &  # sempre: a falha fica escrita (sem impressao, o gen_docs barra) em vez de prender a espera
 fi
 TELAS=""; [ -f "$RAIZ/levas/$N/TELAS" ] && TELAS=1
+# levas/N/ATE_POR_ITEM (10/12/2026, Lucas): the mutations grouped by each item's end date (mutacoes_por_data.py)
 # MUT_PARALELO=2,3 (27/11/2026): as mutacoes se dividem entre esta pasta e essas bancadas (mutacoes.py --paralelo)
 # leva das telas (21/11/2026, Lucas): a carreira automatica nao abre telas; sem mutacoes, a prova e ele jogando comparando
-(if { [ -n "$TELAS" ] && echo "=== MUTACOES: leva das telas, provada pelo Lucas jogando comparando"; } || python -u mutacoes.py mutacoes/leva$N.py $MODO "${M[@]}" ${MUT_PARALELO:+--paralelo $MUT_PARALELO}; then
+(if { [ -n "$TELAS" ] && echo "=== MUTACOES: leva das telas, provada pelo Lucas jogando comparando"; } || { [ -f "$RAIZ/levas/$N/ATE_POR_ITEM" ] && python -u mutacoes_por_data.py $N $CONF "${L[@]}" ${MUT_PARALELO:+--paralelo $MUT_PARALELO}; } || { [ ! -f "$RAIZ/levas/$N/ATE_POR_ITEM" ] && python -u mutacoes.py mutacoes/leva$N.py $MODO "${M[@]}" ${MUT_PARALELO:+--paralelo $MUT_PARALELO}; }; then
   if [ -n "$SAVE" ]; then
     python laboratorio.py | head -1
     echo "=== PROVA DO SAVE"
