@@ -36,6 +36,32 @@ fn target_date() -> Option<(u16, u16)> {
     *TARGET.get_or_init(|| date_from_env("CM_PARAR_EM"))
 }
 
+/// `CM_GRAVAR_EM=AAAA-MM-DD` with `CM_GRAVAR_ARQ=<path.sav>` (12/12/2026, Lucas): on the first daily competitions
+/// update of the day loop on or after that date (`game_update_comps_for_date`, which runs on holiday too; the Tweaks'
+/// intake test saved mid-day the same way and its saves loaded), the game is saved there with the menu's call (`save_game_data(path, 0x16)`), once, and the career goes on. The test chain then starts the
+/// mutations of late competitions from that save (`-load` with `CM_FERIAS`) instead of replaying 2001 to 2003.
+pub unsafe fn save_when_due() {
+    use std::sync::atomic::AtomicBool;
+    static DONE: AtomicBool = AtomicBool::new(false);
+    static WHEN: OnceLock<Option<(u16, u16)>> = OnceLock::new();
+    let Some((year, day)) = *WHEN.get_or_init(|| date_from_env("CM_GRAVAR_EM")) else { return };
+    if DONE.load(Ordering::Relaxed) {
+        return;
+    }
+    let [d, y] = *CURRENT_DATE;
+    if (y, d) < (year, day) {
+        return;
+    }
+    DONE.store(true, Ordering::Relaxed);
+    let n: Vec<u16> = "CM_GRAVAR_ARQ".encode_utf16().chain([0]).collect();
+    let mut buf = [0u16; 260];
+    let k = crate::win::GetEnvironmentVariableW(n.as_ptr(), buf.as_mut_ptr(), buf.len() as u32) as usize;
+    let mut path: Vec<u8> = String::from_utf16_lossy(&buf[..k.min(260)]).into_bytes();
+    path.push(0);
+    let r = crate::motor::exe::save_game_data(path.as_ptr(), 0x16);
+    linha(&format!("simulation: saved at {}-{:03} into {} (save_game_data {}), draws {}", y, d, String::from_utf8_lossy(&path[..path.len() - 1]), r, DRAWS.load(Ordering::Relaxed)));
+}
+
 /// `CM_RASTRO=AAAA-MM-DD`: every draw of that day goes to `rastro.log` (n, caller, generator
 /// state), to find the first call where two runs diverge.
 pub fn rastro() -> Option<(u16, u16)> {

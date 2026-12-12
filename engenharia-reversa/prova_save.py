@@ -262,7 +262,7 @@ def comparar(a, b, extra=None):
 def opcoes(a, modo, ate):
     """Os argumentos que o simular.rodar espera."""
     return SimpleNamespace(ate=ate, modo=modo, exe=a.exe, limite=a.limite, visivel=False, som=False,
-                           cobertura=False, parar_na_divergencia=False)
+                           cobertura=False, parar_na_divergencia=getattr(a, 'parar', False))
 
 
 def gravar(a, modo, nome=None):

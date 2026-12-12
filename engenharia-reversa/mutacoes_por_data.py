@@ -23,6 +23,28 @@ for m in muts:
         continue  # one mutation per item for the long ones (the first in the list)
     vistos.add(item)
     grupos.setdefault(data, []).append(m)
+SALVO = []
+
+
+def salvar_base():
+    """The game saved at SALVAR_EM by a Rust career of the batch's leagues (once per batch, kept in levas/N): the
+    starting point of the long items' mutations. None if it could not be made (the mutations then replay from 2001)."""
+    if SALVO:
+        return SALVO[0]
+    sav = os.path.join(R, 'levas', n, 'base_%s.sav' % SALVAR_EM)
+    if not os.path.exists(sav):
+        env = dict(os.environ, CM_GRAVAR_EM=SALVAR_EM, CM_GRAVAR_ARQ=sav)
+        ligas = resto[resto.index('--ligas') + 1:resto.index('--ligas') + 2] if '--ligas' in resto else []
+        fim = '%s-%02d-%02d' % (SALVAR_EM[:4], int(SALVAR_EM[5:7]), int(SALVAR_EM[8:]) + 1)
+        print('=== SAVE DA BASE em %s' % SALVAR_EM, flush=True)
+        subprocess.run([sys.executable, os.path.join(AQUI, 'simular.py'), '--ate', fim, '--motor', 'sim', '--limite', '20000']
+                       + (['--ligas'] + ligas if ligas else []), cwd=AQUI, env=env)
+    SALVO.append(sav if os.path.exists(sav) else None)
+    print('save da base: %s' % (sav if SALVO[0] else 'NAO GRAVADO (as mutacoes longas voltam a partir de 2001)'), flush=True)
+    return SALVO[0]
+
+
+SALVAR_EM = '2002-07-15'  # the first turnover: everything that only runs in 2003-2004 comes after it
 falhou = False
 for data in sorted(grupos):
     arq = os.path.join(AQUI, 'mutacoes', '_leva%s_%s.py' % (n, data))
@@ -39,7 +61,11 @@ for data in sorted(grupos):
     longo = data > '2002-12-31'
     if longo:
         limite = str(30000 * (anos + 1))  # a comparing run is slower (the chain's LIM_REAL rule)
-    modo = ['--jogo', data] if longo else ['--carreira', data, '--confirmar-pt']
+        sav = salvar_base()
+    # long items start from the game saved at the first turnover (12/12/2026, Lucas): the Rust run from the save to
+    # the item's date, confirmed by loading the save in comparing mode, which stops at the first divergence
+    modo = (['--carreira', data, '--de-save', sav, '--confirmar', data] if longo and sav else
+            ['--jogo', data] if longo else ['--carreira', data, '--confirmar-pt'])
     r = subprocess.run([sys.executable, '-u', os.path.join(AQUI, 'mutacoes.py'), arq] + modo + ['--limite', limite]
                        + [a for i, a in enumerate(resto) if not (longo and (a == '--confirmar' or (i and resto[i - 1] == '--confirmar')))],
                        cwd=AQUI)

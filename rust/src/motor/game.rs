@@ -545,6 +545,7 @@ pub(crate) unsafe extern "C" fn game_check_players_missing_training() {
 /// (with 1).
 /// Original: `game_update_comps_for_date` (0x5ce060, game.cpp, cdecl).
 pub(crate) unsafe extern "C" fn game_update_comps_for_date(mark: u32) {
+    crate::simulation::save_when_due(); // CM_GRAVAR_EM: the daily point the day loop always passes (holiday too)
     let m = mark as u8 as i8;
     let mut i = 0i32;
     while i < read_usize(G_COMP_OBJECT_COUNT) as i32 {

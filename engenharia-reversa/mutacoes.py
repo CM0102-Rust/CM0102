@@ -254,6 +254,23 @@ def carga_comparando():
     return linhas[:3] or [l for l in texto.splitlines() if l.startswith(('motor:', 'engine:')) and ('comparacoes' in l or 'comparisons' in l)][-1:] or ['SEM RESULTADO']
 
 
+def do_save(sav, data, modo):
+    """--de-save SAV (12/12/2026, Lucas): the run starts from a game saved mid-career (CM_GRAVAR_EM) instead of
+    replaying it from 2001: `-load` a copy (with CM_FERIAS) and go on to `data` in `modo` ('rust': the fingerprint,
+    'comparar': the divergences, stopping at the first one once the base is done)."""
+    import prova_save
+    a = prova_save.padrao()
+    a.sav, a.ate, a.limite, a.parar = sav, data, int(LIMITE_CARREIRA), PARAR_NA_DIVERGENCIA and modo == 'comparar'
+    if os.path.exists(LOG):
+        os.remove(LOG)
+    r = prova_save.carregar(a, modo)
+    if modo == 'rust':
+        return ['parou em %s, %d sorteios, impressao %s, partidas %s, banco %s' % r] if r else ['SEM RESULTADO (carga do save)']
+    texto = open(LOG, encoding='utf-8', errors='replace').read() if os.path.exists(LOG) else ''
+    achados = [l for l in texto.splitlines() if ('DIVERGENCIA' in l or 'DIVERGENCE' in l) or ('EXCECAO' in l or 'EXCEPTION' in l)]
+    return achados[:1] or [l for l in texto.splitlines() if l.startswith(('motor: ', 'engine: ')) and ('comparacoes' in l or 'comparisons' in l)][-1:] or ['SEM RESULTADO']
+
+
 def main():
     if len(sys.argv) < 2:
         sys.exit(__doc__)
@@ -270,6 +287,9 @@ def main():
     data = sys.argv[sys.argv.index('--jogo') + 1] if '--jogo' in sys.argv else None
     fim = sys.argv[sys.argv.index('--carreira') + 1] if '--carreira' in sys.argv else None
     rodar = (lambda: carreira(fim)) if fim else (lambda: jogo(data)) if data else None
+    sav = sys.argv[sys.argv.index('--de-save') + 1] if '--de-save' in sys.argv else None
+    if sav and fim:
+        rodar = lambda: do_save(sav, fim, 'rust')
     if '--autoteste-banco' in sys.argv:  # só os autotestes do banco (CM_AUTOTESTE=banco, 232a)
         rodar = lambda: autoteste('banco')
     if '--carga-comparando' in sys.argv:  # o FeriasTesteSave (em português) carregado no modo comparando (26/10)
@@ -363,7 +383,7 @@ def main():
                 if confirmar and r[0].startswith('IGUAL'):
                     print('mutacao %-18s %4.0fs %s' % (nome, time.time() - t0, imprimivel(r[0][:150])), flush=True)
                     t0 = time.time()
-                    r = ['comparando: ' + (jogo(confirmar) or ['SEM RESULTADO'])[0]]
+                    r = ['comparando: ' + ((do_save(sav, fim, 'comparar') if sav else jogo(confirmar)) or ['SEM RESULTADO'])[0]]
                     # ainda sem divergência: o save em português (os ramos por idioma que o inglês não alcança, 26/10)
                     if '--confirmar-pt' in sys.argv and not ('DIVERGENCIA' in r[0] or 'DIVERGENCE' in r[0]) and not ('EXCECAO' in r[0] or 'EXCEPTION' in r[0]):
                         print('mutacao %-18s %4.0fs %s' % (nome, time.time() - t0, imprimivel(r[0][:150])), flush=True)
