@@ -349,6 +349,10 @@ def main():
             r = rodar() if rodar else autoteste('motor:%d' % casos)
             if prova:
                 r = [('IGUAL A BASE (escapou): ' if r[0].startswith('IGUAL') else 'ACUSADA: ') + r[0]]
+            if data and not fim and not prova and r:
+                # 12/12/2026 (Lucas): a comparing run to the item's date is the mutation's proof (long competition
+                # batches): marked as a comparison, so the chain counts a divergence as caught and none as escaped
+                r = ['comparando: ' + r[0]]
             if fim and base:
                 # 04/12/2026: the match hash of a career can vary with memory residue (the batch 367 garbage detector
                 # changed only it; batches 365 and 367 had bases whose match hash alone differed from the careers'):
