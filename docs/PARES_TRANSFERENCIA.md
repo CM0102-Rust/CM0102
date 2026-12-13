@@ -340,7 +340,7 @@ estreita: ele varia com a reputação do jogador (a 0x8c9720 soma a reputação/
 - Não cobertos: elenco a 50; transferência de quem já é jogador-técnico (12/13/15) para outro clube; jogador-técnico
   (12) por nomeação de técnico (`MANAGER_MANAGER`); clube B com o principal **humano**; reservas de clubes ingleses (não
   são clubes à parte: só o bit 0x40 do contrato, `toggle_squad_placement` caso 1/2); a chegada real do dia 273/2001.
-- `transfer.dat`, `news.dat`, `staff records.dat` e os históricos não foram decodificados (só tamanho e posição).
+- `news.dat`, `staff records.dat` e os históricos não foram decodificados (só tamanho e posição). O `transfer.dat` foi decodificado em 13/12/2026 (`MAPA_SAVE.md` §8).
 
 ## Escalação: descer e subir entre o principal e os reservas (28/10/2026)
 
