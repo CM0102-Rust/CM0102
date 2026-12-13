@@ -28,9 +28,11 @@ Each such box is a **rule**: something the save must satisfy for the game to car
 | Column | Meaning |
 |---|---|
 | `fonte`, `linha` | the `.cpp` and line the game shows in the box |
-| `tipo` | `faixa` (range: comparison with a limit), `arquivo` (file: read, open, seek; includes `cmp eax, 1` after a read), `memoria` (memory), `texto` (a `language.ldb` text id, not a limit), `conferencia` (the rest: null pointer, equality, assertion) |
+| `tipo` | `faixa` (range: comparison with a limit), `arquivo` (file: read, open, seek; includes `cmp eax, 1` after a read), `memoria` (memory), `versao` (version: the data depends on the version that wrote the save, `g_game_data_version`), `conferencia` (check: the rest) |
 | `grupo` | `leitura`, `uso`, `rede`, `memoria`, `interface` (see Triage) |
 | `itens` | the save items named by the same source file |
+| `classe`, `reparo` | the rule class for the fixer and the generic repair (see Classes) |
+| `origem` | where the checked value comes from: a record field (`dword +0xe de [...]`), a global with its community name, a routine's return (`zread(tamanho 0x2c, quantidade 1)`: size, count) or an argument; `VS` separates the two sides of a `cmp` |
 | `mensagem` | the box text, when there is one (874 boxes are assertions with only file and line) |
 | `rotina`, `profundidade` | the box's routine and its call distance from loading |
 | `caixa` | the address of the call to the box |
@@ -39,7 +41,7 @@ Each such box is a **rule**: something the save must satisfy for the game to car
 ## Numbers (13/12/2026)
 
 - 1,437 routines reached from loading; **1,010 boxes** in 111 source files.
-- By type: `conferencia` 725, `arquivo` 201, `faixa` 58, `memoria` 20, `texto` 6.
+- By type: `conferencia` 725, `arquivo` 201, `faixa` 58, `memoria` 20, `versao` 6.
 - Largest: `network.h` 127 (network, outside the ordinary save), `tactics.cpp` 67, `Database.cpp` 57, `transfer_manager.cpp` 41, `comp/Cup.cpp` 39.
 
 ## Triage
@@ -95,24 +97,88 @@ The `itens` column lists the save items that routines of the same source file na
 | `uefa_seeding.tmp` | 1 | 0 | 1 |
 | `media.dat` | 1 | 0 | 0 |
 
+## Classes and repair
+
+Each rule in the `leitura` and `uso` groups gets a `classe` (class), from the origin of its value, and the generic repair:
+
+| Class | Rules | What the save violates | Generic repair | Risk |
+|---|---|---|---|---|
+| `estrutura` (structure) | 231 | the item is missing or short: the read (`zread`, `fread`, `fseek`, the `file_llist` lists) returned less than asked; `origem` gives the size read | rebuild the item empty, or bring it from another save of the same career | lossy |
+| `referencia` (reference) | 23 | an id read is compared with the table count (`g_staff_count`, `g_club_count`, `g_player_data_count`...) | -1 (none), when the field accepts none | safe |
+| `faixa` (range) | 46 | the value exceeds a fixed limit (injury type 0..81, day 1..31, month 0..11...) | the limit or the default value | safe |
+| `versao` (version) | 6 | the reader changes with the saved version (`g_game_data_version`) | none: it is the right reader for the version | — |
+| `estado` (state) | 202 | a record field is null or zero (pointer, count) | read the routine: each needs its own | to see |
+| `assercao` (assertion) | 199 | an argument or local of the routine: the defect is in the caller | read the calling routine | to see |
+| `fora` (out) | 141 | network, memory, interface | — | — |
+
+Per save item (columns in the order of the table above; the last one counts the implicit rules, below):
+
+| Save items | `estrutura` | `referencia` | `faixa` | `versao` | `estado` | `assercao` | implicit |
+|---|---|---|---|---|---|---|---|
+| (no item) | 69 | 1 | 16 | 0 | 75 | 38 | 147 |
+| `tactics.dat` | 6 | 1 | 4 | 0 | 2 | 52 | 0 |
+| `transfer.dat` | 9 | 0 | 1 | 0 | 11 | 12 | 76 |
+| `%s_%d.tmp` | 17 | 0 | 0 | 1 | 5 | 9 | 14 |
+| `check_fixture_legs.tmp`, `club_dates.tmp`, `fixtures_%d.tmp` | 8 | 0 | 0 | 0 | 14 | 9 | 7 |
+| `index.dat` | 0 | 4 | 3 | 0 | 5 | 17 | 3 |
+| `new_history.tmp`, `player stats history.tmp`, `player stats.dat` | 13 | 0 | 3 | 1 | 4 | 8 | 2 |
+| `news.dat` | 7 | 0 | 7 | 0 | 3 | 9 | 1 |
+| `match_stats_matches.tmp`, `past_team_awards.tmp`, `past_year_awards.tmp` | 13 | 0 | 1 | 0 | 9 | 2 | 0 |
+| `comp records history.tmp` | 17 | 0 | 0 | 1 | 1 | 6 | 0 |
+| `human_manager.dat` | 5 | 0 | 0 | 0 | 16 | 4 | 2 |
+| `training.dat` | 1 | 14 | 1 | 0 | 8 | 0 | 1 |
+| `Friendly.tmp` | 8 | 0 | 3 | 0 | 1 | 4 | 1 |
+| `*.tmp`, `general.dat` | 10 | 0 | 0 | 0 | 2 | 3 | 1 |
+| `man_conf.dat` | 1 | 0 | 0 | 0 | 14 | 0 | 22 |
+| `injury.dat`, `injury_history.tmp` | 5 | 0 | 1 | 1 | 0 | 5 | 2 |
+| `scout_manager.dat` | 3 | 0 | 4 | 0 | 2 | 3 | 0 |
+| `ban_history.tmp`, `discipline.dat` | 5 | 0 | 0 | 0 | 4 | 2 | 4 |
+| `retire.dat` | 3 | 0 | 0 | 0 | 7 | 1 | 1 |
+| `national_teams.dat` | 2 | 0 | 1 | 0 | 6 | 1 | 0 |
+| `club history.tmp`, `staff history.tmp`, `staff records.dat` | 2 | 0 | 0 | 0 | 4 | 4 | 0 |
+| `Stadium.tmp` | 3 | 1 | 0 | 0 | 1 | 2 | 0 |
+| `club cup history.tmp`, `club history.dat`, `club league history.tmp` | 5 | 0 | 0 | 0 | 0 | 1 | 0 |
+| `match_stats.dat`, `match_stats_matches.tmp` | 5 | 0 | 0 | 0 | 0 | 1 | 0 |
+| `contract.dat` | 1 | 1 | 0 | 0 | 0 | 2 | 6 |
+| `finance.dat` | 1 | 0 | 0 | 0 | 2 | 1 | 0 |
+| `fog.dat` | 1 | 1 | 0 | 0 | 1 | 1 | 0 |
+| `HostCountry.tmp` | 2 | 0 | 0 | 0 | 1 | 0 | 4 |
+| `squad_manager.dat` | 1 | 0 | 1 | 0 | 0 | 1 | 2 |
+| `notes.dat` | 3 | 0 | 0 | 0 | 0 | 0 | 0 |
+| `off.dat` | 0 | 0 | 0 | 0 | 3 | 0 | 0 |
+| `simulated_stats.dat` | 2 | 0 | 0 | 0 | 0 | 1 | 2 |
+| `fifa_rankings.dat` | 1 | 0 | 0 | 0 | 1 | 0 | 0 |
+| `awards.dat` | 1 | 0 | 0 | 0 | 0 | 0 | 0 |
+| `conmebol_seeding.tmp` | 0 | 0 | 0 | 1 | 0 | 0 | 0 |
+| `uefa_seeding.tmp` | 1 | 0 | 0 | 0 | 0 | 0 | 0 |
+| `media.dat` | 0 | 0 | 0 | 1 | 0 | 0 | 0 |
+
 The templates, already tied to the field (from the two real cases):
 
 | Rule | Item, field | Condition | Repair |
 |---|---|---|---|
 | `injury.cpp` 2206, "Bad injury type is %d" | `injury.dat`, 31-byte record per person, byte +18 (recurring injury) | -1 or 0..81 | -1 (no recurring injury): safe |
 | `file_llist.CPP` 168, 236, 566 | `injury.dat` +20/+24 (head and tail of the list in `injury_history.tmp`) | the tail is the end of the list starting at the head; 0x30 nodes with the next at +0x2c | rebuild the tail by walking the list; broken list: clear it (lossy) |
-| crash 0x62e7ac (no box) | `injury.dat` +14 (injury index) | -1 or < M (number of saved injuries) | -1: safe |
+| crash 0x62e7ac (implicit) | `injury.dat` +14 (injury index) | -1 or < M (number of saved injuries) | -1: safe |
 
-## Limits of this first version
+## Implicit rules: [`regras_implicitas.csv`](regras_implicitas.csv)
+
+The crash without a box: a field read from memory is multiplied and added to a base (or becomes the index of `[base + r*k]`) with no comparison against an upper limit on the way; only `-1` and `0` do not count as limits. If the save holds a large value there, the game reads outside the table and crashes.
+
+- **298 points in 126 routines.** Columns: `fonte` (source), `rotina` (routine), `profundidade` (depth), `leitura` (where the field is read), `campo` (field), `conta` (the multiplication), `uso` (the access that crashes).
+- **The Besiktas crash is in the list:** 0x62e795 reads `dword [ecx + edx + 0xe]`, `lea esi, [eax + eax*2] ; shl esi, 4` (stride 0x30), and crashes at 0x62e7ac. The same field +0xe has another unchecked use at 0x62c7e0.
+- Largest: `transfer.dat` (76), `shortlist_manager.cpp` (24, no item), `man_conf.dat` (22); 101 are in routines with no source file in the community map.
+- The repair is the same as for `referencia`: the index must be smaller than the size of the target table, and the fixer checks that for each field in the list.
+
+## Limits
 
 - **Direct calls only.** Routines called through a vtable or pointer (`Friendly` through method +0x1c, for instance) only appear if some direct call reaches them.
 - **Reachable is not run at load.** Large depths include day-to-day routines that loading also calls on some branch; "Bad injury type" (depth 3) only fired in the Besiktas save on match day.
-- **Crashes without a box are left out.** The Besiktas crash (0x62e7ac: an index read from the save used without a check) has no box. That is the second kind of rule, the implicit one: **a save field used as an index or pointer**. It needs its own scan (reads from a `.dat` followed by indexed access).
-- **The condition is the instruction, not the field.** Tying `cmp bl, 0x52` to byte +18 of the 31-byte `injury.dat` record is the next stage, routine by routine.
+- **The origin is local.** The trace walks back up to 30 instructions in the same routine; "na entrada do bloco" (at block entry) means the value comes from earlier (a jump or the caller). The record that owns the field (`[...]`) has no name yet: tying `+0xe` to `injury.dat` is done with the save map, item by item.
+- **Implicit rules are candidates.** The scan does not see limits checked in another routine or fixed-size tables; each point needs reading before it becomes a fixer rule.
 
 ## Next steps
 
-1. **Tie to the field:** for each data rule, the save file, the offset and the condition in field terms. In the format of the Triage templates, starting with the items with the most `leitura` and `faixa` rules.
-2. **Implicit rules:** the scan for indices read from the save without a check.
-3. **One repair per rule,** with its risk: safe (the value the game would compute), lossy (clearing a history) or destructive (needs the user's confirmation).
-4. **Corpus and proof:** the real broken saves (Pau, Besiktas) and deliberately broken ones; every new rule goes through the hidden holiday career before it enters the Megazord Toolkit.
+1. **Name the record that owns each field** in the `referencia` and `faixa` classes and the implicit rules, from the item's reader (`MAPA_SAVE.md`), starting with the items with the most rules: `transfer.dat`, awards and statistics, `tactics.dat`, competitions.
+2. **Fixer:** one rule per row, in the template format, with repair and risk; the Megazord shows the diagnosis and the user picks what to apply.
+3. **Corpus and proof:** the real broken saves (Pau, Besiktas) and deliberately broken ones; every new rule goes through the hidden holiday career before it enters the Megazord Toolkit.
