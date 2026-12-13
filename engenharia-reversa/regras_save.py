@@ -30,6 +30,10 @@ SPLITPATH = 0x944cff      # recebe o caminho do .cpp
 LINHA = 0x90d130          # recebe a linha (push imediatamente antes)
 SPRINTF = 0x944c9f
 RAIZES = [0x82a9c0]       # load_game_data
+# leitura do save: zipdir (zopen, zread, zseek, zextract) e a CRT de arquivo (fopen, fread, fseek)
+LEITORAS = {0x9326e0, 0x932c30, 0x933080, 0x933320, 0x945b00, 0x945bfe, 0x946a22}
+REDE = ('network',)
+INTERFACE = ('display.cpp', 'scrman.cpp', 'os.cpp')
 AQUI = os.path.dirname(os.path.abspath(__file__))
 MAPA = os.path.join(AQUI, '..', 'docs', 'mapa_funcoes.csv')
 SALTOS_CONDICIONAIS = {'je', 'jne', 'jl', 'jle', 'jg', 'jge', 'jb', 'jbe', 'ja', 'jae',
@@ -187,27 +191,54 @@ def main():
             prof[f[0]] = 0
             fila.append(f)
     linhas = []
+    le = set()                                # rotinas que leem do save ou de arquivo
+    itens = collections.defaultdict(set)      # arquivo-fonte -> itens do save citados
     while fila:
         ini, tam, arq = fila.popleft()
         inss = desmontar(md, d, ini, tam)
-        for regra in regras_da_rotina(d, inss, arq):
+        regras = regras_da_rotina(d, inss, arq)
+        for regra in regras:
             linhas.append(dict(rotina='%#x' % ini, profundidade=prof[ini], **regra))
+        fontes = {r['fonte'] for r in regras} | ({arq.split('/code/')[-1]} if arq else set())
         for ins in inss:
+            if ins.mnemonic == 'push' and ins.op_str.startswith('0x'):
+                t = texto_em(d, int(ins.op_str, 16))
+                if t and len(t) < 60 and t.lower().endswith(('.dat', '.tmp')):
+                    for f in fontes:
+                        itens[f].add(t)
             if ins.mnemonic == 'call':
                 a = alvo_direto(ins)
+                if a in LEITORAS:
+                    le.add(ini)
                 if a is None or a in (CAIXA_DE_ERRO, SPLITPATH, LINHA, SPRINTF):
                     continue
                 g = rotina_de(a)
                 if g and g[0] not in prof:
                     prof[g[0]] = prof[ini] + 1
                     fila.append(g)
+    # os erros do file_llist.CPP também são leitura (listas encadeadas dos .tmp)
+    le |= {int(r['rotina'], 16) for r in linhas if r['fonte'].lower() == 'file_llist.cpp'}
+    for r in linhas:
+        f = r['fonte'].lower()
+        if any(x in f for x in REDE):
+            r['grupo'] = 'rede'
+        elif r['tipo'] == 'memoria':
+            r['grupo'] = 'memoria'
+        elif f in INTERFACE:
+            r['grupo'] = 'interface'
+        elif int(r['rotina'], 16) in le:
+            r['grupo'] = 'leitura'      # a rotina lê do save: a regra confere o que acabou de ler
+        else:
+            r['grupo'] = 'uso'          # conferência no uso; pode ser dado do save, pedir a leitura da rotina
+        r['itens'] = '; '.join(sorted(itens.get(r['fonte'], ())))
     linhas.sort(key=lambda r: (r['fonte'], int(r['linha'] or 0), r['caixa']))
     with open(saida, 'w', newline='', encoding='utf-8') as f:
-        w = csv.DictWriter(f, fieldnames=['fonte', 'linha', 'tipo', 'mensagem', 'rotina', 'profundidade',
+        w = csv.DictWriter(f, fieldnames=['fonte', 'linha', 'grupo', 'tipo', 'itens', 'mensagem', 'rotina', 'profundidade',
                                           'caixa', 'saltos'])
         w.writeheader()
         w.writerows(linhas)
     por_fonte = collections.Counter(r['fonte'] for r in linhas)
+    print('por grupo:', dict(collections.Counter(r['grupo'] for r in linhas)))
     print('por tipo:', dict(collections.Counter(r['tipo'] for r in linhas)))
     print('rotinas alcançadas: %d; caixas de erro: %d; arquivos-fonte: %d'
           % (len(prof), len(linhas), len(por_fonte)))
