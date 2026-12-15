@@ -8,13 +8,20 @@ use core::ffi::c_void;
 use crate::registro::linha;
 use crate::win;
 
+/// The exe's base and its import directory: the process's exe in the DLL; in the standalone exe, the original image it
+/// rebuilt (its PE header at 0x400000 is the standalone exe's own, so the directory comes from `standalone.rs`).
+unsafe fn exe_imports() -> (usize, usize) {
+    if crate::standalone::active() {
+        return (crate::standalone::IMAGE_BASE, crate::standalone::import_directory());
+    }
+    let base = win::GetModuleHandleW(core::ptr::null()) as usize;
+    let pe = *((base + 0x3c) as *const u32) as usize;
+    (base, base + *((base + pe + 0x80) as *const u32) as usize) // import directory (PE32)
+}
+
 /// Swaps, in the main exe's IAT, `dll!function` for `replacement`. Returns the old address.
 pub unsafe fn replace_import(dll: &str, function: &str, replacement: usize) -> Option<usize> {
-    let base = win::GetModuleHandleW(core::ptr::null()) as usize;
-    let rd = |off: usize| *((base + off) as *const u32) as usize;
-    let pe = rd(0x3c);
-    let imp_rva = rd(pe + 0x80); // import directory (PE32)
-    let mut desc = base + imp_rva;
+    let (base, mut desc) = exe_imports();
     loop {
         let name_rva = *((desc + 12) as *const u32) as usize;
         if name_rva == 0 {
@@ -52,10 +59,7 @@ pub unsafe fn replace_import(dll: &str, function: &str, replacement: usize) -> O
 /// Visits every IAT entry of the exe: `f(dll, name or None if by ordinal, current address)`;
 /// if it returns Some(new), the entry points to `new` from then on. Returns how many it swapped.
 pub unsafe fn for_each_import(mut f: impl FnMut(&str, Option<&str>, usize) -> Option<usize>) -> usize {
-    let base = win::GetModuleHandleW(core::ptr::null()) as usize;
-    let rd = |off: usize| *((base + off) as *const u32) as usize;
-    let pe = rd(0x3c);
-    let mut desc = base + rd(pe + 0x80);
+    let (base, mut desc) = exe_imports();
     let mut swapped = 0;
     while *((desc + 12) as *const u32) != 0 {
         let dll = cstr(base + *((desc + 12) as *const u32) as usize);

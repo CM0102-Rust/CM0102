@@ -31,6 +31,7 @@ mod motor;
 mod resolution;
 mod simulation;
 mod stack_probe;
+pub mod standalone;
 
 use core::ffi::c_void;
 

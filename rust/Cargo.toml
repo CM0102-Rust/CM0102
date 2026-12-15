@@ -7,7 +7,7 @@ publish = false
 
 [lib]
 name = "ddraw"
-crate-type = ["cdylib"]
+crate-type = ["cdylib", "rlib"]
 path = "src/lib.rs"
 
 [dependencies]

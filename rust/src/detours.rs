@@ -344,6 +344,13 @@ pub fn signature_summary() {
 
 /// Core of the detours: checks the routine and the bytes, builds the trampoline and jumps to `target(trampoline)`.
 unsafe fn hook_with(name: &str, p: &Prologue, target: impl FnOnce(usize) -> usize) -> Option<usize> {
+    if crate::standalone::active() {
+        // standalone exe: no original bytes to check nor to keep; the "trampoline" stops with the routine's address
+        let tramp = executable(16) as *mut u8;
+        crate::standalone::fallback_stub(p.address, tramp);
+        write_jmp(p.address as *mut u8, target(tramp as usize));
+        return Some(tramp as usize);
+    }
     if !signature_matches(p.address) {
         linha(&format!("routine {:#x} stays with the exe (changed)", p.address));
         return None;
@@ -638,6 +645,13 @@ pub unsafe fn install_deferred() {
         install_engine();
         install_box();
     }
+}
+
+/// The standalone exe (`standalone::install`): the Rust mode's detours over the image the exe mapped, without the
+/// checks against the original code (there is none) and without the message box observer (it needs the original box).
+pub(crate) unsafe fn install_standalone() {
+    crate::simulation::install();
+    install_engine();
 }
 
 unsafe fn install_engine() {
