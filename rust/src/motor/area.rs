@@ -1,5 +1,8 @@
 use super::*;
 
+/// Area.cpp's path, for the error boxes.
+const AREA_CPP: usize = 0x9873c0;
+
 // The area (0xbf1 bytes, 249 per Display starting at Display+4; created by list 0x55fba0): +0 x1,
 // +4 y1, +8 x2, +0xc y2; +0x10 the first and +0x14 the last row of the items; +0x18 the marks; the
 // grids of at most 30 columns and 30 rows: +0x1c start and +0x10c end of the columns, +0x94 start and
@@ -40,17 +43,17 @@ pub(crate) unsafe fn write_i32_at(area: usize, desl: isize, v: i32) {
 /// `area_fields_flags::THIN_VERTICAL_MARGINS` or a single row, 8 for the others), turns on the scrollbar
 /// (`exe::area_setup_scrollbar`) when the widgets exceed the rows, and splits the width and the height by the weights.
 ///
-/// More than 30 columns or rows: the original routine runs (error box, `Area.cpp 497` and `507`).
+/// More than 30 columns or rows: after the owner and first-row writes, the error box (`Area.cpp 497` for the
+/// columns, `507` for the rows) and nothing else.
 /// Original: `Area::layout` (0x403350, Area.cpp, thiscall).
 pub(crate) unsafe extern "thiscall" fn area_layout(area: usize) {
     let marks = *((area + area_fields::FLAGS) as *const u32);
     let columns = *((area + area_fields::COLUMN_COUNT) as *const u8);
     let rows = *((area + area_fields::ROW_COUNT) as *const u8);
-    if marks & area_fields_flags::GRID_ONLY == 0 && columns != 0 && (columns > 30 || (rows != 0 && rows > 30)) {
-        // simplification: the original writes the owner and +0xb76 before the error; repeating is harmless (same values)
-        return original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_AREA_LAYOUT)(area);
+    let too_many = marks & area_fields_flags::GRID_ONLY == 0 && columns != 0 && (columns > 30 || (rows != 0 && rows > 30));
+    if !too_many {
+        covered!("screens arrange the area");
     }
-    covered!("screens arrange the area");
     let owner = core::ptr::read_unaligned((area + area_fields::OWNER_ITEM) as *const i16);
     if owner != -1 {
         *((area + area_fields::IS_OPEN) as *mut u32) = 0;
@@ -58,6 +61,9 @@ pub(crate) unsafe extern "thiscall" fn area_layout(area: usize) {
         core::ptr::write_unaligned((item + guio::POPUP_AREA_INDEX) as *mut u16, core::ptr::read_unaligned((area + area_fields::AREA_INDEX) as *const u16));
     }
     core::ptr::write_unaligned((area + area_fields::FIRST_VISIBLE_ITEM) as *mut i16, 0);
+    if too_many {
+        return show_error_at(AREA_CPP, if columns > 30 { 0x1f1 } else { 0x1fb });
+    }
     if marks & area_fields_flags::GRID_ONLY != 0 || columns == 0 || rows == 0 {
         return;
     }
@@ -233,14 +239,16 @@ pub(crate) fn cap_area_rows(rows: u32) -> u32 {
 /// the widget has no rectangle of its own at `+0x28`/`+0x30`) and draws it (`exe::guio_draw`) until it passes the last
 /// row; then the scrollbar (`exe::area_draw_scrollbar`).
 ///
-/// Without a first visible widget (`area_fields::FIRST_VISIBLE_ITEM` = -1): the original routine runs (error box
-/// `Area.cpp 245` and the layout `0x403350`).
+/// Without a first visible widget (`area_fields::FIRST_VISIBLE_ITEM` = -1): the error box `Area.cpp 245`, the layout
+/// (`area_layout`) and then the drawing.
 /// Original: `Area::draw` (0x402e70, Area.cpp, thiscall).
 pub(crate) unsafe extern "thiscall" fn draw(area: usize, redraw: u32) {
     if read_i16(area + area_fields::FIRST_VISIBLE_ITEM) == -1 {
-        return original_fn::<unsafe extern "thiscall" fn(usize, u32)>(IDX_DRAW)(area, redraw);
+        show_error_at(AREA_CPP, 0xf5);
+        area_layout(area);
+    } else {
+        covered!("screens draw the area");
     }
-    covered!("screens draw the area");
     let image = (area + area_fields::SAVED_IMAGE) as *mut usize;
     if redraw != 0 && *image != 0 {
         exe::gui_free_image(*image);
@@ -492,14 +500,14 @@ pub(crate) unsafe extern "thiscall" fn compare_area_setup_scrollbar(area: usize,
 /// height fits below it or `POPUP_KEEP_DOWN` is set) and `POPUP_ABOVE` is not set, else ending at w's y2 (at least 0);
 /// horizontally right of w (x2 + 3) when (w's x1 ≤ 400 or `POPUP_RIGHT_ANYWAY`) and not `POPUP_LEFT`, else left of w
 /// (w x1 − width − 3). The 600 is read from the exe (the 1080
-/// exe rewrites it); the 400 is fixed in both. Without an owner widget: the original routine runs (error box `Area.cpp
-/// 718`).
+/// exe rewrites it); the 400 is fixed in both. Without an owner widget: the error box `Area.cpp 718` and
+/// nothing else.
 /// Original: `Area::get_popup_position` (0x403760, Area.cpp, thiscall, ret 8).
 pub(crate) unsafe extern "thiscall" fn area_get_popup_position(area: usize, out_x: *mut i32, out_y: *mut i32) {
     use area_scroll as s;
     let owner = read_i16(area + area_fields::OWNER_ITEM);
     if owner == -1 {
-        return original_fn::<unsafe extern "thiscall" fn(usize, *mut i32, *mut i32)>(IDX_AREA_GET_POPUP_POSITION)(area, out_x, out_y);
+        return show_error_at(AREA_CPP, 0x2ce);
     }
     let w = area_widget(area, owner);
     let (x1, y1, x2, y2) = (read_i32(area), read_i32(area + 4), read_i32(area + 8), read_i32(area + area_fields::Y2));
@@ -563,15 +571,31 @@ pub(crate) unsafe extern "thiscall" fn compare_area_get_popup_position(area: usi
 /// Moves the area's rectangle so its top left corner is at (`x`, `y`).
 ///
 /// When the move would take it off the screen (x < 0, y < 0, or past the right or bottom edge, 0x31f and 0x257 in the
-/// 800 × 600 exe, read from the exe since the 1080 exe rewrites them): the original routine runs (error boxes `Area.cpp
-/// 823`, `828`, `833`, `838`, and the move clamped to the screen). Otherwise all four corners shift by the difference
+/// 800 × 600 exe, read from the exe since the 1080 exe rewrites them): an error box per edge (`Area.cpp 823`, `828`,
+/// `833`, `838`) and the move clamped to the screen. Otherwise all four corners shift by the difference
 /// (nothing written when it is zero).
 /// Original: `Area::move_to` (0x403a70, Area.cpp, thiscall, ret 8).
 pub(crate) unsafe extern "thiscall" fn area_move_to(area: usize, x: i32, y: i32) {
-    let dx = x.wrapping_sub(read_i32(area));
-    let dy = y.wrapping_sub(read_i32(area + 4));
-    if x < 0 || read_i32(area + 8).wrapping_add(dx) > (0x403b02 as *const i32).read_unaligned() || y < 0 || read_i32(area + area_fields::Y2).wrapping_add(dy) > (0x403bde as *const i32).read_unaligned() {
-        return original_fn::<unsafe extern "thiscall" fn(usize, i32, i32)>(IDX_AREA_MOVE_TO)(area, x, y);
+    let mut dx = x.wrapping_sub(read_i32(area));
+    let mut dy = y.wrapping_sub(read_i32(area + 4));
+    // off the screen: an error box per edge and the move clamped to it (the edges are read from the exe, which the
+    // 1080 exe rewrites)
+    let (right, bottom) = ((0x403b02 as *const i32).read_unaligned(), (0x403bde as *const i32).read_unaligned());
+    if x < 0 {
+        show_error_at(AREA_CPP, 0x337);
+        dx = read_i32(area).wrapping_neg();
+    }
+    if read_i32(area + 8).wrapping_add(dx) > right {
+        show_error_at(AREA_CPP, 0x33c);
+        dx = (0x403b65 as *const i32).read_unaligned().wrapping_sub(read_i32(area + 8));
+    }
+    if read_i32(area + 4).wrapping_add(dy) < 0 {
+        show_error_at(AREA_CPP, 0x341);
+        dy = read_i32(area + 4).wrapping_neg();
+    }
+    if read_i32(area + area_fields::Y2).wrapping_add(dy) > bottom {
+        show_error_at(AREA_CPP, 0x346);
+        dy = (0x403c41 as *const i32).read_unaligned().wrapping_sub(read_i32(area + area_fields::Y2));
     }
     if dx == 0 && dy == 0 {
         return;
@@ -598,7 +622,7 @@ pub(crate) unsafe extern "thiscall" fn compare_area_move_to(area: usize, x: i32,
 /// Draws the area's scroll bar: the up button with its arrow, the darkened track, the thumb and the down button with
 /// its arrow, after saving the screen behind the bar.
 ///
-/// Without a bar (`area_scroll::HAS_SCROLLBAR`): the original routine runs (error box `Area.cpp 870`). The image behind
+/// Without a bar (`area_scroll::HAS_SCROLLBAR`): the error box `Area.cpp 870` and nothing else. The image behind
 /// the bar is saved once (`exe::gui_save_screen_image`, `BAR_IMAGE`). The up button: a panel from the bar's top to the
 /// track top − 1 (`exe::gui_draw_panel`, style 0x70 and the arrow 2 pixels in when the up arrow is pressed,
 /// `PRESSED_ARROW` = 1, otherwise 0x30), colour [`G_GUI_COLOUR_GREY`]; its arrow (`GLYPH_UP`, gui_draw_glyph 0x5e3ce0,
@@ -609,7 +633,7 @@ pub(crate) unsafe extern "thiscall" fn compare_area_move_to(area: usize, x: i32,
 pub(crate) unsafe extern "thiscall" fn area_draw_scrollbar(area: usize) {
     use area_scroll as s;
     if read_u32(area + s::HAS_SCROLLBAR) == 0 {
-        return original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_AREA_DRAW_SCROLLBAR)(area);
+        return show_error_at(AREA_CPP, 0x366);
     }
     covered!("tel29_2 scroll bar drawn");
     let r = |f: usize| read_i32(area + f);
