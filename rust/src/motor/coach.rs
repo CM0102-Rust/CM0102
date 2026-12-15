@@ -217,8 +217,9 @@ pub(crate) unsafe extern "C" fn compare_coach_report_request_handle_action(item:
 /// The coaches a club can ask for a report on `player`: its manager (+0xd3) and its five coaches (+0x19f), each when
 /// present, with a non-player record (`staff::NON_PLAYER`) and not the player himself; returns the count and the list.
 pub(crate) unsafe fn coach_report_candidates(club: usize, player: usize) -> (i8, [usize; 6]) {
+    let club = Club(club);
     let (mut n, mut list) = (0i8, [0usize; 6]);
-    for at in core::iter::once(club + club::ASSISTANT_MANAGER).chain((0..5).map(|k| club + club::COACHES + k * 4)) {
+    for at in core::iter::once(club.addr() + club::ASSISTANT_MANAGER).chain((0..5).map(|k| club.addr() + club::COACHES + k * 4)) {
         let c = Staff(read_usize(at));
         if !c.is_null() && c.non_player().addr() != 0 && c.addr() != player {
             list[n as usize] = c.addr();

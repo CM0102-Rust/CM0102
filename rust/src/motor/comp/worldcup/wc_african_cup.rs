@@ -1094,13 +1094,18 @@ pub(crate) unsafe extern "thiscall" fn wc_african_cup_build_first_round_entries(
 /// its own list; the result, the exempt count, the places and the filled part of the lists must be equal; the copy's
 /// list is freed and the original's put back.
 pub(crate) unsafe extern "thiscall" fn compare_wc_african_cup_collect_entrants(this: usize) -> u32 {
+    // 0x4afd80 re-sorts the competition history (unstable qsort): the copy starts from the original's input
+    let history = crate::comparison::MemorySnapshot::read(&[comp_history_region()]);
     let r = original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_WC_AFRICAN_CUP_COLLECT_ENTRANTS)(this);
     let list_at = this + wc_cup_turnover_consts::CUP_ENTRANT_LIST;
     let original = (read_u8(this + wc_cup_turnover_consts::AFRICAN_FORMAT), read_u32(this + AFRICAN_PLACES), read_usize(list_at));
     if read_usize(G_HOST_COUNTRY) == 0 || original.2 == 0 {
         return r;
     }
+    let history_after = crate::comparison::MemorySnapshot::read(&[comp_history_region()]);
+    history.write_back();
     let c = wc_african_cup_collect_entrants(this);
+    history_after.write_back();
     let copy = (read_u8(this + wc_cup_turnover_consts::AFRICAN_FORMAT), read_u32(this + AFRICAN_PLACES), read_usize(list_at));
     let n = if r == 1 { original.1 as usize } else { 0 };
     let same_list = copy.2 != 0 && (0..n.min(0x34)).all(|k| read_usize(original.2 + 4 * k) == read_usize(copy.2 + 4 * k));

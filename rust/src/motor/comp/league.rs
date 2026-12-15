@@ -4528,14 +4528,15 @@ pub(crate) unsafe extern "thiscall" fn league_save_to_temp_file(this: usize, by_
 /// cx01_7); the copy writes it again and the two contents (and the name at +0x53) must match. The file is left as the
 /// copy wrote it, the same bytes.
 pub(crate) unsafe extern "thiscall" fn compare_league_save_to_temp_file(this: usize, by_id: u32) {
+    let this = League(this);
     let name = |p: usize| { let s = core::slice::from_raw_parts(p as *const u8, 0x50); s[..s.iter().position(|&c| c == 0).unwrap_or(0x50)].to_vec() };
-    original_fn::<unsafe extern "thiscall" fn(usize, u32)>(IDX_LEAGUE_SAVE_TO_TEMP_FILE)(this, by_id);
-    let name_o = name(this + league::TEMP_FILE_NAME);
-    let o = cup_temp_file_bytes(this);
-    league_save_to_temp_file(this, by_id);
-    let name_r = name(this + league::TEMP_FILE_NAME);
-    let r = cup_temp_file_bytes(this);
-    SCOREBOARD.record(name_o == name_r && o == r, || format!("league_save_to_temp_file({:#x}, {}): file {:?} {} bytes, copy {:?} {} bytes, first difference at {:?}", this, by_id as u8,
+    original_fn::<unsafe extern "thiscall" fn(usize, u32)>(IDX_LEAGUE_SAVE_TO_TEMP_FILE)(this.addr(), by_id);
+    let name_o = name(this.addr() + league::TEMP_FILE_NAME);
+    let o = cup_temp_file_bytes(this.addr());
+    league_save_to_temp_file(this.addr(), by_id);
+    let name_r = name(this.addr() + league::TEMP_FILE_NAME);
+    let r = cup_temp_file_bytes(this.addr());
+    SCOREBOARD.record(name_o == name_r && o == r, || format!("league_save_to_temp_file({:#x}, {}): file {:?} {} bytes, copy {:?} {} bytes, first difference at {:?}", this.addr(), by_id as u8,
         String::from_utf8_lossy(&name_o), o.len(), String::from_utf8_lossy(&name_r), r.len(), o.iter().zip(r.iter()).position(|(a, b)| a != b)));
 }
 
@@ -4704,18 +4705,19 @@ pub(crate) unsafe extern "thiscall" fn compare_league_start_new_season(this: usi
 /// the plan: `dest` holds bytes 4 to 0xee of `this` and the League vtable, `this`'s round dates hold the source's and
 /// its entrant book, fixed fixtures and points-average table are cleared.
 pub(crate) unsafe extern "thiscall" fn compare_league_copy_for_display(this: usize, dest: usize, source: usize) -> usize {
-    let r = original_fn::<unsafe extern "thiscall" fn(usize, usize, usize) -> usize>(IDX_LEAGUE_COPY_FOR_DISPLAY)(this, dest, source);
-    let copy = League(this);
+    let this = League(this);
+    let r = original_fn::<unsafe extern "thiscall" fn(usize, usize, usize) -> usize>(IDX_LEAGUE_COPY_FOR_DISPLAY)(this.addr(), dest, source);
+    let copy = this;
     let n = (copy.round_count() as i32).max(0) as usize * 0x41;
     let same = |a: usize, b: usize, n: usize| a != 0 && b != 0 && core::slice::from_raw_parts(a as *const u8, n) == core::slice::from_raw_parts(b as *const u8, n);
     let ok = r == dest
         && read_usize(dest) == LEAGUE_VTABLE
-        && same(this + 4, dest + 4, LEAGUE_OBJECT_SIZE - 4)
+        && same(this.addr() + 4, dest + 4, LEAGUE_OBJECT_SIZE - 4)
         && (n == 0 || same(copy.round_dates(), League(source).round_dates(), n))
         && copy.entrant_book() == 0
         && copy.fixed_fixtures() == 0
-        && read_usize(this + league::AVERAGE_POINTS) == 0;
-    SCOREBOARD.record(ok, || format!("league_copy_for_display({:#x}, dest {:#x}, source {:#x}): the copy does not match the plan", this, dest, source));
+        && read_usize(this.addr() + league::AVERAGE_POINTS) == 0;
+    SCOREBOARD.record(ok, || format!("league_copy_for_display({:#x}, dest {:#x}, source {:#x}): the copy does not match the plan", this.addr(), dest, source));
     r
 }
 

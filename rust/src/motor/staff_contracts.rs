@@ -2897,12 +2897,12 @@ pub(crate) unsafe fn initial_contract_league_has(club: Club, slot: usize) -> boo
     if div == 0 {
         return false;
     }
-    let comp = read_usize(read_usize(G_COMP_OBJECT_TABLE).wrapping_add((read_i32(div) as usize).wrapping_mul(4)));
-    if comp == 0 || read_u8(comp + league::COMP_TYPE) != 2 {
+    let comp = League(read_usize(read_usize(G_COMP_OBJECT_TABLE).wrapping_add((read_i32(div) as usize).wrapping_mul(4))));
+    if comp.is_null() || comp.comp_type() != 2 {
         return false;
     }
-    let m: unsafe extern "thiscall" fn(usize) -> u32 = core::mem::transmute(read_usize(read_usize(comp) + slot));
-    m(comp) != 0
+    let m: unsafe extern "thiscall" fn(usize) -> u32 = core::mem::transmute(read_usize(read_usize(comp.addr()) + slot));
+    m(comp.addr()) != 0
 }
 
 /// A bonus of the starting contract: wage / 20 − random(wage / 40) + 25.

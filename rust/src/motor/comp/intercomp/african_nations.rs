@@ -606,3 +606,51 @@ pub(crate) unsafe fn drop_nations_tournament(this: League, vtable: usize) {
 
 /// The vtables the destructors write back.
 pub(crate) const AFRICAN_NATIONS_VTABLE: usize = 0x967270;
+
+/// rule: the African Nations Cup is every two years: when it ends the table and stages are undone, the season goes to
+/// the statistics history, the year goes up 2 and the rules are set up again (`nations_tournament_new_season`; the box
+/// at line 0x2a8)
+/// Original: `AfricanNations::start_new_season` (0x401d20, african_nations.cpp, thiscall, ret 0).
+pub(crate) unsafe extern "thiscall" fn african_nations_start_new_season(this: usize) {
+    covered!("cx05_5 african nations new edition");
+    let years = 2i16; // cx05_5: the African Nations Cup every two years
+    nations_tournament_new_season(League(this), years, 0x9870f8, 0x2a8);
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_african_nations_start_new_season(this: usize) {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_AFRICAN_NATIONS_START_NEW_SEASON);
+    compare_nations_new_season("african_nations_start_new_season", League(this), 2, || o(this));
+}
+
+/// The turnover body of the national-team tournaments (virtual `comp_vtable::START_NEW_SEASON`, thiscall, ret 0):
+/// `.set_season_closed(0)`, the table freed (`exe::league_free_table`(this, 0)), the round table `.round_dates()` freed
+/// and zeroed, the season archived in the statistics (`exe::comp_stats_archive_season_and_reset`(stats, 1)), stages
+/// 0..=`.current_stage()` destroyed (virtual 0 with 1), the year `.year()` up `years`, `.current_stage()` −1,
+/// `.set_active(0)` and the rules again (virtual `comp_vtable::SET_UP_RULES`; 0: the box at line `line` of `file`).
+pub(crate) unsafe fn nations_tournament_new_season(this: League, years: i16, file: usize, line: u32) {
+    this.set_season_closed(0);
+    exe::league_free_table(this, 0);
+    if this.round_dates() != 0 {
+        exe::crt_free(this.round_dates());
+        this.set_round_dates(0);
+    }
+    if this.comp_stats() != 0 {
+        exe::comp_stats_archive_season_and_reset(this.comp_stats(), 1);
+    }
+    destroy_current_stages(this);
+    this.set_year(this.year().wrapping_add(years));
+    this.set_current_stage(usize::MAX);
+    this.set_active(0);
+    if set_up_rules_again(this) == 0 {
+        show_error_at(file, line);
+    }
+}
+
+/// The plan of the turnovers (they free and destroy: they cannot run twice, only the original runs): the year up
+/// `years`, not active, current stage −1 and the season open.
+pub(crate) unsafe fn compare_nations_new_season(name: &str, this: League, years: i16, original: impl FnOnce()) {
+    let year = this.year();
+    original();
+    let ok = this.year() == year.wrapping_add(years) && this.active() == 0 && this.current_stage() as i32 == -1 && this.season_closed() == 0;
+    SCOREBOARD.record(ok, || format!("{}({:#x}): year {} -> {}, +0x45 {}, +0x30 {}", name, this.addr(), year, this.year(), this.active(), this.current_stage() as i32));
+}

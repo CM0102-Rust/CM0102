@@ -780,7 +780,7 @@ pub(crate) unsafe fn group_cup_fate_news_text(this: usize, club_id: u32, outcome
             }
             covered!("cx02_10 group cup through to the next round");
             let club = club_at(club_id as isize);
-            let gender = read_i8(club.addr() + club::SHORT_GENDER_NAME) as i32; // the name's gender byte
+            let gender = (club.short_gender_name() as i8) as i32; // the name's gender byte
             story_lang!(0xde1f64, template, gender, gender, club.addr() + club::SHORT_NAME);
             exe::text_set_string(text, 0xde1f64usize as *const u8);
             exe::text_add_link(text, (club.addr() + club::SHORT_NAME) as *const u8, 0x7d5, club);

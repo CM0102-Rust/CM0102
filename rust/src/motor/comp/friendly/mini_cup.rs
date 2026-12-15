@@ -254,7 +254,8 @@ pub(crate) unsafe extern "thiscall" fn compare_mini_cup_set_up_clubs(this: usize
 /// A club's stadium id for the competition's fixed venue: the id (+0) of the stadium record at +0x69, or −1 without
 /// one [inference: +0x69 is the club's stadium pointer].
 pub(crate) unsafe fn venue_of_club(club: usize) -> i32 {
-    let stadium = read_usize(club + club::STADIUM); // the club's stadium record
+    let club = Club(club);
+    let stadium = club.stadium().addr(); // the club's stadium record
     if stadium != 0 { read_i32(stadium) } else { -1 }
 }
 

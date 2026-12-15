@@ -183,3 +183,249 @@ pub(crate) unsafe extern "thiscall" fn compare_delete_olympics(this: usize, flag
 }
 
 pub(crate) const OLYMPICS_VTABLE: usize = 0x96e1d0;
+
+/// Writes the news text of a nation's fate in the Olympic football (`nations_tournament_fate_text` of cx07_3): in the
+/// four groups (stage below 3) through "{nation} qualify for quarter finals" (0x98737c) or the group news, out the
+/// group news; in the knockout (stage 3) the tie news or the Copa América templates.
+/// Original: `Olympics::build_fate_news_text` (0x79fea0, olympics.cpp, thiscall, ret 0x28).
+#[allow(clippy::too_many_arguments)]
+pub(crate) unsafe extern "thiscall" fn olympics_build_fate_news_text(this: usize, club_id: u32, outcome: u32, stage: u32, a4: u32, fixture: usize, a6: u32, _a7: u32, a8: u32, news: u32, text: usize) {
+    covered!("cx07_5 olympics fate text");
+    let knockout = OLYMPICS_KNOCKOUT; // cx07_5: the stage of the Olympic knockout texts
+    nations_tournament_fate_text(this, club_id, outcome, stage, a4, fixture, a6, a8, news, text, knockout, 0x98737c);
+}
+
+/// Comparer for `olympics_build_fate_news_text`: the text-only paths side by side into two Texts
+/// (`compare_text_writer`); the group and tie news only the original.
+#[allow(clippy::too_many_arguments)]
+pub(crate) unsafe extern "thiscall" fn compare_olympics_build_fate_news_text(this: usize, club_id: u32, outcome: u32, stage: u32, a4: u32, fixture: usize, a6: u32, a7: u32, a8: u32, news: u32, text: usize) {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, u32, u32, u32, usize, u32, u32, u32, u32, usize)>(IDX_OLYMPICS_BUILD_FATE_NEWS_TEXT);
+    if !nations_fate_text_only(outcome, stage, news, text, OLYMPICS_KNOCKOUT) {
+        return o(this, club_id, outcome, stage, a4, fixture, a6, a7, a8, news, text);
+    }
+    compare_text_writer(text, || o(this, club_id, outcome, stage, a4, fixture, a6, a7, a8, news, text),
+        |t| olympics_build_fate_news_text(this, club_id, outcome, stage, a4, fixture, a6, a7, a8, news, t),
+        || format!("olympics_build_fate_news_text(club {}, outcome {}, stage {})", club_id, outcome as u8, stage as u8 as i8));
+}
+
+/// rule: in the four Olympic football groups (stage below 3) a nation going through gets the qualification record
+/// (weight 25) and one going out the failed-to-qualify record; in the knockout (stage 3) a nation going through gets
+/// the qualification by round (weight 40 to 100 over three rounds), one going out the knocked-out record, and the
+/// winner and runner-up the final records; third and fourth places get nothing (`nations_tournament_staff_records` of
+/// cx07_3)
+/// Original: `Olympics::update_staff_records_for_status` (0x7a0300, olympics.cpp, thiscall, ret 0x18).
+pub(crate) unsafe extern "thiscall" fn olympics_update_staff_records_for_status(this: usize, club: usize, outcome: u32, stage: u32, _a4: u32, game: usize, a6: u32) -> u32 {
+    covered!("cx07_5 olympics staff records");
+    let knockout = OLYMPICS_KNOCKOUT; // cx07_5: the stage of the Olympic knockout records
+    nations_tournament_staff_records(League(this), club, outcome, stage, game, a6, knockout, 0x78, 3, &[1, 2])
+}
+
+/// Comparer for `olympics_update_staff_records_for_status`: the records go to the managers' history (they cannot run
+/// twice); only the original, checking the return of 0.
+pub(crate) unsafe extern "thiscall" fn compare_olympics_update_staff_records_for_status(this: usize, club: usize, outcome: u32, stage: u32, a4: u32, game: usize, a6: u32) -> u32 {
+    let r = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, u32, u32, usize, u32) -> u32>(IDX_OLYMPICS_UPDATE_STAFF_RECORDS_FOR_STATUS)(this, club, outcome, stage, a4, game, a6);
+    SCOREBOARD.record(r == 0, || format!("olympics_update_staff_records_for_status({:#x}, {}, {}) returned {}", club, outcome as u8, stage as u8, r));
+    r
+}
+
+/// Stores a nation's progress in the Olympic football statistics (`group_championship_progress` of cx04_5): in the
+/// groups (stage below 3) current 1→5, 2, 3→9, 4→13; best 1, 2→1, 3→9, 4→13; worst as current; afterwards as they
+/// come.
+/// Original: `Olympics::set_club_progress` (0x7a15d0, olympics.cpp, thiscall, ret 0x14).
+pub(crate) unsafe extern "thiscall" fn olympics_set_club_progress(this: usize, club: usize, stage: u32, current: u32, best: u32, worst: u32) {
+    covered!("cx07_5 olympics progress");
+    group_championship_progress(this, club, stage, current, best, worst, 3, [[5, 9, 9, 0xd], [1, 1, 9, 0xd], [5, 9, 9, 0xd]]); // cx07_5: the Olympic codes
+}
+
+/// Comparer for `olympics_set_club_progress`: side by side on the 3 bytes of the nation's entry
+/// (`compare_group_championship_progress` of cx04_5).
+pub(crate) unsafe extern "thiscall" fn compare_olympics_set_club_progress(this: usize, club: usize, stage: u32, current: u32, best: u32, worst: u32) {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, u32, u32, u32)>(IDX_OLYMPICS_SET_CLUB_PROGRESS);
+    compare_group_championship_progress("olympics_set_club_progress", this, club, || o(this, club, stage, current, best, worst),
+        || olympics_set_club_progress(this, club, stage, current, best, worst));
+}
+
+/// rule: the Olympic football is every four years: when it ends the table and stages are undone, the season goes to
+/// the statistics history, the year goes up 4 and the rules are set up again (`nations_tournament_new_season` of
+/// cx05_5; the box at line 0x291)
+/// Original: `Olympics::start_new_season` (0x7a0450, olympics.cpp, thiscall, ret 0).
+pub(crate) unsafe extern "thiscall" fn olympics_start_new_season(this: usize) {
+    covered!("cx07_6 olympics new edition");
+    let years = 4i16; // cx07_6: the Olympic football every four years
+    nations_tournament_new_season(League(this), years, OLYMPICS_SOURCE, 0x291);
+}
+
+/// Comparer for `olympics_start_new_season`: only the original (it frees and destroys), then the plan: the year up 4,
+/// `.current_stage()` −1, `.active()` 0 and `.season_closed()` 0.
+pub(crate) unsafe extern "thiscall" fn compare_olympics_start_new_season(this: usize) {
+    let league = League(this);
+    let year = league.year();
+    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_OLYMPICS_START_NEW_SEASON)(this);
+    let ok = league.year() == year.wrapping_add(4) && league.current_stage() == usize::MAX && league.active() == 0 && league.season_closed() == 0;
+    SCOREBOARD.record(ok, || format!("olympics_start_new_season({:#x}): year {} -> {}, stage {}", this, year, league.year(), league.current_stage() as i32));
+}
+
+/// rule: the Olympic football moves on one stage when the current one ends; on reaching stage 3 (after the four
+/// groups) it builds the knockout; going past the last stage is an error (the box at line 0x2a3)
+/// Original: `Olympics::advance_stage` (0x7a0540, olympics.cpp, thiscall, ret 0).
+pub(crate) unsafe extern "thiscall" fn olympics_advance_stage(this: usize) {
+    let knockout_at = 3; // cx07_6: the Olympic knockout after the groups
+    con_merc_cup_advance_stage_cqs11_next_stage(League(this), OLYMPICS_SOURCE, 0x2a3, knockout_at, 0x7a07c0, "cx07_6 olympics next stage");
+}
+
+/// Comparer for `olympics_advance_stage`: only the original (the knockout allocates and draws), then +0x30 one up
+/// (unchanged on the last stage).
+pub(crate) unsafe extern "thiscall" fn compare_olympics_advance_stage(this: usize) {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_OLYMPICS_ADVANCE_STAGE);
+    con_merc_cup_compare_advance_stage("olympics_advance_stage", League(this), || o(this))
+}
+
+/// The Olympic football quarter-finals (stage 3): A1, B2, C1, D2, A2, B1, C2, D1 (group A is the cup's own table,
+/// groups B to D the stages 0 to 2), in that order.
+///
+/// A vector of 8 (`exe::crt_malloc`(0x20); out of memory: the box at line 0x2fb and nothing more) with the clubs read
+/// straight from the rows of each group's table, then the knockout (`nations_knockout_from` of cx07_2, stage 3, 8
+/// teams; no stage: the box at line 0x316).
+/// Original: `Olympics::create_knockout_stage` (0x7a07c0, olympics.cpp, thiscall, ret 0).
+pub(crate) unsafe extern "thiscall" fn olympics_create_knockout_stage(this: usize) {
+    let league = League(this);
+    let teams = exe::crt_malloc(0x20);
+    if teams == 0 {
+        return show_error_at(OLYMPICS_SOURCE, 0x2fb);
+    }
+    covered!("cx07_6 olympics quarter-finals");
+    let group_table = |g: usize| if g == 0 { league.table() } else { League(read_usize(league.stages() + (g - 1) * 4)).table() };
+    let order = [(0, 0), (1, 1), (2, 0), (3, 1), (0, 1), (1, 0), (2, 1), (3, 0)]; // cx07_6: (group, row) of each quarter-finalist
+    for (k, &(g, row)) in order.iter().enumerate() {
+        write_usize(teams + k * 4, read_usize(group_table(g) + row * league_table_row::SIZE + league_table_row::CLUB));
+    }
+    nations_knockout_from(league, 3, 8, teams, OLYMPICS_SOURCE, 0x316);
+}
+
+/// Comparer for `olympics_create_knockout_stage`: only the original (the stage allocates and the first round is set
+/// up), then the plan (`check_nations_knockout`).
+pub(crate) unsafe extern "thiscall" fn compare_olympics_create_knockout_stage(this: usize) {
+    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_OLYMPICS_CREATE_KNOCKOUT_STAGE)(this);
+    check_nations_knockout("olympics_create_knockout_stage", League(this), 3);
+}
+
+/// Rule: group A of the Olympic football has 4 nations, drawn entries 0 to 3 (the list holds the groups one after the
+/// other), each in the row of its order; human managers get the group draw news.
+///
+/// 4 teams (`.set_club_count()`), the table `.set_table()` (`exe::crt_malloc`(0xec): 4 rows of 0x3b bytes; out of
+/// memory, the error box at line 0x1e3 and returns 0), each row i with drawn entry i (`exe::league_init_table_row`:
+/// push 0; push 0; push national team; push i; mov ecx, this -> thiscall, ret 0x10; the index a dword whose high bytes
+/// are stack leftovers, read as a byte), the group draw news (`exe::league_send_group_draw_news`) and returns 1.
+/// Original: `Olympics::init_group_a_table` (0x7a0140, olympics.cpp, thiscall, ret 0).
+pub(crate) unsafe extern "thiscall" fn olympics_init_group_a_table(this: usize) -> u32 {
+    let league = League(this);
+    league.set_club_count(4);
+    let t = exe::crt_malloc(0xec);
+    league.set_table(t);
+    if t == 0 {
+        show_error_at(OLYMPICS_SOURCE, 0x1e3);
+        return 0;
+    }
+    let mut i = 0i8;
+    while (i as i16) < league.club_count() {
+        covered!("cx07_7 olympics group a row");
+        let drawn = read_usize(read_usize(this + OLYMPICS_DRAWN_CLUBS) + i as usize * 4); // cx07_7: drawn entry i in row i
+        exe::league_init_table_row(league, i as u8 as u32, drawn, 0, 0);
+        i = i.wrapping_add(1);
+    }
+    exe::league_send_group_draw_news(league);
+    1
+}
+
+/// Comparer for `olympics_init_group_a_table`: only the original (the table and each row's history allocate, the news
+/// goes out); then the plan: returns 1, 4 teams and in row i the drawn entry i.
+pub(crate) unsafe extern "thiscall" fn compare_olympics_init_group_a_table(this: usize) -> u32 {
+    let list = read_usize(this + OLYMPICS_DRAWN_CLUBS);
+    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_OLYMPICS_INIT_GROUP_A_TABLE);
+    if list == 0 {
+        return o(this);
+    }
+    let plan: [usize; 4] = core::array::from_fn(|i| read_usize(list + i * 4));
+    let r = o(this);
+    let league = League(this);
+    let t = league.table();
+    let read: [usize; 4] = core::array::from_fn(|i| if t != 0 { read_usize(t + i * league_table_row::SIZE) } else { 0 });
+    SCOREBOARD.record(r == 1 && league.club_count() == 4 && read == plan, || format!("olympics_init_group_a_table({:#x}): returned {}, rows {:x?} plan {:x?}", this, r, read, plan));
+    r
+}
+
+/// Group g + 1 (g = 0 to 2, groups B to D) of the Olympic football as a League_Stage: a vector of 4
+/// (`exe::crt_malloc`(0x10); out of memory: the box at line 0x2c5 and 0) with drawn entries 4(g + 1) to 4(g + 1) + 3,
+/// then `nations_group_stage` of cx05_3 with 4 teams (no stage: the box at line 0x2dc).
+/// Original: `Olympics::create_group_stage` (0x7a05d0, olympics.cpp, thiscall, ret 4).
+pub(crate) unsafe extern "thiscall" fn olympics_create_group_stage(this: usize, g: i32) -> u32 {
+    let teams = exe::crt_malloc(0x10);
+    if teams == 0 {
+        show_error_at(OLYMPICS_SOURCE, 0x2c5);
+        return 0;
+    }
+    covered!("cx07_7 olympics group stage");
+    let first = (g + 1) as usize * 4; // cx07_7: the group's first drawn entry
+    for k in 0..4usize {
+        write_usize(teams + k * 4, read_usize(read_usize(this + OLYMPICS_DRAWN_CLUBS) + (first + k) * 4));
+    }
+    nations_group_stage(League(this), g, 4, teams, OLYMPICS_SOURCE, 0x2dc)
+}
+
+/// Comparer for `olympics_create_group_stage`: only the original (the stage allocates, the news goes out); then, when
+/// it returns 1, the plan: the stage at [+0xc][g], +0x30 = g, four teams, the cup's year and, in its table, the drawn
+/// 4(g + 1) to 4(g + 1) + 3 (in any order: the constructor sorts the table).
+pub(crate) unsafe extern "thiscall" fn compare_olympics_create_group_stage(this: usize, g: i32) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize, i32) -> u32>(IDX_OLYMPICS_CREATE_GROUP_STAGE);
+    let list = read_usize(this + OLYMPICS_DRAWN_CLUBS);
+    if list == 0 || !(0..3).contains(&g) {
+        return o(this, g);
+    }
+    let mut plan: Vec<usize> = (0..4).map(|k| read_usize(list + ((g + 1) as usize * 4 + k) * 4)).collect();
+    let r = o(this, g);
+    if r == 1 {
+        let league = League(this);
+        let f = League(read_usize(league.stages() + g as usize * 4));
+        let t = if !f.is_null() { f.table() } else { 0 };
+        let mut read: Vec<usize> = if t != 0 { (0..4).map(|k| read_usize(t + k * league_table_row::SIZE)).collect() } else { Vec::new() };
+        read.sort_unstable();
+        plan.sort_unstable();
+        let ok = !f.is_null() && league.current_stage() as i32 == g && f.club_count() == 4 && f.year() == league.year() && read == plan;
+        SCOREBOARD.record(ok, || format!("olympics_create_group_stage({}): the stage does not match the plan ({:x?} read {:x?})", g, plan, read));
+    }
+    r
+}
+
+/// The predicted positions of the Olympic football: the 16 finalists (`OLYMPICS_DRAWN_CLUBS`, count
+/// `OLYMPICS_DRAWN_COUNT` dword) by reputation (`predicted_by_reputation_of_copy`): 1, 2, two 3s, four 5s, four 9s and
+/// four 13s (boxes at lines 0x44d and 0x455).
+/// Original: `Olympics::set_predicted_positions` (0x7a13e0, olympics.cpp, thiscall, ret 0).
+pub(crate) unsafe extern "thiscall" fn olympics_set_predicted_positions(this: usize) {
+    covered!("cx07_7 olympics predicted positions");
+    predicted_by_reputation_of_copy(this, read_usize(this + OLYMPICS_DRAWN_CLUBS), read_i32(this + OLYMPICS_DRAWN_COUNT), &OLYMPICS_POSITIONS, OLYMPICS_SOURCE, (0x44d, 0x455));
+}
+
+/// Comparer for `olympics_set_predicted_positions`: only the original (the statistics entries are created), then the
+/// positions read back against the plan (`predicted_by_reputation_check`).
+pub(crate) unsafe extern "thiscall" fn compare_olympics_set_predicted_positions(this: usize) {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_OLYMPICS_SET_PREDICTED_POSITIONS);
+    let (list, n) = (read_usize(this + OLYMPICS_DRAWN_CLUBS), read_i32(this + OLYMPICS_DRAWN_COUNT));
+    let clubs: Vec<usize> = if list != 0 && (0..=64).contains(&n) { (0..n as usize).map(|k| read_usize(list + k * 4)).collect() } else { Vec::new() };
+    o(this);
+    predicted_by_reputation_check("olympics_set_predicted_positions", this, &clubs, &OLYMPICS_POSITIONS);
+}
+
+/// The Olympic football knockout stage (quarter-finals to final) after its four groups.
+pub(crate) const OLYMPICS_KNOCKOUT: i8 = 3;
+
+/// The file name of olympics.cpp for the error boxes.
+pub(crate) const OLYMPICS_SOURCE: usize = 0xa6a360;
+
+/// The Olympic football finalists drawn: a list of 16 club pointers (the groups one after the other, four each).
+pub(crate) const OLYMPICS_DRAWN_CLUBS: usize = 0xee;
+
+/// The count of the drawn list (dword).
+pub(crate) const OLYMPICS_DRAWN_COUNT: usize = 0xf2;
+
+/// The predicted positions of the 16 Olympic finalists, by reputation.
+pub(crate) const OLYMPICS_POSITIONS: [u32; 16] = [1, 2, 3, 3, 5, 5, 5, 5, 9, 9, 9, 9, 13, 13, 13, 13];

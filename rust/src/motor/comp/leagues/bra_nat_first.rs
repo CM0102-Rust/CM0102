@@ -1088,7 +1088,7 @@ pub(crate) unsafe extern "C" fn bra_nat_first_fill_champions_cup_entrants() {
 pub(crate) unsafe extern "thiscall" fn compare_bra_nat_first_fill_brazilian_cup_entrants(this: usize) {
     let o = original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_BRA_NAT_FIRST_FILL_BRAZILIAN_CUP_ENTRANTS);
     let book = League(comp_by_global(KEY_CLUB_COMP_BRAZILIAN_CUP)).entrant_book();
-    let reg = [(book, (BRAZILIAN_CUP_LAST_SLOT as usize + 1) * 6)];
+    let reg = [(book, (BRAZILIAN_CUP_LAST_SLOT as usize + 1) * 6), comp_history_region()];
     let (_, _, same, a, b) = crate::comparison::side_by_side(&reg, || o(this), || bra_nat_first_fill_brazilian_cup_entrants(this));
     SCOREBOARD.record(same, || format!("bra_nat_first_fill_brazilian_cup_entrants: entrant slots {:?} x {:?}", a, b));
 }

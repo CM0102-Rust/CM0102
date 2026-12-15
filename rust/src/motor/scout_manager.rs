@@ -2054,18 +2054,19 @@ pub(crate) unsafe extern "thiscall" fn compare_collect_current_duty_comps(this: 
 /// callers always pass 0; the copy uses the current human).
 /// Original: `SCOUT_MANAGER::get_scout_request_status` (0x7f8ff0, scout_manager.cpp, thiscall, ret 8).
 pub(crate) unsafe extern "thiscall" fn get_scout_request_status(this: usize, person: usize, club: usize) -> u8 {
+    let person = Staff(person);
     let manager = Staff(scout_manager_current_human_manager());
     let club = if club != 0 { club } else if !manager.is_null() { manager.club_job().addr() } else { 0 };
-    if person == 0 || club == 0 {
-        return original_fn::<unsafe extern "thiscall" fn(usize, usize, usize) -> u8>(IDX_GET_SCOUT_REQUEST_STATUS)(this, person, 0); // the box
+    if person.is_null() || club == 0 {
+        return original_fn::<unsafe extern "thiscall" fn(usize, usize, usize) -> u8>(IDX_GET_SCOUT_REQUEST_STATUS)(this, person.addr(), 0); // the box
     }
-    if has_scout_request(this, person, club, 0) != 0 {
+    if has_scout_request(this, person.addr(), club, 0) != 0 {
         return 3;
     }
-    let job = Staff(person).club_job();
-    let mut nation = if job.is_null() { 0 } else { read_usize(job.addr() + club::NATION) }; // the club's nation
+    let job = person.club_job();
+    let mut nation = if job.is_null() { 0 } else { job.nation().addr() }; // the club's nation
     if nation == 0 {
-        nation = read_usize(person + staff::NATION); // the person's nation
+        nation = person.nation().addr(); // the person's nation
     }
     if nation == 0 {
         return 2;

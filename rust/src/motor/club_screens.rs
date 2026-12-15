@@ -2957,9 +2957,9 @@ pub(crate) unsafe extern "C" fn past_meetings_screen_build() {
         }
         tel26_area_text([table_area, col, 0, 0x30, grey, 0xc, 1, pale, JOB_TEXT as u32]);
     }
-    let table = read_usize(cache + past_meetings_cache::TABLE);
-    if table != 0 {
-        write_u32(table + league::TABLE_COLUMN, 0);
+    let table = League(read_usize(cache + past_meetings_cache::TABLE));
+    if !table.is_null() {
+        table.set_table_column((0) as usize);
         exe::league_sort_table(table, 0usize);
         let mut k: i8 = 0;
         let mut row = 0u32;
@@ -2997,34 +2997,34 @@ pub(crate) unsafe extern "C" fn past_meetings_screen_build() {
     let mut row = 0u32;
     let (yellow, dark_blue) = (job_colour(G_GUI_COLOUR_YELLOW), job_colour(G_GUI_COLOUR_DARK_BLUE));
     loop {
-        let f = exe::llist_get_next(list);
-        if f == 0 {
+        let f = Fixture(exe::llist_get_next(list));
+        if f.is_null() {
             break;
         }
         let mut date = [0u32; 2];
-        let d = club_pages_date(date.as_mut_ptr(), read_u16(f + screen_fixture::DAY), read_u16(f + screen_fixture::YEAR));
+        let d = club_pages_date(date.as_mut_ptr(), read_u16(f.addr() + screen_fixture::DAY), read_u16(f.addr() + screen_fixture::YEAR));
         club_pages_short_date(d, JOB_TEXT, 0x7d0, 0xff);
-        if past_meetings_comp_linked(f) {
-            tel26_area_button([area, 0, row, 0x30, dark_blue, 0xc, 1, pale, JOB_TEXT as u32, 2, f as u32]);
+        if past_meetings_comp_linked(f.addr()) {
+            tel26_area_button([area, 0, row, 0x30, dark_blue, 0xc, 1, pale, JOB_TEXT as u32, 2, f.addr() as u32]);
         } else {
             tel26_area_text([area, 0, row, 0x30, dark_blue, 0xc, 1, pale, JOB_TEXT as u32]);
         }
         for (col, side) in [(1u32, screen_fixture::HOME), (3, screen_fixture::AWAY)] {
-            let c = read_usize(f + side);
+            let c = read_usize(f.addr() + side);
             format(JOB_TEXT, 0x987ff0, c + club::SHORT_NAME); // "  %s"
             let colour = if exe::human_manager_is_human_club(c, 0, 1, 0, 0) != 0 { yellow } else { pale };
             tel26_area_button([area, col, row, 2, 0, 1, 2, colour, JOB_TEXT as u32, 0x7d5, c as u32]);
             if col == 1 {
-                let (h, a) = if read_i8(f + screen_fixture::FINAL_HOME_GOALS) > -1 {
-                    (read_i8(f + screen_fixture::FINAL_HOME_GOALS), read_i8(f + screen_fixture::FINAL_AWAY_GOALS))
+                let (h, a) = if read_i8(f.addr() + screen_fixture::FINAL_HOME_GOALS) > -1 {
+                    (read_i8(f.addr() + screen_fixture::FINAL_HOME_GOALS), read_i8(f.addr() + screen_fixture::FINAL_AWAY_GOALS))
                 } else {
-                    (read_i8(f + screen_fixture::HOME_GOALS), read_i8(f + screen_fixture::AWAY_GOALS))
+                    (read_i8(f.addr() + screen_fixture::HOME_GOALS), read_i8(f.addr() + screen_fixture::AWAY_GOALS))
                 };
                 lang(JOB_TEXT, 0x990bb4, h as i32, a as i32); // "<%d - home score>:<%d - away score>"
-                let stats = exe::match_stats_fixture_entry_matches(read_usize(G_MATCH_STATS), read_i32(f + screen_fixture::MATCH_ID), read_i32(f + fixture::HOME_CLUB_ID), read_i32(f + fixture::AWAY_CLUB_ID),
-                    read_u16(f + screen_fixture::DAY) as i32, read_u16(f + screen_fixture::YEAR) as i32);
+                let stats = exe::match_stats_fixture_entry_matches(read_usize(G_MATCH_STATS), read_i32(f.addr() + screen_fixture::MATCH_ID), f.home_club_id() as i32 , f.away_club_id() as i32 ,
+                    read_u16(f.addr() + screen_fixture::DAY) as i32, read_u16(f.addr() + screen_fixture::YEAR) as i32);
                 if stats != 0 {
-                    tel26_area_button([area, 2, row, 2, 0, 0xc, 2, yellow, JOB_TEXT as u32, 0x7d3, read_u32(f + screen_fixture::MATCH_ID)]);
+                    tel26_area_button([area, 2, row, 2, 0, 0xc, 2, yellow, JOB_TEXT as u32, 0x7d3, read_u32(f.addr() + screen_fixture::MATCH_ID)]);
                 } else {
                     tel26_area_text([area, 2, row, 2, 0, 0xc, 2, yellow, JOB_TEXT as u32]);
                 }
@@ -3040,8 +3040,8 @@ pub(crate) unsafe extern "C" fn past_meetings_screen_build() {
         let mut round = [0u8; 0xc8];
         exe::comp_util_format_fixture_round_label(f, 3, round.as_mut_ptr() as usize, 0xc8);
         format(JOB_TEXT, 0x987ff0, round.as_ptr());
-        if past_meetings_comp_linked(f) {
-            tel26_area_button([area, 5, row, 2, 0, 0xc, 2, job_colour(0xaebdd4), JOB_TEXT as u32, 0x7d0, read_u32(f + screen_fixture::COMP)]);
+        if past_meetings_comp_linked(f.addr()) {
+            tel26_area_button([area, 5, row, 2, 0, 0xc, 2, job_colour(0xaebdd4), JOB_TEXT as u32, 0x7d0, read_u32(f.addr() + screen_fixture::COMP)]);
         } else {
             tel26_area_text([area, 5, row, 2, 0, 0xc, 2, job_colour(0xaebdd4), JOB_TEXT as u32]);
         }
@@ -3679,9 +3679,9 @@ pub(crate) unsafe extern "C" fn friendly_tour_club_screen_build() {
         format(JOB_TEXT, 0x987ff0, c + club::SHORT_NAME); // "  %s"
         let colour = if exe::human_manager_is_human_club(c, 0, 1, 0, 0) != 0 { yellow } else { pale };
         tel26_area_button([area, col, row, 1, 0, 1, 3, colour, JOB_TEXT as u32, 0x7d5, c as u32]);
-        let n = read_usize(c + club::NATION);
+        let n = Nation(read_usize(c + club::NATION));
         let team = exe::database_get_national_team(n);
-        tel26_area_button([area, col + 1, row, 1, 0, 0xc, 2, yellow, (n + nation::THREE_LETTER_NAME) as u32, 0x7d5, team as u32]);
+        tel26_area_button([area, col + 1, row, 1, 0, 0xc, 2, yellow, (n.addr() + nation::THREE_LETTER_NAME) as u32, 0x7d5, team as u32]);
         let division = read_usize(c + club::DIVISION);
         if division != 0 {
             if read_u32(read_usize(G_COMP_OBJECT_TABLE) + read_u32(division) as usize * 4) == 0 {
@@ -4296,21 +4296,21 @@ pub(crate) unsafe extern "C" fn tournament_invitation_screen_handle_event(widget
 /// Original: `open_squad_numbers_screen_for_match` (0x474e00, club_screens.cpp, cdecl).
 pub(crate) unsafe extern "C" fn open_squad_numbers_screen_for_match(context: usize) -> u32 {
     let club = read_usize(context + human_manager_sheet::CLUB);
-    let fixture = read_usize(read_usize(context + human_manager_sheet::LIVE_MATCH));
-    let flag = if club == read_usize(fixture + screen_fixture::HOME) { read_u8(fixture + fixture::HOME_SIDE_MARK) } else { read_u8(fixture + fixture::AWAY_SIDE_MARK) };
+    let fixture = Fixture(read_usize(read_usize(context + human_manager_sheet::LIVE_MATCH)));
+    let flag = if club == read_usize(fixture.addr() + screen_fixture::HOME) { fixture.home_side_mark() } else { fixture.away_side_mark() as u8  };
     if flag == 0 || exe::squad_manager_club_uses_squad_numbers(read_usize(G_SQUAD_MANAGER), club, 0) == 0 {
         return 0;
     }
     let mut k: i8 = 0;
-    while (k as i32) < ((read_u8(fixture + fixture::SQUAD_RULES) & 0xf) as i32 + 0xb) {
+    while (k as i32) < (((fixture.squad_rules() as u8) & 0xf) as i32 + 0xb) {
         // the slot goes in the high bytes of the original's argument slot (the context pointer): the same dword here
         let slot = (context as u32 & 0xffff_ff00) | k as u8 as u32;
-        let p = exe::tactics_get_selected_player(read_usize(G_TACTICS), club, slot, 0);
-        if p != 0 && read_i32(p) < read_i32(G_STAFF_COUNT) {
+        let p = Staff(exe::tactics_get_selected_player(read_usize(G_TACTICS), club, slot, 0));
+        if !p.is_null() && read_i32(p.addr()) < read_i32(G_STAFF_COUNT) {
             let belongs_to = if exe::database_is_national_team(club) != 0 {
-                Some(read_usize(p + staff::NATIONAL_JOB))
+                Some(p.national_job().addr())
             } else if read_usize(G_NATIONAL_TEAMS) != 0 && exe::nationalteams_is_national_or_all_star_team(read_usize(G_NATIONAL_TEAMS), club) == 0 {
-                Some(read_usize(p + staff::CLUB_JOB))
+                Some(p.club_job().addr())
             } else {
                 None
             };
@@ -4320,7 +4320,7 @@ pub(crate) unsafe extern "C" fn open_squad_numbers_screen_for_match(context: usi
                 covered!("tel04_3 squad numbers before the match");
                 return open_squad_numbers_with(|| {
                     let manager = read_usize((G_SCREEN_RECORDS_MANAGER as isize + read_i16(G_SCREEN_MANAGER_CURRENT_SLOT) as isize * 0x300) as usize);
-                    squad_numbers_plan(manager, usize::MAX, 1, 1, [0, 0, 0], fixture)
+                    squad_numbers_plan(manager, usize::MAX, 1, 1, [0, 0, 0], fixture.addr())
                 }) as u32;
             }
         }
@@ -5822,18 +5822,18 @@ pub(crate) unsafe extern "C" fn part_exchange_screen_handle_event(widget: u32) -
         }
         2 => {
             covered!("tel06_2 part exchange player added");
-            let offer = get_screen_param(0);
+            let offer = Offer(get_screen_param(0));
             let player = Staff(v as usize);
             let mut record = [0u8; 7];
             record[0..4].copy_from_slice(&read_u32(player.addr()).to_le_bytes());
             record[5] = 2;
-            if read_usize(offer + 4) == 0 {
+            if read_usize(offer.addr() + 4) == 0 {
                 let l = exe::crt_operator_new(0xe);
-                write_usize(offer + 4, if l != 0 { exe::new_llist(l) } else { 0 });
+                write_usize(offer.addr() + 4, if l != 0 { exe::new_llist(l) } else { 0 });
             }
-            exe::llist_add_tail(read_usize(offer + 4), record.as_ptr() as usize, 7);
-            let cash = read_i32(offer + offer::FEE).wrapping_sub(player.value() as i32);
-            write_i32(offer + offer::FEE, if cash < 0 { 0 } else { cash });
+            exe::llist_add_tail(read_usize(offer.addr() + 4), record.as_ptr() as usize, 7);
+            let cash = (offer.fee() as i32).wrapping_sub(player.value() as i32);
+            offer.set_fee((if cash < 0 { 0 } else { cash }) as usize);
             return -9;
         }
         0xa => {
@@ -6156,15 +6156,15 @@ pub(crate) unsafe extern "C" fn compare_players_by_squad_status_then_name(pa: *c
         return -1;
     }
     let side = read_usize(PLAYER_SORT_SIDE);
-    let ca = exe::contract_manager_get_contract_for_club(read_usize(G_CONTRACT_MANAGER), a, side);
-    let cb = exe::contract_manager_get_contract_for_club(read_usize(G_CONTRACT_MANAGER), b, side);
+    let ca = Contract(exe::contract_manager_get_contract_for_club(read_usize(G_CONTRACT_MANAGER), a, side));
+    let cb = Contract(exe::contract_manager_get_contract_for_club(read_usize(G_CONTRACT_MANAGER), b, side));
     let (mut sa, mut sb) = (100u8, 100u8);
     if exe::human_manager_current_controls_club(side, 0, 1) != 0 {
-        if ca != 0 {
-            sa = read_u8(ca + contract::SQUAD_STATUS) >> 4;
+        if !ca.is_null() {
+            sa = ca.squad_status() >> 4;
         }
-        if cb != 0 {
-            sb = read_u8(cb + contract::SQUAD_STATUS) >> 4;
+        if !cb.is_null() {
+            sb = cb.squad_status() >> 4;
         }
     }
     let d = sa as i8 as i32 - sb as i8 as i32;
@@ -6621,15 +6621,15 @@ pub(crate) unsafe extern "C" fn compare_players_by_wage_then_name(pa: *const usi
     if b == 0 {
         return -1;
     }
-    let ca = player_sort_list_contract(a);
-    let cb = player_sort_list_contract(b);
-    if ca == 0 {
+    let ca = Contract(player_sort_list_contract(a));
+    let cb = Contract(player_sort_list_contract(b));
+    if ca.is_null() {
         return 1;
     }
-    if cb == 0 {
+    if cb.is_null() {
         return -1;
     }
-    let d = read_i32(cb + contract::WAGE).wrapping_sub(read_i32(ca + contract::WAGE));
+    let d = cb.wage().wrapping_sub(ca.wage());
     if d != 0 {
         return d;
     }
@@ -7168,21 +7168,21 @@ pub(crate) unsafe extern "C" fn club_screen_collect_squad_stats(club: usize, res
             selected_age_sum = selected_age_sum.wrapping_add(age);
             selected = selected.wrapping_add(1);
         }
-        let contract = exe::contract_manager_get_contract_for_club(read_usize(G_CONTRACT_MANAGER), p, side);
-        if contract != 0 {
-            let wage = read_i32(contract + contract::WAGE);
+        let contract = Contract(exe::contract_manager_get_contract_for_club(read_usize(G_CONTRACT_MANAGER), p, side));
+        if !contract.is_null() {
+            let wage = contract.wage();
             write_i32(out + s::WAGES, read_i32(out + s::WAGES).wrapping_add(wage));
             if exe::tactics_find_selection_slot(read_usize(G_TACTICS), side, p, 0) != 0xff {
-                write_i32(out + s::SELECTED_WAGES, read_i32(out + s::SELECTED_WAGES).wrapping_add(read_i32(contract + contract::WAGE)));
+                write_i32(out + s::SELECTED_WAGES, read_i32(out + s::SELECTED_WAGES).wrapping_add(contract.wage()));
             }
-            if read_usize(out + s::BEST_PAID) == 0 || read_i32(contract + contract::WAGE) > read_i32(out + s::BEST_WAGE) {
+            if read_usize(out + s::BEST_PAID) == 0 || contract.wage() > read_i32(out + s::BEST_WAGE) {
                 write_usize(out + s::BEST_PAID, p);
-                write_i32(out + s::BEST_WAGE, read_i32(contract + contract::WAGE));
+                write_i32(out + s::BEST_WAGE, contract.wage());
             }
-            if read_u8(contract + contract::CONTRACT_TYPE) & 0x3f != 6
-                && (read_usize(out + s::WORST_PAID) == 0 || read_i32(contract + contract::WAGE) < read_i32(out + s::WORST_WAGE)) {
+            if contract.contract_type() & 0x3f != 6
+                && (read_usize(out + s::WORST_PAID) == 0 || contract.wage() < read_i32(out + s::WORST_WAGE)) {
                 write_usize(out + s::WORST_PAID, p);
-                write_i32(out + s::WORST_WAGE, read_i32(contract + contract::WAGE));
+                write_i32(out + s::WORST_WAGE, contract.wage());
             }
         }
         let birth = p + staff::DATE_OF_BIRTH;
@@ -7890,15 +7890,15 @@ pub(crate) unsafe fn club_screen_squad_tab_menus(t: &mut SquadTab) {
     t.menu_item(filter_menu, f & 0x1000 != 0, 8, if f & 0x1000 != 0 { 0x800 } else { 0x1000 });
     squad_text(0xde1f64, 0x98eb40); // " Unavailable"
     t.menu_item(filter_menu, f & 0x2000 != 0, 8, if f & 0x2000 != 0 { 0x800 } else { 0x2000 });
-    let club = t.club;
+    let club = Club(t.club);
     if exe::database_is_national_team(club) == 0 {
-        let nation = read_usize(club + club::NATION);
-        if nation != 0 && read_usize(nation + nation::CONTINENT) != 0 && read_u32(read_usize(nation + nation::CONTINENT)) == read_u32(KEY_CONTINENT_EUROPE) {
-            let european = if read_i32(club + club::CONTINENTAL_COMP_ID) != -1 {
+        let nation = club.nation();
+        if !nation.is_null() && nation.continent() != 0 && read_u32(nation.continent()) == read_u32(KEY_CONTINENT_EUROPE) {
+            let european = if (club.continental_comp_id() as i32) != -1 {
                 true
             } else {
-                let b = exe::club_get_linked_b_team(club, core::ptr::null_mut(), 1);
-                b != 0 && read_i32(b + club::CONTINENTAL_COMP_ID) != -1
+                let b = Club(exe::club_get_linked_b_team(club, core::ptr::null_mut(), 1));
+                !b.is_null() && (b.continental_comp_id() as i32) != -1
             };
             if european {
                 t.separator(filter_menu);
@@ -8209,11 +8209,11 @@ pub(crate) unsafe fn club_screen_squad_tab_rows(t: &mut SquadTab, area: u32) {
             exe::training_manager_update_player_training(read_usize(0xde1f44), player, 0);
             club_screen_squad_tab_number(t, area, player.addr(), col, row);
             club_screen_squad_tab_status(t, area, player.addr(), col, row);
-            let contract_club = if squad_is_new_person(player.addr()) {
+            let contract_club = Contract(if squad_is_new_person(player.addr()) {
                 0
             } else {
                 exe::contract_manager_get_contract_for_club(read_usize(G_CONTRACT_MANAGER), player, club)
-            };
+            });
             let contract = exe::contract_manager_get_contract(read_usize(G_CONTRACT_MANAGER), player);
             let style = if positions_view { 3 } else { 2 };
             let mut starred = false;
@@ -8238,7 +8238,7 @@ pub(crate) unsafe fn club_screen_squad_tab_rows(t: &mut SquadTab, area: u32) {
                 (squad_colour(0xae317e), 0x7d7)
             } else if national {
                 (if starred { squad_colour(0xae31a2) } else { squad_colour(0xae3184) }, 0x7dc)
-            } else if (contract_club != 0 && read_u8(contract_club + contract::CONTRACT_TYPE) & 0x3f == 5)
+            } else if (!contract_club.is_null() && contract_club.contract_type() & 0x3f == 5)
                 || exe::contract_manager_get_loan_contract(read_usize(G_CONTRACT_MANAGER), player) != 0 {
                 (if club_job == club { squad_colour(0xae3152) } else { squad_colour(0xaebdde) }, 0x7d7)
             } else {
@@ -8247,14 +8247,14 @@ pub(crate) unsafe fn club_screen_squad_tab_rows(t: &mut SquadTab, area: u32) {
             t.button(area, col + 2, row, 1, 0, 1, style, colour, 0xde1f64, link, player.addr());
             let injury = exe::injury_get_player_injury_status(read_usize(G_INJURY), player);
             if positions_view {
-                club_screen_squad_tab_sort_cell(t, area, player.addr(), col, row, injury, contract_club, contract, &mut buf);
+                club_screen_squad_tab_sort_cell(t, area, player.addr(), col, row, injury, contract_club.addr(), contract, &mut buf);
                 col += 4;
                 if col > last_base {
                     row += 1;
                     col = 0;
                 }
             } else {
-                club_screen_squad_tab_view_cells(t, area, player.addr(), col, row, injury, contract_club, contract, &mut buf);
+                club_screen_squad_tab_view_cells(t, area, player.addr(), col, row, injury, contract_club.addr(), contract, &mut buf);
                 squad_value_text(player.addr());
                 if !squad_is_new_person(player.addr()) && club_job != 0 && exe::human_manager_current_controls_club(club_job, 0, 1) != 0 {
                     t.button(area, col + 0xc, row, 0x30, squad_colour(0xae3192), 0xc, 1, squad_colour(0xae3184), 0xde1f64, 0xf, player.addr());
@@ -11800,9 +11800,10 @@ pub(crate) fn staff_sort_job(job: i8) -> i32 {
 /// for a national team) + 10 × `CURRENT_ABILITY`, in 16-bit arithmetic; ties keep the earlier; returns the count (at
 /// most 3) and the three players.
 pub(crate) unsafe fn club_squad_stars(club: usize) -> (i8, [usize; 3]) {
+    let club = Club(club);
     let (mut count, mut best, mut score) = (0i8, [0usize; 3], [-10000i16; 3]);
     for k in 0..0x32 {
-        let p = Staff(read_usize(club + club::SQUAD + k * 4));
+        let p = Staff(club.squad(k));
         if p.is_null() || p.player().addr() == 0 {
             continue;
         }
@@ -12141,10 +12142,10 @@ pub(crate) unsafe fn club_screen_squad_tab_sort_cell(t: &mut SquadTab, area: u32
         cell(t, 0xc, 2);
     } else if sort & 0x2000 != 0 {
         if exe::nationalteams_is_national_or_all_star_team(read_usize(G_NATIONAL_TEAMS), club) == 0 {
-            let nation = player.nation().addr();
-            if nation != 0 {
+            let nation = player.nation();
+            if !nation.is_null() {
                 let team = exe::database_get_national_team(nation);
-                t.button(area, c, row, 1, 0, 0xc, 2, cbdec, nation + nation::THREE_LETTER_NAME, 0x7d5, team);
+                t.button(area, c, row, 1, 0, 0xc, 2, cbdec, nation.addr() + nation::THREE_LETTER_NAME, 0x7d5, team);
             }
         } else {
             let club_job = player.club_job().addr();
@@ -12153,7 +12154,7 @@ pub(crate) unsafe fn club_screen_squad_tab_sort_cell(t: &mut SquadTab, area: u32
             }
         }
     } else if sort & 0x4000 != 0 {
-        squad_number_text(0x98806c, read_i8(player.addr() + staff::AGE) as i32);
+        squad_number_text(0x98806c, (player.age() as i8) as i32);
         cell(t, 0xc, 2);
     } else if sort & 0x8000 != 0 {
         squad_number_text(0x98806c, player.int_apps() as i32);
@@ -12306,12 +12307,12 @@ pub(crate) unsafe fn club_screen_squad_tab_view_cells(t: &mut SquadTab, area: u3
             k += 1;
         }
     } else if view & 0x20 != 0 {
-        let nation = player.nation().addr();
-        if nation != 0 {
+        let nation = player.nation();
+        if !nation.is_null() {
             let team = exe::database_get_national_team(nation);
-            t.button(area, col + 3, row, 1, 0, 0xc, 2, cbde8, nation + nation::THREE_LETTER_NAME, 0x7d5, team);
+            t.button(area, col + 3, row, 1, 0, 0xc, 2, cbde8, nation.addr() + nation::THREE_LETTER_NAME, 0x7d5, team);
         }
-        squad_number_text(0x98806c, read_i8(player.addr() + staff::AGE) as i32);
+        squad_number_text(0x98806c, (player.age() as i8) as i32);
         cell(t, 4, 0xc, 2, cbde8, 0xde1f64);
         squad_number_text(0x98806c, player.int_apps() as i32);
         cell(t, 5, 0xc, 2, cbde8, 0xde1f64);
@@ -12749,10 +12750,10 @@ pub(crate) unsafe fn squad_list_sort_cell(r: &SquadListRules, area: u32, player:
         cell(0xc, 2);
     } else if sort & 0x2000 != 0 {
         if !r.squad_screen || exe::nationalteams_is_national_or_all_star_team(read_usize(G_NATIONAL_TEAMS), r.club) == 0 {
-            let nation = player.nation().addr();
-            if nation != 0 {
+            let nation = player.nation();
+            if !nation.is_null() {
                 let team = exe::database_get_national_team(nation);
-                tel26_area_button([area, c, row, 1, 0, 0xc, 2, cbdec, (nation + nation::THREE_LETTER_NAME) as u32, 0x7d5, team as u32]);
+                tel26_area_button([area, c, row, 1, 0, 0xc, 2, cbdec, (nation.addr() + nation::THREE_LETTER_NAME) as u32, 0x7d5, team as u32]);
             }
         } else {
             let club_job = player.club_job().addr();
@@ -12905,10 +12906,10 @@ pub(crate) unsafe fn squad_list_view_cells(r: &SquadListRules, area: u32, player
             k += 1;
         }
     } else if flags & 0x20 != 0 {
-        let nation = player.nation().addr();
-        if nation != 0 {
+        let nation = player.nation();
+        if !nation.is_null() {
             let team = exe::database_get_national_team(nation);
-            tel26_area_button([area, col + 3, row, 1, 0, 0xc, 2, cbde8, (nation + nation::THREE_LETTER_NAME) as u32, 0x7d5, team as u32]);
+            tel26_area_button([area, col + 3, row, 1, 0, 0xc, 2, cbde8, (nation.addr() + nation::THREE_LETTER_NAME) as u32, 0x7d5, team as u32]);
         }
         number((player.age() as i8) as i32 as u32);
         cell(4, 0xc, 2, cbde8, 0xde1f64);

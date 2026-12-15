@@ -261,8 +261,8 @@ pub(crate) unsafe extern "C" fn apply_obscene_gesture_ban(person: usize, club: u
     if person.is_null() || club == 0 || fixture.is_null() {
         return;
     }
-    let own = person.club_job().addr();
-    if own == 0 || read_usize(own + club::DIVISION) == 0 {
+    let own = person.club_job();
+    if own.is_null() || own.division().addr() == 0 {
         return;
     }
     let comp_id = fixture.comp_id();
@@ -510,12 +510,12 @@ pub(crate) unsafe extern "C" fn compare_printouts_print_comp_report(comp: usize,
 /// (two newlines and a lone space). Returns 1.
 /// Original: `printouts_write_comp_stat_table` (0x7d9720, printouts.cpp, cdecl)
 pub(crate) unsafe extern "C" fn printouts_write_comp_stat_table(comp: usize, table: u32, file: usize) -> u32 {
-    let object = read_usize(read_usize(G_COMP_OBJECT_TABLE) + read_u32(comp) as usize * 4);
-    if object == 0 {
+    let object = League(read_usize(read_usize(G_COMP_OBJECT_TABLE) + read_u32(comp) as usize * 4));
+    if object.is_null() {
         tel26_error_box(PRINTOUTS_CPP, 0x5b6);
         return 0;
     }
-    let stats = read_usize(object + 8);
+    let stats = read_usize(object.addr() + 8);
     if stats == 0 {
         tel26_error_box(PRINTOUTS_CPP, 0x5be);
         return 0;
@@ -534,7 +534,7 @@ pub(crate) unsafe extern "C" fn printouts_write_comp_stat_table(comp: usize, tab
         0xc => { comp_lang_format()(t, 0xa7843c); }
         _ => printout_copy(t, 0xa14f84),
     }
-    let national = read_u8(object + league::CLUB_SIDES) == PRINTOUT_NATIONAL_COMP;
+    let national = object.club_sides() == PRINTOUT_NATIONAL_COMP;
     printout_write_titles(file, if national { 0xa79150 } else { 0xa790fc }, t, 0xa790b0);
     let mut count = 0i32;
     let rows = printout_sorted_stat_table(stats, table, &mut count, 0x1e, 0xffff_ffff);
@@ -604,21 +604,21 @@ pub(crate) unsafe extern "C" fn compare_printouts_write_comp_stat_table(comp: us
 /// with two newlines; the printout ends with a lone space. Returns 1.
 /// Original: `printouts_write_league_tables` (0x7d8120, printouts.cpp, cdecl)
 pub(crate) unsafe extern "C" fn printouts_write_league_tables(comp: usize, file: usize) -> u32 {
-    let object = read_usize(read_usize(G_COMP_OBJECT_TABLE) + read_u32(comp) as usize * 4);
-    if object == 0 {
+    let object = League(read_usize(read_usize(G_COMP_OBJECT_TABLE) + read_u32(comp) as usize * 4));
+    if object.is_null() {
         tel26_error_box(PRINTOUTS_CPP, 0x483);
         return 0;
     }
     let mut leagues = 0i8;
-    if read_i32(object + league::CURRENT_STAGE) >= -1 {
+    if (object.current_stage() as i32) >= -1 {
         let mut s = -1i8;
         loop {
-            let stage = get_stage(object, s as i32);
+            let stage = get_stage(object.addr(), s as i32);
             if stage != 0 && read_u8(stage + league::COMP_TYPE) == PRINTOUT_LEAGUE_STAGE {
                 leagues = leagues.wrapping_add(1);
             }
             s = s.wrapping_add(1);
-            if s as i32 > read_i32(object + league::CURRENT_STAGE) {
+            if s as i32 > (object.current_stage() as i32) {
                 break;
             }
         }
@@ -628,10 +628,10 @@ pub(crate) unsafe extern "C" fn printouts_write_league_tables(comp: usize, file:
     printout_comp_season(read_u16(PRINTOUT_PERIOD_START + 2) as u32, comp, t, 0xc8);
     comp_lang_format()(PRINTOUT_LINE, if leagues > 1 { 0xa79084 } else { 0xa7906c }, t);
     printout_write_heading(file);
-    if read_i32(object + league::CURRENT_STAGE) >= -1 {
+    if (object.current_stage() as i32) >= -1 {
         let mut s = -1i8;
         loop {
-            let stage = get_stage(object, s as i32);
+            let stage = get_stage(object.addr(), s as i32);
             if stage != 0 && read_u8(stage + league::COMP_TYPE) == PRINTOUT_LEAGUE_STAGE {
                 covered!("tel25_7 league table");
                 if leagues > 1 {
@@ -681,7 +681,7 @@ pub(crate) unsafe extern "C" fn printouts_write_league_tables(comp: usize, file:
                         printout_copy(t, team.addr() + club::SHORT_NAME);
                         printout_column(t, 0x19);
                         let nation = team.nation();
-                        if read_u8(object + league::CLUB_SIDES) == PRINTOUT_CLUBS_OF_NATIONS_COMP && !nation.is_null() {
+                        if object.club_sides() == PRINTOUT_CLUBS_OF_NATIONS_COMP && !nation.is_null() {
                             printout_copy(t, nation.addr() + nation::THREE_LETTER_NAME);
                         } else {
                             write_u8(t, 0);
@@ -700,7 +700,7 @@ pub(crate) unsafe extern "C" fn printouts_write_league_tables(comp: usize, file:
                 printout_write(file, PRINTOUT_NEWLINE);
             }
             s = s.wrapping_add(1);
-            if s as i32 > read_i32(object + league::CURRENT_STAGE) {
+            if s as i32 > (object.current_stage() as i32) {
                 break;
             }
         }
@@ -1530,14 +1530,15 @@ pub(crate) unsafe fn printout_format_stat(stats: usize, row: usize, stat: u32, o
 /// places that follow them (`+0xbf`), before the relegation play-off places (`+0xc0`) and before the relegation
 /// places (`+0xc1`) [inference from the row marks].
 pub(crate) unsafe fn printout_table_rule_before(stage: usize, k: i8, rows: i16) -> bool {
+    let stage = League(stage);
     let (k, rows) = (k as i32, rows as i32);
-    let up = read_i8(stage + league::PROMOTED_COUNT) as i32;
-    if up == 0 && read_u8(stage + league::LEAGUE_FLAGS) & 1 != 0 && k == 1 {
+    let up = (stage.promoted_count() as i8) as i32;
+    if up == 0 && (stage.league_flags() as u8) & 1 != 0 && k == 1 {
         return true;
     }
-    let playoff = read_i8(stage + league::PROMOTION_PLAYOFF_COUNT) as i32;
-    let down_playoff = read_i8(stage + league::RELEGATION_PLAYOFF_COUNT) as i32;
-    let down = read_i8(stage + league::RELEGATED_COUNT) as i32;
+    let playoff = (stage.promotion_playoff_count() as i8) as i32;
+    let down_playoff = (stage.relegation_playoff_count() as i8) as i32;
+    let down = (stage.relegated_count() as i8) as i32;
     (up > 0 && k == up) || (playoff > 0 && k == playoff + up) || (down_playoff > 0 && k == rows - down - down_playoff) || (down > 0 && k == rows - down)
 }
 

@@ -3866,8 +3866,8 @@ pub(crate) unsafe extern "thiscall" fn write_contract_end_news_text(_this: usize
     let kind = slot(6) as u8;
     let loan_club = slot(7);
     let own = slot(8) == 1;
-    let hm = read_usize(G_SCREEN_RECORDS_MANAGER + 0x300 * read_i16(G_SCREEN_MANAGER_CURRENT_SLOT) as isize as usize);
-    let human_club = hm != 0 && read_usize(hm + staff::CLUB_JOB) != 0 && club == read_u32(read_usize(hm + staff::CLUB_JOB));
+    let hm = Staff(read_usize(G_SCREEN_RECORDS_MANAGER + 0x300 * read_i16(G_SCREEN_MANAGER_CURRENT_SLOT) as isize as usize));
+    let human_club = !hm.is_null() && hm.club_job().addr() != 0 && club == read_u32(hm.club_job().addr());
     let mut name = [0u8; 0x12c];
     news_text_person_name(s3, s4, s5, &mut name, 1, person);
     let np = name.as_ptr() as usize;
@@ -6491,8 +6491,8 @@ pub(crate) unsafe fn offer_text_read(news: usize) -> OfferText {
     t.years = ftol(days as f64 * read_f64(rdata::F64_0_002739726027) + read_f64(rdata::F64_0_5));
     t.veteran = slot(0x1a) != 0;
     t.rebel = slot(0x1b) != 0;
-    let hm = read_usize(G_SCREEN_RECORDS_MANAGER + 0x300 * read_i16(G_SCREEN_MANAGER_CURRENT_SLOT) as isize as usize);
-    t.home = hm != 0 && read_usize(hm + staff::CLUB_JOB) != 0 && read_u32(read_usize(hm + staff::CLUB_JOB)) == slot(4); // sx07_2: at home
+    let hm = Staff(read_usize(G_SCREEN_RECORDS_MANAGER + 0x300 * read_i16(G_SCREEN_MANAGER_CURRENT_SLOT) as isize as usize));
+    t.home = !hm.is_null() && hm.club_job().addr() != 0 && read_u32(hm.club_job().addr()) == slot(4); // sx07_2: at home
     let [n1, n2, n3] = t.names;
     exe::database_format_name_from_ids(n1, n2, n3, t.name.as_mut_ptr(), 0x190, 1, person);
     exe::database_format_name_from_ids(n1, n2, n3, t.surname.as_mut_ptr(), 0x190, 5, person);

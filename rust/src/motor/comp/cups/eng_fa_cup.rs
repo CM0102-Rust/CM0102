@@ -183,7 +183,7 @@ pub(crate) unsafe extern "thiscall" fn compare_eng_fa_cup_collect_entrants(this:
     let o = original_fn::<unsafe extern "thiscall" fn(usize) -> i32>(IDX_ENG_FA_CUP_COLLECT_ENTRANTS);
     let before = read_usize(this + cup::TEAM_TABLE);
     let mut reg = crate::rng::STATE_REGIONS.to_vec();
-    reg.extend([(this + cup::TEAM_COUNT, 2usize), (this + eng_fa_cup::EXEMPTION_COUNT, 2), (G_MOUSE_LEFT_BUTTON_DOWN, 4)]);
+    reg.extend([(this + cup::TEAM_COUNT, 2usize), (this + eng_fa_cup::EXEMPTION_COUNT, 2), (G_MOUSE_LEFT_BUTTON_DOWN, 4), comp_history_region()]);
     let lo = core::cell::Cell::new(0usize);
     let lr = core::cell::Cell::new(0usize);
     let (a, b, same, _, _) = crate::comparison::side_by_side(&reg, || {

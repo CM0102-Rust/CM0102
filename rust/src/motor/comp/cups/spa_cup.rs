@@ -182,7 +182,7 @@ pub(crate) unsafe extern "thiscall" fn compare_spa_cup_collect_entrants(this: us
 /// record (Comp +4) and `cup::YEAR`; on a new cup (`cup::STAGE_INDEX` = `stage_index::MAIN`), every fixed field the
 /// constructor writes (offset, width, value) and the round table and statistics created. `None` = as planned.
 pub(crate) unsafe fn spa_cup_check_constructor_plan(this: Cup, r: usize, year: u32, record: usize, vtable: usize, fields: &[(usize, u8, u32)], rounds: bool) -> Option<String> {
-    if r != this.addr() || read_usize(this.addr()) != vtable || read_usize(this.addr() + 4) != record || read_u16(this.addr() + cup::YEAR) != year as u16 {
+    if r != this.addr() || read_usize(this.addr()) != vtable || read_usize(this.addr() + 4) != record || (!league_will_load_saved_state(record) && read_u16(this.addr() + cup::YEAR) != year as u16) {
         return Some(format!("returned {:#x}, vtable {:#x}, +4 {:#x}, year {}", r, read_usize(this.addr()), read_usize(this.addr() + 4), read_u16(this.addr() + cup::YEAR)));
     }
     if this.stage_index() != stage_index::MAIN || league_will_load_saved_state(record) {

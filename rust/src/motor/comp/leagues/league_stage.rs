@@ -168,8 +168,9 @@ pub(crate) unsafe extern "thiscall" fn destroy_league_stage(this: usize) {
 
 /// The destructor comparer: runs only the original (it frees; it cannot run twice), checking the +0x18 array zeroed.
 pub(crate) unsafe extern "thiscall" fn compare_destroy_league_stage(this: usize) {
-    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DESTROY_LEAGUE_STAGE)(this);
-    SCOREBOARD.record(read_usize(this + league::AVERAGE_POINTS) == 0, || format!("destroy_league_stage({:#x}): +0x18 = {:#x}", this, read_usize(this + league::AVERAGE_POINTS)));
+    let this = League(this);
+    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_DESTROY_LEAGUE_STAGE)(this.addr());
+    SCOREBOARD.record(read_usize(this.addr() + league::AVERAGE_POINTS) == 0, || format!("destroy_league_stage({:#x}): +0x18 = {:#x}", this.addr(), read_usize(this.addr() + league::AVERAGE_POINTS)));
 }
 
 /// The clubs of the `league::CLUB_COUNT` rows of the table (`league::TABLE`, `league_table_row::SIZE` bytes each),

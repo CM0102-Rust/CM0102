@@ -193,8 +193,8 @@ pub(crate) unsafe extern "C" fn job_information_screen_build() {
             if exe::club_can_be_managed(club) == 0 {
                 continue;
             }
-            let club_nation = read_usize(club + club::NATION);
-            if club_nation == 0 || read_usize(club_nation + nation::CONTINENT) == 0 {
+            let club_nation = Nation(read_usize(club + club::NATION));
+            if club_nation.is_null() || club_nation.continent() == 0 {
                 continue;
             }
             if exe::database_is_national_team(club) == 0 {
@@ -530,7 +530,7 @@ pub(crate) unsafe extern "C" fn board_confidence_screen_build() {
     // the original's frame: the confidence text at +8 (2000 bytes) and the squad opinion at +0x3f0, overlapping
     let mut frame = [0u8; 0x7d8];
     let club = get_screen_param(0);
-    let manager = tel26_slot_manager().addr();
+    let manager = tel26_slot_manager();
     exe::background_set_club_picture(club, 0, 0);
     exe::menubar_build(4, 0);
     let (mut fore, mut back) = (0u32, 0u32);
@@ -544,8 +544,8 @@ pub(crate) unsafe extern "C" fn board_confidence_screen_build() {
         text(JOB_TEXT, 0xa15480);
         tel26_add_button([0xf0, 0x82, 0x16d, 0x96, 0x30, job_colour(JOB_COLOUR_317E), 0xc, 1, job_colour(JOB_COLOUR_3184), JOB_TEXT as u32, 0x145, 0]);
     }
-    let years = (read_u16(0xae2c92) as i32).wrapping_sub(read_u16(manager + staff::DATE_JOINED_CLUB_YEAR) as i32);
-    let days = years.wrapping_mul(365).wrapping_sub(read_i16(manager + staff::DATE_JOINED_CLUB) as i32).wrapping_add(read_i16(0xae2c90) as i32);
+    let years = (read_u16(0xae2c92) as i32).wrapping_sub(manager.date_joined_club_year() as i32);
+    let days = years.wrapping_mul(365).wrapping_sub((manager.date_joined_club() as i16) as i32).wrapping_add(read_i16(0xae2c90) as i32);
     let first = frame.as_mut_ptr().wrapping_add(8);
     let second = frame.as_mut_ptr().wrapping_add(0x3f0);
     exe::manager_manager_build_board_confidence_text(read_usize(0xb67a44), club, days, first, 0x7d0);
@@ -882,15 +882,15 @@ pub(crate) unsafe extern "C" fn retire_screen_build() {
     exe::screenmanager_add_screen_title(G_SCREEN_MANAGER, back & 0xffff, fore & 0xffff, JOB_TEXT);
     text(JOB_TEXT, 0x9909b8);
     exe::screenmanager_add_screen_subtitle(G_SCREEN_MANAGER, JOB_TEXT, 1);
-    let club = manager.club_job().addr();
-    let nation = manager.national_job().addr();
+    let club = manager.club_job();
+    let nation = manager.national_job();
     let gender = |t: usize, at: usize| read_u8(t + at) as i8 as i32;
-    if club != 0 && nation != 0 {
-        text(JOB_TEXT, 0xa15590, gender(club, 0x52), gender(club, 0x52), gender(nation, 0x52), gender(nation, 0x52), club + club::SHORT_NAME, nation + club::SHORT_NAME);
-    } else if club != 0 {
-        text(JOB_TEXT, 0xa15550, gender(club, 0x37), gender(club, 0x37), club + 4);
-    } else if nation != 0 {
-        text(JOB_TEXT, 0xa1550c, gender(nation, 0x37), gender(nation, 0x37), nation + 4);
+    if !club.is_null() && !nation.is_null() {
+        text(JOB_TEXT, 0xa15590, gender(club.addr(), 0x52), gender(club.addr(), 0x52), gender(nation.addr(), 0x52), gender(nation.addr(), 0x52), club.addr() + club::SHORT_NAME, nation.addr() + club::SHORT_NAME);
+    } else if !club.is_null() {
+        text(JOB_TEXT, 0xa15550, gender(club.addr(), 0x37), gender(club.addr(), 0x37), club.addr() + 4);
+    } else if !nation.is_null() {
+        text(JOB_TEXT, 0xa1550c, gender(nation.addr(), 0x37), gender(nation.addr(), 0x37), nation.addr() + 4);
     } else {
         text(JOB_TEXT, 0xa154f4);
     }
@@ -1275,7 +1275,7 @@ pub(crate) unsafe fn manager_confirm_open(club: usize, builder: usize, handler: 
 pub(crate) unsafe fn manager_confirm_build(club_param: u32, question: usize) {
     let text: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF);
     let weights: [u8; 2] = [3, 1];
-    let club = get_screen_param(club_param);
+    let club = Club(get_screen_param(club_param));
     exe::background_set_club_picture(club, 0, 0);
     exe::menubar_build(4, 0);
     let (mut fore, mut back) = (0u32, 0u32);
@@ -1284,8 +1284,8 @@ pub(crate) unsafe fn manager_confirm_build(club_param: u32, question: usize) {
     exe::screenmanager_add_screen_title(G_SCREEN_MANAGER, back, fore, JOB_TEXT);
     text(JOB_TEXT, 0x9909b8);
     exe::screenmanager_add_screen_subtitle(G_SCREEN_MANAGER, JOB_TEXT, 1);
-    let gender = read_u8(club + club::GENDER_NAME) as i8 as i32;
-    text(JOB_TEXT, question, gender, gender, club + 4);
+    let gender = (club.gender_name() as u8) as i8 as i32;
+    text(JOB_TEXT, question, gender, gender, club.addr() + 4);
     tel26_text_area([0x6e, 0x91, 0x30c, 0x217, 2, 0, 0x10, 4, job_colour(JOB_COLOUR_3184), JOB_TEXT as u32, 0]);
     let area = tel26_add_area(current_human_display(), [0x64, 0x22b, 0x316, 0x24e, 2, weights.as_ptr() as u32, 1, 0, 1, 0, u32::MAX]);
     text(JOB_TEXT, 0x98e8cc);

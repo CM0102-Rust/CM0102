@@ -365,10 +365,15 @@ pub(crate) unsafe extern "thiscall" fn wc_concacaf_cup_select_entrants(this: usi
 /// Comparer for `wc_concacaf_cup_select_entrants`: the original makes its list; the copy then makes its own, which must
 /// match it with the same result and counts; the copy's list is freed and the original's state put back.
 pub(crate) unsafe extern "thiscall" fn compare_wc_concacaf_cup_select_entrants(this: usize) -> u32 {
+    // 0x4afd80 re-sorts the competition history (unstable qsort): the copy starts from the original's input
+    let history = crate::comparison::MemorySnapshot::read(&[comp_history_region()]);
     let r = original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_WC_CONCACAF_CUP_SELECT_ENTRANTS)(this);
     let list = read_usize(this + wc_cup_turnover_consts::CUP_ENTRANT_LIST);
     let a = concacaf_entrants_state(this, r);
+    let history_after = crate::comparison::MemorySnapshot::read(&[comp_history_region()]);
+    history.write_back();
     let r2 = wc_concacaf_cup_select_entrants(this);
+    history_after.write_back();
     let b = concacaf_entrants_state(this, r2);
     let list2 = read_usize(this + wc_cup_turnover_consts::CUP_ENTRANT_LIST);
     if list2 != 0 && list2 != list {

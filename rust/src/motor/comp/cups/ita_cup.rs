@@ -1050,12 +1050,12 @@ pub(crate) unsafe extern "thiscall" fn ita_cup_build_fate_news_text(this: usize,
                 return exe::comp_util_write_group_qualify_news(club_id, a4, comp, 6, news, text);
             }
             covered!("cqx_7 coppa italia through to first round");
-            let club = read_usize(G_CLUB_TABLE).wrapping_add((club_id as usize).wrapping_mul(club::SIZE));
-            let b = read_u8(club + club::SHORT_GENDER_NAME) as i8 as i32;
+            let club = Club(read_usize(G_CLUB_TABLE).wrapping_add((club_id as usize).wrapping_mul(club::SIZE)));
+            let b = club.short_gender_name() as i8 as i32;
             let sprintf: unsafe extern "C" fn(usize, usize, i32, i32, usize) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF);
-            sprintf(0xde1f64, 0x9ea270, b, b, club + club::SHORT_NAME);
+            sprintf(0xde1f64, 0x9ea270, b, b, club.addr() + club::SHORT_NAME);
             exe::text_set_string(text, (0xde1f64) as usize as *const u8);
-            exe::text_add_link(text, (club + club::SHORT_NAME) as usize as *const u8, 0x7d5, club); // cqx7: the club link
+            exe::text_add_link(text, (club.addr() + club::SHORT_NAME) as usize as *const u8, 0x7d5, club); // cqx7: the club link
         } else if d == 0xfe {
             exe::comp_util_write_group_qualify_news(club_id, a4, comp, -2, news, text);
         }
@@ -1231,7 +1231,7 @@ pub(crate) unsafe fn italian_cup_staff_records(this: usize, club: usize, outcome
 /// and the statistics created.
 pub(crate) unsafe fn ita_cups_check_constructor_plan(this: usize, r: usize, year: u32, owner: usize, vt: usize, fields: &[(usize, u8, u32)], rounds: bool) -> Option<String> {
     let this = League(this);
-    if r != this.addr() || read_usize(this.addr()) != vt || this.competition().addr() != owner || (this.year() as u16) != year as u16 {
+    if r != this.addr() || read_usize(this.addr()) != vt || this.competition().addr() != owner || (!league_will_load_saved_state(owner) && (this.year() as u16) != year as u16) {
         return Some(format!("returned {:#x}, vtable {:#x}, +4 {:#x}, year {}", r, read_usize(this.addr()), this.competition().addr(), (this.year() as u16)));
     }
     if this.stage_index() != stage_index::MAIN || league_will_load_saved_state(owner) {

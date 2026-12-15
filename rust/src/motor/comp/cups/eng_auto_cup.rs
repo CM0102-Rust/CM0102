@@ -620,7 +620,7 @@ pub(crate) unsafe extern "thiscall" fn compare_construct_eng_auto_cup(this: usiz
 /// statistics created.
 pub(crate) unsafe fn eng_auto_european_check_constructor_plan(this: usize, r: usize, year: u32, owner: usize, vt: usize, fields: &[(usize, u8, u32)], rounds: bool) -> Option<String> {
     let this = League(this);
-    if r != this.addr() || read_usize(this.addr()) != vt || this.competition().addr() != owner || read_u16(this.addr() + cup::YEAR) != year as u16 {
+    if r != this.addr() || read_usize(this.addr()) != vt || this.competition().addr() != owner || (!league_will_load_saved_state(owner) && read_u16(this.addr() + cup::YEAR) != year as u16) {
         return Some(format!("returned {:#x}, vtable {:#x}, +4 {:#x}, year {}", r, read_usize(this.addr()), this.competition().addr(), read_u16(this.addr() + cup::YEAR)));
     }
     if read_u8(this.addr() + cup::STAGE_INDEX) != stage_index::MAIN || league_will_load_saved_state(owner) {
@@ -786,7 +786,7 @@ pub(crate) unsafe extern "thiscall" fn eng_auto_cup_build_fate_news_text(this: u
         covered!("cx02_5 auto windscreens section winner");
         let competition = League(this).competition();
         let club = club_at(club_id as isize);
-        let (club_gender, comp_gender) = (read_i8(club.addr() + club::SHORT_GENDER_NAME) as i32, read_i8(competition.addr() + league::SQUAD_FLAGS) as i32); // the names' gender bytes
+        let (club_gender, comp_gender) = ((club.short_gender_name() as i8) as i32, read_i8(competition.addr() + league::SQUAD_FLAGS) as i32); // the names' gender bytes
         story_lang!(0xde1f64, 0x9c41bc, club_gender, club_gender, comp_gender, comp_gender, club.addr() + club::SHORT_NAME, competition.addr() + league::ENTRANT_CAPACITY);
         exe::text_set_string(text, 0xde1f64usize as *const u8);
         let club = club_at(club_id as isize);

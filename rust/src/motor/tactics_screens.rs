@@ -605,7 +605,7 @@ pub(crate) unsafe extern "thiscall" fn format_title(ts: usize, out: u32, size: u
         tel26_error_box(TACTICS_SCREENS_CPP, 0x1452);
         return 0;
     }
-    let club = read_usize(ts + tactics_screen::CLUB);
+    let club = Club(read_usize(ts + tactics_screen::CLUB));
     exe::database_get_club_kit_colours(club, read_u8(ts + tactics_screen::KIT) as u32, (colour_a) as u32 as *mut u32, (colour_b) as u32 as *mut u32);
     let format = if read_u32(ts + tactics_screen::PENALTY_MODE) != 0 {
         0xa8c558usize
@@ -614,9 +614,9 @@ pub(crate) unsafe extern "thiscall" fn format_title(ts: usize, out: u32, size: u
     } else {
         0xa8c510
     };
-    let gender = read_i8(club + club::GENDER_NAME) as i32;
+    let gender = club.gender_name() as i32;
     let text: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF);
-    text(out as usize, format, gender, gender, club + 4);
+    text(out as usize, format, gender, gender, club.addr() + 4);
     1
 }
 
@@ -4059,7 +4059,7 @@ pub(crate) unsafe fn tactics_event_last_match(c: (u32, u32)) -> i32 {
     let mut list = [0u8; 0x20];
     let l = list.as_mut_ptr() as usize;
     exe::new_llist(l);
-    let club = get_screen_param(1);
+    let club = Club(get_screen_param(1));
     let reserve = get_screen_param(3);
     let weeks = if exe::database_is_national_team(club) != 0 { 0x18 } else { 8 };
     let today_year = read_u16(G_CURRENT_DATE_YEAR) as u32;
@@ -4068,18 +4068,18 @@ pub(crate) unsafe fn tactics_event_last_match(c: (u32, u32)) -> i32 {
     let day = read_u16(exe::date_sub_weeks(G_CURRENT_DATE, &mut d2, weeks)) as u32;
     // ponytail: the callee reads only the low words of the four date arguments (the original leaves stack and
     // register leftovers in the high halves)
-    exe::fixture_manager_find_fixtures(read_usize(G_FIXTURE_MANAGER), day, year, read_u16(G_CURRENT_DATE) as u32, today_year, read_u32(club), l,
+    exe::fixture_manager_find_fixtures(read_usize(G_FIXTURE_MANAGER), day, year, read_u16(G_CURRENT_DATE) as u32, today_year, read_u32(club.addr()), l,
         u32::MAX, 0xffff_fffe, (reserve == 0) as u32);
     let mut entry = 0usize;
     if read_u16(l) != 0 {
         write_u32(l + llist::CURSOR, read_u32(l + 6));
         loop {
-            let e = exe::llist_get_prev(l);
-            if e == 0 {
+            let e = Fixture(exe::llist_get_prev(l));
+            if e.is_null() {
                 break;
             }
-            if read_i8(e + fixture::HOME_GOALS) >= 0 {
-                entry = e;
+            if e.home_goals() >= 0 {
+                entry = e.addr();
                 break;
             }
         }
@@ -4091,7 +4091,7 @@ pub(crate) unsafe fn tactics_event_last_match(c: (u32, u32)) -> i32 {
         let found = exe::match_stats_fixture_entry_matches(read_usize(G_MATCH_STATS), read_i32(entry + 8), read_i32(entry + fixture::HOME_CLUB_ID), read_i32(entry + fixture::AWAY_CLUB_ID),
             read_u16(entry + fixture::DAY) as i32, read_u16(entry + fixture::YEAR) as i32);
         if found != 0 {
-            tactics_screen_open(club, reserve as u32, 0, 0, read_u32(entry + 8), 0);
+            tactics_screen_open(club.addr(), reserve as u32, 0, 0, read_u32(entry + 8), 0);
             exe::drop_llist(l);
             return TACTICS_EVENT_DONE;
         }
@@ -4112,10 +4112,10 @@ pub(crate) unsafe fn tactics_event_last_match(c: (u32, u32)) -> i32 {
     let text = s(JOB_TEXT, text_fmt, 0, c.0, c.1, 0);
     let hd = s(h, heading, text, 0, c.0, c.1, 0);
     let title = if title_fmt == 0 {
-        club + 4
+        club.addr() + 4
     } else {
-        let g = read_i8(club + club::SHORT_GENDER_NAME) as i32;
-        s(tbuf, title_fmt, g, g, club + club::SHORT_NAME, hd, text, 0, c.0, c.1, 0)
+        let g = (club.short_gender_name() as i8) as i32;
+        s(tbuf, title_fmt, g, g, club.addr() + club::SHORT_NAME, hd, text, 0, c.0, c.1, 0)
     };
     exe::confirm_push(title, hd, text, 0, c.0, c.1, 0);
     exe::drop_llist(l);

@@ -809,13 +809,13 @@ pub(crate) unsafe extern "thiscall" fn reset_human_record(this: usize, manager: 
     drop_record_offer(record + human_manager_record::CONFIRM_OFFER);
     write_u32(record + human_manager_record::ON_HOLIDAY, 0);
     write_u8(record + human_manager_record::CONTROLS_RESERVE_TEAM, 0);
-    let draft = record + human_manager_record::DRAFT_CONTRACT; // the draft contract
-    let c = contract.as_ptr() as usize;
-    core::ptr::copy_nonoverlapping(c as *const u8, draft as *mut u8, 0x25);
+    let draft = Contract(record + human_manager_record::DRAFT_CONTRACT); // the draft contract
+    let c = Contract(contract.as_ptr() as usize);
+    core::ptr::copy_nonoverlapping(c.addr() as *const u8, draft.addr() as *mut u8, 0x25);
     let mut t = [0u8; 8];
-    exe::date_operator_3d(draft + contract::DATE_STARTED, t.as_mut_ptr() as usize, c + contract::DATE_STARTED);
-    exe::date_operator_3d(draft + contract::CONTRACT_EXPIRES, t.as_mut_ptr() as usize, c + contract::CONTRACT_EXPIRES);
-    core::ptr::copy_nonoverlapping((c + contract::CONTRACT_TYPE) as *const u8, (draft + contract::CONTRACT_TYPE) as *mut u8, 0x1b);
+    exe::date_operator_3d(draft.addr() + contract::DATE_STARTED, t.as_mut_ptr() as usize, c.addr() + contract::DATE_STARTED);
+    exe::date_operator_3d(draft.addr() + contract::CONTRACT_EXPIRES, t.as_mut_ptr() as usize, c.addr() + contract::CONTRACT_EXPIRES);
+    core::ptr::copy_nonoverlapping((c.addr() + contract::CONTRACT_TYPE) as *const u8, (draft.addr() + contract::CONTRACT_TYPE) as *mut u8, 0x1b);
     for at in [0x9a59, 0x9a5d, 0x9a61, human_manager_record::HOLIDAY_STAMP] {
         write_u32(record + at, 0);
     }
@@ -1858,9 +1858,9 @@ pub(crate) unsafe extern "thiscall" fn human_manager_set_holiday_option(this: us
     let Some(record) = human_record_or_error(this, manager, 0x7bc, 0x7c8) else {
         return;
     };
-    let m = manager_or_current_human(manager);
+    let m = Staff(manager_or_current_human(manager));
     write_u8(record.wrapping_add(option as isize as usize) + human_manager_record::HOLIDAY_OPTIONS, value as u8);
-    let club = read_usize(m + staff::CLUB_JOB); // the manager's club
+    let club = m.club_job().addr(); // the manager's club
     if option != 3 || value == 0 || club == 0 {
         return;
     }
@@ -1868,7 +1868,7 @@ pub(crate) unsafe extern "thiscall" fn human_manager_set_holiday_option(this: us
     let tactic = exe::tactics_get_club_tactic(read_usize(G_TACTICS), club, 0);
     for k in 0..0x10u32 {
         let pair = record + human_manager_record::SAVED_LINEUP + 8 * k as usize;
-        let player = exe::tactics_get_selected_player(read_usize(G_TACTICS), read_usize(m + staff::CLUB_JOB), k, 0);
+        let player = exe::tactics_get_selected_player(read_usize(G_TACTICS), m.club_job().addr(), k, 0);
         if player == 0 {
             write_u32(pair, u32::MAX);
             write_u32(pair + 4, u32::MAX);
@@ -2261,8 +2261,9 @@ pub(crate) unsafe fn set_option_byte(this: usize, value: u8, manager: usize, opt
 /// Whether a fixture (0x4f bytes) is one of the live match day's: its day (+0x2a), year (+0x28) and time slice (+0x3f)
 /// are today's (`G_CURRENT_DATE`, `G_CURRENT_DAY_SLICE`), with a match day running and its screen not showing.
 pub(crate) unsafe fn is_live_fixture(fixture: usize) -> bool {
-    read_u16(fixture + fixture::DAY) as i32 == read_i16(G_CURRENT_DATE) as i32 && read_u16(fixture + fixture::YEAR) == read_u16(G_CURRENT_DATE_YEAR)
-        && read_u8(fixture + fixture::TIME_SLICE) == read_u8(G_CURRENT_DAY_SLICE) && read_usize(G_MATCH_DAY) != 0
+    let fixture = Fixture(fixture);
+    fixture.day() as i32 == read_i16(G_CURRENT_DATE) as i32 && fixture.year() == read_u16(G_CURRENT_DATE_YEAR)
+        && fixture.time_slice() == read_u8(G_CURRENT_DAY_SLICE) && read_usize(G_MATCH_DAY) != 0
         && read_u32(G_MATCH_DAY_SCREEN_SHOWING_FLAG) == 0
 }
 

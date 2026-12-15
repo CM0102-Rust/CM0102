@@ -571,6 +571,7 @@ pub(crate) unsafe fn bel_second_rows_of(this: League, club: usize) -> impl Itera
 ///   the relegation record; 0 returned;
 /// - stages above 4: 0.
 pub(crate) unsafe fn bel_second_status_plan(this: League, club: usize, status: u8, stage: u8, fixture: usize) -> BelSecondStatusPlan {
+    let fixture = Fixture(fixture);
     let plan = |rows: BelSecondRows, record: BelSecondRecord, times: usize, result: i32| BelSecondStatusPlan { rows, record, times, result };
     match stage {
         0xff => {
@@ -597,7 +598,7 @@ pub(crate) unsafe fn bel_second_status_plan(this: League, club: usize, status: u
                 return plan(BelSecondRows::None, BelSecondRecord::None, 0, -1);
             }
             match status {
-                1 if read_u16(fixture + fixture::ROUND_NUMBER) == 2 => plan(BelSecondRows::First(0xfe), BelSecondRecord::None, 0, 0), // +0x34: the match's leg count [inference]
+                1 if (fixture.round_number() as u16) == 2 => plan(BelSecondRows::First(0xfe), BelSecondRecord::None, 0, 0), // +0x34: the match's leg count [inference]
                 2 | 0xff => plan(BelSecondRows::First(3), BelSecondRecord::Relegation, 1, 0),
                 _ => plan(BelSecondRows::None, BelSecondRecord::None, 0, 0),
             }

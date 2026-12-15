@@ -666,10 +666,11 @@ pub(crate) unsafe extern "thiscall" fn counts_for_fixture_clash(_this: usize, ga
 /// allowed, not closed, the discipline rule 0xff, the importance 20 and no squad flags. Returns the object.
 /// Original: `Comp::Comp` (0x48c580, comp.cpp, thiscall, ret 0).
 pub(crate) unsafe extern "thiscall" fn new_comp(this: usize) -> usize {
-    let comp = League(this);
-    write_u32(this, COMP_VTABLE);
-    write_u32(this + league::AVERAGE_POINTS, 0); // the second owned buffer, freed by the destructor
-    write_u16(this + league::AVERAGE_POINTS_COUNT, 0); // a code word [inference]
+    let this = League(this);
+    let comp = this;
+    write_u32(this.addr(), COMP_VTABLE);
+    write_u32(this.addr() + league::AVERAGE_POINTS, 0); // the second owned buffer, freed by the destructor
+    write_u16(this.addr() + league::AVERAGE_POINTS_COUNT, 0); // a code word [inference]
     comp.set_club_sides(1);
     comp.set_lower_division_id(usize::MAX);
     comp.set_upper_division_id(-1);
@@ -677,7 +678,7 @@ pub(crate) unsafe extern "thiscall" fn new_comp(this: usize) -> usize {
     comp.set_importance(0x14);
     comp.set_prize_fund(0);
     comp.set_season_closed(0);
-    write_u32(this + league::STORED_RESULTS, 0); // an owned pointer [inference]
+    write_u32(this.addr() + league::STORED_RESULTS, 0); // an owned pointer [inference]
     comp.set_comp_stats(0);
     comp.set_stages(0);
     comp.set_current_stage(usize::MAX);
@@ -693,7 +694,7 @@ pub(crate) unsafe extern "thiscall" fn new_comp(this: usize) -> usize {
     comp.set_entrants_are_qualifiers(0);
     comp.set_fixed_stadium_id(usize::MAX);
     comp.set_discipline_rule(0xff);
-    this
+    this.addr()
 }
 
 /// Writes the competition's substitute rules into a fixture: a stage (`STAGE_INDEX` not 0xff) whose parent competition
@@ -1504,14 +1505,15 @@ pub(crate) unsafe extern "thiscall" fn compare_comp_build_match_date_list(this: 
 /// The Comp base part of the destructors: the Comp vtable back, the entrant book (+0x14) freed (left as it is) and the
 /// second owned buffer (+0x18) freed and cleared.
 pub(crate) unsafe fn drop_comp_buffers(this: usize) {
-    let comp = League(this);
-    write_u32(this, 0x9689e8); // the Comp vtable
+    let this = League(this);
+    let comp = this;
+    write_u32(this.addr(), 0x9689e8); // the Comp vtable
     if comp.entrant_book() != 0 {
         exe::crt_free(comp.entrant_book());
     }
-    if read_usize(this + league::AVERAGE_POINTS) != 0 {
-        exe::crt_free(read_usize(this + league::AVERAGE_POINTS));
-        write_usize(this + league::AVERAGE_POINTS, 0);
+    if read_usize(this.addr() + league::AVERAGE_POINTS) != 0 {
+        exe::crt_free(read_usize(this.addr() + league::AVERAGE_POINTS));
+        write_usize(this.addr() + league::AVERAGE_POINTS, 0);
     }
 }
 

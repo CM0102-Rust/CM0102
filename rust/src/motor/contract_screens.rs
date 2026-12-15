@@ -2522,14 +2522,14 @@ pub(crate) unsafe extern "C" fn contract_screens_handle_terminate_contract_scree
             covered!("tel31_3 contract terminated");
             let person = Staff(get_screen_param(0));
             let job = person.job_for_club();
-            let club = person.club_job().addr();
+            let club = person.club_job();
             exe::contract_manager_remove_contract(read_usize(G_CONTRACT_MANAGER), person);
             exe::database_remove_staff_from_club(person.club_job().addr(), person, 0usize, 1, 0);
             exe::transfer_manager_free_transfer_staff(read_usize(G_TRANSFER_MANAGER), person, club, 0, 0, 1);
             if job == 9 && exe::human_manager_is_human_club(club, 1, 1, 0, 0) != 0 {
-                exe::scout_manager_sync_scout_lists(read_usize(G_SCOUT_MANAGER), read_usize(club + club::MANAGER));
+                exe::scout_manager_sync_scout_lists(read_usize(G_SCOUT_MANAGER), club.manager().addr());
             }
-            if club != 0 && exe::human_manager_is_human_club(club, 1, 1, 0, 0) != 0 {
+            if !club.is_null() && exe::human_manager_is_human_club(club, 1, 1, 0, 0) != 0 {
                 exe::training_manager_update_coach_assignments(read_usize(G_TRAINING_MANAGER), club, 0);
             }
             -10

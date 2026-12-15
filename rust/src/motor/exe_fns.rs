@@ -2180,3 +2180,6 @@ pub const FN_HOLCUP_CREATE_GROUP_STAGE: usize = 0x5f4220; // HolCup::create_grou
 pub const FN_HOLFIRST_ADD_PERIOD_WINNER_NEWS: usize = 0x5f7330; // HolFirst::add_period_winner_news
 pub const FN_ENGPRM_CREATE_TABLE: usize = 0x574a20; // EngPrm::create_table
 pub const FN_FRIENDLY_SEND_TOURNAMENT_INVITATIONS: usize = 0x5c5310; // Friendly::send_tournament_invitations
+pub const FN_EUROCHAMP_ADD_QUALIFIED_TEAM: usize = 0x57c120; // EuroChamp::add_qualified_team
+pub const FN_EUROCHAMPQUAL_MARK_QUALIFIED_TEAMS: usize = 0x580040; // EuroChampQual::mark_qualified_teams
+pub const FN_FIFACONFED_CREATE_KNOCKOUT_STAGE: usize = 0x58c2d0; // FifaConfed::create_knockout_stage

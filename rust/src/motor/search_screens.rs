@@ -1674,19 +1674,19 @@ pub(crate) unsafe fn finder_build_menu(b: &mut FinderBuild) {
             let n_item = finder_entry(2, true, JOB_TEXT, 0, 0, sub);
             let nations = finder_popup(0x30, n_item);
             for _ in 0..0x23 {
-                let n = read_usize((G_LEAGUE_TABLE as isize + read_i8(order) as isize * 0x48) as usize);
+                let n = Nation(read_usize((G_LEAGUE_TABLE as isize + read_i8(order) as isize * 0x48) as usize));
                 let mgr = Staff(b.mgr);
-                let shown = (n != 0 && (read_i8(n + nation::LEAGUE_STANDARD) > 8 || read_u8(n + nation::LEAGUE_SELECTED) != 0))
+                let shown = (!n.is_null() && ((n.league_standard() as i8) > 8 || n.league_selected() != 0))
                     || {
                         let c = mgr.club_job().addr();
-                        c != 0 && n == read_usize(c + club::NATION)
+                        c != 0 && n.addr() == read_usize(c + club::NATION)
                     }
                     || {
                         let c = mgr.national_job().addr();
-                        c != 0 && n == read_usize(c + club::NATION)
+                        c != 0 && n.addr() == read_usize(c + club::NATION)
                     };
                 if shown {
-                    finder_entry(2, true, n + nation::SHORT_NAME, 4, read_u32(n), nations);
+                    finder_entry(2, true, n.addr() + nation::SHORT_NAME, 4, read_u32(n.addr()), nations);
                 }
                 order += 1;
             }
@@ -3645,16 +3645,16 @@ pub(crate) unsafe fn finder_row_value(b: &FinderBuild, r: &FinderRow, pick_area:
 pub(crate) unsafe fn finder_open_club_pick(st: &FinderInput) -> i32 {
     let mut n = finder_nation(read_i32(FINDER_DEFAULT_NATION));
     let club = Club(read_usize(st.mgr + staff::CLUB_JOB));
-    let own = read_usize(st.mgr + staff::NATION);
+    let own = Nation(read_usize(st.mgr + staff::NATION));
     if !club.is_null() {
         n = club.nation().addr();
-    } else if own != 0 && read_u8(own + nation::LEAGUE_SELECTED) != 0 {
-        n = own;
+    } else if !own.is_null() && own.league_selected() != 0 {
+        n = own.addr();
     } else {
         for k in 0..0x23i16 {
-            let e = read_usize((G_LEAGUE_TABLE as isize + k as isize * 0x48) as usize);
-            if e != 0 && read_u8(e + nation::LEAGUE_SELECTED) != 0 {
-                n = e;
+            let e = Nation(read_usize((G_LEAGUE_TABLE as isize + k as isize * 0x48) as usize));
+            if !e.is_null() && e.league_selected() != 0 {
+                n = e.addr();
                 break;
             }
         }

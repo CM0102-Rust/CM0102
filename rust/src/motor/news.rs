@@ -1360,19 +1360,19 @@ pub(crate) unsafe fn news_host_chosen(news: usize, body: u32, out: usize) -> u32
     let gc = news_g(comp + competition::GENDER_NAME);
     let team_link = |nat: usize| news_link(out, nat + 4, 0x7d5, exe::database_get_national_team(nat));
     if h > -1 {
-        let a = news_nation(h as u32);
+        let a = Nation(news_nation(h as u32));
         if co > -1 {
             covered!("gra_1 host chosen co-hosts");
-            let b = news_nation(co as u32);
-            f(NEWS_TEXT_BUFFER, 0xa68d60, news_g(a + nation::GENDER_NAME), news_g(a + nation::GENDER_NAME), news_g(b + nation::GENDER_NAME), news_g(b + nation::GENDER_NAME), gc, gc, a + 4, b + 4,
+            let b = Nation(news_nation(co as u32));
+            f(NEWS_TEXT_BUFFER, 0xa68d60, news_g(a.addr() + nation::GENDER_NAME), news_g(a.addr() + nation::GENDER_NAME), news_g(b.addr() + nation::GENDER_NAME), news_g(b.addr() + nation::GENDER_NAME), gc, gc, a.addr() + 4, b.addr() + 4,
               year, comp + competition::NAME);
             news_set(out, NEWS_TEXT_BUFFER);
-            team_link(a);
-            team_link(b);
+            team_link(a.addr());
+            team_link(b.addr());
         } else {
-            f(NEWS_TEXT_BUFFER, 0xa68d00, news_g(a + nation::GENDER_NAME), news_g(a + nation::GENDER_NAME), gc, gc, a + 4, year, comp + competition::NAME);
+            f(NEWS_TEXT_BUFFER, 0xa68d00, news_g(a.addr() + nation::GENDER_NAME), news_g(a.addr() + nation::GENDER_NAME), gc, gc, a.addr() + 4, year, comp + competition::NAME);
             news_set(out, NEWS_TEXT_BUFFER);
-            team_link(a);
+            team_link(a.addr());
         }
     }
     news_link(out, comp + competition::NAME, 0x7d0, comp);
@@ -1819,7 +1819,7 @@ pub(crate) unsafe fn news_comp_match_report(news: usize, body: u32, out: usize) 
     NEWS_LAST_PIECE = "comp_match_report";
     let (b1, b2, d, c) = (read_u8(news + news_item::DATA + 0x8), read_u8(news + news_item::DATA + 0xc), read_u32(news + news_item::DATA + 0x10), read_u32(news + 5));
     let mut fixture = [0u8; 0xc8];
-    let fp = fixture.as_mut_ptr() as usize;
+    let fp = Fixture(fixture.as_mut_ptr() as usize);
     let mut k: u8 = 5;
     exe::comp_util_read_fixture_from_news_slots(news, fp, &mut k);
     let coach = read_usize(read_usize(0xadadfc).wrapping_add((read_u32(news + 9) as usize).wrapping_mul(4)));
@@ -1830,7 +1830,7 @@ pub(crate) unsafe fn news_comp_match_report(news: usize, body: u32, out: usize) 
     let slot = read_u16(news.wrapping_add(5).wrapping_add((k as i8 as isize as usize).wrapping_mul(4))) as u32;
     let w: unsafe extern "thiscall" fn(usize, u32, u32, u32, u32, usize, u32, u32, u32, u32, usize) -> u32 =
         core::mem::transmute(read_usize(read_usize(coach) + 0x48));
-    w(coach, c, b1 as u32, read_u32(fp + fixture::STAGE_INDEX), read_u32(fp + fixture::ROUND_PREFIX), fp, slot, d, b2 as u32, body, out);
+    w(coach, c, b1 as u32, read_u32(fp.addr() + fixture::STAGE_INDEX), read_u32(fp.addr() + fixture::ROUND_PREFIX), fp.addr(), slot, d, b2 as u32, body, out);
     1
 }
 
@@ -1893,25 +1893,25 @@ pub(crate) unsafe fn news_leagues_reshuffled(news: usize, body: u32, out: usize)
     let comp = news_comp(read_u32(news + 9));
     let stadium = if !c.is_null() { c.stadium().addr() } else { 0 };
     let city = if stadium != 0 { read_usize(stadium + stadium::CITY) } else { 0 };
-    let nation = if city != 0 && comp != 0 { read_usize(comp + competition::NATION) } else { 0 };
-    if nation == 0 {
+    let nation = Nation(if city != 0 && comp != 0 { read_usize(comp + competition::NATION) } else { 0 });
+    if nation.is_null() {
         news_set(out, 0xa679e0); // "League reshuffled error message"
         return 1;
     }
     if body == 0 {
-        let g = news_g(nation + nation::SHORT_GENDER_NAME);
-        f(NEWS_TEXT_BUFFER, 0xa67a00, g, g, nation + nation::SHORT_NAME);
+        let g = news_g(nation.addr() + nation::SHORT_GENDER_NAME);
+        f(NEWS_TEXT_BUFFER, 0xa67a00, g, g, nation.addr() + nation::SHORT_NAME);
         news_set(out, NEWS_TEXT_BUFFER);
-        news_link(out, nation + nation::SHORT_NAME, 0x7d5, exe::database_get_national_team(nation));
+        news_link(out, nation.addr() + nation::SHORT_NAME, 0x7d5, exe::database_get_national_team(nation));
         return 1;
     }
     covered!("gra_1 leagues reshuffled body");
-    let (gc, gk, gt, gn) = (news_g(c.addr() + club::GENDER_NAME), news_g(comp + competition::SHORT_GENDER_NAME), news_g(city + city::GENDER_NAME), news_g(nation + nation::GENDER_NAME));
-    f(NEWS_TEXT_BUFFER, 0xa67a2c, gc, gc, gk, gk, gt, gt, gn, gn, c.addr() + club::NAME, comp + competition::SHORT_NAME, city + 4, nation + 4);
+    let (gc, gk, gt, gn) = (news_g(c.addr() + club::GENDER_NAME), news_g(comp + competition::SHORT_GENDER_NAME), news_g(city + city::GENDER_NAME), news_g(nation.addr() + nation::GENDER_NAME));
+    f(NEWS_TEXT_BUFFER, 0xa67a2c, gc, gc, gk, gk, gt, gt, gn, gn, c.addr() + club::NAME, comp + competition::SHORT_NAME, city + 4, nation.addr() + 4);
     news_set(out, NEWS_TEXT_BUFFER);
     news_link(out, c.addr() + club::NAME, 0x7d5, c.addr());
     news_link(out, comp + competition::SHORT_NAME, 0x7d0, comp);
-    news_link(out, nation + 4, 0x7d5, exe::database_get_national_team(nation));
+    news_link(out, nation.addr() + 4, 0x7d5, exe::database_get_national_team(nation));
     1
 }
 
@@ -2376,8 +2376,8 @@ pub(crate) unsafe fn news_match_report(news: usize, body: u32, out: usize) -> u3
     let mut score = [0u8; 0xc];
     let scp = score.as_mut_ptr() as usize;
     sprintf(scp, 0x98c114, ga.max(gb) as i32, ga.min(gb) as i32); // "%d-%d"
-    let human = read_usize(G_SCREEN_RECORDS_MANAGER.wrapping_add((read_i16(G_SCREEN_MANAGER_CURRENT_SLOT) as i32 as usize).wrapping_mul(0x300)));
-    let job = if human != 0 { read_usize(human + staff::CLUB_JOB) } else { 0 };
+    let human = Staff(read_usize(G_SCREEN_RECORDS_MANAGER.wrapping_add((read_i16(G_SCREEN_MANAGER_CURRENT_SLOT) as i32 as usize).wrapping_mul(0x300))));
+    let job = if !human.is_null() { human.club_job().addr() } else { 0 };
     let mine = if job != 0 { club_i == -1 || club_i == read_i32(job) } else { club_i == -1 };
     let mut name = [0u8; 0x12c];
     let np = name.as_mut_ptr() as usize;

@@ -552,22 +552,22 @@ pub(crate) unsafe extern "thiscall" fn transfer_rules_get_ineligibility_code(thi
         covered!("sx21_2 contract type 5");
         return 3; // sx21_2: contract type 5
     }
-    let lc = exe::contract_manager_get_loan_contract(read_usize(G_CONTRACT_MANAGER), player);
-    if lc == 0 || exe::database_is_national_team(game.home_club().addr()) != 0 {
+    let lc = Contract(exe::contract_manager_get_loan_contract(read_usize(G_CONTRACT_MANAGER), player));
+    if lc.is_null() || exe::database_is_national_team(game.home_club().addr()) != 0 {
         return 0;
     }
     let club = Staff(player).club_job();
     if club != game.home_club() && club != game.away_club() {
         return 0;
     }
-    if read_u8(lc + contract::NON_PROMOTION_RC) == 0 { // the loan may not play in other competitions [inference]
+    if lc.non_promotion_rc() == 0 { // the loan may not play in other competitions [inference]
         let c = comp();
         if c != club.division().addr() && c != club.last_division().addr() && !friendly(c) && !reserve(comp()) {
             covered!("sx21_2 loan outside the club's leagues");
             return 0xa;
         }
     }
-    if read_u8(lc + contract::MINIMUM_FEE_RC) != 0 { // the loan may play against his own club [inference]
+    if lc.minimum_fee_rc() != 0 { // the loan may play against his own club [inference]
         return 0;
     }
     if game.home_club().addr() == game_club_of_contract(game_get_contract_and_store(player)).addr()
@@ -1296,6 +1296,7 @@ pub(crate) unsafe extern "thiscall" fn transfer_offer_build_bid(this: usize, pla
 /// and the random generator. When the original allocated (an exchange list kept, or a contract offer in `*out`), the
 /// copy cannot run again: only the original.
 pub(crate) unsafe extern "thiscall" fn compare_transfer_offer_build_bid(this: usize, player: usize, club: usize, slot: usize, max_fee: i32, pre_contract: u8, out: *mut usize) -> u32 {
+    let club = Club(club);
     let this = Offer(this);
     let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, usize, usize, i32, u8, *mut usize) -> u32>(IDX_TRANSFER_OFFER_BUILD_BID);
     let mut regions = vec![(this.addr(), 0x41usize), (G_CONTRACT_LOOKUP_RESULT, 4)];
@@ -1305,8 +1306,8 @@ pub(crate) unsafe extern "thiscall" fn compare_transfer_offer_build_bid(this: us
     }
     // the club valuation (0x840d80, from 0x8e65c2) draws and stores [[club + 0xcf] + 0x69] the first time: restored, or
     // the copy finds it set and draws once less than the original (batch 356's real game)
-    if club != 0 && read_usize(club + club::MANAGER) != 0 {
-        regions.push((read_usize(club + club::MANAGER) + staff::NON_PLAYER, 4));
+    if !club.is_null() && club.manager().addr() != 0 {
+        regions.push((club.manager().addr() + staff::NON_PLAYER, 4));
     }
     // the player's first injury query of the day runs the day's fitness update (0x62c680), which draws (0x62ca4f,
     // 0x62cb18) and caches it: the original, run first, did it and the copy found it done, one or two draws short
@@ -1315,18 +1316,18 @@ pub(crate) unsafe extern "thiscall" fn compare_transfer_offer_build_bid(this: us
         exe::injury_get_player_injury_status(read_usize(G_INJURY), player);
     }
     let before = crate::comparison::MemorySnapshot::read(&regions);
-    let r = o(this.addr(), player, club, slot, max_fee, pre_contract, out);
+    let r = o(this.addr(), player, club.addr(), slot, max_fee, pre_contract, out);
     if (this.exchange_players().addr() as u32) != 0 || (!out.is_null() && *out != 0) {
         return r;
     }
     let after = crate::comparison::MemorySnapshot::read(&regions);
     before.write_back();
-    let c = crate::rng::pause_trace(|| transfer_offer_build_bid(this.addr(), player, club, slot, max_fee, pre_contract, out));
+    let c = crate::rng::pause_trace(|| transfer_offer_build_bid(this.addr(), player, club.addr(), slot, max_fee, pre_contract, out));
     let mine = crate::comparison::MemorySnapshot::read(&regions);
     after.write_back();
     let equal = after == mine;
     SCOREBOARD.record(equal && r == c, || format!("transfer_offer_build_bid(offer {:#x}, player {:#x}, club {:#x}, slot {:#x}, max {}, pre {}) original={} {:x?} rust={} {:x?}",
-        this.addr(), player, club, slot, max_fee, pre_contract, r, after, c, mine));
+        this.addr(), player, club.addr(), slot, max_fee, pre_contract, r, after, c, mine));
     r
 }
 

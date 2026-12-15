@@ -6230,7 +6230,8 @@ pub(crate) unsafe fn club_screen_no_last_match_box(texts: &NoLastMatchTexts, clu
 /// stats index +8, its two clubs +0xc and +0x10 and its two date words +0x2a and +0x28; the original passes the words
 /// in dword slots whose high halves are register leftovers, 0 here: the callee compares words).
 pub(crate) unsafe fn club_screen_last_match_found(last_match: usize) -> bool {
-    exe::match_stats_fixture_entry_matches(read_usize(G_MATCH_STATS), read_i32(last_match + 8), read_i32(last_match + fixture::HOME_CLUB_ID), read_i32(last_match + fixture::AWAY_CLUB_ID), read_u16(last_match + fixture::DAY) as i32, read_u16(last_match + fixture::YEAR) as i32) != 0
+    let last_match = Fixture(last_match);
+    exe::match_stats_fixture_entry_matches(read_usize(G_MATCH_STATS), read_i32(last_match.addr() + 8), last_match.home_club_id() as i32 , last_match.away_club_id() as i32 , last_match.day() as i32, last_match.year() as i32) != 0
 }
 
 /// The squad tab's squad number drags (the current human's numbers, `G_HUMAN_MANAGER`): action 0x23 dropped on another

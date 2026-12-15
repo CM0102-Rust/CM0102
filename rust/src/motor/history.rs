@@ -981,10 +981,10 @@ pub(crate) unsafe fn verify_history_file(name: *const u8) -> usize {
         }
         4 => {
             for k in 0..read_i32(G_STAFF_COUNT).max(0) as usize {
-                let person = staff_at(k as isize).addr();
-                let second = match read_usize(person + 8) { 0 => his_file::ANY_NAME, p => p };
-                let first = match read_usize(person + 4) { 0 => his_file::ANY_NAME, p => p };
-                let birth = person + staff::DATE_OF_BIRTH;
+                let person = Staff(staff_at(k as isize).addr());
+                let second = match read_usize(person.addr() + 8) { 0 => his_file::ANY_NAME, p => p };
+                let first = match read_usize(person.addr() + 4) { 0 => his_file::ANY_NAME, p => p };
+                let birth = person.addr() + staff::DATE_OF_BIRTH;
                 let year = read_u16(birth + 2) as u32;
                 let month = exe::date_get_month(birth) as i8 as i32 + 1;
                 let day = exe::date_get_day_of_month(birth) as i16 as i32;

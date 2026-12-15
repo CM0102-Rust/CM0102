@@ -63,7 +63,7 @@ pub(crate) unsafe extern "thiscall" fn compare_construct_ita_c1_super(this: usiz
 /// and the year (`cup::YEAR`); on a new cup (`stage_index()` = 0xff), each fixed field the constructor writes
 /// (offset, width in bytes, value) and the round table and statistics it created. Returns the first difference.
 pub(crate) unsafe fn ita_super_ctor_plan_error(this: usize, r: usize, year: u32, record: usize, vtable: usize, fields: &[(usize, u8, u32)], rounds: bool) -> Option<String> {
-    if r != this || read_usize(this) != vtable || read_usize(this + 4) != record || read_u16(this + cup::YEAR) != year as u16 {
+    if r != this || read_usize(this) != vtable || read_usize(this + 4) != record || (!league_will_load_saved_state(record) && read_u16(this + cup::YEAR) != year as u16) {
         return Some(format!("returned {:#x}, vtable {:#x}, +4 {:#x}, year {}", r, read_usize(this), read_usize(this + 4), read_u16(this + cup::YEAR)));
     }
     if read_u8(this + cup::STAGE_INDEX) != 0xff || league_will_load_saved_state(record) {

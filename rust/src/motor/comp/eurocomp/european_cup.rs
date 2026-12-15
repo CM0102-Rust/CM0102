@@ -1381,19 +1381,20 @@ pub(crate) unsafe extern "thiscall" fn compare_european_cup_start_new_season(thi
 /// Original: `EuropeanCup::build_fate_news_text` (0x584550, european_cup.cpp, thiscall, ret 0x28).
 #[allow(clippy::too_many_arguments)]
 pub(crate) unsafe extern "thiscall" fn european_cup_build_fate_news_text(this: usize, club_id: u32, outcome: u32, stage: u32, a4: u32, fixture: usize, a6: u32, _a7: u32, a8: u32, news: u32, text: usize) {
+    let fixture = Fixture(fixture);
     let (d, f) = (outcome as u8, stage as u8 as i8);
     let comp = read_usize(this + 4);
     let uefa = read_usize(G_CLUB_COMP_TABLE).wrapping_add(read_usize(KEY_CLUB_COMP_UEFA_CUP).wrapping_mul(0x6b));
     let generic = |s: i32| {
         let g: unsafe extern "thiscall" fn(usize, u32, u32, i32, u32, usize, u32, u32, u32, u32, usize) = core::mem::transmute(FN_COMP_BUILD_FATE_NEWS_TEXT);
-        g(this, club_id, outcome, s, a4, fixture, a6, 0, a8, news, text);
+        g(this, club_id, outcome, s, a4, fixture.addr(), a6, 0, a8, news, text);
     };
     let cup_news = || {
         let g: unsafe extern "C" fn(u32, u32, usize, i32, u32, usize) = core::mem::transmute(FN_COMP_UTIL_WRITE_GROUP_QUALIFY_NEWS);
         g(club_id, a4, comp, 6, news, text);
     };
     if f == -1 {
-        let w = read_u16(fixture + fixture::ROUND_NAME) as u32;
+        let w = (fixture.round_name() as u16) as u32;
         if exe::comp_util_get_base_round_id(w) as u16 == 0xfa || exe::comp_util_get_base_round_id(w) as u16 == 0x104 || news != 0 {
             return generic(-1);
         }
@@ -1433,19 +1434,20 @@ pub(crate) unsafe extern "thiscall" fn european_cup_build_fate_news_text(this: u
 /// paths of the generic news (0x48c6d0, 0x4b4590, which may also write the news object) only the original.
 #[allow(clippy::too_many_arguments)]
 pub(crate) unsafe extern "thiscall" fn compare_european_cup_build_fate_news_text(this: usize, club_id: u32, outcome: u32, stage: u32, a4: u32, fixture: usize, a6: u32, a7: u32, a8: u32, news: u32, text: usize) {
+    let fixture = Fixture(fixture);
     let o = original_fn::<unsafe extern "thiscall" fn(usize, u32, u32, u32, u32, usize, u32, u32, u32, u32, usize)>(IDX_EUROPEAN_CUP_BUILD_FATE_NEWS_TEXT);
     let (d, f) = (outcome as u8, stage as u8 as i8);
     let text_only = text != 0 && if f == -1 {
-        let w = if fixture != 0 { read_u16(fixture + fixture::ROUND_NAME) as u32 } else { 0 };
-        fixture != 0 && news == 0 && exe::comp_util_get_base_round_id(w) as u16 != 0xfa && exe::comp_util_get_base_round_id(w) as u16 != 0x104
+        let w = if !fixture.is_null() { (fixture.round_name() as u16) as u32 } else { 0 };
+        !fixture.is_null() && news == 0 && exe::comp_util_get_base_round_id(w) as u16 != 0xfa && exe::comp_util_get_base_round_id(w) as u16 != 0x104
     } else {
         f < 0xc && d == 0xfe
     };
     if !text_only {
-        return o(this, club_id, outcome, stage, a4, fixture, a6, a7, a8, news, text);
+        return o(this, club_id, outcome, stage, a4, fixture.addr(), a6, a7, a8, news, text);
     }
-    compare_text_writer(text, || o(this, club_id, outcome, stage, a4, fixture, a6, a7, a8, news, text),
-        |t| european_cup_build_fate_news_text(this, club_id, outcome, stage, a4, fixture, a6, a7, a8, news, t),
+    compare_text_writer(text, || o(this, club_id, outcome, stage, a4, fixture.addr(), a6, a7, a8, news, text),
+        |t| european_cup_build_fate_news_text(this, club_id, outcome, stage, a4, fixture.addr(), a6, a7, a8, news, t),
         || format!("european_cup_build_fate_news_text(club {}, outcome {}, stage {})", club_id, d, f));
 }
 
@@ -1538,13 +1540,13 @@ pub(crate) unsafe fn european_turnover_update_seeding() {
 /// 0x20 -> cdecl) set in `text` (Text::set_string 0x4ae660(text, 0xde1f64), thiscall, ret 4) with the club link
 /// (Text::add_link 0x4ae8a0(text, club name, 0x7d5, club), thiscall, ret 0xc) and the competition link (exe::text_add_link(text, (/// `link_name`) as usize as *const u8, 0x7d0, `link_data`)).
 pub(crate) unsafe fn european_cup_fate_text(text: usize, club_id: u32, format: usize, comp_byte: u8, comp_name: usize, link_data: usize) {
-    let club = read_usize(G_CLUB_TABLE).wrapping_add((club_id as usize).wrapping_mul(club::SIZE));
-    let b = read_u8(club + club::SHORT_GENDER_NAME) as i8 as i32;
+    let club = Club(read_usize(G_CLUB_TABLE).wrapping_add((club_id as usize).wrapping_mul(club::SIZE)));
+    let b = club.short_gender_name() as i8 as i32;
     let k = comp_byte as i8 as i32;
     let sprintf: unsafe extern "C" fn(usize, usize, i32, i32, i32, i32, usize, usize) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF);
-    sprintf(0xde1f64, format, b, b, k, k, club + club::SHORT_NAME, comp_name);
+    sprintf(0xde1f64, format, b, b, k, k, club.addr() + club::SHORT_NAME, comp_name);
     exe::text_set_string(text, (0xde1f64) as usize as *const u8);
-    exe::text_add_link(text, (club + club::SHORT_NAME) as usize as *const u8, 0x7d5, club); // cqx14: the club link
+    exe::text_add_link(text, (club.addr() + club::SHORT_NAME) as usize as *const u8, 0x7d5, club); // cqx14: the club link
     exe::text_add_link(text, (comp_name) as usize as *const u8, 0x7d0, link_data);
 }
 

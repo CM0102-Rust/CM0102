@@ -168,7 +168,7 @@ pub(crate) unsafe extern "thiscall" fn compare_seed_teams(this: usize) {
     if this.year() != 0x7d2 {
         return o(this.addr());
     }
-    let reg = [(this.addr() + league::ENTRANT_COUNT, 0x16usize), (this.addr() + world_cup_fields::DRAW_SLOT_CLUB, 0xa0usize)];
+    let reg = [(this.addr() + league::ENTRANT_COUNT, 0x16usize), (this.addr() + world_cup_fields::DRAW_SLOT_CLUB, 0xa0usize), comp_history_region()];
     let (_, _, igual, _, _) = crate::comparison::side_by_side(&reg, || o(this.addr()), || seed_teams(this.addr()));
     SCOREBOARD.record(igual, || "seed_teams: a Copa de 2002 mudou".to_string());
 }

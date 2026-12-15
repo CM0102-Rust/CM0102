@@ -31,7 +31,7 @@ pub(crate) unsafe extern "thiscall" fn compare_con_merc_cup_select_invited_clubs
     let lo = core::cell::Cell::new(0usize);
     let lr = core::cell::Cell::new(0usize);
     let a_ = crate::rng::STATE_REGIONS;
-    let reg = [(this + con_merc_cup::DRAWN_CLUB_COUNT, 4usize), (G_MOUSE_LEFT_BUTTON_DOWN, 4), a_[0], a_[1]];
+    let reg = [(this + con_merc_cup::DRAWN_CLUB_COUNT, 4usize), (G_MOUSE_LEFT_BUTTON_DOWN, 4), a_[0], a_[1], comp_history_region()];
     let (a, b, igual, _, _) = crate::comparison::side_by_side(&reg, || {
         let r = o(this);
         lo.set(read_usize(this + con_merc_cup::DRAWN_CLUBS));

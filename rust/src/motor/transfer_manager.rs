@@ -9261,8 +9261,8 @@ pub(crate) unsafe extern "thiscall" fn write_transfer_finalised_news_text(_this:
     let fmt = news_text_format();
     let slot = |k: u32| exe::newsitem_get_slot(news, k);
     let mut status = slot(9) as u8;
-    let hm = read_usize(G_SCREEN_RECORDS_MANAGER + 0x300 * read_i16(G_SCREEN_MANAGER_CURRENT_SLOT) as isize as usize);
-    if hm != 0 && ![0xe, 3, 0x10, 2, 0x12, 0x11, 0xff].contains(&status) {
+    let hm = Staff(read_usize(G_SCREEN_RECORDS_MANAGER + 0x300 * read_i16(G_SCREEN_MANAGER_CURRENT_SLOT) as isize as usize));
+    if !hm.is_null() && ![0xe, 3, 0x10, 2, 0x12, 0x11, 0xff].contains(&status) {
         let index = slot(6) as i32;
         let serial = slot(7);
         let tm = read_usize(G_TRANSFER_MANAGER);
@@ -9270,7 +9270,7 @@ pub(crate) unsafe extern "thiscall" fn write_transfer_finalised_news_text(_this:
         let at = if index < read_i32(tm + 4) { arr.wrapping_add((index as usize).wrapping_mul(4)) } else { arr };
         let o = Offer(read_usize(at));
         let set: unsafe extern "thiscall" fn(usize, usize, u32, u32, i32, usize) = core::mem::transmute(FN_NEWS_SET_ITEM_SLOT); // News::set_item_slot
-        let store = |v: u8| set(read_usize(G_NEWS), hm, read_u32(news + news_item::ID), 9, v as i8 as i32, news);
+        let store = |v: u8| set(read_usize(G_NEWS), hm.addr(), read_u32(news + news_item::ID), 9, v as i8 as i32, news);
         if o.is_null() || (o.serial() as u32) != serial {
             store(0xff);
             status = 0xff;
@@ -9278,7 +9278,7 @@ pub(crate) unsafe extern "thiscall" fn write_transfer_finalised_news_text(_this:
             let st = o.status();
             if st != 0 {
                 let buyer = club_at(o.buyer_club_id() as i32 as isize).addr();
-                let new = if read_usize(hm + staff::CLUB_JOB) == buyer {
+                let new = if hm.club_job().addr() == buyer {
                     match st { 0x12 | 3 => Some(st), 0xd | 0xe | 0x13 => Some(0xd), _ => None }
                 } else {
                     match st { 0x11 | 2 => Some(st), 0xc | 0xe | 0x13 => Some(0xc), _ => None }
@@ -10377,8 +10377,8 @@ pub(crate) unsafe extern "thiscall" fn write_offer_accepted_news_text(_this: usi
     let mut name = [0u8; 0x12c];
     let np = name.as_ptr() as usize;
     if full != 0 {
-        let hm = read_usize(G_SCREEN_RECORDS_MANAGER + 0x300 * read_i16(G_SCREEN_MANAGER_CURRENT_SLOT) as isize as usize);
-        let human_club = if hm != 0 { read_usize(hm + staff::CLUB_JOB) } else { 0 };
+        let hm = Staff(read_usize(G_SCREEN_RECORDS_MANAGER + 0x300 * read_i16(G_SCREEN_MANAGER_CURRENT_SLOT) as isize as usize));
+        let human_club = if !hm.is_null() { hm.club_job().addr() } else { 0 };
         let (person, s1, s2, s3, s4, s5) = (slot(0), slot(1), slot(2), slot(3), slot(4), slot(5));
         let talks = slot(6) != 0;
         let loan = slot(9) as u8 == 1;

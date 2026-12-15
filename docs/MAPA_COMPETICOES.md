@@ -2,15 +2,15 @@
 
 Gerado por `python engenharia-reversa/competicoes.py` (o mapa de funções de maxevans60, CC BY 4.0, e a cobertura de uma carreira com as 8 ligas `ENG ESP ITA FRA BRA JPN AUS USA` até 2002-06-01, `levas/competicoes/`; as rotinas já em Rust não levam contador). "falta" = chamada ao menos uma vez nessa carreira e ainda não está em Rust (a lista para `candidatos.py --competicoes` fica em `docs/cobertura_competicoes.txt`).
 
-**Total:** 2695 funções, 1475.7 KB; em Rust 2571 (96.4% dos bytes); faltam 0 (0.0 KB).
+**Total:** 2695 funções, 1475.7 KB; em Rust 2641 (98.2% dos bytes); faltam 0 (0.0 KB).
 
 | Grupo | Funções | KB | Rust | Falta (KB) | Progresso |
 |---|---|---|---|---|---|
-| Base: Liga, Copa, comp, calendário, sorteios | 396 | 272.6 | 379 | 0 (0.0) | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟨 **99.8%** |
+| Base: Liga, Copa, comp, calendário, sorteios | 396 | 272.6 | 380 | 0 (0.0) | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟨 **99.9%** |
 | Ligas nacionais (formato de cada divisão) | 1048 | 647.8 | 1033 | 0 (0.0) | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟨 **99.4%** |
 | Copas nacionais | 526 | 228.3 | 526 | 0 (0.0) | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩 **100.0%** |
-| Competições europeias | 221 | 98.2 | 204 | 0 (0.0) | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟨 **92.0%** |
-| Continentais fora da Europa | 203 | 105.2 | 132 | 0 (0.0) | 🟩🟩🟩🟩🟩🟩🟩🟨⬜⬜ **73.9%** |
+| Competições europeias | 221 | 98.2 | 208 | 0 (0.0) | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟨 **93.9%** |
+| Continentais fora da Europa | 203 | 105.2 | 197 | 0 (0.0) | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟨 **96.6%** |
 | Copa do Mundo e eliminatórias | 158 | 92.4 | 154 | 0 (0.0) | 🟩🟩🟩🟩🟩🟩🟩🟩🟨⬜ **85.0%** |
 | Torneios amistosos | 17 | 4.5 | 17 | 0 (0.0) | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩 **100.0%** |
 | Regras de transferência por nação (`transfer/*_rules.cpp`) | 126 | 26.7 | 126 | 0 (0.0) | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩 **100.0%** |
@@ -28,7 +28,7 @@ Só os arquivos com alguma rotina que falta; ordem: grupo, depois o que falta.
 | `fifa_rankings.cpp` | (raiz) | 20 | 20 | 0 (0.0) |
 | `fix_man.cpp` | (raiz) | 37 | 35 | 0 (0.0) |
 | `friendly.cpp` | (raiz) | 67 | 65 | 0 (0.0) |
-| `host_country.cpp` | (raiz) | 12 | 11 | 0 (0.0) |
+| `host_country.cpp` | (raiz) | 12 | 12 | 0 (0.0) |
 | `league.cpp` | (raiz) | 61 | 61 | 0 (0.0) |
 | `squad_manager.cpp` | (raiz) | 16 | 16 | 0 (0.0) |
 | `stadium.cpp` | (raiz) | 17 | 17 | 0 (0.0) |
@@ -95,8 +95,8 @@ Só os arquivos com alguma rotina que falta; ordem: grupo, depois o que falta.
 | `spa_super.cpp` | cups | 7 | 7 | 0 (0.0) |
 | `usa_mls_all_stars.cpp` | cups | 8 | 8 | 0 (0.0) |
 | `usa_open_cup.cpp` | cups | 6 | 6 | 0 (0.0) |
-| `asia_club_champ.cpp` | eurocomp | 15 | 14 | 0 (0.0) |
-| `asia_cup_winner.cpp` | eurocomp | 17 | 16 | 0 (0.0) |
+| `asia_club_champ.cpp` | eurocomp | 15 | 15 | 0 (0.0) |
+| `asia_cup_winner.cpp` | eurocomp | 17 | 17 | 0 (0.0) |
 | `asia_super_cup.cpp` | eurocomp | 7 | 7 | 0 (0.0) |
 | `con_champ.cpp` | eurocomp | 8 | 8 | 0 (0.0) |
 | `con_merc_cup.cpp` | eurocomp | 16 | 16 | 0 (0.0) |
@@ -108,16 +108,16 @@ Só os arquivos com alguma rotina que falta; ordem: grupo, depois o que falta.
 | `intertoto_cup.cpp` | eurocomp | 13 | 13 | 0 (0.0) |
 | `oceania_club_champ.cpp` | eurocomp | 16 | 16 | 0 (0.0) |
 | `uefa_cup.cpp` | eurocomp | 11 | 11 | 0 (0.0) |
-| `world_club_champ.cpp` | eurocomp | 18 | 4 | 0 (0.0) |
+| `world_club_champ.cpp` | eurocomp | 18 | 6 | 0 (0.0) |
 | `world_club_cup.cpp` | eurocomp | 6 | 6 | 0 (0.0) |
-| `african_nations.cpp` | intercomp | 20 | 15 | 0 (0.0) |
-| `asia_nations.cpp` | intercomp | 17 | 7 | 0 (0.0) |
-| `euro_champ.cpp` | intercomp | 25 | 9 | 0 (0.0) |
-| `euro_champ_qual.cpp` | intercomp | 32 | 20 | 0 (0.0) |
-| `fifa_confed.cpp` | intercomp | 20 | 9 | 0 (0.0) |
+| `african_nations.cpp` | intercomp | 20 | 16 | 0 (0.0) |
+| `asia_nations.cpp` | intercomp | 17 | 17 | 0 (0.0) |
+| `euro_champ.cpp` | intercomp | 25 | 25 | 0 (0.0) |
+| `euro_champ_qual.cpp` | intercomp | 32 | 32 | 0 (0.0) |
+| `fifa_confed.cpp` | intercomp | 20 | 20 | 0 (0.0) |
 | `goldcup.cpp` | intercomp | 57 | 56 | 0 (0.0) |
-| `oceania_nations.cpp` | intercomp | 16 | 10 | 0 (0.0) |
-| `olympics.cpp` | intercomp | 16 | 6 | 0 (0.0) |
+| `oceania_nations.cpp` | intercomp | 16 | 16 | 0 (0.0) |
+| `olympics.cpp` | intercomp | 16 | 15 | 0 (0.0) |
 | `wc_african_cup.cpp` | worldcup | 20 | 20 | 0 (0.0) |
 | `wc_asia_league.cpp` | worldcup | 23 | 23 | 0 (0.0) |
 | `wc_concacaf_cup.cpp` | worldcup | 21 | 21 | 0 (0.0) |

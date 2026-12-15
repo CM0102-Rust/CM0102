@@ -773,7 +773,8 @@ pub(crate) unsafe fn background_find_named(k: i32, record: usize, second: u32, e
 
 /// A background routine side by side over `background_regions` and its return value.
 pub(crate) unsafe fn background_compare<R: PartialEq + core::fmt::Debug + Copy>(name: &str, original: impl FnOnce() -> R, rust: impl FnOnce() -> R) -> R {
-    let reg = background_regions();
+    let mut reg = background_regions();
+    reg.push(comp_history_region()); // 0x4afd80 re-sorts it (unstable qsort): the copy starts from the original's input
     let (r, n, same, mo, mr) = crate::comparison::side_by_side(&reg, original, || crate::rng::without_counting(rust));
     SCOREBOARD.record(same && r == n, || format!("background {}: original={:?} rust={:?} differences {:?}", name, r, n, first_differences(&mo, &mr)));
     r

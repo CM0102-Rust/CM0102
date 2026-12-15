@@ -269,7 +269,10 @@ pub(crate) unsafe extern "thiscall" fn compare_wc_south_american_league_count_ex
     let o = original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_WC_SOUTH_AMERICAN_LEAGUE_COUNT_EXEMPT_NATIONS);
     let south = this + wc_south_american_league_fields::EXEMPT_COUNT;
     let (a, b) = (read_u8(south), read_u8(south + 1));
+    // 0x4afd80 re-sorts the competition history (unstable qsort): the original runs on the history as it was
+    let history = crate::comparison::MemorySnapshot::read(&[comp_history_region()]);
     wc_south_american_league_count_exempt_nations(this);
+    history.write_back();
     let mine = (read_u8(south), read_u8(south + 1));
     write_u8(south, a);
     write_u8(south + 1, b);

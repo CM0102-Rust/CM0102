@@ -169,18 +169,18 @@ pub(crate) unsafe extern "thiscall" fn find_clubs(this: usize, text: usize, nati
     write_u32(this + SEARCH_ENG_COUNT, 0);
     let count = read_i32(G_CLUB_COUNT).wrapping_sub(read_i32(G_NATION_COUNT));
     for i in 0..count.max(0) {
-        let club = club_at(i as isize).addr();
-        let nation = read_usize(club + club::NATION); // the club's nation
-        if exe::database_is_national_team(club) != national || nation == 0 || read_usize(nation + nation::CONTINENT) == 0 {
+        let club = Club(club_at(i as isize).addr());
+        let nation = club.nation(); // the club's nation
+        if exe::database_is_national_team(club) != national || nation.is_null() || nation.continent() == 0 {
             continue;
         }
         let matches = read_u8(text) == 0
-            || search_text_matches_club(club, text) != 0
-            || search_text_matches_division(read_usize(club + club::DIVISION), text) != 0 // the club's division
-            || search_text_matches_nation(nation, text) != 0
-            || search_text_matches_continent(read_usize(nation + nation::CONTINENT), text) != 0; // the nation's continent
+            || search_text_matches_club(club.addr(), text) != 0
+            || search_text_matches_division(club.division().addr(), text) != 0 // the club's division
+            || search_text_matches_nation(nation.addr(), text) != 0
+            || search_text_matches_continent(nation.continent(), text) != 0; // the nation's continent
         if matches {
-            write_usize(out, club);
+            write_usize(out, club.addr());
             out += 4;
             write_u32(this + SEARCH_ENG_COUNT, read_u32(this + SEARCH_ENG_COUNT) + 1);
         }
@@ -352,18 +352,18 @@ pub(crate) unsafe fn staff_kind_fits(p: usize, players: u32) -> bool {
 /// second nation, his club, its division, its nation and that nation's continent.
 pub(crate) unsafe fn staff_matches_text(p: usize, text: usize) -> bool {
     let p = Staff(p);
-    let nation = p.nation().addr();
-    let club = p.club_job().addr();
-    let club_nation = if club != 0 { read_usize(club + club::NATION) } else { 0 }; // the club's nation
+    let nation = p.nation();
+    let club = p.club_job();
+    let club_nation = Nation(if !club.is_null() { club.nation().addr() } else { 0 }); // the club's nation
     read_u8(text) == 0
         || search_text_matches_staff_name(p.addr(), text) != 0
-        || search_text_matches_nation(nation, text) != 0
-        || (nation != 0 && search_text_matches_continent(read_usize(nation + nation::CONTINENT), text) != 0) // the nation's continent
+        || search_text_matches_nation(nation.addr(), text) != 0
+        || (!nation.is_null() && search_text_matches_continent(nation.continent(), text) != 0) // the nation's continent
         || search_text_matches_nation(p.second_nation().addr(), text) != 0
-        || search_text_matches_club(club, text) != 0
-        || (club != 0 && search_text_matches_division(read_usize(club + club::DIVISION), text) != 0) // the club's division
-        || search_text_matches_nation(club_nation, text) != 0
-        || (club_nation != 0 && search_text_matches_continent(read_usize(club_nation + nation::CONTINENT), text) != 0)
+        || search_text_matches_club(club.addr(), text) != 0
+        || (!club.is_null() && search_text_matches_division(club.division().addr(), text) != 0) // the club's division
+        || search_text_matches_nation(club_nation.addr(), text) != 0
+        || (!club_nation.is_null() && search_text_matches_continent(club_nation.continent(), text) != 0)
 }
 
 /// One pass over the people for a special word: each person that `keep` accepts goes into the results.
@@ -390,8 +390,8 @@ pub(crate) unsafe fn staff_contract_pass(this: usize, bits: u32) {
         if club == 0 {
             continue; // sx19b_11: the pointer stays (the original's defect)
         }
-        let c = exe::contract_manager_get_contract_for_club(read_usize(G_CONTRACT_MANAGER), p, club);
-        if c != 0 && read_u32(c + contract::GRIEVANCES) & bits != 0 { // the contract's flags
+        let c = Contract(exe::contract_manager_get_contract_for_club(read_usize(G_CONTRACT_MANAGER), p, club));
+        if !c.is_null() && c.grievances() & bits != 0 { // the contract's flags
             write_usize(out, p);
             out += 4;
             write_u32(this + SEARCH_ENG_COUNT, read_u32(this + SEARCH_ENG_COUNT) + 1);

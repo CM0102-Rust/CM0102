@@ -337,7 +337,8 @@ pub(crate) unsafe extern "thiscall" fn bra_champ_cup_set_predicted_positions(thi
 pub(crate) unsafe extern "thiscall" fn compare_construct_bra_champ_cup(this: usize, year: u32, record: usize) -> usize {
     let r = original_fn::<unsafe extern "thiscall" fn(usize, u32, usize) -> usize>(IDX_CONSTRUCT_BRA_CHAMP_CUP)(this, year, record);
     let cup = League(this);
-    let ok = r == this && read_usize(this) == BRA_CHAMP_CUP_VTABLE && cup.year() == year as u16 as i16 && cup.competition().addr() == record
+    // a cup loaded from the save keeps the saved year (12/12/2026)
+    let ok = r == this && read_usize(this) == BRA_CHAMP_CUP_VTABLE && (league_will_load_saved_state(record) || cup.year() == year as u16 as i16) && cup.competition().addr() == record
         && cup.substitutions_allowed() == 3 && cup.substitutes_named() == 7 && cup.discipline_rule() == 6 && cup.importance() == 0xc;
     SCOREBOARD.record(ok, || format!("construct_bra_champ_cup({:#x}, {}, {:#x}): returned {:#x}, vtable {:#x}, year {}, record {:#x}, bench {}/{}, discipline {}, importance {}",
         this, year as u16, record, r, read_usize(this), cup.year(), cup.competition().addr(), cup.substitutes_named(), cup.substitutions_allowed(), cup.discipline_rule(), cup.importance()));

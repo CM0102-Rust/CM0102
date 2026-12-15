@@ -589,3 +589,31 @@ pub(crate) unsafe extern "thiscall" fn compare_asia_cup_winner_set_up_rounds(thi
     let o = original_fn::<unsafe extern "thiscall" fn(usize) -> i32>(IDX_ASIA_CUP_WINNER_SET_UP_ROUNDS);
     compare_set_up_prize_rounds("asia_cup_winner_set_up_rounds", Cup(this), || o(this), || asia_cup_winner_set_up_rounds(this))
 }
+
+/// rule: the Asian Cup Winners' Cup turnover, as the Asian Club Championship's, with its own clubs, team entries and zone
+/// stage (`asian_club_cup_new_season`).
+/// Original: `AsiaCupWinner::start_new_season` (0x40d5b0, asia_cup_winner.cpp, thiscall, ret 0).
+pub(crate) unsafe extern "thiscall" fn asia_cup_winner_start_new_season(this: usize) -> u32 {
+    asian_club_cup_new_season(Cup(this), &ASIAN_CUP_WINNERS_CUP_TURNOVER, "cx03_18 asian cup winners turnover")
+}
+
+/// Comparer for `asia_cup_winner_start_new_season` (as above).
+pub(crate) unsafe extern "thiscall" fn compare_asia_cup_winner_start_new_season(this: usize) -> u32 {
+    let o = original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_ASIA_CUP_WINNER_START_NEW_SEASON);
+    compare_cup_new_season("asia_cup_winner_start_new_season", Cup(this), || o(this))
+}
+
+/// The Asian Cup Winners' Cup turnover: lines 0x1d4, 0x1de, 0x1e5 and 0x1ec of asia_cup_winner.cpp.
+pub(crate) const ASIAN_CUP_WINNERS_CUP_TURNOVER: AsianClubCupTurnover = AsianClubCupTurnover {
+    select: FN_ASIACUPWINNER_SELECT_QUALIFIED_CLUBS, entries: FN_ASIACUPWINNER_CREATE_TEAM_ENTRIES,
+    first_stage: FN_ASIACUPWINNER_CREATE_ZONE_STAGE, file: 0x987b60, rows: [0x1d4, 0x1de, 0x1e5, 0x1ec],
+};
+
+/// AsiaCupWinner::select_qualified_clubs (thiscall, ret 0; 0 = failure).
+pub(crate) const FN_ASIACUPWINNER_SELECT_QUALIFIED_CLUBS: usize = 0x40d830;
+
+/// AsiaCupWinner::create_team_entries (thiscall, ret 0; negative = failure).
+pub(crate) const FN_ASIACUPWINNER_CREATE_TEAM_ENTRIES: usize = 0x40d4d0;
+
+/// AsiaCupWinner::create_zone_stage (thiscall, ret 0).
+pub(crate) const FN_ASIACUPWINNER_CREATE_ZONE_STAGE: usize = 0x40ddf0;

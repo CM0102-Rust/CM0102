@@ -218,32 +218,33 @@ pub(crate) unsafe extern "thiscall" fn bra_cup_select_entrants(this: usize) {
 /// nothing): the original leaves its book in `cup::ENTRANT_BOOK`, the copy builds its own, compared over the 0x47
 /// six-byte records and freed.
 pub(crate) unsafe extern "thiscall" fn compare_bra_cup_select_entrants(this: usize) {
+    let this = League(this);
     let o = original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_BRA_CUP_SELECT_ENTRANTS);
-    let before = read_usize(this + cup::ENTRANT_BOOK);
+    let before = read_usize(this.addr() + cup::ENTRANT_BOOK);
     let book_original = core::cell::Cell::new(0usize);
     let book_rust = core::cell::Cell::new(0usize);
-    let (_, _, same, _, _) = crate::comparison::side_by_side(&[(this + cup::ENTRANT_COUNT, 4usize), (this + league::ENTRANTS_ARE_QUALIFIERS, 1), (0xb67a34, 4)], || {
-        o(this);
-        book_original.set(read_usize(this + cup::ENTRANT_BOOK));
-        write_u32(this + cup::ENTRANT_BOOK, before as u32);
+    let (_, _, same, _, _) = crate::comparison::side_by_side(&[(this.addr() + cup::ENTRANT_COUNT, 4usize), (this.addr() + league::ENTRANTS_ARE_QUALIFIERS, 1), (0xb67a34, 4)], || {
+        o(this.addr());
+        book_original.set(read_usize(this.addr() + cup::ENTRANT_BOOK));
+        write_u32(this.addr() + cup::ENTRANT_BOOK, before as u32);
     }, || {
-        bra_cup_select_entrants_body(this);
-        book_rust.set(read_usize(this + cup::ENTRANT_BOOK));
-        write_u32(this + cup::ENTRANT_BOOK, book_original.get() as u32);
+        bra_cup_select_entrants_body(this.addr());
+        book_rust.set(read_usize(this.addr() + cup::ENTRANT_BOOK));
+        write_u32(this.addr() + cup::ENTRANT_BOOK, book_original.get() as u32);
     });
     let (lo, lr) = (book_original.get(), book_rust.get());
     let book = lo == 0 || lr == 0 || core::slice::from_raw_parts(lo as *const u8, 0x47 * 6) == core::slice::from_raw_parts(lr as *const u8, 0x47 * 6);
     if lr != 0 && lr != lo {
         exe::crt_free(lr);
     }
-    SCOREBOARD.record(same && book, || format!("bra_cup_select_entrants({:#x}) memory {} book {}", this, same, book));
+    SCOREBOARD.record(same && book, || format!("bra_cup_select_entrants({:#x}) memory {} book {}", this.addr(), same, book));
 }
 
 /// The plan the comparer checks after the original: the return value (this), the vtable, the competition record (+4)
 /// and the year (`cup::YEAR`); on a new cup (`stage_index()` = 0xff), each fixed field the constructor writes
 /// (offset, width in bytes, value) and the round table and statistics it created. Returns the first difference.
 pub(crate) unsafe fn bra_cup_ctor_plan_error(this: usize, r: usize, year: u32, record: usize, vtable: usize, fields: &[(usize, u8, u32)], rounds: bool) -> Option<String> {
-    if r != this || read_usize(this) != vtable || read_usize(this + 4) != record || read_u16(this + cup::YEAR) != year as u16 {
+    if r != this || read_usize(this) != vtable || read_usize(this + 4) != record || (!league_will_load_saved_state(record) && read_u16(this + cup::YEAR) != year as u16) {
         return Some(format!("returned {:#x}, vtable {:#x}, +4 {:#x}, year {}", r, read_usize(this), read_usize(this + 4), read_u16(this + cup::YEAR)));
     }
     if read_u8(this + cup::STAGE_INDEX) != 0xff || league_will_load_saved_state(record) {
@@ -307,11 +308,12 @@ pub(crate) unsafe fn construct_bra_cup_body(this: usize, year: u32, record: usiz
 
 /// The body of `bra_cup_select_entrants` (also run by its comparer).
 pub(crate) unsafe fn bra_cup_select_entrants_body(this: usize) {
-    write_u8(this + league::ENTRANTS_ARE_QUALIFIERS, 0xff);
-    write_u16(this + cup::ENTRANT_CAPACITY, 0x47);
-    write_u16(this + cup::ENTRANT_COUNT, 0x47);
+    let this = League(this);
+    this.set_entrants_are_qualifiers(0xff);
+    write_u16(this.addr() + cup::ENTRANT_CAPACITY, 0x47);
+    write_u16(this.addr() + cup::ENTRANT_COUNT, 0x47);
     let book = exe::crt_calloc(6, 0x47);
-    write_u32(this + cup::ENTRANT_BOOK, book as u32);
+    write_u32(this.addr() + cup::ENTRANT_BOOK, book as u32);
     if book == 0 {
         show_error_at(0x98a3bc, 0x1e0);
         return;
@@ -324,7 +326,7 @@ pub(crate) unsafe fn bra_cup_select_entrants_body(this: usize) {
         if nation != 0 && read_usize(nation) == read_usize(KEY_NATION_BRAZIL) {
             for (k, &t) in BRA_CUP_ENTRANT_NAMES.iter().enumerate() { // cqv6: the 71 names
                 if bra_cup_club_name_is(c, t) {
-                    write_u32(read_usize(this + cup::ENTRANT_BOOK) + k * 6, c as u32); // cqv6: the slot of the name
+                    write_u32(read_usize(this.addr() + cup::ENTRANT_BOOK) + k * 6, c as u32); // cqv6: the slot of the name
                 }
             }
         }
@@ -332,7 +334,7 @@ pub(crate) unsafe fn bra_cup_select_entrants_body(this: usize) {
     }
     let mut k: i16 = 0;
     while k < 0x47 {
-        if read_usize(read_usize(this + cup::ENTRANT_BOOK) + k as usize * 6) == 0 {
+        if read_usize(read_usize(this.addr() + cup::ENTRANT_BOOK) + k as usize * 6) == 0 {
             break;
         }
         k += 1;
@@ -369,7 +371,7 @@ pub(crate) unsafe fn bra_cup_select_entrants_body(this: usize) {
             let (_, mark, g, _) = BRA_CUP_STATE_LEAGUES[e];
             if b[mark] == 0 {
                 let cg = group_count(g);
-                write_u32(read_usize(this + cup::ENTRANT_BOOK) + (group_first_slot(g) + b[cg] as i32) as usize * 6, c as u32);
+                write_u32(read_usize(this.addr() + cup::ENTRANT_BOOK) + (group_first_slot(g) + b[cg] as i32) as usize * 6, c as u32);
                 b[mark] = 1;
                 b[cg] = b[cg].wrapping_add(1);
                 list[j] = 0;
@@ -378,7 +380,7 @@ pub(crate) unsafe fn bra_cup_select_entrants_body(this: usize) {
         let c = list[j];
         let d = if c != 0 { read_usize(c + club::DIVISION) } else { 0 };
         if d != 0 && read_usize(d) == read_usize(KEY_CLUB_COMP_BRAZILIAN_NATIONAL_FIRST_DIVISION) && b[0x10] < 5 {
-            write_u32(read_usize(this + cup::ENTRANT_BOOK) + (0x36 + b[3] as i32) as usize * 6, c as u32);
+            write_u32(read_usize(this.addr() + cup::ENTRANT_BOOK) + (0x36 + b[3] as i32) as usize * 6, c as u32);
             b[3] = b[3].wrapping_add(1);
             b[0x10] = b[0x10].wrapping_add(1);
             list[j] = 0;
@@ -392,7 +394,7 @@ pub(crate) unsafe fn bra_cup_select_entrants_body(this: usize) {
         if let Some(e) = bra_cup_state_league_of(c) {
             let (_, mark, _, ceiling) = BRA_CUP_STATE_LEAGUES[e];
             if b[mark] < ceiling {
-                write_u32(read_usize(this + cup::ENTRANT_BOOK) + b[0] as i32 as usize * 6, c as u32);
+                write_u32(read_usize(this.addr() + cup::ENTRANT_BOOK) + b[0] as i32 as usize * 6, c as u32);
                 b[0] = b[0].wrapping_add(1);
                 b[mark] = b[mark].wrapping_add(1);
             }

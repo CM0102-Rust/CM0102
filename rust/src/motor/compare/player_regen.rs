@@ -65,7 +65,17 @@ pub(crate) unsafe extern "stdcall" fn compare_player_regen_sign_for_club(person:
         return r;
     }
     let c = Contract(exe::contract_manager_get_contract(read_i32(G_CONTRACT_MANAGER) as usize, person));
-    let ok = r == 1 && (club.squad(k) as i32) == person.addr() as i32 && (person.club_job().addr() as i32) == club.addr() as i32 && (c.is_null() || c.squad_number() == 0);
+    let contract_ok = c.is_null() || c.squad_number() == 0;
+    let mut ok = r == 1 && (club.squad(k) as i32) == person.addr() as i32 && (person.club_job().addr() as i32) == club.addr() as i32 && contract_ok;
+    if !ok && r == 1 && contract_ok {
+        // a human club with a linked B team: move_to_reserves (0x4cc0f0) sends the regen to the B team
+        // (get_squad_placement 0x4cbb60 returns 4, then club_get_linked_b_team 0x540a50)
+        let in_squad = |t: Club| (0..0x32).any(|i| t.squad(i) == person.addr());
+        let mut is_a = 0u32;
+        let b = database_linked_b_team(club.addr(), &mut is_a);
+        let job = person.club_job().addr();
+        ok = is_a == 1 && b != 0 && b != club.addr() && job == b && in_squad(Club(b)) && !in_squad(club);
+    }
     SCOREBOARD.record(ok, || format!("player_regen_sign_for_club({:x}, {:x}) slot {} original={}", person.addr(), club.addr(), k, r));
     r
 }

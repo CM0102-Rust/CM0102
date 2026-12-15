@@ -312,12 +312,12 @@ pub(crate) unsafe extern "C" fn menubar_list_league_nations(area: u32, id: u32, 
     let (mut name, mut spaced) = ([0u8; 0x100], [0u8; 0x100]);
     for k in 0..0x23usize {
         let nation = read_u8(order + k) as i8 as isize;
-        let league = read_usize((G_LEAGUE_TABLE as isize + nation * 0x48) as usize);
-        if league == 0 {
+        let league = Nation(read_usize((G_LEAGUE_TABLE as isize + nation * 0x48) as usize));
+        if league.is_null() {
             continue;
         }
-        format(name.as_mut_ptr() as usize, 0x991944, league + 4);
-        if read_u8(league + nation::LEAGUE_SELECTED) == 0 {
+        format(name.as_mut_ptr() as usize, 0x991944, league.addr() + 4);
+        if league.league_selected() == 0 {
             continue;
         }
         if exe::nation_menu_split_part_count(s) > 1 {
@@ -333,10 +333,10 @@ pub(crate) unsafe extern "C" fn menubar_list_league_nations(area: u32, id: u32, 
         }
         if chosen != 0 {
             format(spaced.as_mut_ptr() as usize, 0x98ed14, name.as_ptr());
-            let kind = if league == chosen { 0x2002 } else { 2 };
-            menu_list_entry(kind, spaced.as_ptr() as u32, id, league as u32, target);
+            let kind = if league.addr() == chosen { 0x2002 } else { 2 };
+            menu_list_entry(kind, spaced.as_ptr() as u32, id, league.addr() as u32, target);
         } else {
-            menu_list_entry(2, name.as_ptr() as u32, id, league as u32, target);
+            menu_list_entry(2, name.as_ptr() as u32, id, league.addr() as u32, target);
         }
     }
 }
@@ -615,20 +615,20 @@ pub(crate) unsafe extern "C" fn menubar_handle_object_link(raw: u32) -> i32 {
         let stage_id = ((link as i32 >> 0xb) & 0x7ff) as u16;
         let round = link & 0x7ff;
         if comp >= 0 && comp < read_i32(G_CLUB_COMP_COUNT) {
-            let object = read_usize(read_usize(G_COMP_OBJECT_TABLE) + comp as usize * 4);
-            if object != 0 && exe::comp_is_reserve_or_minor_comp(read_usize(G_RESERVE_COMP), read_usize(object + 4)) == 0 {
+            let object = League(read_usize(read_usize(G_COMP_OBJECT_TABLE) + comp as usize * 4));
+            if !object.is_null() && exe::comp_is_reserve_or_minor_comp(read_usize(G_RESERVE_COMP), read_usize(object.addr() + 4)) == 0 {
                 let offset = (comp as u32).wrapping_mul(LINK_CLUB_COMP_SIZE) as usize;
                 if exe::friendly_is_own_comp_record(read_usize(G_FRIENDLY), read_usize(G_CLUB_COMP_TABLE) + offset) == 0 {
                     covered!("tel35_6 link stage");
                     let mut s = -1i32;
-                    while s <= read_i32(object + league::CURRENT_STAGE) {
-                        let stage = exe::comp_get_stage(object, s);
-                        if read_u16(stage + league::STAGE_ID) == stage_id {
-                            if read_u8(stage + league::COMP_TYPE) == 1 {
+                    while s <= (object.current_stage() as i32) {
+                        let stage = League(exe::comp_get_stage(object, s));
+                        if (stage.stage_id() as u16) == stage_id {
+                            if stage.comp_type() == 1 {
                                 let mut j = 0i32;
-                                while j < read_i8(stage + cup::CURRENT_ROUND) as i32 {
+                                while j < read_i8(stage.addr() + cup::CURRENT_ROUND) as i32 {
                                     let base = exe::comp_util_get_base_round_id(round) as u16;
-                                    if read_u16((read_usize(stage + cup::ROUND_TABLE) as isize + 7 + j as isize * LINK_ROUND_SIZE) as usize) == base {
+                                    if read_u16((read_usize(stage.addr() + cup::ROUND_TABLE) as isize + 7 + j as isize * LINK_ROUND_SIZE) as usize) == base {
                                         link_open_comp(read_usize(G_CLUB_COMP_TABLE) + offset, s, j);
                                         return -4;
                                     }
@@ -673,11 +673,11 @@ pub(crate) unsafe extern "C" fn menubar_handle_object_link(raw: u32) -> i32 {
         _ => {}
     }
     if tel26_item_id(item) == 0x7d5 {
-        let club = tel26_item_value(item) as usize;
-        let skip = (exe::database_is_national_team(club) != 0 && read_usize(club + club::NATION) != 0 && read_usize(read_usize(club + club::NATION) + nation::CONTINENT) == 0)
-            || (exe::database_is_national_team(club) == 0 && read_usize(club + club::NATION) == 0);
+        let club = Club(tel26_item_value(item) as usize);
+        let skip = (exe::database_is_national_team(club) != 0 && club.nation().addr() != 0 && read_usize(club.nation().addr() + nation::CONTINENT) == 0)
+            || (exe::database_is_national_team(club) == 0 && club.nation().addr() == 0);
         if !skip {
-            link_open_squad(club as u32, 0);
+            link_open_squad(club.addr() as u32, 0);
             return -4;
         }
     }

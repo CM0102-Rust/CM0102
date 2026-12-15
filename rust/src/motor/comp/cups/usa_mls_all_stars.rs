@@ -239,10 +239,13 @@ pub(crate) unsafe extern "thiscall" fn compare_construct_usa_mls_all_stars(this:
 /// new cup (`cup::STAGE_INDEX` = 0xff), every fixed field the constructor writes (`fields`: offset, width in bytes,
 /// value), the round table (`cup::ROUND_TABLE`, when `rounds`) and the statistics at +8 must be set.
 pub(crate) unsafe fn cup_constructor_plan_mismatch(this: usize, r: usize, year: u32, record: usize, vt: usize, fields: &[(usize, u8, u32)], rounds: bool) -> Option<String> {
-    if r != this || read_usize(this) != vt || read_usize(this + 4) != record || read_u16(this + cup::YEAR) != year as u16 {
+    // a cup loaded from the save keeps the saved year (league_load_from_temp_file runs after set_year): the argument's
+    // year holds only on a new cup (12/12/2026: loading a 2002 save in comparing mode flagged every cup)
+    let loaded = league_will_load_saved_state(record);
+    if r != this || read_usize(this) != vt || read_usize(this + 4) != record || (!loaded && (!league_will_load_saved_state(record) && read_u16(this + cup::YEAR) != year as u16)) {
         return Some(format!("returned {:#x}, vtable {:#x}, +4 {:#x}, year {}", r, read_usize(this), read_usize(this + 4), read_u16(this + cup::YEAR)));
     }
-    if read_u8(this + cup::STAGE_INDEX) != stage_index::MAIN || league_will_load_saved_state(record) {
+    if read_u8(this + cup::STAGE_INDEX) != stage_index::MAIN || loaded {
         return None;
     }
     for &(o, t, v) in fields {
@@ -409,7 +412,7 @@ pub(crate) unsafe fn collect_all_star_candidates(list: &mut [usize], first: Leag
 pub(crate) unsafe fn fill_all_star_squad(list: &mut [usize], n: i16, key: usize, row: u32) {
     let club = club_at(read_usize(key) as isize);
     for slot in 0..50usize {
-        write_usize(club.addr() + club::SQUAD + slot * 4, 0); // the squad slots
+        club.set_squad(slot, 0); // the squad slots
     }
     exe::crt_qsort(list.as_mut_ptr() as usize, n as i32 as u32, 4, 0x5402f0usize);
     let mut n = n;

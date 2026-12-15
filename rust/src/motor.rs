@@ -6637,8 +6637,78 @@ routines! {
     Prologue { address: 0x8936e0, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x81, 0xc1, 0xee, 0x00, 0x00, 0x00] } => swe_second_load_extra_data, compare_swe_second_load_extra_data;
     Prologue { address: 0x893700, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x81, 0xc1, 0xee, 0x00, 0x00, 0x00] } => swe_second_save_extra_data, compare_swe_second_save_extra_data;
     Prologue { address: 0x528540, bytes: &[0x81, 0xec, 0xd0, 0x07, 0x00, 0x00] } => load_database, compare_load_database;
+    Prologue { address: 0x40b700, bytes: &[0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => asia_club_champ_start_new_season, compare_asia_club_champ_start_new_season;
+    Prologue { address: 0x40d5b0, bytes: &[0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => asia_cup_winner_start_new_season, compare_asia_cup_winner_start_new_season;
+    Prologue { address: 0x9298a0, bytes: &[0x8a, 0x44, 0x24, 0x0c, 0x56] } => world_club_champ_build_fate_news_text, compare_world_club_champ_build_fate_news_text;
+    Prologue { address: 0x92ad50, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x8b, 0x49, 0x08] } => world_club_champ_set_club_progress, compare_world_club_champ_set_club_progress;
+    Prologue { address: 0x57b330, bytes: &[0x8a, 0x44, 0x24, 0x0c, 0x3c, 0x03] } => euro_champ_build_fate_news_text, compare_euro_champ_build_fate_news_text;
+    Prologue { address: 0x57b1d0, bytes: &[0x8a, 0x44, 0x24, 0x0c, 0x56] } => euro_champ_update_staff_records_for_status, compare_euro_champ_update_staff_records_for_status;
+    Prologue { address: 0x57cc30, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x8b, 0x49, 0x08] } => euro_champ_set_club_progress, compare_euro_champ_set_club_progress;
+    Prologue { address: 0x57cd30, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x8b, 0x49, 0x08] } => euro_champ_get_qualification_status, compare_euro_champ_get_qualification_status;
+    Prologue { address: 0x57cd80, bytes: &[0x53, 0x56, 0x57, 0x8b, 0x7c, 0x24, 0x10] } => euro_champ_get_qualification_status_change, compare_euro_champ_get_qualification_status_change;
+    Prologue { address: 0x57c120, bytes: &[0x66, 0x8b, 0x41, 0x36, 0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => euro_champ_add_qualified_team, compare_euro_champ_add_qualified_team;
+    Prologue { address: 0x5fab70, bytes: &[0x81, 0xec, 0x58, 0x02, 0x00, 0x00] } => redraw_world_club_and_confed_hosts, compare_redraw_world_club_and_confed_hosts;
+    Prologue { address: 0x40fdf0, bytes: &[0x81, 0xec, 0xa8, 0x03, 0x00, 0x00] } => asia_nations_select_and_draw_teams, compare_asia_nations_select_and_draw_teams;
+    Prologue { address: 0x4103a0, bytes: &[0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => asia_nations_set_predicted_positions, compare_asia_nations_set_predicted_positions;
+    Prologue { address: 0x40f3d0, bytes: &[0x81, 0xec, 0x04, 0x02, 0x00, 0x00] } => asia_nations_create_group_table, compare_asia_nations_create_group_table;
+    Prologue { address: 0x40f8a0, bytes: &[0x64, 0xa1, 0x00, 0x00, 0x00, 0x00] } => asia_nations_create_group_stage, compare_asia_nations_create_group_stage;
+    Prologue { address: 0x40fa90, bytes: &[0x6a, 0xff, 0x68, 0x3c, 0x39, 0x95, 0x00] } => asia_nations_create_knockout_stage, compare_asia_nations_create_knockout_stage;
+    Prologue { address: 0x40f810, bytes: &[0x8b, 0x51, 0x2c, 0x8b, 0x41, 0x30] } => asia_nations_advance_stage, compare_asia_nations_advance_stage;
+    Prologue { address: 0x40f130, bytes: &[0x8a, 0x44, 0x24, 0x0c, 0x56] } => asia_nations_build_fate_news_text, compare_asia_nations_build_fate_news_text;
+    Prologue { address: 0x40f5a0, bytes: &[0x8a, 0x44, 0x24, 0x0c, 0x56] } => asia_nations_update_staff_records_for_status, compare_asia_nations_update_staff_records_for_status;
+    Prologue { address: 0x410560, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x8b, 0x49, 0x08] } => asia_nations_set_club_progress, compare_asia_nations_set_club_progress;
+    Prologue { address: 0x401d20, bytes: &[0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => african_nations_start_new_season, compare_african_nations_start_new_season;
+    Prologue { address: 0x40f720, bytes: &[0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => asia_nations_start_new_season, compare_asia_nations_start_new_season;
+    Prologue { address: 0x57b750, bytes: &[0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => euro_champ_start_new_season, compare_euro_champ_start_new_season;
+    Prologue { address: 0x57c710, bytes: &[0x81, 0xec, 0x28, 0x02, 0x00, 0x00] } => euro_champ_seed_teams, compare_euro_champ_seed_teams;
+    Prologue { address: 0x57c320, bytes: &[0x81, 0xec, 0x0c, 0x02, 0x00, 0x00] } => euro_champ_draw_groups, compare_euro_champ_draw_groups;
+    Prologue { address: 0x57c1d0, bytes: &[0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => euro_champ_run_group_draw, compare_euro_champ_run_group_draw;
+    Prologue { address: 0x57b530, bytes: &[0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => euro_champ_create_group_table, compare_euro_champ_create_group_table;
+    Prologue { address: 0x57b910, bytes: &[0x64, 0xa1, 0x00, 0x00, 0x00, 0x00] } => euro_champ_create_group_stage, compare_euro_champ_create_group_stage;
+    Prologue { address: 0x57c9f0, bytes: &[0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => euro_champ_set_predicted_positions, compare_euro_champ_set_predicted_positions;
+    Prologue { address: 0x57bb40, bytes: &[0x64, 0xa1, 0x00, 0x00, 0x00, 0x00] } => euro_champ_create_knockout_stage, compare_euro_champ_create_knockout_stage;
+    Prologue { address: 0x57b880, bytes: &[0x8b, 0x51, 0x2c, 0x8b, 0x41, 0x30] } => euro_champ_advance_stage, compare_euro_champ_advance_stage;
+    Prologue { address: 0x57b730, bytes: &[0x56, 0x8b, 0xf1, 0x8b, 0x46, 0x0c] } => euro_champ_record_season_honours, compare_euro_champ_record_season_honours;
+    Prologue { address: 0x57ffd0, bytes: &[0x56, 0x57, 0x8b, 0x7c, 0x24, 0x0c] } => euro_champ_qual_add_result, compare_euro_champ_qual_add_result;
+    Prologue { address: 0x580010, bytes: &[0x56, 0x8b, 0xf1, 0xe8, 0xb8, 0x4c, 0x10, 0x00] } => euro_champ_qual_update_positions_and_status, compare_euro_champ_qual_update_positions_and_status;
+    Prologue { address: 0x580980, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x53] } => euro_champ_qual_set_club_progress, compare_euro_champ_qual_set_club_progress;
+    Prologue { address: 0x57ec60, bytes: &[0x8b, 0x51, 0x2c, 0x8b, 0x41, 0x30] } => euro_champ_qual_advance_stage, compare_euro_champ_qual_advance_stage;
+    Prologue { address: 0x57ef50, bytes: &[0x64, 0xa1, 0x00, 0x00, 0x00, 0x00] } => euro_champ_qual_create_playoff_stage, compare_euro_champ_qual_create_playoff_stage;
+    Prologue { address: 0x580040, bytes: &[0x83, 0xec, 0x0c, 0x33, 0xd2] } => euro_champ_qual_mark_qualified_teams, compare_euro_champ_qual_mark_qualified_teams;
+    Prologue { address: 0x57d5b0, bytes: &[0x8a, 0x44, 0x24, 0x0c, 0x8a, 0x91, 0x01, 0x01, 0x00, 0x00] } => euro_champ_qual_update_staff_records_for_status, compare_euro_champ_qual_update_staff_records_for_status;
+    Prologue { address: 0x57d700, bytes: &[0x8b, 0x44, 0x24, 0x10, 0x56] } => euro_champ_qual_build_fate_news_text, compare_euro_champ_qual_build_fate_news_text;
+    Prologue { address: 0x580b80, bytes: &[0x53, 0x56, 0x57, 0x8b, 0x7c, 0x24, 0x10] } => euro_champ_qual_get_qualification_status_change, compare_euro_champ_qual_get_qualification_status_change;
+    Prologue { address: 0x57eb20, bytes: &[0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => euro_champ_qual_start_new_season, compare_euro_champ_qual_start_new_season;
+    Prologue { address: 0x57eb10, bytes: &[0xb8, 0x01, 0x00, 0x00, 0x00] } => euro_champ_qual_skip_season_reset, compare_euro_champ_qual_skip_season_reset;
+    Prologue { address: 0x57d060, bytes: &[0x8b, 0x0d, 0xa4, 0xf7, 0x9c, 0x00] } => euro_champ_qual_get_finals_comp, compare_euro_champ_qual_get_finals_comp;
+    Prologue { address: 0x58bff0, bytes: &[0x56, 0x8b, 0xf1, 0x57, 0x6a, 0x00] } => fifa_confed_start_new_season, compare_fifa_confed_start_new_season;
+    Prologue { address: 0x58ccb0, bytes: &[0x83, 0xec, 0x20, 0xa1, 0x60, 0xf2, 0x9c, 0x00] } => fifa_confed_pick_continental_champion, compare_fifa_confed_pick_continental_champion;
+    Prologue { address: 0x58c6b0, bytes: &[0x81, 0xec, 0x08, 0x02, 0x00, 0x00] } => fifa_confed_select_teams, compare_fifa_confed_select_teams;
+    Prologue { address: 0x58ca40, bytes: &[0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => fifa_confed_set_predicted_positions, compare_fifa_confed_set_predicted_positions;
+    Prologue { address: 0x58bcb0, bytes: &[0x81, 0xec, 0x04, 0x02, 0x00, 0x00] } => fifa_confed_create_group_table, compare_fifa_confed_create_group_table;
+    Prologue { address: 0x58c100, bytes: &[0x64, 0xa1, 0x00, 0x00, 0x00, 0x00] } => fifa_confed_create_group_stage, compare_fifa_confed_create_group_stage;
+    Prologue { address: 0x58c2d0, bytes: &[0x64, 0xa1, 0x00, 0x00, 0x00, 0x00] } => fifa_confed_create_knockout_stage, compare_fifa_confed_create_knockout_stage;
+    Prologue { address: 0x58c070, bytes: &[0x8b, 0x51, 0x2c, 0x8b, 0x41, 0x30] } => fifa_confed_advance_stage, compare_fifa_confed_advance_stage;
+    Prologue { address: 0x58be70, bytes: &[0x8a, 0x44, 0x24, 0x0c, 0x56] } => fifa_confed_update_staff_records_for_status, compare_fifa_confed_update_staff_records_for_status;
+    Prologue { address: 0x58cba0, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x8b, 0x49, 0x08] } => fifa_confed_set_club_progress, compare_fifa_confed_set_club_progress;
+    Prologue { address: 0x58ba10, bytes: &[0x8a, 0x44, 0x24, 0x0c, 0x56] } => fifa_confed_build_fate_news_text, compare_fifa_confed_build_fate_news_text;
+    Prologue { address: 0x799300, bytes: &[0x8a, 0x44, 0x24, 0x0c, 0x56] } => oceania_nations_build_fate_news_text, compare_oceania_nations_build_fate_news_text;
+    Prologue { address: 0x799760, bytes: &[0x8a, 0x44, 0x24, 0x0c, 0x56] } => oceania_nations_update_staff_records_for_status, compare_oceania_nations_update_staff_records_for_status;
+    Prologue { address: 0x79a490, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x8b, 0x49, 0x08] } => oceania_nations_set_club_progress, compare_oceania_nations_set_club_progress;
+    Prologue { address: 0x7998e0, bytes: &[0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => oceania_nations_start_new_season, compare_oceania_nations_start_new_season;
+    Prologue { address: 0x7999d0, bytes: &[0x8b, 0x51, 0x2c, 0x8b, 0x41, 0x30] } => oceania_nations_advance_stage, compare_oceania_nations_advance_stage;
+    Prologue { address: 0x799c50, bytes: &[0x64, 0xa1, 0x00, 0x00, 0x00, 0x00] } => oceania_nations_create_knockout_stage, compare_oceania_nations_create_knockout_stage;
+    Prologue { address: 0x79fea0, bytes: &[0x8a, 0x44, 0x24, 0x0c, 0x56] } => olympics_build_fate_news_text, compare_olympics_build_fate_news_text;
+    Prologue { address: 0x7a0300, bytes: &[0x8a, 0x44, 0x24, 0x0c, 0x56] } => olympics_update_staff_records_for_status, compare_olympics_update_staff_records_for_status;
+    Prologue { address: 0x7a15d0, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x8b, 0x49, 0x08] } => olympics_set_club_progress, compare_olympics_set_club_progress;
+    Prologue { address: 0x7a0450, bytes: &[0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => olympics_start_new_season, compare_olympics_start_new_season;
+    Prologue { address: 0x7a0540, bytes: &[0x8b, 0x51, 0x2c, 0x8b, 0x41, 0x30] } => olympics_advance_stage, compare_olympics_advance_stage;
+    Prologue { address: 0x7a07c0, bytes: &[0x64, 0xa1, 0x00, 0x00, 0x00, 0x00] } => olympics_create_knockout_stage, compare_olympics_create_knockout_stage;
+    Prologue { address: 0x7a0140, bytes: &[0x81, 0xec, 0x04, 0x02, 0x00, 0x00] } => olympics_init_group_a_table, compare_olympics_init_group_a_table;
+    Prologue { address: 0x7a05d0, bytes: &[0x64, 0xa1, 0x00, 0x00, 0x00, 0x00] } => olympics_create_group_stage, compare_olympics_create_group_stage;
+    Prologue { address: 0x7a13e0, bytes: &[0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => olympics_set_predicted_positions, compare_olympics_set_predicted_positions;
 }
-const N: usize = 6479;
+const N: usize = 6549;
 include!(concat!(env!("OUT_DIR"), "/indices.rs")); // IDX_<NAME>: the position of each routine (build.rs)
 
 /// Size of the engine object (the game allocates it with new(0xf63b)): side 1's block (+0xf5f2, 0x36
@@ -8393,6 +8463,18 @@ pub(crate) use self::zipdir::*;
 // ---------- 161st batch: watch list, position code and staff criterion ----------
 
 compare_value!(compare_staff_criterion, staff_criterion, IDX_STAFF_CRITERION, () -> u32);
+
+// ---------- cx03_18: the season turnover of the two Asian club cups (asia_club_champ.cpp, asia_cup_winner.cpp) ----------
+
+/// The routines and the boxes that make one Asian club cup's turnover: the club selection, the team entries, the first
+/// stage, the source file and the box lines of the four failures.
+pub(crate) struct AsianClubCupTurnover {
+    pub(crate) select: usize,
+    pub(crate) entries: usize,
+    pub(crate) first_stage: usize,
+    pub(crate) file: usize,
+    pub(crate) rows: [u32; 4],
+}
 
 // ---------- r7_02_1: the comparer ----------
 
@@ -24014,7 +24096,8 @@ static DIAG_CLUB: AtomicUsize = AtomicUsize::new(usize::MAX);
 static DIAG_MARK: AtomicUsize = AtomicUsize::new(0);
 
 unsafe fn diag_contract(c: usize) -> String {
-    format!("+0x44 {} +0x45 {:#x} +0x40 {:#x} +0x49 {} +0x4e {:#x} +0x4f {:#x}", read_u8(c + contract::MORALE) as i8, read_u32(c + contract::GRIEVANCES), read_u32(c + contract::FLAGS), read_u8(c + contract::LEAVING_ON_BOSMAN), read_u8(c + contract::TRANSFER_STATUS), read_u8(c + contract::SQUAD_STATUS))
+    let c = Contract(c);
+    format!("+0x44 {} +0x45 {:#x} +0x40 {:#x} +0x49 {} +0x4e {:#x} +0x4f {:#x}", (c.morale() as u8) as i8, c.grievances(), c.flags(), c.leaving_on_bosman(), c.transfer_status(), c.squad_status())
 }
 
 static DIAG_CALLS: AtomicU32 = AtomicU32::new(0);

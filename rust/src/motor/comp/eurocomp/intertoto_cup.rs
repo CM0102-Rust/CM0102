@@ -487,24 +487,25 @@ pub(crate) unsafe extern "thiscall" fn compare_construct_intertoto_cup(this: usi
 
 /// The body of the Intertoto Cup constructor (see `construct_intertoto_cup`).
 pub(crate) unsafe fn construct_intertoto_cup_body(this: usize, year: u32, record: usize) -> usize {
-    let cup = Cup(this);
+    let this = League(this);
+    let cup = Cup(this.addr());
     exe::new_cup(this);
     cup.set_year(year as i16);
-    write_usize(this + 4, record);
-    write_usize(this, INTERTOTO_CUP_VTABLE);
+    write_usize(this.addr() + 4, record);
+    write_usize(this.addr(), INTERTOTO_CUP_VTABLE);
     cup.set_current_round(0);
     cup.set_stage_index(0xff);
     cup.set_current_stage(0xffff_ffff);
     cup.set_stage_count(0);
     cup.set_club_sides(2);
-    write_u8(this + league::SQUAD_FLAGS, 3);
+    this.set_squad_flags(3);
     cup.set_substitutes_named(7);
     cup.set_substitutions_allowed(3);
-    write_u32(this + intertoto_cup::WINNERS_SENT_TO_UEFA, 0);
+    write_u32(this.addr() + intertoto_cup::WINNERS_SENT_TO_UEFA, 0);
     cup.set_discipline_index(1);
     cup.set_run_by_stages(0);
     if exe::cup_load_from_disk(this, 1) != 0 {
-        return this;
+        return this.addr();
     }
     covered!("cqu_9 intertoto cup new");
     // the yearly European seeding (UefaSeeding::update_season 0x9035a0: push 0; mov ecx, [G_UEFA_SEEDING] -> thiscall, ret 4)
@@ -512,21 +513,21 @@ pub(crate) unsafe fn construct_intertoto_cup_body(this: usize, year: u32, record
     if seeding != 0 {
         exe::uefaseeding_update_season(seeding, 0);
     }
-    uefa_cup_ctor_create_rounds(this);
+    uefa_cup_ctor_create_rounds(this.addr());
     if exe::intertotocup_collect_entrants(this) == 0 {
         show_error_at(0x9e9e14, 0x60);
-        return this;
+        return this.addr();
     }
     if exe::cup_map_fixture_tree(this) == 0 {
         show_error_at(0x9e9e14, 0x67);
-        return this;
+        return this.addr();
     }
-    if !uefa_cup_ctor_create_stats(this) {
+    if !uefa_cup_ctor_create_stats(this.addr()) {
         show_error_at(0x9e9e14, 0x6e);
-        return this;
+        return this.addr();
     }
     exe::cup_rank_teams(this);
-    this
+    this.addr()
 }
 
 /// "E:\dev\CM3\cm3 00-01\cm3\code\comp\eurocomp\intertoto_cup.cpp" (the error boxes).

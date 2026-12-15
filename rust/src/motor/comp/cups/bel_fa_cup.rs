@@ -132,7 +132,7 @@ pub(crate) unsafe fn compare_entrants_with_seeds(name: &str, this: Cup, o: impl 
     let lr = core::cell::Cell::new(0usize);
     // the draw cursor too (crate::rng::STATE_REGIONS): utils_random (0x90cfc0) walks [0xde1f60] over the fixed table and
     // caches in [0xde1f5c], so without restoring them the copy's seeds are the 32 draws after the original's.
-    let reg = [(this.addr() + cup::TEAM_COUNT, 2usize), (G_MOUSE_LEFT_BUTTON_DOWN, 4), crate::rng::STATE_REGIONS[0], crate::rng::STATE_REGIONS[1]];
+    let reg = [(this.addr() + cup::TEAM_COUNT, 2usize), (G_MOUSE_LEFT_BUTTON_DOWN, 4), crate::rng::STATE_REGIONS[0], crate::rng::STATE_REGIONS[1], comp_history_region()];
     let (a, b, same, _, _) = crate::comparison::side_by_side(&reg, || {
         let r = o();
         lo.set(this.team_table());

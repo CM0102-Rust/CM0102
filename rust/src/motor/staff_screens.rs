@@ -3958,10 +3958,10 @@ pub(crate) unsafe fn history_tab_records(top: i32, bottom: i32, kind: u32, list:
             history_tab_date(node, JOB_TEXT);
             staff_tab_cell(area, 0, row, 0x30, job_colour(G_GUI_COLOUR_DARK_BLUE), 0xc, 1, G_GUI_COLOUR_PALE_GREY, JOB_TEXT);
             let id = read_i32(node + 8);
-            let club = if id > -1 { club_at(id as isize).addr() } else { 0 };
-            if club != 0 {
-                staff_tab_format()(JOB_TEXT, 0x987ff0usize, club + club::SHORT_NAME); // "  %s"
-                staff_tab_button(area, 1, row, 2, 0, 1, 2, G_GUI_COLOUR_PALE_GREY, JOB_TEXT, 0x7d5, club as u32);
+            let club = Club(if id > -1 { club_at(id as isize).addr() } else { 0 });
+            if !club.is_null() {
+                staff_tab_format()(JOB_TEXT, 0x987ff0usize, club.addr() + club::SHORT_NAME); // "  %s"
+                staff_tab_button(area, 1, row, 2, 0, 1, 2, G_GUI_COLOUR_PALE_GREY, JOB_TEXT, 0x7d5, club.addr() as u32);
             } else {
                 staff_tab_cell(area, 1, row, 2, 0, 1, 2, G_GUI_COLOUR_PALE_GREY, 0);
             }

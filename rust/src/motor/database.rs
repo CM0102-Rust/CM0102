@@ -11445,16 +11445,16 @@ pub(crate) unsafe fn load_db_warn(p: usize, format: usize) {
 /// loses the job. Each case writes its warning.
 pub(crate) unsafe fn load_db_check_job(p: usize, job: usize) {
     let p = Staff(p);
-    let no_sheet = |o: usize| read_usize(p.addr() + o) == 0;
+    let in_the_sheet = |o: usize| read_usize(p.addr() + o) == 0;
     match read_i8(p.addr() + job) {
         1..=10 => {
-            if no_sheet(staff::NON_PLAYER) {
+            if in_the_sheet(staff::NON_PLAYER) {
                 load_db_warn(p.addr(), LOAD_DB_LOG_NO_NON_PLAYER);
                 write_u8(p.addr() + job, 0);
             }
         }
         11 => {
-            if no_sheet(staff::PLAYER) {
+            if in_the_sheet(staff::PLAYER) {
                 load_db_warn(p.addr(), LOAD_DB_LOG_NO_PLAYER);
                 write_u8(p.addr() + job, 0);
                 let club = p.club_job();
@@ -11468,11 +11468,11 @@ pub(crate) unsafe fn load_db_check_job(p: usize, job: usize) {
             }
         }
         12 | 13 | 15 => {
-            if no_sheet(staff::NON_PLAYER) {
+            if in_the_sheet(staff::NON_PLAYER) {
                 load_db_warn(p.addr(), LOAD_DB_LOG_DUO_NO_NON_PLAYER);
                 write_u8(p.addr() + job, 11);
             }
-            if no_sheet(staff::PLAYER) {
+            if in_the_sheet(staff::PLAYER) {
                 load_db_warn(p.addr(), LOAD_DB_LOG_DUO_NO_PLAYER);
                 write_u8(p.addr() + job, 0);
             }

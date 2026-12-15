@@ -7515,7 +7515,7 @@ pub(crate) unsafe extern "thiscall" fn daily_update(this: usize) {
         while k < read_i32(G_CLUB_COUNT) {
             let club = club_at(k as isize);
             let nation = club.nation();
-            if exe::database_is_national_team(club) == 0 || (!nation.is_null() && read_u32(nation.addr() + nation::CONTINENT) != 0) {
+            if exe::database_is_national_team(club) == 0 || (!nation.is_null() && (nation.continent() as u32) != 0) {
                 post_board_confidence_update_news(this, club.addr());
             }
             k += 1;
@@ -9679,7 +9679,8 @@ pub(crate) unsafe extern "stdcall" fn compare_news_ultimatum_response_text(news:
 /// text, 0). The three-sentence forms are overwritten by the two-sentence ones (the original falls through), so the
 /// third sentence never shows.
 /// Original: `MANAGER_MANAGER::build_board_squad_opinion_text` (0x693850, manager_manager.cpp, thiscall, ret 0xc).
-/// Defect of the original: with three sentences the two-sentence form replaces the three-sentence one.
+/// Defects of the original: with three sentences the two-sentence form replaces the three-sentence one; with one player
+/// to release from an oversized squad, the large-squad sentence is written and then overwritten by the plain one.
 pub(crate) unsafe extern "thiscall" fn build_board_squad_opinion_text(_this: usize, out: usize, club: usize, ids: usize) -> u8 {
     let club = Club(club);
     let chairman = if club.is_null() { Staff(0) } else { club.chairman() };
@@ -9723,7 +9724,9 @@ pub(crate) unsafe extern "thiscall" fn build_board_squad_opinion_text(_this: usi
         squad_opinion_sentence(valuable.as_mut_ptr() as usize, &o.valuable, [0xa02d44, 0xa02ddc, 0xa02e50]);
     }
     let release = if oversized {
-        if wealthy { [0xa02614, 0xa02904, 0xa02c40] } else { [0xa02578, 0xa02838, 0xa02b60] }
+        // one player: the original writes the large-squad form, then falls through (0x694082) and overwrites it with the
+        // plain one (0xa02474); only two or three players keep the large-squad forms
+        if wealthy { [0xa02474, 0xa02904, 0xa02c40] } else { [0xa02474, 0xa02838, 0xa02b60] }
     } else if few {
         [0xa024bc, 0xa02758, 0xa02a7c]
     } else {

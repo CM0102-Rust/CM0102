@@ -1951,15 +1951,16 @@ pub(crate) unsafe extern "C" fn comp_screens_draw_fixtures_tab(comp: usize, top:
 /// 0x1c and the area goes to 0x1d.
 /// Original: `comp_screens_draw_schedule_tab` (0x4947a0, comp_screens.cpp, cdecl).
 pub(crate) unsafe extern "C" fn comp_screens_draw_schedule_tab(comp: usize, top: i32, bottom: i32) {
+    let comp = League(comp);
     let weights: [u8; 2] = [1, 4];
-    if comp == 0 {
+    if comp.is_null() {
         comp_screens_error_box(0xc24);
         return;
     }
     let mut list = get_screen_param(0x1a);
     let mut count = get_screen_param(0x1b) as i32;
     let pale = job_colour(G_GUI_COLOUR_PALE_GREY);
-    if read_u32(comp + league::ACTIVE) == 0 {
+    if (comp.active() as u32) == 0 {
         covered!("tel22_3 schedule not yet");
         let rows = ((bottom - top - 0x10) / exe::font_get_height(3)) as u8;
         comp_lang_format()(JOB_TEXT, 0x99c2bc); // "The competition has not been scheduled yet."
@@ -1992,7 +1993,7 @@ pub(crate) unsafe extern "C" fn comp_screens_draw_schedule_tab(comp: usize, top:
             && stage == prev_stage && round == prev_round;
         if !same {
             if stage == 0 && round == 0 {
-                let record = read_usize(comp + 4);
+                let record = read_usize(comp.addr() + 4);
                 if exe::comp_util_is_league_division(read_i32(record)) != 0 {
                     comp_lang_format()(nb, 0x99c400, read_i32(e + 4) + 1); // "Game %d"
                 } else {
@@ -2006,7 +2007,7 @@ pub(crate) unsafe extern "C" fn comp_screens_draw_schedule_tab(comp: usize, top:
             exe::new_date(dp as usize, read_u16(e + match_date_entry::DAY) as u32, read_u16(e + match_date_entry::YEAR) as u32);
             exe::date_get_short_weekday_date_string(dp, JOB_TEXT as *mut u8, 0x7d0, 0xff);
             tel26_area_button([area, 0, row as u32, 0x30, job_colour(G_GUI_COLOUR_DARK_BLUE), 0xc, 1, pale, JOB_TEXT as u32, 0x14, e as u32]);
-            let known = fixtures_tab_round_known(comp, read_i32(e), read_i32(e + 4));
+            let known = fixtures_tab_round_known(comp.addr(), read_i32(e), read_i32(e + 4));
             comp_crt_format()(JOB_TEXT, 0x987ff0, nb); // "  %s"
             if known != 0 {
                 let g = exe::comp_get_first_stage_of_group(comp, read_i32(e));
@@ -2044,10 +2045,11 @@ pub(crate) unsafe extern "C" fn comp_screens_draw_schedule_tab(comp: usize, top:
 /// entry are empty.
 /// Original: `comp_screens_draw_seedings_tab` (0x494c60, comp_screens.cpp, cdecl).
 pub(crate) unsafe extern "C" fn comp_screens_draw_seedings_tab(comp: usize, top: i32, bottom: i32) {
-    let count = read_i16(comp + league::ENTRANT_COUNT);
+    let comp = League(comp);
+    let count = comp.entrant_count();
     let mut seeded: i16 = 0;
     if count > 0 {
-        let mut p = read_usize(comp + league::ENTRANT_BOOK) + 4;
+        let mut p = comp.entrant_book() + 4;
         for _ in 0..count {
             if read_u8(p) != 0 {
                 seeded = seeded.wrapping_add(1);
@@ -2072,9 +2074,9 @@ pub(crate) unsafe extern "C" fn comp_screens_draw_seedings_tab(comp: usize, top:
         return;
     }
     loop {
-        let n = read_i16(comp + league::ENTRANT_COUNT);
+        let n = comp.entrant_count();
         if entry < n {
-            while read_u8(read_usize(comp + league::ENTRANT_BOOK) + entry as isize as usize * 6 + 4) == 0 {
+            while read_u8(comp.entrant_book() + entry as isize as usize * 6 + 4) == 0 {
                 entry += 1;
                 if entry >= n {
                     break;
@@ -2088,7 +2090,7 @@ pub(crate) unsafe extern "C" fn comp_screens_draw_seedings_tab(comp: usize, top:
             (2u32, (counter as u8).wrapping_sub(half as u8) as i8 as i32)
         };
         if entry < n {
-            let e = read_usize(comp + league::ENTRANT_BOOK) + entry as isize as usize * 6;
+            let e = comp.entrant_book() + entry as isize as usize * 6;
             let club = Club(read_usize(e));
             comp_crt_format()(JOB_TEXT, 0x987ff0, club.addr() + club::SHORT_NAME); // "  %s"
             let colour = if exe::human_manager_is_human_club(club, 0, 1, 0, 0) != 0 { yellow } else { pale };
@@ -2145,20 +2147,21 @@ pub(crate) unsafe extern "C" fn comp_screens_draw_seedings_tab(comp: usize, top:
 /// the games of the seasons and the average ("%5.3f").
 /// Original: `comp_screens_draw_average_points_tab` (0x495050, comp_screens.cpp, cdecl).
 pub(crate) unsafe extern "C" fn comp_screens_draw_average_points_tab(comp: usize, top: i32, bottom: i32) {
+    let comp = League(comp);
     let weights8: [u8; 8] = [2, 0xa, 4, 4, 4, 4, 4, 4];
     let weights7: [u8; 7] = [2, 0xa, 4, 4, 4, 4, 4];
     let mut menu_state: i32 = -1;
-    let stage_at = |i: i32| read_usize(read_usize(comp + league::STAGES) + (i as isize * 4) as usize);
+    let stage_at = |i: i32| read_usize(comp.stages() + (i as isize * 4) as usize);
     let mut chosen = get_screen_param(0x2a) as u8 as i8;
-    if chosen as i32 > read_i32(comp + league::CURRENT_STAGE) {
+    if chosen as i32 > (comp.current_stage() as i32) {
         chosen = -1;
     } else if chosen > -1 && read_usize(stage_at(chosen as i32) + league::AVERAGE_POINTS) == 0 {
         chosen = -1;
     }
     // comp_vtable slot 0x34: update_relegation_averages(0) (ArgSecond); the others pop the argument and return
-    let update: unsafe extern "thiscall" fn(usize, u32) = core::mem::transmute(read_usize(read_usize(comp) + 0x34));
-    update(comp, 0);
-    let stages = read_i32(comp + league::CURRENT_STAGE);
+    let update: unsafe extern "thiscall" fn(usize, u32) = core::mem::transmute(read_usize(read_usize(comp.addr()) + 0x34));
+    update(comp.addr(), 0);
+    let stages = comp.current_stage() as i32;
     let mut has_table = false;
     if stages >= 0 {
         let mut i: i8 = 0;
@@ -2176,7 +2179,7 @@ pub(crate) unsafe extern "C" fn comp_screens_draw_average_points_tab(comp: usize
     let yellow = job_colour(G_GUI_COLOUR_YELLOW);
     let pale = job_colour(G_GUI_COLOUR_PALE_GREY);
     let grey = job_colour(G_GUI_COLOUR_GREY);
-    let mut obj = comp;
+    let mut obj = comp.addr();
     let mut y = top;
     if has_table {
         covered!("tel22_3 average points stage menu");
@@ -2185,19 +2188,19 @@ pub(crate) unsafe extern "C" fn comp_screens_draw_average_points_tab(comp: usize
         if stages >= -1 {
             let mut i: i8 = -1;
             loop {
-                let o = if i == -1 { comp } else { stage_at(i as i32) };
+                let o = if i == -1 { comp.addr() } else { stage_at(i as i32) };
                 if read_usize(o + league::AVERAGE_POINTS) != 0 {
                     menu_item(&mut menu_state, 0x28f, top, 0x30c, top + 0x14, 0x99c518, read_i16(o + league::STAGE_ID) as i32, 0, i as i32, 0); // "Stage"
                 }
                 i = i.wrapping_add(1);
-                if i as i32 > read_i32(comp + league::CURRENT_STAGE) {
+                if i as i32 > (comp.current_stage() as i32) {
                     break;
                 }
             }
         }
         y = top + 0x19;
         write_u32(0xadae0c, 1);
-        obj = if chosen == -1 { comp } else { stage_at(chosen as i32) };
+        obj = if chosen == -1 { comp.addr() } else { stage_at(chosen as i32) };
         exe::comp_util_get_stage_name(JOB_TEXT as *mut u8, 0x7d0, read_u16(obj + league::STAGE_ID) as u32, 0);
         comp_text_item([0x6e, y as u32, 0x30c, (y + 0x23) as u32, 2, 0, 0xc, 3, yellow, JOB_TEXT as u32, 1]);
         y += 0x28;
@@ -2214,7 +2217,7 @@ pub(crate) unsafe extern "C" fn comp_screens_draw_average_points_tab(comp: usize
     let mut col: u32 = 2;
     let mut back = seasons as i32 - 1;
     while back >= 0 {
-        let year = read_u16(read_usize(comp + league::AVERAGE_POINTS) + 8) as i32 - back;
+        let year = read_u16(read_usize(comp.addr() + league::AVERAGE_POINTS) + 8) as i32 - back;
         comp_lang_format()(JOB_TEXT, 0x99c4e8, year, year + 1); // "%d/%d"
         tel26_area_text([area, col, 0, 0x30, grey, 0xc, 2, pale, JOB_TEXT as u32]);
         col += 1;
@@ -2281,6 +2284,7 @@ pub(crate) unsafe extern "C" fn comp_screens_draw_average_points_tab(comp: usize
 /// 0x26 and the area goes to 0x27.
 /// Original: `comp_screens_draw_team_stats_tab` (0x4956e0, comp_screens.cpp, cdecl).
 pub(crate) unsafe extern "C" fn comp_screens_draw_team_stats_tab(comp: usize, top: i32, bottom: i32) {
+    let comp = League(comp);
     let weights: [u8; 4] = [2, 0xc, 0xa, 3];
     let stat = get_screen_param(0x23) as u8;
     let mut table = get_screen_param(0x24);
@@ -2296,7 +2300,7 @@ pub(crate) unsafe extern "C" fn comp_screens_draw_team_stats_tab(comp: usize, to
     // simplification: with no statistic ticked the original's heading is stack garbage; empty here
     let mut heading = [0u8; 0x100];
     for k in 1..=0x11u32 {
-        exe::comp_stats_get_team_stat_label(read_usize(comp + 8), k, label.as_mut_ptr() as usize, 0xc8);
+        exe::comp_stats_get_team_stat_label(read_usize(comp.addr() + 8), k, label.as_mut_ptr() as usize, 0xc8);
         comp_crt_format()(JOB_TEXT, 0x98ed14, label.as_ptr() as usize); // " %s"
         if k == chosen {
             team_stats_tab_menu_item(0x2002, 0x16, k, popup);
@@ -2314,7 +2318,7 @@ pub(crate) unsafe extern "C" fn comp_screens_draw_team_stats_tab(comp: usize, to
     if table == 0 {
         covered!("tel22_3 team stats table built");
         // simplification: the original passes the statistic's dword slot (its other bytes stack residue); the callee reads the byte
-        table = exe::comp_stats_get_sorted_team_table(read_usize(comp + 8), stat as u32, &mut count, 0x4b);
+        table = exe::comp_stats_get_sorted_team_table(read_usize(comp.addr() + 8), stat as u32, &mut count, 0x4b);
         set_screen_param(0x24, table);
         set_screen_param(0x25, count as usize);
         if table == 0 {
@@ -2333,11 +2337,11 @@ pub(crate) unsafe extern "C" fn comp_screens_draw_team_stats_tab(comp: usize, to
             let human = exe::human_manager_is_human_club(club, 0, 1, 0, 0) != 0;
             comp_crt_format()(JOB_TEXT, 0x987ff0, club.addr() + club::NAME); // "  %s"
             tel26_area_button([area, 1, row as u32, 1, 0, 9, 3, if human { yellow } else { pale }, JOB_TEXT as u32, 0x7d5, club.addr() as u32]);
-            if read_u8(comp + league::CLUB_SIDES) == 2 && club.nation().addr() != 0 {
+            if comp.club_sides() == 2 && club.nation().addr() != 0 {
                 let team = exe::database_get_national_team(club.nation().addr());
                 tel26_area_button([area, 2, row as u32, 1, 0, 1, 2, yellow, (club.nation().addr() + nation::SHORT_NAME) as u32, 0x7d5, team as u32]);
             }
-            exe::comp_stats_format_team_stat(read_usize(comp + 8), e, stat as u32, JOB_TEXT, 0x7d0, 1);
+            exe::comp_stats_format_team_stat(read_usize(comp.addr() + 8), e, stat as u32, JOB_TEXT, 0x7d0, 1);
             tel26_area_text([area, 3, row as u32, 0x30, job_colour(JOB_COLOUR_3192), 0xc, 1, pale, JOB_TEXT as u32]);
             row += 1;
         }
@@ -2361,6 +2365,7 @@ pub(crate) unsafe extern "C" fn comp_screens_draw_team_stats_tab(comp: usize, to
 /// 0x21 and the area goes to 0x22.
 /// Original: `comp_screens_draw_player_stats_tab` (0x495bc0, comp_screens.cpp, cdecl).
 pub(crate) unsafe extern "C" fn comp_screens_draw_player_stats_tab(comp: usize, top: i32, bottom: i32) {
+    let comp = League(comp);
     let weights: [u8; 4] = [2, 0xc, 0xa, 3];
     let stat = get_screen_param(0x1e) as u8;
     let filter = get_screen_param(0x36) as u8;
@@ -2380,7 +2385,7 @@ pub(crate) unsafe extern "C" fn comp_screens_draw_player_stats_tab(comp: usize, 
     let mut line = [0u8; 0x800];
     let lb = line.as_mut_ptr() as usize;
     for k in 1..=0x11u32 {
-        exe::comp_stats_get_player_stat_label(read_usize(comp + 8), k, label.as_mut_ptr() as usize, 0xc8);
+        exe::comp_stats_get_player_stat_label(read_usize(comp.addr() + 8), k, label.as_mut_ptr() as usize, 0xc8);
         comp_crt_format()(JOB_TEXT, 0x98ed14, label.as_ptr() as usize); // " %s"
         if k == chosen {
             team_stats_tab_menu_item(0x2002, 0x17, k, popup);
@@ -2413,7 +2418,7 @@ pub(crate) unsafe extern "C" fn comp_screens_draw_player_stats_tab(comp: usize, 
         covered!("tel22_3 player stats table built");
         // simplification: the statistic goes as its dword slot and the filter as a sign-extended word in the original
         // (stack residue and register garbage above them); the callee reads the low parts
-        table = exe::comp_stats_get_sorted_player_table(read_usize(comp + 8), stat as u32, &mut count, 0x4b, filter as i8 as i16 as u16 as u32);
+        table = exe::comp_stats_get_sorted_player_table(read_usize(comp.addr() + 8), stat as u32, &mut count, 0x4b, filter as i8 as i16 as u16 as u32);
         set_screen_param(0x1f, table);
         set_screen_param(0x20, count as usize);
         if table == 0 {
@@ -2429,7 +2434,7 @@ pub(crate) unsafe extern "C" fn comp_screens_draw_player_stats_tab(comp: usize, 
             let staff = Staff(read_usize(G_STAFF_TABLE).wrapping_add((id as usize).wrapping_mul(staff::SIZE)));
             let place = exe::utils_format_ordinal(row + 1, -1);
             tel26_area_text([area, 0, row as u32, 0x30, job_colour(G_GUI_COLOUR_DARK_BLUE), 0xc, 1, pale, place as u32]);
-            if read_u8(comp + league::CLUB_SIDES) == 4 {
+            if comp.club_sides() == 4 {
                 covered!("tel22_3 player stats national");
                 let nation = staff.nation().addr();
                 let human = nation != 0 && exe::human_manager_is_human_club(exe::database_get_national_team(nation), 0, 1, 0, 0) != 0;
@@ -2452,7 +2457,7 @@ pub(crate) unsafe extern "C" fn comp_screens_draw_player_stats_tab(comp: usize, 
                     tel26_area_button([area, 2, row as u32, 1, 0, 1, 2, yellow, (club + club::SHORT_NAME) as u32, 0x7d5, club as u32]);
                 }
             }
-            exe::comp_stats_format_player_stat(read_usize(comp + 8), p - 4, stat as u32, JOB_TEXT, 0x7d0, 1);
+            exe::comp_stats_format_player_stat(read_usize(comp.addr() + 8), p - 4, stat as u32, JOB_TEXT, 0x7d0, 1);
             tel26_area_text([area, 3, row as u32, 0x30, job_colour(JOB_COLOUR_3192), 0xc, 1, pale, JOB_TEXT as u32]);
             row += 1;
         }
@@ -2475,12 +2480,13 @@ pub(crate) unsafe extern "C" fn compare_comp_screens_draw_fixtures_tab(comp: usi
 
 /// Comparer for `comp_screens_draw_schedule_tab`: side by side over the display list.
 pub(crate) unsafe extern "C" fn compare_comp_screens_draw_schedule_tab(comp: usize, top: i32, bottom: i32) {
+    let comp = League(comp);
     let o = original_fn::<unsafe extern "C" fn(usize, i32, i32)>(IDX_COMP_SCREENS_DRAW_SCHEDULE_TAB);
     // simplification: building the date list (parameter 0x1a) allocates, and the error box: original only
-    if comp == 0 || (read_u32(comp + league::ACTIVE) != 0 && get_screen_param(0x1a) == 0) {
-        return o(comp, top, bottom);
+    if comp.is_null() || ((comp.active() as u32) != 0 && get_screen_param(0x1a) == 0) {
+        return o(comp.addr(), top, bottom);
     }
-    compare_match_screen_build("competition screen, Schedule tab", &[], || o(comp, top, bottom), || comp_screens_draw_schedule_tab(comp, top, bottom));
+    compare_match_screen_build("competition screen, Schedule tab", &[], || o(comp.addr(), top, bottom), || comp_screens_draw_schedule_tab(comp.addr(), top, bottom));
 }
 
 /// Comparer for `comp_screens_draw_seedings_tab`: side by side over the display list.
@@ -3100,8 +3106,8 @@ pub(crate) unsafe extern "C" fn comp_screens_draw_history_winners_tab(object: us
     // one club cell: "  name", a button when the club's +0x53 record has +0x71 (id 0x7d5, the club), else text
     let club_cell = |club: usize, col: u32, row: u32, colour: u32| {
         comp_crt_format()(JOB_TEXT, 0x987ff0, club + club::SHORT_NAME); // "  %s"
-        let rec = read_usize(club + club::NATION);
-        if rec != 0 && read_u32(rec + nation::CONTINENT) != 0 {
+        let rec = Nation(read_usize(club + club::NATION));
+        if !rec.is_null() && (rec.continent() as u32) != 0 {
             tel26_area_button([area, col, row, 1, 0, 1, style, colour, JOB_TEXT as u32, 0x7d5, club as u32]);
         } else {
             tel26_area_text([area, col, row, 1, 0, 1, style, colour, JOB_TEXT as u32]);

@@ -3245,7 +3245,7 @@ pub(crate) unsafe extern "C" fn media_response_screen_draw() {
     let chosen = get_screen_param(3) as i32;
     let person = get_screen_param(4) as i32;
     let (n5, n6, n7) = (get_screen_param(5) as u32, get_screen_param(6) as u32, get_screen_param(7) as u32);
-    let club = media_club(index);
+    let club = Club(media_club(index));
     if person > -1 {
         exe::database_format_name_from_ids(n5, n6, n7, name.as_mut_ptr(), 0x190, 1, person as u32);
     }
@@ -3279,16 +3279,16 @@ pub(crate) unsafe extern "C" fn media_response_screen_draw() {
         }
         MediaQuestion::Club(f, plain) => {
             if person > -1 {
-                text(JOB_TEXT, f, g(club, 0x52), g(club, 0x52), n, club + club::SHORT_NAME);
+                text(JOB_TEXT, f, g(club.addr(), 0x52), g(club.addr(), 0x52), n, club.addr() + club::SHORT_NAME);
             } else {
-                text(JOB_TEXT, plain, g(club, 0x52), g(club, 0x52), club + club::SHORT_NAME);
+                text(JOB_TEXT, plain, g(club.addr(), 0x52), g(club.addr(), 0x52), club.addr() + club::SHORT_NAME);
             }
         }
         MediaQuestion::ClubOrNation(f, nation_text) => {
             if person > -1 {
-                text(JOB_TEXT, f, g(club, 0x52), g(club, 0x52), n, club + club::SHORT_NAME);
+                text(JOB_TEXT, f, g(club.addr(), 0x52), g(club.addr(), 0x52), n, club.addr() + club::SHORT_NAME);
             } else {
-                let nation = read_usize(read_usize(club + club::NATION) + nation::CONTINENT);
+                let nation = read_usize(club.nation().addr() + nation::CONTINENT);
                 text(JOB_TEXT, nation_text, g(nation, 0x1e), g(nation, 0x1e), nation + 4);
             }
         }
@@ -11013,8 +11013,8 @@ pub(crate) unsafe fn team_story_promotion_reply(s: &TeamStory) -> bool {
         return true;
     }
     if (exe::utils_random(100) as f64) < f && s.expectations() & 0x40 != 0 {
-        let o = s.competition_object();
-        if read_i32(o + league::UPPER_DIVISION_ID) != -1 && read_u8(o + league::PROMOTION_PLAYOFF_COUNT) != 0 {
+        let o = League(s.competition_object());
+        if o.upper_division_id() != -1 && o.promotion_playoff_count() != 0 {
             // +0x1c and +0xbf of the division's competition object, unnamed
             s.swap_expectations(0, 0x40, 8);
             return true;
