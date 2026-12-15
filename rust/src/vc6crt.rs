@@ -1713,6 +1713,34 @@ pub unsafe extern "C" fn getenv(name: usize) -> usize {
     0
 }
 
+/// Original: `_mbctoupper` (0x9533e0, cdecl), for single bytes (a double-byte character is returned as it is).
+unsafe fn mbctoupper(c: u32) -> u32 {
+    if c <= 0xff && rd8(MBCTYPE + 1 + c as usize) & 0x20 != 0 {
+        return rd8(MBCASEMAP + c as usize) as u32;
+    }
+    c
+}
+
+/// Original: `_chdir` (0x953344, cdecl): the current folder, and the drive's "=X:" variable as Windows keeps it.
+pub unsafe extern "C" fn chdir(path: usize) -> i32 {
+    type SetCurrentDirectoryA = unsafe extern "system" fn(usize) -> i32;
+    type GetCurrentDirectoryA = unsafe extern "system" fn(u32, *mut u8) -> u32;
+    type SetEnvironmentVariableA = unsafe extern "system" fn(*const u8, *const u8) -> i32;
+    let mut cur = [0u8; 0x108];
+    if iat::<SetCurrentDirectoryA>(0x967140)(path) != 0 && iat::<GetCurrentDirectoryA>(0x967190)(0x105, cur.as_mut_ptr()) != 0 {
+        let c = cur[0];
+        if (c == b'\\' || c == b'/') && c == cur[1] {
+            return 0; // a UNC path: no drive variable
+        }
+        let name = [b'=', mbctoupper(c as u32) as u8, b':', 0];
+        if iat::<SetEnvironmentVariableA>(0x967048)(name.as_ptr(), cur.as_ptr()) != 0 {
+            return 0;
+        }
+    }
+    dosmaperr(iat::<GetLastError>(IAT_GET_LAST_ERROR)());
+    -1
+}
+
 /// Original: `atoi` (0x94739c, cdecl).
 pub unsafe extern "C" fn atoi(s: usize) -> i32 {
     atol(s)
@@ -2087,6 +2115,7 @@ fn routines() -> Vec<(Prologue, usize, bool)> {
         (lib(0x946898), findnext as *const () as usize, false),
         (lib(0x94695d), findclose as *const () as usize, false),
         (lib(0x94f4e0), strcmp as *const () as usize, false),
+        (lib(0x953344), chdir as *const () as usize, false),
     ]
 }
 
