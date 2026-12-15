@@ -267,6 +267,12 @@ pub unsafe fn hook(name: &str, p: &Prologue, target: usize) -> Option<usize> {
     })
 }
 
+/// A detour straight to `target`, on the game's stack (no private stack, no ECX wrapper): the C runtime's start-up
+/// and heap (`vc6crt.rs`), which run before and under everything else.
+pub unsafe fn hook_plain(name: &str, p: &Prologue, target: usize) -> Option<usize> {
+    hook_with(name, p, |_| target)
+}
+
 /// Stack probe detour (`CM_SONDA_PILHA`, diagnosis): the original runs on the game's stack between the probe stubs.
 pub unsafe fn hook_probe(name: &str, p: &Prologue, inside: bool) -> Option<usize> {
     hook_with(name, p, |tramp| crate::stack_probe::build_stub(tramp, inside))
@@ -345,11 +351,18 @@ pub fn signature_summary() {
 /// Core of the detours: checks the routine and the bytes, builds the trampoline and jumps to `target(trampoline)`.
 unsafe fn hook_with(name: &str, p: &Prologue, target: impl FnOnce(usize) -> usize) -> Option<usize> {
     if crate::standalone::active() {
-        // standalone exe: no original bytes to check nor to keep; the "trampoline" stops with the routine's address
-        let tramp = executable(16) as *mut u8;
-        crate::standalone::fallback_stub(p.address, tramp);
-        write_jmp(p.address as *mut u8, target(tramp as usize));
-        return Some(tramp as usize);
+        // standalone exe: no original bytes to check nor to keep. The "original" is the Rust version already hooked
+        // there (the C runtime's, under the simulation's hooks); otherwise a stub that stops with the address.
+        let at = p.address as *const u8;
+        let tramp = if *at == 0xe9 {
+            p.address + 5 + core::ptr::read_unaligned(at.add(1) as *const i32) as usize
+        } else {
+            let t = executable(16) as *mut u8;
+            crate::standalone::fallback_stub(p.address, t);
+            t as usize
+        };
+        write_jmp(p.address as *mut u8, target(tramp));
+        return Some(tramp);
     }
     if !signature_matches(p.address) {
         linha(&format!("routine {:#x} stays with the exe (changed)", p.address));
@@ -650,6 +663,7 @@ pub unsafe fn install_deferred() {
 /// The standalone exe (`standalone::install`): the Rust mode's detours over the image the exe mapped, without the
 /// checks against the original code (there is none) and without the message box observer (it needs the original box).
 pub(crate) unsafe fn install_standalone() {
+    crate::vc6crt::install(); // before the simulation's hooks, which use its routines as the originals
     crate::simulation::install();
     install_engine();
 }
@@ -674,6 +688,7 @@ unsafe fn install_engine() {
         win::AddVectoredExceptionHandler(1, crate::simulation::record_exception);
     }
     let compare = win::ambiente("CM_COMPARAR") || win::ambiente("CM_AUTOTESTE");
+    crate::vc6crt::install();
     rng::install(if compare { rng::Mode::Compare } else { rng::Mode::Rust });
     date::install(compare);
     crate::motor::instalar(compare);

@@ -32,6 +32,7 @@ mod resolution;
 mod simulation;
 mod stack_probe;
 pub mod standalone;
+mod vc6crt;
 
 use core::ffi::c_void;
 
@@ -98,6 +99,7 @@ pub unsafe extern "system" fn DirectDrawCreate(guid: *mut c_void, out: *mut *mut
         }
         return r;
     }
+    vc6crt::log_globals(); // the C runtime's globals after its start-up (prova_crt.py compares them)
     detours::install_deferred(); // exe with third-party patch: after the whole game load
     iat_hooks::install();
     *out = video::criar();

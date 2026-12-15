@@ -43,6 +43,11 @@ pub unsafe fn install(report: unsafe fn(usize, bool) -> !, import_directory: usi
     crate::registro::linha(&format!("standalone: {} routines hooked to Rust at their original addresses", HOOKS.load(Relaxed)));
 }
 
+/// Hooks `target` at `address` in the standalone exe (the exe's own routines: the ones outside the DLL's detours).
+pub unsafe fn hook(address: usize, target: usize) {
+    crate::detours::hook_plain(&format!("exe {:#x}", address), &crate::detours::Prologue { address, bytes: &[] }, target);
+}
+
 /// The stop for an unported routine, called by the exe's exception handler on an `int3` inside `.text`.
 pub unsafe fn stop(address: usize, fallback: bool) -> ! {
     match REPORT {
