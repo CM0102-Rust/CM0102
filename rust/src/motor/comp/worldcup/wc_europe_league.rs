@@ -1784,3 +1784,468 @@ pub(crate) unsafe fn wc_europe_league_stage_plan(this: usize, stage: u32) -> Opt
     let teams: &'static [GoldcupScheduleOp] = if read_u8(this + WC_EUROPE_EXEMPT) <= 1 { &EURO_QUAL_PLAYOFF_EIGHT } else { &EURO_QUAL_PLAYOFF_SIX }; // cx16_2: eight play-off teams with at most one exempt
     Some(GoldcupStagePlan { league: 0, rounds: 1, extra: 0, extra_check: false, size: 0x68, row: 0x115, ops: &EURO_QUAL_PLAYOFF_OPS, ops2: teams, name })
 }
+
+/// rule: a historical European qualifying match of the 2002 campaign goes into the calendar with its score; when it was
+/// already played by the game's start date, its group table takes the result, and the runners-up table is redone
+///
+/// `this.add_fixed_result(stage, day, month, year, home, home_goals, away, away_goals)`, with stage a signed byte (−1:
+/// the section's own group). Without a stage vector (`stages()`), with a stage after the current one
+/// (`current_stage()`, signed) or a missing stage object: the error box of line 0xa32. A year outside 2000..=2001
+/// (unsigned word) or a stage outside −1..=7: the box of line 0xa39. Otherwise the match
+/// (`add_fixed_qualifying_fixture`, the round prefix the `stage_id()` of the stage object, or of the section for −1,
+/// stage index the stage); with a result, the section's `comp_vtable::ADD_RESULT` and the stage's table sorted
+/// (`exe::league_sort_table`, rows 0). In both cases the runners-up table filled again
+/// (`exe::wceuropeleague_fill_runners_up_table`).
+/// Original: `WcEuropeLeague::add_fixed_result` (0x91db60, wc_europe_league.cpp, thiscall, ret 0x20).
+pub(crate) unsafe extern "thiscall" fn wc_europe_league_add_fixed_result(this: usize, stage: u32, day: u32, month: u32, year: u32, home: u32, home_goals: u32,
+    away: u32, away_goals: u32) {
+    let league = League(this);
+    let stage = stage as u8 as i8;
+    let stage_object = |s: i8| read_usize(league.stages().wrapping_add((s as isize as usize).wrapping_mul(4)));
+    if league.stages() == 0 || stage as i32 > league.current_stage() as i32 || (stage != -1 && stage_object(stage) == 0) {
+        show_error_at(wc_cup_turnover_consts::WC_EUROPE_LEAGUE_CPP, 0xa32);
+        return;
+    }
+    if !(0x7d0..=0x7d1).contains(&(year as u16)) || !(-1..=7).contains(&stage) {
+        show_error_at(wc_cup_turnover_consts::WC_EUROPE_LEAGUE_CPP, 0xa39);
+        return;
+    }
+    covered!("r7_06_1 european fixed match");
+    let stage_id = League(if stage == -1 { this } else { stage_object(stage) }).stage_id();
+    let mut record = [0u8; 0x60];
+    let r = Fixture(record.as_mut_ptr() as usize);
+    if add_fixed_qualifying_fixture(league, r, stage_id, stage as u8, day, month, year, home, home_goals, away, away_goals) {
+        add_fixed_match_result(league, r);
+        exe::league_sort_table(if stage == -1 { this } else { stage_object(stage) }, 0usize); // r7_06_1: the group table sorted
+    }
+    exe::wceuropeleague_fill_runners_up_table(this);
+}
+
+/// Comparers: the three add to the calendar and the tables (they cannot run twice), so only the original runs. They
+/// never run in the game as it is (the 2002 campaign is dead code); the copies were checked against the originals by
+/// emulation. The campaign load is then checked on its plan: the section active.
+pub(crate) unsafe extern "thiscall" fn compare_wc_europe_league_add_fixed_result(this: usize, stage: u32, day: u32, month: u32, year: u32, home: u32,
+    home_goals: u32, away: u32, away_goals: u32) {
+    original_fn::<unsafe extern "thiscall" fn(usize, u32, u32, u32, u32, u32, u32, u32, u32)>(IDX_WC_EUROPE_LEAGUE_ADD_FIXED_RESULT)(this, stage, day, month, year, home, home_goals, away, away_goals)
+}
+
+/// rule: the European qualifying of a game whose year has reached the campaign year loads the real 2002 campaign: the
+/// nine real groups (the section's own and eight group stages, six nations in the first five and five in the last
+/// four), then the 230 matches of September 2000 to October 2001 with the scores known when the game was made
+///
+/// One exempt nation (`WC_EUROPE_EXEMPT` 1). The entry pool (+0xee, freed with `exe::crt_free` when set) made again for
+/// 50 national teams (+0xf2 the count: 0x32 before the allocation, 0 after it; `exe::crt_malloc`(0xc8); none: the error
+/// box of line 0x8ea and return). For each group of `WC_EUROPE_2002_GROUPS` in order, each nation (its id read from the
+/// key) gives its national team (`national_team_of_id`) to the group's list, and asked again, to the pool (+0xee
+/// [+0xf2], then +0xf2 + 1). The first group is the section's own table: `club_count` the group's size, the table
+/// (`exe::crt_malloc` of `league_table_row::SIZE` × the size; none: the box of line 0x906 and return) and its rows
+/// (`exe::league_init_table_row`(row, team, 0, 0)); each other group k (1..=8) is the group stage k − 1
+/// (`exe::wceuropeleague_create_group_stage`(k − 1, list, size)). Then the runners-up stage
+/// (`exe::wceuropeleague_create_runners_up_stage`), the predicted positions (`comp_vtable::SET_PREDICTED_POSITIONS`),
+/// the pool freed and cleared (+0xee and +0xf2 0), the section active (`set_active(1)`), and each match of
+/// `WC_EUROPE_2002_RESULTS` in order through WcEuropeLeague::add_fixed_result (the nation ids read from the keys at each
+/// call; goals −1 pushed as −1). The original passes the row (`init_table_row`) and the size (`create_group_stage`)
+/// with stack leftovers in the high bytes, which they do not read: the copy passes clean values.
+/// Only the constructor calls it, when the game's year is not before the campaign year, never before 2004: with the
+/// game starting in 2001 it never runs.
+/// Defects of the original: dead code in the game as it is (the 2004 floor of the campaign year); with a start year
+/// patched to one after a campaign year (e.g. 2005), the 2000-2001 groups and matches replace the drawn groups of a
+/// later campaign, and the 23 matches without a score stay in the calendar, in the past, never played; the table's
+/// error box (line 0x906) returns without freeing the pool.
+/// Original: `WcEuropeLeague::load_2002_campaign` (0x91b760, wc_europe_league.cpp, thiscall, ret 0).
+pub(crate) unsafe extern "thiscall" fn wc_europe_league_load_2002_campaign(this: usize) {
+    let league = League(this);
+    let cpp = wc_cup_turnover_consts::WC_EUROPE_LEAGUE_CPP;
+    write_u8(this + WC_EUROPE_EXEMPT, 1);
+    if read_usize(this + 0xee) != 0 {
+        exe::crt_free(read_usize(this + 0xee)); // the entry pool
+    }
+    write_u32(this + 0xf2, 0x32); // its count
+    let pool = exe::crt_malloc(0xc8);
+    write_usize(this + 0xee, pool);
+    if pool == 0 {
+        show_error_at(cpp, 0x8ea);
+        return;
+    }
+    write_u32(this + 0xf2, 0);
+    covered!("r7_06_2 european 2002 campaign");
+    let mut teams = [0usize; 6];
+    for (group, nations) in WC_EUROPE_2002_GROUPS.iter().enumerate() {
+        for (k, &key) in nations.iter().enumerate() {
+            let id = read_usize(key);
+            teams[k] = national_team_of_id(id);
+            let count = read_u32(this + 0xf2);
+            write_usize(read_usize(this + 0xee) + count as usize * 4, national_team_of_id(id)); // the original asks again
+            write_u32(this + 0xf2, count + 1);
+        }
+        let size = nations.len();
+        if group == 0 {
+            league.set_club_count(size as i16); // r7_06_2: the own group's size
+            let table = exe::crt_malloc((size * league_table_row::SIZE) as u32);
+            league.set_table(table);
+            if table == 0 {
+                show_error_at(cpp, 0x906);
+                return;
+            }
+            let mut row = 0usize;
+            while (row as i16) < league.club_count() {
+                exe::league_init_table_row(this, row as u32, teams[row], 0, 0);
+                row += 1;
+            }
+        } else {
+            exe::wceuropeleague_create_group_stage(this, group as i32 - 1, teams.as_ptr() as usize, size as u32); // r7_06_2: group stage k - 1
+        }
+    }
+    exe::wceuropeleague_create_runners_up_stage(this);
+    let predicted: unsafe extern "thiscall" fn(usize) -> u32 = core::mem::transmute(vtable_method(league, comp_vtable::SET_PREDICTED_POSITIONS));
+    predicted(this);
+    exe::crt_free(read_usize(this + 0xee));
+    write_u32(this + 0xee, 0);
+    write_u32(this + 0xf2, 0);
+    league.set_active(1);
+    let add: unsafe extern "thiscall" fn(usize, u32, u32, u32, u32, u32, u32, u32, u32) = core::mem::transmute(FN_WC_EUROPE_LEAGUE_ADD_FIXED_RESULT);
+    for &(stage, day, month, year, home, home_goals, away, away_goals) in WC_EUROPE_2002_RESULTS.iter() {
+        add(this, stage as i32 as u32, day as u32, month as u32, year as u32, read_u32(home), home_goals as i32 as u32, read_u32(away), away_goals as i32 as u32);
+    }
+}
+
+/// Comparer for `wc_europe_league_load_2002_campaign`: it allocates and builds the stages and the calendar (it cannot run
+/// twice), so only the original runs; then the plan: the section active, the pool freed and cleared, one exempt nation
+/// and six nations in the own table. It never runs in the game as it is; the copy was checked by emulation.
+pub(crate) unsafe extern "thiscall" fn compare_wc_europe_league_load_2002_campaign(this: usize) {
+    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_WC_EUROPE_LEAGUE_LOAD_2002_CAMPAIGN)(this);
+    let league = League(this);
+    let ok = league.active() == 1 && read_usize(this + 0xee) == 0 && read_u32(this + 0xf2) == 0 && read_u8(this + WC_EUROPE_EXEMPT) == 1 && league.club_count() == 6;
+    SCOREBOARD.record(ok, || format!("wc_europe_league_load_2002_campaign({:#x}): active {}, pool {:#x}/{}, clubs {}", this, league.active(), read_usize(this + 0xee),
+        read_u32(this + 0xf2), league.club_count()));
+}
+
+/// Builds one fixed 2002 qualifying match of section `league` in record `r` (zeroed, `fixture::SIZE` bytes) and adds it
+/// to the calendar; true when it carries a result (home goals not −1).
+///
+/// The record: `fixture::COMP_ID` and `fixture::COMPETITION` from the section's competition, the stats slot −1, the
+/// season year (`year()`), round name 0, round prefix `stage_id`, round number 0, the round rules, tie rules and
+/// category of the section (`round_draw_rules()`, `match_rules()`, `match_category()`), stage 0xff, result marks 0,
+/// side marks 1, stage index `stage_index`, the goals given (0xff: none) and the half-time, extra-time, shoot-out and
+/// aggregate bytes 0xff; the squad rules: substitutes named (`substitutes_named()`, low nibble) and substitutions
+/// allowed (`substitutions_allowed()`, next nibble), bits 8..11 cleared. The date (Date::Date `exe::date_date_549f70`
+/// of day, month, year, −1) as the match date and the next round date; the time slice 1 on weekday 5 or 6
+/// (`exe::date_get_weekday`, asked a second time when the first is not 5), else 2. The clubs are the national teams of
+/// the nation ids `home` and `away` (`national_team_of_id`; their ids read with no null check). The venue
+/// (`exe::stadium_set_fixture_venue` of `G_STADIUM`: venue 0, the record, stadium −1). A date after the game's start
+/// date (`G_GAME_START_DATE`: a later year, unsigned, or the same year and a later day, signed) clears both goals to
+/// 0xff. Then `exe::fixture_manager_add_fixture`(record, 1).
+///
+/// Defect of the original: it reads the squad-rules word of its stack record before writing it and keeps bits 12..15
+/// (the high nibble of `fixture::FLAGS`) from that uninitialised stack; the copy leaves them 0.
+pub(crate) unsafe fn add_fixed_qualifying_fixture(league: League, r: Fixture, stage_id: i16, stage_index: u8, day: u32, month: u32, year: u32, home: u32,
+    home_goals: u32, away: u32, away_goals: u32) -> bool {
+    let competition = league.competition().addr();
+    r.set_comp_id(read_i32(competition));
+    r.set_competition(Competition(competition));
+    r.set_match_stats_slot(u32::MAX as usize);
+    r.set_season_year(league.year() as u16);
+    r.set_round_name(round_name::NONE);
+    r.set_round_prefix(stage_id);
+    r.set_round_number(0);
+    r.set_round_draw_rules(league.round_draw_rules() as u16);
+    r.set_tie_rules(league.match_rules() as u16);
+    r.set_category(league.match_category());
+    r.set_stage(0xff);
+    r.set_home_result_mark(result_mark::NONE);
+    r.set_away_result_mark(result_mark::NONE);
+    r.set_home_side_mark(1);
+    r.set_away_side_mark(1);
+    r.set_stage_index(stage_index);
+    r.set_home_goals(home_goals as u8 as i8);
+    r.set_away_goals(away_goals as u8 as i8);
+    for k in fixture::HOME_GOALS_HALF_TIME..=fixture::AWAY_AGGREGATE {
+        write_u8(r.addr() + k, 0xff);
+    }
+    r.set_squad_rules((league.substitutes_named() & 0xf) as u16 | ((league.substitutions_allowed() & 0xf) as u16) << 4);
+    let mut date = [0u16; 4];
+    exe::date_date_549f70(&mut date, day, month, year, u32::MAX);
+    r.set_day(date[0]);
+    r.set_year(date[1]);
+    let weekend = exe::date_get_weekday(date.as_mut_ptr() as usize) as i16 == 5 || exe::date_get_weekday(date.as_mut_ptr() as usize) as i16 == 6;
+    r.set_time_slice(if weekend { 1 } else { 2 }); // r7_06_1: weekend slice
+    r.set_next_round_day(date[0]);
+    r.set_next_round_year(date[1]);
+    let (home_team, away_team) = (Club(national_team_of_id(home as usize)), Club(national_team_of_id(away as usize)));
+    r.set_home_club(home_team);
+    r.set_away_club(away_team);
+    r.set_home_club_id(read_usize(home_team.addr()));
+    r.set_away_club_id(read_usize(away_team.addr()));
+    exe::stadium_set_fixture_venue(read_usize(G_STADIUM), 0usize, r, u32::MAX as usize);
+    let (start_day, start_year) = (read_i16(G_GAME_START_DATE), read_u16(G_GAME_START_DATE + 2));
+    if start_year < date[1] || (start_year == date[1] && start_day < date[0] as i16) {
+        covered!("r7_06_1 fixed match still to play");
+        r.set_home_goals(-1);
+        r.set_away_goals(-1); // r7_06_1: future match without goals
+    }
+    exe::fixture_manager_add_fixture(read_usize(G_FIXTURE_MANAGER), r, 1);
+    r.home_goals() != -1
+}
+
+/// The section's result method (`comp_vtable::ADD_RESULT`: thiscall(record, 0)) on a fixed match.
+pub(crate) unsafe fn add_fixed_match_result(league: League, r: Fixture) {
+    let add: unsafe extern "thiscall" fn(usize, usize, u32) -> i32 = core::mem::transmute(vtable_method(league, comp_vtable::ADD_RESULT));
+    add(league.addr(), r.addr(), 0);
+}
+
+/// WcEuropeLeague::add_fixed_result (thiscall, ret 0x20; hooked), called by the campaign load.
+pub(crate) const FN_WC_EUROPE_LEAGUE_ADD_FIXED_RESULT: usize = 0x91db60;
+
+/// The 230 European matches of the 2002 campaign (2 September 2000 to 7 October 2001), in the original's order:
+/// (stage: −1 the section's own group, 0..=7 the other eight; day; month from 0; year; home nation key; its goals;
+/// away nation key; its goals). Goals −1: the last round (6 and 7 October 2001), not played yet when the data was made.
+pub(crate) const WC_EUROPE_2002_RESULTS: [Fixed2002Match; 230] = [
+    (-1, 2, 8, 2000, KEY_NATION_SWITZERLAND, 0, KEY_NATION_RUSSIA, 1), // r7_06_2: Switzerland-Russia
+    (-1, 2, 8, 2000, KEY_NATION_FAROE_ISLANDS, 2, KEY_NATION_SLOVENIA, 2),
+    (-1, 2, 8, 2000, KEY_NATION_LUXEMBOURG, 0, KEY_NATION_YUGOSLAVIA, 2),
+    (-1, 7, 9, 2000, KEY_NATION_LUXEMBOURG, 1, KEY_NATION_SLOVENIA, 2),
+    (-1, 7, 9, 2000, KEY_NATION_SWITZERLAND, 5, KEY_NATION_FAROE_ISLANDS, 1),
+    (-1, 11, 9, 2000, KEY_NATION_RUSSIA, 3, KEY_NATION_LUXEMBOURG, 0),
+    (-1, 11, 9, 2000, KEY_NATION_SLOVENIA, 2, KEY_NATION_SWITZERLAND, 2),
+    (-1, 24, 2, 2001, KEY_NATION_YUGOSLAVIA, 1, KEY_NATION_SWITZERLAND, 1),
+    (-1, 24, 2, 2001, KEY_NATION_RUSSIA, 1, KEY_NATION_SLOVENIA, 1),
+    (-1, 24, 2, 2001, KEY_NATION_LUXEMBOURG, 0, KEY_NATION_FAROE_ISLANDS, 2),
+    (-1, 28, 2, 2001, KEY_NATION_RUSSIA, 1, KEY_NATION_FAROE_ISLANDS, 0),
+    (-1, 28, 2, 2001, KEY_NATION_SWITZERLAND, 5, KEY_NATION_LUXEMBOURG, 0),
+    (-1, 28, 2, 2001, KEY_NATION_SLOVENIA, 1, KEY_NATION_YUGOSLAVIA, 1),
+    (-1, 25, 3, 2001, KEY_NATION_YUGOSLAVIA, 0, KEY_NATION_RUSSIA, 1),
+    (-1, 2, 5, 2001, KEY_NATION_RUSSIA, 1, KEY_NATION_YUGOSLAVIA, 1),
+    (-1, 2, 5, 2001, KEY_NATION_FAROE_ISLANDS, 0, KEY_NATION_SWITZERLAND, 1),
+    (-1, 2, 5, 2001, KEY_NATION_SLOVENIA, 2, KEY_NATION_LUXEMBOURG, 0),
+    (-1, 6, 5, 2001, KEY_NATION_SWITZERLAND, 0, KEY_NATION_SLOVENIA, 1),
+    (-1, 6, 5, 2001, KEY_NATION_LUXEMBOURG, 1, KEY_NATION_RUSSIA, 2),
+    (-1, 6, 5, 2001, KEY_NATION_FAROE_ISLANDS, 0, KEY_NATION_YUGOSLAVIA, 6),
+    (-1, 15, 7, 2001, KEY_NATION_YUGOSLAVIA, 2, KEY_NATION_FAROE_ISLANDS, 0),
+    (-1, 1, 8, 2001, KEY_NATION_SWITZERLAND, 1, KEY_NATION_YUGOSLAVIA, 2),
+    (-1, 1, 8, 2001, KEY_NATION_SLOVENIA, 2, KEY_NATION_RUSSIA, 1),
+    (-1, 1, 8, 2001, KEY_NATION_FAROE_ISLANDS, 1, KEY_NATION_LUXEMBOURG, 0),
+    (-1, 5, 8, 2001, KEY_NATION_YUGOSLAVIA, 1, KEY_NATION_SLOVENIA, 1),
+    (-1, 5, 8, 2001, KEY_NATION_LUXEMBOURG, 0, KEY_NATION_SWITZERLAND, 3),
+    (-1, 5, 8, 2001, KEY_NATION_FAROE_ISLANDS, 0, KEY_NATION_RUSSIA, 3),
+    (-1, 6, 9, 2001, KEY_NATION_YUGOSLAVIA, -1, KEY_NATION_LUXEMBOURG, -1),
+    (-1, 6, 9, 2001, KEY_NATION_RUSSIA, -1, KEY_NATION_SWITZERLAND, -1),
+    (-1, 6, 9, 2001, KEY_NATION_SLOVENIA, -1, KEY_NATION_FAROE_ISLANDS, -1),
+    (0, 16, 7, 2000, KEY_NATION_ESTONIA, 1, KEY_NATION_ANDORRA, 0),
+    (0, 2, 8, 2000, KEY_NATION_ANDORRA, 2, KEY_NATION_CYPRUS, 3),
+    (0, 2, 8, 2000, KEY_NATION_HOLLAND, 2, KEY_NATION_REPUBLIC_OF_IRELAND, 2),
+    (0, 3, 8, 2000, KEY_NATION_ESTONIA, 1, KEY_NATION_PORTUGAL, 3),
+    (0, 7, 9, 2000, KEY_NATION_PORTUGAL, 1, KEY_NATION_REPUBLIC_OF_IRELAND, 1),
+    (0, 7, 9, 2000, KEY_NATION_ANDORRA, 1, KEY_NATION_ESTONIA, 2),
+    (0, 7, 9, 2000, KEY_NATION_CYPRUS, 0, KEY_NATION_HOLLAND, 4),
+    (0, 11, 9, 2000, KEY_NATION_REPUBLIC_OF_IRELAND, 2, KEY_NATION_ESTONIA, 0),
+    (0, 11, 9, 2000, KEY_NATION_HOLLAND, 0, KEY_NATION_PORTUGAL, 2),
+    (0, 15, 10, 2000, KEY_NATION_CYPRUS, 5, KEY_NATION_ANDORRA, 0),
+    (0, 14, 1, 2001, KEY_NATION_PORTUGAL, 3, KEY_NATION_ANDORRA, 0),
+    (0, 24, 2, 2001, KEY_NATION_ANDORRA, 0, KEY_NATION_HOLLAND, 5),
+    (0, 24, 2, 2001, KEY_NATION_CYPRUS, 0, KEY_NATION_REPUBLIC_OF_IRELAND, 4),
+    (0, 28, 2, 2001, KEY_NATION_PORTUGAL, 2, KEY_NATION_HOLLAND, 2),
+    (0, 28, 2, 2001, KEY_NATION_CYPRUS, 2, KEY_NATION_ESTONIA, 2),
+    (0, 28, 2, 2001, KEY_NATION_ANDORRA, 0, KEY_NATION_REPUBLIC_OF_IRELAND, 3),
+    (0, 25, 3, 2001, KEY_NATION_HOLLAND, 4, KEY_NATION_CYPRUS, 0),
+    (0, 25, 3, 2001, KEY_NATION_REPUBLIC_OF_IRELAND, 3, KEY_NATION_ANDORRA, 1),
+    (0, 2, 5, 2001, KEY_NATION_REPUBLIC_OF_IRELAND, 1, KEY_NATION_PORTUGAL, 1),
+    (0, 2, 5, 2001, KEY_NATION_ESTONIA, 2, KEY_NATION_HOLLAND, 4),
+    (0, 6, 5, 2001, KEY_NATION_ESTONIA, 0, KEY_NATION_REPUBLIC_OF_IRELAND, 2),
+    (0, 6, 5, 2001, KEY_NATION_PORTUGAL, 6, KEY_NATION_CYPRUS, 0),
+    (0, 15, 7, 2001, KEY_NATION_ESTONIA, 2, KEY_NATION_CYPRUS, 2),
+    (0, 1, 8, 2001, KEY_NATION_ANDORRA, 1, KEY_NATION_PORTUGAL, 7),
+    (0, 1, 8, 2001, KEY_NATION_REPUBLIC_OF_IRELAND, 1, KEY_NATION_HOLLAND, 0),
+    (0, 5, 8, 2001, KEY_NATION_HOLLAND, 5, KEY_NATION_ESTONIA, 0),
+    (0, 5, 8, 2001, KEY_NATION_CYPRUS, 1, KEY_NATION_PORTUGAL, 3),
+    (0, 6, 9, 2001, KEY_NATION_HOLLAND, -1, KEY_NATION_ANDORRA, -1),
+    (0, 6, 9, 2001, KEY_NATION_PORTUGAL, -1, KEY_NATION_ESTONIA, -1),
+    (0, 6, 9, 2001, KEY_NATION_REPUBLIC_OF_IRELAND, -1, KEY_NATION_CYPRUS, -1),
+    (1, 2, 8, 2000, KEY_NATION_ICELAND, 1, KEY_NATION_DENMARK, 2),
+    (1, 2, 8, 2000, KEY_NATION_BULGARIA, 0, KEY_NATION_CZECH_REPUBLIC, 1),
+    (1, 2, 8, 2000, KEY_NATION_NORTHERN_IRELAND, 1, KEY_NATION_MALTA, 0),
+    (1, 7, 9, 2000, KEY_NATION_BULGARIA, 3, KEY_NATION_MALTA, 0),
+    (1, 7, 9, 2000, KEY_NATION_NORTHERN_IRELAND, 1, KEY_NATION_DENMARK, 1),
+    (1, 7, 9, 2000, KEY_NATION_CZECH_REPUBLIC, 4, KEY_NATION_ICELAND, 0),
+    (1, 11, 9, 2000, KEY_NATION_ICELAND, 1, KEY_NATION_NORTHERN_IRELAND, 0),
+    (1, 11, 9, 2000, KEY_NATION_DENMARK, 1, KEY_NATION_BULGARIA, 1),
+    (1, 11, 9, 2000, KEY_NATION_MALTA, 0, KEY_NATION_CZECH_REPUBLIC, 0),
+    (1, 24, 2, 2001, KEY_NATION_NORTHERN_IRELAND, 0, KEY_NATION_CZECH_REPUBLIC, 1),
+    (1, 25, 2, 2001, KEY_NATION_BULGARIA, 2, KEY_NATION_ICELAND, 1),
+    (1, 25, 2, 2001, KEY_NATION_MALTA, 0, KEY_NATION_DENMARK, 5),
+    (1, 28, 2, 2001, KEY_NATION_CZECH_REPUBLIC, 0, KEY_NATION_DENMARK, 0),
+    (1, 28, 2, 2001, KEY_NATION_BULGARIA, 4, KEY_NATION_NORTHERN_IRELAND, 3),
+    (1, 25, 3, 2001, KEY_NATION_MALTA, 1, KEY_NATION_ICELAND, 4),
+    (1, 2, 5, 2001, KEY_NATION_ICELAND, 3, KEY_NATION_MALTA, 0),
+    (1, 2, 5, 2001, KEY_NATION_NORTHERN_IRELAND, 0, KEY_NATION_BULGARIA, 1),
+    (1, 2, 5, 2001, KEY_NATION_DENMARK, 2, KEY_NATION_CZECH_REPUBLIC, 1),
+    (1, 6, 5, 2001, KEY_NATION_ICELAND, 1, KEY_NATION_BULGARIA, 1),
+    (1, 6, 5, 2001, KEY_NATION_DENMARK, 2, KEY_NATION_MALTA, 1),
+    (1, 6, 5, 2001, KEY_NATION_CZECH_REPUBLIC, 3, KEY_NATION_NORTHERN_IRELAND, 1),
+    (1, 1, 8, 2001, KEY_NATION_ICELAND, 3, KEY_NATION_CZECH_REPUBLIC, 1),
+    (1, 1, 8, 2001, KEY_NATION_MALTA, 0, KEY_NATION_BULGARIA, 2),
+    (1, 1, 8, 2001, KEY_NATION_DENMARK, 1, KEY_NATION_NORTHERN_IRELAND, 1),
+    (1, 5, 8, 2001, KEY_NATION_CZECH_REPUBLIC, 3, KEY_NATION_MALTA, 2),
+    (1, 5, 8, 2001, KEY_NATION_BULGARIA, 0, KEY_NATION_DENMARK, 2),
+    (1, 5, 8, 2001, KEY_NATION_NORTHERN_IRELAND, 3, KEY_NATION_ICELAND, 0),
+    (1, 6, 9, 2001, KEY_NATION_CZECH_REPUBLIC, -1, KEY_NATION_BULGARIA, -1),
+    (1, 6, 9, 2001, KEY_NATION_DENMARK, -1, KEY_NATION_ICELAND, -1),
+    (1, 6, 9, 2001, KEY_NATION_MALTA, -1, KEY_NATION_NORTHERN_IRELAND, -1),
+    (2, 2, 8, 2000, KEY_NATION_TURKEY, 2, KEY_NATION_MOLDOVA, 0),
+    (2, 2, 8, 2000, KEY_NATION_AZERBAIJAN, 0, KEY_NATION_SWEDEN, 1),
+    (2, 2, 8, 2000, KEY_NATION_SLOVAKIA, 2, KEY_NATION_FYR_OF_MACEDONIA, 0),
+    (2, 7, 9, 2000, KEY_NATION_FYR_OF_MACEDONIA, 3, KEY_NATION_AZERBAIJAN, 0),
+    (2, 7, 9, 2000, KEY_NATION_SWEDEN, 1, KEY_NATION_TURKEY, 1),
+    (2, 7, 9, 2000, KEY_NATION_MOLDOVA, 0, KEY_NATION_SLOVAKIA, 1),
+    (2, 11, 9, 2000, KEY_NATION_SLOVAKIA, 0, KEY_NATION_SWEDEN, 0),
+    (2, 11, 9, 2000, KEY_NATION_AZERBAIJAN, 0, KEY_NATION_TURKEY, 1),
+    (2, 11, 9, 2000, KEY_NATION_MOLDOVA, 0, KEY_NATION_FYR_OF_MACEDONIA, 0),
+    (2, 24, 2, 2001, KEY_NATION_SWEDEN, 1, KEY_NATION_FYR_OF_MACEDONIA, 0),
+    (2, 24, 2, 2001, KEY_NATION_TURKEY, 1, KEY_NATION_SLOVAKIA, 1),
+    (2, 24, 2, 2001, KEY_NATION_AZERBAIJAN, 0, KEY_NATION_MOLDOVA, 0),
+    (2, 28, 2, 2001, KEY_NATION_MOLDOVA, 0, KEY_NATION_SWEDEN, 2),
+    (2, 28, 2, 2001, KEY_NATION_SLOVAKIA, 3, KEY_NATION_AZERBAIJAN, 1),
+    (2, 28, 2, 2001, KEY_NATION_FYR_OF_MACEDONIA, 1, KEY_NATION_TURKEY, 2),
+    (2, 2, 5, 2001, KEY_NATION_TURKEY, 3, KEY_NATION_AZERBAIJAN, 0),
+    (2, 2, 5, 2001, KEY_NATION_FYR_OF_MACEDONIA, 2, KEY_NATION_MOLDOVA, 2),
+    (2, 2, 5, 2001, KEY_NATION_SWEDEN, 2, KEY_NATION_SLOVAKIA, 0),
+    (2, 6, 5, 2001, KEY_NATION_TURKEY, 3, KEY_NATION_FYR_OF_MACEDONIA, 3),
+    (2, 6, 5, 2001, KEY_NATION_SWEDEN, 6, KEY_NATION_MOLDOVA, 0),
+    (2, 6, 5, 2001, KEY_NATION_AZERBAIJAN, 2, KEY_NATION_SLOVAKIA, 0),
+    (2, 1, 8, 2001, KEY_NATION_FYR_OF_MACEDONIA, 1, KEY_NATION_SWEDEN, 2),
+    (2, 1, 8, 2001, KEY_NATION_MOLDOVA, 2, KEY_NATION_AZERBAIJAN, 0),
+    (2, 1, 8, 2001, KEY_NATION_SLOVAKIA, 0, KEY_NATION_TURKEY, 1),
+    (2, 5, 8, 2001, KEY_NATION_TURKEY, 1, KEY_NATION_SWEDEN, 2),
+    (2, 5, 8, 2001, KEY_NATION_SLOVAKIA, 4, KEY_NATION_MOLDOVA, 2),
+    (2, 5, 8, 2001, KEY_NATION_AZERBAIJAN, 1, KEY_NATION_FYR_OF_MACEDONIA, 1),
+    (2, 7, 9, 2001, KEY_NATION_FYR_OF_MACEDONIA, -1, KEY_NATION_SLOVAKIA, -1),
+    (2, 7, 9, 2001, KEY_NATION_MOLDOVA, -1, KEY_NATION_TURKEY, -1),
+    (2, 7, 9, 2001, KEY_NATION_SWEDEN, -1, KEY_NATION_AZERBAIJAN, -1),
+    (3, 2, 8, 2000, KEY_NATION_BELARUS, 2, KEY_NATION_WALES, 1),
+    (3, 2, 8, 2000, KEY_NATION_NORWAY, 0, KEY_NATION_ARMENIA, 0),
+    (3, 2, 8, 2000, KEY_NATION_UKRAINE, 1, KEY_NATION_POLAND, 3),
+    (3, 7, 9, 2000, KEY_NATION_WALES, 1, KEY_NATION_NORWAY, 1),
+    (3, 7, 9, 2000, KEY_NATION_ARMENIA, 2, KEY_NATION_UKRAINE, 3),
+    (3, 7, 9, 2000, KEY_NATION_POLAND, 3, KEY_NATION_BELARUS, 1),
+    (3, 11, 9, 2000, KEY_NATION_POLAND, 0, KEY_NATION_WALES, 0),
+    (3, 11, 9, 2000, KEY_NATION_NORWAY, 0, KEY_NATION_UKRAINE, 1),
+    (3, 11, 9, 2000, KEY_NATION_BELARUS, 2, KEY_NATION_ARMENIA, 1),
+    (3, 24, 2, 2001, KEY_NATION_UKRAINE, 0, KEY_NATION_BELARUS, 0),
+    (3, 24, 2, 2001, KEY_NATION_NORWAY, 2, KEY_NATION_POLAND, 3),
+    (3, 24, 2, 2001, KEY_NATION_ARMENIA, 2, KEY_NATION_WALES, 2),
+    (3, 28, 2, 2001, KEY_NATION_POLAND, 4, KEY_NATION_ARMENIA, 0),
+    (3, 28, 2, 2001, KEY_NATION_WALES, 1, KEY_NATION_UKRAINE, 1),
+    (3, 28, 2, 2001, KEY_NATION_BELARUS, 2, KEY_NATION_NORWAY, 1),
+    (3, 2, 5, 2001, KEY_NATION_ARMENIA, 0, KEY_NATION_BELARUS, 0),
+    (3, 2, 5, 2001, KEY_NATION_WALES, 1, KEY_NATION_POLAND, 2),
+    (3, 2, 5, 2001, KEY_NATION_UKRAINE, 0, KEY_NATION_NORWAY, 0),
+    (3, 6, 5, 2001, KEY_NATION_NORWAY, 1, KEY_NATION_BELARUS, 1),
+    (3, 6, 5, 2001, KEY_NATION_UKRAINE, 1, KEY_NATION_WALES, 1),
+    (3, 6, 5, 2001, KEY_NATION_ARMENIA, 1, KEY_NATION_POLAND, 1),
+    (3, 1, 8, 2001, KEY_NATION_BELARUS, 0, KEY_NATION_UKRAINE, 2),
+    (3, 1, 8, 2001, KEY_NATION_WALES, 0, KEY_NATION_ARMENIA, 0),
+    (3, 1, 8, 2001, KEY_NATION_POLAND, 0, KEY_NATION_NORWAY, 0),
+    (3, 5, 8, 2001, KEY_NATION_UKRAINE, 3, KEY_NATION_ARMENIA, 0),
+    (3, 5, 8, 2001, KEY_NATION_BELARUS, 4, KEY_NATION_POLAND, 1),
+    (3, 5, 8, 2001, KEY_NATION_NORWAY, 3, KEY_NATION_WALES, 2),
+    (3, 6, 9, 2001, KEY_NATION_WALES, -1, KEY_NATION_BELARUS, -1),
+    (3, 6, 9, 2001, KEY_NATION_ARMENIA, -1, KEY_NATION_NORWAY, -1),
+    (3, 6, 9, 2001, KEY_NATION_POLAND, -1, KEY_NATION_UKRAINE, -1),
+    (4, 2, 8, 2000, KEY_NATION_LATVIA, 0, KEY_NATION_SCOTLAND, 1),
+    (4, 2, 8, 2000, KEY_NATION_BELGIUM, 0, KEY_NATION_CROATIA, 0),
+    (4, 7, 9, 2000, KEY_NATION_LATVIA, 0, KEY_NATION_BELGIUM, 4),
+    (4, 7, 9, 2000, KEY_NATION_SAN_MARINO, 0, KEY_NATION_SCOTLAND, 2),
+    (4, 11, 9, 2000, KEY_NATION_CROATIA, 1, KEY_NATION_SCOTLAND, 1),
+    (4, 15, 10, 2000, KEY_NATION_SAN_MARINO, 0, KEY_NATION_LATVIA, 1),
+    (4, 14, 1, 2001, KEY_NATION_BELGIUM, 10, KEY_NATION_SAN_MARINO, 1),
+    (4, 24, 2, 2001, KEY_NATION_CROATIA, 4, KEY_NATION_LATVIA, 1),
+    (4, 24, 2, 2001, KEY_NATION_SCOTLAND, 2, KEY_NATION_BELGIUM, 2),
+    (4, 28, 2, 2001, KEY_NATION_SCOTLAND, 4, KEY_NATION_SAN_MARINO, 0),
+    (4, 25, 3, 2001, KEY_NATION_LATVIA, 1, KEY_NATION_SAN_MARINO, 1),
+    (4, 2, 5, 2001, KEY_NATION_CROATIA, 4, KEY_NATION_SAN_MARINO, 0),
+    (4, 2, 5, 2001, KEY_NATION_BELGIUM, 3, KEY_NATION_LATVIA, 1),
+    (4, 6, 5, 2001, KEY_NATION_LATVIA, 0, KEY_NATION_CROATIA, 1),
+    (4, 6, 5, 2001, KEY_NATION_SAN_MARINO, 1, KEY_NATION_BELGIUM, 4),
+    (4, 1, 8, 2001, KEY_NATION_SCOTLAND, 0, KEY_NATION_CROATIA, 0),
+    (4, 5, 8, 2001, KEY_NATION_SAN_MARINO, 0, KEY_NATION_CROATIA, 4),
+    (4, 5, 8, 2001, KEY_NATION_BELGIUM, 2, KEY_NATION_SCOTLAND, 0),
+    (4, 6, 9, 2001, KEY_NATION_CROATIA, -1, KEY_NATION_BELGIUM, -1),
+    (4, 6, 9, 2001, KEY_NATION_SCOTLAND, -1, KEY_NATION_LATVIA, -1),
+    (5, 2, 8, 2000, KEY_NATION_BOSNIA_HERZEGOVINA, 1, KEY_NATION_SPAIN, 2),
+    (5, 3, 8, 2000, KEY_NATION_ISRAEL, 2, KEY_NATION_LIECHTENSTEIN, 0),
+    (5, 7, 9, 2000, KEY_NATION_LIECHTENSTEIN, 0, KEY_NATION_AUSTRIA, 1),
+    (5, 7, 9, 2000, KEY_NATION_SPAIN, 2, KEY_NATION_ISRAEL, 0),
+    (5, 11, 9, 2000, KEY_NATION_ISRAEL, 3, KEY_NATION_BOSNIA_HERZEGOVINA, 1),
+    (5, 11, 9, 2000, KEY_NATION_AUSTRIA, 1, KEY_NATION_SPAIN, 1),
+    (5, 24, 2, 2001, KEY_NATION_BOSNIA_HERZEGOVINA, 1, KEY_NATION_AUSTRIA, 1),
+    (5, 24, 2, 2001, KEY_NATION_SPAIN, 5, KEY_NATION_LIECHTENSTEIN, 0),
+    (5, 28, 2, 2001, KEY_NATION_LIECHTENSTEIN, 0, KEY_NATION_BOSNIA_HERZEGOVINA, 3),
+    (5, 28, 2, 2001, KEY_NATION_AUSTRIA, 2, KEY_NATION_ISRAEL, 1),
+    (5, 25, 3, 2001, KEY_NATION_AUSTRIA, 2, KEY_NATION_LIECHTENSTEIN, 0),
+    (5, 2, 5, 2001, KEY_NATION_SPAIN, 4, KEY_NATION_BOSNIA_HERZEGOVINA, 1),
+    (5, 2, 5, 2001, KEY_NATION_LIECHTENSTEIN, 0, KEY_NATION_ISRAEL, 3),
+    (5, 6, 5, 2001, KEY_NATION_ISRAEL, 1, KEY_NATION_SPAIN, 1),
+    (5, 1, 8, 2001, KEY_NATION_BOSNIA_HERZEGOVINA, 0, KEY_NATION_ISRAEL, 0),
+    (5, 1, 8, 2001, KEY_NATION_SPAIN, 4, KEY_NATION_AUSTRIA, 0),
+    (5, 5, 8, 2001, KEY_NATION_LIECHTENSTEIN, 0, KEY_NATION_SPAIN, 2),
+    (5, 5, 8, 2001, KEY_NATION_AUSTRIA, 2, KEY_NATION_BOSNIA_HERZEGOVINA, 0),
+    (5, 7, 9, 2001, KEY_NATION_ISRAEL, -1, KEY_NATION_AUSTRIA, -1),
+    (5, 7, 9, 2001, KEY_NATION_BOSNIA_HERZEGOVINA, -1, KEY_NATION_LIECHTENSTEIN, -1),
+    (6, 2, 8, 2000, KEY_NATION_ROMANIA, 1, KEY_NATION_LITHUANIA, 0),
+    (6, 2, 8, 2000, KEY_NATION_HUNGARY, 2, KEY_NATION_ITALY, 2),
+    (6, 7, 9, 2000, KEY_NATION_LITHUANIA, 0, KEY_NATION_GEORGIA, 4),
+    (6, 7, 9, 2000, KEY_NATION_ITALY, 3, KEY_NATION_ROMANIA, 0),
+    (6, 11, 9, 2000, KEY_NATION_LITHUANIA, 1, KEY_NATION_HUNGARY, 6),
+    (6, 11, 9, 2000, KEY_NATION_ITALY, 2, KEY_NATION_GEORGIA, 0),
+    (6, 24, 2, 2001, KEY_NATION_HUNGARY, 1, KEY_NATION_LITHUANIA, 1),
+    (6, 24, 2, 2001, KEY_NATION_ROMANIA, 0, KEY_NATION_ITALY, 2),
+    (6, 28, 2, 2001, KEY_NATION_GEORGIA, 0, KEY_NATION_ROMANIA, 2),
+    (6, 28, 2, 2001, KEY_NATION_ITALY, 4, KEY_NATION_LITHUANIA, 0),
+    (6, 2, 5, 2001, KEY_NATION_ROMANIA, 2, KEY_NATION_HUNGARY, 0),
+    (6, 2, 5, 2001, KEY_NATION_GEORGIA, 1, KEY_NATION_ITALY, 2),
+    (6, 6, 5, 2001, KEY_NATION_LITHUANIA, 1, KEY_NATION_ROMANIA, 2),
+    (6, 6, 5, 2001, KEY_NATION_HUNGARY, 4, KEY_NATION_GEORGIA, 1),
+    (6, 1, 8, 2001, KEY_NATION_GEORGIA, 3, KEY_NATION_HUNGARY, 1),
+    (6, 1, 8, 2001, KEY_NATION_LITHUANIA, 0, KEY_NATION_ITALY, 0),
+    (6, 5, 8, 2001, KEY_NATION_GEORGIA, 2, KEY_NATION_LITHUANIA, 0),
+    (6, 5, 8, 2001, KEY_NATION_HUNGARY, 0, KEY_NATION_ROMANIA, 2),
+    (6, 6, 9, 2001, KEY_NATION_ITALY, -1, KEY_NATION_HUNGARY, -1),
+    (6, 6, 9, 2001, KEY_NATION_ROMANIA, -1, KEY_NATION_GEORGIA, -1),
+    (7, 2, 8, 2000, KEY_NATION_FINLAND, 2, KEY_NATION_ALBANIA, 1),
+    (7, 2, 8, 2000, KEY_NATION_GERMANY, 2, KEY_NATION_GREECE, 0),
+    (7, 7, 9, 2000, KEY_NATION_GREECE, 1, KEY_NATION_FINLAND, 0),
+    (7, 7, 9, 2000, KEY_NATION_ENGLAND, 0, KEY_NATION_GERMANY, 1),
+    (7, 11, 9, 2000, KEY_NATION_ALBANIA, 2, KEY_NATION_GREECE, 0),
+    (7, 11, 9, 2000, KEY_NATION_FINLAND, 0, KEY_NATION_ENGLAND, 0),
+    (7, 24, 2, 2001, KEY_NATION_ENGLAND, 2, KEY_NATION_FINLAND, 1),
+    (7, 24, 2, 2001, KEY_NATION_GERMANY, 2, KEY_NATION_ALBANIA, 1),
+    (7, 28, 2, 2001, KEY_NATION_ALBANIA, 1, KEY_NATION_ENGLAND, 3),
+    (7, 28, 2, 2001, KEY_NATION_GREECE, 2, KEY_NATION_GERMANY, 4),
+    (7, 2, 5, 2001, KEY_NATION_GREECE, 1, KEY_NATION_ALBANIA, 0),
+    (7, 2, 5, 2001, KEY_NATION_FINLAND, 2, KEY_NATION_GERMANY, 2),
+    (7, 6, 5, 2001, KEY_NATION_GREECE, 0, KEY_NATION_ENGLAND, 2),
+    (7, 6, 5, 2001, KEY_NATION_ALBANIA, 0, KEY_NATION_GERMANY, 2),
+    (7, 1, 8, 2001, KEY_NATION_GERMANY, 1, KEY_NATION_ENGLAND, 5),
+    (7, 1, 8, 2001, KEY_NATION_ALBANIA, 0, KEY_NATION_FINLAND, 2),
+    (7, 5, 8, 2001, KEY_NATION_ENGLAND, 2, KEY_NATION_ALBANIA, 0),
+    (7, 5, 8, 2001, KEY_NATION_FINLAND, 5, KEY_NATION_GREECE, 1),
+    (7, 6, 9, 2001, KEY_NATION_GERMANY, -1, KEY_NATION_FINLAND, -1),
+    (7, 6, 9, 2001, KEY_NATION_ENGLAND, -1, KEY_NATION_GREECE, -1), // r7_06_2: the last match
+];
+
+/// The nine groups of the 2002 European section (the order of the original's local table): the section's own group
+/// first, then the eight group stages; the last four groups have five nations.
+pub(crate) const WC_EUROPE_2002_GROUPS: [&[usize]; 9] = [
+    &[KEY_NATION_SWITZERLAND, KEY_NATION_RUSSIA, KEY_NATION_FAROE_ISLANDS, KEY_NATION_SLOVENIA, KEY_NATION_LUXEMBOURG, KEY_NATION_YUGOSLAVIA],
+    &[KEY_NATION_ANDORRA, KEY_NATION_CYPRUS, KEY_NATION_HOLLAND, KEY_NATION_REPUBLIC_OF_IRELAND, KEY_NATION_ESTONIA, KEY_NATION_PORTUGAL],
+    &[KEY_NATION_ICELAND, KEY_NATION_DENMARK, KEY_NATION_BULGARIA, KEY_NATION_CZECH_REPUBLIC, KEY_NATION_NORTHERN_IRELAND, KEY_NATION_MALTA],
+    &[KEY_NATION_TURKEY, KEY_NATION_MOLDOVA, KEY_NATION_AZERBAIJAN, KEY_NATION_SWEDEN, KEY_NATION_SLOVAKIA, KEY_NATION_FYR_OF_MACEDONIA],
+    &[KEY_NATION_BELARUS, KEY_NATION_WALES, KEY_NATION_NORWAY, KEY_NATION_ARMENIA, KEY_NATION_UKRAINE, KEY_NATION_POLAND],
+    &[KEY_NATION_LATVIA, KEY_NATION_SCOTLAND, KEY_NATION_BELGIUM, KEY_NATION_CROATIA, KEY_NATION_SAN_MARINO],
+    &[KEY_NATION_BOSNIA_HERZEGOVINA, KEY_NATION_SPAIN, KEY_NATION_ISRAEL, KEY_NATION_LIECHTENSTEIN, KEY_NATION_AUSTRIA],
+    &[KEY_NATION_ITALY, KEY_NATION_HUNGARY, KEY_NATION_ROMANIA, KEY_NATION_GEORGIA, KEY_NATION_LITHUANIA],
+    &[KEY_NATION_FINLAND, KEY_NATION_ALBANIA, KEY_NATION_GERMANY, KEY_NATION_GREECE, KEY_NATION_ENGLAND],
+];
+
+/// One fixed 2002 European match: (stage, day, month from 0, year, home nation key, home goals, away nation key, away
+/// goals); stage −1 the section's own group; goals −1: not played.
+pub(crate) type Fixed2002Match = (i8, u8, u8, u16, usize, i8, usize, i8);

@@ -732,3 +732,170 @@ pub(crate) unsafe extern "thiscall" fn compare_delete_wc_south_american_league(t
 
 /// The South American section's vtable (WcSouthAmericanLeague).
 pub(crate) const WC_SOUTH_AMERICAN_LEAGUE_VTABLE: usize = 0x970e2c;
+
+/// rule: a historical South American qualifying fixture of the 2002 campaign goes into the calendar with its score; when
+/// it was already played by the game's start date, the table takes the result
+///
+/// `this.add_fixed_fixture(stage, day, month, year, home, home_goals, away, away_goals)`, with stage a signed byte. A
+/// stage after the current one (`current_stage()`, signed) or a missing stage object (the stage vector read with no null
+/// check): the error box of line 0x3c7. A year outside 2000..=2001 (unsigned word) or a stage other than −1: the box of
+/// line 0x3ce. Otherwise the fixture (`add_fixed_qualifying_fixture`: round prefix the section's `stage_id()`, stage
+/// index 0xff); with a result, the section's `comp_vtable::ADD_RESULT` and its table sorted (`exe::league_sort_table`,
+/// rows 0: the stage index 0xff always names the section's own table).
+/// Original: `WcSouthAmericanLeague::add_fixed_fixture` (0x922350, wc_south_american_league.cpp, thiscall, ret 0x20).
+pub(crate) unsafe extern "thiscall" fn wc_south_american_league_add_fixed_fixture(this: usize, stage: u32, day: u32, month: u32, year: u32, home: u32,
+    home_goals: u32, away: u32, away_goals: u32) {
+    let league = League(this);
+    let stage = stage as u8 as i8;
+    if stage as i32 > league.current_stage() as i32 || (stage != -1 && read_usize(league.stages().wrapping_add((stage as isize as usize).wrapping_mul(4))) == 0) {
+        show_error_at(wc_turnover_consts::WC_SOUTH_AMERICAN_LEAGUE_CPP, 0x3c7);
+        return;
+    }
+    if !(0x7d0..=0x7d1).contains(&(year as u16)) || stage != -1 {
+        show_error_at(wc_turnover_consts::WC_SOUTH_AMERICAN_LEAGUE_CPP, 0x3ce);
+        return;
+    }
+    covered!("r7_06_1 south american fixed fixture");
+    let mut record = [0u8; 0x60];
+    let r = Fixture(record.as_mut_ptr() as usize);
+    if add_fixed_qualifying_fixture(league, r, league.stage_id(), 0xff, day, month, year, home, home_goals, away, away_goals) {
+        add_fixed_match_result(league, r);
+        exe::league_sort_table(this, 0usize);
+    }
+}
+
+/// rule: the South American qualifying of a game whose year has reached the campaign year loads the real 2002 campaign:
+/// the 90 fixtures of March 2000 to November 2001 with the scores known when the game was made
+///
+/// The predicted positions (`comp_vtable::SET_PREDICTED_POSITIONS`), the section active (`set_active(1)`), then each
+/// fixture of `WC_SOUTH_AMERICA_2002_RESULTS` in order through WcSouthAmericanLeague::add_fixed_fixture (stage −1; the
+/// nation ids read from the keys at each call; goals −1 pushed as −1). Only the constructor calls it, when the game's
+/// year is not before the campaign year, which is never before 2004: with the game starting in 2001 it never runs.
+/// Defects of the original: dead code in the game as it is (the 2004 floor of the campaign year); with a start year
+/// patched to one after a campaign year (e.g. 2005), the 2000-2001 fixtures go into a later campaign, the played ones
+/// into its table and the 15 without a score stay in the calendar, in the past, never played.
+/// Original: `WcSouthAmericanLeague::load_2002_campaign` (0x9216d0, wc_south_american_league.cpp, thiscall, ret 0).
+pub(crate) unsafe extern "thiscall" fn wc_south_american_league_load_2002_campaign(this: usize) {
+    let league = League(this);
+    let predicted: unsafe extern "thiscall" fn(usize) -> u32 = core::mem::transmute(vtable_method(league, comp_vtable::SET_PREDICTED_POSITIONS));
+    predicted(this);
+    league.set_active(1);
+    covered!("r7_06_1 south american 2002 campaign");
+    let add: unsafe extern "thiscall" fn(usize, u32, u32, u32, u32, u32, u32, u32, u32) = core::mem::transmute(FN_WC_SOUTH_AMERICAN_LEAGUE_ADD_FIXED_FIXTURE);
+    for &(day, month, year, home, home_goals, away, away_goals) in WC_SOUTH_AMERICA_2002_RESULTS.iter() {
+        add(this, u32::MAX, day as u32, month as u32, year as u32, read_u32(home), home_goals as i32 as u32, read_u32(away), away_goals as i32 as u32);
+    }
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_wc_south_american_league_add_fixed_fixture(this: usize, stage: u32, day: u32, month: u32, year: u32, home: u32,
+    home_goals: u32, away: u32, away_goals: u32) {
+    original_fn::<unsafe extern "thiscall" fn(usize, u32, u32, u32, u32, u32, u32, u32, u32)>(IDX_WC_SOUTH_AMERICAN_LEAGUE_ADD_FIXED_FIXTURE)(this, stage, day, month, year, home, home_goals, away, away_goals)
+}
+
+pub(crate) unsafe extern "thiscall" fn compare_wc_south_american_league_load_2002_campaign(this: usize) {
+    original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_WC_SOUTH_AMERICAN_LEAGUE_LOAD_2002_CAMPAIGN)(this);
+    SCOREBOARD.record(League(this).active() == 1, || format!("wc_south_american_league_load_2002_campaign({:#x}): active {}", this, League(this).active()));
+}
+
+/// WcSouthAmericanLeague::add_fixed_fixture (thiscall, ret 0x20; hooked: the copy below), called by the campaign load.
+pub(crate) const FN_WC_SOUTH_AMERICAN_LEAGUE_ADD_FIXED_FIXTURE: usize = 0x922350;
+
+/// The 90 South American matches of the 2002 campaign (28 March 2000 to 14 November 2001), in the original's order:
+/// (day; month from 0; year; home nation key; its goals; away nation key; its goals); all in stage −1 (the section's
+/// own table). Goals −1: the last three rounds (6 October, 7 and 14 November 2001), not played yet when the data was made.
+pub(crate) const WC_SOUTH_AMERICA_2002_RESULTS: [Fixed2002Fixture; 90] = [
+    (28, 2, 2000, KEY_NATION_COLOMBIA, 0, KEY_NATION_BRAZIL, 0), // r7_06_1: Colombia-Brazil
+    (29, 2, 2000, KEY_NATION_ECUADOR, 2, KEY_NATION_VENEZUELA, 0),
+    (29, 2, 2000, KEY_NATION_URUGUAY, 1, KEY_NATION_BOLIVIA, 0),
+    (29, 2, 2000, KEY_NATION_PERU, 2, KEY_NATION_PARAGUAY, 0),
+    (29, 2, 2000, KEY_NATION_ARGENTINA, 4, KEY_NATION_CHILE, 1),
+    (26, 3, 2000, KEY_NATION_BOLIVIA, 1, KEY_NATION_COLOMBIA, 1),
+    (26, 3, 2000, KEY_NATION_PARAGUAY, 1, KEY_NATION_URUGUAY, 0),
+    (26, 3, 2000, KEY_NATION_VENEZUELA, 0, KEY_NATION_ARGENTINA, 4),
+    (26, 3, 2000, KEY_NATION_CHILE, 1, KEY_NATION_PERU, 1),
+    (26, 3, 2000, KEY_NATION_BRAZIL, 3, KEY_NATION_ECUADOR, 2),
+    (3, 5, 2000, KEY_NATION_URUGUAY, 2, KEY_NATION_CHILE, 1),
+    (3, 5, 2000, KEY_NATION_PARAGUAY, 3, KEY_NATION_ECUADOR, 1),
+    (4, 5, 2000, KEY_NATION_ARGENTINA, 1, KEY_NATION_BOLIVIA, 0),
+    (4, 5, 2000, KEY_NATION_PERU, 0, KEY_NATION_BRAZIL, 1),
+    (4, 5, 2000, KEY_NATION_COLOMBIA, 3, KEY_NATION_VENEZUELA, 0),
+    (28, 5, 2000, KEY_NATION_VENEZUELA, 4, KEY_NATION_BOLIVIA, 2),
+    (28, 5, 2000, KEY_NATION_BRAZIL, 1, KEY_NATION_URUGUAY, 1),
+    (29, 5, 2000, KEY_NATION_ECUADOR, 2, KEY_NATION_PERU, 1),
+    (29, 5, 2000, KEY_NATION_CHILE, 3, KEY_NATION_PARAGUAY, 1),
+    (29, 5, 2000, KEY_NATION_COLOMBIA, 1, KEY_NATION_ARGENTINA, 3),
+    (18, 6, 2000, KEY_NATION_URUGUAY, 3, KEY_NATION_VENEZUELA, 1),
+    (18, 6, 2000, KEY_NATION_PARAGUAY, 2, KEY_NATION_BRAZIL, 1),
+    (19, 6, 2000, KEY_NATION_BOLIVIA, 1, KEY_NATION_CHILE, 0),
+    (19, 6, 2000, KEY_NATION_ARGENTINA, 2, KEY_NATION_ECUADOR, 0),
+    (19, 6, 2000, KEY_NATION_PERU, 0, KEY_NATION_COLOMBIA, 1),
+    (25, 6, 2000, KEY_NATION_ECUADOR, 0, KEY_NATION_COLOMBIA, 0),
+    (25, 6, 2000, KEY_NATION_VENEZUELA, 0, KEY_NATION_CHILE, 2),
+    (26, 6, 2000, KEY_NATION_URUGUAY, 0, KEY_NATION_PERU, 0),
+    (26, 6, 2000, KEY_NATION_BRAZIL, 3, KEY_NATION_ARGENTINA, 1),
+    (27, 6, 2000, KEY_NATION_BOLIVIA, 0, KEY_NATION_PARAGUAY, 0),
+    (15, 7, 2000, KEY_NATION_COLOMBIA, 1, KEY_NATION_URUGUAY, 0),
+    (15, 7, 2000, KEY_NATION_CHILE, 3, KEY_NATION_BRAZIL, 0),
+    (16, 7, 2000, KEY_NATION_ECUADOR, 2, KEY_NATION_BOLIVIA, 0),
+    (16, 7, 2000, KEY_NATION_ARGENTINA, 1, KEY_NATION_PARAGUAY, 1),
+    (16, 7, 2000, KEY_NATION_PERU, 1, KEY_NATION_VENEZUELA, 0),
+    (2, 8, 2000, KEY_NATION_PARAGUAY, 3, KEY_NATION_VENEZUELA, 0),
+    (2, 8, 2000, KEY_NATION_CHILE, 0, KEY_NATION_COLOMBIA, 1),
+    (3, 8, 2000, KEY_NATION_URUGUAY, 4, KEY_NATION_ECUADOR, 0),
+    (3, 8, 2000, KEY_NATION_PERU, 1, KEY_NATION_ARGENTINA, 2),
+    (3, 8, 2000, KEY_NATION_BRAZIL, 5, KEY_NATION_BOLIVIA, 0),
+    (7, 9, 2000, KEY_NATION_COLOMBIA, 0, KEY_NATION_PARAGUAY, 2),
+    (8, 9, 2000, KEY_NATION_VENEZUELA, 0, KEY_NATION_BRAZIL, 6),
+    (8, 9, 2000, KEY_NATION_BOLIVIA, 1, KEY_NATION_PERU, 0),
+    (8, 9, 2000, KEY_NATION_ECUADOR, 1, KEY_NATION_CHILE, 0),
+    (8, 9, 2000, KEY_NATION_ARGENTINA, 2, KEY_NATION_URUGUAY, 1),
+    (15, 10, 2000, KEY_NATION_BRAZIL, 1, KEY_NATION_COLOMBIA, 0),
+    (15, 10, 2000, KEY_NATION_BOLIVIA, 0, KEY_NATION_URUGUAY, 0),
+    (15, 10, 2000, KEY_NATION_VENEZUELA, 1, KEY_NATION_ECUADOR, 2),
+    (15, 10, 2000, KEY_NATION_PARAGUAY, 5, KEY_NATION_PERU, 1),
+    (15, 10, 2000, KEY_NATION_CHILE, 0, KEY_NATION_ARGENTINA, 2),
+    (27, 2, 2001, KEY_NATION_COLOMBIA, 2, KEY_NATION_BOLIVIA, 0),
+    (27, 2, 2001, KEY_NATION_PERU, 3, KEY_NATION_CHILE, 1),
+    (28, 2, 2001, KEY_NATION_ECUADOR, 1, KEY_NATION_BRAZIL, 0),
+    (28, 2, 2001, KEY_NATION_URUGUAY, 0, KEY_NATION_PARAGUAY, 1),
+    (28, 2, 2001, KEY_NATION_ARGENTINA, 5, KEY_NATION_VENEZUELA, 0),
+    (24, 3, 2001, KEY_NATION_ECUADOR, 2, KEY_NATION_PARAGUAY, 1),
+    (24, 3, 2001, KEY_NATION_VENEZUELA, 2, KEY_NATION_COLOMBIA, 2),
+    (24, 3, 2001, KEY_NATION_CHILE, 0, KEY_NATION_URUGUAY, 1),
+    (25, 3, 2001, KEY_NATION_BOLIVIA, 3, KEY_NATION_ARGENTINA, 3),
+    (25, 3, 2001, KEY_NATION_BRAZIL, 1, KEY_NATION_PERU, 1),
+    (2, 5, 2001, KEY_NATION_PARAGUAY, 1, KEY_NATION_CHILE, 0),
+    (2, 5, 2001, KEY_NATION_PERU, 1, KEY_NATION_ECUADOR, 2),
+    (3, 5, 2001, KEY_NATION_BOLIVIA, 5, KEY_NATION_VENEZUELA, 0),
+    (3, 5, 2001, KEY_NATION_ARGENTINA, 3, KEY_NATION_COLOMBIA, 0),
+    (1, 6, 2001, KEY_NATION_URUGUAY, 1, KEY_NATION_BRAZIL, 0),
+    (14, 7, 2001, KEY_NATION_ECUADOR, 0, KEY_NATION_ARGENTINA, 2),
+    (15, 7, 2001, KEY_NATION_VENEZUELA, 2, KEY_NATION_URUGUAY, 0),
+    (15, 7, 2001, KEY_NATION_CHILE, 2, KEY_NATION_BOLIVIA, 2),
+    (16, 7, 2001, KEY_NATION_BRAZIL, 2, KEY_NATION_PARAGUAY, 0),
+    (17, 7, 2001, KEY_NATION_COLOMBIA, 0, KEY_NATION_PERU, 1),
+    (5, 8, 2001, KEY_NATION_CHILE, 0, KEY_NATION_VENEZUELA, 2),
+    (5, 8, 2001, KEY_NATION_PERU, 0, KEY_NATION_URUGUAY, 2),
+    (6, 8, 2001, KEY_NATION_PARAGUAY, 5, KEY_NATION_BOLIVIA, 1),
+    (6, 8, 2001, KEY_NATION_ARGENTINA, 2, KEY_NATION_BRAZIL, 1),
+    (6, 8, 2001, KEY_NATION_COLOMBIA, 0, KEY_NATION_ECUADOR, 0),
+    (6, 9, 2001, KEY_NATION_URUGUAY, -1, KEY_NATION_COLOMBIA, -1),
+    (6, 9, 2001, KEY_NATION_BRAZIL, -1, KEY_NATION_CHILE, -1),
+    (6, 9, 2001, KEY_NATION_BOLIVIA, -1, KEY_NATION_ECUADOR, -1),
+    (6, 9, 2001, KEY_NATION_PARAGUAY, -1, KEY_NATION_ARGENTINA, -1),
+    (6, 9, 2001, KEY_NATION_VENEZUELA, -1, KEY_NATION_PERU, -1),
+    (7, 10, 2001, KEY_NATION_ARGENTINA, -1, KEY_NATION_PERU, -1),
+    (7, 10, 2001, KEY_NATION_BOLIVIA, -1, KEY_NATION_BRAZIL, -1),
+    (7, 10, 2001, KEY_NATION_ECUADOR, -1, KEY_NATION_URUGUAY, -1),
+    (7, 10, 2001, KEY_NATION_COLOMBIA, -1, KEY_NATION_CHILE, -1),
+    (7, 10, 2001, KEY_NATION_VENEZUELA, -1, KEY_NATION_PARAGUAY, -1),
+    (14, 10, 2001, KEY_NATION_URUGUAY, -1, KEY_NATION_ARGENTINA, -1),
+    (14, 10, 2001, KEY_NATION_BRAZIL, -1, KEY_NATION_VENEZUELA, -1),
+    (14, 10, 2001, KEY_NATION_PARAGUAY, -1, KEY_NATION_COLOMBIA, -1),
+    (14, 10, 2001, KEY_NATION_CHILE, -1, KEY_NATION_ECUADOR, -1),
+    (14, 10, 2001, KEY_NATION_PERU, -1, KEY_NATION_BOLIVIA, -1), // r7_06_1: the last fixture
+];
+
+/// One fixed 2002 South American fixture: (day, month from 0, year, home nation key, home goals, away nation key, away
+/// goals); goals −1: not played.
+pub(crate) type Fixed2002Fixture = (u8, u8, u16, usize, i8, usize, i8);

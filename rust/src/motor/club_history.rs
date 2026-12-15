@@ -634,7 +634,7 @@ pub(crate) unsafe fn club_history_compare_list(name: &str, size: usize, regions:
 /// CD, so this copy takes the path of the portable copy (cm0102-1080), where the drive type's `jne` is a `nop` and the
 /// found test a `xor`: the first drive counts and is "found". (Addresses: 0x442b0c, 0x442b4f.)
 pub(crate) unsafe fn club_history_find_cd() {
-    use club_history_consts as ch;
+    
     let drives: unsafe extern "system" fn(u32, *mut u8) -> u32 = core::mem::transmute(read_usize(0x9670f8));
     let kind: unsafe extern "system" fn(usize) -> u32 = core::mem::transmute(read_usize(0x967100));
     let format: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF);

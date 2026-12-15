@@ -6707,8 +6707,14 @@ routines! {
     Prologue { address: 0x7a0140, bytes: &[0x81, 0xec, 0x04, 0x02, 0x00, 0x00] } => olympics_init_group_a_table, compare_olympics_init_group_a_table;
     Prologue { address: 0x7a05d0, bytes: &[0x64, 0xa1, 0x00, 0x00, 0x00, 0x00] } => olympics_create_group_stage, compare_olympics_create_group_stage;
     Prologue { address: 0x7a13e0, bytes: &[0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => olympics_set_predicted_positions, compare_olympics_set_predicted_positions;
+    Prologue { address: 0x8c0f40, bytes: &[0x6a, 0xff, 0x68, 0x96, 0x3b, 0x96, 0x00] } => transfer_manager_submit_loan_contract_offer, compare_transfer_manager_submit_loan_contract_offer;
+    Prologue { address: 0x91db60, bytes: &[0x64, 0xa1, 0x00, 0x00, 0x00, 0x00] } => wc_europe_league_add_fixed_result, compare_wc_europe_league_add_fixed_result;
+    Prologue { address: 0x922350, bytes: &[0x64, 0xa1, 0x00, 0x00, 0x00, 0x00] } => wc_south_american_league_add_fixed_fixture, compare_wc_south_american_league_add_fixed_fixture;
+    Prologue { address: 0x9216d0, bytes: &[0x56, 0x8b, 0xf1, 0x8b, 0x06] } => wc_south_american_league_load_2002_campaign, compare_wc_south_american_league_load_2002_campaign;
+    Prologue { address: 0x91b760, bytes: &[0x81, 0xec, 0x24, 0x02, 0x00, 0x00] } => wc_europe_league_load_2002_campaign, compare_wc_europe_league_load_2002_campaign;
+    Prologue { address: 0x5e8290, bytes: &[0x83, 0xec, 0x6c, 0x8b, 0x0d, 0x30, 0x7a, 0xb6, 0x00] } => gui_show_message_box, compare_gui_show_message_box;
 }
-const N: usize = 6549;
+const N: usize = 6555;
 include!(concat!(env!("OUT_DIR"), "/indices.rs")); // IDX_<NAME>: the position of each routine (build.rs)
 
 /// Size of the engine object (the game allocates it with new(0xf63b)): side 1's block (+0xf5f2, 0x36
