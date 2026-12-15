@@ -613,9 +613,10 @@ pub(crate) unsafe fn config_read_allowed_fonts() {
 
 /// Reads game.cfg (CM3_PREFS, "rb") into the Config: magic 0x1553117c, options, language (taken, with its texts, the
 /// database names and the default currency, when the library has it), currency (taken and made current when 0..25),
-/// auto save interval, data folder (taken when not empty and an existing folder), font index and font name; a font name
-/// that is not the index's own makes the index the language's first allowed font (the name stays). Returns whether
-/// everything was read; a short or foreign file is deleted by the caller. None when the file does not open.
+/// auto save interval, data folder (read and ignored, as in the portable copy: Lucas, 15/12/2026), font index and font
+/// name; a font name that is not the index's own makes the index the language's first allowed font (the name stays).
+/// Returns whether everything was read; a short or foreign file is deleted by the caller. None when the file does not
+/// open.
 pub(crate) unsafe fn config_read_game_cfg(this: usize) -> Option<bool> {
     use config_offsets as c;
     let mut path = [0u8; 0x104];
@@ -654,9 +655,10 @@ pub(crate) unsafe fn config_read_game_cfg(this: usize) -> Option<bool> {
         if !read(this + c::AUTO_SAVE_DAYS, 2) || !read(folder.as_mut_ptr() as usize, 0x104) {
             break 'read false;
         }
-        if folder[0] != 0 && exe::utils_is_directory(folder.as_ptr() as usize) != 0 {
-            copy_c_string(this + c::DATA_FOLDER, folder.as_ptr() as usize);
-        }
+        // correction decided by Lucas on 15/12/2026 (the Rust version behaves as the portable copy): the saved data folder
+        // is read and ignored, so the saves stay in the game's folder; the original took it when it was an existing
+        // folder (cm0102-1080 jumps over that test, 0x5d771e)
+        let _ = folder;
         if !read(this + c::FONT_INDEX, 4) || !read(this + c::FONT_NAME, 0x100) {
             break 'read false;
         }
