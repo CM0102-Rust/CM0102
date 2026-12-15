@@ -384,3 +384,29 @@ In the match record (0x4F), +0x36, +0x38 and +0x3A receive the round rules: in l
 `TesteMais2GB.sav` is the same 2001–2002 career as the other test saves plus the filler: it closes the same way (164 + 22).
 
 **The `All Leagues - 3.9.68 - Compress.sav` save** (external, received on 2026-10-25, at the project root and outside git; 1.43 GB compressed, original 3.9.68 exe, all leagues): a career from 2001 to 2064, with 64 years of fixtures and 32 of archived transfers. The readers close **all 383 competitions and 119 global files**, with no adjustment, including classes the other saves lacked (MiniCup and MiniLeague, the pre-season tournaments, 22 of each; SweSecond).
+
+## 8. The `transfer.dat` (2026-12-13)
+
+Decoded from the ported load (`TRANSFER_MANAGER::load_from_disk` 0x8bc020, `TRANSFER_OFFER::load` 0x8e5790, `Shortlist_Manager::load` 0x83a9d0; `rust/src/motor/transfer_manager.rs`, `transfer_offer.rs`, `shortlist_manager.rs`). Reader: `engenharia-reversa/transfer_dat.py`. **Proof:** it ends exactly at the last byte in the Valencia, TesteTelas (plain and compressed), Testes Claude 2, Besiktas and Pau saves (data version ≥ 0x3e017, the 3.9.68 one). `C` = `g_club_count` = clubs **and national teams** (`club.dat` + `nat_club.dat`); `N` = people.
+
+| Order | Section | Format |
+|---|---|---|
+| 1 | offers | i32 array capacity, i32 count; per offer: the `TRANSFER_OFFER` (0x41 bytes), u16 + 4 × n (rival offer slots), u16 + 7 × n (exchange players) |
+| 2 | negotiations | the same format; each goes to the negotiation slot of its main offer (`offers[slot].+0x28`) |
+| 3 | schedule | 150 lists (50 days × 3 slices): u16 + 4 × n |
+| 4 | day | 1 byte cursor, 8 bytes date, 1 byte slice |
+| 5 | shortlists | i32 pairs + 8 × n; 16 × i32 position counts; i32 capacity; 2 groups × 16 lists of 12 × count; `C` entries of 9 bytes (+0 saved pointer, ≠ 0 = has a list; +5 reputation); for each entry with a list, 40 slots of 0x25 |
+| 6 | serial | i32 next serial |
+| 7 | past transfers | i32 + 0x25 × n |
+| 8 | future transfers | i32 + 12 × n |
+| 9 | per person | 8 × `N` |
+| 10 | monthly instalments | u16 + 13 × n |
+| 11 | sell-on percentage, appearance money, international appearance money | each i32 + 13 × n |
+| 12 | season loans per club | 16 × `C` |
+| 13 | free transfers | u16 + 9 × n (5 bytes below data version 0x3e003) |
+| 14 | work permits | i32 + 14 × n |
+| 15 | negotiated loans | u16 + 0x50 × n |
+
+**The offer (0x41 bytes):** +4 exchange list (pointer, rebuilt on load), +8 buying club, +0xc target person, +0x12 processing date, +0x1b fee, +0x1f type (1 = loan), **+0x20 slot in the array**, +0x24 serial, **+0x28 negotiation slot** (−1 = none), +0x2c status, +0x35..+0x3f clauses (games, caps, percentage), +0x40 instalments. Names in `rust/src/motor/fields.rs`, module `offer`.
+
+**What the load does not check** (save fixer rules, N19 of the Megazord validator): the +0x20 slot indexes the array allocated with the capacity, unbounded (an out-of-range slot = a write outside memory); the negotiation goes to `offers[slot].+0x28` unbounded; a rival slot below the offer's own is read from the array unbounded; person and club index the tables. None of this happens in the healthy saves (and a negotiation's own +0x28 may be out of range: the load does not use it).

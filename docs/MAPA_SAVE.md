@@ -384,3 +384,29 @@ No registro de partida (0x4F), +0x36, +0x38 e +0x3A recebem as regras da rodada:
 O `TesteMais2GB.sav` é a carreira de 2001–2002 dos outros saves de teste mais o enchimento: fecha igual (164 + 22).
 
 **O save `All Leagues - 3.9.68 - Compress.sav`** (externo, recebido em 25/10/2026, na raiz do projeto e fora do git; 1,43 GB comprimido, exe 3.9.68 original, todas as ligas): carreira de 2001 a 2064, com 64 anos de fixtures e 32 de transferências arquivadas. Os leitores fecham as **383 competições e os 119 globais**, sem ajuste nenhum, inclusive classes que os outros saves não tinham (MiniCup e MiniLeague, os torneios de pré-temporada, 22 de cada; SweSecond).
+
+## 8. O `transfer.dat` (13/12/2026)
+
+Decodificado pela carga portada (`TRANSFER_MANAGER::load_from_disk` 0x8bc020, `TRANSFER_OFFER::load` 0x8e5790, `Shortlist_Manager::load` 0x83a9d0; `rust/src/motor/transfer_manager.rs`, `transfer_offer.rs`, `shortlist_manager.rs`). Leitor: `engenharia-reversa/transfer_dat.py`. **Prova:** fecha exatamente no último byte nos saves Valencia, TesteTelas (normal e comprimido), Testes Claude 2, Besiktas e Pau (versão de dados ≥ 0x3e017, a do 3.9.68). `C` = `g_club_count` = clubes **e seleções** (`club.dat` + `nat_club.dat`); `N` = pessoas.
+
+| Ordem | Seção | Formato |
+|---|---|---|
+| 1 | ofertas | i32 capacidade do vetor, i32 contagem; por oferta: o `TRANSFER_OFFER` (0x41 bytes), u16 + 4 × n (vagas das ofertas rivais), u16 + 7 × n (jogadores na troca) |
+| 2 | negociações | o mesmo formato; cada uma vai para a vaga de negociação da oferta principal (`offers[vaga].+0x28`) |
+| 3 | agenda | 150 listas (50 dias × 3 fatias): u16 + 4 × n |
+| 4 | dia | 1 byte cursor, 8 bytes data, 1 byte fatia |
+| 5 | listas de observação | i32 pares + 8 × n; 16 × i32 contagens por posição; i32 capacidade; 2 grupos × 16 listas de 12 × contagem; `C` entradas de 9 bytes (+0 ponteiro gravado, ≠ 0 = tem lista; +5 reputação); para cada entrada com lista, 40 vagas de 0x25 |
+| 6 | serial | i32 próximo serial |
+| 7 | transferências passadas | i32 + 0x25 × n |
+| 8 | transferências futuras | i32 + 12 × n |
+| 9 | por pessoa | 8 × `N` |
+| 10 | parcelas mensais | u16 + 13 × n |
+| 11 | percentual da próxima venda, bônus por jogos, bônus por seleção | cada um i32 + 13 × n |
+| 12 | empréstimos da temporada por clube | 16 × `C` |
+| 13 | transferências livres | u16 + 9 × n (5 bytes abaixo da versão 0x3e003) |
+| 14 | permissões de trabalho | i32 + 14 × n |
+| 15 | empréstimos negociados | u16 + 0x50 × n |
+
+**A oferta (0x41 bytes):** +4 lista de trocas (ponteiro, refeito na carga), +8 clube comprador, +0xc pessoa alvo, +0x12 data de processamento, +0x1b valor, +0x1f tipo (1 = empréstimo), **+0x20 vaga no vetor**, +0x24 serial, **+0x28 vaga na negociação** (−1 = nenhuma), +0x2c situação, +0x35..+0x3f cláusulas (jogos, seleção, percentual), +0x40 parcelas. Nomes em `rust/src/motor/fields.rs`, módulo `offer`.
+
+**O que a carga não confere** (regras do corretor de saves, N19 do validador do Megazord): a vaga +0x20 é usada como índice do vetor alocado com a capacidade, sem limite (vaga fora = escrita fora da memória); a negociação vai para `offers[vaga].+0x28` sem limite; a vaga de rival abaixo da própria é lida do vetor sem limite; pessoa e clube são usados como índice das tabelas. Nos saves sãos, nada disso acontece (e o +0x28 da própria negociação pode vir fora do vetor: a carga não o usa).
