@@ -2116,6 +2116,11 @@ fn routines() -> Vec<(Prologue, usize, bool)> {
         (lib(0x94695d), findclose as *const () as usize, false),
         (lib(0x94f4e0), strcmp as *const () as usize, false),
         (lib(0x953344), chdir as *const () as usize, false),
+        // the formatted output (vc6print.rs)
+        (lib(0x944c9f), crate::vc6print::sprintf_entry(), false),
+        (lib(0x9470ce), crate::vc6print::vsprintf as *const () as usize, false),
+        (lib(0x947c67), crate::vc6print::output as *const () as usize, false),
+        (lib(0x94eca1), crate::vc6print::wctomb as *const () as usize, false),
     ]
 }
 
@@ -2158,6 +2163,9 @@ pub unsafe fn log_globals() {
     static DONE: AtomicBool = AtomicBool::new(false);
     if DONE.swap(true, Relaxed) {
         return;
+    }
+    if !crate::standalone::active() && std::env::current_exe().map(|p| p.with_file_name("crt_selftest.txt").exists()).unwrap_or(false) {
+        crate::vc6print::self_test(2_000_000);
     }
     let mut s = core::slice::from_raw_parts(0xde2f80 as *const u8, 0xde4740 - 0xde2f80).to_vec();
     s[ITIMESTART - 0xde2f80..ITIMESTART - 0xde2f80 + 8].fill(0); // the start of clock(): the time of day
