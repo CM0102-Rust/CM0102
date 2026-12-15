@@ -346,7 +346,7 @@ subtracts it from the old one; (i2) ±5, (g2) +52, (h2) +20).
 - Not covered: a 50-man squad; transfer of someone already player-manager (12/13/15) to another club; player-manager
   (12) by manager appointment (`MANAGER_MANAGER`); a B club whose senior side is **human**; reserves of English clubs
   (not separate clubs: only contract bit 0x40, `toggle_squad_placement` cases 1/2); the real arrival on day 273/2001.
-- `transfer.dat`, `news.dat`, `staff records.dat` and the histories were not decoded (only size and position).
+- `news.dat`, `staff records.dat` and the histories were not decoded (only size and position). The `transfer.dat` was decoded on 2026-12-13 (`MAPA_SAVE.md` §8).
 
 ## Line-up: moving between the first team and the reserves (2026-10-28)
 
