@@ -188,17 +188,19 @@ pub(crate) unsafe fn simulated_stats_play_group(this: usize, g: usize, game: usi
 }
 
 /// The CD search some constructors start with: each CD drive (`GetLogicalDriveStringsA`, `GetDriveTypeA` = 5) is
-/// looked at for "<root>cm0102.exe" (`file_find_first`) until one has it, with the "Insert CD" box (OK) in between. A
-/// no-CD exe patched in the calling routine is honoured by reading its two patched bytes: the drive type's `jne` at
-/// `drive_type_jump` made `nop` (any drive) and the found test at `found_test` no longer a `test` (always found). The
-/// same search as `club_history_find_cd`, for any routine's addresses.
+/// looked at for "<root>cm0102.exe" (`file_find_first`) until one has it, with the "Insert CD" box (OK) in between, in
+/// the original. Corrected (Lucas, 15/12/2026): the Rust version never asks for the CD, so every copy takes the path of
+/// the portable copy (cm0102-1080), where the drive type's `jne` is a `nop` and the found test a `xor`: the first drive
+/// counts and is "found". The same search as `club_history_find_cd`, for any routine's addresses (kept for the
+/// comparers).
 pub(crate) unsafe fn wait_for_game_cd(drive_type_jump: usize, found_test: usize) {
     let drives: unsafe extern "system" fn(u32, *mut u8) -> u32 = core::mem::transmute(read_usize(0x9670f8));
     let kind: unsafe extern "system" fn(usize) -> u32 = core::mem::transmute(read_usize(0x967100));
     let format: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF);
     let text: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF);
-    let any_drive = read_u8(drive_type_jump) == 0x90;
-    let always_found = read_u8(found_test) != 0x85;
+    // correction decided by Lucas on 15/12/2026: the Rust version never asks for the CD; every copy takes the portable path
+    let _ = (drive_type_jump, found_test);
+    let (any_drive, always_found) = (true, true);
     loop {
         // simplification: the drive list starts zeroed (as club_history_find_cd)
         let mut list = [0u8; 0x100];

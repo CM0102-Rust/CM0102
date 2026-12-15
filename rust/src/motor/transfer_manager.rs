@@ -12491,16 +12491,17 @@ pub(crate) unsafe extern "C" fn compare_compare_work_permit_entries(a: usize, b:
 /// The CD search of a constructor: among the drives (GetLogicalDriveStringsA, 200 bytes) the first CD drive
 /// (GetDriveTypeA = 5, always asked) holding "<root>cm0102.exe" (`exe::file_find_first`; on the others the search is
 /// closed, `exe::file_find_close`); none: the "Insert CD" box (langlib_sprintf of 0x987df4 and 0x987dc4, the box with
-/// 1) and again, forever. A no-CD exe (as cm0102-1080) patched this copy of the check: the `jne` on the drive type at
-/// `drive_type_jump` made nops and the found test at `found_test` (85 c0) made xor; the copy reads those bytes of the
-/// running exe.
+/// 1) and again, forever, in the original. Corrected (Lucas, 15/12/2026): the Rust version never asks for the CD, so
+/// every copy takes the path of the portable copy (cm0102-1080), where the drive type's `jne` is a `nop` and the found
+/// test a `xor`: the first drive counts and is "found". The two addresses are kept for the comparers.
 pub(crate) unsafe fn find_game_cd(drive_type_jump: usize, found_test: usize) {
     let drives: unsafe extern "system" fn(u32, *mut u8) -> u32 = core::mem::transmute(read_usize(0x9670f8)); // GetLogicalDriveStringsA
     let kind: unsafe extern "system" fn(usize) -> u32 = core::mem::transmute(read_usize(0x967100)); // GetDriveTypeA
     let format: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF);
     let text: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF);
-    let any_drive = read_u8(drive_type_jump) == 0x90;
-    let always_found = read_u8(found_test) != 0x85;
+    // correction decided by Lucas on 15/12/2026: the Rust version never asks for the CD; every copy takes the portable path
+    let _ = (drive_type_jump, found_test);
+    let (any_drive, always_found) = (true, true);
     loop {
         // simplification: the buffer starts zeroed; the original would only read garbage with more than 200 bytes of drives
         let mut list = [0u8; 0x100];

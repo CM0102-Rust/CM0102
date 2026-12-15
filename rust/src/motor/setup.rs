@@ -135,18 +135,19 @@ pub(crate) const LOAD_STEPS: [LoadStep; 0x2b] = [
     LoadStep::Objeto(0xa, 0x7da190, G_PUNDIT_LIST, 0x28d9, SubsystemCtorArg::Idioma),     // 0x2d again: PunditList
 ];
 
-/// Looks for "<root>cm0102.exe" on each CD drive: with `exigir` (start of load, honouring no-CD patches in the exe)
-/// loops on the "Insert CD" box until found; without it (end of load) shows "CD Not Required" on a CD drive lacking the
-/// exe.
+/// Looks for "<root>cm0102.exe" on each CD drive: with `exigir` (start of load) the original loops on the "Insert CD"
+/// box until found; without it (end of load) shows "CD Not Required" on a CD drive lacking the exe. Corrected (Lucas,
+/// 15/12/2026): the Rust version never asks for the CD, so the `exigir` copy takes the path of the portable copy
+/// (cm0102-1080), where the drive type's `jne` is a `nop` and the found test a `xor`: the first drive counts and is
+/// "found". The other copy is as the portable copy left it.
 pub(crate) unsafe fn check_game_cd(exigir: bool) {
     let units_digit: unsafe extern "system" fn(u32, *mut u8) -> u32 = core::mem::transmute(read_usize(0x9670f8));
     let kind: unsafe extern "system" fn(usize) -> u32 = core::mem::transmute(read_usize(0x967100));
     let format: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF);
     let text: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF);
-    // cm0102-1080 comes without the CD requirement only in the initial search: the type’s jne (0x82aac4, 75 55) became
-    // nop and the found test (0x82ab07, 85 c0) became xor (31 c0)
-    let any_unit = exigir && *(0x82aac4 as *const u8) == 0x90;
-    let always_found = exigir && *(0x82ab07 as *const u8) != 0x85;
+    // correction decided by Lucas on 15/12/2026: the Rust version never asks for the CD; every copy takes the portable path
+    // (the copies of the automatic set-up, exigir = false, never ask for it: the portable copy left them as they are)
+    let (any_unit, always_found) = (exigir, exigir);
     loop {
         // simplification: the buffer starts zeroed; the original would only read garbage with more than 200 bytes of units
         let mut list = [0u8; 0x100];
@@ -6622,8 +6623,9 @@ pub(crate) unsafe fn create_game_find_cd() {
     let kind: unsafe extern "system" fn(usize) -> u32 = core::mem::transmute(read_usize(0x967100));
     let format: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF);
     let text: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF);
-    let any_drive = (0x8281ae as *const u8).read() == 0x90;
-    let always_found = (0x8281f0 as *const u8).read() != 0x85;
+    // correction decided by Lucas on 15/12/2026: the Rust version never asks for the CD; every copy takes the portable path
+    // (cm0102-1080: the drive type's jump at 0x8281ae is a nop, the found test at 0x8281f0 a xor)
+    let (any_drive, always_found) = (true, true);
     loop {
         // simplification: the buffer starts zeroed (as check_game_cd)
         let mut list = [0u8; 0x100];

@@ -630,16 +630,18 @@ pub(crate) unsafe fn club_history_compare_list(name: &str, size: usize, regions:
 
 /// The CD search at the start of the club history constructor: each CD drive (`GetLogicalDriveStringsA`,
 /// `GetDriveTypeA` = 5) is looked at for "<root>cm0102.exe" (`file_find_first`) until one has it, with the
-/// "Insert CD" box (OK) in between. A no-CD exe patched in this routine (as `cm0102-1080`: the drive type's `jne` at
-/// 0x442b0c made `nop`, the found test at 0x442b4f made `xor`) is honoured by reading those bytes.
+/// "Insert CD" box (OK) in between in the original. Corrected (Lucas, 15/12/2026): the Rust version never asks for the
+/// CD, so this copy takes the path of the portable copy (cm0102-1080), where the drive type's `jne` is a `nop` and the
+/// found test a `xor`: the first drive counts and is "found". (Addresses: 0x442b0c, 0x442b4f.)
 pub(crate) unsafe fn club_history_find_cd() {
     use club_history_consts as ch;
     let drives: unsafe extern "system" fn(u32, *mut u8) -> u32 = core::mem::transmute(read_usize(0x9670f8));
     let kind: unsafe extern "system" fn(usize) -> u32 = core::mem::transmute(read_usize(0x967100));
     let format: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF);
     let text: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF);
-    let any_drive = (ch::CD_DRIVE_TYPE_JUMP as *const u8).read() == 0x90;
-    let always_found = (ch::CD_FOUND_TEST as *const u8).read() != 0x85;
+    // correction decided by Lucas on 15/12/2026: the Rust version never asks for the CD; every copy takes the portable path
+    // (cm0102-1080: the drive type's jump at ch::CD_DRIVE_TYPE_JUMP is a nop, the found test at ch::CD_FOUND_TEST a xor)
+    let (any_drive, always_found) = (true, true);
     loop {
         // simplification: the buffer starts zeroed (as check_game_cd)
         let mut list = [0u8; 0x100];

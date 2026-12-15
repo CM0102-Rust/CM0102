@@ -8239,14 +8239,17 @@ pub(crate) unsafe extern "thiscall" fn compare_save_man_conf(this: usize, save: 
 
 /// The CD search at the start of the constructor: each CD drive (`GetLogicalDriveStringsA`, `GetDriveTypeA` = 5) is
 /// looked at for "<root>cm0102.exe" (`exe::file_find_first`) until one has it, with the "Insert CD" box (OK) in
-/// between. A no-CD exe patched in this routine (as cm0102-1080) is honoured by reading those bytes.
+/// between in the original. Corrected (Lucas, 15/12/2026): the Rust version never asks for the CD, so every copy takes
+/// the path of the portable copy (cm0102-1080), where the drive type's `jne` is a `nop` and the found test a `xor`: the
+/// first drive counts and is "found".
 pub(crate) unsafe fn manager_manager_find_cd() {
     let drives: unsafe extern "system" fn(u32, *mut u8) -> u32 = core::mem::transmute(read_usize(0x9670f8));
     let kind: unsafe extern "system" fn(usize) -> u32 = core::mem::transmute(read_usize(0x967100));
     let format: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF);
     let text: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF);
-    let any_drive = read_u8(MANAGER_MANAGER_CD_TYPE_JUMP) == 0x90;
-    let always_found = read_u8(MANAGER_MANAGER_CD_FOUND_TEST) != 0x85;
+    // correction decided by Lucas on 15/12/2026: the Rust version never asks for the CD; every copy takes the portable path
+    // (cm0102-1080: the jump at MANAGER_MANAGER_CD_TYPE_JUMP is a nop, the test at MANAGER_MANAGER_CD_FOUND_TEST a xor)
+    let (any_drive, always_found) = (true, true);
     loop {
         // simplification: the buffer starts zeroed (as check_game_cd)
         let mut list = [0u8; 0x100];

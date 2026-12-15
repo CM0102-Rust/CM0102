@@ -25,11 +25,9 @@ pub(crate) unsafe extern "thiscall" fn construct_match_stats(stats: usize, zip: 
     let r = MatchRecord(record.as_mut_ptr() as usize);
     exe::crt_vector_constructor_iterator(r.addr() + match_record::HOME_TEAM, 0x625, 2, 0x453c30, 0x453c10);
 
-    // the working exe (cm0102-1080) comes without the CD requirement: the jne on the drive type (0x729089)
-    // became a nop and the found-check test (0x7290cb, 85 c0) became xor (31 c0 in cm0102-1080; 33 c0 is the other
-    // encoding); the copy reads the bytes of the exe itself
-    let any_unit = read_u8(0x729089) == 0x90;
-    let always_found = read_u8(0x7290cb) != 0x85; // the original has `test eax, eax` (85 c0); anything else is a no-CD patch (xor 31 c0 or 33 c0)
+    // correction decided by Lucas on 15/12/2026: the Rust version never asks for the CD; every copy takes the portable path
+    // (cm0102-1080: the drive type's jump at 0x729089 is a nop, the found test at 0x7290cb a xor)
+    let (any_unit, always_found) = (true, true);
     'cd: loop {
         // simplification: the buffer starts zeroed; the original would only read garbage with more than 200 bytes of units
         // (more than 50 letters), impossible

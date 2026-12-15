@@ -2455,16 +2455,18 @@ pub(crate) unsafe extern "thiscall" fn compare_handle_referee_assault(this: usiz
 
 /// The CD search of a routine that requires the game CD: each CD drive (`GetLogicalDriveStringsA` of 200 bytes,
 /// `GetDriveTypeA` = 5) is looked at for "<root>cm0102.exe" (`file_find_first`, closed with `file_find_close` when not
-/// found) until one has it, with the "Insert CD" box (langlib texts 0x987df4 and 0x987dc4, OK) in between, forever. A
-/// no-CD exe patched in the calling routine (as `cm0102-1080`: the drive type's `jne` made `nop`, the found test
-/// `test eax, eax` made `xor`) is honoured by reading those two bytes from the running exe.
+/// found) until one has it, with the "Insert CD" box (langlib texts 0x987df4 and 0x987dc4, OK) in between, forever, in
+/// the original. Corrected (Lucas, 15/12/2026): the Rust version never asks for the CD, so every copy takes the path of
+/// the portable copy (cm0102-1080), where the drive type's `jne` is a `nop` and the found test a `xor`: the first drive
+/// counts and is "found". The two addresses (the calling routine's jump and test) are kept for the comparers.
 pub(crate) unsafe fn require_game_cd(drive_type_jump: *const u8, found_test: *const u8) {
     let drives: unsafe extern "system" fn(u32, *mut u8) -> u32 = core::mem::transmute(read_usize(0x9670f8));
     let kind: unsafe extern "system" fn(usize) -> u32 = core::mem::transmute(read_usize(0x967100));
     let format: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF);
     let text: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF);
-    let any_drive = drive_type_jump.read() == 0x90;
-    let always_found = found_test.read() != 0x85;
+    // correction decided by Lucas on 15/12/2026: the Rust version never asks for the CD; every copy takes the portable path
+    let _ = (drive_type_jump, found_test);
+    let (any_drive, always_found) = (true, true);
     loop {
         // simplification: the buffer starts zeroed (the original's is left over on the stack; only the drive list
         // GetLogicalDriveStringsA writes is read)

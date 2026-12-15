@@ -1447,16 +1447,18 @@ pub(crate) unsafe extern "thiscall" fn compare_construct_player_stats(this: usiz
 /// CD drive (GetDriveTypeA 5) holding "cm0102.exe" (`exe::file_find_first` 0, then closed, `exe::file_find_close`);
 /// none: the "Insert CD" box (langlib_sprintf of 0x987df4 and 0x987dc4, the box with 1) and again, forever. The buffer
 /// keeps what the last GetLogicalDriveStringsA wrote: the original reuses those stack bytes as the language counters
-/// of the history pass (`PlayerStatsHistoryPass::days`). cm0102-1080 has no CD requirement here: the jne on the drive
-/// type (0x7bfdc4) became nops and the found test (0x7bfe06) became xor; the copy reads those bytes from the running exe.
+/// of the history pass (`PlayerStatsHistoryPass::days`). Corrected (Lucas, 15/12/2026): the Rust version never asks for
+/// the CD, so every copy takes the path of the portable copy (cm0102-1080), where the drive type's `jne` is a `nop` and
+/// the found test a `xor`: the first drive counts and is "found". (Addresses: 0x7bfdc4, 0x7bfe06.)
 /// Original: part of `PlayerStats::PlayerStats` (0x7bfd50, player_stats.cpp).
 pub(crate) unsafe fn player_stats_check_cd(drives: &mut [u8; 0xc8]) {
     let drive_strings: unsafe extern "system" fn(u32, *mut u8) -> u32 = core::mem::transmute(read_usize(0x9670f8));
     let drive_type: unsafe extern "system" fn(usize) -> u32 = core::mem::transmute(read_usize(0x967100));
     let format: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF);
     let text: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF);
-    let any_drive = read_u8(0x7bfdc4) == 0x90;
-    let always_found = read_u8(0x7bfe06) != 0x85; // the original has `test eax, eax` (85 c0)
+    // correction decided by Lucas on 15/12/2026: the Rust version never asks for the CD; every copy takes the portable path
+    // (cm0102-1080: the drive type's jump at 0x7bfdc4 is a nop, the found test at 0x7bfe06 a xor)
+    let (any_drive, always_found) = (true, true);
     loop {
         if drive_strings(0xc8, drives.as_mut_ptr()) != 0 && drives[0] != 0 {
             let mut i = 0usize;

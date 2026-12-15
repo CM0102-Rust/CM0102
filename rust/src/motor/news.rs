@@ -3821,16 +3821,18 @@ pub(crate) unsafe extern "thiscall" fn compare_news_save_to_zip(this: usize, sav
 /// The game CD check of the constructors (News, OfficialsManager, PLAYER_REGEN): among the drives
 /// (GetLogicalDriveStringsA, 200 bytes) the first CD drive (GetDriveTypeA 5) holding "cm0102.exe" (`file_find_first`
 /// answering 0; otherwise the search is closed with `file_find_close`); none: the "Insert CD" box (`langlib_sprintf` of
-/// 0x987df4 and 0x987dc4, the box with 1) and again, forever. `drive_jne` and `found_test` are the addresses of the
-/// drive type jump (`jne`) and of the found test (`test eax, eax`) in the constructor: the no-CD exes (cm0102-1080)
-/// make the first a nop and the second a xor, and the copy reads those bytes from the running exe.
+/// 0x987df4 and 0x987dc4, the box with 1) and again, forever, in the original. Corrected (Lucas, 15/12/2026): the Rust
+/// version never asks for the CD, so every copy takes the path of the portable copy (cm0102-1080), where the drive
+/// type's `jne` is a `nop` and the found test a `xor`: the first drive counts and is "found". `drive_jne` and
+/// `found_test` (the constructor's jump and test) are kept for the comparers.
 pub(crate) unsafe fn game_cd_check(drive_jne: usize, found_test: usize) {
     let drive_strings: unsafe extern "system" fn(u32, *mut u8) -> u32 = core::mem::transmute(read_usize(0x9670f8));
     let drive_type: unsafe extern "system" fn(usize) -> u32 = core::mem::transmute(read_usize(0x967100));
     let sprintf: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF);
     let text: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF);
-    let any_drive = read_u8(drive_jne) == 0x90;
-    let always_found = read_u8(found_test) != 0x85; // the original has `test eax, eax` (85 c0)
+    // correction decided by Lucas on 15/12/2026: the Rust version never asks for the CD; every copy takes the portable path
+    let _ = (drive_jne, found_test);
+    let (any_drive, always_found) = (true, true);
     loop {
         let mut drives = [0u8; 0xc8];
         if drive_strings(0xc8, drives.as_mut_ptr()) != 0 && drives[0] != 0 {
