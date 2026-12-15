@@ -1549,11 +1549,7 @@ pub(crate) unsafe extern "thiscall" fn pay_prize_money(league: usize) {
     }
     let s = sum_of_positions(league.club_count());
     let bottom = (league.prize_fund() as usize) as i32;
-    if s == 0 || (bottom == i32::MIN && s == -1) {
-        // simplification: the original divides by zero (or overflows) and crashes; original only, to crash the same way
-        return original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_PAY_PRIZE_MONEY)(league.addr());
-    }
-    let part = bottom / s;
+    let part = x86_idiv(bottom, s).0; // a zero sum (or an overflow): the original's divide error
     if league.club_count() <= 0 {
         return;
     }
@@ -1718,18 +1714,19 @@ pub(crate) static LEAGUE_ADD_RESULT_DRY_RUN: AtomicBool = AtomicBool::new(false)
 /// Ret 8: `fixture.add_result(match)`: stores the day's date in `league::LAST_RESULT_DATE` (`exe::date_operator_3d` of
 /// `G_CURRENT_DATE`); league with stages (`stage_index()` = 0xff) and a fixture of a stage (`fixture::STAGE_INDEX` ≠
 /// 0xff): the stage (`stages()` + 4 × stage, up to `current_stage()`) receives the fixture through virtual
-/// `comp_vtable::ADD_RESULT` and what it returns is returned; stage out of range: the boxes and 0. Fixture of another
+/// `comp_vtable::ADD_RESULT` and what it returns is returned; stage out of range: the boxes of lines 0xc8e and 0xc8f and 0. Fixture of another
 /// stage (`fixture::STAGE_INDEX` ≠ `stage_index()`, which is not 0xfe): 0. Otherwise adds the fixture to the table
 /// (`exe::league_apply_result_to_table` on table `table()` with the `club_count()` rows, marking) and, outside stages
 /// 0xfe (`stage_index::SPECIAL_STAGE`), with the competition (`G_COMP_OBJECT_TABLE` by the id of `competition()`) and
 /// its stats (+8) and with the match: `exe::comp_stats_record_match_result` with the points of both; returns 1. Null
-/// fixture: the box and −1.
+/// fixture: the box (line 0xc7f) and −1.
 /// Original: `League::add_result` (0x685d30, league.cpp, thiscall, ret 8).
 pub(crate) unsafe extern "thiscall" fn league_add_result(league: usize, p: usize, game: usize) -> i32 {
     let p = Fixture(p);
     let league = League(league);
     if p.is_null() {
-        return original_fn::<unsafe extern "thiscall" fn(usize, usize, usize) -> i32>(IDX_LEAGUE_ADD_RESULT)(league.addr(), p.addr(), game);
+        show_error_at(0x9f15f4, 0xc7f);
+        return -1;
     }
     let mut local = [0u8; 8];
     exe::date_operator_3d(league.addr() + league::LAST_RESULT_DATE, (local.as_mut_ptr()) as *mut u8 as usize, G_CURRENT_DATE);
@@ -1738,8 +1735,10 @@ pub(crate) unsafe extern "thiscall" fn league_add_result(league: usize, p: usize
     if stage_of_league == 0xff && stage != 0xff {
         let k = stage as i8 as i32;
         if k > league.current_stage() as i32 || k < 0 {
-            // the stage’s message boxes outside the range (lines 0xc8e and 0xc8f): the original (the date is already written, the same)
-            return original_fn::<unsafe extern "thiscall" fn(usize, usize, usize) -> i32>(IDX_LEAGUE_ADD_RESULT)(league.addr(), p.addr(), game);
+            // the stage outside the range: both boxes, one after the other, and 0
+            show_error_at(0x9f15f4, 0xc8e);
+            show_error_at(0x9f15f4, 0xc8f);
+            return 0;
         }
         let filha = read_usize(league.stages().wrapping_add(4 * k as usize));
         let add: unsafe extern "thiscall" fn(usize, usize, usize) -> i32 = core::mem::transmute(read_usize(read_usize(filha) + comp_vtable::ADD_RESULT));
@@ -1785,7 +1784,7 @@ pub(crate) unsafe extern "thiscall" fn copy_table(league: usize) -> usize {
     }
     if league.games_per_club() == -1 && n > 0 {
         if n > 0x32 {
-            return original_fn::<unsafe extern "thiscall" fn(usize) -> usize>(IDX_COPY_TABLE)(league.addr()); // simplification: the box, original only
+            show_error_at(0x9f15f4, 0x1059); // and on, as the original
         }
         let v = n.wrapping_sub(1).wrapping_mul(league.legs());
         league.set_games_per_club(v);
@@ -2672,15 +2671,15 @@ pub(crate) unsafe fn sort_regions(league: League, rows: usize) -> Vec<(usize, us
 /// of the head-to-head against it (entry of `league_table_row::H2H_ENTRIES`: bytes +4..+7 into +0x11..+0x14, words
 /// +8/+0xa/+0xc into +0x15/+0x17/+0x19); sorts with `league_compare_h2h_rows` and writes in +4 of each row the
 /// position, which starts at the number of clubs and drops at each pair of the mini table that
-/// `exe::league_compare_h2h_rows` separates. Frees the mini table (`exe::crt_free`). Out of memory: the original
-/// routine (the league.cpp box). TapeCall through `sort_table` under rule 4.
+/// `exe::league_compare_h2h_rows` separates. Frees the mini table (`exe::crt_free`). Out of memory: the error box
+/// (league.cpp, line 0x17d) and nothing else. TapeCall through `sort_table` under rule 4.
 /// Original: `League::build_h2h_table` (0x682b30, league.cpp, thiscall).
 pub(crate) unsafe extern "thiscall" fn build_h2h_table(league: usize, rows: usize) {
     let league = League(league);
     let n = || league.club_count();
     let t = exe::crt_calloc((n() as i32) as u32, LEAGUE_TABLE_ROW_SIZE as u32);
     if t == 0 {
-        return original_fn::<unsafe extern "thiscall" fn(usize, usize)>(IDX_BUILD_H2H_TABLE)(league.addr(), rows); // message box: original only
+        return show_error_at(0x9f15f4, 0x17d);
     }
     let row = |base: usize, i: i16| base + LEAGUE_TABLE_ROW_SIZE * i as i32 as usize;
     let mut i: i16 = 0;
@@ -3452,11 +3451,21 @@ pub(crate) unsafe extern "C" fn rotate_round(pos: i32, step_towards: *mut i8, le
 /// Writes match `j` 0..7 of round `round` (0x41 bytes each, 7 per match starting at `base`):
 /// `league_round_date::TV_SLOT_WEEKDAY` `a` (−1..6), `league_round_date::TV_SLOT_TIME_SLICE` `b` (−1..2),
 /// `league_round_date::TV_SLOT_KIND` `c` (−1..4) and `league_round_date::TV_SLOT_DATA` the dword `value`. Out of range:
-/// the original routine (error boxes, and it writes anyway).
+/// an error box per value (league.cpp, lines 0x16e2, 0x16e6, 0x16ea, 0x16ee) and the writes anyway.
 /// Original: `store_round_match` (0x68a1c0, league.cpp, cdecl).
 pub(crate) unsafe extern "C" fn store_round_match(base: usize, round: i16, j: i16, a: i16, b: i8, c: i8, value: u32) {
-    if !(0..=7).contains(&j) || !(-1..=6).contains(&a) || !(-1..=2).contains(&b) || !(-1..=4).contains(&c) {
-        return original_fn::<unsafe extern "C" fn(usize, i16, i16, i16, i8, i8, u32)>(IDX_STORE_ROUND_MATCH)(base, round, j, a, b, c, value);
+    // out of range: a box per value, then the writes all the same
+    if !(0..=7).contains(&j) {
+        show_error_at(0x9f15f4, 0x16e2);
+    }
+    if !(-1..=6).contains(&a) {
+        show_error_at(0x9f15f4, 0x16e6);
+    }
+    if !(-1..=2).contains(&b) {
+        show_error_at(0x9f15f4, 0x16ea);
+    }
+    if !(-1..=4).contains(&c) {
+        show_error_at(0x9f15f4, 0x16ee);
     }
     let e = base.wrapping_add((round as isize * 0x41 + j as isize * 7) as usize);
     write_i8(e + league_round_date::TV_SLOT_WEEKDAY, a as i8);
@@ -3465,13 +3474,14 @@ pub(crate) unsafe extern "C" fn store_round_match(base: usize, round: i16, j: i1
     write_u32(e + league_round_date::TV_SLOT_DATA, value);
 }
 
-/// the league total prize fund (one more share per place above the last)
+/// the league total prize fund (one more share per place above the last); no clubs: the error box (league.cpp, line
+/// 0x214) and 0
 /// Original: `League::calc_prize_fund` (0x682f70, league.cpp, thiscall).
 pub(crate) unsafe extern "thiscall" fn calc_prize_fund(league: usize, quota: i32) -> i32 {
     let league = League(league);
     let teams = league.club_count();
     if teams == 0 {
-        return original_fn::<unsafe extern "thiscall" fn(usize, i32) -> i32>(IDX_CALC_PRIZE_FUND)(league.addr(), quota);
+        show_error_at(0x9f15f4, 0x214); // and 0 below
     }
     let mut total = 0i32;
     let mut parcela = quota;

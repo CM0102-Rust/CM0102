@@ -182,14 +182,22 @@ pub(crate) unsafe extern "thiscall" fn compare_award_shortlist_pick_winners(this
 /// entry and the entry one vote more; returns the address of the entry's vote count.
 ///
 /// With the slot out of range (box `award_shortlist.cpp 540`), a vote already cast (box 547) or the player not on the
-/// list (box 567): the original routine runs.
+/// list (box 567): the box and 0 (the original leaves the message box's eax, which no caller reads).
 /// Original: `AWARD_SHORTLIST::cast_vote` (0x417fe0, award_shortlist.cpp, thiscall, ret 8).
 pub(crate) unsafe extern "thiscall" fn award_shortlist_cast_vote(this: usize, manager: usize, player: usize) -> usize {
     use award_shortlist_fields as asl;
     let slot = shortlist_vote_slot(manager);
-    let entry = (0..read_i16(this + asl::COUNT)).find(|&k| read_u32(read_usize(this + asl::ENTRIES) + k as usize * asl::ENTRY_SIZE) == read_u32(player));
-    let (k, true) = (entry.unwrap_or(0), (0..16).contains(&slot) && read_i16(this + AWARD_SHORTLIST_VOTES + 2 * slot as usize) <= -1 && entry.is_some()) else {
-        return original_fn::<unsafe extern "thiscall" fn(usize, usize, usize) -> usize>(IDX_AWARD_SHORTLIST_CAST_VOTE)(this, manager, player);
+    if !(0..16).contains(&slot) {
+        show_error_at(AWARD_SHORTLIST_CPP, 0x21c);
+        return 0;
+    }
+    if read_i16(this + AWARD_SHORTLIST_VOTES + 2 * slot as usize) > -1 {
+        show_error_at(AWARD_SHORTLIST_CPP, 0x223);
+        return 0;
+    }
+    let Some(k) = (0..read_i16(this + asl::COUNT)).find(|&k| read_u32(read_usize(this + asl::ENTRIES) + k as usize * asl::ENTRY_SIZE) == read_u32(player)) else {
+        show_error_at(AWARD_SHORTLIST_CPP, 0x237);
+        return 0;
     };
     covered!("tel29_3 human vote");
     write_i16(this + AWARD_SHORTLIST_VOTES + 2 * slot as usize, k);
@@ -218,12 +226,12 @@ pub(crate) unsafe extern "thiscall" fn compare_award_shortlist_cast_vote(this: u
 /// Whether a human manager may vote on a shortlist: the entry he voted for (≥ 0), −1 when he may still vote, −2 when
 /// he may not.
 ///
-/// An empty list: −2. With the vote slot (`shortlist_vote_slot`) out of range: the original routine runs (box
-/// `award_shortlist.cpp 591`, −2). A vote cast: its entry. Otherwise by the scope type: 0 his club (`staff::CLUB_JOB`)
+/// An empty list: −2. With the vote slot (`shortlist_vote_slot`) out of range: the error box (`award_shortlist.cpp
+/// 591`) and −2. A vote cast: its entry. Otherwise by the scope type: 0 his club (`staff::CLUB_JOB`)
 /// with an id equal to the scope's division (`SCOPE_DIVISION`) and that not −1; 1 his club's nation id equal to
 /// `SCOPE_NATION` (not −1); 2 his club's nation's continent id equal to `SCOPE_NATION`, and `SCOPE_CONTINENT` not −1; 3
 /// the same through his national team (`staff::NATIONAL_JOB`); 4 he has a club; 5 he has a national team; 6 always:
-/// −1, otherwise −2; a type above 6: the original routine runs (box 677, −2). Defects of the original: type 0 compares
+/// −1, otherwise −2; a type above 6: the error box (677) and −2. Defects of the original: type 0 compares
 /// the club's own id with the division's id, and types 2 and 3 compare the continent's id with the nation slot of the
 /// scope instead of the continent's, so a human manager is almost never allowed to vote on division or continent
 /// awards (pick_winners and announce use the right fields).
@@ -236,12 +244,17 @@ pub(crate) unsafe extern "thiscall" fn award_shortlist_get_vote_status(this: usi
     }
     let slot = shortlist_vote_slot(manager.addr());
     let scope = read_u8(this + asl::SCOPE) as i8;
-    if !(0..16).contains(&slot) || (read_i16(this + AWARD_SHORTLIST_VOTES + 2 * slot as usize) <= -1 && !(0..=6).contains(&scope)) {
-        return original_fn::<unsafe extern "thiscall" fn(usize, usize) -> i16>(IDX_AWARD_SHORTLIST_GET_VOTE_STATUS)(this, manager.addr());
+    if !(0..16).contains(&slot) {
+        show_error_at(AWARD_SHORTLIST_CPP, 0x24f);
+        return -2;
     }
     let vote = read_i16(this + AWARD_SHORTLIST_VOTES + 2 * slot as usize);
     if vote > -1 {
         return vote;
+    }
+    if !(0..=6).contains(&scope) {
+        show_error_at(AWARD_SHORTLIST_CPP, 0x2a5);
+        return -2;
     }
     let club = manager.club_job();
     let national = manager.national_job().addr();

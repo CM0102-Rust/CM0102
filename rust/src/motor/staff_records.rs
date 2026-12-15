@@ -630,21 +630,23 @@ pub(crate) static SUPPORTERS_PLAYER_OF_YEAR_DRY_RUN: AtomicBool = AtomicBool::ne
 ///
 /// The person's history (type 0x35: the club id, `a` as unsigned 16 bits and `b`), in the archive (0x58e340); then, if
 /// draw(21 − the person's `.loyalty()`) < draw(10), the person likes the club (`exe::staff_add_favoured_club` with
-/// draw(2)) and the club likes him (`exe::club_add_favoured_staff` with draw(2)). Null person: the original (the error
-/// box and the read of the null person's `.loyalty()`).
+/// draw(2)) and the club likes him (`exe::club_add_favoured_staff` with draw(2)). Null person: the error box
+/// (`staff_records.cpp 4112`) in place of the history, then the read of the null person's `.loyalty()` faults, as in
+/// the original.
 /// Original: `Staff_Records::add_supporters_player_of_year_record` (0x86dc30, staff_records.cpp, thiscall).
 pub(crate) unsafe extern "thiscall" fn add_supporters_player_of_year_record(this: usize, person: usize, club: usize, a: u32, b: u32) {
     let person = Staff(person);
-    if person.is_null() {
-        return original_fn::<unsafe extern "thiscall" fn(usize, usize, usize, u32, u32)>(IDX_ADD_SUPPORTERS_PLAYER_OF_YEAR_RECORD)(this, person.addr(), club, a, b);
-    }
     let mut e = history_entry();
     stamp_game_date(e.as_mut_ptr());
     e[0xc] = 0x35;
     put_i32(&mut e, 8, read_i32(club));
     put_i32(&mut e, 0xd, (a & 0xffff) as i32);
     put_i32(&mut e, 0x11, b as i32);
-    append_person_history_by_id(!SUPPORTERS_PLAYER_OF_YEAR_DRY_RUN.load(Relaxed), this, read_usize(person.addr()), &e);
+    if person.is_null() {
+        show_error_at(0xa83b78, 0x1010);
+    } else {
+        append_person_history_by_id(!SUPPORTERS_PLAYER_OF_YEAR_DRY_RUN.load(Relaxed), this, read_usize(person.addr()), &e);
+    }
     let r1 = friendly_random(0x15 - (person.loyalty() as i32));
     if r1 < friendly_random(10) {
         covered!("cqa_11 favourite goal_crowd_reaction");
@@ -2021,11 +2023,11 @@ pub(crate) unsafe extern "thiscall" fn add_loan_records(this: usize, person: usi
 /// [`staff_records_fields::PERSON_HISTORY_LISTS`] + 8 × id) drops the last entry (`exe::file_llist_reset_last_offset`
 /// on [this]: the second offset, +4 of the pair, = −1).
 ///
-/// Null person: the original (fatal box: the game ends).
+/// Null person: the fatal error box (`staff_records.cpp 4267`): the game ends.
 /// Original: `Staff_Records::rewind_staff_history` (0x86fb80, staff_records.cpp, thiscall, ret 4).
 pub(crate) unsafe extern "thiscall" fn rewind_staff_history(this: usize, person: usize) {
     if person == 0 {
-        return original_fn::<unsafe extern "thiscall" fn(usize, usize)>(IDX_REWIND_STAFF_HISTORY)(this, person); // fatal box: original only
+        fatal_error_at(0xa83b78, 0x10ab);
     }
     covered!("cpk_7 restart history");
     let par = read_usize(this + staff_records_fields::PERSON_HISTORY_LISTS).wrapping_add(read_usize(person).wrapping_mul(8));
@@ -2045,12 +2047,12 @@ pub(crate) unsafe extern "thiscall" fn rewind_staff_history(this: usize, person:
 /// 300 days and the player on the club's list (`exe::shortlist_manager_find_club_shortlist_entry`), the renewal
 /// (`contract_manager_offer_contract`); then, only with credit 1, without the contract's `.grievances()` flag, with
 /// `.loyalty()` above 15 and `.professionalism()` above 10, if draw(`.loyalty()`) is above 5 (a draw by loyalty): the
-/// news of thanks to the manager (`exe::news_post_player_credits_manager_for_award`). No person or no award: the
-/// original ("Error" box).
+/// news of thanks to the manager (`exe::news_post_player_credits_manager_for_award`). No person or no award: the error
+/// box (`staff_records.cpp 1942`) and nothing else.
 /// Original: `Staff_Records::add_year_award_record` (0x86c390, staff_records.cpp, thiscall, ret 0x18).
 pub(crate) unsafe extern "thiscall" fn add_year_award_record(this: usize, p: usize, club: usize, prize: usize, a4: u32, a5: u32, credito: u32) {
     if p == 0 || prize == 0 {
-        return original_fn::<unsafe extern "thiscall" fn(usize, usize, usize, usize, u32, u32, u32)>(IDX_ADD_YEAR_AWARD_RECORD)(this, p, club, prize, a4, a5, credito);
+        return show_error_at(0xa83b78, 0x796);
     }
     add_year_award(this, Staff(p), club, prize, a4, a5, credito, true)
 }
@@ -2090,11 +2092,12 @@ pub(crate) unsafe extern "thiscall" fn add_first_cap_record(this: usize, person:
 /// 300 days and the player on the club's list (`exe::shortlist_manager_find_club_shortlist_entry`), the renewal
 /// (`contract_manager_offer_contract`); then, without the contract's `.grievances()` flag, with `.loyalty()` above 15
 /// and `.professionalism()` above 10, if draw(`.loyalty()`) is above 5: the news of thanks to the manager
-/// (`exe::news_post_player_credits_manager_for_award`). No person or no award: the original ("Error" box).
+/// (`exe::news_post_player_credits_manager_for_award`). No person or no award: the error box (`staff_records.cpp
+/// 2067`) and nothing else.
 /// Original: `Staff_Records::add_month_award_record` (0x86c8c0, staff_records.cpp, thiscall, ret 0x14).
 pub(crate) unsafe extern "thiscall" fn add_month_award_record(this: usize, p: usize, club: usize, prize: usize, a4: u32, a5: u32) {
     if p == 0 || prize == 0 {
-        return original_fn::<unsafe extern "thiscall" fn(usize, usize, usize, usize, u32, u32)>(IDX_ADD_MONTH_AWARD_RECORD)(this, p, club, prize, a4, a5);
+        return show_error_at(0xa83b78, 0x813);
     }
     add_month_award_record_body(this, Staff(p), club, prize, a4, a5, true)
 }

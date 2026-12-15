@@ -52,7 +52,8 @@ pub(crate) unsafe fn add_match_rating(r: usize, e: usize) {
 /// person, +4 club's league (or −1), +8 sum of the ratings, `month_rating_entry::MATCHES` matches,
 /// `month_rating_entry::AGE` age. It finds the slot's person (+0) or appends it (growing by 300 with malloc
 /// `exe::crt_malloc` or realloc `exe::crt_realloc` when full; the league from the person's `.club_job()` and that
-/// club's `.division()`; the age from the person's `.age()`) and adds the rating (`add_match_rating`).
+/// club's `.division()`; the age from the person's `.age()`) and adds the rating (`add_match_rating`). Out of memory:
+/// the table pointer becomes 0 (capacity already +300), the error box (`month_ratings.cpp 277`) and nothing else.
 /// Original: `MONTH_RATINGS::add_player_rating` (0x767fa0, month_ratings.cpp, thiscall, ret 4).
 pub(crate) unsafe extern "thiscall" fn add_player_rating(this: usize, e: usize) {
     let id = read_i32(e);
@@ -74,12 +75,11 @@ pub(crate) unsafe extern "thiscall" fn add_player_rating(this: usize, e: usize) 
         } else {
             exe::crt_realloc(table, bytes)
         };
-        if table == 0 {
-            // simplification: out of memory (the original’s ”Error” box): restores the capacity and lets the original redo it
-            write_u32(this + 8, cap as u32);
-            return original_fn::<unsafe extern "thiscall" fn(usize, usize)>(IDX_ADD_PLAYER_RATING)(this, e);
-        }
         write_u32(this, table as u32);
+        if table == 0 {
+            // out of memory: the table pointer stays 0 and the capacity +300, as in the original
+            return show_error_at(MONTH_RATINGS_CPP, 0x115);
+        }
     }
     let p = Staff(month_ratings_staff_by_id(id));
     let club = p.club_job();

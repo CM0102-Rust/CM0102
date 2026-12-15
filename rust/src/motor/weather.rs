@@ -171,12 +171,13 @@ pub(crate) unsafe extern "thiscall" fn check_postponement(this: usize, game: usi
 /// club, error box.
 ///
 /// `FinanceTable::get_club_finance(club)` (finance.cpp): the finance record (0x167 bytes at [this]) of the club by id
-/// (+0); a B club with an A partner (`exe::club_get_linked_b_team` with the returned byte 0): the A one's. Null club: the "Error" box of
-/// finance.CPP (as in the original).
+/// (+0); a B club with an A partner (`exe::club_get_linked_b_team` with the returned byte 0): the A one's. Null club: the error box
+/// (`finance.CPP 8373`) and 0.
 /// Original: `FinanceTable::get_club_finance` (0x5a0590, finance.cpp, thiscall, ret 4).
 pub(crate) unsafe extern "thiscall" fn get_club_finance(this: usize, club: usize) -> usize {
     if club == 0 {
-        return original_fn::<unsafe extern "thiscall" fn(usize, usize) -> usize>(IDX_GET_CLUB_FINANCE)(this, club);
+        show_error_at(0x9c8784, 0x20b5); // finance.CPP
+        return 0;
     }
     let mut eh_a: u32 = 0;
     let mut c = club;

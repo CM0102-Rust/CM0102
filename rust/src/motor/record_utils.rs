@@ -191,12 +191,13 @@ pub(crate) unsafe fn add_year_award(this: usize, p: Staff, club: usize, prize: u
 ///
 /// `match_record_is_bigger_win(a, b)`, from the club records after each match (0x444930) and from the competition ones
 /// (0x49fb93): 1 if `a` is a win (goals `club_match_record::GOALS_FOR` > `club_match_record::GOALS_AGAINST`, signed
-/// bytes) by a larger margin than that of `b`, or equal with more goals scored. Null record: the original routine
-/// ("Error" box, 0).
+/// bytes) by a larger margin than that of `b`, or equal with more goals scored. Null record: the error box
+/// (`record_utils.cpp 169`) and 0.
 /// Original: `match_record_is_bigger_win` (0x7e4a30, record_utils.cpp, cdecl).
 pub(crate) unsafe extern "C" fn match_record_is_bigger_win(a: usize, b: usize) -> u32 {
     if a == 0 || b == 0 {
-        return original_fn::<unsafe extern "C" fn(usize, usize) -> u32>(IDX_MATCH_RECORD_IS_BIGGER_WIN)(a, b);
+        show_error_at(RECORD_UTILS_CPP, 0xa9);
+        return 0;
     }
     let (fa, sa, fb, signed_byte_at) = (read_u8(a + club_match_record::GOALS_FOR) as i8, read_u8(a + club_match_record::GOALS_AGAINST) as i8, read_u8(b + club_match_record::GOALS_FOR) as i8, read_u8(b + club_match_record::GOALS_AGAINST) as i8);
     if fa <= sa {
@@ -211,11 +212,12 @@ pub(crate) unsafe extern "C" fn match_record_is_bigger_win(a: usize, b: usize) -
 ///
 /// `match_record_is_bigger_defeat(a, b)`, from the club records after each match (0x444930): 1 if `a` is a defeat
 /// (`club_match_record::GOALS_FOR` < `club_match_record::GOALS_AGAINST`) by a larger margin than that of `b`, or equal
-/// with more goals conceded. Null record: the original routine ("Error" box, 0).
+/// with more goals conceded. Null record: the error box (`record_utils.cpp 216`) and 0.
 /// Original: `match_record_is_bigger_defeat` (0x7e4b00, record_utils.cpp, cdecl).
 pub(crate) unsafe extern "C" fn match_record_is_bigger_defeat(a: usize, b: usize) -> u32 {
     if a == 0 || b == 0 {
-        return original_fn::<unsafe extern "C" fn(usize, usize) -> u32>(IDX_MATCH_RECORD_IS_BIGGER_DEFEAT)(a, b);
+        show_error_at(RECORD_UTILS_CPP, 0xd8);
+        return 0;
     }
     let (fa, sa, fb, signed_byte_at) = (read_u8(a + club_match_record::GOALS_FOR) as i8, read_u8(a + club_match_record::GOALS_AGAINST) as i8, read_u8(b + club_match_record::GOALS_FOR) as i8, read_u8(b + club_match_record::GOALS_AGAINST) as i8);
     if fa >= sa {

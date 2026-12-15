@@ -15,13 +15,15 @@ pub(crate) const HUMAN_MANAGER_DAT: usize = 0x9cf164;
 /// the club's and one of the 16 human managers; unless `sem_tatica`, managers letting the computer decide (+0x9ace or
 /// +0x9a01) are excluded; `forcar` or `qualquer` then means yes, else the national-team or reserve-team control flag
 /// decides. If not and the club is a second national team, repeats with its nation's main national team. Returns 1 or
-/// 0.
+/// 0. A null club (also the nation's national team when repeating) shows the error box (`human_manager.cpp 2826`) and
+/// gives 0.
 pub(crate) unsafe extern "C" fn human_club(club: usize, without_tactic: u32, any: u8, person: usize, force: u32) -> u32 {
     let h = read_usize(G_HUMAN_MANAGER);
     let (mut club, mut any, mut person) = (club, any, person);
     loop {
         if club == 0 {
-            return original_fn::<unsafe extern "C" fn(usize, u32, u8, usize, u32) -> u32>(IDX_HUMAN_CLUB)(0, without_tactic, any, person, force);
+            show_error_at(HUMAN_MANAGER_CPP, 0xb0a);
+            return 0;
         }
         if person == 0 {
             person = read_usize(club + club::MANAGER);
@@ -57,24 +59,26 @@ pub(crate) unsafe fn person_and_human_record(this: usize, person: usize) -> Opti
     human_manager_record_checked(this, p).ok().map(|r| (p, r))
 }
 
-/// Returns the +0x9ace field (computer-controlled flag) of the human manager record for the person. Without a person or
-/// out of range, falls back to the original (error box, returns 0).
+/// Returns the +0x9ace field (computer-controlled flag) of the human manager record for the person. Without a person
+/// (`human_manager.cpp 1563`) or out of range (`1575`): the error box and 0.
 pub(crate) unsafe extern "thiscall" fn manager_9ace(this: usize, person: usize) -> u32 {
-    match person_and_human_record(this, person) {
-        Some((_, r)) => read_u32(r + human_manager_record::COMPUTER_CONTROLLED),
-        None => original_fn::<unsafe extern "thiscall" fn(usize, usize) -> u32>(IDX_MANAGER_9ACE)(this, person),
+    match human_record_or_error(this, person, 0x61b, 0x627) {
+        Some(r) => read_u32(r + human_manager_record::COMPUTER_CONTROLLED),
+        None => 0,
     }
 }
 
 /// Human manager: tells whether byte +0x9a06 of the human manager record of `pessoa` is set [inference: an on/off
 /// option]. If the person's club (+0x24) belongs to a nation whose +0x88 is below 400, returns false and sets `*saida`
-/// = 1; `*saida` otherwise starts at 0. Invalid person: falls back to the original (error box).
+/// = 1; `*saida` otherwise starts at 0. Without a person (`human_manager.cpp 1204`) or out of range (`1216`): the error
+/// box and 0.
 pub(crate) unsafe extern "thiscall" fn manager_9a06(this: usize, person: usize, out: *mut u32) -> u8 {
     if !out.is_null() {
         *out = 0;
     }
-    match person_and_human_record(this, person) {
-        Some((p, r)) => {
+    match human_record_or_error(this, person, 0x4b4, 0x4c0) {
+        Some(r) => {
+            let p = manager_or_current_human(person);
             let club = Club(read_usize(p + staff::NATIONAL_JOB));
             if !club.is_null() && club.nation().number_staff() < 400 {
                 if !out.is_null() {
@@ -84,7 +88,7 @@ pub(crate) unsafe extern "thiscall" fn manager_9a06(this: usize, person: usize, 
             }
             (read_u8(r + human_manager_record::CONTROLS_ALL_NATIONAL_TEAMS) != 0) as u8
         }
-        None => original_fn::<unsafe extern "thiscall" fn(usize, usize, *mut u32) -> u8>(IDX_MANAGER_9A06)(this, person, out),
+        None => 0,
     }
 }
 
@@ -206,12 +210,17 @@ pub(crate) unsafe fn human_manager_record_at(this: usize, k: usize) -> usize {
 /// `HUMAN_MANAGER::get_active_tactic(manager)`, called by the team selection (`0x6db500`), the formation (`0x6e0230`),
 /// the match day (`0x6b4360`), the club tactic (`0x896660`) and the screens. The tactic block of the active slot
 /// (signed byte at `human_manager_record::ACTIVE_TACTIC_SLOT` of the record) of the manager (null: the current human).
-/// No manager or out of range: the original routine runs ("Error" box, 0).
+/// No manager (`human_manager.cpp 301`) or out of range (`313`): the error box and 0.
 /// Original: `HUMAN_MANAGER::get_active_tactic` (0x5fbd00, human_manager.cpp, thiscall, ret 4).
 pub(crate) unsafe extern "thiscall" fn get_active_tactic(this: usize, manager: usize) -> usize {
     let t = manager_or_current_human(manager);
-    let Some(k) = (if t != 0 { human_manager_human_manager_index(this, t) } else { None }) else {
-        return original_fn::<unsafe extern "thiscall" fn(usize, usize) -> usize>(IDX_GET_ACTIVE_TACTIC)(this, manager); // message box: original only
+    if t == 0 {
+        show_error_at(HUMAN_MANAGER_CPP, 0x12d);
+        return 0;
+    }
+    let Some(k) = human_manager_human_manager_index(this, t) else {
+        show_error_at(HUMAN_MANAGER_CPP, 0x139);
+        return 0;
     };
     let slot = read_u8(human_manager_record_at(this, k) + human_manager_record::ACTIVE_TACTIC_SLOT) as i8 as i32;
     read_usize(this).wrapping_add(slot.wrapping_mul(0x1ecd) as usize).wrapping_add(k.wrapping_mul(0xa6ef))
@@ -224,7 +233,8 @@ pub(crate) unsafe extern "thiscall" fn get_active_tactic(this: usize, manager: u
 /// current human (with none, nothing); null club: the manager's (`.club_job()`). The active slot
 /// (`human_manager_record::ACTIVE_TACTIC_SLOT` of the record): 4 in the second national team
 /// (`exe::club_is_national_team`), 3 with `reserve` in a national team (`exe::database_is_national_team`), 2 in a
-/// national team, 1 with `reserve`, 0 in the first team. Out of range: the original routine runs ("Error" box).
+/// national team, 1 with `reserve`, 0 in the first team. Out of range: the error box (`human_manager.cpp 359`) and
+/// nothing else.
 /// Original: `HUMAN_MANAGER::select_tactic_slot` (0x5fbe20, human_manager.cpp, thiscall, ret 0xc).
 pub(crate) unsafe extern "thiscall" fn select_tactic_slot(this: usize, reserve: u32, club: usize, manager: usize) {
     let t = Staff(manager_or_current_human(manager));
@@ -232,7 +242,7 @@ pub(crate) unsafe extern "thiscall" fn select_tactic_slot(this: usize, reserve: 
         return;
     }
     let Some(k) = human_manager_human_manager_index(this, t.addr()) else {
-        return original_fn::<unsafe extern "thiscall" fn(usize, u32, usize, usize)>(IDX_SELECT_TACTIC_SLOT)(this, reserve, club, manager); // message box: original only
+        return show_error_at(HUMAN_MANAGER_CPP, 0x167);
     };
     let club = if club != 0 { club } else { t.club_job().addr() };
     let slot: u8 = if club != 0 && exe::club_is_national_team(club) != 0 {
@@ -292,11 +302,12 @@ pub(crate) unsafe fn scouting_targets_of_club(this: usize, id: u32) -> Vec<usize
 ///
 /// 1 if any of the 16 active human managers (110-byte records in `G_STAFF_TABLE`, from `G_STAFF_COUNT` − 16,
 /// `.classification()` not zero) chose to watch `fixture` (`exe::human_manager_is_watching_fixture`); otherwise 0. Null
-/// fixture: the original routine runs (error box and 0).
+/// fixture: the error box (`human_manager.cpp 1701`) and 0.
 /// Original: `HUMAN_MANAGER::is_fixture_watched` (0x5fe420, human_manager.cpp, thiscall).
 pub(crate) unsafe extern "thiscall" fn is_fixture_watched(this: usize, fixture: usize) -> u32 {
     if fixture == 0 {
-        return original_fn::<unsafe extern "thiscall" fn(usize, usize) -> u32>(IDX_IS_FIXTURE_WATCHED)(this, fixture);
+        show_error_at(HUMAN_MANAGER_CPP, 0x6a5);
+        return 0;
     }
     for k in 0..16i32 {
         let i = k.wrapping_add(read_i32(G_STAFF_COUNT)).wrapping_sub(0x10);
@@ -330,7 +341,7 @@ pub(crate) unsafe fn human_index_for_nickname(this: usize, human: usize) -> Opti
 /// 1 if human manager `human` (0 = the current one) gave a nickname to the person with id [`person`]: binary search
 /// (`exe::crt_bsearch` with `0x601a10`, items of `0x1e` bytes) in list `human_manager_record::NICKNAMES` (count at
 /// `human_manager_record::NICKNAME_COUNT`) of his record (`0xa6ef` bytes in `[this]`). Null person or human, or empty
-/// list: 0. Human out of range: the original routine runs (error box and 0).
+/// list: 0. Human out of range: the error box (`human_manager.cpp 2710`) and 0.
 /// Original: `HUMAN_MANAGER::has_nickname` (0x600740, human_manager.cpp, thiscall).
 pub(crate) unsafe extern "thiscall" fn has_nickname(this: usize, person: usize, human: usize) -> u32 {
     if person == 0 {
@@ -338,7 +349,10 @@ pub(crate) unsafe extern "thiscall" fn has_nickname(this: usize, person: usize, 
     }
     let i = match human_index_for_nickname(this, human) {
         None => return 0,
-        Some(None) => return original_fn::<unsafe extern "thiscall" fn(usize, usize, usize) -> u32>(IDX_HAS_NICKNAME)(this, person, human),
+        Some(None) => {
+            show_error_at(HUMAN_MANAGER_CPP, 0xa96);
+            return 0;
+        }
         Some(Some(i)) => i,
     };
     let r = read_usize(this).wrapping_add(i.wrapping_mul(0xa6ef));
@@ -366,21 +380,23 @@ pub(crate) unsafe fn human_manager_record(manager: usize, person: usize) -> Opti
     Some((*(manager as *const usize) as isize + d as isize * 42735) as usize)
 }
 
-/// the clock stamp stored when the human manager went on holiday
+/// the clock stamp stored when the human manager went on holiday; without a person (`human_manager.cpp 1407`) or out of
+/// range (`1419`), the error box and 0
 /// Original: `HUMAN_MANAGER::get_holiday_stamp` (0x5fdc30, human_manager.cpp, thiscall).
 pub(crate) unsafe extern "thiscall" fn get_holiday_stamp(manager: usize, person: usize) -> u32 {
-    match human_manager_record(manager, person) {
+    match human_record_or_error(manager, person, 0x57f, 0x58b) {
         Some(r) => read_u32(r + human_manager_record::HOLIDAY_STAMP),
-        None => original_fn::<unsafe extern "thiscall" fn(usize, usize) -> u32>(IDX_GET_HOLIDAY_STAMP)(manager, person),
+        None => 0,
     }
 }
 
-/// the address of the human manager's saved line-up (16 pairs)
+/// the address of the human manager's saved line-up (16 pairs); without a person (`human_manager.cpp 2051`) or out of
+/// range (`2063`), the error box and 0
 /// Original: `HUMAN_MANAGER::get_saved_lineup` (0x5fed50, human_manager.cpp, thiscall).
 pub(crate) unsafe extern "thiscall" fn get_saved_lineup(manager: usize, person: usize) -> usize {
-    match human_manager_record(manager, person) {
+    match human_record_or_error(manager, person, 0x803, 0x80f) {
         Some(r) => r + human_manager_record::SAVED_LINEUP,
-        None => original_fn::<unsafe extern "thiscall" fn(usize, usize) -> usize>(IDX_GET_SAVED_LINEUP)(manager, person),
+        None => 0,
     }
 }
 
@@ -410,14 +426,20 @@ pub(crate) unsafe extern "C" fn human_manager_get_stand_in_manager(club: usize) 
 ///
 /// Whether `fixture` is the one the human chose to watch: his record (the copy of the watched fixture at
 /// `human_manager_record::WATCHED_FIXTURE`..) with the same `.time_slice()`, dates (`.day()`, `.year()`), competition
-/// (`.comp_id()`), `.round_number()` and both sides (`.home_club_id()`, `.away_club_id()`). Null fixture or human out
-/// of range: the original routine runs (error box and 0).
+/// (`.comp_id()`), `.round_number()` and both sides (`.home_club_id()`, `.away_club_id()`). Null fixture
+/// (`human_manager.cpp 1646`) or human out of range (`1668`): the error box and 0; no human at all: 0.
 /// Original: `HUMAN_MANAGER::is_watching_fixture` (0x5fe290, human_manager.cpp, thiscall).
 pub(crate) unsafe extern "thiscall" fn is_watching_fixture(this: usize, fixture: usize, human: usize) -> u32 {
     let fixture = Fixture(fixture);
+    if fixture.is_null() {
+        show_error_at(HUMAN_MANAGER_CPP, 0x66e);
+        return 0;
+    }
     let r = match formation_watched_match_record(this, human) {
-        Err(()) => return original_fn::<unsafe extern "thiscall" fn(usize, usize, usize) -> u32>(IDX_IS_WATCHING_FIXTURE)(this, fixture.addr(), human),
-        Ok(_) if fixture.is_null() => return original_fn::<unsafe extern "thiscall" fn(usize, usize, usize) -> u32>(IDX_IS_WATCHING_FIXTURE)(this, fixture.addr(), human),
+        Err(()) => {
+            show_error_at(HUMAN_MANAGER_CPP, 0x684);
+            return 0;
+        }
         Ok(0) => return 0,
         Ok(r) => r,
     };
@@ -549,14 +571,15 @@ pub(crate) unsafe extern "thiscall" fn remove_nickname_from_all(this: usize, id:
 /// flags `human_manager_record::COMPUTER_CONTROLLED` (`exe::human_manager_is_computer_controlled`) or
 /// `human_manager_record::ON_HOLIDAY` in the human record `G_HUMAN_MANAGER`; and then it is enough that `force` is set,
 /// that the club is a national team (`exe::database_is_national_team`) or flag
-/// `human_manager_record::CONTROLS_RESERVE_TEAM` (`exe::human_manager_controls_reserve_team`). Null club: the original
-/// routine runs (error box and 0).
+/// `human_manager_record::CONTROLS_RESERVE_TEAM` (`exe::human_manager_controls_reserve_team`). Null club (also the nation's
+/// national team when repeating): the error box (`human_manager.cpp 2879`) and 0.
 /// Original: `human_runs_club` (0x600c90, human_manager.cpp, cdecl).
 pub(crate) unsafe extern "C" fn human_runs_club(club: usize, any: u32, force: i8) -> u32 {
     let mut c = club;
     loop {
         if c == 0 {
-            return original_fn::<unsafe extern "C" fn(usize, u32, i8) -> u32>(IDX_HUMAN_RUNS_CLUB)(0, any, force);
+            show_error_at(HUMAN_MANAGER_CPP, 0xb3f);
+            return 0;
         }
         let team = read_i16(G_SCREEN_MANAGER_CURRENT_SLOT) as isize;
         let human = read_usize((0xb74c26 + team * 0x300) as usize);
@@ -594,8 +617,8 @@ pub(crate) unsafe extern "C" fn human_runs_club(club: usize, any: u32, force: i8
 ///
 /// Writes `value` at `human_manager_record::HOLIDAY_STAMP` of the record of human manager `manager` (without one, the
 /// current one at `[0xb74c26 + 0x300 × G_SCREEN_MANAGER_CURRENT_SLOT]`) among the humans `t` (`[t]`, `0xa6ef` bytes
-/// each; the index is id − `G_STAFF_COUNT` + 16, up to `[t+4]` − 1). No manager or index out of range: the original
-/// routine runs (error box).
+/// each; the index is id − `G_STAFF_COUNT` + 16, up to `[t+4]` − 1). No manager (`human_manager.cpp 1446`) or index out of
+/// range (`1458`): the error box and 0.
 /// Original: `set_human_field` (0x5fdd30, human_manager.cpp, thiscall).
 pub(crate) unsafe extern "thiscall" fn set_human_field(t: usize, value: u32, manager: *const i32) -> u32 {
     let mut p = manager;
@@ -604,11 +627,13 @@ pub(crate) unsafe extern "thiscall" fn set_human_field(t: usize, value: u32, man
         p = core::ptr::read_unaligned((0xb74c26 + team * 0x300) as usize as *const *const i32);
     }
     if p.is_null() {
-        return original_fn::<unsafe extern "thiscall" fn(usize, u32, *const i32) -> u32>(IDX_SET_HUMAN_FIELD)(t, value, manager);
+        show_error_at(HUMAN_MANAGER_CPP, 0x5a6);
+        return 0;
     }
     let i = (*p).wrapping_sub(read_i32(G_STAFF_COUNT)).wrapping_add(0x10);
     if i < 0 || i > read_i32(t + 4).wrapping_sub(1) {
-        return original_fn::<unsafe extern "thiscall" fn(usize, u32, *const i32) -> u32>(IDX_SET_HUMAN_FIELD)(t, value, manager);
+        show_error_at(HUMAN_MANAGER_CPP, 0x5b2);
+        return 0;
     }
     covered!("human data saved");
     write_u32(read_usize(t) + i as usize * 0xa6ef + human_manager_record::HOLIDAY_STAMP, value);

@@ -581,8 +581,8 @@ pub(crate) unsafe extern "thiscall" fn usa_mls_add_result(this: usize, game: usi
 /// New England, MetroStars, Tampa Bay, D.C. United, Columbus and Miami (the keys 0x9d0390, 0x9d0394, 0x9d0388,
 /// 0x9d0384, 0x9d03a4, 0x9d0380), 0x414 (West) for Colorado, Dallas, Kansas City, Los Angeles, San Jose and Chicago
 /// (0x9d03a8, 0x9d03a0, 0x9d039c, 0x9d0398, 0x9d038c, 0x9d037c); 0 for a club whose league (`.division()`) is not the
-/// MLS (key `KEY_CLUB_COMP_AMERICAN_MAJOR_LEAGUE`); an MLS club outside the twelve: the "Error" box (as in the
-/// original).
+/// MLS (key `KEY_CLUB_COMP_AMERICAN_MAJOR_LEAGUE`); an MLS club outside the twelve: the error box (usa_mls.cpp,
+/// line 0x743) and 0.
 /// Original: `usa_mls_get_club_all_star_conference` (0x90a000, usa_mls.cpp, cdecl).
 pub(crate) unsafe extern "C" fn usa_mls_get_club_all_star_conference(club: usize) -> u16 {
     let club = Club(club);
@@ -600,7 +600,8 @@ pub(crate) unsafe extern "C" fn usa_mls_get_club_all_star_conference(club: usize
     if OESTE.iter().any(|&k| read_usize(k) == id) {
         return 0x414;
     }
-    original_fn::<unsafe extern "C" fn(usize) -> u16>(IDX_USA_MLS_GET_CLUB_ALL_STAR_CONFERENCE)(club.addr())
+    show_error_at(0xaa1fb4, 0x743); // usa_mls.cpp
+    0
 }
 
 /// MLS: 32 games per team (+0xa7; four round robins in +0x3c); win 3, draw 1; tie-break by goal difference, goals

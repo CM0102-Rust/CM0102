@@ -927,11 +927,13 @@ pub(crate) unsafe extern "thiscall" fn compare_ruling_body_get_name(this: usize,
 /// wrote.
 /// Original: `RulingBody::get_ban_text` (0x7e88d0, ruling_body.cpp, thiscall, ret 0xc).
 pub(crate) unsafe extern "thiscall" fn ruling_body_get_ban_text(this: usize, person: usize, text: usize, size: i32) -> u32 {
-    if size < 100 {
-        return original_fn::<unsafe extern "thiscall" fn(usize, usize, usize, i32) -> u32>(IDX_RULING_BODY_GET_BAN_TEXT)(this, person, text, size); // the box
-    }
+    // the club is read before the size check, as in the original
     let job = Staff(person).club_job();
     let club_field = if job.is_null() { 0 } else { read_u32(job.addr() + staff::AMBITION) }; // the club's +0x57
+    if size < 100 {
+        show_error_at(RULING_BODY_CPP, 0x3c7);
+        return 0;
+    }
     let d = read_usize(G_DISCIPLINE);
     let id = read_i32(person);
     let k = table_penalty(d, id, read_i8(this + ruling_body::RECORD_SLOT), read_i8(this + ruling_body::RULE_SET_INDEX));

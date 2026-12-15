@@ -7217,19 +7217,18 @@ pub(crate) unsafe extern "thiscall" fn detach_offer_players(this: usize, offer: 
 /// `TRANSFER_MANAGER::build_cash_offer_option(club, player, out, attraction, value)`: allocates the offer
 /// (`exe::crt_operator_new`(0x41) and `exe::new_transfer_offer`), stores it in `out`, initialises it with the player,
 /// the buying club and the value (`exe::transfer_offer_init_transfer_offer`, which may draw random numbers) and sets
-/// the attraction to 50. A club without finances (`exe::financetable_get_club_finance` = 0): the original routine
-/// ("Error" box).
+/// the attraction to 50. A club without finances (`exe::financetable_get_club_finance` = 0, looked up after the
+/// offer is built): the error box (`transfer_manager.cpp 7988`) and the same result.
 /// Original: `TRANSFER_MANAGER::build_cash_offer_option` (0x8c8740, transfer_manager.cpp, thiscall, ret 0x14).
 pub(crate) unsafe extern "thiscall" fn build_cash_offer_option(this: usize, club: usize, player: usize, out: *mut usize, attraction: *mut u8, value: i32) -> u32 {
-    // simplification: 0x5a0590 only searches; queried before allocating so that the error case goes entirely through the original
-    if exe::financetable_get_club_finance(read_usize(G_FINANCE_TABLE), club) == 0 {
-        return original_fn::<unsafe extern "thiscall" fn(usize, usize, usize, *mut usize, *mut u8, i32) -> u32>(IDX_BUILD_CASH_OFFER_OPTION)(this, club, player, out, attraction, value);
-    }
     let p = exe::crt_operator_new(0x41);
     let offer = if p != 0 { exe::new_transfer_offer(p) } else { 0 };
     *out = offer;
     covered!("cpp_7 cash offer");
     exe::transfer_offer_init_transfer_offer(offer, player, club, value); // the offer value
+    if exe::financetable_get_club_finance(read_usize(G_FINANCE_TABLE), club) == 0 {
+        show_error_at(TRANSFER_MANAGER_CPP, 0x1f34);
+    }
     *attraction = 0x32;
     1
 }
@@ -7697,12 +7696,13 @@ pub(crate) unsafe extern "thiscall" fn is_player_under_offer(this: usize, person
 /// `player_club_uses_bosman(person)`: 1 if the club of the person's contract (`exe::contract_manager_get_contract`,
 /// stored in `G_CONTRACT_LOOKUP_RESULT`) is from a nation with free transfer at the end of the contract
 /// (`nation_allows_free_transfers`); without a valid contract, without a club or without a nation (`nation()`): 1. Null
-/// person: the original routine (box 0x3798 and 0). The original's local date (`exe::date_date_54a110`) only serves the
+/// person: the error box (`transfer_manager.cpp 14232`) and 0. The original's local date (`exe::date_date_54a110`) only serves the
 /// SEH frame. Hot (~31 million calls): no counter.
 /// Original: `player_club_uses_bosman` (0x8d0a70, transfer_manager.cpp, stdcall, ret 4).
 pub(crate) unsafe extern "stdcall" fn player_club_uses_bosman(person: usize) -> u32 {
     if person == 0 {
-        return original_fn::<unsafe extern "stdcall" fn(usize) -> u32>(IDX_PLAYER_CLUB_USES_BOSMAN)(person);
+        show_error_at(TRANSFER_MANAGER_CPP, 0x3798);
+        return 0;
     }
     let c = Contract(contract_of_person(person));
     if !is_contract_valid(c) {
@@ -8306,12 +8306,13 @@ pub(crate) unsafe fn queue_free_transfer_with(manager: TransferManagerFields, pe
     true
 }
 
-/// queues the player for a free transfer (id, reason and compensation), refusing players out on loan
+/// queues the player for a free transfer (id, reason and compensation), refusing players out on loan (error box
+/// `transfer_manager.cpp 3046`, nothing queued)
 /// Original: `TRANSFER_MANAGER::queue_free_transfer` (0x8c16b0, transfer_manager.cpp, thiscall).
 pub(crate) unsafe extern "thiscall" fn queue_free_transfer(manager: usize, person: usize, reason: u8, compensation: u32) {
     let anexar_9: unsafe extern "thiscall" fn(usize, usize, u32) = core::mem::transmute(FN_LLIST_ADD_TAIL);
     if !queue_free_transfer_with(TransferManagerFields(manager), person, reason, compensation, &mut |l, r| anexar_9(l, r.as_ptr() as usize, 9)) {
-        original_fn::<unsafe extern "thiscall" fn(usize, usize, u8, u32)>(IDX_QUEUE_FREE_TRANSFER)(manager, person, reason, compensation);
+        show_error_at(TRANSFER_MANAGER_CPP, 0xbe6);
     }
 }
 
@@ -8612,11 +8613,12 @@ pub(crate) unsafe extern "thiscall" fn find_work_permit(this: usize, person: *co
 /// 15 → 8) joins the club (`database_add_staff_to_club`). Stdcall, ret 8: `fill_vacated_staff_job(club, job)`: the
 /// staff vacancy that became free is filled by the first unemployed person of the club's nation in the job sought (6,
 /// 8, 9 and 10; 13 looks for 6, 15 looks for 8): `database_add_staff_to_club` with the job (the argument's dword),
-/// today's date `G_CURRENT_DATE`, write and without reducing. Null club: the original routine ("Error" box).
+/// today's date `G_CURRENT_DATE`, write and without reducing. Null club: the error box (`transfer_manager.cpp 10062`)
+/// and nothing else.
 /// Original: `fill_vacated_staff_job` (0x8cb6d0, transfer_manager.cpp, stdcall, ret 8).
 pub(crate) unsafe extern "stdcall" fn fill_vacated_staff_job(club: usize, job: u32) {
     if club == 0 {
-        return original_fn::<unsafe extern "stdcall" fn(usize, u32)>(IDX_FILL_VACATED_STAFF_JOB)(club, job); // message box: original only
+        return show_error_at(TRANSFER_MANAGER_CPP, 0x274e);
     }
     let Some(c) = job_sought_by_slot(job) else { return };
     if let Some(p) = first_unemployed_staff(Club(club), c as u8) {
@@ -9212,12 +9214,16 @@ pub(crate) unsafe extern "thiscall" fn update_transfer_window_news(this: usize, 
 
 /// Marks that the transfer offer had contract terms offered to the player. Ret 4: marks that offer `k` (not a loan,
 /// `offer_type()` ≠ 1) had the terms offered to the player: state `offer::STATUS` becomes 8 if it was 6, otherwise 7.
-/// Index outside the list (`offer_capacity()` offers): the original routine (error box).
+/// Index outside the list: the error box (`transfer_manager.cpp 3473` below 0, `3478` from `offer_capacity()` on) and
+/// nothing else.
 /// Original: `TRANSFER_MANAGER::note_terms_offered_to_main_player` (0x8c1f80, transfer_manager.cpp, thiscall).
 pub(crate) unsafe extern "thiscall" fn note_terms_offered_to_main_player(manager: usize, k: i32) {
     let manager = TransferManagerFields(manager);
-    if k < 0 || k >= (manager.offer_capacity() as i32) {
-        return original_fn::<unsafe extern "thiscall" fn(usize, i32)>(IDX_NOTE_TERMS_OFFERED_TO_MAIN_PLAYER)(manager.addr(), k);
+    if k < 0 {
+        return show_error_at(TRANSFER_MANAGER_CPP, 0xd91);
+    }
+    if k >= (manager.offer_capacity() as i32) {
+        return show_error_at(TRANSFER_MANAGER_CPP, 0xd96);
     }
     let offer = Offer(*((*(manager.addr() as *const usize) as isize + k as isize * 4) as *const usize));
     if !offer.is_null() && offer.offer_type() != 1 {

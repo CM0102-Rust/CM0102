@@ -1,5 +1,26 @@
 use super::*;
 
+/// Database.cpp's path, for the error boxes.
+const DATABASE_CPP: usize = 0x9b5ac8;
+
+/// The eng.lng name tables ([`G_ENGLISH_NAME_TABLES`]), loaded on first use as the `*_get_english_*` routines do: a
+/// 0x40-byte object (`new`, the row pointers +0x20..+0x3c zeroed) filled by `eng_lng_load_tables`, stored even when
+/// `new` failed (0). The original's SEH frame only frees the object if the load throws.
+unsafe fn english_name_tables() -> usize {
+    let mut t = read_usize(G_ENGLISH_NAME_TABLES);
+    if t == 0 {
+        t = exe::crt_operator_new(0x40);
+        if t != 0 {
+            for k in (0x20..0x40).step_by(4) {
+                write_u32(t + k, 0);
+            }
+            eng_lng_load_tables(t);
+        }
+        write_usize(G_ENGLISH_NAME_TABLES, t);
+    }
+    t
+}
+
 /// does `b` have `a` among its three favourites (+0x9b, +0x9f, +0xa3)? Compared by the result
 /// Original: `favourite_of` (0x547790, cdecl).
 pub(crate) unsafe extern "C" fn favourite_of(a: usize, b: usize) -> u32 {
@@ -427,11 +448,12 @@ pub(crate) const CLUB_PAIRS_B_A: [(usize, usize); 82] = [
 /// Returns the linked club of `clube` (A team <-> B team), only for clubs of Spain, Germany or Portugal (and, with
 /// `ativo`, only if the club's linked-club flag +0x244 is set). For an A club sets `*eh_a` = 1 and returns its B club;
 /// for a B club sets `*eh_a` = 0 and returns its A club; a missing partner clears +0x244 and returns 0. Null club:
-/// falls back to the original.
+/// the error box `Database.cpp 17353` and 0.
 pub(crate) unsafe extern "C" fn partner_club(club: usize, eh_a: *mut u32, active: u32) -> usize {
     let club = Club(club);
     if club.is_null() {
-        return original_fn::<unsafe extern "C" fn(usize, *mut u32, u32) -> usize>(IDX_PARTNER_CLUB)(club.addr(), eh_a, active);
+        database_error_box(0x43c9);
+        return 0;
     }
     let nation = club.nation().addr();
     if nation == 0 || (active != 0 && (club.has_linked_club() as i8) == 0) {
@@ -479,11 +501,15 @@ pub(crate) unsafe extern "thiscall" fn foul_in_engine(
 }
 
 /// Returns holiday option `i` (byte +0x9b23 + i) of the human manager record for the person (or the current human
-/// manager). Without a person or out of range, falls back to the original (error box).
+/// manager). Without a person or out of range: the error box (`human_manager.cpp 1937` without a
+/// person, `1949` out of range) and 0.
 pub(crate) unsafe extern "thiscall" fn manager_9b23(this: usize, i: i8, person: usize) -> u8 {
-    match person_and_human_record(this, person) {
-        Some((_, r)) => *((r as isize + (human_manager_record::HOLIDAY_OPTIONS as isize) + i as isize) as *const u8),
-        None => original_fn::<unsafe extern "thiscall" fn(usize, i8, usize) -> u8>(IDX_MANAGER_9B23)(this, i, person),
+    match human_manager_record_checked(this, person) {
+        Ok(r) => *((r as isize + (human_manager_record::HOLIDAY_OPTIONS as isize) + i as isize) as *const u8),
+        Err(no_person) => {
+            show_error_at(HUMAN_MANAGER_CPP, if no_person { 0x791 } else { 0x79d });
+            0
+        }
     }
 }
 
@@ -498,11 +524,15 @@ pub(crate) unsafe extern "C" fn dislikes_club(person: usize, club: usize) -> u32
 }
 
 /// Club record of a nation's national team (or B team) at the end of the club table (581 bytes each), counted back
-/// `nacoes_antes` nations; falls back to the original when tables or nation are missing.
-pub(crate) unsafe fn national_team_club(nation: usize, nations_before: i32, idx: usize) -> usize {
+/// `nacoes_antes` nations. A null nation, club table or nation table: the error box `Database.cpp` at `first_line`,
+/// `+ 7` or `+ 14` (the routine's three checks, in that order) and 0.
+pub(crate) unsafe fn national_team_club(nation: usize, nations_before: i32, first_line: u32) -> usize {
     let base = read_usize(G_CLUB_TABLE);
-    if nation == 0 || base == 0 || read_usize(G_NATION_TABLE) == 0 {
-        return original_fn::<unsafe extern "C" fn(usize) -> usize>(idx)(nation);
+    for (k, missing) in [nation == 0, base == 0, read_usize(G_NATION_TABLE) == 0].into_iter().enumerate() {
+        if missing {
+            database_error_box(first_line + 7 * k as u32);
+            return 0;
+        }
     }
     let i = read_i32(nation)
         .wrapping_sub(nations_before.wrapping_mul(read_i32(G_NATION_COUNT)))
@@ -512,12 +542,12 @@ pub(crate) unsafe fn national_team_club(nation: usize, nations_before: i32, idx:
 
 /// Returns the club record of nation `nacao`'s main national team (stored near the end of the club table).
 pub(crate) unsafe extern "C" fn main_national_team(nation: usize) -> usize {
-    national_team_club(nation, 2, 175)
+    national_team_club(nation, 2, 0x3346)
 }
 
 /// Returns the club record of the nation's B national team (the national sides sit at the end of the club table).
 pub(crate) unsafe extern "C" fn b_national_team(nation: usize) -> usize {
-    national_team_club(nation, 1, 176)
+    national_team_club(nation, 1, 0x3368)
 }
 
 /// Match engine: checks whether the ball is out of play; if so releases it, sets the restart (throw-in, goal kick or
@@ -528,13 +558,13 @@ pub(crate) unsafe extern "thiscall" fn ball_out(this: usize, side_b: u8) -> u8 {
 }
 
 /// Returns 1 if the club belongs to the second set of national teams (id at least club count minus nation count)
-/// [inference: the under-21/B national sides]. A null club goes to the original routine, whose error path changes the
-/// career.
+/// [inference: the under-21/B national sides]. A null club: the error box `Database.cpp 17320` and 0
+/// (the real game calls it with a null club, so the box is part of the career).
 pub(crate) unsafe extern "C" fn is_second_national_team(club: usize) -> u32 {
     if club == 0 {
-        // the original’s error path (message and box) has effects that change the career: the game
-        // real one calls with a null club. Uses the original itself in that case.
-        return original_fn::<unsafe extern "C" fn(usize) -> u32>(IDX_IS_SECOND_NATIONAL_TEAM)(0);
+        // the real game calls it with a null club: the box is part of the career
+        database_error_box(0x43a8);
+        return 0;
     }
     let limit = read_i32(G_CLUB_COUNT).wrapping_sub(read_i32(G_NATION_COUNT));
     (read_i32(club) >= limit) as u32
@@ -709,12 +739,12 @@ pub(crate) fn in_range(x: i16, a: i16, b: i16) -> bool {
 /// `exe::staff_normalise_non_player_attributes`).
 ///
 /// The stack vectors (0x54, 0x290) are only cleared on entry: what one person leaves carries over to the next, as in
-/// the original; the best score ([esp+0x40], −31073 on entry) too. No people: the error box and the end, through the
-/// original. The local at [esp+0x114] (1, zeroed with a club of reputation 0) is never read.
+/// the original; the best score ([esp+0x40], −31073 on entry) too. No people: the error box `Database.cpp 8682` and the
+/// game exits (`database_fatal_error`); a null staff table with people faults in the original as in the copy. The local at [esp+0x114] (1, zeroed with a club of reputation 0) is never read.
 /// Original: `database_player_initialisation` (0x535a80, Database.cpp, cdecl).
 pub(crate) unsafe extern "C" fn database_player_initialisation(data: usize) {
-    if read_i32(G_STAFF_COUNT) == 0 || read_usize(G_STAFF_TABLE) == 0 {
-        return original_fn::<unsafe extern "C" fn(usize)>(IDX_DATABASE_PLAYER_INITIALISATION)(data);
+    if read_i32(G_STAFF_COUNT) == 0 {
+        database_fatal_error(0x21ea);
     }
     let text: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF);
     let format: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF);
@@ -1809,14 +1839,21 @@ pub(crate) unsafe extern "C" fn database_player_initialisation(data: usize) {
 /// the first name). 7: "%s %s" first, then the common name, the surname or the first name. With nothing: the empty
 /// text. Returns 1.
 ///
-/// Null text, size (word) < 0x69 or style outside 1..7: the original (error box; the 0x200-byte locals serve only it).
+/// Null text or size (word) < 0x69: the error box `Database.cpp 15626` and 0; style outside 1..7: the text emptied,
+/// the box `15736` and 0 (the 0x200-byte locals serve only the box).
 /// TapeCall through `database_format_name_from_ids` (already in Rust, through the game's address: the hook applies there too), through the
 /// club screens (0x45ccf0) and through manager_manager.
 /// Original: `database_format_name_from_strings` (0x53e2e0, Database.cpp, cdecl).
 pub(crate) unsafe extern "C" fn database_format_name_from_strings(name: usize, surname: usize, common: usize, text: usize, size: u32, form: u32) -> u32 {
     let f = form as u8;
-    if text == 0 || (size as u16 as i16) < 0x69 || !(1..=7).contains(&f) {
-        return original_fn::<unsafe extern "C" fn(usize, usize, usize, usize, u32, u32) -> u32>(IDX_DATABASE_FORMAT_NAME_FROM_STRINGS)(name, surname, common, text, size, form);
+    if text == 0 || (size as u16 as i16) < 0x69 {
+        database_error_box(0x3d0a);
+        return 0;
+    }
+    if !(1..=7).contains(&f) {
+        write_u8(text, 0);
+        database_error_box(0x3d78);
+        return 0;
     }
     let sprintf: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF);
     let (a, b, c) = (name, surname, common);
@@ -1967,15 +2004,22 @@ pub(crate) unsafe fn is_empty_text(t: usize) -> bool {
 /// (1), "Under 21"/"Under 23" (2), "Under 21's"/"Under 23's" (3), "Under 21 Squad"/"Under 23 Squad" (4). The formats go
 /// to `FN_LANGLIB_SPRINTF` with (gender, gender, name). Returns 1.
 ///
-/// Size < 0x47 or null club (with style 1..4): the original (error box). Used in the club, national team and manager
+/// Size < 0x47: the error box `Database.cpp 17935` and 0. Null club with style 1..4: the box `13471`, then the
+/// original reads the null club's name and faults (the copy faults the same way). Used in the club, national team and manager
 /// screens, in the match line-up (`match_screens_open_team_selection`, in Rust), in the hall of fame, in the printouts
 /// and in Setup.
 /// Original: `club_get_national_team_name` (0x542100, Database.cpp, cdecl).
 pub(crate) unsafe extern "C" fn club_get_national_team_name(club: usize, variant: u32, text: usize, size: i32, form: u32, aspas: u32) -> u32 {
     let club = Club(club);
     let f = form as u8 as i8;
-    if size < 0x47 || ((1..=4).contains(&f) && club.is_null()) {
-        return original_fn::<unsafe extern "C" fn(usize, u32, usize, i32, u32, u32) -> u32>(IDX_CLUB_GET_NATIONAL_TEAM_NAME)(club.addr(), variant, text, size, form, aspas);
+    if size < 0x47 {
+        database_error_box(0x460f);
+        return 0;
+    }
+    if (1..=4).contains(&f) && club.is_null() {
+        // the original goes on with the null club as an ordinary one and faults reading its name
+        database_error_box(0x349f);
+        return core::ptr::read_volatile((club.addr() + 4) as *const u8) as u32;
     }
     if !(1..=4).contains(&f) {
         return 1;
@@ -2067,13 +2111,14 @@ pub(crate) const PLAYER_ATTRIBUTE_NAMES: [(usize, bool, usize, bool); 31] = [
 /// full; returns 1.
 ///
 /// The map splits the routine at 0x542f48, which is just its middle: the real boundary goes up to
-/// `staff_get_player_attribute`. Attribute out of range, null text or size (signed short) < 100: the original (error
-/// box and 0). Used in the club, search, person and training screens.
+/// `staff_get_player_attribute`. Attribute out of range, null text or size (signed short) < 100: the error box
+/// `Database.cpp 18237` and 0. Used in the club, search, person and training screens.
 /// Original: `database_get_player_attribute_name` (0x5428a0, Database.cpp, cdecl).
 pub(crate) unsafe extern "C" fn database_get_player_attribute_name(attribute: u32, text: usize, size: u32, abbreviated: u32) -> u32 {
     let x = attribute as u8 as i8;
     if !(1..=0x1f).contains(&x) || text == 0 || (size as u16 as i16) < 100 {
-        return original_fn::<unsafe extern "C" fn(u32, usize, u32, u32) -> u32>(IDX_DATABASE_GET_PLAYER_ATTRIBUTE_NAME)(attribute, text, size, abbreviated);
+        database_error_box(0x473d);
+        return 0;
     }
     let format: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF);
     write_u8(text, 0);
@@ -2145,17 +2190,23 @@ pub(crate) const POSITION_FORWARD: (usize, usize, bool, usize) = (0x9b74b4, 0x9b
 /// Returns 1.
 ///
 /// The translated texts (`FN_LANGLIB_SPRINTF`) go through the global [0xde1f64] (the same use as the original). Null
-/// text or player or size (signed short) < 30: the original (error box). The locals (line and sides, 2 KB each) are
+/// text: the error box `Database.cpp 15956`; then the text is emptied and a null player gives `15967`, size (signed
+/// short) < 30 `15975`; 0 in all three. The locals (line and sides, 2 KB each) are
 /// written before being read. Used in the club, search, person, tactics and training screens and in the printouts.
 /// Original: `database_format_player_positions` (0x53ee50, Database.cpp, cdecl).
 pub(crate) unsafe extern "C" fn database_format_player_positions(player: usize, text: usize, size: u32, form: u32) -> u32 {
     let player = PlayerSheet(player);
-    if text == 0 || player.is_null() || (size as u16 as i16) < 0x1e {
-        return original_fn::<unsafe extern "C" fn(usize, usize, u32, u32) -> u32>(IDX_DATABASE_FORMAT_PLAYER_POSITIONS)(player.addr(), text, size, form);
+    if text == 0 {
+        database_error_box(0x3e54);
+        return 0;
+    }
+    write_u8(text, 0);
+    if player.is_null() || (size as u16 as i16) < 0x1e {
+        database_error_box(if player.is_null() { 0x3e5f } else { 0x3e67 });
+        return 0;
     }
     let format: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF);
     let sprintf: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF);
-    write_u8(text, 0);
     let f = form as u8;
     let mut row = [0u8; 0x7d0];
     let mut sides = [0u8; 0x7c0];
@@ -2269,12 +2320,13 @@ pub(crate) unsafe fn is_nonempty_text(t: usize) -> bool {
 /// × person; `exe::human_manager_has_nickname`) and it matches the names (`exe::database_staff_matches_names`), the
 /// nickname (`exe::human_manager_get_nickname`) replaces the common name.
 ///
-/// Null text or size (word) < 0x69: the original (error box). The 0x200-byte locals serve only the box message. Called
+/// Null text or size (word) < 0x69: the error box `Database.cpp 15575` and 0. The 0x200-byte locals serve only the box message. Called
 /// through the game's address. ~126 callers (news, screens, contracts).
 /// Original: `database_format_name_from_ids` (0x53e140, Database.cpp, cdecl).
 pub(crate) unsafe extern "C" fn database_format_name_from_ids(name: i32, surname: i32, common: i32, text: usize, size: u32, form: u32, person: i32) -> u32 {
     if text == 0 || (size as i16) < 0x69 {
-        return original_fn::<unsafe extern "C" fn(i32, i32, i32, usize, u32, u32, i32) -> u32>(IDX_DATABASE_FORMAT_NAME_FROM_IDS)(name, surname, common, text, size, form, person);
+        database_error_box(0x3cd7);
+        return 0;
     }
     let record = |table: usize, i: i32| if i > -1 { read_usize(table).wrapping_add((i as usize).wrapping_mul(60)) } else { 0 };
     let (n, s) = (record(G_FIRST_NAME_TABLE, name), record(G_SECOND_NAME_TABLE, surname));
@@ -2297,20 +2349,23 @@ pub(crate) unsafe extern "C" fn database_format_name_from_ids(name: i32, surname
 /// With one of the two missing: the surname (or the first name); in style 6, whichever initial exists. Official of
 /// nation `official::NATION` with id equal to [`KEY_NATION_SPAIN`]: surname only, in any style. Returns 1.
 ///
-/// Null official or text, size (word) < 0x69 or style outside 1..6: the original (error box). Used in the events and
+/// Null official or text, size (word) < 0x69: the error box `Database.cpp 15815` and 0; style outside 1..6 (not
+/// Spanish): the text emptied, the box `15913` and 0. Used in the events and
 /// the match panel (`event_text`, `commentate_on_panel`, `draw_match_overview_panel`).
 /// Original: `database_format_official_name` (0x53eab0, Database.cpp, cdecl).
 pub(crate) unsafe extern "C" fn database_format_official_name(oficial: usize, text: usize, size: u32, form: u32) -> u32 {
-    let o = original_fn::<unsafe extern "C" fn(usize, usize, u32, u32) -> u32>(IDX_DATABASE_FORMAT_OFFICIAL_NAME);
     if oficial == 0 || text == 0 || (size as i16) < 0x69 {
-        return o(oficial, text, size, form);
+        database_error_box(0x3dc7);
+        return 0;
     }
     let (a, b) = (read_usize(oficial + 4), read_usize(oficial + 8));
     let nation = read_usize(oficial + official::NATION);
     let so_surname = nation != 0 && read_usize(nation) == read_usize(KEY_NATION_SPAIN);
     let f = form as u8;
     if !so_surname && !(1..=6).contains(&f) {
-        return o(oficial, text, size, form);
+        write_u8(text, 0);
+        database_error_box(0x3e29);
+        return 0;
     }
     let sprintf: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF);
     let initial = |t: usize| read_i8(t) as i32;
@@ -2428,12 +2483,13 @@ pub(crate) unsafe extern "C" fn position_mask_get_text(mask: u32, text: usize, c
 /// more than 3: "utility player"; none: "player".
 ///
 /// Returns the gender byte of the last one by language (`exe::langlib_get_language`): 2 gives 2 or 5, 5 gives 1, 4
-/// gives 1 or 4; the others do not change it (starts at 0). Size < 30: the original (error box). Used in the media,
+/// gives 1 or 4; the others do not change it (starts at 0). Size < 30: the error box `Database.cpp 21281` and 0. Used in the media,
 /// contracts, player search, scouts and transfers (0x8dc370).
 /// Original: `write_position_name` (0x5461b0, Database.cpp, cdecl).
 pub(crate) unsafe extern "C" fn write_position_name(mask: u32, text: usize, size: i32) -> u8 {
     if size < 0x1e {
-        return original_fn::<unsafe extern "C" fn(u32, usize, i32) -> u8>(IDX_WRITE_POSITION_NAME)(mask, text, size);
+        database_error_box(0x5321);
+        return 0;
     }
     let format: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF);
     let i = exe::langlib_get_language();
@@ -2518,12 +2574,13 @@ pub(crate) unsafe extern "C" fn write_position_name(mask: u32, text: usize, size
 /// (without strength 1), rookie below index % 3 + 18 with `int_apps()` null and the sum % 3 = 0.
 ///
 /// Returns the gender: with language 4, 1, 3 or 4 depending on the text; otherwise the byte `gender` (1 with language
-/// 5, which the original also writes into the argument itself; the copy does not write). Size < 30: the original (error
-/// box).
+/// 5, which the original also writes into the argument itself; the copy does not write). Size < 30: the error box
+/// `Database.cpp 21564` and 0.
 /// Original: `write_player_description` (0x5465a0, Database.cpp, cdecl).
 pub(crate) unsafe extern "C" fn write_player_description(person: i32, position: u32, qualidades: u32, text: usize, size: i32, gender: u32) -> u8 {
     if size < 0x1e {
-        return original_fn::<unsafe extern "C" fn(i32, u32, u32, usize, i32, u32) -> u8>(IDX_WRITE_PLAYER_DESCRIPTION)(person, position, qualidades, text, size, gender);
+        database_error_box(0x543c);
+        return 0;
     }
     let format: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF);
     let i = exe::langlib_get_language();
@@ -3054,11 +3111,13 @@ pub(crate) unsafe fn database_linked_b_team(club: usize, eh_a: *mut u32) -> usiz
 /// `database_count_club_physios(club)`: how many of the 3 physios (`club::PHYSIOS`) of the club and of its linked B
 /// team (`database_linked_b_team`) are valid people (not null, id +0 < [`G_STAFF_COUNT`], signed). Only `al`.
 ///
-/// Null club: the original (error box and 0). Used in the person screens (staff_screens, 0x8740c8 and 0x87412b).
+/// Null club: the error box `Database.cpp 14612` and 0. Used in the person screens (staff_screens, 0x8740c8 and
+/// 0x87412b).
 /// Original: `database_count_club_physios` (0x53c9b0, Database.cpp, cdecl).
 pub(crate) unsafe extern "C" fn database_count_club_physios(club: usize) -> u8 {
     if club == 0 {
-        return original_fn::<unsafe extern "C" fn(usize) -> u8>(IDX_DATABASE_COUNT_CLUB_PHYSIOS)(club);
+        database_error_box(0x3914);
+        return 0;
     }
     let validos = |c: Club| {
         (0..3).filter(|k| {
@@ -3074,11 +3133,12 @@ pub(crate) unsafe extern "C" fn database_count_club_physios(club: usize) -> u8 {
 /// (`is_a` = 0), otherwise 0 (the whole eax).
 ///
 /// The local `is_a` is only read when there is a partner, and then `database_linked_b_team` has written it. Null club:
-/// the original (error box and 0). Used in the person screen (staff_screens, 0x87272d).
+/// the error box `Database.cpp 19564` and 0. Used in the person screen (staff_screens, 0x87272d).
 /// Original: `club_is_b_team` (0x5448c0, Database.cpp, cdecl).
 pub(crate) unsafe extern "C" fn club_is_b_team(club: usize) -> u32 {
     if club == 0 {
-        return original_fn::<unsafe extern "C" fn(usize) -> u32>(IDX_CLUB_IS_B_TEAM)(club);
+        database_error_box(0x4c6c);
+        return 0;
     }
     let mut eh_a = 0u32;
     (database_linked_b_team(club, &mut eh_a) != 0 && eh_a == 0) as u32 // is the B (dbt)
@@ -3089,12 +3149,13 @@ pub(crate) unsafe extern "C" fn club_is_b_team(club: usize) -> u32 {
 /// ...) and the 15 from +0x19f (coaches, scouts, physios), the non-null ones, up to `max` (signed byte); returns how
 /// many in `al`.
 ///
-/// Null club: the original (error box and 0). Used in the info tab of the club screen (club_screen_draw_info_tab
+/// Null club: the error box `Database.cpp 19785` and 0. Used in the info tab of the club screen (club_screen_draw_info_tab
 /// 0x460590, 0x4616fa).
 /// Original: `club_collect_non_playing_staff` (0x544c70, Database.cpp, cdecl).
 pub(crate) unsafe extern "C" fn club_collect_non_playing_staff(club: usize, out: *mut usize, max: u32) -> u8 {
     if club == 0 {
-        return original_fn::<unsafe extern "C" fn(usize, *mut usize, u32) -> u8>(IDX_CLUB_COLLECT_NON_PLAYING_STAFF)(club, out, max);
+        database_error_box(0x4d49);
+        return 0;
     }
     let max = max as i8;
     let mut n = 0i8;
@@ -3164,14 +3225,15 @@ pub(crate) unsafe extern "C" fn staff_is_player_attribute_visible(who_ve: usize,
 /// With the fog on ([`G_ATTRIBUTE_MASKING_ENABLED`]), a viewer who has a record (`exe::fog_of_war_get_manager_map` on
 /// [`G_FOG_OF_WAR`]) and does not see the attribute (`exe::staff_is_player_attribute_visible`, through the game's
 /// address) gets 0xf9 (-7, "unknown"); otherwise the value of staff_compute_player_attribute
-/// (`exe::staff_compute_player_attribute`). Only `al`. Null person or attribute out of range: the original (error box
-/// and 0xff). Used in the player comparison and the person profile (staff_screens 0x877470, 0x879ac0, 0x87a754).
+/// (`exe::staff_compute_player_attribute`). Only `al`. Null person or attribute out of range: the error box
+/// `Database.cpp 18638` and 0xff. Used in the player comparison and the person profile (staff_screens 0x877470, 0x879ac0, 0x87a754).
 /// Original: `staff_get_player_attribute_for_viewer` (0x543440, Database.cpp, cdecl).
 pub(crate) unsafe extern "C" fn staff_get_player_attribute_for_viewer(who_ve: usize, person: usize, attribute: u32) -> u8 {
     let person = Staff(person);
     let x = attribute as u8 as i8;
     if person.is_null() || !(1..=0x1f).contains(&x) {
-        return original_fn::<unsafe extern "C" fn(usize, usize, u32) -> u8>(IDX_STAFF_GET_PLAYER_ATTRIBUTE_FOR_VIEWER)(who_ve, person.addr(), attribute);
+        database_error_box(0x48ce);
+        return 0xff;
     }
     let player = person.player();
     if read_u8(G_ATTRIBUTE_MASKING_ENABLED) != 0 {
@@ -3203,13 +3265,14 @@ pub(crate) const STAFF_ATTRIBUTE_NAMES: [(usize, usize); 12] = [
 /// manager attribute (1 to 12, signed byte), abbreviated or full, from the translated Langlib text
 /// (`FN_LANGLIB_SPRINTF`, through the game's address); returns 1.
 ///
-/// Attribute out of range, null text or size (signed short) below 100: the original (error box and 0). Used in the
+/// Attribute out of range, null text or size (signed short) below 100: the error box `Database.cpp 18872` and 0. Used in the
 /// search screens (search_screens) and the person profile (staff_screens 0x87ad97).
 /// Original: `database_get_non_player_attribute_name` (0x543b10, Database.cpp, cdecl).
 pub(crate) unsafe extern "C" fn database_get_non_player_attribute_name(attribute: u32, text: usize, size: u32, abbreviated: u32) -> u32 {
     let x = attribute as u8 as i8;
     if !(1..=12).contains(&x) || text == 0 || (size as u16 as i16) < 100 {
-        return original_fn::<unsafe extern "C" fn(u32, usize, u32, u32) -> u32>(IDX_DATABASE_GET_NON_PLAYER_ATTRIBUTE_NAME)(attribute, text, size, abbreviated);
+        database_error_box(0x49b8);
+        return 0;
     }
     let format: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF);
     write_u8(text, 0);
@@ -3829,12 +3892,19 @@ pub(crate) unsafe extern "C" fn database_get_coaching_job_name(job: u32, gender:
 /// year, words): year(end) − year(start), minus 1 if the start day is later (signed); written into `text` with "%d"
 /// (0x98806c) as an unsigned word (a negative becomes 65535). Returns 1.
 ///
-/// Null text, size < 5 or one of the dates null: the original (error box and 0). Used in the club and competition
+/// Null text or size < 5: the error box `Database.cpp 16958` and 0; a null date: the text emptied, the box `16969`
+/// (end) or `16977` (start) and 0. Used in the club and competition
 /// records screens (0x44aa20, 0x4a5690, 0x4a7f50).
 /// Original: `database_format_years_between_dates` (0x540340, Database.cpp, cdecl).
 pub(crate) unsafe extern "C" fn database_format_years_between_dates(end: usize, start: usize, text: usize, size: i32) -> u32 {
-    if text == 0 || size < 5 || end == 0 || start == 0 {
-        return original_fn::<unsafe extern "C" fn(usize, usize, usize, i32) -> u32>(IDX_DATABASE_FORMAT_YEARS_BETWEEN_DATES)(end, start, text, size);
+    if text == 0 || size < 5 {
+        database_error_box(0x423e);
+        return 0;
+    }
+    if end == 0 || start == 0 {
+        write_u8(text, 0);
+        database_error_box(if end == 0 { 0x4249 } else { 0x4251 });
+        return 0;
     }
     let mut years = read_i16(end + 2).wrapping_sub(read_i16(start + 2));
     if read_i16(start + 0) > read_i16(end + 0) {
@@ -3891,12 +3961,13 @@ pub(crate) unsafe extern "C" fn database_compare_staff_by_full_name(a: usize, b:
 /// (`date_of_birth()` day, `date_of_birth_year()` year) is the same (the day and year words compared directly; the
 /// original calls `Date::operator==`, `exe::date_operator_3d_3d`); otherwise 0.
 ///
-/// Null person: the original (error box and 0). Used by screens, regeneration and transfers (~137 callers).
+/// Null person: the error box `Database.cpp 15760` and 0. Used by screens, regeneration and transfers (~137 callers).
 /// Original: `database_staff_matches_names` (0x53e990, Database.cpp, cdecl).
 pub(crate) unsafe extern "C" fn database_staff_matches_names(person: usize, name: u32, surname: u32, common: u32, data: usize) -> u32 {
     let person = Staff(person);
     if person.is_null() {
-        return original_fn::<unsafe extern "C" fn(usize, u32, u32, u32, usize) -> u32>(IDX_DATABASE_STAFF_MATCHES_NAMES)(person.addr(), name, surname, common, data);
+        database_error_box(0x3d90);
+        return 0;
     }
     if person.player().is_null() && person.non_player().is_null() {
         return 0;
@@ -3937,13 +4008,14 @@ pub(crate) unsafe fn order_by_city_coordinate(ca: usize, cb: usize, d: usize) ->
 /// `database_compare_clubs_by_latitude(a, b)`: qsort comparison of club pointers by the latitude (+0x23, f64) of the
 /// city (+0x38) of the stadium (+0x69), lowest first; no city: 0.
 ///
-/// Null club: the original (error box and 0). Used in the cups drawn by region (eng_auto_cup `select_section_clubs`, cro_a1, fin_prm,
+/// Null club: the error box `Database.cpp 16359` (latitude; longitude `16398`) and 0. Used in the cups drawn by region (eng_auto_cup `select_section_clubs`, cro_a1, fin_prm,
 /// ita_ser_a, nor_prm, por_prm, spa_first, swe_cup).
 /// Original: `database_compare_clubs_by_latitude` (0x53fd40, Database.cpp, cdecl).
 pub(crate) unsafe extern "C" fn database_compare_clubs_by_latitude(a: usize, b: usize) -> i32 {
     let (ca, cb) = (read_usize(a), read_usize(b));
     if ca == 0 || cb == 0 {
-        return original_fn::<unsafe extern "C" fn(usize, usize) -> i32>(IDX_DATABASE_COMPARE_CLUBS_BY_LATITUDE)(a, b);
+        database_error_box(0x3fe7);
+        return 0;
     }
     order_by_city_coordinate(ca, cb, 0x23) // a latitude
 }
@@ -3953,7 +4025,8 @@ pub(crate) unsafe extern "C" fn database_compare_clubs_by_latitude(a: usize, b: 
 pub(crate) unsafe extern "C" fn database_compare_clubs_by_longitude(a: usize, b: usize) -> i32 {
     let (ca, cb) = (read_usize(a), read_usize(b));
     if ca == 0 || cb == 0 {
-        return original_fn::<unsafe extern "C" fn(usize, usize) -> i32>(IDX_DATABASE_COMPARE_CLUBS_BY_LONGITUDE)(a, b);
+        database_error_box(0x400e);
+        return 0;
     }
     order_by_city_coordinate(ca, cb, 0x2b) // a longitude
 }
@@ -4767,13 +4840,14 @@ pub(crate) unsafe extern "C" fn staff_remove_opinion_link(person: usize, value: 
 /// A/B team (`exe::club_get_linked_b_team` with null and 1, which zeroes the club's flag +0x244 when it rejects the
 /// partner); none: 0.
 ///
-/// Null club: the original ("Error" box and 0). In the career, through the coach distribution
+/// Null club: the error box `Database.cpp 14707` and 0. In the career, through the coach distribution
 /// (`update_coach_assignments`, in hirings and transfers), the regeneration (`process_regen_queue`) and the screens.
 /// Original: `database_get_club_assistant` (0x53cb80, Database.cpp, cdecl).
 pub(crate) unsafe extern "C" fn database_get_club_assistant(club: usize) -> usize {
     let club = Club(club);
     if club.is_null() {
-        return original_fn::<unsafe extern "C" fn(usize) -> usize>(IDX_DATABASE_GET_CLUB_ASSISTANT)(club.addr());
+        database_error_box(0x3973);
+        return 0;
     }
     let _rd = |a: usize| read_usize(a);
     let a = club.assistant_manager();
@@ -4791,13 +4865,14 @@ pub(crate) unsafe extern "C" fn database_get_club_assistant(club: usize) -> usiz
 ///
 /// Without an A/B partner (`FN_CLUB_GET_LINKED_B_TEAM` with null and 1): the 5 slots as they are. With a partner: the
 /// club's non-null ones and then the partner's, up to 5; the rest zeroed only when the two together do not fill the 5.
-/// 8-bit counter in the original (at most 5). Returns 1. Null club: the original ("Error" box and 0). In the career,
-/// through the coach distribution (`update_coach_assignments`).
+/// 8-bit counter in the original (at most 5). Returns 1. Null club: the error box `Database.cpp 14743` and 0. In the
+/// career, through the coach distribution (`update_coach_assignments`).
 /// Original: `database_get_club_coaches` (0x53cc30, Database.cpp, cdecl).
 pub(crate) unsafe extern "C" fn database_get_club_coaches(club: usize, array: *mut usize) -> u32 {
     let club = Club(club);
     if club.is_null() {
-        return original_fn::<unsafe extern "C" fn(usize, *mut usize) -> u32>(IDX_DATABASE_GET_CLUB_COACHES)(club.addr(), array);
+        database_error_box(0x3997);
+        return 0;
     }
     let partner: unsafe extern "C" fn(usize, usize, u32) -> usize = core::mem::transmute(FN_CLUB_GET_LINKED_B_TEAM);
     let rd = |a: usize| read_usize(a);
@@ -4836,12 +4911,13 @@ pub(crate) unsafe extern "C" fn database_get_club_coaches(club: usize, array: *m
 /// (+0) < [`G_STAFF_COUNT`], signed) plus those of the partner A/B team (`exe::club_get_linked_b_team` with null and 1,
 /// always called).
 ///
-/// Only `al` (the rest of eax is the partner's). Null club: the original ("Error" box and 0). In the career, through
+/// Only `al` (the rest of eax is the partner's). Null club: the error box `Database.cpp 14500` and 0. In the career, through
 /// the regeneration queue (PLAYER_REGEN::process_regen_queue `process_regen_queue`).
 /// Original: `database_count_club_coaches` (0x53c8d0, Database.cpp, cdecl).
 pub(crate) unsafe extern "C" fn database_count_club_coaches(club: usize) -> u8 {
     if club == 0 {
-        return original_fn::<unsafe extern "C" fn(usize) -> u8>(IDX_DATABASE_COUNT_CLUB_COACHES)(club);
+        database_error_box(0x38a4);
+        return 0;
     }
     let contar = |c: Club| {
         let total = read_i32(G_STAFF_COUNT);
@@ -4870,10 +4946,9 @@ pub(crate) unsafe extern "C" fn nation_get_english_three_letter_name(nation: usi
     if language == 0 || language == 1 {
         return nation.wrapping_add(0x53); // nation abbreviation
     }
-    let t = read_usize(G_ENGLISH_NAME_TABLES);
+    let t = english_name_tables();
     if t == 0 {
-        // simplification: the first use allocates (new 0x40) and loads eng.lng (0x544fc0) under the SEH frame: the original routine
-        return original_fn::<unsafe extern "C" fn(usize) -> usize>(IDX_NATION_GET_ENGLISH_THREE_LETTER_NAME)(nation);
+        return 0;
     }
     let id = read_i32(nation);
     read_usize(t + english_name_tables::NATION_ROWS).wrapping_add((id as usize).wrapping_mul(109)).wrapping_add(0x4f) // abbreviation in the row
@@ -4887,10 +4962,9 @@ pub(crate) unsafe extern "C" fn comp_get_english_name(comp: usize) -> usize {
     if language == 0 || language == 1 {
         return comp.wrapping_add(4); // competition name
     }
-    let t = read_usize(G_ENGLISH_NAME_TABLES);
+    let t = english_name_tables();
     if t == 0 {
-        // simplification: first use (allocates and loads eng.lng under the SEH frame): the original routine
-        return original_fn::<unsafe extern "C" fn(usize) -> usize>(IDX_COMP_GET_ENGLISH_NAME)(comp);
+        return 0;
     }
     let id = read_i32(comp);
     let of_club = read_i32(t + english_name_tables::CLUB_COMP_COUNT);
@@ -4908,10 +4982,9 @@ pub(crate) unsafe extern "C" fn staff_comp_get_english_name(comp: usize) -> usiz
     if language == 0 || language == 1 {
         return comp.wrapping_add(4); // staff competition name
     }
-    let t = read_usize(G_ENGLISH_NAME_TABLES);
+    let t = english_name_tables();
     if t == 0 {
-        // simplification: first use (allocates and loads eng.lng under the SEH frame): the original routine
-        return original_fn::<unsafe extern "C" fn(usize) -> usize>(IDX_STAFF_COMP_GET_ENGLISH_NAME)(comp);
+        return 0;
     }
     let id = read_i32(comp);
     read_usize(t + english_name_tables::STAFF_COMP_ROWS).wrapping_add((id as usize).wrapping_mul(79)) // staff competition in the table
@@ -4955,17 +5028,16 @@ pub unsafe fn autoteste_dbm_1() {
 ///
 /// Language ([`G_DATABASE_NAMES_LANGUAGE`]) 0 or 1: its own name (+4). Otherwise the eng.lng table
 /// ([`G_ENGLISH_NAME_TABLES`]), 52-byte rows at [t + `english_name_tables::STADIUM_ROWS`], by id. SEH frame only on
-/// first use (new 0x40 and the load 0x544fc0), which stays with the original.
+/// first use (new 0x40 and the load 0x544fc0: `english_name_tables`).
 /// Original: `stadium_get_english_name` (0x545990, Database.cpp, cdecl).
 pub(crate) unsafe extern "C" fn stadium_get_english_name(stadium: usize) -> usize {
     let language = read_u32(G_DATABASE_NAMES_LANGUAGE);
     if language == 0 || language == 1 {
         return stadium.wrapping_add(4); // stadium name
     }
-    let t = read_usize(G_ENGLISH_NAME_TABLES);
+    let t = english_name_tables();
     if t == 0 {
-        // simplification: first use (allocates and loads eng.lng under the SEH frame): the original routine
-        return original_fn::<unsafe extern "C" fn(usize) -> usize>(IDX_STADIUM_GET_ENGLISH_NAME)(stadium);
+        return 0;
     }
     let id = read_i32(stadium);
     read_usize(t + english_name_tables::STADIUM_ROWS).wrapping_add((id as usize).wrapping_mul(52)) // stadium in the table
@@ -5057,14 +5129,7 @@ pub unsafe fn autoteste_dbm_2() {
 /// Shows the Database.cpp error box ("v%s %s.%s %d" with the line) and clears G_MOUSE_LEFT_BUTTON_DOWN; the game
 /// continues.
 pub(crate) unsafe fn database_error_box(row: u32) {
-    let version: unsafe extern "C" fn(*mut u8, *mut u8, u32) -> usize = core::mem::transmute(FN_UTILS_GET_VERSION_STRING);
-    let format: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF);
-    let (mut nome, mut ext) = ([0u8; 256], [0u8; 256]);
-    exe::crt_strtok(0x9b5ac8, 0, 0, nome.as_mut_ptr(), ext.as_mut_ptr());
-    let s = version(nome.as_mut_ptr(), ext.as_mut_ptr(), row);
-    format(0xae24d0, 0x9870e8, s);
-    exe::gui_show_message_box(0x9870e0, 0xae24d0, 0);
-    write_u32(G_MOUSE_LEFT_BUTTON_DOWN, 0);
+    show_error_at(DATABASE_CPP, row);
 }
 
 /// Database.cpp error box followed by fatal cleanup and exit(-1).
@@ -5245,13 +5310,11 @@ pub(crate) unsafe extern "C" fn database_generate_extra_non_playing_staff() -> u
 /// [`G_CLUB_ENGLISH_NAME_INDEX_TABLE`] (new row → old id, malloc), compacts the table (id = new row), reallocs in place
 /// (another address: box 0x4ca and the end) and writes "Club table has %d entries" to 0xde1f64.
 ///
-/// Without [`G_NATION_TABLE`]: the original (box at line 0x4f6). Out of memory on new: returns at once, as the original
-/// does (no box). Out of memory on the callocs: box and the end, as the original.
+/// Out of memory on new: returns at once, as the original does (no box). Then, without [`G_NATION_TABLE`]: the error
+/// box `Database.cpp 1270`, the new block freed, and nothing else. Out of memory on the callocs: box and the end, as
+/// the original.
 /// Original: `database_trim_club_table` (0x5267c0, Database.cpp, cdecl).
 pub(crate) unsafe extern "C" fn database_trim_club_table(size: u32) {
-    if read_usize(G_NATION_TABLE) == 0 {
-        return original_fn::<unsafe extern "C" fn(u32)>(IDX_DATABASE_TRIM_CLUB_TABLE)(size);
-    }
     covered!("creation trim the club table");
     let format: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF);
     let gi = |a: usize| read_i32(a);
@@ -5263,6 +5326,11 @@ pub(crate) unsafe extern "C" fn database_trim_club_table(size: u32) {
     let _byte = |a: usize| read_u8(a);
     let new = exe::crt_operator_new((gi(G_CLUB_COUNT) as u32).wrapping_mul(4));
     if new == 0 {
+        return;
+    }
+    if read_usize(G_NATION_TABLE) == 0 {
+        database_error_box(0x4f6);
+        exe::crt_operator_delete(new);
         return;
     }
     let t = size as u8;
@@ -6113,10 +6181,9 @@ pub(crate) unsafe extern "C" fn nation_get_english_name(nation: usize) -> usize 
     if language == 0 || language == 1 {
         return nation.wrapping_add(4); // language 0 or 1 (nation)
     }
-    let t = read_usize(G_ENGLISH_NAME_TABLES);
+    let t = english_name_tables();
     if t == 0 {
-        // simplification: the first use allocates (new 0x40) and loads eng.lng (0x544fc0) under the SEH frame: the original routine
-        return original_fn::<unsafe extern "C" fn(usize) -> usize>(IDX_NATION_GET_ENGLISH_NAME)(nation);
+        return 0;
     }
     let id = read_i32(nation);
     read_usize(t + english_name_tables::NATION_ROWS).wrapping_add((id as usize).wrapping_mul(109))
@@ -6134,10 +6201,9 @@ pub(crate) unsafe extern "C" fn club_get_english_short_name(club: usize) -> usiz
     if language == 0 || language == 1 {
         return club.wrapping_add(0x38);
     }
-    let t = read_usize(G_ENGLISH_NAME_TABLES);
+    let t = english_name_tables();
     if t == 0 {
-        // simplification: the first use allocates and loads eng.lng under the SEH frame: the original routine
-        return original_fn::<unsafe extern "C" fn(usize) -> usize>(IDX_CLUB_GET_ENGLISH_SHORT_NAME)(club);
+        return 0;
     }
     let rows = read_usize(t + english_name_tables::CLUB_ROWS);
     let id = read_i32(club);
@@ -6355,15 +6421,15 @@ pub(crate) unsafe extern "C" fn database_merge_b_team_staff() {
 /// `names::WEIGHT` (signed byte): consecutive rows of the same nation form a group, written into the entry of the
 /// nation's id (+0) when the nation changes.
 ///
-/// Defect of the original, copied: the last group of each table is not written. Out of memory: the original.
+/// Defect of the original, copied: the last group of each table is not written. Out of memory: the error box `Database.cpp 11343` and the
+/// game exits.
 /// Original: `database_build_nation_name_index` (0x539750, Database.cpp, cdecl).
 pub(crate) unsafe extern "C" fn database_build_nation_name_index() {
     let nations = read_i32(G_NATION_COUNT);
     let t = exe::crt_malloc((nations as u32).wrapping_mul(0x24));
     write_usize(G_NATION_NAME_INDEX_TABLE, t);
     if t == 0 {
-        // simplification: the original asks again and, out of memory, opens the message box and ends the game
-        return original_fn::<unsafe extern "C" fn()>(IDX_DATABASE_BUILD_NATION_NAME_INDEX)();
+        database_fatal_error(0x2c4f);
     }
     fill_nation_name_index(t);
 }
@@ -6467,7 +6533,7 @@ pub(crate) unsafe fn ab_team_regions() -> Vec<(usize, usize)> {
 ///
 /// The slot that has the person (the first) is zeroed; person not in the slot: 0 (in 12, 13 and 15 the first slot,
 /// already zeroed, stays so). With `disable`: clears the club in the person (`set_national_job` for a national team,
-/// `set_club_job` for a club). Returns 1. Null club: 0. Null person: the original ("Error" box and 0).
+/// `set_club_job` for a club). Returns 1. Null club: 0. Null person: the error box `Database.cpp 14058` and 0.
 /// Original: `database_remove_staff_from_club` (0x53c190, Database.cpp, cdecl).
 pub(crate) unsafe extern "C" fn database_remove_staff_from_club(club: usize, person: usize, data: usize, disable: u32, how_player: u32) -> u32 {
     let club = Club(club);
@@ -6476,7 +6542,8 @@ pub(crate) unsafe extern "C" fn database_remove_staff_from_club(club: usize, per
         return 0;
     }
     if person.is_null() {
-        return original_fn::<unsafe extern "C" fn(usize, usize, usize, u32, u32) -> u32>(IDX_DATABASE_REMOVE_STAFF_FROM_CLUB)(club.addr(), person.addr(), data, disable, how_player);
+        database_error_box(0x36ea);
+        return 0;
     }
     let gi = |a: usize| read_i32(a);
     let national_team = || gi(club.addr()) >= gi(G_CLUB_COUNT).wrapping_sub(gi(G_NATION_COUNT).wrapping_mul(2));
@@ -6543,13 +6610,14 @@ pub(crate) unsafe extern "C" fn database_remove_staff_from_club(club: usize, per
 /// Without an A/B partner (`exe::club_get_linked_b_team` with null and 1, which zeroes the club's flag +0x244 when it
 /// rejects the partner): the 7 slots as they are. With a partner: the club's non-null ones and then the partner's, up
 /// to 7; the rest zeroed only when the two together do not fill the 7. 8-bit counter in the original (at most 7).
-/// Returns 1. Null club: the original ("Error" box and 0). In the career, through `sync_scout_lists` (the scouts'
+/// Returns 1. Null club: the error box `Database.cpp 14805` and 0. In the career, through `sync_scout_lists` (the scouts'
 /// lists, in transfers and hirings).
 /// Original: `database_get_club_scouts` (0x53cd60, Database.cpp, cdecl).
 pub(crate) unsafe extern "C" fn database_get_club_scouts(club: usize, array: *mut usize) -> u32 {
     let club = Club(club);
     if club.is_null() {
-        return original_fn::<unsafe extern "C" fn(usize, *mut usize) -> u32>(IDX_DATABASE_GET_CLUB_SCOUTS)(club.addr(), array);
+        database_error_box(0x39d5);
+        return 0;
     }
     let rd = |a: usize| read_usize(a);
     let p = Club(exe::club_get_linked_b_team(club, core::ptr::null_mut(), 1));
@@ -6617,13 +6685,14 @@ pub(crate) unsafe extern "C" fn get_adjective_form_index(index: u32, language: u
 }
 
 /// the person's coaching attribute 1..12: `exe::staff_compute_non_player_attribute` with their non-player record
-/// (`non_player()`)
+/// (`non_player()`). Null person or attribute outside 1..12: the error box `Database.cpp 19049` and 0xff.
 /// Original: `staff_get_non_player_attribute` (0x543f30, Database.cpp, cdecl).
 pub(crate) unsafe extern "C" fn staff_get_non_player_attribute(person: usize, attribute: u32) -> u8 {
     let person = Staff(person);
     let a = attribute as u8 as i8;
     if person.is_null() || !(1..=12).contains(&a) {
-        return original_fn::<unsafe extern "C" fn(usize, u32) -> u8>(IDX_STAFF_GET_NON_PLAYER_ATTRIBUTE)(person.addr(), attribute);
+        database_error_box(0x4a69);
+        return 0xff;
     }
     let not_player = person.non_player();
     exe::staff_compute_non_player_attribute(person, not_player, attribute)
@@ -6672,17 +6741,18 @@ pub(crate) unsafe extern "C" fn database_pick_first_name_by_weight(nation: usize
 ///
 /// The colours come from the `nation()` record (its `foreground_colour1()` and `background_colour1()`) or, without it,
 /// from the competition itself (`foreground_colour()` and `background_colour()`); a null colour leaves the default.
-/// Returns 1. Null competition: the original (defaults, "Error" box and 0).
+/// Returns 1. Null competition: the defaults, the error box `Database.cpp 13418` and 0.
 /// Original: `database_get_comp_colours` (0x53b7c0, Database.cpp, cdecl).
 pub(crate) unsafe extern "C" fn database_get_comp_colours(competition: usize, front: *mut u16, bottom: *mut u16) -> u32 {
     let competition = Competition(competition);
-    if competition.is_null() {
-        return original_fn::<unsafe extern "C" fn(usize, *mut u16, *mut u16) -> u32>(IDX_DATABASE_GET_COMP_COLOURS)(competition.addr(), front, bottom);
-    }
     // simplification: the original pushes dwords with only the low byte written (the rest is stack garbage);
     // 0x5e4800 does & 0xff on all three, so the extended bytes give the same pixel (as in 0x53b640)
     core::ptr::write_unaligned(front, read_u16(G_GUI_COLOUR_PALE_GREY));
     core::ptr::write_unaligned(bottom, read_u16(G_GUI_COLOUR_DARK_BLUE));
+    if competition.is_null() {
+        database_error_box(0x346a);
+        return 0;
+    }
     let owner = competition.nation();
     let (a, b) = if !owner.is_null() { (owner.foreground_colour1(), owner.background_colour1()) } else { (competition.foreground_colour(), competition.background_colour()) };
     let pixel = |c: usize| {
@@ -6708,13 +6778,14 @@ pub(crate) unsafe fn has_slot_for(club: usize, d: usize, n: usize, person: usize
 /// 1 if `club` has room for `person` in `job` (signed byte, jump table 0x53bcc8): an empty slot or one already theirs.
 ///
 /// 1 +0xbf; 2..4 +0xc3 (3); 5 +0xcf; 6, 7 +0xd3; 8 +0x19f (5); 9 +0x1b3 (7); 10 +0x1cf (3); 11 squad +0xd7 (50); 12 and
-/// 13: +0xcf / +0xd3 free or hers and room in the squad; 15: room in +0x19f and in the squad. Null club or person, job
-/// 14 or outside 1..15: the original (error box and 0).
+/// 13: +0xcf / +0xd3 free or hers and room in the squad; 15: room in +0x19f and in the squad. Null club, null person, job
+/// 14 or outside 1..15: the error box `Database.cpp 13502`, `13509` or `13700` and 0.
 /// Original: `database_club_has_room_for_job` (0x53b9a0, Database.cpp, cdecl).
 pub(crate) unsafe extern "C" fn database_club_has_room_for_job(club: usize, job: u32, person: usize) -> u32 {
     let c = job as u8 as i8;
     if club == 0 || person == 0 || !(1..=15).contains(&c) || c == 14 {
-        return original_fn::<unsafe extern "C" fn(usize, u32, usize) -> u32>(IDX_DATABASE_CLUB_HAS_ROOM_FOR_JOB)(club, job, person);
+        database_error_box(if club == 0 { 0x34be } else if person == 0 { 0x34c5 } else { 0x3584 });
+        return 0;
     }
     let slot = |d: usize, n: usize| has_slot_for(club, d, n, person);
     let has = match c {
@@ -6761,12 +6832,13 @@ pub(crate) unsafe fn fill_club_slot(club: usize, d: usize, n: usize, person: Sta
 /// +0x19f and the squad (no room in the squad, stays 8); 0 none; 14 and outside: 0.
 ///
 /// With `write`: club and job into the person (`set_national_job`/`set_job_for_nation` national team,
-/// `set_club_job`/`set_job_for_club` club). Returns 1. Null club or person: the original ("Error" box and 0).
+/// `set_club_job`/`set_job_for_club` club). Returns 1. Null club or person: the error box `Database.cpp 13728` or `13735` and 0.
 /// Original: `database_add_staff_to_club` (0x53bd10, Database.cpp, cdecl).
 pub(crate) unsafe extern "C" fn database_add_staff_to_club(club: usize, person: usize, job: u32, data: usize, write: u32, reduzir: u32) -> u32 {
     let person = Staff(person);
     if club == 0 || person.is_null() {
-        return original_fn::<unsafe extern "C" fn(usize, usize, u32, usize, u32, u32) -> u32>(IDX_DATABASE_ADD_STAFF_TO_CLUB)(club, person.addr(), job, data, write, reduzir);
+        database_error_box(if club == 0 { 0x35a0 } else { 0x35a7 });
+        return 0;
     }
     let gi = |a: usize| read_i32(a);
     let national_team = || gi(club) >= gi(G_CLUB_COUNT).wrapping_sub(gi(G_NATION_COUNT).wrapping_mul(2));
@@ -6870,11 +6942,12 @@ pub(crate) unsafe fn is_valid_squad_person(p: usize) -> bool {
 /// With `filter`, someone who has a loan contract record (`exe::contract_manager_get_loan_contract`) and a club
 /// (`staff::CLUB_JOB`) other than `club` only counts if the contract's club (`exe::contract_manager_get_contract`,
 /// stored in [`G_CONTRACT_LOOKUP_RESULT`]; `club()` = id) is also another one (the loanee filter). Null club: the
-/// original (error box).
+/// error box `Database.cpp 14382` and 0.
 /// Original: `database_count_club_squad` (0x53c590, Database.cpp, cdecl).
 pub(crate) unsafe extern "C" fn database_count_club_squad(club: usize, mode: u32, filter: u32) -> u8 {
     if club == 0 {
-        return original_fn::<unsafe extern "C" fn(usize, u32, u32) -> u8>(IDX_DATABASE_COUNT_CLUB_SQUAD)(club, mode, filter);
+        database_error_box(0x382e);
+        return 0;
     }
     let mode = mode as u8;
     let count = |c: usize, marks: u8| -> u8 {
@@ -6924,11 +6997,12 @@ pub(crate) unsafe extern "C" fn database_count_club_squad(club: usize, mode: u32
 ///
 /// Without an A/B partner (`exe::club_get_linked_b_team` with null and 1): the 50 as they are and, with `dobro`, 50
 /// more zeros. With a partner: only the valid people of the club and then those of the partner, up to the limit (100
-/// with `dobro`, otherwise 50), the rest up to the limit zeroed. Returns 1. Null club: the original (error box and 0).
+/// with `dobro`, otherwise 50), the rest up to the limit zeroed. Returns 1. Null club: the error box `Database.cpp 17863` and 0.
 /// Original: `database_collect_club_squad` (0x541f90, Database.cpp, cdecl).
 pub(crate) unsafe extern "C" fn database_collect_club_squad(club: usize, array: *mut usize, dobro: u32) -> u32 {
     if club == 0 {
-        return original_fn::<unsafe extern "C" fn(usize, *mut usize, u32) -> u32>(IDX_DATABASE_COLLECT_CLUB_SQUAD)(club, array, dobro);
+        database_error_box(0x45c7);
+        return 0;
     }
     let limit: i8 = if dobro != 0 { 100 } else { 50 };
     let p = exe::club_get_linked_b_team(club, core::ptr::null_mut(), 1);
@@ -7164,12 +7238,16 @@ pub(crate) unsafe fn colour_family(colour: usize) -> Option<u8> {
     COLOUR_FAMILIES.iter().find(|&&(a, _)| read_u32(a) == id).map(|&(_, f)| f)
 }
 
-/// the colour's family (1..10) from the index.cpp colour keys
+/// the colour's family (1..10) from the index.cpp colour keys; no key matches: the error box `Database.cpp 17093` and
+/// 2
 /// Original: `database_get_colour_family` (0x540520, Database.cpp, cdecl).
 pub(crate) unsafe extern "C" fn database_get_colour_family(colour: usize) -> u8 {
     match colour_family(colour) {
         Some(f) => f,
-        None => original_fn::<unsafe extern "C" fn(usize) -> u8>(IDX_DATABASE_GET_COLOUR_FAMILY)(colour),
+        None => {
+            database_error_box(0x42c5);
+            2
+        }
     }
 }
 
@@ -7200,14 +7278,15 @@ pub(crate) unsafe extern "C" fn database_colours_clash(a: usize, b: usize) -> u8
 /// `exe::non_player_attribute_rating`: x = (word `current_ability()` + 2 × byte) × 0.05 + 10; (x + 0.1 x²) / 3 + 0.5,
 /// clamped to 1..20 and truncated.
 ///
-/// Null person or non-player, or attribute outside 1..12: the original (error box and −1).
+/// Null person or attribute outside 1..12: the error box `Database.cpp 19074`; null non-player: `19081`; −1 in both.
 /// Original: `staff_compute_non_player_attribute` (0x543fd0, Database.cpp, cdecl).
 pub(crate) unsafe extern "C" fn staff_compute_non_player_attribute(person: usize, not_player: usize, attribute: u32) -> u8 {
     let not_player = NonPlayer(not_player);
     let person = Staff(person);
     let a = attribute as u8 as i8;
     if person.is_null() || !(1..=12).contains(&a) || not_player.is_null() {
-        return original_fn::<unsafe extern "C" fn(usize, usize, u32) -> u8>(IDX_STAFF_COMPUTE_NON_PLAYER_ATTRIBUTE)(person.addr(), not_player.addr(), attribute);
+        database_error_box(if not_player.is_null() && !person.is_null() && (1..=12).contains(&a) { 0x4a89 } else { 0x4a82 });
+        return 0xff;
     }
     let formula = |d: usize| {
         let b = read_i8(not_player.addr() + d) as f64;
@@ -7410,19 +7489,25 @@ pub(crate) unsafe fn copy_formatted_name(target: usize, source: usize) {
 /// 1 "first surname", 2 "F.surname", 3 "surname, first", 4 "surname, F", 5 a single name, 6 initials, 7 like 1 without
 /// preferring the common name; always with fallbacks (whatever there is). Returns 1.
 ///
-/// Null person or destination, size (i16) < 0x69 or style outside 1..7: the original (error box and 0).
+/// Null person or destination, size (i16) < 0x69: the error box `Database.cpp 15422` and 0; style outside 1..7:
+/// the text emptied (after the nickname lookup), the box `15545` and 0.
 /// Original: `database_format_staff_name` (0x53dba0, Database.cpp, cdecl).
 pub(crate) unsafe extern "C" fn database_format_staff_name(person: usize, target: usize, size: u32, style: u32) -> u32 {
     let person = Staff(person);
     let e = style as u8;
-    if person.is_null() || target == 0 || (size as i16) < 0x69 || !(1..=7).contains(&e) {
-        return original_fn::<unsafe extern "C" fn(usize, usize, u32, u32) -> u32>(IDX_DATABASE_FORMAT_STAFF_NAME)(person.addr(), target, size, style);
+    if person.is_null() || target == 0 || (size as i16) < 0x69 {
+        database_error_box(0x3c3e);
+        return 0;
     }
     let fmt: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF);
     let (nome, sobrenome) = (read_usize(person.addr() + 4), read_usize(person.addr() + 8));
     let apelidos = read_usize(G_HUMAN_MANAGER);
     let common = if apelidos != 0 && exe::human_manager_has_nickname(apelidos, person, (0) as u32) != 0 { exe::human_manager_get_nickname(apelidos, person, (0) as u32) } else { person.common_name() };
     write_u8(target, 0);
+    if !(1..=7).contains(&e) {
+        database_error_box(0x3cb9);
+        return 0;
+    }
     let (c, n, s) = (has_text(common), has_text(nome), has_text(sobrenome));
     let letra = |p: usize| read_i8(p) as i32;
     let copy = |p: usize| copy_formatted_name(target, p);
@@ -7486,12 +7571,15 @@ pub(crate) unsafe extern "C" fn database_format_staff_name(person: usize, target
 /// (`exe::graphics_rgb_to_pixel` with bytes `colour::RED`, `colour::GREEN`, `colour::BLUE` of the colour and format 0):
 /// `front` and `bottom`, which start with [`G_GUI_COLOUR_BLUE`] and [`G_GUI_COLOUR_PALE_GREY`].
 ///
-/// Any other kit: only the defaults. Returns 1. Null club: the original (defaults, "Error" box and 0).
+/// Any other kit: only the defaults. Returns 1. Null club: the defaults, the error box `Database.cpp 13328` and 0.
 /// Original: `database_get_club_kit_colours` (0x53b640, Database.cpp, cdecl).
 pub(crate) unsafe extern "C" fn database_get_club_kit_colours(club: usize, kit: u32, front: *mut u16, bottom: *mut u16) -> u32 {
     let club = Club(club);
     if club.is_null() {
-        return original_fn::<unsafe extern "C" fn(usize, u32, *mut u16, *mut u16) -> u32>(IDX_DATABASE_GET_CLUB_KIT_COLOURS)(club.addr(), kit, front, bottom);
+        core::ptr::write_unaligned(front, read_u16(G_GUI_COLOUR_BLUE));
+        core::ptr::write_unaligned(bottom, read_u16(G_GUI_COLOUR_PALE_GREY));
+        database_error_box(0x3410);
+        return 0;
     }
     // simplification: the original pushes dwords with only the low byte written (the rest is stack garbage);
     // 0x5e4800 does & 0xff on all three, so the extended bytes give the same pixel
@@ -7523,8 +7611,8 @@ pub(crate) unsafe extern "C" fn database_get_club_kit_colours(club: usize, kit: 
 /// repeats with its nation's national team (`exe::database_get_national_team` with `club::NATION`: the under-21 side
 /// reaches the senior one).
 ///
-/// Null club (at the start or coming from `exe::database_get_national_team`): the original with null ("Error" box and
-/// 0).
+/// Null club (at the start or coming from `exe::database_get_national_team`): the error box `Database.cpp 14666` and
+/// 0.
 /// Original: `database_get_club_manager` (0x53ca90, Database.cpp, cdecl).
 pub(crate) unsafe extern "C" fn database_get_club_manager(club: usize) -> usize {
     let partner: unsafe extern "C" fn(usize, u32, u32) -> usize = core::mem::transmute(FN_CLUB_GET_LINKED_B_TEAM);
@@ -7532,7 +7620,8 @@ pub(crate) unsafe extern "C" fn database_get_club_manager(club: usize) -> usize 
     let mut c = club;
     loop {
         if c == 0 {
-            return original_fn::<unsafe extern "C" fn(usize) -> usize>(IDX_DATABASE_GET_CLUB_MANAGER)(0);
+            database_error_box(0x394a);
+            return 0;
         }
         let t = manager(Club(c));
         if t != 0 {
@@ -7560,10 +7649,9 @@ pub(crate) unsafe extern "C" fn club_get_english_name(club: usize) -> usize {
     if language == 0 || language == 1 {
         return club.wrapping_add(4); // language 0 or 1
     }
-    let t = read_usize(G_ENGLISH_NAME_TABLES);
+    let t = english_name_tables();
     if t == 0 {
-        // simplification: the first use allocates (new 0x40) and loads eng.lng (0x544fc0) under the SEH frame: the original routine
-        return original_fn::<unsafe extern "C" fn(usize) -> usize>(IDX_CLUB_GET_ENGLISH_NAME)(club);
+        return 0;
     }
     let rows = read_usize(t + english_name_tables::CLUB_ROWS);
     let id = read_i32(club);
@@ -7841,12 +7929,13 @@ pub(crate) unsafe extern "C" fn player_attribute_rating(player: usize, value: u3
 /// (`FN_CLUB_GET_LINKED_B_TEAM` with null and 1); in the range of the second national sides (id ≥ [`G_CLUB_COUNT`] − 2
 /// × [`G_NATION_COUNT`]), nation Spain, Norway, [`KEY_NATION_ITALY`], Brazil or Argentina, or continent (`continent()`)
 /// [`KEY_CONTINENT_OCEANIA`] or [`KEY_CONTINENT_AFRICA`]; in the others, nation Spain, Germany or Portugal. Null club:
-/// "Error" box and 0 (the original).
+/// the error box `Database.cpp 18170` and 0.
 /// Original: `database_club_has_reserve_squad` (0x542740, Database.cpp, cdecl).
 pub(crate) unsafe extern "C" fn database_club_has_reserve_squad(club: usize) -> u32 {
     let club = Club(club);
     if club.is_null() {
-        return original_fn::<unsafe extern "C" fn(usize) -> u32>(IDX_DATABASE_CLUB_HAS_RESERVE_SQUAD)(club.addr());
+        database_error_box(0x46fa);
+        return 0;
     }
     let g = |a: usize| read_u32(a);
     let gi = |a: usize| read_i32(a);
@@ -8028,12 +8117,13 @@ pub(crate) unsafe extern "C" fn database_is_staff_foreign(person: usize, nation:
 /// The age of `person` in whole years on `data` (word +0 day of year, +2 year): year − birth year
 /// (`date_of_birth_year()`), minus 1 if the birth day (`date_of_birth()`) has not come yet.
 ///
-/// Null person: "Error" box and 0xff (the original). Only ax is returned (callers use al).
+/// Null person: the error box `Database.cpp 12590` and 0xff. Only ax is returned (callers use al).
 /// Original: `database_get_staff_age` (0x53ab90, Database.cpp, cdecl).
 pub(crate) unsafe extern "C" fn database_get_staff_age(person: usize, data: *const u16) -> u16 {
     let person = Staff(person);
     if person.is_null() {
-        return original_fn::<unsafe extern "C" fn(usize, *const u16) -> u16>(IDX_DATABASE_GET_STAFF_AGE)(person.addr(), data);
+        database_error_box(0x312e);
+        return 0xff; // the original sets only al: ah is what the box left in eax
     }
     let day_birth = person.date_of_birth() as i32;
     let years = core::ptr::read_unaligned(data.add(1)).wrapping_sub(person.date_of_birth_year());
@@ -8154,14 +8244,16 @@ pub(crate) unsafe fn attribute_rating(v: f64) -> u8 {
 /// current ability (+5), or of 2 × byte + ability × 0.1 (`rdata::F64_0_1`) depending on the goalkeeper
 /// (`player_sheet::GOALKEEPER`: = 20 or < 15); 10 is `determination()` (+0x58) of `person`; some go to
 /// `exe::player_attribute_rating` (or `exe::player_attribute_rating_with_scaled_ability`). No person, no player or
-/// attribute out of range: "Error" box and 0xff (the original). Only al is returned.
+/// attribute out of range: the error box `Database.cpp 18684` (no person or attribute) or `18691` (no player) and
+/// 0xff. Only al is returned.
 /// Original: `staff_compute_player_attribute` (0x543540, Database.cpp, cdecl).
 pub(crate) unsafe extern "C" fn staff_compute_player_attribute(person: usize, player: usize, attribute: u32) -> u8 {
     let player = PlayerSheet(player);
     let person = Staff(person);
     let a = attribute as u8 as i8;
     if person.is_null() || !(1..=0x1f).contains(&a) || player.is_null() {
-        return original_fn::<unsafe extern "C" fn(usize, usize, u32) -> u8>(IDX_STAFF_COMPUTE_PLAYER_ATTRIBUTE)(person.addr(), player.addr(), attribute);
+        database_error_box(if player.is_null() && !person.is_null() && (1..=0x1f).contains(&a) { 0x4903 } else { 0x48fc });
+        return 0xff;
     }
     // simplification: the original pushes the whole register with the byte at the bottom; both only read the byte
     let byte = |d: usize| read_i8(player.addr() + d) as u8;
@@ -8204,13 +8296,15 @@ pub(crate) unsafe extern "C" fn staff_compute_player_attribute(person: usize, pl
     }
 }
 
-/// a player attribute of the person, from the person's player data (`staff_compute_player_attribute`)
+/// a player attribute of the person, from the person's player data (`staff_compute_player_attribute`); null person
+/// or attribute outside 1..0x1f: the error box `Database.cpp 18454` and 0xff
 /// Original: `staff_get_player_attribute` (0x5431e0, Database.cpp, cdecl).
 pub(crate) unsafe extern "C" fn staff_get_player_attribute(person: usize, attribute: u32) -> u8 {
     let person = Staff(person);
     let a = attribute as u8 as i8;
     if person.is_null() || !(1..=0x1f).contains(&a) {
-        return original_fn::<unsafe extern "C" fn(usize, u32) -> u8>(IDX_STAFF_GET_PLAYER_ATTRIBUTE)(person.addr(), attribute);
+        database_error_box(0x4816);
+        return 0xff;
     }
     // the original routine pushes the whole argument, as it came
     exe::staff_compute_player_attribute(person, person.player(), attribute)

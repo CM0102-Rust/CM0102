@@ -1192,15 +1192,19 @@ pub(crate) unsafe extern "stdcall" fn contract_manager_write_morale_comparison_t
 /// club screen shows. The person's squad flags (`.playing_squad()` without the national side bits, & 0xf3), unless she
 /// is on loan (second contract, +4 of the 79-byte record) to a club other than `club` or its partner
 /// (`exe::club_get_linked_b_team`): with a partner, 1; otherwise 2 with bit 0x40 of `.contract_type()` of the main
-/// contract (the reserve bit), 1 without. Without a club, the "Error" box (the original). The game reads al.
+/// contract (the reserve bit), 1 without. Without a club, the error box (`contract_manager.cpp 3032`) and 1. A null
+/// person, or a loaned person without a main contract, faults on the null read, as in the original. The game reads al.
 /// Original: `CONTRACT_MANAGER::get_squad_flags_for_club` (0x4cc130, contract_manager.cpp, thiscall).
 pub(crate) unsafe extern "thiscall" fn get_squad_flags_for_club(this: usize, person: usize, club: usize) -> u8 {
     let person = Staff(person);
-    if club == 0 || person.is_null() {
-        // simplification: without a club the error box; without a person the original reads [0x5e] and crashes: both stay with the original
-        return original_fn::<unsafe extern "thiscall" fn(usize, usize, usize) -> u8>(IDX_GET_SQUAD_FLAGS_FOR_CLUB)(this, person.addr(), club);
+    if club == 0 {
+        show_error_at(0x9a8190, 0xbd8); // contract_manager.cpp
+        return 1;
     }
     let general = || person.playing_squad() & 0xf3;
+    if person.is_null() {
+        return general(); // reads [0x5e] and faults, as the original
+    }
     if read_usize(person.addr()) as i32 >= read_usize(G_STAFF_COUNT) as i32 {
         return general();
     }
@@ -1221,11 +1225,8 @@ pub(crate) unsafe extern "thiscall" fn get_squad_flags_for_club(this: usize, per
         return 1;
     }
     let i0 = read_usize(reg) as i32;
-    if i0 < 0 {
-        // the original reads [0x35] of the null contract and crashes
-        return original_fn::<unsafe extern "thiscall" fn(usize, usize, usize) -> u8>(IDX_GET_SQUAD_FLAGS_FOR_CLUB)(this, person.addr(), club);
-    }
-    let c0 = Contract((i0 as usize).wrapping_mul(0x50).wrapping_add(read_usize(this)));
+    // without a main contract the original reads [0x35] of the null contract and faults; so does this
+    let c0 = Contract(if i0 < 0 { 0 } else { (i0 as usize).wrapping_mul(0x50).wrapping_add(read_usize(this)) });
     (c0.contract_type() & 0x40 != 0) as u8 + 1
 }
 
@@ -1603,8 +1604,10 @@ pub(crate) unsafe extern "stdcall" fn contract_manager_lowest_wage_demand(person
 
 /// `CONTRACT_MANAGER::handle_transfer_request(contract)` (SEH frame for the local news item): handles a player's
 /// transfer request. A null contract: the "Error" box 0x2999. A person without a player sheet (`.player()`): nothing. A
-/// human club (`exe::news_club_has_human_manager`): the request news item (0xbbf), built on the stack (by the
-/// original). At a computer club, outside squad status 1 (`.squad_status()` & 0xf0 = 0x10): if the value
+/// human club (`exe::news_club_has_human_manager`): unless the person is queued for a free transfer
+/// (`exe::transfer_manager_is_queued_for_free_transfer`) or has offers (`exe::transfer_manager_get_offers_for_player`,
+/// `exe::transfer_manager_get_exchange_offers_for_player`), the request news item (0xbbf) built on the stack and sent
+/// to the club's manager (`exe::news_send_to_club_manager`). At a computer club, outside squad status 1 (`.squad_status()` & 0xf0 = 0x10): if the value
 /// (`exe::contract_manager_calc_player_value`) × 1.5 beats the asking price
 /// (`exe::contract_manager_calc_asking_price`), the club lists him (`contract::TRANSFER_STATUS`: clears bit 2 and sets
 /// 8; morale +12 in `exe::staff_adjust_morale`; the club lists `exe::shortlist_manager_add_player_to_club_shortlists`;
@@ -1624,11 +1627,36 @@ pub(crate) unsafe extern "thiscall" fn handle_transfer_request(this: usize, cont
         return;
     }
     if exe::news_club_has_human_manager(read_usize(G_NEWS), club) != 0 {
-        // simplification: the human club receives the news item built on the stack (0x77bbe0 and the delivery are switched off): that
-        // case stays with the original (which repeats the 0x7875e0 query, with no effect).
         // the record serves the proof of CMRTE’s ”Deixar infeliz” (make unhappy) (31/10/2026; deixar_infeliz.py): rare call
         linha(&format!("transfer request at the human club: person {}", read_usize(contract.addr())));
-        return original_fn::<unsafe extern "thiscall" fn(usize, usize)>(IDX_HANDLE_TRANSFER_REQUEST)(this, contract.addr());
+        let tm = read_usize(G_TRANSFER_MANAGER);
+        if exe::transfer_manager_is_queued_for_free_transfer(tm, person) != 0
+            || exe::transfer_manager_get_offers_for_player(tm, person, 0usize, 0) != 0
+            || exe::transfer_manager_get_exchange_offers_for_player(tm, person, 0usize) != 0
+        {
+            return;
+        }
+        let mut local = [0u32; 0x38]; // the local news item (0xe0 bytes)
+        let n = local.as_mut_ptr() as usize;
+        exe::new_newsitem(n, 0xbbf, 0);
+        exe::newsitem_set_slot(n, 0, read_u32(club));
+        exe::newsitem_set_slot(n, 2, read_u32(person.addr()));
+        exe::newsitem_set_slot(n, 3, read_u32(person.first_name() + names::ID));
+        exe::newsitem_set_slot(n, 4, read_u32(person.second_name() + names::ID));
+        exe::newsitem_set_slot(n, 5, read_u32(person.common_name() + names::ID));
+        exe::newsitem_set_slot(n, 6, contract.grievances());
+        exe::newsitem_set_slot(n, 7, 0);
+        exe::newsitem_set_slot(n, 8, 0);
+        // the second draw only when the first is not 0 (the original's short circuit)
+        let drawn = exe::utils_random(person.loyalty() as i32) == 0 || exe::utils_random(person.professionalism() as i32) == 0;
+        let known = drawn && !person.player().is_null() && person.player().world_reputation() > 0x128e;
+        exe::newsitem_set_slot(n, 9, known as u32);
+        let nation = person.nation();
+        exe::newsitem_set_slot(n, 0xa, if nation.addr() != 0 { read_u32(nation.addr()) } else { u32::MAX });
+        exe::newsitem_set_slot(n, 0xb, (read_i8(person.addr() + staff::AGE) > 0x20) as u32);
+        exe::newsitem_set_slot(n, 0xc, exe::staff_contract_get_flags(contract));
+        exe::news_send_to_club_manager(read_usize(G_NEWS), n, club);
+        return;
     }
     if contract.squad_status() & 0xf0 != 0x10 {
         let a = exe::contract_manager_calc_asking_price(this, club, 0, person, 0, 1, 1);

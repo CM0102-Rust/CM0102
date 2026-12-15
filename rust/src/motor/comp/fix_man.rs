@@ -344,7 +344,7 @@ pub(crate) unsafe fn default_clash_severity(grav: *mut i32, twenty: bool) {
 /// (`exe::database_get_national_team`: push; add esp, 4 -> cdecl) and the clubs with `.reputation()` above 5000 by the
 /// competition rule (+0x60, `comp_clash_rule`); fixtures of the competition of `KEY_CLUB_COMP_AMERICAN_MLS_ALL_STARS`
 /// with a club of the league of `KEY_CLUB_COMP_AMERICAN_MAJOR_LEAGUE` give 19; a fixture already played
-/// (`fixture::HOME_GOALS`) gives 0x16. Missing club: the box and the game ends (as in the original).
+/// (`fixture::HOME_GOALS`) gives 0x16. Missing club: the box (fix_man.cpp, line 0xcc8) and the game ends (`fatal_error_at`).
 /// Original: `FIXTURE_MANAGER::collect_day_clashes` (0x5adba0, fix_man.cpp, thiscall, ret 0x1c).
 pub(crate) unsafe extern "thiscall" fn collect_day_clashes(this: usize, game: usize, grav: *mut i32, list: usize, nations: usize, n: u32, data: usize, desloc: u32) {
     let game = Fixture(game);
@@ -413,8 +413,7 @@ pub(crate) unsafe extern "thiscall" fn collect_day_clashes(this: usize, game: us
                         let h = game.home_club();
                         let a = game.away_club();
                         if c1.is_null() || h.is_null() || a.is_null() {
-                            // the box (line 0xcc8) and the end of the game: the original
-                            return original_fn::<unsafe extern "thiscall" fn(usize, usize, *mut i32, usize, usize, u32, usize, u32)>(IDX_COLLECT_DAY_CLASHES)(this, game.addr(), grav, list, nations, n, data, desloc);
+                            fatal_error_at(0x9cc208, 0xcc8); // fix_man.cpp: the box and the end of the game
                         }
                         let c2 = Club(read_usize(x + fixture::AWAY_CLUB));
                         let (sx0, sx1, s0, s1b) = (read_u8(x + fixture::HOME_SIDE_MARK), read_u8(x + fixture::AWAY_SIDE_MARK), game.home_side_mark(), (game.away_side_mark() as u8));
@@ -503,7 +502,7 @@ pub(crate) unsafe extern "thiscall" fn collect_day_clashes(this: usize, game: us
 ///
 /// `FIXTURE_MANAGER::find_fixture_clashes(game, out, two_days)`, used by the calendar (`add_fixture`,
 /// `find_new_fixture_date`, `resolve_same_day_clash`, `move_nearby_club_fixtures`); SEH frame for the new list. Without
-/// a fixture or without an output: the box (as in the original). It zeroes the output; the nations to check, without
+/// a fixture (fix_man.cpp, line 0xbdf) or without an output (line 0xbe4): the box and 0. It zeroes the output; the nations to check, without
 /// repeats: 0 to 6, the fixture's key nation (`exe::comp_active_key_nation_of_fixture`: 2 pushes; add esp, 8 -> cdecl),
 /// those of the two clubs' leagues, the stadium's (`exe::comp_active_key_nation_of_stadium`: push; add esp, 4 ->
 /// cdecl), the partners (`exe::fix_man_get_partner_key_nation_index`: push; add esp, 4 -> cdecl) and, with a home
@@ -522,7 +521,8 @@ pub(crate) unsafe extern "thiscall" fn collect_day_clashes(this: usize, game: us
 pub(crate) unsafe extern "thiscall" fn find_fixture_clashes(this: usize, game: usize, out: *mut i32, two_days: u32) -> usize {
     let game = Fixture(game);
     if game.is_null() || out.is_null() {
-        return original_fn::<unsafe extern "thiscall" fn(usize, usize, *mut i32, u32) -> usize>(IDX_FIND_FIXTURE_CLASHES)(this, game.addr(), out, two_days); // a caixa
+        show_error_at(0x9cc208, if game.is_null() { 0xbdf } else { 0xbe4 }); // fix_man.cpp
+        return 0;
     }
     let mut two = two_days;
     *out = 0;
@@ -705,7 +705,7 @@ pub(crate) unsafe fn free_list(l: usize) {
 ///
 /// `FIXTURE_MANAGER::find_new_fixture_date(game)`, used by calendar entry (`add_fixture`), by same-day clashes
 /// (`resolve_same_day_clash`) and by rescheduling (`move_nearby_club_fixtures`); SEH frame only for the dates. Without
-/// a fixture: the box (as in the original). If the units digit of the round (`.round_name()`,
+/// a fixture: the box (fix_man.cpp, line 0x4d7) and nothing else. If the units digit of the round (`.round_name()`,
 /// `exe::comp_util_get_round_variant`: push; add esp, 4 -> cdecl) is 3 or 4, the fixture's 15-byte record goes into the
 /// leg check list `G_FIXTURE_LEGS_LIST` (`exe::llist_add_tail`). The window by type (`.category()`): 2, up to the date
 /// at `.next_round_year()`/`.next_round_day()` (without it, the box and 2 weeks), starting 4 weeks later (if the end is
@@ -719,7 +719,7 @@ pub(crate) unsafe fn free_list(l: usize) {
 pub(crate) unsafe extern "thiscall" fn find_new_fixture_date(this: usize, game: usize) {
     let game = Fixture(game);
     if game.is_null() {
-        return original_fn::<unsafe extern "thiscall" fn(usize, usize)>(IDX_FIND_NEW_FIXTURE_DATE)(this, game.addr()); // a caixa
+        return show_error_at(0x9cc208, 0x4d7); // fix_man.cpp
     }
     let (mut s, mut e, mut j, mut h, mut k) = ([0u8; 8], [0u8; 8], [0u8; 8], [0u8; 8], [0u8; 8]);
     date_default(&mut s);
@@ -2277,14 +2277,14 @@ pub(crate) unsafe extern "stdcall" fn get_fixture_list_for_date(data: usize, sli
 ///
 /// (cdecl) Marks the year (`.year()`, word) of fixture `game` in the entries of the two clubs (+0xc and +0x10) of the
 /// table `G_CLUB_FIXTURE_YEAR_TABLE` (words: year × 2 + bit 0). Empty entry: bit 0 is set, or the entry is zeroed in
-/// 2001, and the year goes in; otherwise in 2001 bit 0 is cleared and the year goes up if larger. Null table: as in the
-/// original (error box).
+/// 2001, and the year goes in; otherwise in 2001 bit 0 is cleared and the year goes up if larger. Null table: the error box
+/// (fix_man.cpp, line 0x1032) and nothing else.
 /// Original: `mark_calendar_year` (0x5af180, fix_man.cpp, cdecl).
 pub(crate) unsafe extern "C" fn mark_calendar_year(game: usize) {
     let game = Fixture(game);
     let table = read_usize(G_CLUB_FIXTURE_YEAR_TABLE);
     if table == 0 {
-        return original_fn::<unsafe extern "C" fn(usize)>(IDX_MARK_CALENDAR_YEAR)(game.addr());
+        return show_error_at(0x9cc208, 0x1032); // fix_man.cpp
     }
     let year = game.year();
     for o in [0xc, 0x10] {

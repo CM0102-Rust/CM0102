@@ -1625,13 +1625,15 @@ pub(crate) unsafe fn caps_update_regions(this: usize, p: Fixture, m: usize) -> V
 }
 
 /// Writes the squad name (Main, B, Under 21 or Under 23), in lower case when asked. Ret 0x14; `this` is not read:
-/// `NationalTeams::format_squad_label(kind, sub23, out, size, minusculo)`: size below 20: the box (line 0x1c98). Writes
+/// `NationalTeams::format_squad_label(kind, sub23, out, size, minusculo)`: size below 20: the error box
+/// (`national_teams.cpp 7320`) and 0 (the original leaves the message box's eax, which no caller reads). Writes
 /// (`FN_LANGLIB_SPRINTF`) the squad name: type 0 "Main", 1 "'B'", others "Under 23" (with `sub23`) or "Under 21"; with
 /// `minusculo` = 1, in lower case.
 /// Original: `NationalTeams::format_squad_label` (0x775610, national_teams.cpp, thiscall, ret 0x14).
 pub(crate) unsafe extern "thiscall" fn format_squad_label(this: usize, kind: u32, sub23: u32, out: usize, size: i32, minusculo: u32) -> u32 {
     if size < 0x14 {
-        return original_fn::<unsafe extern "thiscall" fn(usize, u32, u32, usize, i32, u32) -> u32>(IDX_FORMAT_SQUAD_LABEL)(this, kind, sub23, out, size, minusculo);
+        show_error_at(NATIONAL_TEAMS_CPP, 0x1c98);
+        return 0;
     }
     let text: unsafe extern "C" fn(usize, usize, ...) -> u32 = core::mem::transmute(FN_LANGLIB_SPRINTF);
     let s = match (minusculo as u8 == 1, kind as u8, sub23 != 0) {
@@ -1705,7 +1707,8 @@ pub(crate) unsafe fn club_of_player_contract(p: Staff) -> usize {
 /// decides (`exe::human_manager_is_human_club`, `exe::human_manager_controls_all_national_teams`), the request for a
 /// replacement (`exe::national_teams_post_replacement_needed_news`); otherwise the replacement
 /// (`exe::nationalteams_call_up_replacement`) and the repeated call-ups deleted
-/// (`exe::national_teams_remove_duplicate_squad_entries`). Without a club: the original routine (box and 0).
+/// (`exe::national_teams_remove_duplicate_squad_entries`). Without a club: the error box (`national_teams.cpp 7685`)
+/// and nothing else.
 /// Original: `NationalTeams::withdraw_injured_player` (0x775cd0, national_teams.cpp, thiscall, ret 8).
 pub(crate) unsafe extern "thiscall" fn withdraw_injured_player(this: usize, p: usize, days_arg: u32) {
     let p = Staff(p);
@@ -1715,7 +1718,7 @@ pub(crate) unsafe extern "thiscall" fn withdraw_injured_player(this: usize, p: u
     }
     let club = p.national_job();
     if club.is_null() {
-        return original_fn::<unsafe extern "thiscall" fn(usize, usize, u32)>(IDX_WITHDRAW_INJURED_PLAYER)(this, p.addr(), days_arg);
+        return show_error_at(NATIONAL_TEAMS_CPP, 0x1e05);
     }
     if p.job_for_nation() != job_kind::PLAYER {
         return;
@@ -1912,12 +1915,17 @@ pub(crate) unsafe fn national_team_name(team: Club, second: u32, buf: &mut [u8; 
 /// (`FN_FIXTURE_MANAGER_SCAN_FIXTURES` into a local list); in types 1 and 2 with a human manager who decides
 /// (`exe::human_manager_is_human_club`), also when list `[this]` does not have the team with a past date and he does
 /// not allow it (`exe::human_manager_controls_all_national_teams`). The reasons go to `msg` (`FN_LANGLIB_SPRINTF`).
-/// Without a nation, or `msg` with fewer than 0x32 bytes: the original routine (box and 1).
+/// Without a nation (error box `national_teams.cpp 2510`), or `msg` with fewer than 0x32 bytes (`2520`): 1.
 /// Original: `national_teams_can_change_squad` (0x76db00, national_teams.cpp, thiscall, ret 0x18).
 pub(crate) unsafe extern "thiscall" fn national_teams_can_change_squad(this: usize, nation: usize, kind: u32, p: usize, entrando: u32, msg: usize, size: i32) -> u32 {
     let p = Staff(p);
-    if nation == 0 || (msg != 0 && size < 0x32) {
-        return original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, usize, u32, usize, i32) -> u32>(IDX_NATIONAL_TEAMS_CAN_CHANGE_SQUAD)(this, nation, kind, p.addr(), entrando, msg, size);
+    if nation == 0 {
+        show_error_at(NATIONAL_TEAMS_CPP, 0x9ce);
+        return 1;
+    }
+    if msg != 0 && size < 0x32 {
+        show_error_at(NATIONAL_TEAMS_CPP, 0x9d8);
+        return 1;
     }
     let text: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF);
     if !p.is_null() {
@@ -3011,13 +3019,13 @@ pub(crate) unsafe extern "thiscall" fn national_teams_daily_update(this: usize, 
 /// `KEY_CLUB_COMP_FOOTBALL_TOURNAMENT_OF_THE_OLYMPIC_GAMES`, `KEY_CLUB_COMP_EUROPEAN_FOOTBALL_CHAMPIONSHIP`,
 /// `KEY_CLUB_COMP_COPA_AMERICA`, `KEY_CLUB_COMP_AFRICAN_CUP_OF_NATIONS`, `KEY_CLUB_COMP_ASIAN_CUP`,
 /// `KEY_CLUB_COMP_OCEANIA_NATIONS_CUP`, `KEY_CLUB_COMP_FOOTBALL_TOURNAMENT_OF_THE_ASIAN_GAMES`,
-/// `KEY_CLUB_COMP_CONFEDERATIONS_CUP`); 24/22 with `kind` 1 or above 2; otherwise 26/22. Null pointers: the original
-/// routine (error box).
+/// `KEY_CLUB_COMP_CONFEDERATIONS_CUP`); 24/22 with `kind` 1 or above 2; otherwise 26/22. Null pointers: the error box
+/// (`national_teams.cpp 2010`) and nothing written.
 /// Original: `national_team_ages` (0x76d430, national_teams.cpp, stdcall).
 pub(crate) unsafe extern "stdcall" fn national_team_ages(comp: usize, kind: i8, minimum: *mut u8, maxima: *mut u8) {
     let comp = Fixture(comp);
     if minimum.is_null() || maxima.is_null() {
-        return original_fn::<unsafe extern "stdcall" fn(usize, i8, *mut u8, *mut u8)>(IDX_NATIONAL_TEAM_AGES)(comp.addr(), kind, minimum, maxima);
+        return show_error_at(NATIONAL_TEAMS_CPP, 0x7da);
     }
     if !comp.is_null() {
         let c = comp.competition();

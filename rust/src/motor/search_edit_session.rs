@@ -120,13 +120,14 @@ pub(crate) unsafe extern "thiscall" fn compare_save_all_slots(this: usize) -> u3
 /// outside 0 to 9.
 ///
 /// `SearchEditSession::set_current_search(k)` (thiscall, ret 4), from the search screen (0x81056c, 0x810586): k (a
-/// signed byte) in 0..9 becomes the current search and the results are not fresh; 1. Otherwise the original ("Error"
-/// box, 0).
+/// signed byte) in 0..9 becomes the current search and the results are not fresh; 1. Otherwise the error box
+/// (`search_edit_session.cpp 193`) and 0.
 /// Original: `SearchEditSession::set_current_search` (0x8044a0, search_edit_session.cpp, thiscall, ret 4).
 pub(crate) unsafe extern "thiscall" fn set_current_search(this: usize, k: u32) -> u32 {
     let k8 = k as i8;
     if !(0..10).contains(&k8) {
-        return original_fn::<unsafe extern "thiscall" fn(usize, u32) -> u32>(IDX_SET_CURRENT_SEARCH)(this, k); // the box
+        show_error_at(0xa7de5c, 0xc1); // search_edit_session.cpp
+        return 0;
     }
     write_i8(this, k8);
     write_u32(this + SESSION_RESULTS_FRESH, 0);

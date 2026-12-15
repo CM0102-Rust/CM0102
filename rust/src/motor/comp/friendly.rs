@@ -561,7 +561,7 @@ pub(crate) unsafe extern "thiscall" fn arrange_international_friendlies(this: us
 /// `exe::new_llist`/`exe::drop_llist`), called by the invitation news item (0x77bc80,
 /// `exe::newsitem_get_action_button`): tells whether the friendly invitation still holds.
 ///
-/// With a text and a size (word) below 100: the box of line 0x1527 and 1 (the original). Without the date (`data`):
+/// With a text and a size (word) below 100: the box of line 0x1527 and 1. Without the date (`data`):
 /// with a text, club `a`'s fixtures (+0 id) on the day (day, year; `FN_FIXTURE_MANAGER_FIND_FIXTURES` into a local
 /// list) say whether the friendly was arranged (the first fixture is `a` against `b`) or cancelled
 /// (`FN_LANGLIB_SPRINTF` into the text); returns 0. With the date: before today + 2 days (`exe::date_add_days`),
@@ -574,8 +574,8 @@ pub(crate) unsafe extern "thiscall" fn friendly_check_match_invitation(this: usi
     data: usize, text: usize, size: u32) -> u32 {
     let club = Club(club);
     if text != 0 && (size as i16) < 100 {
-        return original_fn::<unsafe extern "thiscall" fn(usize, usize, usize, usize, u32, u32, usize, usize, u32) -> u32>(IDX_FRIENDLY_CHECK_MATCH_INVITATION)(
-            this, a, b, club.addr(), day, year, data, text, size); // a caixa
+        show_error_at(0x9cd0a0, 0x1527);
+        return 1;
     }
     let format: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF);
     // 0x66f4e0: add esp, 8 / 0x14 afterwards -> cdecl (variadic)
@@ -633,7 +633,7 @@ pub(crate) fn news_text_regions(text: usize, size: u32) -> Vec<(usize, usize)> {
 /// `friendly_check_tournament_invitation(club, tournament, text, size)`, called by the tournament invitation news item:
 /// tells whether the tournament invitation still holds.
 ///
-/// With a text and a size below 100: the box of line 0x1575 and 1 (the original). Without a tournament or with its date
+/// With a text and a size below 100: the box of line 0x1575 and 1. Without a tournament or with its date
 /// (`tournament_slot::START_DATE`) before today + 2 days: "This competition has been cancelled" (with text) and 0. The
 /// club free on the date (`FN_FRIENDLY_IS_CLUB_FREE_ON_DATE` with type `tournament_slot::KIND`): 1; otherwise, with
 /// text, "{} ... are unavailable for this competition." and 0.
@@ -641,7 +641,8 @@ pub(crate) fn news_text_regions(text: usize, size: u32) -> Vec<(usize, usize)> {
 pub(crate) unsafe extern "thiscall" fn friendly_check_tournament_invitation(this: usize, club: usize, tournament: usize, text: usize, size: u32) -> u32 {
     let club = Club(club);
     if text != 0 && (size as i16) < 100 {
-        return original_fn::<unsafe extern "thiscall" fn(usize, usize, usize, usize, u32) -> u32>(IDX_FRIENDLY_CHECK_TOURNAMENT_INVITATION)(this, club.addr(), tournament, text, size);
+        show_error_at(0x9cd0a0, 0x1575);
+        return 1;
     }
     let format: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF);
     let mut cancelled = tournament == 0;
@@ -792,7 +793,7 @@ pub(crate) const INTERNATIONAL_DATES: [(u8, u8, u8, u8, usize, usize); 110] = [
 /// creation): builds the table of the 110 international dates.
 ///
 /// Count 0xc8 in `.intl_date_count()` and the 0xfa0-byte table (malloc `exe::crt_malloc`: push n; add esp, 4 -> cdecl)
-/// in `.intl_date_table()` (without memory: the box of line 0x15d5, count 0: the original); writes the 110 dates of 20
+/// in `.intl_date_table()` (without memory: the box of line 0x15d5 and count 0); writes the 110 dates of 20
 /// bytes (weekday, day, month, year offset from the World Cup year, confederation and qualifying competition; the first
 /// 105 directly, the last 5 through `exe::friendly_international_date_set`: mov ecx, entry; 6 pushes; no add esp ->
 /// thiscall, ret 0x18); with the count below 110 (never: it is the 0xc8 above) the box of line 0x15d8; count 110, the
@@ -806,9 +807,9 @@ pub(crate) unsafe extern "thiscall" fn build_international_date_table(this: usiz
     let t = exe::crt_malloc(0xfa0);
     this.set_intl_date_table(t);
     if t == 0 {
-        // simplification: out of memory, the box; the original redoes the calculation and falls into it (too rare to copy the box)
-        this.set_intl_date_count(0xc8);
-        return original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_BUILD_INTERNATIONAL_DATE_TABLE)(this.addr());
+        show_error_at(0x9cd0a0, 0x15d5);
+        this.set_intl_date_count(0);
+        return;
     }
     for (k, &(semana, day, mes, ano, continente, competicao)) in INTERNATIONAL_DATES.iter().enumerate() {
         let e = this.intl_date_table() + k * 0x14;
@@ -1351,7 +1352,7 @@ pub(crate) unsafe extern "thiscall" fn send_friendly_request(this: usize, m: usi
         };
         this.set_request_reply_list(l);
         if l == 0 {
-            return original_fn::<unsafe extern "thiscall" fn(usize, usize)>(IDX_SEND_FRIENDLY_REQUEST)(this.addr(), m); // simplification: out of memory, the original’s message box
+            return show_error_at(0x9cd0a0, 0x982);
         }
     }
     let copy = m;
@@ -1415,7 +1416,7 @@ pub(crate) unsafe extern "thiscall" fn build_nation_list(this: usize) {
     let p = exe::crt_malloc((read_i32(G_NATION_COUNT) as u32).wrapping_mul(4));
     this.set_sorted_nations(p);
     if p == 0 {
-        return original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_BUILD_NATION_LIST)(this.addr()); // simplification: out of memory, the original’s message box
+        return show_error_at(0x9cd0a0, 0x15af);
     }
     for n in nations_with_continent() {
         let k = this.sorted_nation_count();
@@ -1516,14 +1517,18 @@ pub(crate) unsafe extern "stdcall" fn friendly_club_reputation_tier(club: usize)
     }
 }
 
-/// the rest days around a friendly by kind: 2 for kinds 1 and 10, 3 for kind 2, else 1
+/// the rest days around a friendly by kind: 2 for kinds 1 and 10, 3 for kind 2, 1 for 0, 3, 4 and 11; any other kind,
+/// the error box (friendly.cpp, line 0xf18) and 1
 /// Original: `friendly_get_rest_days_for_kind` (0x5c74d0, friendly.cpp, stdcall, ret 4).
 pub(crate) unsafe extern "stdcall" fn friendly_get_rest_days_for_kind(kind: u32) -> u8 {
     match kind as u8 as i8 {
         1 | 10 => 2,
         2 => 3,
         0 | 3 | 4 | 11 => 1,
-        _ => original_fn::<unsafe extern "stdcall" fn(u32) -> u8>(IDX_FRIENDLY_GET_REST_DAYS_FOR_KIND)(kind),
+        _ => {
+            show_error_at(0x9cd0a0, 0xf18);
+            1
+        }
     }
 }
 
@@ -2321,13 +2326,14 @@ pub(crate) unsafe extern "C" fn compare_fixture_records_by_date(a: usize, b: usi
 /// booked friendly's slot (`exe::friendly_find_scheduled_friendly_slot` by the fixture's day +0, year +2, club
 /// `friendly_match::AWAY_CLUB` and opponent `friendly_match::HOME_CLUB`: `scheduled_friendly_slot::OPPONENT` = 0 and
 /// `scheduled_friendly_slot::STATUS` = 0) and removes the fixture from the `.friendly_match_list()` list
-/// (`exe::llist_remove`, which frees it). A null fixture or no `.friendly_match_list()` list: the original routine
-/// ("Error" box).
+/// (`exe::llist_remove`, which frees it). A null fixture or no `.friendly_match_list()` list: the error box (line
+/// 0x1165) and nothing else.
 /// Original: `Friendly::remove_friendly_match` (0x5c87b0, friendly.cpp, thiscall, ret 8).
 pub(crate) unsafe extern "thiscall" fn remove_friendly_match(this: usize, game: usize, clear_slot: u32) -> u32 {
     let this = Friendly(this);
     if game == 0 || this.friendly_match_list().is_null() {
-        return original_fn::<unsafe extern "thiscall" fn(usize, usize, u32) -> u32>(IDX_REMOVE_FRIENDLY_MATCH)(this.addr(), game, clear_slot);
+        show_error_at(0x9cd0a0, 0x1165);
+        return 0; // ponytail: the original leaves the box's eax; no caller reads it
     }
     let recomecar = || {
         let l = Llist(this.request_reply_list());

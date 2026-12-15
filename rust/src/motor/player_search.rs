@@ -452,14 +452,11 @@ pub(crate) unsafe fn set_search_scout(l: usize, scout: usize) {
 /// `player_search_find_or_claim_player_slot(person, reservar)`: returns the player's slot among the 50 of the watched
 /// club's record (0x1a2 bytes from +4: +0 the id, −1 free), called by its match
 /// (`player_search_record_scouted_club_match`) and by the screens (`find_club_search_entry`). The slot with the
-/// person's id; otherwise, with `reservar`, the first free one gets the id (null person: −1), zeroes word +4 and bytes
-/// +0x1a0 and +0x1a1 and is returned (none free: the box of line 0x210d and 0); without `reservar`, 0.
+/// person's id; otherwise, with `reservar`, the first free one gets the id, zeroes word +4 and bytes +0x1a0 and +0x1a1
+/// and is returned (none free: the box of line 0x210d and 0); without `reservar`, 0. A null person faults on the id
+/// read, as in the original (which reads the id before its null check).
 /// Original: `player_search_find_or_claim_player_slot` (0x7bd700, player_search.cpp, thiscall, ret 8).
 pub(crate) unsafe extern "thiscall" fn player_search_find_or_claim_player_slot(this: usize, person: usize, reservar: u32) -> usize {
-    if person == 0 {
-        // simplification: the original reads the person’s id before checking the pointer (it would crash); kept as in the original
-        return original_fn::<unsafe extern "thiscall" fn(usize, usize, u32) -> usize>(IDX_PLAYER_SEARCH_FIND_OR_CLAIM_PLAYER_SLOT)(this, person, reservar);
-    }
     let id = read_usize(person) as i32;
     let slot = |i: i8| this + 4 + i as usize * 0x1a2;
     let mut free: i8 = -1;
@@ -668,21 +665,23 @@ pub(crate) unsafe fn rival_manager_passes_draws(c: Club) -> bool {
 // 0x53e990 only reads: compare the value
 compare_value!(compare_get_scout, get_scout, IDX_GET_SCOUT, () -> usize);
 
-/// stores the player search slot (0 to 9)
+/// stores the player search slot (0 to 9); outside 0..9, the error box (`player_search.cpp 211`) and 0.
 /// Original: `PLAYER_SEARCH::set_slot_index` (0x7ae640, player_search.cpp, thiscall).
 pub(crate) unsafe extern "thiscall" fn set_slot_index(search: usize, slot: i8) -> u32 {
     if !(0..=9).contains(&slot) {
-        return original_fn::<unsafe extern "thiscall" fn(usize, i8) -> u32>(IDX_SET_SLOT_INDEX)(search, slot);
+        show_error_at(0xa701b0, 0xd3);
+        return 0;
     }
     write_i8(search + 4, slot);
     1
 }
 
-/// stores the player search list type (1 to 4)
+/// stores the player search list type (1 to 4); any other, the error box (`player_search.cpp 234`) and 0.
 /// Original: `PLAYER_SEARCH::set_list_type` (0x7ae6e0, player_search.cpp, thiscall).
 pub(crate) unsafe extern "thiscall" fn set_list_type(search: usize, kind: i8) -> u32 {
     if !(1..=4).contains(&kind) {
-        return original_fn::<unsafe extern "thiscall" fn(usize, i8) -> u32>(IDX_SET_LIST_TYPE)(search, kind);
+        show_error_at(0xa701b0, 0xea);
+        return 0;
     }
     write_i8(search + player_search_fields::LIST_TYPE, kind);
     1
@@ -709,11 +708,17 @@ pub(crate) unsafe extern "thiscall" fn set_scout(this: usize, scout: usize) -> u
     1
 }
 
-/// stores the human manager id in the player search
+/// stores the human manager id in the player search; a null person (error box `player_search.cpp 181`) or one below
+/// the last 16 staff (`player_search.cpp 188`) returns 0.
 /// Original: `PLAYER_SEARCH::set_manager` (0x7ae570, player_search.cpp, thiscall).
 pub(crate) unsafe extern "thiscall" fn set_manager(search: usize, person: usize) -> u32 {
-    if person == 0 || read_i32(person) < read_i32(G_STAFF_COUNT) - 0x10 {
-        return original_fn::<unsafe extern "thiscall" fn(usize, usize) -> u32>(IDX_SET_MANAGER)(search, person);
+    if person == 0 {
+        show_error_at(0xa701b0, 0xb5);
+        return 0;
+    }
+    if read_i32(person) < read_i32(G_STAFF_COUNT) - 0x10 {
+        show_error_at(0xa701b0, 0xbc);
+        return 0;
     }
     write_i32(search, read_i32(person));
     1
@@ -723,12 +728,13 @@ pub(crate) unsafe extern "thiscall" fn set_manager(search: usize, person: usize)
 /// assignment is set (club `player_search_fields::ASSIGNED_CLUB`, nation `player_search_fields::ASSIGNED_NATION`,
 /// region `player_search_fields::ASSIGNED_REGION` byte, competition `player_search_fields::ASSIGNED_COMP` above −1;
 /// base `player_search_fields::ASSIGNED_BASE`, opponent `player_search_fields::ASSIGNED_OPPONENT` non-null), copies the
-/// six to the outputs and returns 1; none: 0. A scout that does not check out: the original routine ("Error" box and
-/// 0).
+/// six to the outputs and returns 1; none: 0. A scout that does not check out: the error box (`player_search.cpp 616`)
+/// and 0.
 /// Original: `PLAYER_SEARCH::get_scout_assignment` (0x7aefd0, player_search.cpp, thiscall, ret 0x18).
 pub(crate) unsafe extern "thiscall" fn get_scout_assignment(this: usize, club: *mut u32, nation: *mut u32, region: *mut u8, comp: *mut u32, base: *mut u32, opponent: *mut u32) -> u32 {
     if check_search_scout(this).is_none() {
-        return original_fn::<unsafe extern "thiscall" fn(usize, *mut u32, *mut u32, *mut u8, *mut u32, *mut u32, *mut u32) -> u32>(IDX_GET_SCOUT_ASSIGNMENT)(this, club, nation, region, comp, base, opponent); // message box: original only
+        show_error_at(0xa701b0, 0x268);
+        return 0;
     }
     let marked = read_usize(this + player_search_fields::ASSIGNED_CLUB) as i32 > -1
         || read_usize(this + player_search_fields::ASSIGNED_NATION) as i32 > -1

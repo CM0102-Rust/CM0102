@@ -404,12 +404,17 @@ pub(crate) unsafe extern "thiscall" fn set_slot_string(this: usize, field: u32, 
 /// `News::send_to_continent_managers(news, continent)`: continent scope (`news_item::REACH` = 3) and delivery
 /// (`exe::news_deliver_to_manager` with 0) to each active human manager whose club (`staff::CLUB_JOB`) has its nation
 /// (`.nation()`) in the `continent` (`.continent()`) or whose nation (`staff::NATION`) is in it. Returns 1, or 0 on the
-/// first refusal. Null news or continent: as in the original ("Error" box).
+/// first refusal. Null news (`news.cpp 8485`) or continent (`8493`): the error box and 0.
 /// Original: `News::send_to_continent_managers` (0x786640, news.cpp, thiscall, ret 8).
 pub(crate) unsafe extern "thiscall" fn send_to_continent_managers(this: usize, news: usize, continent: usize) -> u32 {
     let _texts = news_texts_posting(news); // CM_TEXTO_NOTICIAS
-    if news == 0 || continent == 0 {
-        return original_fn::<unsafe extern "thiscall" fn(usize, usize, usize) -> u32>(IDX_SEND_TO_CONTINENT_MANAGERS)(this, news, continent); // message box: original only
+    if news == 0 {
+        show_error_at(0xa693ec, 0x2125);
+        return 0;
+    }
+    if continent == 0 {
+        show_error_at(0xa693ec, 0x212d);
+        return 0;
     }
     deliver_to_human_managers(this, news, 3, |p| {
         let c = Club(read_usize(p + staff::CLUB_JOB));
@@ -431,13 +436,18 @@ pub(crate) unsafe extern "thiscall" fn send_to_continent_managers(this: usize, n
 /// `News::send_to_comp_region(news, comp)`: with the competition's nation (`.nation()`), to the nation's managers
 /// (`FN_NEWS_SEND_TO_NATION_CLUB_MANAGERS`); otherwise, with the continent (`.continent()`), to the continent's
 /// (`FN_NEWS_SEND_TO_CONTINENT_MANAGERS`); otherwise to all (`FN_NEWS_SEND_TO_ALL_MANAGERS`). Returns what the delivery
-/// returns. Null news or competition: as in the original ("Error" box).
+/// returns. Null news (`news.cpp 8645`) or competition (`8653`): the error box and 0.
 /// Original: `News::send_to_comp_region` (0x786860, news.cpp, thiscall, ret 8).
 pub(crate) unsafe extern "thiscall" fn send_to_comp_region(this: usize, news: usize, comp: usize) -> u32 {
     let _texts = news_texts_posting(news); // CM_TEXTO_NOTICIAS
     let comp = Competition(comp);
-    if news == 0 || comp.is_null() {
-        return original_fn::<unsafe extern "thiscall" fn(usize, usize, usize) -> u32>(IDX_SEND_TO_COMP_REGION)(this, news, comp.addr()); // message box: original only
+    if news == 0 {
+        show_error_at(0xa693ec, 0x21c5);
+        return 0;
+    }
+    if comp.is_null() {
+        show_error_at(0xa693ec, 0x21cd);
+        return 0;
     }
     let nation = comp.nation();
     if !nation.is_null() {
@@ -467,13 +477,23 @@ pub(crate) unsafe fn manager_of_news_club(news: usize, o: usize) -> usize {
 /// to 0xb, 0x27 and 0x28; category 4, 0xbb8, 0xbb9 and 0xbc4; category 5, a fixed list, 0xfa1 if the person is the
 /// manager of the club in data 5 (+0x19) and 0xfb6 if he is that of data 4 (+0x15) or of data 5; category 6, 0x1770 if
 /// data 0 (`news_item::DATA`) is one of the 16 human managers (`G_STAFF_COUNT`); category 1, 0x1388; the rest, 0. The
-/// original calls `exe::newsitem_get_category` up to six times (it only reads): the port calls it once. Null person or
-/// type outside 1..0x1790 (`exe::newsitem_get_category`'s box): as in the original.
+/// original calls `exe::newsitem_get_category` up to six times (it only reads): the port calls it once. Null person: the error
+/// box (`news.cpp 6992`) and 0; type outside 1..0x1790: get_category's error box seven times (one per category
+/// tested) and 0.
 /// Original: `NewsItem::is_important_for` (0x784eb0, news.cpp, thiscall, ret 4).
 pub(crate) unsafe extern "thiscall" fn is_important_for(news: usize, person: usize) -> u8 {
     let t = read_usize(news) as i32;
-    if person == 0 || !(1..=0x1790).contains(&t) {
-        return original_fn::<unsafe extern "thiscall" fn(usize, usize) -> u8>(IDX_IS_IMPORTANT_FOR)(news, person); // message box: original only
+    if person == 0 {
+        show_error_at(0xa693ec, 0x1b50);
+        return 0;
+    }
+    if !(1..=0x1790).contains(&t) {
+        // no category: the original asks for it once per category it tests (2, 7, 3, 6, 4, 5, 1), each time with
+        // get_category's error box, and gives 0
+        for _ in 0..7 {
+            get_category(news);
+        }
+        return 0;
     }
     let r = match (exe::newsitem_get_category(news) as u32) as u8 {
         2 => matches!(t, 7..=0xb | 0x27 | 0x28),
@@ -498,12 +518,17 @@ pub(crate) unsafe extern "thiscall" fn is_important_for(news: usize, person: usi
 ///
 /// `slot.get_slot_string(dest, n)`: copies the text stored from slot `slot` (+5 + 4 × slot) into `dest` like
 /// strncpy (`exe::at_9466d0`: up to the zero, padding with zeros up to `n`) and zeroes the last byte (`dest[n − 1]`). Returns
-/// 1. Slot outside 0..49, null destination or `n` < 1: as in the original ("Error" box and 0).
+/// 1. Slot outside 0..49 (`news.cpp 7871`), null destination or `n` < 1 (`7879`): the error box and 0.
 /// Original: `NewsItem::get_slot_string` (0x785a20, news.cpp, thiscall, ret 0xc).
 pub(crate) unsafe extern "thiscall" fn get_slot_string(news: usize, given: u32, target: *mut u8, n: i32) -> u32 {
     let k = given as u8 as i8;
-    if !(0..0x32).contains(&k) || target.is_null() || n < 1 {
-        return original_fn::<unsafe extern "thiscall" fn(usize, u32, *mut u8, i32) -> u32>(IDX_GET_SLOT_STRING)(news, given, target, n); // message box: original only
+    if !(0..0x32).contains(&k) {
+        show_error_at(0xa693ec, 0x1ebf);
+        return 0;
+    }
+    if target.is_null() || n < 1 {
+        show_error_at(0xa693ec, 0x1ec7);
+        return 0;
     }
     covered!("cpk_6 data text");
     let source = (news + 5 + 4 * k as usize) as *const u8; // o dado
@@ -546,12 +571,13 @@ pub(crate) unsafe fn deliver_to_human_managers(this: usize, news: usize, reach: 
 }
 
 /// all scope (`news_item::REACH` = 4) and delivery (`exe::news_deliver_to_manager`) to every active human manager; 1,
-/// or 0 on the first refusal
+/// or 0 on the first refusal; null news: the error box (`news.cpp 8603`) and 0
 /// Original: `News::send_to_all_managers` (0x786780, news.cpp, thiscall, ret 4).
 pub(crate) unsafe extern "thiscall" fn send_to_all_managers(this: usize, news: usize) -> u32 {
     let _texts = news_texts_posting(news); // CM_TEXTO_NOTICIAS
     if news == 0 {
-        return original_fn::<unsafe extern "thiscall" fn(usize, usize) -> u32>(IDX_SEND_TO_ALL_MANAGERS)(this, news); // message box: original only
+        show_error_at(0xa693ec, 0x219b);
+        return 0;
     }
     deliver_to_human_managers(this, news, 4, |_| true) as u32
 }
@@ -561,12 +587,17 @@ pub(crate) unsafe extern "thiscall" fn send_to_all_managers(this: usize, news: u
 ///
 /// `News::send_to_division_managers(news, division)`: division scope (`news_item::REACH` = 1) and delivery to each
 /// active human manager with a club (`staff::CLUB_JOB`) in the `division` (`.division()`). Returns 1, or 0 on the first
-/// refusal. Null news or division: as in the original ("Error" box).
+/// refusal. Null news (`news.cpp 8283`) or division (`8291`): the error box and 0.
 /// Original: `News::send_to_division_managers` (0x7862d0, news.cpp, thiscall, ret 8).
 pub(crate) unsafe extern "thiscall" fn send_to_division_managers(this: usize, news: usize, division: usize) -> u32 {
     let _texts = news_texts_posting(news); // CM_TEXTO_NOTICIAS
-    if news == 0 || division == 0 {
-        return original_fn::<unsafe extern "thiscall" fn(usize, usize, usize) -> u32>(IDX_SEND_TO_DIVISION_MANAGERS)(this, news, division); // message box: original only
+    if news == 0 {
+        show_error_at(0xa693ec, 0x205b);
+        return 0;
+    }
+    if division == 0 {
+        show_error_at(0xa693ec, 0x2063);
+        return 0;
     }
     deliver_to_human_managers(this, news, 1, |p| {
         let c = Club(read_usize(p + staff::CLUB_JOB));
@@ -579,12 +610,17 @@ pub(crate) unsafe extern "thiscall" fn send_to_division_managers(this: usize, ne
 ///
 /// `News::send_to_nation_managers(news, nation)`: nation scope (`news_item::REACH` = 2) and delivery to each active
 /// human manager whose club (`staff::CLUB_JOB`) or national team (`staff::NATIONAL_JOB`) belongs to the `nation`
-/// (`club::NATION`). Returns 0. Null news or nation: as in the original ("Error" box).
+/// (`club::NATION`). Returns 0. Null news (`news.cpp 8349`) or nation (`8357`): the error box and 0.
 /// Original: `News::send_to_nation_managers` (0x7863f0, news.cpp, thiscall, ret 8).
 pub(crate) unsafe extern "thiscall" fn send_to_nation_managers(this: usize, news: usize, nation: usize) -> u32 {
     let _texts = news_texts_posting(news); // CM_TEXTO_NOTICIAS
-    if news == 0 || nation == 0 {
-        return original_fn::<unsafe extern "thiscall" fn(usize, usize, usize) -> u32>(IDX_SEND_TO_NATION_MANAGERS)(this, news, nation); // message box: original only
+    if news == 0 {
+        show_error_at(0xa693ec, 0x209d);
+        return 0;
+    }
+    if nation == 0 {
+        show_error_at(0xa693ec, 0x20a5);
+        return 0;
     }
     deliver_to_human_managers(this, news, 2, |p| {
         let (c, s) = (read_usize(p + staff::CLUB_JOB), read_usize(p + staff::NATIONAL_JOB));
@@ -599,13 +635,18 @@ pub(crate) unsafe extern "thiscall" fn send_to_nation_managers(this: usize, news
 /// `News::send_to_nation_club_managers(news, nation)`: the news gets the nation scope (`news_item::REACH` = 2) and goes
 /// (`exe::news_deliver_to_manager` with 0) to each of the 16 human managers (the last 16 of `G_STAFF_TABLE`,
 /// `staff::SIZE` bytes) who are active (`.classification()` = 1) with a club (`.club_job()`) of the `nation`
-/// (`.nation()`); the first refused delivery (0) stops it. Returns 0. Null news or nation: as in the original ("Error"
-/// box).
+/// (`.nation()`); the first refused delivery (0) stops it. Returns 0. Null news (`news.cpp 8418`) or nation (`8426`): the
+/// error box and 0.
 /// Original: `News::send_to_nation_club_managers` (0x786520, news.cpp, thiscall, ret 8).
 pub(crate) unsafe extern "thiscall" fn send_to_nation_club_managers(this: usize, news: usize, nation: usize) -> u32 {
     let _texts = news_texts_posting(news); // CM_TEXTO_NOTICIAS
-    if news == 0 || nation == 0 {
-        return original_fn::<unsafe extern "thiscall" fn(usize, usize, usize) -> u32>(IDX_SEND_TO_NATION_CLUB_MANAGERS)(this, news, nation); // message box: original only
+    if news == 0 {
+        show_error_at(0xa693ec, 0x20e2);
+        return 0;
+    }
+    if nation == 0 {
+        show_error_at(0xa693ec, 0x20ea);
+        return 0;
     }
     write_u8(news + news_item::REACH, 2); // the nation’s reach
     for i in 0..0x10usize {
@@ -656,13 +697,17 @@ pub(crate) unsafe fn inbox_news_item(news: usize, start: i32, k: i32) -> usize {
 ///
 /// Without a category (0): the entry's total (+8, negative becomes 0). With a category: of the 100 news items in the
 /// inbox (start at entry +0; −1 = empty, 0), the occupied ones (`news_item::ID`) of the category
-/// (`exe::newsitem_get_category`) not yet read (`news_item::READ` = 0). Null manager or out of range: as in the
-/// original (error box).
+/// (`exe::newsitem_get_category`) not yet read (`news_item::READ` = 0). Null manager (`news.cpp 8974`) or a negative
+/// index (`8985`): the error box and 0.
 /// Original: `News::count_unread` (0x786fe0, news.cpp, thiscall).
 pub(crate) unsafe extern "thiscall" fn count_unread(news: usize, manager: usize, category: u32) -> i32 {
-    let entry = match if manager == 0 { None } else { manager_inbox_entry(news, manager) } {
-        Some(e) => e,
-        None => return original_fn::<unsafe extern "thiscall" fn(usize, usize, u32) -> i32>(IDX_COUNT_UNREAD)(news, manager, category),
+    if manager == 0 {
+        show_error_at(0xa693ec, 0x230e);
+        return 0;
+    }
+    let Some(entry) = manager_inbox_entry(news, manager) else {
+        show_error_at(0xa693ec, 0x2319);
+        return 0;
     };
     let total = (entry + 8) as *mut i32;
     if *total < 0 {
@@ -711,23 +756,43 @@ pub(crate) unsafe fn set_slot_target(news: usize, manager: usize, id: u32, slot:
 /// Writes a value into a slot of a news item in the human manager's inbox and into its local copy.
 ///
 /// Writes `value` into slot `slot` (dword +5 + 4 × slot) of news item `id` (+0xd6) in the human manager's inbox, first
-/// into the `copy` (if any) and then into the inbox one; 1 if found. Empty inbox: only the copy, 0. Error cases: as in
-/// the original.
+/// into the `copy` (if any) and then into the inbox one; 1 if found. Empty inbox: only the copy, 0. The error box and 0
+/// (`news.cpp`): null manager (`8881`), id 0 (`8889`), slot outside 0..49 (`8897`), copy of another item (`8912`); after
+/// the copy is written, a negative manager index (`8924`) or the item not in the inbox (`8951`).
 /// Original: `News::set_item_slot` (0x786d30, news.cpp, thiscall).
 pub(crate) unsafe extern "thiscall" fn set_item_slot(news: usize, manager: usize, id: u32, slot: i32, value: u32, copy: usize) -> u32 {
-    let target = match set_slot_target(news, manager, id, slot, copy) {
-        Ok(a) => a,
-        Err(()) => return original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, i32, u32, usize) -> u32>(IDX_SET_ITEM_SLOT)(news, manager, id, slot, value, copy),
+    let failed = |row: u32| {
+        show_error_at(0xa693ec, row);
+        0
     };
+    if manager == 0 {
+        return failed(0x22b1);
+    }
+    if id == 0 {
+        return failed(0x22b9);
+    }
+    if !(0..0x32).contains(&slot) {
+        return failed(0x22c1);
+    }
     if copy != 0 {
+        if read_u32(copy + news_item::ID) != id {
+            return failed(0x22d0);
+        }
         write_u32(copy + 5 + 4 * slot as usize, value);
     }
-    match target {
+    let Some(entry) = manager_inbox_entry(news, manager) else {
+        return failed(0x22dc);
+    };
+    let start = read_i32(entry);
+    if start == -1 {
+        return 0;
+    }
+    match (0..100).map(|k| inbox_news_item(news, start, k)).find(|&n| read_u32(n + news_item::ID) == id) {
         Some(n) => {
             write_u32(n + 5 + 4 * slot as usize, value); // mark in the box
             1
         }
-        None => 0,
+        None => failed(0x22f7),
     }
 }
 
@@ -865,8 +930,8 @@ pub(crate) unsafe extern "thiscall" fn get_inbox_items(this: usize, manager: usi
 /// Returns the news category by the thousands range of its type.
 ///
 /// (thiscall) The news category by the thousands of the type (+0): 1..999 → 2, 1000.. → 7, 2000.. → 3, 3000.. → 4,
-/// 4000.. → 5, 5000.. → 1, 6000..0x1790 → 6. Anything else: as in the original (error box). Returns the whole eax like
-/// the original (the type with al replaced).
+/// 4000.. → 5, 5000.. → 1, 6000..0x1790 → 6. Anything else: the error box (`news.cpp 7755`) and 0. Returns the whole
+/// eax like the original (the type with al replaced).
 /// Original: `NewsItem::get_category` (0x785670, news.cpp, thiscall).
 pub(crate) unsafe extern "thiscall" fn get_category(news: usize) -> u32 {
     let t = read_i32(news);
@@ -878,25 +943,31 @@ pub(crate) unsafe extern "thiscall" fn get_category(news: usize) -> u32 {
         4000..=4999 => 5,
         5000..=5999 => 1,
         6000..=0x1790 => 6,
-        _ => return original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_GET_CATEGORY)(news),
+        _ => {
+            // ponytail: al = 0 as in the original; its upper bytes come from the box's return, which callers ignore
+            show_error_at(0xa693ec, 0x1e4b);
+            return 0;
+        }
     };
     (t as u32 & 0xffff_ff00) | c
 }
 
-/// the value of one of the 50 news item slots
+/// the value of one of the 50 news item slots; outside 0..49, the error box (`news.cpp 7797`) and 0
 /// Original: `NewsItem::get_slot` (0x785830, news.cpp, thiscall).
 pub(crate) unsafe extern "thiscall" fn get_slot(news: usize, slot: i8) -> u32 {
     if !(0..0x32).contains(&slot) {
-        return original_fn::<unsafe extern "thiscall" fn(usize, i8) -> u32>(IDX_GET_SLOT)(news, slot);
+        show_error_at(0xa693ec, 0x1e75);
+        return 0;
     }
     read_u32(news + 5 + slot as usize * 4)
 }
 
-/// stores news field 0..49
+/// stores news field 0..49; outside it, the error box (`news.cpp 7773`) and 0
 /// Original: `set_news_field` (0x785790, news.cpp, thiscall).
 pub(crate) unsafe extern "thiscall" fn set_news_field(t: usize, k: i8, value: u32) -> u32 {
     if !(0..0x32).contains(&k) {
-        return original_fn::<unsafe extern "thiscall" fn(usize, i8, u32) -> u32>(IDX_SET_NEWS_FIELD)(t, k, value);
+        show_error_at(0xa693ec, 0x1e5d);
+        return 0;
     }
     write_u32(t + 5 + 4 * k as usize, value);
     1

@@ -302,7 +302,7 @@ pub(crate) unsafe extern "thiscall" fn intertoto_cup_update_for_date(this: usize
 /// Intertoto, stage 0, round `fixture::ROUND_NAME` of the match, weight(0x14, 0x50), and the club leaves European
 /// competition (`leave_euro_competition`: `club::CONTINENTAL_COMP_ID` = −1).
 /// Original: `IntertotoCup::update_staff_records_for_status` (0x633c10, intertoto_cup.cpp, thiscall, ret 0x18).
-pub(crate) unsafe extern "thiscall" fn intertoto_cup_update_staff_records_for_status(this: usize, club: usize, outcome: u32, a3: u32, a4: u32, game: usize, a6: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn intertoto_cup_update_staff_records_for_status(this: usize, club: usize, outcome: u32, _a3: u32, _a4: u32, game: usize, _a6: u32) -> u32 {
     let game = Fixture(game);
     let this = Cup(this);
     let club = Club(club);
@@ -321,11 +321,7 @@ pub(crate) unsafe extern "thiscall" fn intertoto_cup_update_staff_records_for_st
             if next >= n {
                 return 0;
             }
-            let div = n as i32 - 1;
-            if div == 0 {
-                return original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, u32, u32, usize, u32) -> u32>(IDX_INTERTOTO_CUP_UPDATE_STAFF_RECORDS_FOR_STATUS)(this.addr(), club.addr(), outcome, a3, a4, game.addr(), a6); // simplification: the original falls into the division
-            }
-            let q = (r as i32 * 99) / div;
+            let q = x86_idiv(r as i32 * 99, n as i32 - 1).0; // a single round: the original's divide error
             let weight = (q as u32 & !0xff) | (q as u8).wrapping_add(1) as u32; // inc al
             let round = read_u16(this.round_table().wrapping_add((next as isize * 0x68) as usize) + 7) as u32;
             // simplification: the stage goes in a register whose high 16 bits are those of the next round’s movsx (zero); clears

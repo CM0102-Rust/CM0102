@@ -257,18 +257,19 @@ pub(crate) const REGION_NAMES: [(usize, usize); 14] = [
 /// game's address), copied. Otherwise, through `FN_LANGLIB_SPRINTF`: in languages 2, 4, 5 and 9 the adjective with form
 /// 0xff and the noun with the others; in the rest the opposite; the Caribbean: "Caribbean" in languages 2, 4, 5 and 9,
 /// otherwise the region texts (form 0xff) or regionality texts, with the empty string 0xad9c64. Returns 1. Null text,
-/// region out of range or size (signed short) < 100: the original (error box). Used in the region order
+/// region out of range or size (signed short) < 100: 0, with no box (the text is cleared before the checks, so a null
+/// text faults there, as in the original). Used in the region order
 /// (`get_regions_sorted_by_name`, in Rust), in the player search (player_search, search_screens) and in screens without
 /// a module (0x7db360, 0x7e13d0, 0x7e29e0).
 /// Original: `get_region_name` (0x616f20, index.cpp, cdecl).
 pub(crate) unsafe extern "C" fn get_region_name(region: u32, text: usize, size: u32, form: u32) -> u32 {
     let r = region as u8 as i8;
-    if text == 0 || !(1..=14).contains(&r) || (size as u16 as i16) < 100 {
-        return original_fn::<unsafe extern "C" fn(u32, usize, u32, u32) -> u32>(IDX_GET_REGION_NAME)(region, text, size, form);
+    write_u8(text, 0);
+    if !(1..=14).contains(&r) || text == 0 || (size as u16 as i16) < 100 {
+        return 0;
     }
     let language: unsafe extern "C" fn() -> i32 = core::mem::transmute(FN_LANGLIB_GET_LANGUAGE);
     let format: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF);
-    write_u8(text, 0);
     let r = r as i32;
     let fb = form as u8;
     let i = language(); // the original rereads [0x9eb2dc] on every question (the same value)
@@ -342,15 +343,16 @@ pub(crate) const CONTINENT_NAMES_LANGUAGE_4: [[usize; 5]; 6] = [
 /// the language's text by continent (id +0 compared with the keys `KEY_CONTINENT_AFRICA`, `KEY_CONTINENT_ASIA`,
 /// `KEY_CONTINENT_EUROPE`, `KEY_CONTINENT_NORTH_AMERICA`, `KEY_CONTINENT_OCEANIA`, in that order) and by the adjective
 /// form (`FN_GET_ADJECTIVE_FORM_INDEX`, already in Rust, through the game's address). Returns 1. Null continent or
-/// text, or size (signed short) < 50: the original (0). Used in the search (find_screens), the Menubar, the day's
+/// text, or size (signed short) < 50: 0, with no box (the text is cleared first, so a null text faults there, as in
+/// the original). Used in the search (find_screens), the Menubar, the day's
 /// matches (`open_day_fixtures_screen`, in Rust) and 0x7dd400.
 /// Original: `get_continent_adjective` (0x6177f0, index.cpp, cdecl).
 pub(crate) unsafe extern "C" fn get_continent_adjective(continent: usize, text: usize, size: u32, form: u32) -> u32 {
+    write_u8(text, 0);
     if continent == 0 || text == 0 || (size as u16 as i16) < 0x32 {
-        return original_fn::<unsafe extern "C" fn(usize, usize, u32, u32) -> u32>(IDX_GET_CONTINENT_ADJECTIVE)(continent, text, size, form);
+        return 0;
     }
     let adjective: unsafe extern "C" fn(u32, u32) -> u8 = core::mem::transmute(FN_GET_ADJECTIVE_FORM_INDEX);
-    write_u8(text, 0);
     let own = continent + continent::ADJECTIVE; // the record’s adjective (dbu)
     let table = if form as u8 == 0 {
         None

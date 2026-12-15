@@ -4417,7 +4417,8 @@ pub(crate) unsafe fn is_offer_eligible(o: Offer, club: u32) -> bool {
 /// Is the person in the list (iterator `next_list_item`, restored at the end)?
 ///
 /// Is the person `*p` in the list `[this+8]` (count word at +0, iterator `next_list_item` with the position at +0xa, restarted
-/// from +2 and restored at the end)? A list that ends before the count: the original (error box). Returns only `al`.
+/// from +2 and restored at the end)? A list that ends before the count: the iterator restored, the error box
+/// (`manager_manager.cpp 14116`) and 0. Returns only `al`.
 /// Original: `person_in_list` (0x69fc60, manager_manager.cpp, thiscall).
 pub(crate) unsafe extern "thiscall" fn person_in_list(t: usize, p: *const i32) -> u8 {
     let list = Llist(read_usize(t + 8));
@@ -4428,7 +4429,8 @@ pub(crate) unsafe extern "thiscall" fn person_in_list(t: usize, p: *const i32) -
         let e = exe::llist_get_next(list);
         if e == 0 {
             list.set_cursor((stored) as usize);
-            return original_fn::<unsafe extern "thiscall" fn(usize, *const i32) -> u8>(IDX_PERSON_IN_LIST)(t, p);
+            show_error_at(0x9f18a4, 0x3724); // manager_manager.cpp
+            return 0;
         }
         if read_i32(e + 6) == *p {
             list.set_cursor((stored) as usize);

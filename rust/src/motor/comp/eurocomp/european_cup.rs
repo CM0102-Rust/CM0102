@@ -1262,8 +1262,8 @@ pub(crate) unsafe extern "thiscall" fn european_cup_set_club_progress(this: usiz
 }
 
 /// Builds the round table: in the group stages, the 6-round schedule (phase 1 dates in September and October and phase
-/// 2 from November to March, by half) with fixture 0 of each round empty; the qualifying rounds and the knockout stay
-/// with the original. Method +0x3c of the Champions League, SEH frame for the local dates with no destructor on the
+/// 2 from November to March, by half) with fixture 0 of each round empty; the qualifying rounds and the knockout as
+/// cup rounds. Method +0x3c of the Champions League, SEH frame for the local dates with no destructor on the
 /// normal path: `EuropeanCup::create_round_table(stage, &rounds, &id, &league)`, called from the group draws
 /// (`draw_phase1_groups`, `draw_phase2_groups`) and the predicted positions (`european_cup_rank_teams`). In the group
 /// stages (char 0..11, and the negatives below −1, which fall into the same branch): league (if requested) = 1, rounds
@@ -1272,14 +1272,42 @@ pub(crate) unsafe extern "thiscall" fn european_cup_set_club_progress(this: usiz
 /// moved to the Tuesday (`exe::date_date_549f70`), one day earlier (`exe::date_sub_days`, which writes its static date)
 /// and the copy (`exe::date_operator_3d`), unused afterwards (the copy calls them the same way); the dates of
 /// `GROUP_STAGE_DATES` (`exe::league_round_set_date` with the cup's year `.year()`) and fixture 0 of each round empty
-/// (`exe::league_round_set_match_slot` with −1). The qualifying rounds (−1) and the knockout (12 onwards): the original
-/// through the trampoline. Returns the table.
+/// (`exe::league_round_set_match_slot` with −1). The qualifying rounds (−1): `single_stage_round_table` with
+/// `EUROPEAN_CUP_QUALIFYING_ROUNDS` (box line 0x12c). The knockout (12): league = 0, rounds = 3, id = 0, the table
+/// (`exe::crt_malloc`(0x138); out of memory, the box at line 0x1db and 0) with `EUROPEAN_CUP_KNOCKOUT_ROUNDS` (the final's
+/// venue 0x80 instead of 4 in 2000) and match-day slot 0 of each round cleared (`exe::cup_set_round_match_day`). Above
+/// 12: 0 without writing. Returns the table.
 /// Original: `EuropeanCup::create_round_table` (0x583c50, european_cup.cpp, thiscall, ret 0x10).
 pub(crate) unsafe extern "thiscall" fn european_cup_create_round_table(this: usize, stage: u32, rounds: *mut i16, id: *mut i16, league: *mut i32) -> usize {
     let this = Cup(this);
     let f = stage as u8 as i8;
-    if f == -1 || f >= 0xc {
-        return original_fn::<unsafe extern "thiscall" fn(usize, u32, *mut i16, *mut i16, *mut i32) -> usize>(IDX_EUROPEAN_CUP_CREATE_ROUND_TABLE)(this.addr(), stage, rounds, id, league);
+    if f == -1 {
+        return single_stage_round_table(this, stage, rounds, id, league, &EUROPEAN_CUP_QUALIFYING_ROUNDS, 0x9c4900, 0x12c, "european cup qualifying round table");
+    }
+    if f > 0xc {
+        return 0;
+    }
+    if f == 0xc {
+        if !league.is_null() {
+            *league = 0;
+        }
+        *rounds = 3;
+        *id = 0;
+        let t = exe::crt_malloc(0x138);
+        if t == 0 {
+            show_error_at(0x9c4900, 0x1db);
+            return 0;
+        }
+        let year = this.year() as i32 as u32;
+        let mut table = EUROPEAN_CUP_KNOCKOUT_ROUNDS;
+        if year == 0x7d0 {
+            table[2].game.5 = 0x80; // the 2000 final's venue
+        }
+        for (i, r) in table.iter().enumerate() {
+            fra_cup_write_cup_round(t, i as u32, r, year);
+            exe::cup_set_round_match_day(t, i as i32, 0, -1, -1, -1, 0); // the original clears it before the fields (no overlap)
+        }
+        return t;
     }
     if !league.is_null() {
         *league = 1;
@@ -1312,6 +1340,21 @@ pub(crate) unsafe extern "thiscall" fn european_cup_create_round_table(this: usi
     }
     t
 }
+
+/// The Champions League's three qualifying rounds (stage −1): draws in late June and July, two legs (+0x21 = 2).
+pub(crate) const EUROPEAN_CUP_QUALIFYING_ROUNDS: [FraCupCupRound; 3] = [
+    cql11r((0x1c, 5, 0, 2), (0xc, 6, 0, 2, 2, 0), 0xfa, (4, 0, 3), 8, (0x12, 9, 0x12, 0), (0, 2, 7), (0, 0, 0)),
+    cql11r((0x1c, 5, 0, 2), (0x1a, 6, 0, 2, 2, 0), 0x104, (4, 0x400, 3), 8, (0x1c, 0xe, 0x13, 0x12), (0, 2, 7), (0, 0, 0)),
+    cql11r((0x15, 6, 0, 4), (9, 7, 0, 2, 2, 0), 0x10e, (4, 0x400, 3), 8, (0x20, 0x10, 0x12, 0x25), (0, 2, 0xe), (0, 0, 0)),
+];
+
+/// The Champions League's knockout (stage 12): quarter-finals and semi-finals over two legs, the one-match final (venue
+/// 4, 0x80 in 2000).
+pub(crate) const EUROPEAN_CUP_KNOCKOUT_ROUNDS: [FraCupCupRound; 3] = [
+    cql11r((0xf, 2, 1, 3), (4, 3, 1, 2, 2, 0), 0x78, (0, 0x200, 3), 8, (8, 4, 8, 0), (0, 2, 0xe), (0x186a00, 0, 0)),
+    cql11r((0x14, 3, 1, 4), (2, 4, 1, 2, 2, 0), 0x82, (0, 0, 3), 8, (4, 2, 0, 0), (0, 2, 7), (0x1e8480, 0, 0)),
+    cql11r((3, 4, 1, 3), (0x17, 4, 1, 2, 2, 4), 0x96, (0, 0x83, 0), 8, (2, 1, 0, 0), (0, 1, 0), (0, 0x3d0900, 0x30d400)),
+];
 
 /// The season turnover of the European Cup (the Champions League): last season's tables, entrant book and stages freed,
 /// the season archived, the year moved on by one, the UEFA seeding's new season, the entrants and the qualifying entry

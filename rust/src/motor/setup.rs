@@ -1134,12 +1134,13 @@ pub(crate) unsafe extern "C" fn save_game_data(path: *const u8, a4: u32) -> u32 
 /// `check_saved_game_file(path)` (cdecl): file box filter for saved games: 1 if the container has id 0x16 (`.sav`,
 /// `zget_archive_id`), otherwise 2.
 ///
-/// The original only sets `ax`: the upper 16 bits of `eax` are those of the id answer, as here. A null path is the
-/// Setup.cpp error 0x3a1b ("Error" box): the port calls the original.
+/// The original only sets `ax`: the upper 16 bits of `eax` are those of the id answer, as here. A null path: the error
+/// box (`Setup.cpp 14875`) and `ax` = 2 (the upper half, the message box's leftover in the original, is 0 here).
 /// Original: `check_saved_game_file` (0x838e10, Setup.cpp, cdecl).
 pub(crate) unsafe extern "C" fn check_saved_game_file(path: usize) -> u32 {
     if path == 0 {
-        return original_fn::<unsafe extern "C" fn(usize) -> u32>(IDX_CHECK_SAVED_GAME_FILE)(path);
+        show_error_at(SETUP_CPP_FILE, 0x3a1b);
+        return 2;
     }
     let id = exe::zget_archive_id(path);
     (id & 0xffff0000) | if id != 0x16 { 2 } else { 1 }
@@ -1151,12 +1152,13 @@ pub(crate) unsafe extern "C" fn check_saved_game_file(path: usize) -> u32 {
 /// `check_quick_start_file(path)` (cdecl): file box filter for quick starts: 1 if the container has id 0x17 (`.qst`)
 /// and the saved version is the exe's (`valid_saved_game_version`), otherwise 2.
 ///
-/// Only `ax` is set: the upper 16 bits of `eax` are those of the last call (the id, or the version). A null path:
-/// Setup.cpp error 0x3a6d, the port calls the original.
+/// Only `ax` is set: the upper 16 bits of `eax` are those of the last call (the id, or the version). A null path: the
+/// error box (`Setup.cpp 14957`) and `ax` = 2 (upper half 0 here, the message box's leftover in the original).
 /// Original: `check_quick_start_file` (0x839290, Setup.cpp, cdecl).
 pub(crate) unsafe extern "C" fn check_quick_start_file(path: usize) -> u32 {
     if path == 0 {
-        return original_fn::<unsafe extern "C" fn(usize) -> u32>(IDX_CHECK_QUICK_START_FILE)(path);
+        show_error_at(SETUP_CPP_FILE, 0x3a6d);
+        return 2;
     }
     covered!("save quick start filter");
     let id = exe::zget_archive_id(path);

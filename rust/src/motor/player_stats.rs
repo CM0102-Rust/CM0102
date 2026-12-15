@@ -7,11 +7,13 @@ use super::*;
 /// leaves it in x87: 1..12 the bytes; 13 and 16 the percentages (+0x12/+0x10 and +0x1a/+0x18, times 100.0f); 14, 15, 17
 /// and 21 the per-match averages; 18 the average of +0xe with fewer than 20 matches completed by `weight` (times
 /// 0.05f); 20 the rating (2×+9 − +0xa + matches, completed by 1.5 with fewer than 20 matches; 1.5f with no matches); 22
-/// the integer. No divisor: 0.0. Null `r`, 19 or outside 1..22: the original (error box).
+/// the integer. No divisor: 0.0. Null `r` (`player_stats.cpp 1753`), 19 or outside 1..22 (`1963`): the error box and
+/// 0.0.
 /// Original: `player_statistic` (0x7c2150, player_stats.cpp, stdcall).
 pub(crate) unsafe extern "stdcall" fn player_statistic(r: *const u8, which: i8, weight: f32) -> f64 {
     if r.is_null() || !(1..=22).contains(&which) || which == 19 {
-        return original_fn::<unsafe extern "stdcall" fn(*const u8, i8, f32) -> f64>(IDX_PLAYER_STATISTIC)(r, which, weight);
+        show_error_at(0xa78310, if r.is_null() { 0x6d9 } else { 0x7ab });
+        return read_f32(rdata::F32_0) as f64;
     }
     let b = |o: usize| *r.add(o) as f64;
     let w = |o: usize| core::ptr::read_unaligned(r.add(o) as *const i16) as f64;
@@ -61,11 +63,14 @@ pub(crate) unsafe extern "stdcall" fn player_statistic(r: *const u8, which: i8, 
 /// The average of the five 4-bit ratings of record `*index` (0x27 bytes each, starting at `[this +
 /// player_stats_fields::PLAYER_ENTRIES]`): the two halves of `player_stats_entry::RECENT_RATINGS` and of
 /// `player_stats_entry::RECENT_RATINGS` + 1 and the low half of `player_stats_entry::LAST_RATING`, each ×4 (zero counts
-/// as 27), summed in 16 bits and divided by 4 (truncating). Null `index`: the original (error box).
+/// as 27), summed in 16 bits and divided by 4 (truncating). Null `index`: the error box (`player_stats.cpp 1141`) and
+/// 0.
 /// Original: `ratings_average` (0x7c1950, player_stats.cpp, thiscall).
 pub(crate) unsafe extern "thiscall" fn ratings_average(this: usize, index: *const i32) -> i32 {
     if index.is_null() {
-        return original_fn::<unsafe extern "thiscall" fn(usize, *const i32) -> i32>(IDX_RATINGS_AVERAGE)(this, index);
+        // ponytail: al = 0 as in the original; its upper bytes come from the box's return
+        show_error_at(0xa78310, 0x475);
+        return 0;
     }
     let reg = (*index).wrapping_mul(0x27).wrapping_add(read_i32(this + player_stats_fields::PLAYER_ENTRIES)) as usize;
     let rating = |n: u8| if n == 0 { 0x1b } else { n as u16 * 4 };
@@ -783,14 +788,17 @@ pub(crate) unsafe fn show_stats_memory_error(row: u32, text: usize) {
 ///
 /// `PlayerStats::get_category_record(player, category)`: the 0x20-byte record (`[this +
 /// player_stats_fields::CATEGORY_RECORDS]` + 32 × index) of the player's category (category_slot), or 0 when the index
-/// is −1 or lower. No player or outside 1..6: the "Error" box and 0: the original. Called from
+/// is −1 or lower. No player (`player_stats.cpp 2661`) or outside 1..6 (`2727`): the error box and 0. Called from
 /// PlayerStats::record_match 0x7c10e6 and PlayerStats::get_stat `get_stat` (the match engine's averages). Hot: no
 /// counter.
 /// Original: `PlayerStats::get_category_record` (0x7c3920, player_stats.cpp, thiscall, ret 8).
 pub(crate) unsafe extern "thiscall" fn get_category_record(this: usize, player: usize, category: u32) -> usize {
     let slot = match category_slot(this, player, category) {
         Some(v) => v,
-        _ => return original_fn::<unsafe extern "thiscall" fn(usize, usize, u32) -> usize>(IDX_GET_CATEGORY_RECORD)(this, player, category),
+        _ => {
+            show_error_at(0xa78310, if player == 0 { 0xa65 } else { 0xaa7 });
+            return 0;
+        }
     };
     let i = read_usize(slot) as i32; // the category index
     if i <= -1 {
@@ -807,13 +815,16 @@ pub(crate) unsafe extern "thiscall" fn get_category_record(this: usize, player: 
 /// `player_stats_fields::CATEGORY_RECORDS` (count `player_stats_fields::CATEGORY_COUNT`) with
 /// `player_category_stats::RATING_TOTAL` = 0xffff becomes his (cleared; the loose count goes down); otherwise one at
 /// the end (cleared; the count goes up): when full (capacity `player_stats_fields::CATEGORY_CAPACITY`), it grows in
-/// steps of 100 (realloc `exe::crt_realloc`; out of memory, the error box 0xef4 and 0). No player or outside 1..6: the
-/// "Error" box and 0: the original. Called from PlayerStats::record_match 0x7c10f9.
+/// steps of 100 (realloc `exe::crt_realloc`; out of memory, the error box 0xef4 and 0). No player (`player_stats.cpp
+/// 3730`) or outside 1..6 (`3786`): the error box and 0. Called from PlayerStats::record_match 0x7c10f9.
 /// Original: `PlayerStats::create_stats` (0x7c5d80, player_stats.cpp, thiscall, ret 8).
 pub(crate) unsafe extern "thiscall" fn create_stats(this: usize, player: usize, category: u32) -> usize {
     let slot = match category_slot(this, player, category) {
         Some(v) => v,
-        _ => return original_fn::<unsafe extern "thiscall" fn(usize, usize, u32) -> usize>(IDX_CREATE_STATS)(this, player, category),
+        _ => {
+            show_error_at(0xa78310, if player == 0 { 0xe92 } else { 0xeca });
+            return 0;
+        }
     };
     if read_usize(slot) as i32 != -1 {
         return read_usize(this + player_stats_fields::CATEGORY_RECORDS).wrapping_add(read_usize(slot) << 5);
@@ -931,12 +942,16 @@ pub(crate) unsafe extern "thiscall" fn improve_language(this: usize, person: usi
 /// and empties the history; turned off (DESLIGADAS) from 2026-10-29 to 2026-10-31, when the test criterion changed and the list was emptied: with the detour the career in Rust mode left the reference
 /// be54a138 (bisection of batch 251's 39 routines; with `construct_news_item`, the news constructor, the game later crashed in
 /// `player_stats_reset_player` on a broken index); the cause (stack residue or a difference in the copy) is not isolated yet; the copy
-/// stays in the code and does not run
+/// stays in the code and does not run. No person (`player_stats.cpp 4209`) or no player sheet (`4213`): the error box
+/// and the game stops
 /// Original: `PlayerStats::reset_player` (0x7c6650, player_stats.cpp, thiscall, ret 4).
 pub(crate) unsafe extern "thiscall" fn player_stats_reset_player(this: usize, person: usize) -> usize {
     let person = Staff(person);
-    if person.is_null() || person.player().is_null() {
-        return original_fn::<unsafe extern "thiscall" fn(usize, usize) -> usize>(IDX_PLAYER_STATS_RESET_PLAYER)(this, person.addr()); // fatal box: original only
+    if person.is_null() {
+        fatal_error_at(0xa78310, 0x1071);
+    }
+    if person.player().is_null() {
+        fatal_error_at(0xa78310, 0x1075);
     }
     let r = read_usize(this + player_stats_fields::PLAYER_ENTRIES).wrapping_add(read_usize(person.player().addr()).wrapping_mul(39)); // the id of the player profile (+0x61), not the person’s
     for k in 0..6usize {
@@ -1020,7 +1035,8 @@ pub(crate) unsafe extern "thiscall" fn get_language_fluency(this: usize, person:
 /// records (games, goals, score, rating, minutes...), to the player's games and goals and to contract
 /// `contract::CLUB_APPEARANCES`; shifts the form by half a byte.
 ///
-/// `PlayerStats::record_match(p, game)` (the fixture and the match): null `p` or `game`, the error boxes and 0.
+/// `PlayerStats::record_match(p, game)` (the fixture and the match): null `p` (`player_stats.cpp 652`) or `game`
+/// (`660`), the error box and 0.
 /// Competition −2 (simulated match): the category is random(9) ≠ 0 ? 2 : 3 for both sides; otherwise each side's own
 /// (match_stats_category). In each row that counts (match_lineup_row): the rating (`lineup_row::RATING`) and one match
 /// into the double sums of `this` (`player_stats_fields::FLAGGED_RATING_SUM`/`player_stats_fields::FLAGGED_RATED_COUNT`
@@ -1042,7 +1058,8 @@ pub(crate) unsafe extern "thiscall" fn get_language_fluency(this: usize, person:
 /// Original: `PlayerStats::record_match` (0x7c0d70, player_stats.cpp, thiscall, ret 8).
 pub(crate) unsafe extern "thiscall" fn player_stats_record_match(this: usize, p: usize, game: usize) -> u32 {
     if p == 0 || game == 0 {
-        return original_fn::<unsafe extern "thiscall" fn(usize, usize, usize) -> u32>(IDX_PLAYER_STATS_RECORD_MATCH)(this, p, game); // the boxes
+        show_error_at(0xa78310, if p == 0 { 0x28c } else { 0x294 });
+        return 0;
     }
     let simulated = read_usize(p) as i32 == -2;
     let mut cat: u8 = 0;
@@ -1217,12 +1234,13 @@ pub(crate) unsafe extern "thiscall" fn remove_language(stats: usize, sheet: usiz
 /// Returns the player's league appearances (field 1) or league goals (field 2) at the club, as a float.
 ///
 /// The player's league statistic at the club, as a float (fild): field 1 the matches (word +0x20) and field 2 the goals
-/// (word +0x22) of the 39-byte record at `[stats + player_stats_fields::PLAYER_ENTRIES]` + id × 39. Null player or any
-/// other field: the original (error box).
+/// (word +0x22) of the 39-byte record at `[stats + player_stats_fields::PLAYER_ENTRIES]` + id × 39. Null player
+/// (`player_stats.cpp 3311`) or any other field (`3335`): the error box and 0.0.
 /// Original: `PlayerStats::get_club_league_stat` (0x7c47b0, player_stats.cpp, thiscall).
 pub(crate) unsafe extern "thiscall" fn get_club_league_stat(stats: usize, player: usize, field: i8) -> f32 {
     if player == 0 || !(1..=2).contains(&field) {
-        return original_fn::<unsafe extern "thiscall" fn(usize, usize, i8) -> f32>(IDX_GET_CLUB_LEAGUE_STAT)(stats, player, field);
+        show_error_at(0xa78310, if player == 0 { 0xcef } else { 0xd07 });
+        return read_f32(rdata::F32_0);
     }
     let record = (read_usize(stats + player_stats_fields::PLAYER_ENTRIES) as isize + read_i32(player) as isize * 39) as usize;
     let offset = if field == 1 { 0x20 } else { 0x22 };
@@ -1233,11 +1251,12 @@ pub(crate) unsafe extern "thiscall" fn get_club_league_stat(stats: usize, player
 ///
 /// The last match rating of player `*id` (the low 4 bits of byte `player_stats_entry::LAST_RATING` of the 39-byte
 /// record at `[stats + player_stats_fields::PLAYER_ENTRIES]`, the statistics); with no rating, 6.5 (`rdata::F32_6_5`).
-/// Null player: the original (error box). Returns in st0.
+/// Null player: the error box (`player_stats.cpp 1213`) and 0.0. Returns in st0.
 /// Original: `PlayerStats::get_last_match_rating` (0x7c1a60, player_stats.cpp, thiscall).
 pub(crate) unsafe extern "thiscall" fn get_last_match_rating(stats: usize, id: *const i32) -> f32 {
     if id.is_null() {
-        return original_fn::<unsafe extern "thiscall" fn(usize, *const i32) -> f32>(IDX_GET_LAST_MATCH_RATING)(stats, id);
+        show_error_at(0xa78310, 0x4bd);
+        return read_f32(rdata::F32_0);
     }
     let record = (read_usize(stats + player_stats_fields::PLAYER_ENTRIES) as isize + *id as isize * 39) as usize;
     let rating = read_u8(record + player_stats_entry::LAST_RATING) & 0xf;

@@ -1,12 +1,13 @@
 use super::*;
 
-/// the screen manager has no next screen to go forward to
+/// the screen manager has no next screen to go forward to. Without a current screen: the fatal error box
+/// (`scrman.cpp 1486`) and exit.
 /// Original: `ScreenManager::is_forward_unavailable` (0x7febb0, scrman.cpp, thiscall).
 pub(crate) unsafe extern "thiscall" fn is_forward_unavailable(manager: usize) -> u32 {
     let slot = *((manager + screen_manager::CURRENT_SLOT) as *const i16) as isize;
     let block = core::ptr::read_unaligned((manager as isize + (screen_manager::PARAM_BLOCK as isize) + slot * 0x300) as *const usize);
     if block == 0 {
-        return original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_IS_FORWARD_UNAVAILABLE)(manager);
+        fatal_error_at(SCRMAN_CPP, 0x5ce);
     }
     (*((block + screen_node::NEXT_NODE) as *const usize) == 0) as u32
 }
@@ -257,7 +258,7 @@ pub(crate) unsafe extern "thiscall" fn compare_screen_manager_add_manager_record
 ///
 /// A record with no key (`screen_history::KEY`) and no screen yet (`FIRST_NODE`) takes the default screen
 /// (`DEFAULT_BUILD` and the next four dwords) when there is one, and its slot values afterwards. Without the build or
-/// the input function: the original routine runs (error box `scrman.cpp 1261`, returns 0). With a current screen, the
+/// the input function: the error box `scrman.cpp 1261` and 0 (nothing written). With a current screen, the
 /// flag set and a node with the flag and the same build function in the history: the current node becomes the last
 /// flagged node from that one to the end; if its build function is not this one, the current node goes back to what it
 /// was; returns 0 (nothing opened). Otherwise, when the current node is not the last one, the nodes after it are freed
@@ -284,9 +285,8 @@ pub(crate) unsafe extern "thiscall" fn screen_manager_open_screen(mgr: usize, bu
         from_default = true;
     }
     if build == 0 || input == 0 {
-        // the error box: through the original, called with the caller's arguments (it reaches the same box)
-        let (build, input, flag, leave, exit) = (args.0, args.1, args.2, args.3, args.4);
-        return original_fn::<unsafe extern "thiscall" fn(usize, usize, usize, u32, usize, usize) -> u32>(IDX_SCREEN_MANAGER_OPEN_SCREEN)(mgr, build, input, flag, leave, exit);
+        show_error_at(SCRMAN_CPP, 0x4ed);
+        return 0;
     }
     let current = read_usize(rec + h::CURRENT_NODE);
     if current != 0 && flag != 0 {
@@ -467,13 +467,13 @@ pub(crate) unsafe extern "thiscall" fn screen_manager_count_active_records(mgr: 
 /// Whether the Back command has nowhere to go: 1 when the current screen has no previous node, or when it is flagged
 /// (single instance) and `ignore_root` is 0; otherwise 0.
 ///
-/// Without a current screen: the original routine runs (fatal error box `scrman.cpp 1505` and exit).
+/// Without a current screen: the fatal error box `scrman.cpp 1505` and exit.
 /// Original: `ScreenManager::is_back_unavailable` (0x7fec60, scrman.cpp, thiscall, ret 4).
 pub(crate) unsafe extern "thiscall" fn screen_manager_is_back_unavailable(mgr: usize, ignore_root: u32) -> u32 {
     use screen_node_fields as n;
     let node = current_screen_node(mgr);
     if node == 0 {
-        return original_fn::<unsafe extern "thiscall" fn(usize, u32) -> u32>(IDX_SCREEN_MANAGER_IS_BACK_UNAVAILABLE)(mgr, ignore_root);
+        fatal_error_at(SCRMAN_CPP, 0x5e1);
     }
     if read_usize(node + n::PREV) == 0 {
         return 1;
@@ -486,24 +486,24 @@ pub(crate) unsafe extern "thiscall" fn screen_manager_is_back_unavailable(mgr: u
 
 /// The current screen's single-instance flag (`screen_node_fields::FLAG`).
 ///
-/// Without a current screen: the original routine runs (fatal error box `scrman.cpp 1525` and exit).
+/// Without a current screen: the fatal error box `scrman.cpp 1525` and exit.
 /// Original: `ScreenManager::get_current_screen_flag` (0x7fed30, scrman.cpp, thiscall).
 pub(crate) unsafe extern "thiscall" fn screen_manager_get_current_screen_flag(mgr: usize) -> u32 {
     let node = current_screen_node(mgr);
     if node == 0 {
-        return original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_SCREEN_MANAGER_GET_CURRENT_SCREEN_FLAG)(mgr);
+        fatal_error_at(SCRMAN_CPP, 0x5f5);
     }
     read_u32(node + screen_node_fields::FLAG)
 }
 
 /// Whether the current screen has an exit function (`screen_node_fields::EXIT` ≠ 0).
 ///
-/// Without a current screen: the original routine runs (fatal error box `scrman.cpp 1544` and exit).
+/// Without a current screen: the fatal error box `scrman.cpp 1544` and exit.
 /// Original: `ScreenManager::current_screen_has_exit_fn` (0x7fedd0, scrman.cpp, thiscall).
 pub(crate) unsafe extern "thiscall" fn screen_manager_current_screen_has_exit_fn(mgr: usize) -> u32 {
     let node = current_screen_node(mgr);
     if node == 0 {
-        return original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_SCREEN_MANAGER_CURRENT_SCREEN_HAS_EXIT_FN)(mgr);
+        fatal_error_at(SCRMAN_CPP, 0x608);
     }
     (read_usize(node + screen_node_fields::EXIT) != 0) as u32
 }
@@ -579,13 +579,17 @@ pub(crate) unsafe extern "thiscall" fn compare_screen_manager_free_all_screens(m
 
 /// The value in parameter slot `index` (0..59) of the current screen.
 ///
-/// Without a current screen (fatal box `scrman.cpp 1673`) or with an index out of range (box `scrman.cpp 1679`, 0): the
-/// original routine runs.
+/// Without a current screen: the fatal box `scrman.cpp 1673` and exit; with an index out of range: the box `scrman.cpp
+/// 1679` and 0.
 /// Original: `ScreenManager::get_screen_param` (0x7ff010, scrman.cpp, thiscall, ret 4).
 pub(crate) unsafe extern "thiscall" fn screen_manager_get_screen_param(mgr: usize, index: i32) -> usize {
     let node = current_screen_node(mgr);
-    if node == 0 || !(0..screen_node_fields::PARAM_COUNT as i32).contains(&index) {
-        return original_fn::<unsafe extern "thiscall" fn(usize, i32) -> usize>(IDX_SCREEN_MANAGER_GET_SCREEN_PARAM)(mgr, index);
+    if node == 0 {
+        fatal_error_at(SCRMAN_CPP, 0x689);
+    }
+    if !(0..screen_node_fields::PARAM_COUNT as i32).contains(&index) {
+        show_error_at(SCRMAN_CPP, 0x68f);
+        return 0;
     }
     read_usize(node + screen_node_fields::PARAMS + 8 * index as usize)
 }
@@ -659,14 +663,17 @@ pub(crate) unsafe extern "thiscall" fn compare_screen_manager_set_screen_param_f
 /// `copy` and a value, a copy of the string (operator new, strlen + 1) is stored and marked owned, otherwise the value
 /// itself, not owned.
 ///
-/// Without a current screen (fatal box `scrman.cpp 1754`) or with an index out of range (box `scrman.cpp 1760`): the
-/// original routine runs. Out of memory for the copy: the box `scrman.cpp 1783` and nothing more.
+/// Without a current screen: the fatal box `scrman.cpp 1754` and exit; with an index out of range: the box `scrman.cpp
+/// 1760` and nothing more. Out of memory for the copy: the box `scrman.cpp 1783` and nothing more.
 /// Original: `ScreenManager::set_screen_param` (0x7ff270, scrman.cpp, thiscall, ret 0xc).
 pub(crate) unsafe extern "thiscall" fn screen_manager_set_screen_param(mgr: usize, index: i32, value: usize, copy: u32) {
     use screen_node_fields as n;
     let node = current_screen_node(mgr);
-    if node == 0 || !(0..n::PARAM_COUNT as i32).contains(&index) {
-        return original_fn::<unsafe extern "thiscall" fn(usize, i32, usize, u32)>(IDX_SCREEN_MANAGER_SET_SCREEN_PARAM)(mgr, index, value, copy);
+    if node == 0 {
+        fatal_error_at(SCRMAN_CPP, 0x6da);
+    }
+    if !(0..n::PARAM_COUNT as i32).contains(&index) {
+        return show_error_at(SCRMAN_CPP, 0x6e0);
     }
     let slot = n::PARAMS + 8 * index as usize;
     if read_u32(node + slot + 4) != 0 {

@@ -2682,12 +2682,13 @@ pub(crate) unsafe extern "thiscall" fn allocate_transfer_budget(this: usize, clu
 ///
 /// Convention: stdcall, ret 8, `shortlist_manager.cpp`; called with ecx = the Shortlist_Manager, which it does not
 /// read. `shortlist_manager_squad_status_allowed(person, status)`, called by the contract screen (`0x4dd0f0`) and the
-/// transfer screen (`0x8f6770`). No player sheet (`.player()`): the original routine runs ("Error" box, 0).
+/// transfer screen (`0x8f6770`). No player sheet (`.player()`): the error box (`shortlist_manager.cpp 11744`) and 0.
 /// Original: `shortlist_manager_squad_status_allowed` (0x84b4d0, shortlist_manager.cpp, stdcall).
 pub(crate) unsafe extern "stdcall" fn shortlist_manager_squad_status_allowed(person: usize, status: u32) -> u32 {
     let person = Staff(person);
     if person.player().is_null() {
-        return original_fn::<unsafe extern "stdcall" fn(usize, u32) -> u32>(IDX_SHORTLIST_MANAGER_SQUAD_STATUS_ALLOWED)(person.addr(), status); // message box: original only
+        show_error_at(0xa825a4, 0x2de0); // shortlist_manager.cpp
+        return 0;
     }
     match status as u8 {
         5 | 6 => (((person.age() as u8) as i8) < 0x18) as u32,
@@ -3845,7 +3846,7 @@ pub(crate) unsafe extern "thiscall" fn update_club_target_reputation(this: usize
 /// Slots 0..14 require a rating of 15 in the slot's positions (sector and side: `+0xf..+0x16` and `+0x17..+0x19`); 15
 /// requires a contract sheet (`.non_player()`), an id below `[G_STAFF_COUNT]`−16 and, with a coach at `.club_job()`
 /// with role 11, 13 or 15 at `.job_for_club()`, `exe::human_manager_is_human_club` at zero. No sheet (except slot 15):
-/// 0. Slot outside 0..15: the original routine runs (error box).
+/// 0. Slot outside 0..15: the error box (`shortlist_manager.cpp 7231`) and 0.
 /// Original: `shortlist_slot_fits` (0x844300, shortlist_manager.cpp, stdcall).
 pub(crate) unsafe extern "stdcall" fn shortlist_slot_fits(j: usize, slot: i8) -> u8 {
     let j = Staff(j);
@@ -3854,7 +3855,8 @@ pub(crate) unsafe extern "stdcall" fn shortlist_slot_fits(j: usize, slot: i8) ->
         return 0;
     }
     if !(0..=15).contains(&slot) {
-        return original_fn::<unsafe extern "stdcall" fn(usize, i8) -> u8>(IDX_SHORTLIST_SLOT_FITS)(j.addr(), slot);
+        show_error_at(0xa825a4, 0x1c3f); // shortlist_manager.cpp
+        return 0;
     }
     let n = |o: usize| read_i8(sheet.addr() + o) >= 15;
     // (sector, side): 0 = sector only

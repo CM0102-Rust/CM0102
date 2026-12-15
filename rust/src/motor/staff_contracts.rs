@@ -329,8 +329,8 @@ compare_value!(compare_days_to_end_date, days_to_end_date, IDX_DAYS_TO_END_DATE,
 /// request (`exe::contract_manager_handle_transfer_request`).
 ///
 /// `STAFF_CONTRACT::set_flags(marks)`, called by many routines (in motor.rs through its address; before, only the
-/// post-match gate detoured it, in comparison mode). Flags above 0x1000: the "Error" box and it carries on (here: the
-/// whole original). Sets the flags in `.flags()`; a person (+0 id) who is not of functions (`.job_for_club()`) 0xc, 0xd
+/// post-match gate detoured it, in comparison mode). Flags above 0x1000 (signed): the error box (`staff_contracts.cpp
+/// 7918`) and it carries on. Sets the flags in `.flags()`; a person (+0 id) who is not of functions (`.job_for_club()`) 0xc, 0xd
 /// and 0xf, a contract with `.morale()` positive, without `.leaving_on_bosman()`, who wants to leave
 /// (`exe::staff_contract_wants_to_leave`), without a future transfer (`exe::transfer_manager_get_future_transfer` with
 /// 0), without bits 1 and 8 of `.transfer_status()`, outside the free transfer queue
@@ -341,8 +341,7 @@ compare_value!(compare_days_to_end_date, days_to_end_date, IDX_DAYS_TO_END_DATE,
 pub(crate) unsafe extern "thiscall" fn set_flags(c: usize, marks: u32) {
     let c = Contract(c);
     if marks as i32 > 0x1000 {
-        // simplification: the ”Error” box (before any write): the whole original
-        return original_fn::<unsafe extern "thiscall" fn(usize, u32)>(IDX_SET_FLAGS)(c.addr(), marks);
+        show_error_at(STAFF_CONTRACTS_SOURCE, 0x1eee);
     }
     c.set_flags((c.flags() as usize) as u32 | marks);
     let person = Staff(read_usize(G_STAFF_TABLE).wrapping_add((read_i32(c.addr()) as usize).wrapping_mul(staff::SIZE)));

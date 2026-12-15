@@ -2459,12 +2459,13 @@ pub(crate) unsafe extern "thiscall" fn add_retirement(this: usize, r: usize) {
 /// `player_regen_fields::PLAYER_DATA_POOL_CAPACITY`) their id +0, the nation's +4 (without checking for null, as in the
 /// original) and the person's `regen_pool_item::STAFF_ID`. Each list grows by 250 when count = capacity − 1 (realloc
 /// `crt_realloc`; boxes 0xaac, 0xac5, 0xae9 and end, `regen_out_of_memory`; in the third the original checks the count,
-/// not the pointer: kept faithfully). Id outside 0..=`G_STAFF_COUNT`: as in the original (box 0xa9d).
+/// not the pointer: kept faithfully). Id outside 0..=`G_STAFF_COUNT`: the error box (`player_regen.cpp 2717`) and
+/// nothing else.
 /// Original: `PLAYER_REGEN::queue_staff_for_regen` (0x7a87d0, player_regen.cpp, thiscall, ret 4).
 pub(crate) unsafe extern "thiscall" fn queue_staff_for_regen(this: usize, entry: usize) {
     let id = read_usize(entry) as i32;
     if id < 0 || id > read_i32(G_STAFF_COUNT) {
-        return original_fn::<unsafe extern "thiscall" fn(usize, usize)>(IDX_QUEUE_STAFF_FOR_REGEN)(this, entry);
+        return show_error_at(0xa6bf9c, 0xa9d); // player_regen.cpp
     }
     covered!("cpk_2 slot for the regen");
     let person = Staff(read_usize(G_STAFF_TABLE).wrapping_add((id as usize).wrapping_mul(staff::SIZE)));

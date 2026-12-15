@@ -50,7 +50,7 @@ pub(crate) unsafe fn fin_prm_has_human_manager(club: Club) -> bool {
 /// The asserts cite finance.CPP. `FinanceTable::end_season_for_nation(entry)`, called from the season loop (0x5d5ae0,
 /// on the day before the season start of the key nation `entry` of table 0xb63d60, 72 bytes each). Nothing before the
 /// game start date (`[G_GAME_START_DATE]` after today, `exe::date_operator_3c`: ecx = `G_CURRENT_DATE`; 2 pushes; no
-/// add esp -> thiscall, ret 8). Without an entry: the error box (the original). For each club of the table (0x245
+/// add esp -> thiscall, ret 8). Without an entry: the error box (line 0x1612). For each club of the table (0x245
 /// bytes; it stops at the first one that is a national team, `exe::database_is_national_team`: push; add esp, 4 ->
 /// cdecl) with a league (`club::DIVISION`) and an active (`.league_selected()`) nation (`club::NATION`) or a reputation
 /// (`club::REPUTATION`) of 5000, whose row (`exe::key_nation_index_of_club`: push; add esp, 4 -> cdecl) is the entry:
@@ -63,7 +63,7 @@ pub(crate) unsafe extern "thiscall" fn fin_prm_end_season_for_nation(this: usize
         return;
     }
     if entry == 0 {
-        return original_fn::<unsafe extern "thiscall" fn(usize, usize)>(IDX_FIN_PRM_END_SEASON_FOR_NATION)(this, entry); // a caixa
+        return show_error_at(0x9c8784, 0x1612); // fin_prm.cpp
     }
     let mut club = read_usize(G_CLUB_TABLE);
     let mut k = 0i32;
@@ -100,7 +100,8 @@ pub(crate) unsafe extern "thiscall" fn fin_prm_end_season_for_nation(this: usize
 /// balance and chairman, with a random draw.
 ///
 /// `FinanceTable::season_end_club_update(club)`, called from the nation's season end (`fin_prm_end_season_for_nation`).
-/// National team: nothing; no club: the error box (the original). The finances through the partner
+/// National team: nothing; no club: the national team check's own box, then fin_prm.cpp's boxes of lines 0x20b5
+/// and 0x168a. The finances through the partner
 /// (`finance_of_parent_club`, `exe::club_get_linked_b_team`) and the balance (the low word, i32). With a stadium
 /// (`.stadium()`):
 ///
@@ -132,18 +133,20 @@ pub(crate) unsafe extern "thiscall" fn fin_prm_end_season_for_nation(this: usize
 /// (`.chairman()`), with random(501) in the two larger branches.
 /// Original: `FinanceTable::season_end_club_update` (0x59cfa0, fin_prm.cpp, thiscall, ret 4).
 pub(crate) unsafe extern "thiscall" fn season_end_club_update(this: usize, club_addr: usize) {
-    if club_addr == 0 {
-        return original_fn::<unsafe extern "thiscall" fn(usize, usize)>(IDX_SEASON_END_CLUB_UPDATE)(this, club_addr); // a caixa
-    }
     let club = Club(club_addr);
     if exe::database_is_national_team(club) != 0 {
         return;
+    }
+    if club.is_null() {
+        // (database.cpp's box came from the check above) fin_prm.cpp's two boxes, as the original
+        show_error_at(0x9c8784, 0x20b5);
+        return show_error_at(0x9c8784, 0x168a);
     }
     let mut local = 0u32; // the original’s [esp + 0x20] (the owner’s 0x540a50 and the average attendance)
     let mut a = 0u32;
     let fin = Finance((finance_of_parent_club(this, club, &mut a)).addr());
     if fin.is_null() {
-        return original_fn::<unsafe extern "thiscall" fn(usize, usize)>(IDX_SEASON_END_CLUB_UPDATE)(this, club.addr()); // a caixa
+        return show_error_at(0x9c8784, 0x168a);
     }
     // the original reads only the low dword of the 64-bit balance
     let mut cash = fin.balance() as i32;
@@ -1088,7 +1091,7 @@ pub(crate) fn div_trunc(a: i32, b: i32) -> i32 {
 /// stadium upkeep; outside it, half of each to both.
 ///
 /// `FinanceTable::process_match_income(fixture, result)`, called from the closing of the day's match
-/// (`close_day_match`). No result or no fixture: the error box (the original). A national team on either side: nothing
+/// (`close_day_match`). No result (line 0xf5f) or no fixture (line 0xf64): the error box and nothing else. A national team on either side: nothing
 /// (`match_club_finance`). The amounts: with attendance (`.attendance()` of the result), the TV by attendance (1 /
 /// (random(10) + 2) as an integer, which is 0, plus 1.75, × attendance) and the gate receipts (`.gate_receipts()`); the
 /// match costs (when neither club has `.professional_status()` = `professional_status::PROFESSIONAL`: attendance ×
@@ -1108,7 +1111,7 @@ pub(crate) unsafe extern "thiscall" fn process_match_income(table: usize, fixtur
     let result = MatchRecord(result);
     let fixture = Fixture(fixture);
     if result.is_null() || fixture.is_null() {
-        return original_fn::<unsafe extern "thiscall" fn(usize, usize, usize)>(IDX_PROCESS_MATCH_INCOME)(table, fixture.addr(), result.addr()); // a caixa
+        return show_error_at(0x9c8784, if result.is_null() { 0xf5f } else { 0xf64 }); // fin_prm.cpp
     }
     let Some(mandante) = match_club_finance(table, fixture, 0x1c) else { return };
     let Some(visitante) = match_club_finance(table, fixture, 0x20) else { return };
@@ -1270,7 +1273,7 @@ pub(crate) unsafe extern "thiscall" fn process_match_income(table: usize, fixtur
 /// competition's `.reputation()`; adjusted by nation type, league, key clubs and the nation `KEY_NATION_GERMANY`.
 ///
 /// `FinanceTable::calc_gate_receipts(fixture, attendance)`, called from the fixture record (`fill_match_record`, the
-/// result's +0x38, which `process_match_income` adds to the home club's net). No fixture: the error box (the original);
+/// result's +0x38, which `process_match_income` adds to the home club's net). No fixture: the error box (line 0x10a6) and 0;
 /// no attendance: 0; national team at home: 0. At a neutral ground (`.neutral_venue()`) of competition
 /// `.competition()`: (its `.reputation()` + 8) × attendance. Otherwise the price by the home club's reputation
 /// (`.reputation()` / 500): without a competition or in a friendly (`exe::friendly_is_friendly_competition`: push comp;
@@ -1284,7 +1287,8 @@ pub(crate) unsafe extern "thiscall" fn process_match_income(table: usize, fixtur
 pub(crate) unsafe extern "thiscall" fn calc_gate_receipts(table: usize, fixture: usize, attendance: i32) -> i32 {
     let fixture = Fixture(fixture);
     if fixture.is_null() {
-        return original_fn::<unsafe extern "thiscall" fn(usize, usize, i32) -> i32>(IDX_CALC_GATE_RECEIPTS)(table, fixture.addr(), attendance); // a caixa
+        show_error_at(0x9c8784, 0x10a6); // fin_prm.cpp
+        return 0;
     }
     if attendance == 0 {
         return 0;
@@ -2074,7 +2078,10 @@ pub(crate) unsafe extern "thiscall" fn sell_season_tickets(this: usize, apply: i
     let id = this.club_id();
     let club = Club(read_usize(G_CLUB_TABLE).wrapping_add(id.wrapping_mul(club::SIZE)));
     if club.is_null() {
-        return original_fn::<unsafe extern "thiscall" fn(usize, i32)>(IDX_SELL_SEASON_TICKETS)(this.addr(), apply);
+        // as the original: no error box; it goes on with a manager-table value of 0 and faults reading the null club's
+        // attendance
+        core::ptr::read_volatile((club.addr() + club::ATTENDANCE) as *const i32);
+        return;
     }
     let rep = club.reputation() as i32;
     let est = club.stadium().addr();
@@ -2317,7 +2324,10 @@ pub(crate) unsafe fn decay_training_ground(club: Club) {
 pub(crate) unsafe extern "thiscall" fn process_club_finance_events(this: usize, club: usize, week: u32) {
     let club = Club(club);
     if club.is_null() {
-        return original_fn::<unsafe extern "thiscall" fn(usize, usize, u32)>(IDX_PROCESS_CLUB_FINANCE_EVENTS)(this, club.addr(), week);
+        // the box, then the original goes on with null finances: the wealth band (0x5986b0) faults reading their club id
+        show_error_at(0x9c8784, 0x20b5); // fin_prm.cpp
+        core::ptr::read_volatile((club.addr() + 8) as *const i32);
+        return;
     }
     let mut eh_a: u32 = 0;
     let p = exe::club_get_linked_b_team(club, &mut eh_a, 1);

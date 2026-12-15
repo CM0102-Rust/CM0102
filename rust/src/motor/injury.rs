@@ -11,16 +11,16 @@ pub(crate) fn is_recording_injury() -> bool {
 /// { `register_injury` } (ret 0xc, injury.cpp) with the list copy injected (0x68d0d0): records the player sheet's injury in the
 /// object's injury list (+0x28), returning the resulting type and severity.
 ///
-/// With no list, the original runs (it creates it). Player sheet already in the list (by id): the same type adds to the
+/// With no list, it is created first (`exe::crt_operator_new`(0xe) and `exe::new_llist`). Player sheet already in the list (by id): the same type adds to the
 /// severity (+5, at most 100); another type keeps the more serious one. New player sheet: the record (id, type,
 /// severity) goes into the list. Returns in `tipo` and `chance` what remained.
 pub(crate) unsafe fn register_injury_with(this: usize, sheet: usize, kind: *mut u8, chance: *mut u8, call: &mut dyn FnMut(usize, usize, [u32; 5]) -> u32) {
-    let l = Llist(read_usize(this + injury_fields::MATCH_HIT_LIST));
-    if l.is_null() {
+    if read_usize(this + injury_fields::MATCH_HIT_LIST) == 0 {
         covered!("injury new list");
-        let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, *mut u8, *mut u8)>(IDX_REGISTER_INJURY);
-        return o(this, sheet, kind, chance);
+        let p = exe::crt_operator_new(0xe);
+        write_usize(this + injury_fields::MATCH_HIT_LIST, if p != 0 { exe::new_llist(p) } else { 0 });
     }
+    let l = Llist(read_usize(this + injury_fields::MATCH_HIT_LIST));
     l.set_cursor(((l.head() as u32)) as usize);
     let id = read_u32(sheet);
     let mut e = exe::llist_get_next(l);
@@ -61,7 +61,7 @@ pub(crate) unsafe fn dispatch_injury_list_call(routine: usize, this: usize, a: [
 
 /// the record's injury in the injury list (`injury_fields::MATCH_HIT_LIST` of [0xb63d28]): same injury adds the
 /// severity (up to 100), another keeps the worse; a new record goes to the list (`FN_LLIST_ADD_TAIL`, the record built
-/// on the stack checked by the tape). No list: the original (creates the list)
+/// on the stack checked by the tape). No list: it is created first
 /// Original: `register_injury` (0x62be00, injury.cpp, thiscall, ret 0xc).
 pub(crate) unsafe extern "thiscall" fn register_injury(this: usize, sheet: usize, kind: *mut u8, chance: *mut u8) {
     register_injury_with(this, sheet, kind, chance, &mut |r, t, a| dispatch_injury_list_call(r, t, a))
@@ -661,8 +661,9 @@ pub(crate) unsafe fn return_to_training_days(kind: i8, days: i16) -> i16 {
 /// `Injury::add_injury(kind_arg, retroativa, p, game, surto, news, rec_arg, so_recorrencia)`, from the injuries day
 /// (`injury_daily_update`), the physical effects of the match (`apply_match_effects`), the initial records
 /// (`init_records`), the relapse (`roll_recurring_injury`), the illness outbreaks (`spread_illness_outbreaks`) and two
-/// original routines; frame of 0x220 bytes without SEH. Null person, no player sheet (`.player()`) or type outside
-/// 0..0x51: as in the original (box and −1); id beyond `G_STAFF_COUNT`: −1. The day's fitness
+/// original routines; frame of 0x220 bytes without SEH. Null person (error box `injury.cpp 2185`), no player sheet
+/// (`.player()`, `2198`) or type outside 0..0x51 (the type printed into the buffer 0xde1f64, then `2206`): the box and
+/// −1; id beyond `G_STAFF_COUNT`: −1. The day's fitness
 /// (`exe::injury_update_player_fitness`) and the training (`G_TRAINING_MANAGER`,
 /// `exe::training_manager_update_player_training` with 0). Recurrence only: with a recurrence and a type that can recur
 /// (`G_INJURY_TYPE_CAN_RECUR`), the record's relapse flag (`physical_record::RECURRING_TYPE` type,
@@ -696,15 +697,23 @@ pub(crate) unsafe extern "thiscall" fn add_injury(this: usize, kind_arg: u32, re
     let game = Fixture(game);
     let p = Staff(p);
     let kind = kind_arg as u8 as i8;
-    let original = original_fn::<unsafe extern "thiscall" fn(usize, u32, u32, usize, usize, u32, u32, u32, u32) -> i32>(IDX_ADD_INJURY);
     if p.is_null() {
-        return original(this, kind_arg, retroativa, p.addr(), game.addr(), surto, news, rec_arg, so_recorrencia); // the message box: original only
+        show_error_at(0x9e7f28, 0x889); // injury.cpp
+        return -1;
     }
     if read_usize(p.addr()) as i32 >= read_usize(G_STAFF_COUNT) as i32 {
         return -1;
     }
-    if p.player().is_null() || !(0..0x52).contains(&kind) {
-        return original(this, kind_arg, retroativa, p.addr(), game.addr(), surto, news, rec_arg, so_recorrencia); // the boxes: original only
+    if p.player().is_null() {
+        show_error_at(0x9e7f28, 0x896);
+        return -1;
+    }
+    if !(0..0x52).contains(&kind) {
+        // the type goes into the mode name buffer first (sprintf with 0x9e7fbc), then the box
+        let format: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF);
+        format(0xde1f64, 0x9e7fbc, kind as i32);
+        show_error_at(0x9e7f28, 0x89e);
+        return -1;
     }
     exe::injury_update_player_fitness(this, p);
     if read_usize(G_TRAINING_MANAGER) != 0 {
@@ -2265,11 +2274,12 @@ pub(crate) unsafe extern "thiscall" fn roll_recurring_injury(this: usize, record
 ///
 /// `Injury::reset_player_history(person)`: the person's injury history (31-byte record of the id at [this]) loses its
 /// last entry (`exe::file_llist_reset_last_offset` on `injury_fields::INJURY_HISTORY`: `physical_record::HISTORY_LAST`
-/// = −1). Returns what `exe::file_llist_reset_last_offset` returns. Null person: as in the original (fatal box).
+/// = −1). Returns what `exe::file_llist_reset_last_offset` returns. Null person: the fatal error box (`injury.cpp
+/// 5241`), the game ends.
 /// Original: `Injury::reset_player_history` (0x631f90, injury.cpp, thiscall, ret 4).
 pub(crate) unsafe extern "thiscall" fn reset_player_history(this: usize, person: usize) -> usize {
     if person == 0 {
-        return original_fn::<unsafe extern "thiscall" fn(usize, usize) -> usize>(IDX_RESET_PLAYER_HISTORY)(this, person); // fatal box: original only
+        fatal_error_at(0x9e7f28, 0x1479);
     }
     let r = PhysicalRecord(injury_history_record(this, read_usize(person)));
     exe::file_llist_reset_last_offset(read_usize(this + injury_fields::INJURY_HISTORY), r.addr() + physical_record::HISTORY_FIRST, r.addr() + physical_record::HISTORY_LAST)

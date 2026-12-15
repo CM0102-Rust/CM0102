@@ -152,13 +152,10 @@ pub(crate) unsafe fn ban_slot_rule(this: usize, person: usize, slot: u32) -> u8 
 /// `Discipline::get_slot_text(person, slot, out, size)`, called by the person screen (`0x87618a`, with `0xc8`). A
 /// person with id from `G_STAFF_COUNT` on: 0. The slot's rule (`ban_slot_rule`) `0xff`: 0; otherwise its ruling body's
 /// text (`[[this] + 4 × rule]`, `exe::rulingbody_get_ban_text` with the person, the output and the size). Null person:
-/// the original routine runs (it reads the id from 0).
+/// skips the id check and faults reading the id from 0, as the original.
 /// Original: `Discipline::get_slot_text` (0x55d3c0, discipline.cpp, thiscall).
 pub(crate) unsafe extern "thiscall" fn get_slot_text(this: usize, person: usize, slot: u32, out: usize, size: u32) -> u32 {
-    if person == 0 {
-        return original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, usize, u32) -> u32>(IDX_GET_SLOT_TEXT)(this, person, slot, out, size);
-    }
-    if read_usize(person) as i32 >= read_usize(G_STAFF_COUNT) as i32 {
+    if person != 0 && read_usize(person) as i32 >= read_usize(G_STAFF_COUNT) as i32 {
         return 0;
     }
     let rule = ban_slot_rule(this, person, slot);
@@ -661,13 +658,16 @@ pub(crate) unsafe extern "thiscall" fn release_ban(this: usize, id: u32, index: 
 /// `Discipline::clear_ban_history(person)`: the person's ban history (29-byte record of the id in
 /// `discipline_fields::PERSON_RECORDS`) loses its last entry (`exe::file_llist_reset_last_offset` on
 /// `discipline_fields::BAN_HISTORY`: `discipline_record::HISTORY_LAST` = −1). Returns what
-/// `exe::file_llist_reset_last_offset` returns. Null person or not a player (`.player()`): the original routine runs
-/// (fatal box).
+/// `exe::file_llist_reset_last_offset` returns. Null person (`discipline.cpp 5876`) or not a player (`.player()`,
+/// `5880`): the fatal error box, the game ends.
 /// Original: `Discipline::clear_ban_history` (0x55e1d0, discipline.cpp, thiscall, ret 4).
 pub(crate) unsafe extern "thiscall" fn clear_ban_history(this: usize, person: usize) -> usize {
     let person = Staff(person);
-    if person.is_null() || person.player().is_null() {
-        return original_fn::<unsafe extern "thiscall" fn(usize, usize) -> usize>(IDX_CLEAR_BAN_HISTORY)(this, person.addr()); // fatal box: original only
+    if person.is_null() {
+        fatal_error_at(DISCIPLINE_CPP_PATH, 0x16f4);
+    }
+    if person.player().is_null() {
+        fatal_error_at(DISCIPLINE_CPP_PATH, 0x16f8);
     }
     let r = person_discipline_record(this, read_usize(person.addr()));
     exe::file_llist_reset_last_offset(read_usize(this + discipline_fields::BAN_HISTORY), r + discipline_record::HISTORY_START, r + discipline_record::HISTORY_LAST)
@@ -817,12 +817,13 @@ pub(crate) unsafe extern "thiscall" fn drop_held_bans(this: usize, person: *cons
 /// (`exe::contract_manager_get_loan_contract` on `G_CONTRACT_MANAGER`), each ban in his record (slots 0 to 2) that does
 /// not apply at the loan club goes to the list of held bans (`discipline_fields::HELD_BANS`, `exe::llist_add_tail` with
 /// 10 bytes: the id, the slot and its 5 bytes), the slot becomes −1 and the record's
-/// `discipline_record::HELD_BAN_COUNT` counter goes up. No contract sheet: the original routine runs ("Error" box).
+/// `discipline_record::HELD_BAN_COUNT` counter goes up. No contract sheet: the error box (`discipline.cpp 608`) and
+/// nothing else.
 /// Original: `Discipline::hold_bans_for_loan` (0x5563f0, discipline.cpp, thiscall, ret 4).
 pub(crate) unsafe extern "thiscall" fn hold_bans_for_loan(this: usize, player: usize) {
     let sheet = exe::contract_manager_get_loan_contract(read_usize(G_CONTRACT_MANAGER), (player as *const i32) as usize);
     if sheet == 0 {
-        return original_fn::<unsafe extern "thiscall" fn(usize, usize)>(IDX_HOLD_BANS_FOR_LOAN)(this, player); // message box: original only
+        return show_error_at(DISCIPLINE_CPP_PATH, 0x260);
     }
     let (reg, vagas) = suspensions_to_store(this, sheet, player);
     for k in vagas {

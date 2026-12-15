@@ -1,17 +1,21 @@
 use super::*;
 
+/// tactics.cpp's path, for the error boxes.
+const TACTICS_CPP: usize = 0xa8b908;
+
 /// who takes set piece `kind` (0..4) on `side` (0..1): the cell (dword) in the club's tactics row
 /// (`FN_TACTICS_GET_CLUB_TACTICS_INDEX`) at `tactics_fields::ROWS` + row × 0x91 + `tactics_row::SET_PIECE_TAKERS` +
 /// (side + type × 2) × 4. Above `G_STAFF_COUNT` + 0x52d it becomes −1; negative, 0; a person (0x6e bytes at
 /// `G_STAFF_TABLE`) without `.player()` clears the cell; from the club (`.club_job()`), in a national team
 /// (`exe::database_is_national_team`) or with link `exe::nationalteams_is_national_or_all_star_team` they are returned;
-/// otherwise it clears. Null club, type or side out of range: the original (error box). Compared side by side (the
-/// cell)
+/// otherwise it clears. Null club, type or side out of range: the error box (`tactics.cpp` 1445, 1453, 1461) and 0.
+/// Compared side by side (the cell)
 /// Original: `stored_taker` (0x897990, tactics.cpp (544 bytes, called by the taker choice 0x6ceb90), thiscall, ret 0x10).
 pub(crate) unsafe extern "thiscall" fn stored_taker(this: usize, club: usize, kind: u32, side: u32, human: u32) -> usize {
     let (t, l) = (kind as u8 as i8, side as u8 as i8);
     if club == 0 || !(0..=4).contains(&t) || !(0..=1).contains(&l) {
-        return original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, u32, u32) -> usize>(IDX_STORED_TAKER)(this, club, kind, side, human);
+        show_error_at(TACTICS_CPP, if club == 0 { 0x5a5 } else if !(0..=4).contains(&t) { 0x5ad } else { 0x5b5 });
+        return 0;
     }
     let row: unsafe extern "stdcall" fn(usize, u32) -> i32 = core::mem::transmute(FN_TACTICS_GET_CLUB_TACTICS_INDEX);
     let k = row(club, human);
@@ -59,11 +63,12 @@ pub(crate) unsafe extern "thiscall" fn stored_taker(this: usize, club: usize, ki
 /// (`[G_SCREEN_RECORDS_MANAGER + [G_SCREEN_MANAGER_CURRENT_SLOT] × 0x300]`): `G_STAFF_COUNT` - his id - 1, in 0..16.
 /// Saving (with `usar`), marks the space and copies; then the 20 instructions become -1. Restoring with `usar`, the
 /// space of the same club and person goes back to the table and is freed; without `usar`, frees all the spaces of the
-/// club and person. Null club: the original routine (error box); row -1: 0; otherwise 1.
+/// club and person. Null club: the error box (`tactics.cpp 981`) and 0; row -1: 0; otherwise 1.
 /// Original: `store_instructions` (0x896fe0, tactics.cpp (624 bytes, called by the engine step 0x6b98c0 and others), thiscall, ret 0x10).
 pub(crate) unsafe extern "thiscall" fn store_instructions(this: usize, club: usize, person: u32, usar: u32, restore: u32) -> u32 {
     if club == 0 {
-        return original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, u32, u32) -> u32>(IDX_STORE_INSTRUCTIONS)(this, club, person, usar, restore);
+        show_error_at(TACTICS_CPP, 0x3d5);
+        return 0;
     }
     let row: unsafe extern "stdcall" fn(usize, u32) -> i32 = core::mem::transmute(FN_TACTICS_GET_CLUB_TACTICS_INDEX);
     let k = row(club, person);
@@ -131,11 +136,12 @@ pub(crate) unsafe extern "thiscall" fn store_instructions(this: usize, club: usi
 }
 
 /// copies the club's tactics row (0x91 bytes at `tactics_fields::ROWS`, row from `FN_TACTICS_GET_CLUB_TACTICS_INDEX`)
-/// to the destination. Null club: the original (error box); row -1: 0. Compared side by side
+/// to the destination. Null club: the error box (`tactics.cpp 1912`) and 0; row -1: 0. Compared side by side
 /// Original: `read_tactics_row` (0x8983f0, tactics.cpp, thiscall, ret 0xc).
 pub(crate) unsafe extern "thiscall" fn read_tactics_row(this: usize, club: usize, target: *mut u8, human: u32) -> u32 {
     if club == 0 {
-        return original_fn::<unsafe extern "thiscall" fn(usize, usize, *mut u8, u32) -> u32>(IDX_READ_TACTICS_ROW)(this, club, target, human);
+        show_error_at(TACTICS_CPP, 0x778);
+        return 0;
     }
     let row: unsafe extern "stdcall" fn(usize, u32) -> i32 = core::mem::transmute(FN_TACTICS_GET_CLUB_TACTICS_INDEX);
     let k = row(club, human);
@@ -148,11 +154,12 @@ pub(crate) unsafe extern "thiscall" fn read_tactics_row(this: usize, club: usize
 }
 
 /// the reverse, writes the 0x91 bytes into the row (row -1 or beyond the total `tactics_fields::ROW_COUNT`: 0). Called
-/// by `store_tactic` (`store_tactic`). Compared side by side
+/// by `store_tactic` (`store_tactic`). Null club: the error box (`tactics.cpp 1949`) and 0. Compared side by side
 /// Original: `write_tactics_row` (0x8984d0, tactics.cpp, thiscall, ret 0xc).
 pub(crate) unsafe extern "thiscall" fn write_tactics_row(this: usize, club: usize, source: *const u8, human: u32) -> u32 {
     if club == 0 {
-        return original_fn::<unsafe extern "thiscall" fn(usize, usize, *const u8, u32) -> u32>(IDX_WRITE_TACTICS_ROW)(this, club, source, human);
+        show_error_at(TACTICS_CPP, 0x79d);
+        return 0;
     }
     let row: unsafe extern "stdcall" fn(usize, u32) -> i32 = core::mem::transmute(FN_TACTICS_GET_CLUB_TACTICS_INDEX);
     let k = row(club, human);
@@ -661,10 +668,12 @@ pub(crate) unsafe fn tactics_row_of_club(this: usize, club: usize, human: u32) -
 
 /// Returns the squad slot (0..19) of the club's tactics row whose person id matches the id stored at +0x52 of the row
 /// (the designated player, captain per the function map [inference]); none: -1 with `menos_um`, else 0; no row: 0. A
-/// null club calls the original (error box).
+/// null club: the error box (`tactics.cpp 1269`) and 0.
+/// Original: `marked_slot` (0x897590, tactics.cpp, thiscall, ret 0xc).
 pub(crate) unsafe extern "thiscall" fn marked_slot(this: usize, club: usize, human: u32, minus_one: u32) -> i8 {
     if club == 0 {
-        return original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, u32) -> i8>(IDX_MARKED_SLOT)(this, club, human, minus_one);
+        show_error_at(TACTICS_CPP, 0x4f5);
+        return 0;
     }
     let Some(row) = tactics_row_of_club(this, club, human) else { return 0 };
     let persons = read_usize(G_STAFF_TABLE);
@@ -678,11 +687,13 @@ pub(crate) unsafe extern "thiscall" fn marked_slot(this: usize, club: usize, hum
 }
 
 /// Sets the captain in the club's tactic: stores in the tactics row (+0x52) the person index of slot `vaga` (0..19).
-/// Returns 1 if the slot was filled, 0 if empty (-1) or the row is missing; a null club or bad slot goes to the
-/// original (error box).
+/// Returns 1 if the slot was filled, 0 if empty (-1) or the row is missing; a null club or bad slot: the error box
+/// (`tactics.cpp 1351`, `1359`) and 0.
+/// Original: `mark_slot` (0x897760, tactics.cpp, thiscall, ret 0xc).
 pub(crate) unsafe extern "thiscall" fn mark_slot(this: usize, club: usize, slot: i8, human: u32) -> u32 {
     if club == 0 || !(0..20).contains(&slot) {
-        return original_fn::<unsafe extern "thiscall" fn(usize, usize, i8, u32) -> u32>(IDX_MARK_SLOT)(this, club, slot, human);
+        show_error_at(TACTICS_CPP, if club == 0 { 0x547 } else { 0x54f });
+        return 0;
     }
     let Some(row) = tactics_row_of_club(this, club, human) else { return 0 };
     let i = read_i32(row + tactics_row::SELECTION + 4 * slot as usize);
@@ -694,11 +705,13 @@ pub(crate) unsafe extern "thiscall" fn mark_slot(this: usize, club: usize, slot:
 }
 
 /// Returns the person (staff table 0xae23bc, 110 bytes each) referenced by the club's tactics row at +0x56 + 4 x `qual`
-/// (0 or 1); 0 when the index is negative or the club has no row. Null club or `qual` out of range go to the original
-/// (error box).
+/// (0 or 1); 0 when the index is negative or the club has no row. Null club or `qual` out of range: the error box
+/// (`tactics.cpp 1610`, `1618`) and 0.
+/// Original: `row_person` (0x897dc0, tactics.cpp, thiscall, ret 0xc).
 pub(crate) unsafe extern "thiscall" fn row_person(this: usize, club: usize, which: i8, human: u32) -> usize {
     if club == 0 || !(0..2).contains(&which) {
-        return original_fn::<unsafe extern "thiscall" fn(usize, usize, i8, u32) -> usize>(IDX_ROW_PERSON)(this, club, which, human);
+        show_error_at(TACTICS_CPP, if club == 0 { 0x64a } else { 0x652 });
+        return 0;
     }
     let Some(row) = tactics_row_of_club(this, club, human) else { return 0 };
     let i = read_i32(row + tactics_row::PLAYMAKER + 4 * which as usize);
@@ -710,7 +723,9 @@ pub(crate) unsafe extern "thiscall" fn row_person(this: usize, club: usize, whic
 
 /// Returns the club's row in the tactics table: for a human-managed club with `humano` set, -1 for a second national
 /// team, else the human manager's row after the clubs (staff count - manager id - 1, +15 for a national team; out of
-/// range: the original); in other cases the club id.
+/// range: the error box, `tactics.cpp 1858` without a manager and `1877` out of range, and the club id); in other cases
+/// the club id.
+/// Original: `Tactics::get_club_tactics_index` (0x8982b0, tactics.cpp, stdcall, ret 8).
 pub(crate) unsafe extern "stdcall" fn tactics_row(club: usize, human: u32) -> i32 {
     let club = Club(club);
     if exe::human_manager_is_human_club(club, 1, (1) as u32, (0) as u32, 0) != 0 && human != 0 {
@@ -719,13 +734,15 @@ pub(crate) unsafe extern "stdcall" fn tactics_row(club: usize, human: u32) -> i3
         }
         let manager = club.manager().addr();
         if manager == 0 {
-            return original_fn::<unsafe extern "stdcall" fn(usize, u32) -> i32>(IDX_TACTICS_ROW)(club.addr(), human);
+            show_error_at(TACTICS_CPP, 0x742);
+            return read_i32(club.addr());
         }
         let clubs = read_i32(G_CLUB_COUNT);
         let base = read_i32(G_STAFF_COUNT).wrapping_sub(read_i32(manager));
         let i = base.wrapping_add(if exe::database_is_national_team(club) != 0 { 0xf } else { -1 }).wrapping_add(clubs);
         if i < 0 || i >= clubs.wrapping_add(0x20) {
-            return original_fn::<unsafe extern "stdcall" fn(usize, u32) -> i32>(IDX_TACTICS_ROW)(club.addr(), human);
+            show_error_at(TACTICS_CPP, 0x755);
+            return read_i32(club.addr());
         }
         return i;
     }
@@ -733,11 +750,13 @@ pub(crate) unsafe extern "stdcall" fn tactics_row(club: usize, human: u32) -> i3
 }
 
 /// Returns byte `pos` (0..10) of the club's tactics row (index from 0x8982b0, for the human manager when `humano`) in
-/// the table at +0x601 (0x91 bytes per row, from +0x86); row -1: 0. Null club or position out of range: falls back to
-/// the original (error box).
+/// the table at +0x601 (0x91 bytes per row, from +0x86); row -1: 0. Null club or position out of range: the error box
+/// (`tactics.cpp 1705`, `1713`) and 0.
+/// Original: `tactics_byte` (0x898040, tactics.cpp, thiscall, ret 0xc).
 pub(crate) unsafe extern "thiscall" fn tactics_byte(this: usize, club: usize, pos: i8, human: u32) -> u8 {
     if club == 0 || !(0..=10).contains(&pos) {
-        return original_fn::<unsafe extern "thiscall" fn(usize, usize, i8, u32) -> u8>(IDX_TACTICS_BYTE)(this, club, pos, human);
+        show_error_at(TACTICS_CPP, if club == 0 { 0x6a9 } else { 0x6b1 });
+        return 0;
     }
     let row: unsafe extern "stdcall" fn(usize, u32) -> i32 = core::mem::transmute(FN_TACTICS_GET_CLUB_TACTICS_INDEX);
     let l = row(club, human);
@@ -916,11 +935,12 @@ pub(crate) unsafe fn lineup_regions(this: usize, club: usize, team: u32) -> Vec<
 /// takers of the five set pieces on both sides (`exe::tactics_get_set_piece_taker` and
 /// `exe::tactics_set_set_piece_taker`) that are that person are emptied. The undo copies of the club and team are
 /// dropped (`drop_undo_copies`). Returns 1 if it removed the person from a slot or set piece. Null club or person: the
-/// original routine ("Error" box, 0).
+/// error box (`tactics.cpp 845`, `853`) and 0.
 /// Original: `Tactics::remove_player_from_selection` (0x896c60, tactics.cpp, thiscall, ret 0x10).
 pub(crate) unsafe extern "thiscall" fn remove_player_from_selection(this: usize, club: usize, person: usize, team: u32, papeis: u32) -> u32 {
     if club == 0 || person == 0 {
-        return original_fn::<unsafe extern "thiscall" fn(usize, usize, usize, u32, u32) -> u32>(IDX_REMOVE_PLAYER_FROM_SELECTION)(this, club, person, team, papeis); // message box: original only
+        show_error_at(TACTICS_CPP, if club == 0 { 0x34d } else { 0x355 });
+        return 0;
     }
     let l = club_tactics_index(club, team);
     if l == -1 {
@@ -961,12 +981,14 @@ pub(crate) unsafe extern "thiscall" fn remove_player_from_selection(this: usize,
 /// `Tactics::swap_selection_slots(club, a, b, team)`, from the squad screen (0x46835e). Slots `a` and `b` (signed
 /// bytes, 0..19): swaps the ids of the two line-up slots (`tactics_row::SELECTION` + 4 × slot of the tactic row,
 /// `exe::utils_swap_bytes` with 4 bytes) and the undo copies of the club and team are dropped (`drop_undo_copies`);
-/// returns 1. No row (`club_tactics_index`): 0. Null club or slot out of range: the original routine ("Error" box, 0).
+/// returns 1. No row (`club_tactics_index`): 0. Null club or slot out of range: the error box (`tactics.cpp 1215` the
+/// club, `1223` slot `a`, `1231` slot `b`) and 0.
 /// Original: `Tactics::swap_selection_slots` (0x8973e0, tactics.cpp, thiscall, ret 0x10).
 pub(crate) unsafe extern "thiscall" fn swap_selection_slots(this: usize, club: usize, a: u32, b: u32, team: u32) -> u32 {
     let (va, vb) = (a as u8 as i8, b as u8 as i8);
     if club == 0 || !(0..=0x13).contains(&va) || !(0..=0x13).contains(&vb) {
-        return original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, u32, u32) -> u32>(IDX_SWAP_SELECTION_SLOTS)(this, club, a, b, team); // message box: original only
+        show_error_at(TACTICS_CPP, if club == 0 { 0x4bf } else if !(0..=0x13).contains(&va) { 0x4c7 } else { 0x4cf });
+        return 0;
     }
     let l = club_tactics_index(club, team);
     if l == -1 {
@@ -1017,12 +1039,13 @@ pub(crate) unsafe fn tactics_cell(this: usize, k: i32, c: usize) -> usize {
 /// (`tactics_fields::UNDO_COUNT`), those of the same club and team (16 spaces of 0x5c bytes starting at
 /// `tactics_fields::UNDO_SLOTS`: club +0, team `undo_slot::TEAM`, used `undo_slot::IN_USE`) are released
 /// (`undo_slot::IN_USE` = 0, `tactics_fields::UNDO_COUNT` − 1). Returns 1; no row, 0. Null club or slot out of range:
-/// the original routine (box).
+/// the error box (`tactics.cpp 936`, `944`) and 0.
 /// Original: `Tactics::clear_selection_slot` (0x896e90, tactics.cpp, thiscall, ret 0xc).
 pub(crate) unsafe extern "thiscall" fn clear_selection_slot(this: usize, club: usize, slot: u32, team: u32) -> u32 {
     let v = slot as u8 as i8;
     if club == 0 || !(0..=0x13).contains(&v) {
-        return original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, u32) -> u32>(IDX_CLEAR_SELECTION_SLOT)(this, club, slot, team);
+        show_error_at(TACTICS_CPP, if club == 0 { 0x3a8 } else { 0x3b0 });
+        return 0;
     }
     let k = club_tactics_row(club, team);
     if k == -1 {
@@ -1047,12 +1070,13 @@ pub(crate) unsafe extern "thiscall" fn clear_selection_slot(this: usize, club: u
 /// set piece `role` (0..=4) in the club's tactic row (`club_tactics_row`; dword at +0x5e + 4 × (choice + 2 × role)).
 /// With `person` (pointer to the id), writes the id. Without it, the cell becomes −1 and, if it is the first choice,
 /// the next one with a taker (> −1) moves up to it and becomes −1. Returns 1; no row, 0. Null club, role or choice out
-/// of range: the original routine (box).
+/// of range: the error box (`tactics.cpp 1541`, `1549`, `1557`) and 0.
 /// Original: `Tactics::set_set_piece_taker` (0x897bb0, tactics.cpp, thiscall, ret 0x14).
 pub(crate) unsafe extern "thiscall" fn set_set_piece_taker(this: usize, club: usize, role: u32, choice: u32, person: usize, team: u32) -> u32 {
     let (p, e) = (role as u8 as i8, choice as u8 as i8);
     if club == 0 || !(0..=4).contains(&p) || !(0..=1).contains(&e) {
-        return original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, u32, usize, u32) -> u32>(IDX_SET_SET_PIECE_TAKER)(this, club, role, choice, person, team);
+        show_error_at(TACTICS_CPP, if club == 0 { 0x605 } else if !(0..=4).contains(&p) { 0x60d } else { 0x615 });
+        return 0;
     }
     let k = club_tactics_row(club, team);
     if k == -1 {
@@ -1081,14 +1105,15 @@ pub(crate) unsafe extern "thiscall" fn set_set_piece_taker(this: usize, club: us
     1
 }
 
-/// the formation record (0x18e3 bytes) in the two tables
+/// the formation record (0x18e3 bytes) in the two tables. Index out of range: the error box (`tactics.cpp 613`) and 0.
 /// Original: `formation_record` (0x896570, tactics.cpp, thiscall).
 pub(crate) unsafe extern "thiscall" fn formation_record(t: usize, f: i16, human: u32) -> usize {
     let primeiras = read_i32(t + tactics_fields::PRESET_TACTIC_COUNT);
     let limit = if human != 0 { primeiras } else { read_i32(t + tactics_fields::CUSTOM_TACTIC_COUNT).wrapping_add(primeiras) };
     let f = f as i32;
     if f < 0 || f >= limit {
-        return original_fn::<unsafe extern "thiscall" fn(usize, i16, u32) -> usize>(IDX_FORMATION_RECORD)(t, f as i16, human);
+        show_error_at(TACTICS_CPP, 0x265);
+        return 0;
     }
     if f < primeiras {
         read_usize(t + tactics_fields::PRESET_TACTICS).wrapping_add(f as usize * formation_fields::SIZE)
@@ -1103,11 +1128,12 @@ compare_value!(compare_formation_record, formation_record, IDX_FORMATION_RECORD,
 /// the two extra slots (`tactics_row::PLAYMAKER` and `tactics_row::SECOND_PLAYMAKER`) of the row of `club` in the
 /// tactics table (`FN_TACTICS_GET_CLUB_TACTICS_INDEX` with `human`; no row, 0): with `person`, `*person` goes into slot
 /// `which` 0/1; without it, the slot becomes −1 and, for slot 0, slot 1 moves down to 0 and becomes −1. Returns 1. Null
-/// `club` or `which` out of range: the original routine (error box).
+/// `club` or `which` out of range: the error box (`tactics.cpp 1653`, `1661`) and 0.
 /// Original: `extra_tactic_slot` (0x897ee0, tactics.cpp, thiscall).
 pub(crate) unsafe extern "thiscall" fn extra_tactic_slot(t: usize, club: usize, which: i8, person: *const u32, human: u32) -> u32 {
     if club == 0 || !(0..=1).contains(&which) {
-        return original_fn::<unsafe extern "thiscall" fn(usize, usize, i8, *const u32, u32) -> u32>(IDX_EXTRA_TACTIC_SLOT)(t, club, which, person, human);
+        show_error_at(TACTICS_CPP, if club == 0 { 0x675 } else { 0x67d });
+        return 0;
     }
     let tactics_row: unsafe extern "stdcall" fn(usize, u32) -> i32 = core::mem::transmute(FN_TACTICS_GET_CLUB_TACTICS_INDEX);
     let l = tactics_row(club, human);
@@ -1141,12 +1167,13 @@ pub(crate) unsafe extern "thiscall" fn extra_tactic_slot(t: usize, club: usize, 
 /// active block (`exe::human_manager_get_active_tactic`). For the others, the index (signed word) in the club's row (id
 /// × 0x91 in `tactics_fields::ROWS`): below the count of preset tactics (`tactics_fields::PRESET_TACTIC_COUNT`) the
 /// preset block (`tactics_fields::PRESET_TACTICS`), otherwise its own (`tactics_fields::CUSTOM_TACTICS`, index −
-/// count); blocks of `formation_fields::SIZE` (0x18e3) bytes. Null club: the original routine ("Error" box, 0).
+/// count); blocks of `formation_fields::SIZE` (0x18e3) bytes. Null club: the error box (`tactics.cpp 639`) and 0.
 /// Original: `Tactics::get_club_tactic` (0x896660, tactics.cpp, thiscall, ret 8).
 pub(crate) unsafe extern "thiscall" fn get_club_tactic(this: usize, club: usize, team: u32) -> usize {
     let club = Club(club);
     if club.is_null() {
-        return original_fn::<unsafe extern "thiscall" fn(usize, usize, u32) -> usize>(IDX_GET_CLUB_TACTIC)(this, club.addr(), team); // message box: original only
+        show_error_at(TACTICS_CPP, 0x27f);
+        return 0;
     }
     if exe::human_manager_is_human_club(club, 1, (1) as u32, (0) as u32, 0) != 0 {
         let manager = read_usize(G_HUMAN_MANAGER);
@@ -1171,11 +1198,12 @@ pub(crate) unsafe extern "thiscall" fn get_club_tactic(this: usize, club: usize,
 /// Returns the club's selection slot (0..19) holding the player, or 0xff. Ret 0xc: the slot (0..19) of the club's
 /// line-up where the person is: the club's tactic row (`FN_TACTICS_GET_CLUB_TACTICS_INDEX` with `team`; -1 returns 0)
 /// and the 20 slots (dwords at `tactics_fields::ROWS` + row × 0x91 + 2) compared with the id; not there: 0xff. Null
-/// club or person: the original routine (error box).
+/// club or person: the error box (`tactics.cpp 1162`, `1170`) and 0.
 /// Original: `Tactics::find_selection_slot` (0x8972c0, tactics.cpp, thiscall).
 pub(crate) unsafe extern "thiscall" fn find_selection_slot(tactic: usize, club: usize, person: *const i32, team: u32) -> u8 {
     if club == 0 || person.is_null() {
-        return original_fn::<unsafe extern "thiscall" fn(usize, usize, *const i32, u32) -> u8>(IDX_FIND_SELECTION_SLOT)(tactic, club, person, team);
+        show_error_at(TACTICS_CPP, if club == 0 { 0x48a } else { 0x492 });
+        return 0;
     }
     let row: unsafe extern "stdcall" fn(usize, u32) -> i32 = core::mem::transmute(FN_TACTICS_GET_CLUB_TACTICS_INDEX);
     let k = row(club, team);
@@ -1195,11 +1223,12 @@ pub(crate) unsafe extern "thiscall" fn find_selection_slot(tactic: usize, club: 
 /// (`FN_TACTICS_GET_CLUB_TACTICS_INDEX` with `human`; no row, 0) and deletes, among the 16 pending instructions
 /// (`tactics_fields::UNDO_SLOTS`, 0x5c bytes: club, human `undo_slot::TEAM`, active `undo_slot::IN_USE`), the active
 /// ones of that club and `human`, decrementing counter `tactics_fields::UNDO_COUNT`. Returns 1. Null `club` or
-/// `person`, slot out of range: the original routine (error box).
+/// `person`, slot out of range: the error box (`tactics.cpp 789` the club, `797` the slot, `805` the person) and 0.
 /// Original: `set_tactic_slot` (0x896a90, tactics.cpp, thiscall).
 pub(crate) unsafe extern "thiscall" fn set_tactic_slot(t: usize, club: usize, slot: i8, person: *const u32, human: u32) -> u32 {
     if club == 0 || !(0..=19).contains(&slot) || person.is_null() {
-        return original_fn::<unsafe extern "thiscall" fn(usize, usize, i8, *const u32, u32) -> u32>(IDX_SET_TACTIC_SLOT)(t, club, slot, person, human);
+        show_error_at(TACTICS_CPP, if club == 0 { 0x315 } else if !(0..=19).contains(&slot) { 0x31d } else { 0x325 });
+        return 0;
     }
     let tactics_row: unsafe extern "stdcall" fn(usize, u32) -> i32 = core::mem::transmute(FN_TACTICS_GET_CLUB_TACTICS_INDEX);
     let l = tactics_row(club, human);
@@ -1225,13 +1254,14 @@ pub(crate) unsafe extern "thiscall" fn set_tactic_slot(t: usize, club: usize, sl
 /// 0xc: the person (in `G_STAFF_TABLE`, 0x6e bytes) of slot `slot` 0..19 of the row of `club`; 0 with no row or an
 /// empty (negative) slot. A slot with a person without a player sheet (`.player()`), or, in a national side
 /// (`exe::database_is_national_team`), a person without a nation (`.national_job()`) or from another nation (+0x53,
-/// read as `.three_letter_name()`): the slot becomes −1 and returns 0. Null `club` or slot out of range: the original
-/// routine (error box).
+/// read as `.three_letter_name()`): the slot becomes −1 and returns 0. Null `club` or slot out of range: the error box
+/// (`tactics.cpp 721`, `729`) and 0.
 /// Original: `tactic_slot_person` (0x8968f0, tactics.cpp, thiscall).
 pub(crate) unsafe extern "thiscall" fn tactic_slot_person(t: usize, club: usize, slot: i8, human: u32) -> usize {
     let club = Club(club);
     if club.is_null() || !(0..=19).contains(&slot) {
-        return original_fn::<unsafe extern "thiscall" fn(usize, usize, i8, u32) -> usize>(IDX_TACTIC_SLOT_PERSON)(t, club.addr(), slot, human);
+        show_error_at(TACTICS_CPP, if club.is_null() { 0x2d1 } else { 0x2d9 });
+        return 0;
     }
     let tactics_row: unsafe extern "stdcall" fn(usize, u32) -> i32 = core::mem::transmute(FN_TACTICS_GET_CLUB_TACTICS_INDEX);
     let l = tactics_row(club.addr(), human);
@@ -1259,14 +1289,16 @@ pub(crate) unsafe extern "thiscall" fn tactic_slot_person(t: usize, club: usize,
     p.addr()
 }
 
-/// stores the formation in the club row
+/// stores the formation in the club row. Null club or formation out of range: the error box (`tactics.cpp 677`, `685`)
+/// and 0.
 /// Original: `set_tactic_formation` (0x8967d0, tactics.cpp, thiscall).
 pub(crate) unsafe extern "thiscall" fn set_tactic_formation(t: usize, club: usize, formation: i16, human: u32) -> u32 {
     let limit = read_i32(t + tactics_fields::PRESET_TACTIC_COUNT)
         .wrapping_add(read_i32(t + tactics_fields::CUSTOM_TACTIC_COUNT))
         .wrapping_sub(1);
     if club == 0 || formation < 0 || formation as i32 > limit {
-        return original_fn::<unsafe extern "thiscall" fn(usize, usize, i16, u32) -> u32>(IDX_SET_TACTIC_FORMATION)(t, club, formation, human);
+        show_error_at(TACTICS_CPP, if club == 0 { 0x2a5 } else { 0x2ad });
+        return 0;
     }
     let tactics_row: unsafe extern "stdcall" fn(usize, u32) -> i32 = core::mem::transmute(FN_TACTICS_GET_CLUB_TACTICS_INDEX);
     let l = tactics_row(club, human);

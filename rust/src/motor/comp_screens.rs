@@ -5771,15 +5771,21 @@ pub(crate) unsafe extern "C" fn compare_comp_stats_get_player_position_group(she
 /// the match, 20 the cards; 21 and 22 the youngest and oldest (the age in years at the match). Returns 1.
 /// Original: `comp_stats_format_record_text` (0x4a5690, comp_screens.cpp, thiscall, ret 0xc).
 pub(crate) unsafe extern "thiscall" fn comp_stats_format_record_text(stats: usize, rec: usize, kind: u32, text: usize) -> u32 {
-    if text == 0 || rec == 0 {
-        return original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, usize) -> u32>(IDX_COMP_STATS_FORMAT_RECORD_TEXT)(stats, rec, kind, text);
-    }
-    let kind = kind as u8 as i8;
-    if !(1..=22).contains(&kind) {
-        return original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, usize) -> u32>(IDX_COMP_STATS_FORMAT_RECORD_TEXT)(stats, rec, kind as u8 as u32, text);
+    if text == 0 {
+        show_error_at(COMP_STATS_SOURCE_FILE, 0xf47);
+        return 0;
     }
     exe::text_clear((text) as usize as *mut usize);
     exe::text_set_string(text, 0x98ba0c as *const u8);
+    if rec == 0 {
+        show_error_at(COMP_STATS_SOURCE_FILE, 0xf53);
+        return 0;
+    }
+    let kind = kind as u8 as i8;
+    if !(1..=22).contains(&kind) {
+        show_error_at(COMP_STATS_SOURCE_FILE, 0x136d);
+        return 0;
+    }
     let f: RecordSprintf = core::mem::transmute(FN_LANGLIB_SPRINTF);
     match kind {
         1 => {

@@ -22,10 +22,11 @@ pub(crate) unsafe extern "thiscall" fn eng_fa_cup_create_round_table(this: usize
 /// Ret 8; virtual +0x14 of the English cup; SEH frame for the news of the 1999 path, no destructor on the normal path:
 /// `today.update_for_date(stage)`. With `.season_set_up()` = 0 and the stage different from 0: on Date(1, 9, 1999)
 /// (month 9 is October) with `eng_fa_cup::FIFTH_ROUND_QUESTION_ASKED` = 0, the question to the human manager about
-/// entering at the 5th round (only in 1999: the original routine through the trampoline); on Date(3, 9, today's year)
-/// (3 October), frees the tables, `.set_season_set_up(1)`, the entrants (`exe::engfacup_collect_entrants`, thiscall),
-/// the rounds (virtual `comp_vtable::SET_UP_RULES`), the tree (virtual `cup_vtable::MAP_FIXTURE_TREE`) (a negative
-/// return gives the box, lines 0x3d6, 0x3dd, 0x3e4, and 1), the predicted order (virtual
+/// entering at the 5th round (`eng_fa_cup::FIFTH_ROUND_QUESTION_ASKED` set; news 0x28 to the manager of the key club at
+/// 0x9d0240 when human, `exe::human_manager_is_human_club`; then only the cup update); on Date(3, 9, today's year) (3
+/// October), frees the tables, `.set_season_set_up(1)`, the entrants (`exe::engfacup_collect_entrants`, thiscall), the
+/// rounds (virtual `comp_vtable::SET_UP_RULES`), the tree (virtual `cup_vtable::MAP_FIXTURE_TREE`) (a negative return
+/// gives the box, lines 0x3d6, 0x3dd, 0x3e4, and 1), the predicted order (virtual
 /// `comp_vtable::SET_PREDICTED_POSITIONS`) and the draw of the 1st round (`exe::cup_set_up_round`: push 0; mov ecx, cup
 /// -> thiscall, ret 4). Always, at the end, the cup update.
 /// Original: `EngFaCup::update_for_date` (0x570550, eng_fa_cup.cpp, thiscall, ret 8).
@@ -33,8 +34,18 @@ pub(crate) unsafe extern "thiscall" fn eng_fa_cup_update_for_date(this: usize, t
     let this = Cup(this);
     if this.season_set_up() == 0 && stage != 0 {
         if is_date_today(make_date_dword(1, 9, 0x7cf, 0xffff_ffff), today) && *((this.addr() + eng_fa_cup::FIFTH_ROUND_QUESTION_ASKED) as *const u8) == 0 {
-            // simplification: the 1999 question builds and delivers a news item (only on that day, outside any new career)
-            return original_fn::<unsafe extern "thiscall" fn(usize, usize, u32) -> u32>(IDX_ENG_FA_CUP_UPDATE_FOR_DATE)(this.addr(), today, stage);
+            // the 1999 question: marked asked; when the key club (`NEWS_KEY_CLUB_WORLD_CLUB_BYE`) is human, news 0x28
+            // with slot 0 = 1 goes to its manager (the original never runs the news item's destructor); then the update
+            write_u8(this.addr() + eng_fa_cup::FIFTH_ROUND_QUESTION_ASKED, 1);
+            let club = club_at(read_i32(NEWS_KEY_CLUB_WORLD_CLUB_BYE) as isize).addr();
+            if exe::human_manager_is_human_club(club, 0, 1, 0, 0) != 0 {
+                let mut n = [0u8; 0xe8];
+                let p = n.as_mut_ptr() as usize;
+                exe::new_newsitem(p, 0x28, 0);
+                exe::newsitem_set_slot(p, 0, 1);
+                exe::news_send_to_club_manager(read_usize(G_NEWS), p, club);
+            }
+            return eng_cc_cup_cup_update_for_date(this, today, stage);
         }
         // simplification: the year goes in ax with the rest of eax in the high bytes; 0x549f70 reads it as a word
         if is_date_today(make_date_dword(3, 9, read_i16(today + 2) as u16 as u32, 0xffff_ffff), today) { // cqn10: the FA Cup entries on 3/10

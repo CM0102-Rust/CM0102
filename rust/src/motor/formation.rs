@@ -1,10 +1,15 @@
 use super::*;
 
+/// formation.cpp's path, for the error boxes.
+const FORMATION_CPP: usize = 0x9cc3dc;
+
 /// Returns the tactical grid cell code of formation slot 0..10 (word array +0x12d, or the second set at +0x14e when
-/// `segunda` is set). Out-of-range slots go to the original routine (error box).
+/// `segunda` is set). Out-of-range slots: the error box (`formation.cpp 258`) and 1.
+/// Original: `slot_code` (0x5b2ae0, formation.cpp, thiscall, ret 8).
 pub(crate) unsafe extern "thiscall" fn slot_code(this: usize, slot: i8, second: u32) -> u16 {
     if !(0..=10).contains(&slot) {
-        return original_fn::<unsafe extern "thiscall" fn(usize, i8, u32) -> u16>(IDX_SLOT_CODE)(this, slot, second);
+        show_error_at(FORMATION_CPP, 0x102);
+        return 1;
     }
     let base = if second != 0 { 0x14e } else { 0x12d };
     read_u16(this + base + 2 * slot as usize)
@@ -201,12 +206,13 @@ pub(crate) unsafe extern "thiscall" fn mark_stars(this: usize, side: i8) {
 /// `player_sheet::ATTACKING_MIDFIELDER` 0x20 or `player_sheet::MIDFIELDER` 0x10, `player_sheet::ATTACKER` 0x40); the
 /// sides (`player_sheet::RIGHT_SIDE` 0x800, `player_sheet::LEFT_SIDE` 0x80, `player_sheet::CENTRAL` 0x200) only count
 /// with a rating of 15 or more (the original repeats the same test at each level). Returns only `ax` (the callers use
-/// 16 bits). Null `p`: as in the original (error box and 0).
+/// 16 bits). Null `p`: the error box (`formation.cpp 3764`) and 0.
 /// Original: `position_mask` (0x5b7d20, formation.cpp, cdecl).
 pub(crate) unsafe extern "C" fn position_mask(p: usize) -> u16 {
     let p = PlayerSheet(p);
     if p.is_null() {
-        return original_fn::<unsafe extern "C" fn(usize) -> u16>(IDX_POSITION_MASK)(p.addr());
+        show_error_at(FORMATION_CPP, 0xeb4);
+        return 0;
     }
     let mut m = 0u16;
     let mut level = 15i8;
@@ -253,13 +259,14 @@ pub(crate) unsafe extern "C" fn position_mask(p: usize) -> u16 {
 /// sector and side), with `attack` 0/1 and `band` = low word 0..2 (left, centre, right) and high word 0..3 (the height
 /// in the formation). The row comes from the sector (tables of 4 by height; in attack, the full-backs 0x80/0x800 move
 /// up 1, or 1/4 in sectors 2 and 4); the column, from the side (tables of 5); then the nudges (of 1 or 5) in the bands
-/// and the limits. Arguments out of range: as in the original (error box and 0). Returns 1.
+/// and the limits. Arguments out of range: the error box (`formation.cpp 3865`) and 0. Returns 1.
 /// Original: `pitch_cell` (0x5b7e60, formation.cpp, cdecl).
 pub(crate) unsafe extern "C" fn pitch_cell(mask: u32, attack: i8, band: u32, out: *mut i16) -> u32 {
     let low = band as u16 as i16;
     let high = (band >> 16) as u16 as i16;
     if !(0..=1).contains(&attack) || !(0..=2).contains(&low) || !(0..=3).contains(&high) {
-        return original_fn::<unsafe extern "C" fn(u32, i8, u32, *mut i16) -> u32>(IDX_PITCH_CELL)(mask, attack, band, out);
+        show_error_at(FORMATION_CPP, 0xf19);
+        return 0;
     }
     let (mut setor, mut lado) = (0u16, 0u16);
     exe::formation_split_position_code(mask, &mut setor, &mut lado);
@@ -402,16 +409,27 @@ compare_value!(compare_slots_without_conflict, slots_without_conflict, IDX_SLOTS
 /// the other cells with the same position lose it). The extra position (`formation_fields::EXTRA_SLOT_CELLS`) comes
 /// from the other phase's list: the same position, or one with the same side (`exe::formation_split_position_code`), or
 /// the first, or, with two, the middle of the two's bits. Zeroes `formation_fields::CHANGED_FLAG`. Arguments out of
-/// range: as in the original (box and 0). Returns 1.
+/// range: the error box (`formation.cpp` 693 for the slot, 701 the phase, 710 the band, 719 the coordinate) and 0.
+/// Returns 1.
 /// Original: `Formation::set_slot_coordinate` (0x5b3560, formation.cpp, thiscall, ret 0x10).
 pub(crate) unsafe extern "thiscall" fn set_slot_coordinate(this: usize, home: u32, stage: u32, band: u32, coord: u32) -> u32 {
     let (s, f) = (home as u8 as i8, stage as u8 as i8);
     let (zx, zy) = (band as u16 as i16, (band >> 16) as u16 as i16);
     let (cx, cy) = (coord as u16 as i16, (coord >> 16) as u16 as i16);
-    if !(0..=10).contains(&s) || !(0..=1).contains(&f) || !(0..=2).contains(&zx) || !(0..=3).contains(&zy)
-        || !(0..=0x1a).contains(&cx) || !(0..=0x23).contains(&cy)
-    {
-        return original_fn::<unsafe extern "thiscall" fn(usize, u32, u32, u32, u32) -> u32>(IDX_SET_SLOT_COORDINATE)(this, home, stage, band, coord);
+    let bad_line = if !(0..=10).contains(&s) {
+        0x2b5
+    } else if !(0..=1).contains(&f) {
+        0x2bd
+    } else if !(0..=2).contains(&zx) || !(0..=3).contains(&zy) {
+        0x2c6
+    } else if !(0..=0x1a).contains(&cx) || !(0..=0x23).contains(&cy) {
+        0x2cf
+    } else {
+        0
+    };
+    if bad_line != 0 {
+        show_error_at(FORMATION_CPP, bad_line);
+        return 0;
     }
     let su = s as usize;
     let cel = this + formation_fields::SLOT_COORDINATES + 4 * (zy as usize + 4 * (zx as usize + 3 * (f as usize + 2 * su)));
@@ -552,12 +570,13 @@ pub(crate) unsafe extern "thiscall" fn set_slot_coordinate(this: usize, home: u3
 /// `Formation::check_duplicate_position(home, out)` (cell, *out): zeroes the output; the first other cell with the same
 /// general position (`formation_fields::SLOT_CELLS`) decides: with a flag (`formation_fields::DISPLAY_ORDER`, signed
 /// byte) lower than the cell's, output 1 and returns 1; otherwise returns 0. With no duplicate, 1. Cell outside 0..10:
-/// as in the original (box and 0).
+/// the error box (`formation.cpp 635`) and 0, the output untouched.
 /// Original: `Formation::check_duplicate_position` (0x5b3460, formation.cpp, thiscall, ret 8).
 pub(crate) unsafe extern "thiscall" fn check_duplicate_position(this: usize, home: u32, out: *mut u32) -> u32 {
     let s = home as u8 as i8;
     if !(0..=10).contains(&s) {
-        return original_fn::<unsafe extern "thiscall" fn(usize, u32, *mut u32) -> u32>(IDX_CHECK_DUPLICATE_POSITION)(this, home, out);
+        show_error_at(FORMATION_CPP, 0x27b);
+        return 0;
     }
     *out = 0;
     let su = s as usize;
@@ -576,7 +595,7 @@ pub(crate) unsafe extern "thiscall" fn check_duplicate_position(this: usize, hom
 /// Sets one marking type of the slot (bits 0..2 or 3..4 of byte `formation_fields::MARKING_TYPES`) and clears
 /// `formation_fields::CHANGED_FLAG`. `Formation::set_marking_type(home, mark)` (cell, marking): markings 1, 2 and 4
 /// replace bits 0..2 of the cell's byte `formation_fields::MARKING_TYPES`; 8 and 0x10, bits 3..4; it zeroes
-/// `formation_fields::CHANGED_FLAG` and returns 1. Any other marking: as in the original (box and 0). The cell is not
+/// `formation_fields::CHANGED_FLAG` and returns 1. Any other marking: the error box (`formation.cpp 1983`) and 0. The cell is not
 /// checked.
 /// Original: `Formation::set_marking_type` (0x5b57d0, formation.cpp, thiscall, ret 8).
 pub(crate) unsafe extern "thiscall" fn set_marking_type(this: usize, home: u32, mark: u32) -> u32 {
@@ -584,7 +603,10 @@ pub(crate) unsafe extern "thiscall" fn set_marking_type(this: usize, home: u32, 
     let limpa = match m {
         1 | 2 | 4 => 0xf8u8,
         8 | 0x10 => 0xe7,
-        _ => return original_fn::<unsafe extern "thiscall" fn(usize, u32, u32) -> u32>(IDX_SET_MARKING_TYPE)(this, home, mark),
+        _ => {
+            show_error_at(FORMATION_CPP, 0x7bf);
+            return 0;
+        }
     };
     let b = (this as isize + home as u8 as i8 as isize + (formation_fields::MARKING_TYPES as isize)) as *mut u8;
     *b = *b & limpa | m;
@@ -650,13 +672,16 @@ pub(crate) unsafe fn formation_watched_match_record(this: usize, human: usize) -
 
 /// Returns the stored cell of the slot by attack and band. The stored cell of slot `slot` 0..10 with `attack` 0/1 and
 /// `band` (low word 0..2, high word 0..3): the dword `formation_fields::SLOT_COORDINATES` + 4×(high + 4×(low +
-/// 3×(attack + 2×slot))) goes to `*out`. Returns 1. Out of range: as in the original (error box).
+/// 3×(attack + 2×slot))) goes to `*out`. Returns 1. Out of range: the error box (`formation.cpp` 854 for the slot, 862
+/// the attack, 871 the band) and 0.
 /// Original: `stored_cell` (0x5b3c70, formation.cpp, thiscall).
 pub(crate) unsafe extern "thiscall" fn stored_cell(t: usize, slot: i8, attack: i8, band: u32, out: *mut u32) -> u32 {
     let low = band as u16 as i16;
     let high = (band >> 16) as u16 as i16;
     if !(0..=10).contains(&slot) || !(0..=1).contains(&attack) || !(0..=2).contains(&low) || !(0..=3).contains(&high) {
-        return original_fn::<unsafe extern "thiscall" fn(usize, i8, i8, u32, *mut u32) -> u32>(IDX_STORED_CELL)(t, slot, attack, band, out);
+        let line = if !(0..=10).contains(&slot) { 0x356 } else if !(0..=1).contains(&attack) { 0x35e } else { 0x367 };
+        show_error_at(FORMATION_CPP, line);
+        return 0;
     }
     let i = high as usize + 4 * (low as usize + 3 * (attack as usize + 2 * slot as usize));
     *out = read_u32(t + formation_fields::SLOT_COORDINATES + 4 * i);
@@ -666,7 +691,7 @@ pub(crate) unsafe extern "thiscall" fn stored_cell(t: usize, slot: i8, attack: i
 /// Sets a formation flag in `formation_fields::FLAGS`, clearing the others of the same group, and zeroes
 /// `formation_fields::CHANGED_FLAG`. Sets flag `m` in `formation_fields::FLAGS`, first clearing those of the same group
 /// (1/2/4/8; 0x10/0x20/0x40; 0x80/0x100; 0x200/0x400; 0x800/0x1000; 0x2000/0x4000; 0x8000/0x10000/0x20000) and zeroes
-/// `formation_fields::CHANGED_FLAG`. Returns 1. Flag outside the groups: as in the original (error box).
+/// `formation_fields::CHANGED_FLAG`. Returns 1. Flag outside the groups: the error box (`formation.cpp 1661`) and 0.
 /// Original: `set_formation_flag` (0x5b50d0, formation.cpp, thiscall).
 pub(crate) unsafe extern "thiscall" fn set_formation_flag(t: usize, m: u32) -> u32 {
     let group: u32 = match m {
@@ -677,7 +702,10 @@ pub(crate) unsafe extern "thiscall" fn set_formation_flag(t: usize, m: u32) -> u
         0x800 | 0x1000 => 0x1800,
         0x2000 | 0x4000 => 0x6000,
         0x8000 | 0x10000 | 0x20000 => 0x38000,
-        _ => return original_fn::<unsafe extern "thiscall" fn(usize, u32) -> u32>(IDX_SET_FORMATION_FLAG)(t, m),
+        _ => {
+            show_error_at(FORMATION_CPP, 0x67d);
+            return 0;
+        }
     };
     let marks = (t + formation_fields::FLAGS) as *mut u32;
     let v = core::ptr::read_unaligned(marks) & !group | m;
@@ -901,12 +929,13 @@ pub(crate) unsafe extern "thiscall" fn centre_backs_without_conflict(this: usize
 /// + 24 × cell)): with general = extra, both from the general one; otherwise, by sectors
 /// (`exe::formation_split_position_code`): an extra in a sector below the general's gives the extra without the ball
 /// and the general with the ball; otherwise the reverse. Finally `formation_fields::CHANGED_FLAG` = 0. Returns 1. Cell
-/// outside 0..10: as in the original ("Error" box and 0).
+/// outside 0..10: the error box (`formation.cpp 287`) and 0.
 /// Original: `Formation::set_slot_position` (0x5b2ba0, formation.cpp, thiscall, ret 0xc).
 pub(crate) unsafe extern "thiscall" fn set_slot_position(this: usize, home: u32, position: u32, extra: u32) -> u32 {
     let k = home as u8 as i8;
     if !(0..=10).contains(&k) {
-        return original_fn::<unsafe extern "thiscall" fn(usize, u32, u32, u32) -> u32>(IDX_SET_SLOT_POSITION)(this, home, position, extra); // message box: original only
+        show_error_at(FORMATION_CPP, 0x11f);
+        return 0;
     }
     let s = k as usize;
     let p = position as u16 as i16;

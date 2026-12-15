@@ -391,12 +391,15 @@ pub(crate) unsafe fn search_record(s: usize, k: i32) -> usize {
 /// Ret 0: `SCOUT_MANAGER::current_search_has_no_club()`, from the search screens (0x482a9b). The session of the human
 /// manager whose turn it is (`[this + scout_manager_fields::EDIT_SESSIONS + 4 × index]`): the current search (the
 /// signed byte at +0 of the session) without a club (+0x191 = −2). No manager or no session: 0; index out of range: the
-/// box (line 0x454; the original) and 0.
+/// box (`scout_manager.cpp 1108`) and 0.
 /// Original: `SCOUT_MANAGER::current_search_has_no_club` (0x7f8420, scout_manager.cpp, thiscall).
 pub(crate) unsafe extern "thiscall" fn current_search_has_no_club(this: usize) -> u32 {
     let i = match current_human_index() {
         Err(()) => return 0,
-        Ok(None) => return original_fn::<unsafe extern "thiscall" fn(usize) -> u32>(IDX_CURRENT_SEARCH_HAS_NO_CLUB)(this), // a caixa
+        Ok(None) => {
+            show_error_at(SCOUT_MANAGER_CPP, 0x454);
+            return 0;
+        }
         Ok(Some(i)) => i,
     };
     let s = read_usize(this + scout_manager_fields::EDIT_SESSIONS + i * 4);
@@ -410,12 +413,15 @@ pub(crate) unsafe extern "thiscall" fn current_search_has_no_club(this: usize) -
 ///
 /// Ret 4: `SCOUT_MANAGER::is_club_in_session_searches(club)`, from the screens (0x482aaf, 0x483040, 0x7b34e1). Any of
 /// the 10 searches of the session of the human manager whose turn it is has the club (+0x191 = +0 of the club): 1. No
-/// manager or no session: 0; index out of range: the box (line 0x480; the original) and 0.
+/// manager or no session: 0; index out of range: the box (`scout_manager.cpp 1152`) and 0.
 /// Original: `SCOUT_MANAGER::is_club_in_session_searches` (0x7f8500, scout_manager.cpp, thiscall).
 pub(crate) unsafe extern "thiscall" fn is_club_in_session_searches(this: usize, club: usize) -> u32 {
     let i = match current_human_index() {
         Err(()) => return 0,
-        Ok(None) => return original_fn::<unsafe extern "thiscall" fn(usize, usize) -> u32>(IDX_IS_CLUB_IN_SESSION_SEARCHES)(this, club), // a caixa
+        Ok(None) => {
+            show_error_at(SCOUT_MANAGER_CPP, 0x480);
+            return 0;
+        }
         Ok(Some(i)) => i,
     };
     let s = read_usize(this + scout_manager_fields::EDIT_SESSIONS + i * 4);
@@ -502,11 +508,12 @@ pub(crate) unsafe fn scout_manager_human_manager_index(manager: usize) -> Option
 ///
 /// Ret 4: `SCOUT_MANAGER::get_edit_session(manager)`, from building the search's known players (0x7afeb7). The human
 /// manager's edit session (`scout_manager_fields::EDIT_SESSIONS` + 4 × index). No manager or index out of range: the
-/// box (lines 0xde and 0xe8; the original) and 0.
+/// box (`scout_manager.cpp 222` and `232`) and 0.
 /// Original: `SCOUT_MANAGER::get_edit_session` (0x7f6be0, scout_manager.cpp, thiscall).
 pub(crate) unsafe extern "thiscall" fn get_edit_session(this: usize, manager: usize) -> usize {
     let Some(i) = scout_manager_human_manager_index(manager) else {
-        return original_fn::<unsafe extern "thiscall" fn(usize, usize) -> usize>(IDX_GET_EDIT_SESSION)(this, manager); // a caixa
+        manager_error_box(manager, 0xde, 0xe8);
+        return 0;
     };
     read_usize(this + scout_manager_fields::EDIT_SESSIONS + i * 4)
 }
@@ -515,14 +522,32 @@ pub(crate) unsafe extern "thiscall" fn get_edit_session(this: usize, manager: us
 ///
 /// Ret 8: `SCOUT_MANAGER::set_edit_session(sessao, manager)`, from the search screens (0x8085bc, 0x812d88...). Writes
 /// the session into `scout_manager_fields::EDIT_SESSIONS` + 4 × the manager's index and returns 1. No manager or index
-/// out of range: the box (lines 0xb8 and 0xc2; the original) and 0.
+/// out of range: the box (`scout_manager.cpp 184` and `194`) and 0.
 /// Original: `SCOUT_MANAGER::set_edit_session` (0x7f6af0, scout_manager.cpp, thiscall).
 pub(crate) unsafe extern "thiscall" fn set_edit_session(this: usize, sessao: usize, manager: usize) -> u32 {
     let Some(i) = scout_manager_human_manager_index(manager) else {
-        return original_fn::<unsafe extern "thiscall" fn(usize, usize, usize) -> u32>(IDX_SET_EDIT_SESSION)(this, sessao, manager); // a caixa
+        manager_error_box(manager, 0xb8, 0xc2);
+        return 0;
     };
     write_usize(this + scout_manager_fields::EDIT_SESSIONS + i * 4, sessao);
     1
+}
+
+/// The error box of a manager guard: `no_manager` when there is no manager (none given and no human whose turn it is),
+/// otherwise `out_of_range` (his slot outside 0..15).
+unsafe fn manager_error_box(manager: usize, no_manager: u32, out_of_range: u32) {
+    let m = if manager != 0 { manager } else { scout_manager_current_human_manager() };
+    show_error_at(SCOUT_MANAGER_CPP, if m == 0 { no_manager } else { out_of_range });
+}
+
+/// The error box of a person / manager / slot guard: `lines` for no person, no manager (none given and no human whose
+/// turn it is) and a slot outside 0..15.
+unsafe fn person_manager_error_box(person: usize, manager: usize, lines: [u32; 3]) {
+    if person == 0 {
+        show_error_at(SCOUT_MANAGER_CPP, lines[0]);
+    } else {
+        manager_error_box(manager, lines[1], lines[2]);
+    }
 }
 
 /// As datas estáticas da `exe::date_add_weeks` (valor e guarda) e da `exe::date_add_days`, 0x54c8e0 e `exe::date_days_since`.
@@ -635,12 +660,13 @@ pub(crate) unsafe fn manager_human_index(manager: usize) -> Option<usize> {
 /// Returns the list selected by the human manager (null: the current one).
 ///
 /// Ret 4: `SCOUT_MANAGER::get_selected_list(manager)`, from the search screens (0x804248). The list chosen by the human
-/// manager (byte at `scout_manager_fields::SELECTED_LISTS` + index). No manager or outside 0..15: the original routine
-/// ("Error" box, 0xff).
+/// manager (byte at `scout_manager_fields::SELECTED_LISTS` + index). No manager or outside 0..15: the error box
+/// (`scout_manager.cpp 300`, `310`) and 0xff.
 /// Original: `SCOUT_MANAGER::get_selected_list` (0x7f6e30, scout_manager.cpp, thiscall).
 pub(crate) unsafe extern "thiscall" fn get_selected_list(this: usize, manager: usize) -> u8 {
     let Some(i) = manager_human_index(manager) else {
-        return original_fn::<unsafe extern "thiscall" fn(usize, usize) -> u8>(IDX_GET_SELECTED_LIST)(this, manager); // message box: original only
+        manager_error_box(manager, 0x12c, 0x136);
+        return 0xff;
     };
     read_u8(this + scout_manager_fields::SELECTED_LISTS + i)
 }
@@ -649,11 +675,12 @@ pub(crate) unsafe extern "thiscall" fn get_selected_list(this: usize, manager: u
 ///
 /// Ret 8: `SCOUT_MANAGER::set_selected_list(list, manager)`, from the search screens (0x804460). Writes the chosen list
 /// (byte) into `scout_manager_fields::SELECTED_LISTS` + the human manager's index and returns 1. No manager or outside
-/// 0..15: the original routine ("Error" box, 0).
+/// 0..15: the error box (`scout_manager.cpp 336`, `346`) and 0.
 /// Original: `SCOUT_MANAGER::set_selected_list` (0x7f6f20, scout_manager.cpp, thiscall).
 pub(crate) unsafe extern "thiscall" fn set_selected_list(this: usize, list: u32, manager: usize) -> u32 {
     let Some(i) = manager_human_index(manager) else {
-        return original_fn::<unsafe extern "thiscall" fn(usize, u32, usize) -> u32>(IDX_SET_SELECTED_LIST)(this, list, manager); // message box: original only
+        manager_error_box(manager, 0x150, 0x15a);
+        return 0;
     };
     write_u8(this + scout_manager_fields::SELECTED_LISTS + i, list as u8);
     1
@@ -783,8 +810,8 @@ pub(crate) unsafe extern "thiscall" fn is_player_shortlisted(this: usize, person
 ///
 /// Ret 8: scouting record `which` 0..9 of human manager `manager` (without him, the one whose turn it is in `[0xb74c26
 /// + 0x300 × G_SCREEN_MANAGER_CURRENT_SLOT]`): the index (id − `G_STAFF_COUNT` + 16) × 10 + `which`, up to `[t+8]` − 1,
-/// with 0x2b0 bytes each starting at `[t]`. `which` out of range, no manager or index out of range: the original
-/// routine (error box).
+/// with 0x2b0 bytes each starting at `[t]`. `which` out of range, no manager or index out of range: the error box
+/// (`scout_manager.cpp 255`, `265`, `275`) and 0.
 /// Original: `scout_record` (0x7f6cd0, scout_manager.cpp, thiscall).
 pub(crate) unsafe extern "thiscall" fn scout_record(t: usize, which: i8, manager: *const i32) -> usize {
     let mut p = manager;
@@ -793,11 +820,13 @@ pub(crate) unsafe extern "thiscall" fn scout_record(t: usize, which: i8, manager
         p = core::ptr::read_unaligned((0xb74c26 + team * 0x300) as usize as *const *const i32);
     }
     if !(0..=9).contains(&which) || p.is_null() {
-        return original_fn::<unsafe extern "thiscall" fn(usize, i8, *const i32) -> usize>(IDX_SCOUT_RECORD)(t, which, manager);
+        show_error_at(SCOUT_MANAGER_CPP, if !(0..=9).contains(&which) { 0xff } else { 0x109 });
+        return 0;
     }
     let i = ((*p).wrapping_sub(read_i32(G_STAFF_COUNT)).wrapping_add(0x10)).wrapping_mul(10).wrapping_add(which as i32);
     if i < 0 || i > read_i32(t + 8).wrapping_sub(1) {
-        return original_fn::<unsafe extern "thiscall" fn(usize, i8, *const i32) -> usize>(IDX_SCOUT_RECORD)(t, which, manager);
+        show_error_at(SCOUT_MANAGER_CPP, 0x113);
+        return 0;
     }
     covered!("scout record");
     read_usize(t).wrapping_add(i as usize * 0x2b0)
@@ -886,13 +915,14 @@ pub(crate) unsafe extern "thiscall" fn remove_scout_request(this: usize, person:
 /// whose turn it is) does not cover the nation only if it has finances (`exe::financetable_get_club_finance` on
 /// `G_FINANCE_TABLE`) with a 64-bit balance below 1,000,000, reputation (`.reputation()`) below 5000 and the region
 /// (`.actual_region()`) of its nation (`.nation()`) different from the region of `nation`: 0. Otherwise 1. No club at
-/// all: the original routine ("Error" box and 0).
+/// all: the error box (`scout_manager.cpp 1723`) and 0.
 /// Original: `SCOUT_MANAGER::can_club_scout_nation` (0x7f9190, scout_manager.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn can_club_scout_nation(this: usize, nation: usize, club: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn can_club_scout_nation(_this: usize, nation: usize, club: usize) -> u32 {
     let nation = Nation(nation);
     let c = Club(club_or_current_human(club));
     if c.is_null() {
-        return original_fn::<unsafe extern "thiscall" fn(usize, usize, usize) -> u32>(IDX_CAN_CLUB_SCOUT_NATION)(this, nation.addr(), club); // message box: original only
+        show_error_at(SCOUT_MANAGER_CPP, 0x6bb);
+        return 0;
     }
     let f = exe::financetable_get_club_finance(read_usize(G_FINANCE_TABLE), c);
     if f != 0 && read_i64(f) < 1_000_000 && c.reputation() < 5000 {
@@ -1015,13 +1045,14 @@ pub(crate) unsafe extern "thiscall" fn find_club_search_entry(this: usize, p: us
 /// `scout_manager_write_list_name(index, text, size)`, from the SCOUT_MANAGER constructor (0x7f6760) and from the
 /// search screens. The translated name (`FN_LANGLIB_SPRINTF`) of list `index`: 0 "Short List", 1 "Player Search", 2
 /// "Staff Search", 3..9 "Scout #<%d - number>" with `index` − 2. Returns 1. Index outside 0..9, null text or size below
-/// 50: the original routine ("Error" box, 0).
+/// 50: the error box (`scout_manager.cpp 3350`) and 0.
 /// Original: `scout_manager_write_list_name` (0x7fc150, scout_manager.cpp, cdecl).
 pub(crate) unsafe extern "C" fn scout_manager_write_list_name(index: u32, text: usize, size: i32) -> u32 {
     // 0x66f4e0: cdecl(text, format, ...) (add esp, 8 or 0xc)
     let k = index as u8 as i8;
     if !(0..=9).contains(&k) || text == 0 || size < 0x32 {
-        return original_fn::<unsafe extern "C" fn(u32, usize, i32) -> u32>(IDX_SCOUT_MANAGER_WRITE_LIST_NAME)(index, text, size); // message box: original only
+        show_error_at(SCOUT_MANAGER_CPP, 0xd16);
+        return 0;
     }
     let translate: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF);
     match k {
@@ -1042,12 +1073,13 @@ pub(crate) unsafe extern "C" fn scout_manager_write_list_name(index: u32, text: 
 /// requests (`scout_manager_fields::SCOUT_REQUESTS`, count `scout_manager_fields::SCOUT_REQUEST_COUNT`, 17 bytes) with
 /// fewer than 3 reports (`scout_request::REPORT_COUNT`, signed); with `so_vencidos`, only if the request date
 /// (`scout_request::DATE`: day, `scout_request::DATE_YEAR`: year) is before today (`G_CURRENT_DATE`, unsigned year,
-/// signed day). Returns 1 or 0. Null player: the original routine (box at line 0x5da). The original's local date
+/// signed day). Returns 1 or 0. Null player: the error box (`scout_manager.cpp 1498`) and 0. The original's local date
 /// (`exe::date_date_54a110`) only fills the key after the pair.
 /// Original: `SCOUT_MANAGER::has_scout_request` (0x7f8d70, scout_manager.cpp, thiscall, ret 0xc).
 pub(crate) unsafe extern "thiscall" fn has_scout_request(this: usize, player: usize, club: usize, so_vencidos: u32) -> u32 {
     if player == 0 {
-        return original_fn::<unsafe extern "thiscall" fn(usize, usize, usize, u32) -> u32>(IDX_HAS_SCOUT_REQUEST)(this, player, club, so_vencidos);
+        show_error_at(SCOUT_MANAGER_CPP, 0x5da);
+        return 0;
     }
     let mut club = club;
     if club == 0 {
@@ -1857,13 +1889,16 @@ pub(crate) struct ScoutWatchWords {
 /// With his edit session open (`scout_manager_fields::EDIT_SESSIONS` + 4 × slot), its answer
 /// (`SearchEditSession::add_player_to_short_list`); otherwise the first of his 10 searches (`scout_record`) of type 1
 /// (`player_search_fields::LIST_TYPE`, the short list) takes the player (`PLAYER_SEARCH::add_player`) and 1 is
-/// returned; none: 0. No person (line 0x273), no manager (0x27d) or a slot outside 0..15 (0x287): the original
-/// ("Error" box, 0).
+/// returned; none: 0. No person (line 0x273), no manager (0x27d) or a slot outside 0..15 (0x287): the error box
+/// (`scout_manager.cpp`) and 0.
 /// Original: `SCOUT_MANAGER::add_to_shortlist` (0x7f75f0, scout_manager.cpp, thiscall, ret 8).
 pub(crate) unsafe extern "thiscall" fn add_to_shortlist(this: usize, person: usize, manager: usize) -> u32 {
     match shortlist_change(this, person, manager, FN_SESSION_ADD_TO_SHORT_LIST, FN_SEARCH_ADD_PLAYER) {
         Some(r) => r,
-        None => original_fn::<unsafe extern "thiscall" fn(usize, usize, usize) -> u32>(IDX_ADD_TO_SHORTLIST)(this, person, manager), // the box
+        None => {
+            person_manager_error_box(person, manager, [0x273, 0x27d, 0x287]);
+            0
+        }
     }
 }
 
@@ -1882,12 +1917,15 @@ pub(crate) unsafe extern "thiscall" fn compare_add_to_shortlist(this: usize, per
 ///
 /// `SCOUT_MANAGER::remove_from_shortlist(person, manager)` (thiscall, ret 8), from the player screens (0x8c9d11,
 /// 0x8f4c24). As `add_to_shortlist`, with `SearchEditSession::remove_player_from_short_list` and
-/// `PLAYER_SEARCH::remove_player`; the boxes at lines 0x31e, 0x328 and 0x332.
+/// `PLAYER_SEARCH::remove_player`; the error boxes at lines 0x31e, 0x328 and 0x332, and 0.
 /// Original: `SCOUT_MANAGER::remove_from_shortlist` (0x7f7a20, scout_manager.cpp, thiscall, ret 8).
 pub(crate) unsafe extern "thiscall" fn remove_from_shortlist(this: usize, person: usize, manager: usize) -> u32 {
     match shortlist_change(this, person, manager, FN_SESSION_REMOVE_FROM_SHORT_LIST, FN_SEARCH_REMOVE_PLAYER) {
         Some(r) => r,
-        None => original_fn::<unsafe extern "thiscall" fn(usize, usize, usize) -> u32>(IDX_REMOVE_FROM_SHORTLIST)(this, person, manager), // the box
+        None => {
+            person_manager_error_box(person, manager, [0x31e, 0x328, 0x332]);
+            0
+        }
     }
 }
 
@@ -1907,13 +1945,14 @@ pub(crate) unsafe extern "thiscall" fn compare_remove_from_shortlist(this: usize
 /// `SCOUT_MANAGER::set_compare_player(person, manager, which)` (thiscall, ret 0xc), from the player comparison screen
 /// (0x8f45c3). Without a manager, the human whose turn it is. Compare player 1 at +0x68 and 2 at +0xa8 (+ 4 × slot):
 /// see `compare_players_after`. Returns 1. No person (line 0x2b7), no manager (0x2c1) or a slot outside 0..15
-/// (0x2cb): the original ("Error" box, 0).
+/// (0x2cb): the error box (`scout_manager.cpp`) and 0.
 /// Original: `SCOUT_MANAGER::set_compare_player` (0x7f7780, scout_manager.cpp, thiscall, ret 0xc).
 pub(crate) unsafe extern "thiscall" fn set_compare_player(this: usize, person: usize, manager: usize, which: u32) -> u32 {
     let m = if manager != 0 { manager } else { scout_manager_current_human_manager() };
     let slot = if person != 0 && m != 0 { human_slot(m) } else { None };
     let Some(i) = slot else {
-        return original_fn::<unsafe extern "thiscall" fn(usize, usize, usize, u32) -> u32>(IDX_SET_COMPARE_PLAYER)(this, person, manager, which); // the box
+        person_manager_error_box(person, manager, [0x2b7, 0x2c1, 0x2cb]);
+        return 0;
     };
     let (a, b) = (this + scout_manager_fields::COMPARE_PLAYERS_1 + i * 4, this + scout_manager_fields::COMPARE_PLAYERS_2 + i * 4); // compare players 1 and 2 of the slot
     let (p1, p2) = compare_players_after(read_usize(a), read_usize(b), person, which as i8);
@@ -1942,12 +1981,13 @@ pub(crate) unsafe extern "thiscall" fn compare_set_compare_player(this: usize, p
 ///
 /// `SCOUT_MANAGER::get_compare_player(which)` (thiscall, ret 4), from the player comparison screens (0x87065e,
 /// 0x8765af, 0x879071, 0x888f20, 0x88c520...): the human whose turn it is; `which` 1: +0x68, otherwise +0xa8 (+ 4 ×
-/// slot). No manager (line 0x2fa) or a slot outside 0..15 (0x304): the original ("Error" box, 0).
+/// slot). No manager (line 0x2fa) or a slot outside 0..15 (0x304): the error box (`scout_manager.cpp`) and 0.
 /// Original: `SCOUT_MANAGER::get_compare_player` (0x7f7920, scout_manager.cpp, thiscall, ret 4).
 pub(crate) unsafe extern "thiscall" fn get_compare_player(this: usize, which: u32) -> usize {
     let m = scout_manager_current_human_manager();
     let Some(i) = (if m != 0 { human_slot(m) } else { None }) else {
-        return original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_GET_COMPARE_PLAYER)(this, which); // the box
+        manager_error_box(0, 0x2fa, 0x304);
+        return 0;
     };
     read_usize(this + if which as i8 == 1 { 0x68 } else { 0xa8 } + i * 4)
 }
@@ -1969,7 +2009,7 @@ pub(crate) unsafe extern "thiscall" fn compare_get_compare_player(this: usize, w
 /// (0x482d72, the answer unused). The human whose turn it is (none: nothing); his edit session (none: nothing); its
 /// current search (the signed byte at +0; the 0x2b0-byte searches from +1) with no club (+0x190 =
 /// `player_search_fields::ASSIGNED_CLUB` = −2) takes the club (`PLAYER_SEARCH::set_assigned_club`). No club pointer
-/// (line 0x415) or a slot outside 0..15 (0x427): the original ("Error" box).
+/// (line 0x415) or a slot outside 0..15 (0x427): the error box (`scout_manager.cpp`) and nothing else.
 /// Original: `SCOUT_MANAGER::scope_current_search_to_club` (0x7f82f0, scout_manager.cpp, thiscall, ret 4).
 pub(crate) unsafe extern "thiscall" fn scope_current_search_to_club(this: usize, club: *const u32) {
     let m = scout_manager_current_human_manager();
@@ -1978,7 +2018,7 @@ pub(crate) unsafe extern "thiscall" fn scope_current_search_to_club(this: usize,
     }
     let slot = if club.is_null() { None } else { human_slot(m) };
     let Some(i) = slot else {
-        return original_fn::<unsafe extern "thiscall" fn(usize, *const u32)>(IDX_SCOPE_CURRENT_SEARCH_TO_CLUB)(this, club); // the box
+        return show_error_at(SCOUT_MANAGER_CPP, if club.is_null() { 0x415 } else { 0x427 });
     };
     let session = read_usize(this + scout_manager_fields::EDIT_SESSIONS + i * 4);
     if session == 0 {
@@ -2002,11 +2042,12 @@ pub(crate) unsafe extern "thiscall" fn compare_scope_current_search_to_club(this
 /// (0x80925b): the list emptied (`exe::llist_clear`) and filled by the national teams
 /// (`NationalTeams::collect_duty_competitions` of `G_NATIONAL_TEAMS`); walking it from the head, a node (a competition
 /// id) is removed (`exe::llist_remove`) when the id is negative, the competition object (`G_COMP_OBJECT_TABLE`) is
-/// missing or `duty_competition_is_current` says no. Returns 1. No list: the original ("Error" box, line 0x176, 0).
+/// missing or `duty_competition_is_current` says no. Returns 1. No list: the error box (`scout_manager.cpp 374`) and 0.
 /// Original: `SCOUT_MANAGER::collect_current_duty_comps` (0x7f7010, scout_manager.cpp, thiscall, ret 4).
-pub(crate) unsafe extern "thiscall" fn collect_current_duty_comps(this: usize, list: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn collect_current_duty_comps(_this: usize, list: usize) -> u32 {
     if list == 0 {
-        return original_fn::<unsafe extern "thiscall" fn(usize, usize) -> u32>(IDX_COLLECT_CURRENT_DUTY_COMPS)(this, list); // the box
+        show_error_at(SCOUT_MANAGER_CPP, 0x176);
+        return 0;
     }
     exe::llist_clear(list);
     collect_duty_competitions(read_usize(G_NATIONAL_TEAMS), list);
@@ -2049,7 +2090,7 @@ pub(crate) unsafe extern "thiscall" fn compare_collect_current_duty_comps(this: 
 /// one of the person's club (club job +0x53) or else his own (+0x1a); none: 2. Each of the manager's 10 searches
 /// (`scout_record`): one with a scout (`get_scout`) and of type 4 counts; one whose scout covers the nation
 /// (`scout_covers_nation`): 0. No counted search: 2; otherwise 1 when the club can scout the nation
-/// (`can_club_scout_nation`), else 4. No person: the original (box at line 0x65d, 2).
+/// (`can_club_scout_nation`), else 4. No person: the error box (`scout_manager.cpp 1629`) and 2.
 /// Defect of the original: with a club given, the manager passed to `scout_record` is a stack dword never written (the
 /// callers always pass 0; the copy uses the current human).
 /// Original: `SCOUT_MANAGER::get_scout_request_status` (0x7f8ff0, scout_manager.cpp, thiscall, ret 8).
@@ -2058,7 +2099,8 @@ pub(crate) unsafe extern "thiscall" fn get_scout_request_status(this: usize, per
     let manager = Staff(scout_manager_current_human_manager());
     let club = if club != 0 { club } else if !manager.is_null() { manager.club_job().addr() } else { 0 };
     if person.is_null() || club == 0 {
-        return original_fn::<unsafe extern "thiscall" fn(usize, usize, usize) -> u8>(IDX_GET_SCOUT_REQUEST_STATUS)(this, person.addr(), 0); // the box
+        show_error_at(SCOUT_MANAGER_CPP, if person.is_null() { 0x65d } else { 0x66b });
+        return 2;
     }
     if has_scout_request(this, person.addr(), club, 0) != 0 {
         return 3;
@@ -2107,17 +2149,20 @@ pub(crate) unsafe extern "thiscall" fn compare_get_scout_request_status(this: us
 /// grows by 10 (`exe::crt_realloc`; failing: the box at line 0x6fe and `exit(-1)`). The new 17-byte request: the
 /// player id (`scout_request::PLAYER_ID`), the club id (`CLUB_ID`), today (`DATE`, `Date::operator=` from
 /// `G_CURRENT_DATE`), no reports (`REPORT_COUNT`); the count goes up and the array is sorted (`exe::crt_qsort` with
-/// `SCOUT_REQUEST_ORDER`). No person (line 0x6da) or no club (0x6e8): the original ("Error" box).
+/// `SCOUT_REQUEST_ORDER`). No person (line 0x6da, checked first) or no club (0x6e8): the error box and nothing else.
 /// Original: `SCOUT_MANAGER::add_scout_request` (0x7f9290, scout_manager.cpp, thiscall, ret 8).
 pub(crate) unsafe extern "thiscall" fn add_scout_request(this: usize, person: *const u32, club: *const u32) {
+    if person.is_null() {
+        return show_error_at(SCOUT_MANAGER_CPP, 0x6da);
+    }
     let club = if !club.is_null() {
         club
     } else {
         let m = Staff(scout_manager_current_human_manager());
         m.club_job().addr() as *const u32
     };
-    if person.is_null() || club.is_null() {
-        return original_fn::<unsafe extern "thiscall" fn(usize, *const u32, *const u32)>(IDX_ADD_SCOUT_REQUEST)(this, person, core::ptr::null()); // the box
+    if club.is_null() {
+        return show_error_at(SCOUT_MANAGER_CPP, 0x6e8);
     }
     let requests = this + scout_manager_fields::SCOUT_REQUESTS;
     let capacity = this + scout_manager_fields::SCOUT_REQUEST_CAPACITY; // the scout request capacity
@@ -2170,17 +2215,20 @@ pub(crate) unsafe extern "thiscall" fn compare_add_scout_request(this: usize, pe
 /// (0x7b64a6, PLAYER_SEARCH): without a club, the club job of the human whose turn it is. The request of the pair
 /// (`exe::crt_bsearch` with `SCOUT_REQUEST_ORDER`; none: nothing) gets the date 27/04/1969 (`Date::Date(0x1b, 4, 0x7b1,
 /// −1)`, the "no date" of the scouting [inference]) and one report more (`scout_request::REPORT_COUNT`). No person
-/// (line 0x71a) or no club (0x728): the original ("Error" box).
+/// (line 0x71a, checked first) or no club (0x728): the error box and nothing else.
 /// Original: `SCOUT_MANAGER::record_scout_report` (0x7f9520, scout_manager.cpp, thiscall, ret 8).
 pub(crate) unsafe extern "thiscall" fn record_scout_report(this: usize, person: *const u32, club: *const u32) {
+    if person.is_null() {
+        return show_error_at(SCOUT_MANAGER_CPP, 0x71a);
+    }
     let club = if !club.is_null() {
         club
     } else {
         let m = Staff(scout_manager_current_human_manager());
         m.club_job().addr() as *const u32
     };
-    if person.is_null() || club.is_null() {
-        return original_fn::<unsafe extern "thiscall" fn(usize, *const u32, *const u32)>(IDX_RECORD_SCOUT_REPORT)(this, person, core::ptr::null()); // the box
+    if club.is_null() {
+        return show_error_at(SCOUT_MANAGER_CPP, 0x728);
     }
     let key = [*club, *person];
     let r = exe::crt_bsearch(key.as_ptr() as usize, read_usize(this + scout_manager_fields::SCOUT_REQUESTS),

@@ -1,5 +1,18 @@
 use super::*;
 
+/// Db_files.cpp's path, for the error boxes.
+const DB_FILES_CPP: usize = 0x9b8dc0;
+
+/// A table read with an unknown index entry version: the "Error" box of Db_files.cpp at `row`, `game_fatal_cleanup`,
+/// the shared empty routine 0x5a8f60 and `exit(-1)`.
+unsafe fn db_files_fatal_error(row: u32) -> ! {
+    let exit: unsafe extern "C" fn(i32) -> ! = core::mem::transmute(FN_CRT_EXIT);
+    show_error_at(DB_FILES_CPP, row);
+    exe::game_fatal_cleanup();
+    exe::shared_noop_ret0_5a8f60();
+    exit(-1)
+}
+
 /// A version-1 database converter (Db_files.cpp): for each of the `n` records of `tamanho` bytes, the fields in file
 /// order, `(deslocamento, tamanho, quantos)`, each read on its own (`tamanho`, 1) by `zread` `zipdir_zread` (use_zip ≠ 0) or
 /// `fread` `exe::crt_fread`.
@@ -484,14 +497,14 @@ pub(crate) unsafe extern "C" fn db_files_write_staff_extra(stream: usize, use_zi
 /// `db_files_read_officials(stream, use_zip, records, entry)`: with the index entry version (`db_index_entry::VERSION`)
 /// equal to 1, reads in one go the count (`db_index_entry::RECORD_COUNT`) of 43-byte records (officials.dat) through
 /// `zread` `exe::zread` (use_zip ≠ 0: the save) or `fread` `exe::crt_fread` (the Data folder); 1 if everything was
-/// read. Another version: the "Error" box (Db_files.cpp) and the game exits; the copy calls the original. The
+/// read. Another version: the "Error" box (Db_files.cpp) and the game exits (`db_files_fatal_error`). The
 /// original's 0x200 frame only serves the box path (_splitpath): nothing from the stack goes into the table.
 /// Original: `db_files_read_officials` (0x5505c0, Db_files.cpp, cdecl).
 pub(crate) unsafe extern "C" fn db_files_read_officials(stream: usize, use_zip: i32, records: usize, entry: usize) -> i32 {
     let n = read_u32(entry + db_index_entry::RECORD_COUNT);
     let version = read_i32(entry + db_index_entry::VERSION);
     if version != 1 {
-        return original_fn::<unsafe extern "C" fn(usize, i32, usize, usize) -> i32>(IDX_DB_FILES_READ_OFFICIALS)(stream, use_zip, records, entry);
+        db_files_fatal_error(0x6ca);
     }
     covered!("database read referees");
     let read = if use_zip != 0 {
@@ -511,14 +524,14 @@ pub(crate) unsafe extern "C" fn db_files_read_officials(stream: usize, use_zip: 
 /// `db_files_read_colours(stream, use_zip, records, entry)`: with the index entry version (`db_index_entry::VERSION`)
 /// equal to 1, reads in one go the count (`db_index_entry::RECORD_COUNT`) of 58-byte records (colour.dat) through
 /// `zread` `exe::zread` (use_zip ≠ 0: the save) or `fread` `exe::crt_fread` (the Data folder); 1 if everything was
-/// read. Another version: the "Error" box (Db_files.cpp) and the game exits; the copy calls the original. The
+/// read. Another version: the "Error" box (Db_files.cpp) and the game exits (`db_files_fatal_error`). The
 /// original's 0x200 frame only serves the box path (_splitpath): nothing from the stack goes into the table.
 /// Original: `db_files_read_colours` (0x550710, Db_files.cpp, cdecl).
 pub(crate) unsafe extern "C" fn db_files_read_colours(stream: usize, use_zip: i32, records: usize, entry: usize) -> i32 {
     let n = read_u32(entry + db_index_entry::RECORD_COUNT);
     let version = read_i32(entry + db_index_entry::VERSION);
     if version != 1 {
-        return original_fn::<unsafe extern "C" fn(usize, i32, usize, usize) -> i32>(IDX_DB_FILES_READ_COLOURS)(stream, use_zip, records, entry);
+        db_files_fatal_error(0x709);
     }
     covered!("database read colours");
     let read = if use_zip != 0 {
@@ -539,14 +552,14 @@ pub(crate) unsafe extern "C" fn db_files_read_colours(stream: usize, use_zip: i3
 /// equal to 1, reads in one go the count (`db_index_entry::RECORD_COUNT`) of 60-byte records (first_names.dat,
 /// second_names.dat and common_names.dat: the same routine for the three) through `zread` `exe::zread` (use_zip ≠ 0:
 /// the save) or `fread` `exe::crt_fread` (the Data folder); 1 if everything was read. Another version: the "Error" box
-/// (Db_files.cpp) and the game exits; the copy calls the original. The original's 0x200 frame only serves the box path
+/// (Db_files.cpp) and the game exits (`db_files_fatal_error`). The original's 0x200 frame only serves the box path
 /// (_splitpath): nothing from the stack goes into the table.
 /// Original: `db_files_read_names` (0x550860, Db_files.cpp, cdecl).
 pub(crate) unsafe extern "C" fn db_files_read_names(stream: usize, use_zip: i32, records: usize, entry: usize) -> i32 {
     let n = read_u32(entry + db_index_entry::RECORD_COUNT);
     let version = read_i32(entry + db_index_entry::VERSION);
     if version != 1 {
-        return original_fn::<unsafe extern "C" fn(usize, i32, usize, usize) -> i32>(IDX_DB_FILES_READ_NAMES)(stream, use_zip, records, entry);
+        db_files_fatal_error(0x73a);
     }
     covered!("database read names");
     let read = if use_zip != 0 {
@@ -570,7 +583,7 @@ pub(crate) unsafe extern "C" fn db_files_read_names(stream: usize, use_zip: i32,
 /// not everything was read, 0; if it was, replaces reputation (`club::REPUTATION`, u16) 0 with 1 in all of them and
 /// returns 1. Version 1: the field-by-field converter `exe::db_files_read_clubs_v1` (stream, use_zip, records, count),
 /// called by address, and its answer (without the reputation replacement: the converter does its own, ×500). Another
-/// version: the "Error" box (Db_files.cpp) and the game exits; the copy calls the original. The original's 0x200 frame
+/// version: the "Error" box (Db_files.cpp) and the game exits (`db_files_fatal_error`). The original's 0x200 frame
 /// only serves the box path.
 /// Original: `db_files_read_clubs` (0x54db50, Db_files.cpp, cdecl).
 pub(crate) unsafe extern "C" fn db_files_read_clubs(stream: usize, use_zip: i32, records: usize, entry: usize) -> i32 {
@@ -581,7 +594,7 @@ pub(crate) unsafe extern "C" fn db_files_read_clubs(stream: usize, use_zip: i32,
         return exe::db_files_read_clubs_v1(stream, use_zip, records, n);
     }
     if version != 2 {
-        return original_fn::<unsafe extern "C" fn(usize, i32, usize, usize) -> i32>(IDX_DB_FILES_READ_CLUBS)(stream, use_zip, records, entry);
+        db_files_fatal_error(0x285);
     }
     covered!("database read clubs");
     let read = if use_zip != 0 {
@@ -613,7 +626,7 @@ pub(crate) unsafe extern "C" fn db_files_read_clubs(stream: usize, use_zip: i32,
 /// nation_comp.dat) through `zread` `exe::zread` (use_zip ≠ 0: the save) or `fread` `exe::crt_fread` (the Data folder);
 /// 1 if everything was read. Version 1: the field-by-field converter `exe::db_files_read_comps_v1` (stream, use_zip,
 /// records, count), called by address, and its answer. Another version: the "Error" box (Db_files.cpp) and the game
-/// exits; the copy calls the original. The original's 0x200 frame only serves the box path.
+/// exits (`db_files_fatal_error`). The original's 0x200 frame only serves the box path.
 /// Original: `db_files_read_comps` (0x54feb0, Db_files.cpp, cdecl).
 pub(crate) unsafe extern "C" fn db_files_read_comps(stream: usize, use_zip: i32, records: usize, entry: usize) -> i32 {
     let n = read_u32(entry + db_index_entry::RECORD_COUNT);
@@ -623,7 +636,7 @@ pub(crate) unsafe extern "C" fn db_files_read_comps(stream: usize, use_zip: i32,
         return exe::db_files_read_comps_v1(stream, use_zip, records, n);
     }
     if version != 2 {
-        return original_fn::<unsafe extern "C" fn(usize, i32, usize, usize) -> i32>(IDX_DB_FILES_READ_COMPS)(stream, use_zip, records, entry);
+        db_files_fatal_error(0x5a9);
     }
     covered!("database read competitions");
     let read = if use_zip != 0 {
@@ -646,7 +659,7 @@ pub(crate) unsafe extern "C" fn db_files_read_comps(stream: usize, use_zip: i32,
 /// count (`db_index_entry::RECORD_COUNT`) of 68-byte records through `zread` `exe::zread` (use_zip ≠ 0: the save) or
 /// `fread` `exe::crt_fread` (the Data folder); 1 if everything was read. Version 1: the field-by-field converter
 /// `exe::db_files_read_players_v1` (stream, use_zip, records, count), called by address, and its answer. Another
-/// version: the "Error" box (Db_files.cpp) and the game exits; the copy calls the original. The original's 0x200 frame
+/// version: the "Error" box (Db_files.cpp) and the game exits (`db_files_fatal_error`). The original's 0x200 frame
 /// only serves the box path.
 /// Original: `db_files_read_players` (0x54e880, Db_files.cpp, cdecl).
 pub(crate) unsafe extern "C" fn db_files_read_players(stream: usize, use_zip: i32, records: usize, entry: usize) -> i32 {
@@ -657,7 +670,7 @@ pub(crate) unsafe extern "C" fn db_files_read_players(stream: usize, use_zip: i3
         return exe::db_files_read_players_v1(stream, use_zip, records, n);
     }
     if version != 2 {
-        return original_fn::<unsafe extern "C" fn(usize, i32, usize, usize) -> i32>(IDX_DB_FILES_READ_PLAYERS)(stream, use_zip, records, entry);
+        db_files_fatal_error(0x3ef);
     }
     covered!("database read non-players");
     let read = if use_zip != 0 {
@@ -680,7 +693,7 @@ pub(crate) unsafe extern "C" fn db_files_read_players(stream: usize, use_zip: i3
 /// count (`db_index_entry::RECORD_COUNT`) of 70-byte records through `zread` `exe::zread` (use_zip ≠ 0: the save) or
 /// `fread` `exe::crt_fread` (the Data folder); 1 if everything was read. Version 1: the field-by-field converter
 /// `exe::db_files_read_non_players_v1` (stream, use_zip, records, count), called by address, and its answer. Another
-/// version: the "Error" box (Db_files.cpp) and the game exits; the copy calls the original. The original's 0x200 frame
+/// version: the "Error" box (Db_files.cpp) and the game exits (`db_files_fatal_error`). The original's 0x200 frame
 /// only serves the box path.
 /// Original: `db_files_read_non_players` (0x54f030, Db_files.cpp, cdecl).
 pub(crate) unsafe extern "C" fn db_files_read_non_players(stream: usize, use_zip: i32, records: usize, entry: usize) -> i32 {
@@ -691,7 +704,7 @@ pub(crate) unsafe extern "C" fn db_files_read_non_players(stream: usize, use_zip
         return exe::db_files_read_non_players_v1(stream, use_zip, records, n);
     }
     if version != 2 {
-        return original_fn::<unsafe extern "C" fn(usize, i32, usize, usize) -> i32>(IDX_DB_FILES_READ_NON_PLAYERS)(stream, use_zip, records, entry);
+        db_files_fatal_error(0x47a);
     }
     covered!("database read players");
     let read = if use_zip != 0 {
@@ -713,14 +726,14 @@ pub(crate) unsafe extern "C" fn db_files_read_non_players(stream: usize, use_zip
 /// equal to 2, reads in one go the count (`db_index_entry::RECORD_COUNT`) of 110-byte records (staff.dat in version 2:
 /// the save and the community databases; the stock database is version 1, `db_files_read_staff_v1`) through `zread`
 /// `exe::zread` (use_zip ≠ 0: the save) or `fread` `exe::crt_fread` (the Data folder); 1 if everything was read.
-/// Another version: the "Error" box (Db_files.cpp) and the game exits; the copy calls the original. The original's
+/// Another version: the "Error" box (Db_files.cpp) and the game exits (`db_files_fatal_error`). The original's
 /// 0x200 frame only serves the box path (_splitpath): nothing from the stack goes into the table.
 /// Original: `db_files_read_staff` (0x54e630, Db_files.cpp, cdecl).
 pub(crate) unsafe extern "C" fn db_files_read_staff(stream: usize, use_zip: i32, records: usize, entry: usize) -> i32 {
     let n = read_u32(entry + db_index_entry::RECORD_COUNT);
     let version = read_i32(entry + db_index_entry::VERSION);
     if version != 2 {
-        return original_fn::<unsafe extern "C" fn(usize, i32, usize, usize) -> i32>(IDX_DB_FILES_READ_STAFF)(stream, use_zip, records, entry);
+        db_files_fatal_error(0x33a);
     }
     covered!("database read people 110");
     let read = if use_zip != 0 {
@@ -741,15 +754,15 @@ pub(crate) unsafe extern "C" fn db_files_read_staff(stream: usize, use_zip: i32,
 /// (`db_index_entry::VERSION`) equal to 1, reads in one go the count (`db_index_entry::RECORD_COUNT`) of 52-byte
 /// records (the preferences, id 22: the save and the community databases; in the stock database they come out of the
 /// conversion of the 157-byte persons) through `zread` `exe::zread` (use_zip ≠ 0: the save) or `fread` `exe::crt_fread`
-/// (the Data folder); 1 if everything was read. Another version: the "Error" box (Db_files.cpp) and the game exits; the
-/// copy calls the original. The original's 0x200 frame only serves the box path (_splitpath): nothing from the stack
+/// (the Data folder); 1 if everything was read. Another version: the "Error" box (Db_files.cpp) and the game exits
+/// (`db_files_fatal_error`). The original's 0x200 frame only serves the box path (_splitpath): nothing from the stack
 /// goes into the table.
 /// Original: `db_files_read_staff_extra` (0x54fc10, Db_files.cpp, cdecl).
 pub(crate) unsafe extern "C" fn db_files_read_staff_extra(stream: usize, use_zip: i32, records: usize, entry: usize) -> i32 {
     let n = read_u32(entry + db_index_entry::RECORD_COUNT);
     let version = read_i32(entry + db_index_entry::VERSION);
     if version != 1 {
-        return original_fn::<unsafe extern "C" fn(usize, i32, usize, usize) -> i32>(IDX_DB_FILES_READ_STAFF_EXTRA)(stream, use_zip, records, entry);
+        db_files_fatal_error(0x539);
     }
     covered!("database read preferences");
     let read = if use_zip != 0 {
@@ -769,15 +782,15 @@ pub(crate) unsafe extern "C" fn db_files_read_staff_extra(stream: usize, use_zip
 /// `db_files_read_continents(stream, use_zip, records, entry)`: with the index entry version
 /// (`db_index_entry::VERSION`) equal to 1, reads in one go the count (`db_index_entry::RECORD_COUNT`) of 198-byte
 /// records (continent.dat) through `zread` `exe::zread` (use_zip ≠ 0: the save) or `fread` `exe::crt_fread` (the Data
-/// folder); 1 if everything was read. Another version: the "Error" box (Db_files.cpp) and the game exits; the copy
-/// calls the original. The original's 0x200 frame only serves the box path (_splitpath): nothing from the stack goes
+/// folder); 1 if everything was read. Another version: the "Error" box (Db_files.cpp) and the game exits
+/// (`db_files_fatal_error`). The original's 0x200 frame only serves the box path (_splitpath): nothing from the stack goes
 /// into the table.
 /// Original: `db_files_read_continents` (0x54d5e0, Db_files.cpp, cdecl).
 pub(crate) unsafe extern "C" fn db_files_read_continents(stream: usize, use_zip: i32, records: usize, entry: usize) -> i32 {
     let n = read_u32(entry + db_index_entry::RECORD_COUNT);
     let version = read_i32(entry + db_index_entry::VERSION);
     if version != 1 {
-        return original_fn::<unsafe extern "C" fn(usize, i32, usize, usize) -> i32>(IDX_DB_FILES_READ_CONTINENTS)(stream, use_zip, records, entry);
+        db_files_fatal_error(0x12c);
     }
     covered!("database read continents");
     let read = if use_zip != 0 {
@@ -797,14 +810,14 @@ pub(crate) unsafe extern "C" fn db_files_read_continents(stream: usize, use_zip:
 /// `db_files_read_nations(stream, use_zip, records, entry)`: with the index entry version (`db_index_entry::VERSION`)
 /// equal to 2, reads in one go the count (`db_index_entry::RECORD_COUNT`) of 290-byte records (nation.dat) through
 /// `zread` `exe::zread` (use_zip ≠ 0: the save) or `fread` `exe::crt_fread` (the Data folder); 1 if everything was
-/// read. Another version: the "Error" box (Db_files.cpp) and the game exits; the copy calls the original. The
+/// read. Another version: the "Error" box (Db_files.cpp) and the game exits (`db_files_fatal_error`). The
 /// original's 0x200 frame only serves the box path (_splitpath): nothing from the stack goes into the table.
 /// Original: `db_files_read_nations` (0x54d740, Db_files.cpp, cdecl).
 pub(crate) unsafe extern "C" fn db_files_read_nations(stream: usize, use_zip: i32, records: usize, entry: usize) -> i32 {
     let n = read_u32(entry + db_index_entry::RECORD_COUNT);
     let version = read_i32(entry + db_index_entry::VERSION);
     if version != 2 {
-        return original_fn::<unsafe extern "C" fn(usize, i32, usize, usize) -> i32>(IDX_DB_FILES_READ_NATIONS)(stream, use_zip, records, entry);
+        db_files_fatal_error(0x163);
     }
     covered!("database read nations");
     let read = if use_zip != 0 {
@@ -824,14 +837,14 @@ pub(crate) unsafe extern "C" fn db_files_read_nations(stream: usize, use_zip: i3
 /// `db_files_read_cities(stream, use_zip, records, entry)`: with the index entry version (`db_index_entry::VERSION`)
 /// from 1 to 2 (signed), reads in one go the count (`db_index_entry::RECORD_COUNT`) of 56-byte records (city.dat)
 /// through `zread` `exe::zread` (use_zip ≠ 0: the save) or `fread` `exe::crt_fread` (the Data folder); 1 if everything
-/// was read. Another version: the "Error" box (Db_files.cpp) and the game exits; the copy calls the original. The
+/// was read. Another version: the "Error" box (Db_files.cpp) and the game exits (`db_files_fatal_error`). The
 /// original's 0x200 frame only serves the box path (_splitpath): nothing from the stack goes into the table.
 /// Original: `db_files_read_cities` (0x54d8a0, Db_files.cpp, cdecl).
 pub(crate) unsafe extern "C" fn db_files_read_cities(stream: usize, use_zip: i32, records: usize, entry: usize) -> i32 {
     let n = read_u32(entry + db_index_entry::RECORD_COUNT);
     let version = read_i32(entry + db_index_entry::VERSION);
     if version <= 0 || version > 2 {
-        return original_fn::<unsafe extern "C" fn(usize, i32, usize, usize) -> i32>(IDX_DB_FILES_READ_CITIES)(stream, use_zip, records, entry);
+        db_files_fatal_error(0x207);
     }
     covered!("database read cities");
     let read = if use_zip != 0 {
@@ -851,14 +864,14 @@ pub(crate) unsafe extern "C" fn db_files_read_cities(stream: usize, use_zip: i32
 /// `db_files_read_stadiums(stream, use_zip, records, entry)`: with the index entry version (`db_index_entry::VERSION`)
 /// equal to 1, reads in one go the count (`db_index_entry::RECORD_COUNT`) of 78-byte records (stadium.dat) through
 /// `zread` `exe::zread` (use_zip ≠ 0: the save) or `fread` `exe::crt_fread` (the Data folder); 1 if everything was
-/// read. Another version: the "Error" box (Db_files.cpp) and the game exits; the copy calls the original. The
+/// read. Another version: the "Error" box (Db_files.cpp) and the game exits (`db_files_fatal_error`). The
 /// original's 0x200 frame only serves the box path (_splitpath): nothing from the stack goes into the table.
 /// Original: `db_files_read_stadiums` (0x54da00, Db_files.cpp, cdecl).
 pub(crate) unsafe extern "C" fn db_files_read_stadiums(stream: usize, use_zip: i32, records: usize, entry: usize) -> i32 {
     let n = read_u32(entry + db_index_entry::RECORD_COUNT);
     let version = read_i32(entry + db_index_entry::VERSION);
     if version != 1 {
-        return original_fn::<unsafe extern "C" fn(usize, i32, usize, usize) -> i32>(IDX_DB_FILES_READ_STADIUMS)(stream, use_zip, records, entry);
+        db_files_fatal_error(0x23d);
     }
     covered!("database read stadiums");
     let read = if use_zip != 0 {
@@ -878,15 +891,15 @@ pub(crate) unsafe extern "C" fn db_files_read_stadiums(stream: usize, use_zip: i
 /// `db_files_read_staff_v1(stream, use_zip, records, entry)`: with the index entry version (`db_index_entry::VERSION`)
 /// equal to 1, reads in one go the count (`db_index_entry::RECORD_COUNT`) of 157-byte records (staff.dat: persons, the
 /// 157-byte file version) through `zread` `exe::zread` (use_zip ≠ 0: the save) or `fread` `exe::crt_fread` (the Data
-/// folder); 1 if everything was read. Another version: the "Error" box (Db_files.cpp) and the game exits; the copy
-/// calls the original. The original's 0x200 frame only serves the box path (_splitpath): nothing from the stack goes
+/// folder); 1 if everything was read. Another version: the "Error" box (Db_files.cpp) and the game exits
+/// (`db_files_fatal_error`). The original's 0x200 frame only serves the box path (_splitpath): nothing from the stack goes
 /// into the table.
 /// Original: `db_files_read_staff_v1` (0x54e780, Db_files.cpp, cdecl).
 pub(crate) unsafe extern "C" fn db_files_read_staff_v1(stream: usize, use_zip: i32, records: usize, entry: usize) -> i32 {
     let n = read_u32(entry + db_index_entry::RECORD_COUNT);
     let version = read_i32(entry + db_index_entry::VERSION);
     if version != 1 {
-        return original_fn::<unsafe extern "C" fn(usize, i32, usize, usize) -> i32>(IDX_DB_FILES_READ_STAFF_V1)(stream, use_zip, records, entry);
+        db_files_fatal_error(0x38e);
     }
     covered!("database read people 157");
     let read = if use_zip != 0 {
@@ -906,15 +919,15 @@ pub(crate) unsafe extern "C" fn db_files_read_staff_v1(stream: usize, use_zip: i
 /// `db_files_read_staff_history(stream, use_zip, records, entry)`: with the index entry version
 /// (`db_index_entry::VERSION`) equal to 1, reads in one go the count (`db_index_entry::RECORD_COUNT`) of 17-byte
 /// records (staff_history.dat) through `zread` `exe::zread` (use_zip ≠ 0: the save) or `fread` `exe::crt_fread` (the
-/// Data folder); 1 if everything was read. Another version: the "Error" box (Db_files.cpp) and the game exits; the copy
-/// calls the original. The original's 0x200 frame only serves the box path (_splitpath): nothing from the stack goes
+/// Data folder); 1 if everything was read. Another version: the "Error" box (Db_files.cpp) and the game exits
+/// (`db_files_fatal_error`). The original's 0x200 frame only serves the box path (_splitpath): nothing from the stack goes
 /// into the table.
 /// Original: `db_files_read_staff_history` (0x54fd60, Db_files.cpp, cdecl).
 pub(crate) unsafe extern "C" fn db_files_read_staff_history(stream: usize, use_zip: i32, records: usize, entry: usize) -> i32 {
     let n = read_u32(entry + db_index_entry::RECORD_COUNT);
     let version = read_i32(entry + db_index_entry::VERSION);
     if version != 1 {
-        return original_fn::<unsafe extern "C" fn(usize, i32, usize, usize) -> i32>(IDX_DB_FILES_READ_STAFF_HISTORY)(stream, use_zip, records, entry);
+        db_files_fatal_error(0x572);
     }
     covered!("database read people history");
     let read = if use_zip != 0 {
@@ -935,14 +948,14 @@ pub(crate) unsafe extern "C" fn db_files_read_staff_history(stream: usize, use_z
 /// (`db_index_entry::VERSION`) equal to 1, reads in one go the count (`db_index_entry::RECORD_COUNT`) of 26-byte
 /// records (club_comp_history.dat and nation_comp_history.dat) through `zread` `exe::zread` (use_zip ≠ 0: the save) or
 /// `fread` `exe::crt_fread` (the Data folder); 1 if everything was read. Another version: the "Error" box
-/// (Db_files.cpp) and the game exits; the copy calls the original. The original's 0x200 frame only serves the box path
+/// (Db_files.cpp) and the game exits (`db_files_fatal_error`). The original's 0x200 frame only serves the box path
 /// (_splitpath): nothing from the stack goes into the table.
 /// Original: `db_files_read_comp_history` (0x550230, Db_files.cpp, cdecl).
 pub(crate) unsafe extern "C" fn db_files_read_comp_history(stream: usize, use_zip: i32, records: usize, entry: usize) -> i32 {
     let n = read_u32(entry + db_index_entry::RECORD_COUNT);
     let version = read_i32(entry + db_index_entry::VERSION);
     if version != 1 {
-        return original_fn::<unsafe extern "C" fn(usize, i32, usize, usize) -> i32>(IDX_DB_FILES_READ_COMP_HISTORY)(stream, use_zip, records, entry);
+        db_files_fatal_error(0x605);
     }
     covered!("database read competition histories");
     let read = if use_zip != 0 {
@@ -962,15 +975,15 @@ pub(crate) unsafe extern "C" fn db_files_read_comp_history(stream: usize, use_zi
 /// `db_files_read_staff_comps(stream, use_zip, records, entry)`: with the index entry version
 /// (`db_index_entry::VERSION`) equal to 2, reads in one go the count (`db_index_entry::RECORD_COUNT`) of 101-byte
 /// records (staff_comp.dat) through `zread` `exe::zread` (use_zip ≠ 0: the save) or `fread` `exe::crt_fread` (the Data
-/// folder); 1 if everything was read. Another version: the "Error" box (Db_files.cpp) and the game exits; the copy
-/// calls the original. The original's 0x200 frame only serves the box path (_splitpath): nothing from the stack goes
+/// folder); 1 if everything was read. Another version: the "Error" box (Db_files.cpp) and the game exits
+/// (`db_files_fatal_error`). The original's 0x200 frame only serves the box path (_splitpath): nothing from the stack goes
 /// into the table.
 /// Original: `db_files_read_staff_comps` (0x550380, Db_files.cpp, cdecl).
 pub(crate) unsafe extern "C" fn db_files_read_staff_comps(stream: usize, use_zip: i32, records: usize, entry: usize) -> i32 {
     let n = read_u32(entry + db_index_entry::RECORD_COUNT);
     let version = read_i32(entry + db_index_entry::VERSION);
     if version != 2 {
-        return original_fn::<unsafe extern "C" fn(usize, i32, usize, usize) -> i32>(IDX_DB_FILES_READ_STAFF_COMPS)(stream, use_zip, records, entry);
+        db_files_fatal_error(0x638);
     }
     covered!("database read staff competitions");
     let read = if use_zip != 0 {
@@ -990,15 +1003,15 @@ pub(crate) unsafe extern "C" fn db_files_read_staff_comps(stream: usize, use_zip
 /// `db_files_read_staff_comp_history(stream, use_zip, records, entry)`: with the index entry version
 /// (`db_index_entry::VERSION`) equal to 1, reads in one go the count (`db_index_entry::RECORD_COUNT`) of 58-byte
 /// records (staff_comp_history.dat) through `zread` `exe::zread` (use_zip ≠ 0: the save) or `fread` `exe::crt_fread`
-/// (the Data folder); 1 if everything was read. Another version: the "Error" box (Db_files.cpp) and the game exits; the
-/// copy calls the original. The original's 0x200 frame only serves the box path (_splitpath): nothing from the stack
+/// (the Data folder); 1 if everything was read. Another version: the "Error" box (Db_files.cpp) and the game exits
+/// (`db_files_fatal_error`). The original's 0x200 frame only serves the box path (_splitpath): nothing from the stack
 /// goes into the table.
 /// Original: `db_files_read_staff_comp_history` (0x5504d0, Db_files.cpp, cdecl).
 pub(crate) unsafe extern "C" fn db_files_read_staff_comp_history(stream: usize, use_zip: i32, records: usize, entry: usize) -> i32 {
     let n = read_u32(entry + db_index_entry::RECORD_COUNT);
     let version = read_i32(entry + db_index_entry::VERSION);
     if version != 1 {
-        return original_fn::<unsafe extern "C" fn(usize, i32, usize, usize) -> i32>(IDX_DB_FILES_READ_STAFF_COMP_HISTORY)(stream, use_zip, records, entry);
+        db_files_fatal_error(0x68d);
     }
     covered!("database read staff competition history");
     let read = if use_zip != 0 {

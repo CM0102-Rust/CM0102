@@ -322,12 +322,12 @@ pub(crate) unsafe extern "C" fn comp_util_shuffle_pointer_array(items: usize, n:
 ///
 /// `comp_util_sort_and_shuffle_top_clubs(clubs, n, picks)`: sorts the `n` clubs by reputation, highest first and nulls
 /// at the end (qsort `exe::crt_qsort` with 0x4b07d0), and shuffles the first m = min(3 × picks, n) with m swaps of randomly
-/// drawn pairs among them. `n` negative or smaller than `picks`: the "Error" box (the original); `picks` < 1: nothing.
+/// drawn pairs among them. `n` negative or smaller than `picks`: the error box (comp_util.cpp, line 0xf1) and nothing else; `picks` < 1: nothing.
 /// Original: `comp_util_sort_and_shuffle_top_clubs` (0x4afbd0, comp_util.cpp, cdecl).
 pub(crate) unsafe extern "C" fn comp_util_sort_and_shuffle_top_clubs(clubs: usize, n: u32, escolhas: u32) {
     let (nn, e) = (n as u16 as i16, escolhas as u16 as i16);
     if nn < 0 || nn < e {
-        return original_fn::<unsafe extern "C" fn(usize, u32, u32)>(IDX_COMP_UTIL_SORT_AND_SHUFFLE_TOP_CLUBS)(clubs, n, escolhas); // a caixa
+        return show_error_at(COMP_UTIL_SOURCE, 0xf1);
     }
     if e < 1 {
         return;
@@ -500,15 +500,12 @@ pub(crate) unsafe extern "C" fn comp_util_get_club_strength_score(club: usize) -
 ///
 /// `comp_util_get_latest_placed_club(comp, place)`: sorts the competition history (qsort `exe::crt_qsort` with `database_compare_comp_history_rows`),
 /// searches (bsearch `exe::crt_bsearch`) for the competition with year −1 (any), walks back to its first row and returns the club
-/// in `place` (0 winner +0xa, 1 runner-up +0xe, 2 third +0x12); not found: 0. Any other place: the original (the
-/// comp_util.cpp error box). The key on the original's stack has only +4 and +8 written, and `database_compare_comp_history_rows` reads only those
+/// in `place` (0 winner +0xa, 1 runner-up +0xe, 2 third +0x12); not found: 0. Any other place, once found: the error
+/// box (comp_util.cpp, line 0x196) and 0. The key on the original's stack has only +4 and +8 written, and `database_compare_comp_history_rows` reads only those
 /// two; the copy zeroes the rest.
 /// Original: `comp_util_get_latest_placed_club` (0x4afd80, comp_util.cpp, cdecl).
 pub(crate) unsafe extern "C" fn comp_util_get_latest_placed_club(comp: usize, place: u32) -> usize {
     let place = place as u8;
-    if place > 2 {
-        return original_fn::<unsafe extern "C" fn(usize, u32) -> usize>(IDX_COMP_UTIL_GET_LATEST_PLACED_CLUB)(comp, place as u32); // message box: original only
-    }
     exe::crt_qsort(read_usize(G_CLUB_COMP_HISTORY_TABLE), read_i32(G_CLUB_COMP_HISTORY_COUNT) as u32, 0x1a, 0x540780);
     let mut key = [0u8; 0x1a];
     key[4..8].copy_from_slice(&comp.to_le_bytes());
@@ -524,6 +521,10 @@ pub(crate) unsafe extern "C" fn comp_util_get_latest_placed_club(comp: usize, pl
             p += 0x1a;
             break;
         }
+    }
+    if place > 2 {
+        show_error_at(COMP_UTIL_SOURCE, 0x196);
+        return 0;
     }
     read_usize(p + [0xa, 0xe, 0x12][place as usize]) // champion, runner-up, third
 }
@@ -698,7 +699,8 @@ pub(crate) unsafe extern "C" fn comp_util_write_fixture_to_news_slots(game: usiz
 /// Original: `comp_util_format_stage_round_name` (0x4bffc0, comp_util.cpp, cdecl).
 pub(crate) unsafe extern "C" fn comp_util_format_stage_round_name(stage: u32, round: u32, out: *mut u8, size: i32, style: u32) -> i32 {
     if out.is_null() || size < 0xc8 {
-        return original_fn::<unsafe extern "C" fn(u32, u32, *mut u8, i32, u32) -> i32>(IDX_COMP_UTIL_FORMAT_STAGE_ROUND_NAME)(stage, round, out, size, style); // a caixa
+        show_error_at(COMP_UTIL_SOURCE, 0x26a1);
+        return 0;
     }
     // 0x4b4850: 4 pushes (style, id, size, output); add esp -> cdecl; 0x4ba8f0: push style; push id -> cdecl
     *out = 0;
@@ -726,14 +728,16 @@ pub(crate) unsafe extern "C" fn comp_util_format_stage_round_name(stage: u32, ro
 ///
 /// `comp_util_scale_by_round(low, high, round, rounds)` (signed bytes and words; the words arrive in registers with
 /// garbage above them and only the word is read): with a single round, the average (low + high) / 2; otherwise (high −
-/// low) × round / (rounds − 1). Outside 0..=100: the original (error box at line 0x256e, returns 0 or 100). Returns the
+/// low) × round / (rounds − 1). Outside 0..=100: the error box (line 0x256e) and 0 below, 100 above (the byte only). Returns the
 /// original's whole eax (the caller pushes the whole register to `add_qualified_for_round_record`/`add_knocked_out_record`): the byte in `al` over the sum
 /// (single round) or the quotient.
 /// Original: `comp_util_scale_by_round` (0x4bf850, comp_util.cpp, cdecl).
 pub(crate) unsafe extern "C" fn comp_util_scale_by_round(low: u32, high: u32, round: u32, rounds: u32) -> u32 {
     let (eax, v) = interpolate_by_round(low, high, round, rounds);
     if !(0..=100).contains(&v) {
-        return original_fn::<unsafe extern "C" fn(u32, u32, u32, u32) -> u32>(IDX_COMP_UTIL_SCALE_BY_ROUND)(low, high, round, rounds);
+        show_error_at(COMP_UTIL_SOURCE, 0x256e);
+        // ponytail: the original leaves the message box's return above al; the callers read only the byte
+        return if v < 0 { 0 } else { 100 };
     }
     if rounds as u16 != 1 {
         covered!("cpq_11 lineup by round");

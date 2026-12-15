@@ -1482,11 +1482,16 @@ pub(crate) unsafe extern "C" fn match_day_drop_viewer_and_finish_match() {
 /// asks the schedule `G_FIXTURE_MANAGER` (`exe::fixture_manager_find_fixtures`) for the matches of the home club on
 /// that date, in any competition, in a local list (`0x68d020`) and copies to `out` the first one with the away club
 /// (`match_stats_entry::AWAY_CLUB_ID`) at home (`fixture::HOME_CLUB_ID`) or away (`fixture::AWAY_CLUB_ID`). Index
-/// outside 0..`match_stats::CAPACITY` or null output: the original routine runs (error box, 0).
+/// outside 0..`match_stats::CAPACITY` (error box `match_stats.CPP 635`) or null output (`643`): 0.
 /// Original: `Match_Stats::find_record_fixture` (0x729e30, match_stats.cpp, thiscall).
 pub(crate) unsafe extern "thiscall" fn find_record_fixture(stats: usize, k: i32, out: usize) -> u32 {
-    if k < 0 || k > read_i32(stats + match_stats::CAPACITY).wrapping_sub(1) || out == 0 {
-        return original_fn::<unsafe extern "thiscall" fn(usize, i32, usize) -> u32>(IDX_FIND_RECORD_FIXTURE)(stats, k, out);
+    if k < 0 || k > read_i32(stats + match_stats::CAPACITY).wrapping_sub(1) {
+        show_error_at(0xa17ba0, 0x27b); // match_stats.CPP
+        return 0;
+    }
+    if out == 0 {
+        show_error_at(0xa17ba0, 0x283);
+        return 0;
     }
     // simplification: the list is born zeroed here, which is all the constructor 0x68d020 does
     let mut list = [0u8; 14];
@@ -1754,7 +1759,8 @@ pub(crate) unsafe extern "thiscall" fn confirm_network_match(_day: usize, p: usi
 }
 
 /// the number by code (0: 5/4, 1: 11/10, 0x1ef: 1/0, 0x3de: 3/2, 0x483: 7/6, 0x528: 9/8; the first with the second
-/// argument 1); any other code: the original (error box). Compared by the result
+/// argument 1); any other code: the error box (`match_day.cpp 2323`) and 0xff (the original sets only `al`; the upper
+/// bytes, the message box's leftover there, are 0 here). Compared by the result
 /// Original: `competition_number` (0x6b6570, match_day.cpp (304 bytes), cdecl).
 pub(crate) unsafe extern "C" fn competition_number(code: u32, second: u32) -> u32 {
     let s = (second as u8 == 1) as u32;
@@ -1766,7 +1772,10 @@ pub(crate) unsafe extern "C" fn competition_number(code: u32, second: u32) -> u3
         0x3de => 2 + s,
         0x483 => 6 + s,
         0x528 => 8 + s,
-        _ => original_fn::<unsafe extern "C" fn(u32, u32) -> u32>(IDX_COMPETITION_NUMBER)(code, second),
+        _ => {
+            show_error_at(0xa15708, 0x913); // match_day.cpp
+            0xff
+        }
     }
 }
 

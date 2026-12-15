@@ -160,7 +160,8 @@ pub(crate) unsafe fn league_stage_chain(liga0: League) -> Vec<usize> {
 /// each club's best and worst league position for the season and, with the second argument, all time (queueing the news
 /// item for a human club or national side).
 ///
-/// A null league, or one whose stage index (`stage_index()`) is not `stage_index::MAIN`, gives the error boxes and 0.
+/// A null league (`club_records.cpp 1257`), or one whose stage index (`stage_index()`) is not `stage_index::MAIN`
+/// (`1265`), gives the error box and 0.
 /// In each league of the chain (`league_stage_chain`) it sorts the table (`exe::league_sort_table`) and, for each row
 /// that has games (`played()`) and a club, through the season records (`club_season_record`) and the all-time records
 /// (`club_all_time_record`, created when missing): best position (type 1, `exe::club_records_record_type_applies`) and
@@ -175,7 +176,8 @@ pub(crate) unsafe fn league_stage_chain(liga0: League) -> Vec<usize> {
 pub(crate) unsafe extern "thiscall" fn update_league_position_records(this: usize, liga0: usize, always: u32) -> u32 {
     let liga0 = League(liga0);
     if liga0.is_null() || liga0.stage_index() != stage_index::MAIN {
-        return original_fn::<unsafe extern "thiscall" fn(usize, usize, u32) -> u32>(IDX_UPDATE_LEAGUE_POSITION_RECORDS)(this, liga0.addr(), always); // the boxes
+        show_error_at(record_news_fns::CLUB_RECORDS_CPP, if liga0.is_null() { 0x4e9 } else { 0x4f1 });
+        return 0;
     }
     let comp = read_usize(liga0.competition().addr()) as i32;
     for liga in league_stage_chain(liga0) {
@@ -573,12 +575,13 @@ pub(crate) unsafe extern "thiscall" fn club_records_update_career_records(this: 
 /// `exe::player_stats_get_record_value` with 6.5) and has the highest average (statistic 0x11) becomes the record: the
 /// rating (`SEASON_RATING`, float), the games (`club_record::SEASON_RATING_GAMES`), the reference (`SEASON_RATING` + 4,
 /// `exe::fill_staff_name_ref`) and `club_record::SEASON_RATING_YEAR` = 0. Returns 1 if someone became the record.
-/// Without games or without a record: 0. A null club: the original routine (box 0x16f2, 0).
+/// Without games or without a record: 0. A null club: the error box (`club_records.cpp 5874`) and 0.
 /// Original: `Club_Records::update_season_rating_record` (0x452a90, club_records.cpp, thiscall, ret 4).
 pub(crate) unsafe extern "thiscall" fn update_season_rating_record(this: usize, club: usize) -> u32 {
     let club = Club(club);
     if club.is_null() {
-        return original_fn::<unsafe extern "thiscall" fn(usize, usize) -> u32>(IDX_UPDATE_SEASON_RATING_RECORD)(this, club.addr()); // message box: original only
+        show_error_at(record_news_fns::CLUB_RECORDS_CPP, 0x16f2);
+        return 0;
     }
     let entry = read_usize(this + club_records_fields::CLUB_ENTRIES).wrapping_add(read_usize(club.addr()).wrapping_mul(0x6a));
     if read_u8(entry + club_record_entry::SEASON_GAMES) == 0 {
@@ -643,12 +646,13 @@ pub(crate) unsafe fn records_out_of_memory(row: u32) -> ! {
 /// Without an index (−1) and with `create`: the new index is the count (`club_records_fields::ALL_TIME_COUNT`, which
 /// goes up), the vector grows by 50 at a time (capacity `club_records_fields::ALL_TIME_CAPACITY`, realloc
 /// `exe::crt_realloc`; without memory, box 0x1694 and the end, `records_out_of_memory`) and the record is reset
-/// (`exe::season_history_entry_clear`). Returns the record, or 0 without an index. A null club: the original routine
-/// (box 0x1680, 0).
+/// (`exe::season_history_entry_clear`). Returns the record, or 0 without an index. A null club: the error box
+/// (`club_records.cpp 5760`) and 0.
 /// Original: `Club_Records::get_all_time_record` (0x452710, club_records.cpp, thiscall, ret 8).
 pub(crate) unsafe extern "thiscall" fn get_all_time_record(this: usize, club: usize, create: u32) -> usize {
     if club == 0 {
-        return original_fn::<unsafe extern "thiscall" fn(usize, usize, u32) -> usize>(IDX_GET_ALL_TIME_RECORD)(this, club, create);
+        show_error_at(record_news_fns::CLUB_RECORDS_CPP, 0x1680);
+        return 0;
     }
     let e = club_records_entry(this, club);
     if read_usize(e) as i32 == -1 && create != 0 {
@@ -677,11 +681,12 @@ pub(crate) unsafe extern "thiscall" fn get_all_time_record(this: usize, club: us
 /// `Club_Records::get_season_record(club, create)`: the same as `get_all_time_record` for the season records: index +4
 /// of the entry, vector [this + `club_records_fields::SEASON_RECORDS`], capacity
 /// `club_records_fields::SEASON_CAPACITY`, count `club_records_fields::SEASON_COUNT` (without memory, box 0x16c9 and
-/// the end). A null club: the original routine (box 0x16b5, 0).
+/// the end). A null club: the error box (`club_records.cpp 5813`) and 0.
 /// Original: `Club_Records::get_season_record` (0x4528d0, club_records.cpp, thiscall, ret 8).
 pub(crate) unsafe extern "thiscall" fn get_season_record(this: usize, club: usize, create: u32) -> usize {
     if club == 0 {
-        return original_fn::<unsafe extern "thiscall" fn(usize, usize, u32) -> usize>(IDX_GET_SEASON_RECORD)(this, club, create);
+        show_error_at(record_news_fns::CLUB_RECORDS_CPP, 0x16b5);
+        return 0;
     }
     let e = club_records_entry(this, club) + 4;
     if read_usize(e) as i32 == -1 && create != 0 {
@@ -1030,11 +1035,12 @@ pub(crate) unsafe extern "thiscall" fn run_record_assign(this: usize, source: us
     this
 }
 
-/// −1.0f and −1 in the club record fields
+/// −1.0f and −1 in the club record fields; a null record shows the error box (`club_records.cpp 6125`) and gives 0
 /// Original: `reset_records` (0x452fe0, club_records.cpp, cdecl).
 pub(crate) unsafe extern "C" fn reset_records(r: usize) -> u32 {
     if r == 0 {
-        return original_fn::<unsafe extern "C" fn(usize) -> u32>(IDX_RESET_RECORDS)(r);
+        show_error_at(record_news_fns::CLUB_RECORDS_CPP, 0x17ed);
+        return 0;
     }
     let d = |o: usize| write_u32(r + o, u32::MAX);
     write_u32(r + club_record::SEASON_RATING, 0xbf800000);
@@ -1067,7 +1073,7 @@ pub(crate) unsafe extern "thiscall" fn record_holder_construct(this: usize) -> u
 /// the record news and lets the club, its chairman, manager and players favour the players who did well.
 ///
 /// `Club_Records::update_records_for_match(fixture, result)` (SEH frame without a destructor). A null fixture or result:
-/// the error boxes (lines 0x10c and 0x11b) and 0 (the original); a reserve or minor competition
+/// the error box (`club_records.cpp 268` and `283`) and 0; a reserve or minor competition
 /// (`exe::comp_is_reserve_or_minor_comp` of [`G_RESERVE_COMP`]): 0. The match's reputation: 1, or the competition's
 /// (`competition::REPUTATION`; × 1.5, truncated, in the round 0x96 without prefix), at least 1. Then for the home side
 /// and the away side: rival (the opponent is one of `club::RIVAL1`..3), clash (`exe::comp_util_get_league_clash_type`
@@ -1081,16 +1087,17 @@ pub(crate) unsafe extern "thiscall" fn record_holder_construct(this: usize) -> u
 /// Original: `Club_Records::update_records_for_match` (0x444930, club_records.cpp, thiscall, ret 8).
 pub(crate) unsafe extern "thiscall" fn update_records_for_match(this: usize, fixture: usize, result: usize) -> u32 {
     let fixture = Fixture(fixture);
-    let original = || original_fn::<unsafe extern "thiscall" fn(usize, usize, usize) -> u32>(IDX_UPDATE_RECORDS_FOR_MATCH)(this, fixture.addr(), result);
     if fixture.is_null() {
-        return original(); // the box (line 0x10c)
+        show_error_at(record_news_fns::CLUB_RECORDS_CPP, 0x10c);
+        return 0;
     }
     let f = fixture;
     if exe::comp_is_reserve_or_minor_comp(read_usize(G_RESERVE_COMP), f.competition()) != 0 {
         return 0;
     }
     if result == 0 {
-        return original(); // the box (line 0x11b)
+        show_error_at(record_news_fns::CLUB_RECORDS_CPP, 0x11b);
+        return 0;
     }
     let mut rep: i16 = 1;
     let comp = f.competition();
@@ -2479,13 +2486,14 @@ pub(crate) unsafe extern "thiscall" fn compare_club_records_record_type_applies(
 
 /// Closes the season of every club of a key nation.
 ///
-/// `Club_Records::end_season_for_nation(nation)`: a null key nation gives the original routine (the error box, line
-/// 0x58f, and 0). For each club of the game (`club_at`, up to [`G_CLUB_COUNT`]) of the key nation
+/// `Club_Records::end_season_for_nation(nation)`: a null key nation gives the error box (`club_records.cpp 1423`)
+/// and 0 (the local history entry the original builds first has nothing to undo). For each club of the game (`club_at`, up to [`G_CLUB_COUNT`]) of the key nation
 /// (`club_of_key_nation`), `end_club_season`. Returns 1.
 /// Original: `Club_Records::end_season_for_nation` (0x447880, club_records.cpp, thiscall, ret 4).
 pub(crate) unsafe extern "thiscall" fn club_records_end_season_for_nation(this: usize, nation: usize) -> u32 {
     if nation == 0 {
-        return original_fn::<unsafe extern "thiscall" fn(usize, usize) -> u32>(IDX_CLUB_RECORDS_END_SEASON_FOR_NATION)(this, nation); // the error box
+        show_error_at(record_news_fns::CLUB_RECORDS_CPP, 0x58f);
+        return 0;
     }
     let mut k = 0isize;
     while k < read_i32(G_CLUB_COUNT) as isize {

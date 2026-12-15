@@ -7767,16 +7767,14 @@ pub(crate) unsafe extern "thiscall" fn line_up_set_piece(this: usize) {
 /// the direction, byte +0xa2 of the position: x in the low nibble, y in the high one), the defensive lines are redone
 /// (`defensive_lines`) and, on the kicking-off side, whoever crossed the line steps back one row
 /// (`exe::match_player_drop_back_one_row`); +0x2b is cleared; finally the kicker goes to the centre and takes the ball
-/// (`take_ball`), `set_ball_control(200)`, `set_facing(180)` off row 0. Without him: the original (error box). Compared
+/// (`take_ball`), `set_ball_control(200)`, `set_facing(180)` off row 0. Without him: everything up to the lining up,
+/// then the error box (`match_eng.cpp 9761`) and byte +0 of the engine = 1 in place of the kick off. Compared
 /// with `lado_a_lado` over the engine from 0x1a0, the grid, the 40 players and the 0xf56e pointers
 /// Original: `line_up_kickoff` (0x6c4ec0, match_eng.cpp, thiscall).
 pub(crate) unsafe extern "thiscall" fn line_up_kickoff(this: usize) {
     let this = Engine(this);
     let side_ball = this.possession_side();
     let who = MatchPlayer(if side_ball == 0 { this.goalkeeper() } else { this.goalkeeper_side1() });
-    if who.is_null() {
-        return original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_LINE_UP_KICKOFF)(this.addr());
-    }
     if side_ball == 0 {
         this.set_ball_x(4);
         this.set_ball_y(0);
@@ -7804,6 +7802,11 @@ pub(crate) unsafe extern "thiscall" fn line_up_kickoff(this: usize) {
             }
             exe::match_player_set_action_delay(j, 0);
         }
+    }
+    if who.is_null() {
+        show_error_at(0xa15884, 0x2621); // match_eng.cpp
+        write_u8(this.addr(), 1);
+        return;
     }
     this.set_ball_height(ball_height::ON_GROUND);
     move_to_cell(who, this.ball_x(), this.ball_y());

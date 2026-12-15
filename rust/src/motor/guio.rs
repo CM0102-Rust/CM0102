@@ -112,7 +112,7 @@ pub(crate) unsafe extern "thiscall" fn compare_guio_highlight_off(item: usize) {
 
 /// Rule: a widget gets a new text; with `refresh` and a live display it is redrawn at once.
 ///
-/// A null text: the original routine runs (error box `Guio.cpp 559`). A widget with flag 0x400 and a cached text image
+/// A null text: the error box `Guio.cpp 559` and nothing else. A widget with flag 0x400 and a cached text image
 /// drops it (`guio_drop_text_image`). The text is copied to `display_item::TEXT`; a text entry (flag 8) with a target
 /// copies it there too. With `refresh` and the current slot's `Display` live (`DISPLAY_LIVE_REDRAW`): the saved
 /// background is put back and freed (`BACK_IMAGE` = 0), `Guio::draw(item, 0)` and the rectangle shown.
@@ -120,7 +120,7 @@ pub(crate) unsafe extern "thiscall" fn compare_guio_highlight_off(item: usize) {
 pub(crate) unsafe extern "thiscall" fn guio_set_text_and_refresh(item: usize, text: usize, refresh: u32) {
     use display_item as d;
     if text == 0 {
-        return original_fn::<unsafe extern "thiscall" fn(usize, usize, u32)>(IDX_GUIO_SET_TEXT_AND_REFRESH)(item, text, refresh);
+        return show_error_at(0x9cdc60, 0x22f); // Guio.cpp
     }
     if read_u32(item + d::FLAGS) & 0x400 != 0 && read_usize(item + guio_fields::TEXT_IMAGE) != 0 {
         guio_drop_text_image(item);

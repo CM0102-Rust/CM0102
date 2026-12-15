@@ -130,15 +130,12 @@ pub(crate) unsafe extern "thiscall" fn destroy_match_stats(stats: usize) {
 /// `0xff`) and, per team (`match_record::HOME_TEAM` + `match_record::SIDE_SIZE` × t), the statistics, the formation
 /// (`exe::formation_get_slot_position`), the captain (`exe::tactics_find_captain_slot` with `sem_renda`) and the 20
 /// players of `0x49` bytes (shirt number via `exe::squad_manager_get_squad_number`, assigning one with
-/// `exe::squad_manager_allocate_squad_number` when missing). Null match or record: the original routine runs (error
-/// box).
+/// `exe::squad_manager_allocate_squad_number` when missing). Null match or record (after the static date): the error
+/// box (`match_stats.cpp 701` and `709`) and 0.
 /// Original: `Match_Stats::fill_match_record` (0x729ff0, match_screens.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn fill_match_record(stats: usize, m: usize, reg: usize, sem_renda: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn fill_match_record(_stats: usize, m: usize, reg: usize, sem_renda: u32) -> u32 {
     let reg = MatchRecord(reg);
     let m = Engine(m);
-    if m.is_null() || reg.is_null() {
-        return original_fn::<unsafe extern "thiscall" fn(usize, usize, usize, u32) -> u32>(IDX_FILL_MATCH_RECORD)(stats, m.addr(), reg.addr(), sem_renda);
-    }
     let b = |p: usize| read_u8(p);
     let w = |p: usize| read_u16(p);
     let d = |p: usize| read_u32(p);
@@ -150,6 +147,14 @@ pub(crate) unsafe extern "thiscall" fn fill_match_record(stats: usize, m: usize,
         pb(G_MATCH_STATS_FILL_RECORD_STATIC_DATE_GUARD, b(G_MATCH_STATS_FILL_RECORD_STATIC_DATE_GUARD) | 1);
         exe::new_date(G_MATCH_STATS_FILL_RECORD_STATIC_DATE, 0x29, 0x7b4);
         exe::crt_atexit(0x72aa70);
+    }
+    if m.is_null() {
+        show_error_at(0xa17ba0, 0x2bd);
+        return 0;
+    }
+    if reg.is_null() {
+        show_error_at(0xa17ba0, 0x2c5);
+        return 0;
     }
     let game = || (m.r#match() as u32) as usize;
     pd(reg.addr(), d(game() + fixture::HOME_CLUB_ID));
@@ -1300,7 +1305,8 @@ pub(crate) fn match_player_row(e: usize, side: u8, idx: u8) -> usize {
 /// Would the match overview show its error box (the match_screens.cpp "Error" box, after which it carries on)?
 ///
 /// Yes when, in the match, the period [state + 0x4f] is outside the six known ones, or when an incident (up to 50, up
-/// to side 0xff) has a type outside 1 to 8. In these cases the copy and the comparer run the original routine.
+/// to side 0xff) has a type outside 1 to 8. In these cases the comparer runs only the original routine (the box would
+/// show twice).
 pub(crate) unsafe fn overview_would_error() -> bool {
     let p0 = LiveMatch(get_screen_param(0));
     let e = MatchRecord(if !p0.is_null() { p0.record() } else { get_screen_param(0x20) });
@@ -1333,12 +1339,11 @@ pub(crate) unsafe fn overview_would_error() -> bool {
 /// shortcut `0x7e5` when it is neither a friendly nor a national team one), the list of scorers in two columns (goals,
 /// own goal, missed penalty, sending off, injury; the minutes of the same player and type together, breaking the line
 /// with more than 10 letters), the penalty shoot-out, the referee, the attendance, the weather, "Match Abandoned" and
-/// the possession bar (`exe::refresh_possession_bar`).
+/// the possession bar (`exe::refresh_possession_bar`). An unknown period end leaves the title empty after the error box
+/// (`match_screens.cpp 7497` with param 1 = 4, `7518` otherwise); an unknown event type skips the event after the box
+/// (`3076`).
 /// Original: `draw_match_overview_panel` (0x71c270, match_screens.cpp, cdecl).
 pub(crate) unsafe extern "C" fn draw_match_overview_panel(top: *mut i32, base: *mut i32) {
-    if overview_would_error() {
-        return original_fn::<unsafe extern "C" fn(*mut i32, *mut i32)>(IDX_DRAW_MATCH_OVERVIEW_PANEL)(top, base);
-    }
     let txt: ManagerTextFn = core::mem::transmute(FN_SCREENMANAGER_ADD_TEXT_ITEM);
     let caixa: ManagerBoxFn = core::mem::transmute(FN_SCREENMANAGER_ADD_BUTTON_ITEM);
     let list: DisplayListFn = core::mem::transmute(FN_DISPLAY_ADD_AREA);
@@ -1724,14 +1729,11 @@ pub(crate) unsafe extern "C" fn draw_match_overview_panel(top: *mut i32, base: *
 /// rows by the promotion and relegation places or by the space), the headers, the league with `.set_table_column()` =
 /// param `0x28` sorted (`exe::league_sort_table`) for the position arrows, one row per club (separators `0x6400`,
 /// position, up/down arrow, name with shortcut `0x7d5` and the human's colour, and the record columns by param `0x28`),
-/// the scrolling (param `0x25`) and the table item in `0x26`. No league or no param `0xe` ("Error" box): the original
-/// routine runs.
+/// the scrolling (param `0x25`) and the table item in `0x26`. No league (`match_screens.cpp 8594`) or no param `0xe`
+/// (`8612`, after the copy): the error box, the local league destroyed and nothing else.
 /// Original: `match_screens_draw_live_league_table` (0x7280e0, match_screens.cpp, cdecl).
 pub(crate) unsafe extern "C" fn match_screens_draw_live_league_table(league: usize, top: i32, base: i32) {
     let league = League(league);
-    if league.is_null() || get_screen_param(0xe) == 0 {
-        return original_fn::<unsafe extern "C" fn(usize, i32, i32)>(IDX_MATCH_SCREENS_DRAW_LIVE_LEAGUE_TABLE)(league.addr(), top, base);
-    }
     let txt: ManagerTextFn = core::mem::transmute(FN_SCREENMANAGER_ADD_TEXT_ITEM);
     let list: DisplayListFn = core::mem::transmute(FN_DISPLAY_ADD_AREA);
     let row: DisplayLineFn = core::mem::transmute(FN_DISPLAY_ADD_ITEM);
@@ -1760,11 +1762,21 @@ pub(crate) unsafe extern "C" fn match_screens_draw_live_league_table(league: usi
     }
     let local = League(s + 0x90);
     exe::new_league(local);
+    if league.is_null() {
+        show_error_at(0xa161d4, 0x2192);
+        exe::drop_league(local);
+        return;
+    }
     exe::league_copy_for_display(local, s + 0x1d0, league);
     exe::drop_league(s + 0x1d0);
     let p0 = LiveMatch(get_screen_param(0));
     let pe = get_screen_param(0xe);
     write_usize(s + 0x14, pe);
+    if pe == 0 {
+        show_error_at(0xa161d4, 0x21a4);
+        exe::drop_league(local);
+        return;
+    }
 
     // the group’s matches of the day in the local copy
     let m = Engine(p0.engine() as usize);
@@ -2341,12 +2353,13 @@ pub(crate) unsafe extern "C" fn match_screens_draw_team_selection() {
 ///
 /// Reads from the save's "match_stats.dat" (`exe::zopen` in zip `zip`) the count at `+4`, the index (12 bytes each,
 /// allocated in `[stats]`), the four bucket cursors (`+8`), `match_stats::CAPACITY` and
-/// `match_stats::EVENT_FILE_NUMBER`. Null zip: the original routine runs (error box). No file: error `0x49e`; read or
+/// `match_stats::EVENT_FILE_NUMBER`. Null zip: error `0x496` and 0. No file: error `0x49e`; read or
 /// allocation failure: error `0x4a5`/`0x4ae`/`0x4b6`/`0x4be`/`0x4c6`/`0x4ce` and it closes.
 /// Original: `Match_Stats::load` (0x72aa80, match_stats.cpp, thiscall).
 pub(crate) unsafe extern "thiscall" fn match_screens_load(stats: usize, zip: usize) -> u32 {
     if zip == 0 {
-        return original_fn::<unsafe extern "thiscall" fn(usize, usize) -> u32>(IDX_MATCH_SCREENS_LOAD)(stats, zip);
+        show_error_at(0xa17ba0, 0x496);
+        return 0;
     }
     covered!("screens statistics load");
     let mut h = exe::zopen(zip, 0xa17bd0, 0, 0x16, 4);
@@ -2388,13 +2401,13 @@ pub(crate) unsafe extern "thiscall" fn match_screens_load(stats: usize, zip: usi
 /// it wrote.
 ///
 /// Writes to the save's "match_stats.dat" (`exe::zopen` for writing) the count (`+4`), the index `[stats]`, the four
-/// cursors (`+8`), `match_stats::CAPACITY` and `match_stats::EVENT_FILE_NUMBER`. Null zip: the original routine runs
-/// (error box); if it cannot open, the game stops (error `0x4f1`); write failure: error
+/// cursors (`+8`), `match_stats::CAPACITY` and `match_stats::EVENT_FILE_NUMBER`. Null zip: error `0x4e9` and 0; if it cannot open, the game stops (error `0x4f1`); write failure: error
 /// `0x4f8`/`0x500`/`0x508`/`0x510`/`0x518` and it closes.
 /// Original: `Match_Stats::save` (0x72adf0, match_stats.cpp, thiscall).
 pub(crate) unsafe extern "thiscall" fn match_screens_save(stats: usize, zip: usize) -> u32 {
     if zip == 0 {
-        return original_fn::<unsafe extern "thiscall" fn(usize, usize) -> u32>(IDX_MATCH_SCREENS_SAVE)(stats, zip);
+        show_error_at(0xa17ba0, 0x4e9);
+        return 0;
     }
     covered!("screens statistics save");
     let mut h = exe::zopen(zip, 0xa17bd0, 1, 0x16, 4);
@@ -2435,12 +2448,19 @@ pub(crate) const MATCH_STATS_RECORD_SIZE: u32 = 0xd7a;
 /// Reads one match statistics record (`0xd7a` bytes) from `match_stats_matches.tmp` by index. Returns 1 if it read.
 ///
 /// Reads record `k` (`0xd7a` bytes, at position k × `0xd7a`) of "match_stats_matches.tmp" (CM3_TEMP, "rb") into `out`.
-/// Index −1: returns 0 silently; outside 0..`match_stats::CAPACITY` or null output: the original routine runs (error
-/// box). Cannot open: error `0x128`; fseek or fread fail: error `0x12f`/`0x137` and it closes.
+/// Index −1: returns 0 silently; outside 0..`match_stats::CAPACITY`: error `0x118` and 0; null output: error `0x120`
+/// and 0. Cannot open: error `0x128`; fseek or fread fail: error `0x12f`/`0x137` and it closes.
 /// Original: `Match_Stats::read_match_record` (0x729600, match_stats.cpp, thiscall).
 pub(crate) unsafe extern "thiscall" fn read_match_record(stats: usize, k: i32, out: usize) -> u32 {
-    if k < 0 || k > read_i32(stats + match_stats::CAPACITY).wrapping_sub(1) || out == 0 {
-        return original_fn::<unsafe extern "thiscall" fn(usize, i32, usize) -> u32>(IDX_READ_MATCH_RECORD)(stats, k, out);
+    if k < 0 || k > read_i32(stats + match_stats::CAPACITY).wrapping_sub(1) {
+        if k != -1 {
+            show_error_at(0xa17ba0, 0x118);
+        }
+        return 0;
+    }
+    if out == 0 {
+        show_error_at(0xa17ba0, 0x120);
+        return 0;
     }
     covered!("statistics read record");
     let f = exe::crt_fopen(exe::utils_build_file_path(0x987da0, 0xa17b88), 0x98f928);
@@ -2467,13 +2487,18 @@ pub(crate) unsafe extern "thiscall" fn read_match_record(stats: usize, k: i32, o
 /// Records finished match `m`: fills record `r` (`exe::match_stats_fill_match_record`, without skipping the gate
 /// receipts) and, except for a match of competition `KEY_CLUB_COMP_RESERVE` with `.no_statistics()` in the record,
 /// writes it (`exe::match_stats_write_match_record`) with fixture `m.r#match()` and events `m.commentator()`. Null
-/// match or record: the original routine runs (error box, returns 0).
+/// match (error `0xad`) or record (`0xb5`): the error box and 0.
 /// Original: `Match_Stats::record_match` (0x7293f0, match_stats.cpp, thiscall).
 pub(crate) unsafe extern "thiscall" fn match_screens_record_match(stats: usize, m: usize, r: usize) -> u32 {
     let r = MatchRecord(r);
     let m = Engine(m);
-    if m.is_null() || r.is_null() {
-        return original_fn::<unsafe extern "thiscall" fn(usize, usize, usize) -> u32>(IDX_MATCH_SCREENS_RECORD_MATCH)(stats, m.addr(), r.addr());
+    if m.is_null() {
+        show_error_at(0xa17ba0, 0xad);
+        return 0;
+    }
+    if r.is_null() {
+        show_error_at(0xa17ba0, 0xb5);
+        return 0;
     }
     covered!("statistics record match");
     exe::match_stats_fill_match_record(stats, m, r, 0);
@@ -2495,14 +2520,17 @@ pub(crate) unsafe extern "thiscall" fn match_screens_record_match(stats: usize, 
 /// `match_stats::CAPACITY` / 4).
 ///
 /// At the end, entry `[game+8]` of the index (12 bytes in `[stats]`) receives `fixture::HOME_CLUB_ID`,
-/// `fixture::AWAY_CLUB_ID` and the dates `.day()`/`.year()`. Null argument: the original routine runs (error box). File
+/// `fixture::AWAY_CLUB_ID` and the dates `.day()`/`.year()`. Null fixture, record or events: error `0x156`/`0x15e`/`0x166` and 0. File
 /// failures: error `0x172`/`0x17f`/`0x18d`/`0x1a3` (closing, as the original does).
 /// Original: `Match_Stats::write_match_record` (0x729820, match_stats.cpp, thiscall).
 pub(crate) unsafe extern "thiscall" fn write_match_record(stats: usize, game: usize, r: usize, events: usize) -> u32 {
     let r = MatchRecord(r);
     let game = Fixture(game);
-    if game.is_null() || r.is_null() || events == 0 {
-        return original_fn::<unsafe extern "thiscall" fn(usize, usize, usize, usize) -> u32>(IDX_WRITE_MATCH_RECORD)(stats, game.addr(), r.addr(), events);
+    for (null, row) in [(game.is_null(), 0x156), (r.is_null(), 0x15e), (events == 0, 0x166)] {
+        if null {
+            show_error_at(0xa17ba0, row);
+            return 0;
+        }
     }
     covered!("statistics write record");
     let j = |o: usize| (game.addr() + o) as *mut i32;
@@ -3441,10 +3469,10 @@ pub(crate) unsafe extern "C" fn draw_action_zones_panel(top: *mut i32, base: *mu
 /// `match_record::EVENT_LOG` in `exe::match_events_load_event_log`; if it cannot be built, it is destroyed and the
 /// message is shown). The events with code `[dados + match_record::PERIOD_END]` `0x1ef`, `0x3de` (minute ≥ 45), `0x483`
 /// (≥ 90) and `0x528` (≥ 105) are left out. With no data (`[param 0x20 + match_record::NO_STATISTICS]`) or no rows:
-/// "There is no match report available.". Null report or out of memory: the original routine runs (error box).
+/// "There is no match report available.". Out of memory (`match_screens.cpp 4446`) or null report (`4490`): the error box and an empty area (`FN_DISPLAY_ADD_AREA`)
+/// from `*top` to `*base`.
 /// Original: `draw_match_report_panel` (0x721000, match_screens.cpp, cdecl).
 pub(crate) unsafe extern "C" fn draw_match_report_panel(top: *mut i32, base: *mut i32) {
-    let o = original_fn::<unsafe extern "C" fn(*mut i32, *mut i32)>(IDX_DRAW_MATCH_REPORT_PANEL);
     let text_of_cell: ListCellTextFn = core::mem::transmute(FN_SCREENMANAGER_ADD_AREA_TEXT);
     let list: DisplayListFn = core::mem::transmute(FN_DISPLAY_ADD_AREA);
     let text: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF);
@@ -3452,6 +3480,11 @@ pub(crate) unsafe extern "C" fn draw_match_report_panel(top: *mut i32, base: *mu
     let sm = SCREEN_MANAGER;
     const BUF: usize = 0xde1f64;
     const SEM_RELATORIO: usize = 0xa16900;
+    // no report: the error box and an empty area over the panel
+    let failed = |row: u32| {
+        show_error_at(0xa161d4, row);
+        list(current_human_display(), 0x6e, *top as usize, 0x30c, *base as usize, 1, 0, 1, 0, 2, 0, usize::MAX);
+    };
 
     let p0 = get_screen_param(0);
     let (dados, fixture, relatorio);
@@ -3465,8 +3498,7 @@ pub(crate) unsafe extern "C" fn draw_match_report_panel(top: *mut i32, base: *mu
         if get_screen_param(0x2d) == 0 {
             let memoria = exe::crt_operator_new(0x2db1);
             if memoria == 0 {
-                // simplification: out of memory the original shows the error (and tries to allocate again, to no effect)
-                return o(top, base);
+                return failed(0x115e);
             }
             covered!("screens match report panel (build)");
             // simplification: the original’s SEH frame only frees the memory if the constructor throws an exception, which it does not
@@ -3490,7 +3522,7 @@ pub(crate) unsafe extern "C" fn draw_match_report_panel(top: *mut i32, base: *mu
         relatorio = read_usize(read_usize(get_screen_param(0) + live_match::ENGINE) + engine::COMMENTATOR);
     }
     if relatorio == 0 {
-        return o(top, base);
+        return failed(0x118a);
     }
     covered!("screens match report panel");
 
@@ -4655,11 +4687,13 @@ pub(crate) unsafe extern "C" fn match_screens_tally_live_score(fixture: usize, i
     }
 }
 
-/// reports whether a match statistics entry holds the two given clubs in either order and the given date
+/// reports whether a match statistics entry holds the two given clubs in either order and the given date; an index
+/// below −1 or past the capacity shows the error box (`match_stats.cpp 234`) and gives 0, −1 gives 0
 /// Original: `Match_Stats::fixture_entry_matches` (0x729500, match_screens.cpp, thiscall).
 pub(crate) unsafe extern "thiscall" fn fixture_entry_matches(stats: usize, k: i32, a: i32, b: i32, data_a: i16, data_b: i16) -> i32 {
     if k < -1 || k > read_i32(stats + match_stats::CAPACITY).wrapping_sub(1) {
-        return original_fn::<unsafe extern "thiscall" fn(usize, i32, i32, i32, i16, i16) -> i32>(IDX_FIXTURE_ENTRY_MATCHES)(stats, k, a, b, data_a, data_b);
+        show_error_at(0xa17ba0, 0xea);
+        return 0;
     }
     if k == -1 {
         return 0;
@@ -4741,11 +4775,11 @@ pub(crate) unsafe extern "stdcall" fn match_stats_get_record_bucket(game: usize,
 ///
 /// `exe::screenmanager_open_screen_for_each_record` with the builder `0x717db0` and the handler `0x718930`, no close
 /// handler; it writes its params (`exe::screenmanager_set_screen_param_for_each_record`): 1 the fixture group, 2 and 3
-/// zero, 4 one. Null group: the original routine runs (error box and `[0xb67a34]` = 0).
+/// zero, 4 one. Null group: the error box (`match_screens.cpp 206`) and nothing else.
 /// Original: `open_day_fixtures_screen` (0x717cc0, match_screens.cpp, cdecl).
 pub(crate) unsafe extern "C" fn open_day_fixtures_screen(slot: u32, group: usize) {
     if group == 0 {
-        return original_fn::<unsafe extern "C" fn(u32, usize)>(IDX_OPEN_DAY_FIXTURES_SCREEN)(slot, group);
+        return show_error_at(0xa161d4, 0xce);
     }
     covered!("screens open the day matches");
     if exe::screenmanager_open_screen_for_each_record(SCREEN_MANAGER, slot, 0x717db0, 0x718930, 0, 0, 0) == 0 {
@@ -4804,12 +4838,13 @@ pub(crate) unsafe extern "C" fn handle_day_fixtures_input(item: u32) -> i32 {
 /// −1 (`0xff`) for none.
 ///
 /// `exe::tactics_get_selected_player` on `G_TACTICS` with `contexto`, rating `exe::match_man_get_captain_score(pessoa,
-/// 0, tactic)`, i16 comparison; on a tie the first one stays. Null tactic: the original routine runs (error box).
-/// Callers only use `al`.
+/// 0, tactic)`, i16 comparison; on a tie the first one stays. Null tactic: the error box (`match_screens.cpp 8417`)
+/// and `0xff`. Callers only use `al`.
 /// Original: `match_screens_find_best_rated_starter_slot` (0x727e20, match_screens.cpp, cdecl).
 pub(crate) unsafe extern "C" fn match_screens_find_best_rated_starter_slot(tactic: usize, contexto: i32) -> u8 {
     if tactic == 0 {
-        return original_fn::<unsafe extern "C" fn(usize, i32) -> u8>(IDX_MATCH_SCREENS_FIND_BEST_RATED_STARTER_SLOT)(tactic, contexto);
+        show_error_at(0xa161d4, 0x20e1);
+        return 0xff;
     }
     let mut slot = 0xffu8;
     let mut best = 0i16;
@@ -4854,13 +4889,13 @@ pub(crate) unsafe fn display_item_id(item: i16) -> u16 {
 /// handler `0x71b120`; it writes the params (`exe::screenmanager_set_screen_param_for_each_record`; param `0xe` is
 /// `.day_entry()`); marks the current human as a spectator (`.spectators()` + `match_spectators::HUMAN_MARKS` + 4h,
 /// counting in `match_spectators::COUNT`) and, with no confirmation (`.engine()`), confirms over the network
-/// (`exe::match_day_start_watched_match`) and, if confirmed, writes 2 in param 1. Null slot or match: the original
-/// routine runs (error box).
+/// (`exe::match_day_start_watched_match`) and, if confirmed, writes 2 in param 1. Null slot or match: the error box
+/// (`match_screens.cpp 587`) and nothing else.
 /// Original: `open_match_screen` (0x718aa0, match_screens.cpp, cdecl).
 pub(crate) unsafe extern "C" fn open_match_screen(slot: u32, fixture: usize) {
     let fixture = LiveMatch(fixture);
     if slot == 0 || fixture.is_null() {
-        return original_fn::<unsafe extern "C" fn(u32, usize)>(IDX_OPEN_MATCH_SCREEN)(slot, fixture.addr());
+        return show_error_at(0xa161d4, 0x24b);
     }
     covered!("screens open the match");
     if exe::screenmanager_open_screen_for_each_record(SCREEN_MANAGER, slot, 0x718e90, 0x71a240, 1, 0x71b120, 0) == 0 {
@@ -5175,11 +5210,11 @@ pub(crate) unsafe fn screen_build_regions() -> Vec<(usize, usize)> {
 ///
 /// `exe::screenmanager_open_screen_for_each_record` with the builder `0x71b300` and the handler `0x71b3d0`; params
 /// (`exe::screenmanager_set_screen_param_for_each_record`): 0 and `0xe` (the entry) and `0xf..0x14` (0, −1, 1, 0, 1,
-/// 0). Null slot or entry: the original routine runs (error box).
+/// 0). Null slot or entry: the error box (`match_screens.cpp 2054`) and nothing else.
 /// Original: `open_latest_scores` (0x71b1b0, match_screens.cpp, cdecl).
 pub(crate) unsafe extern "C" fn open_latest_scores(slot: u32, entry: usize) {
     if slot == 0 || entry == 0 {
-        return original_fn::<unsafe extern "C" fn(u32, usize)>(IDX_OPEN_LATEST_SCORES)(slot, entry);
+        return show_error_at(0xa161d4, 0x806);
     }
     covered!("screens open the latest scores");
     if exe::screenmanager_open_screen_for_each_record(SCREEN_MANAGER, slot, 0x71b300, 0x71b3d0, 0, 0, 0) == 0 {
@@ -5268,17 +5303,21 @@ pub(crate) unsafe extern "C" fn latest_scores_input(item: u32) -> i32 {
 /// continue or wait for the players) into `out` and whether it is disabled. Returns 1.
 ///
 /// Via `FN_LANGLIB_SPRINTF` (the text goes through the language), with flags `0x1021` (plus `0x40` when the button is
-/// disabled). With no match, no output, fewer than 100 bytes or the state out of range: the original routine runs
-/// (error box).
+/// disabled). With no match, no output or fewer than 100 bytes: the error box (`match_screens.cpp 7396`) and 0; the
+/// state out of range: after the empty text and the flags, the error box (`7444`) and 0.
 /// Original: `match_control_label` (0x725a70, match_screens.cpp, cdecl).
 pub(crate) unsafe extern "C" fn match_control_label(state: u8, m: usize, out: *mut u8, size: i32, marks: *mut u32) -> u32 {
-    let o = original_fn::<unsafe extern "C" fn(u8, usize, *mut u8, i32, *mut u32) -> u32>(IDX_MATCH_CONTROL_LABEL);
-    if m == 0 || out.is_null() || size < 100 || !(1..=5).contains(&state) {
-        return o(state, m, out, size, marks);
+    if m == 0 || out.is_null() || size < 100 {
+        show_error_at(0xa161d4, 0x1ce4);
+        return 0;
     }
     let text: unsafe extern "C" fn(*mut u8, usize, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF);
     *out = 0;
     *marks = 0x1021;
+    if !(1..=5).contains(&state) {
+        show_error_at(0xa161d4, 0x1d14);
+        return 0;
+    }
     let human = *(G_SCREEN_MANAGER_CURRENT_SLOT as *const i16) as isize;
     let (formato, desligado) = match state {
         1 => (0xa16d8c, false),
@@ -5324,11 +5363,12 @@ pub(crate) unsafe extern "C" fn close_match_screen() {
     }
 }
 
-/// opens the human manager's waiting screen in the screen manager
+/// opens the human manager's waiting screen in the screen manager; a null slot shows the error box
+/// (`match_screens.cpp 8467`) and nothing else
 /// Original: `open_waiting_screen` (0x727f00, match_screens.cpp, cdecl).
 pub(crate) unsafe extern "C" fn open_waiting_screen(slot: u32) {
     if slot == 0 {
-        return original_fn::<unsafe extern "C" fn(u32)>(IDX_OPEN_WAITING_SCREEN)(slot);
+        return show_error_at(0xa161d4, 0x2113);
     }
     covered!("screens open the wait");
     exe::screenmanager_open_screen_for_each_record(G_SCREEN_MANAGER, slot, 0x727fa0, 0x727fb0, 0, 0, 0);

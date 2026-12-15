@@ -705,7 +705,12 @@ pub(crate) unsafe extern "thiscall" fn pay_round_prize_money(cup: usize, winner:
     let r = round as i16 as i32;
     let (ao_vencedor, ao_perdedor) = match round_prizes(cup, r, true) {
         Some(p) => p,
-        None => return original_fn::<unsafe extern "thiscall" fn(usize, usize, usize, u32, usize)>(IDX_PAY_ROUND_PRIZE_MONEY)(cup.addr(), winner, loser, round, fixture.addr()), // simplification: the original crashes on the division; let it crash there
+        None => {
+            // the original's divide error: its two divisions of the fund, run as it runs them, fault here
+            let q0 = x86_idiv(cup.prize_fund(), cup.round_count() as i32 - r).0;
+            x86_idiv(q0, CupRound(round_record(cup, r)).ties() as i32);
+            return;
+        }
     };
     let mut outcome = read_u8(winner + 5);
     if fixture.round_name() == round_name::THIRD_PLACE_PLAYOFF_ALT && outcome == 1 {
@@ -1136,7 +1141,7 @@ pub(crate) unsafe fn cup_record_final_result(f: usize, club: usize, game: Fixtur
 /// the original pushes: the word of the fixture (`round_prefix()`, `round_name()`) or of the round (`+7`) over the high
 /// 16 bits of the register.
 /// Original: `Cup::update_staff_records_for_status` (0x519890, Cup.cpp, thiscall, ret 0x18).
-pub(crate) unsafe extern "thiscall" fn cup_update_staff_records_for_status(cup: usize, club: usize, outcome: u32, a3: u32, a4: u32, game: usize, final_: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn cup_update_staff_records_for_status(cup: usize, club: usize, outcome: u32, _a3: u32, _a4: u32, game: usize, final_: u32) -> u32 {
     let cup = Cup(cup);
     let game = Fixture(game);
     if game.category() == match_category::FRIENDLY || cup.stage_count() != 0 || cup.stage_index() != stage_index::MAIN {
@@ -1167,11 +1172,7 @@ pub(crate) unsafe extern "thiscall" fn cup_update_staff_records_for_status(cup: 
             if w7 == 0x8c {
                 return 0;
             }
-            let div = n as i32 - 1;
-            if div == 0 {
-                return original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, u32, u32, usize, u32) -> u32>(IDX_CUP_UPDATE_STAFF_RECORDS_FOR_STATUS)(cup.addr(), club, outcome, a3, a4, game.addr(), final_); // simplification: the original falls into the division
-            }
-            let q = (r as i32 * 99) / div;
+            let q = x86_idiv(r as i32 * 99, n as i32 - 1).0; // a single round: the original's divide error
             let weight = (q as u32 & !0xff) | (q as u8).wrapping_add(1) as u32; // inc al
             let stage = (game.addr() as u32 & 0xffff_0000) | (game.round_prefix() as u16) as u32; // mov cx, [ecx+0x32]
             let round = (cup.round_table() as u32 & 0xffff_0000) | w7 as u32; // mov di, [edi+...+7]
@@ -1182,10 +1183,7 @@ pub(crate) unsafe extern "thiscall" fn cup_update_staff_records_for_status(cup: 
         0xff => {
             let r = game.round_number() as i32;
             let n = cup.round_count() as i32;
-            if n == 0 {
-                return original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, u32, u32, usize, u32) -> u32>(IDX_CUP_UPDATE_STAFF_RECORDS_FOR_STATUS)(cup.addr(), club, outcome, a3, a4, game.addr(), final_); // simplification: the original falls into the division
-            }
-            let (q, resto) = ((r * 99) / n, (r * 99) % n);
+            let (q, resto) = x86_idiv(r * 99, n); // no rounds: the original's divide error
             let weight = (q as u32 & !0xff) | (q as u8).wrapping_add(1) as u32;
             let stage = (weight & 0xffff_0000) | (game.round_prefix() as u16) as u32; // mov ax, [ecx+0x32]
             let round = (resto as u32 & 0xffff_0000) | (game.round_name() as u16) as u32; // mov dx, [ecx+0x30]
@@ -1400,11 +1398,13 @@ pub(crate) unsafe fn collect_fixture_teams(this: Cup, round: i32, game: i32, out
 ///
 /// `rodada.collect_possible_teams(jogo, saida, *conta)` (round, fixture, output, *count).
 ///
-/// Null output or count: the original routine runs (the error box).
+/// Null output or count: the error box (Cup.cpp, line 0x158c) and the count (read through the null pointer when it is
+/// the count that is missing, which faults as in the original).
 /// Original: `Cup::collect_possible_teams` (0x5219b0, Cup.cpp, thiscall, ret 0x10).
 pub(crate) unsafe extern "thiscall" fn collect_possible_teams(this: usize, round: i32, game: i32, out: *mut i16, count: *mut i32) -> i32 {
     if out.is_null() || count.is_null() {
-        return original_fn::<unsafe extern "thiscall" fn(usize, i32, i32, *mut i16, *mut i32) -> i32>(IDX_COLLECT_POSSIBLE_TEAMS)(this, round, game, out, count);
+        show_error_at(0x9b55ac, 0x158c);
+        return core::ptr::read_volatile(count); // as the original: the count, which faults when it is null
     }
     collect_fixture_teams(Cup(this), round, game, out, count, true)
 }
@@ -1413,13 +1413,23 @@ pub(crate) unsafe extern "thiscall" fn collect_possible_teams(this: usize, round
 /// `get_fixture_side_teams(round, game, side, out)` (round, fixture, side, output): the club on one side of the fixture
 /// (side ≠ 0: `+0`; 0: `away_team()`) or, if empty, the clubs that can reach it (`exe::cup_collect_possible_teams` with
 /// the count in global `G_CUP_POSSIBLE_TEAM_COUNT`). Returns the count (the error box if none). Round outside
-/// 0..`round_count()`, a cup with no clubs (`team_table()`) or fixture −1: the original routine runs (the error box and
-/// 0).
+/// 0..`round_count()` (Cup.cpp, line 0x154a), a cup with no clubs (`team_table()`, line 0x154f) or fixture −1 (line
+/// 0x1554): the error box and 0.
 /// Original: `Cup::get_fixture_side_teams` (0x521790, Cup.cpp, thiscall, ret 0x10).
 pub(crate) unsafe extern "thiscall" fn get_fixture_side_teams(this: usize, round: i32, game: i32, side: u32, out: *mut i16) -> i32 {
     let this = Cup(this);
-    if round < 0 || round > this.round_count() as i32 || this.team_table() == 0 || game == -1 {
-        return original_fn::<unsafe extern "thiscall" fn(usize, i32, i32, u32, *mut i16) -> i32>(IDX_GET_FIXTURE_SIDE_TEAMS)(this.addr(), round, game, side, out);
+    let line = if round < 0 || round > this.round_count() as i32 {
+        0x154a
+    } else if this.team_table() == 0 {
+        0x154f
+    } else if game == -1 {
+        0x1554
+    } else {
+        0
+    };
+    if line != 0 {
+        show_error_at(0x9b55ac, line);
+        return 0;
     }
     let count = G_CUP_POSSIBLE_TEAM_COUNT as *mut i32;
     *count = 0;
@@ -2113,31 +2123,39 @@ pub(crate) unsafe fn fixture_winner_side(this: Cup, f: Fixture) -> Option<u32> {
         }
         return None; // draw in the penalties: the original’s box
     }
+    Some(fixture_winner_after_penalties(this, f))
+}
+
+/// The end of `fixture_winner_side` after the penalties: the walkover (`0x800` home, `0x1000` away, code 8) and the
+/// points (`0x2000`: both codes down by one, then the lower seed); otherwise 0. The original also reaches it after the
+/// penalty draw's error box.
+pub(crate) unsafe fn fixture_winner_after_penalties(this: Cup, f: Fixture) -> u32 {
+    let fl = (f.tie_rules() as i16) as u16;
     if fl & 0x800 != 0 {
         f.set_home_result_mark(result_mark::WALKOVER); // Walkover in favour of the home team
-        return Some(1);
+        return 1;
     }
     if fl & 0x1000 != 0 {
         f.set_away_result_mark(result_mark::WALKOVER);
-        return Some(2);
+        return 2;
     }
     if fl & 0x2000 == 0 {
-        return Some(0);
+        return 0;
     }
     let a = f.home_result_mark().wrapping_sub(1);
     let c = f.away_result_mark().wrapping_sub(1);
     f.set_home_result_mark(a);
     f.set_away_result_mark(c);
     if a < c {
-        return Some(1);
+        return 1;
     }
     if a > c {
-        return Some(2);
+        return 2;
     }
     // tie on points: the lower seed (byte +4 of the 6-byte entry [this+0xa7], +0x3e entries)
     let n = this.team_count();
     if n <= 0 {
-        return Some(2);
+        return 2;
     }
     let (c1, c2) = (f.home_club(), f.away_club());
     let (mut s1, mut s2) = (0i8, 0i8);
@@ -2151,7 +2169,7 @@ pub(crate) unsafe fn fixture_winner_side(this: Cup, f: Fixture) -> Option<u32> {
             s2 = read_i8(e + 4);
         }
     }
-    Some(if s1 < s2 { 1 } else { 2 })
+    if s1 < s2 { 1 } else { 2 }
 }
 
 /// Decides who goes through in a cup match (1 home, 2 away, 0 nobody) by the rule (`tie_rules()`), storing each side's
@@ -2159,16 +2177,20 @@ pub(crate) unsafe fn fixture_winner_side(this: Cup, f: Fixture) -> Option<u32> {
 /// (`home_goals()`/`away_goals()`), extra time (bit 2, `home_goals_extra_time()`/`away_goals_extra_time()`), penalties
 /// (bits `0x21`, `home_penalties()`/`away_penalties()`), the walkover (`0x800`/`0x1000`) and the points (`0x2000`:
 /// codes −1 and the seeded team). The code of each side (`home_result_mark()`/`away_result_mark()`): 2 won, 3 in extra
-/// time, 4/5 on penalties, 8 walkover; −3 with `0x2000`. Null fixture or a draw on penalties: the original routine runs
-/// ("Error" box).
+/// time, 4/5 on penalties, 8 walkover; −3 with `0x2000`. Null fixture: the error box (Cup.cpp, line 0x8df) and −1. A draw
+/// on penalties: the error box (line 0x97e) and then the walkover and points rules (`fixture_winner_after_penalties`).
 /// Original: `Cup::decide_fixture_winner` (0x51c020, Cup.cpp, thiscall, ret 4).
 pub(crate) unsafe extern "thiscall" fn decide_fixture_winner(this: usize, game: usize) -> u32 {
-    if game != 0 {
-        if let Some(r) = fixture_winner_side(Cup(this), Fixture(game)) {
-            return r;
-        }
+    if game == 0 {
+        show_error_at(0x9b55ac, 0x8df);
+        return u32::MAX;
     }
-    original_fn::<unsafe extern "thiscall" fn(usize, usize) -> u32>(IDX_DECIDE_FIXTURE_WINNER)(this, game)
+    if let Some(r) = fixture_winner_side(Cup(this), Fixture(game)) {
+        return r;
+    }
+    // a draw on penalties: the box (the original first formats the scores into a local it never shows), then the rest
+    show_error_at(0x9b55ac, 0x97e);
+    fixture_winner_after_penalties(Cup(this), Fixture(game))
 }
 
 /// Body of `decide_tie_winner`: the winning side of a tie over its legs, or None on an unresolved penalty draw.
@@ -2325,13 +2347,16 @@ pub(crate) unsafe fn tie_winner_side(conf: usize, j: Fixture) -> Option<u32> {
 /// `cup_tie::SECOND_MATCH_HOME_EXTRA_TIME_GOALS` ≠ `0xff`: with `0x4000` the away goals in it; code 6, otherwise the
 /// extra-time difference, code 3), away goals (without 4 or `0x4000`, code 6) and penalties (`0x21`,
 /// `cup_tie::SECOND_MATCH_HOME_PENALTIES`/`cup_tie::SECOND_MATCH_AWAY_PENALTIES`: code 4 with bit 1, otherwise 5);
-/// nothing decided: 4. Points (`0x10`) and rule `0x2000` have their own branches. A draw on penalties: the original
-/// routine runs ("Error" box, 4).
+/// nothing decided: 4. Points (`0x10`) and rule `0x2000` have their own branches. A draw on penalties: the error box
+/// (Cup.cpp, line 0x11d1) and 4.
 /// Original: `Cup::decide_tie_winner` (0x51f2f0, Cup.cpp, thiscall, ret 8).
-pub(crate) unsafe extern "thiscall" fn decide_tie_winner(this: usize, tie: usize, game: usize) -> u32 {
+pub(crate) unsafe extern "thiscall" fn decide_tie_winner(_this: usize, tie: usize, game: usize) -> u32 {
     match tie_winner_side(tie, Fixture(game)) {
         Some(r) => r,
-        None => original_fn::<unsafe extern "thiscall" fn(usize, usize, usize) -> u32>(IDX_DECIDE_TIE_WINNER)(this, tie, game),
+        None => {
+            show_error_at(0x9b55ac, 0x11d1);
+            4
+        }
     }
 }
 
@@ -2415,12 +2440,13 @@ pub(crate) unsafe extern "thiscall" fn apply_round_rules_to_match(cup: usize, ga
 
 /// Returns the tie of the match's round (`round_number()`) that holds the match's home club (`home_club_id()`), or -1
 /// if none. It looks at both sides of each tie (53 bytes; a negative slot is empty). The number of ties is word
-/// `cup_round::TIES` of the round. Null match: the original routine runs (error box).
+/// `cup_round::TIES` of the round. Null match: the error box (Cup.cpp, line 0x387) and -1.
 /// Original: `Cup::find_tree_slot_for_fixture` (0x519c90, Cup.cpp, thiscall).
 pub(crate) unsafe extern "thiscall" fn find_tree_slot_for_fixture(cup: usize, game: usize) -> i32 {
     let game = Fixture(game);
     if game.is_null() {
-        return original_fn::<unsafe extern "thiscall" fn(usize, usize) -> i32>(IDX_FIND_TREE_SLOT_FOR_FIXTURE)(cup, game.addr());
+        show_error_at(0x9b55ac, 0x387);
+        return -1;
     }
     let r = game.round_number() as i32;
     let n = read_i16(cup_cup_round(Cup(cup), r) + cup_round::TIES) as i32;
@@ -2995,8 +3021,8 @@ pub(crate) unsafe extern "thiscall" fn map_fixture_tree(this: usize) -> i32 {
 /// statistics. `Cup::rank_teams()`: copies the cup clubs (`team_table()`, 6-byte records, `team_count()` of them) into
 /// an array (`exe::crt_malloc`), sorts by strength (`exe::comp_util_sort_clubs_by_strength`) and gives each one the
 /// predicted position by the round it goes out in (`set_final_positions_by_round` in the statistics `[+8]`); frees the
-/// array (`exe::crt_free`). No statistics: the error box (line `0x1827`); out of memory: the original routine runs (the
-/// out-of-memory box and the end of the game).
+/// array (`exe::crt_free`). No statistics: the error box (line `0x1827`); out of memory: the "Memory Allocation Error" box
+/// (line `0x182f`, `fatal_memory_error_box`) and the end of the game.
 /// Original: `Cup::rank_teams` (0x5223a0, Cup.cpp, thiscall, ret 0).
 pub(crate) unsafe extern "thiscall" fn cup_rank_teams(this: usize) {
     let this = Cup(this);
@@ -3006,7 +3032,7 @@ pub(crate) unsafe extern "thiscall" fn cup_rank_teams(this: usize) {
     let n = this.team_count() as i32;
     let v = exe::crt_malloc((n << 2) as u32);
     if v == 0 {
-        return original_fn::<unsafe extern "thiscall" fn(usize)>(IDX_CUP_RANK_TEAMS)(this.addr());
+        fatal_memory_error_box(0x182f, 0x9b5914);
     }
     for i in 0..n.max(0) as usize {
         write_u32(v + i * 4, read_usize(this.team_table() + i * 6) as u32);
@@ -3016,14 +3042,33 @@ pub(crate) unsafe extern "thiscall" fn cup_rank_teams(this: usize) {
     exe::crt_free(v);
 }
 
+/// `cdq; idiv` as the original runs it: the quotient and the remainder; a zero divisor (or `i32::MIN` / −1) raises the
+/// same divide error as the original.
+#[inline(always)]
+pub(crate) unsafe fn x86_idiv(a: i32, b: i32) -> (i32, i32) {
+    let (q, r): (i32, i32);
+    core::arch::asm!("cdq", "idiv {b}", b = in(reg) b, inout("eax") a => q, out("edx") r, options(nomem, nostack));
+    (q, r)
+}
+
 /// Stores one of the eight cup round match days: the venue flags, the weekday, the time slot and the code. Returns the
 /// venue flags. Day `slot` (0 to 7) of round `round` (104-byte records): in 7 bytes from `cup_round::SLOT_VENUE`, the
 /// venue (4 bytes), the weekday (`slot_weekday`, −1 to 6), the time slot (`slot_time_slice`, −1 to 2) and the code
-/// (`slot_code`, −1 to 3). Out of range: the original routine runs (error box and end of the game).
+/// (`slot_code`, −1 to 3). Out of range: the error box (Cup.cpp, line 0x16eb slot,
+/// 0x16ef weekday, 0x16f3 time slot, 0x16f7 code) and the end of the game (`fatal_error_at`).
 /// Original: `cup_set_round_match_day` (0x521f10, Cup.cpp, cdecl).
 pub(crate) unsafe extern "C" fn cup_set_round_match_day(rounds: usize, round: i16, slot: i16, week: i16, hour: i8, code: i8, mando: u32) -> u32 {
-    if !(0..8).contains(&slot) || !(-1..=6).contains(&week) || !(-1..3).contains(&hour) || !(-1..=3).contains(&code) {
-        return original_fn::<unsafe extern "C" fn(usize, i16, i16, i16, i8, i8, u32) -> u32>(IDX_CUP_SET_ROUND_MATCH_DAY)(rounds, round, slot, week, hour, code, mando);
+    if !(0..8).contains(&slot) {
+        fatal_error_at(0x9b55ac, 0x16eb);
+    }
+    if !(-1..=6).contains(&week) {
+        fatal_error_at(0x9b55ac, 0x16ef);
+    }
+    if !(-1..3).contains(&hour) {
+        fatal_error_at(0x9b55ac, 0x16f3);
+    }
+    if !(-1..=3).contains(&code) {
+        fatal_error_at(0x9b55ac, 0x16f7);
     }
     let e = CupRound(rounds.wrapping_add((round as isize * (cup_round::SIZE as isize) + slot as isize * 7) as usize));
     e.set_slot_weekday(week as u8); // day of the week
@@ -3071,7 +3116,9 @@ pub(crate) unsafe extern "thiscall" fn cup_process_fixture(this: usize, fixture:
     let fixture = Fixture(fixture);
     if fixture.is_null() {
         // the original reads the stage index (+0x42) of the null fixture before its box (line 0x467): it faults there
-        return original_fn::<unsafe extern "thiscall" fn(usize, usize, u32) -> i32>(IDX_CUP_PROCESS_FIXTURE)(this.addr(), fixture.addr(), a2);
+        core::ptr::read_volatile((fixture.addr() + fixture::STAGE_INDEX) as *const u8);
+        show_error_at(0x9b55ac, 0x467);
+        return -1;
     }
     let cup = Cup(this.addr());
     let f = Fixture(fixture.addr());

@@ -1,5 +1,8 @@
 use super::*;
 
+/// match_pl.cpp's path, for the error boxes.
+const MATCH_PL_CPP: usize = 0xa16058;
+
 //
 // The game’s x87 runs in double precision (Windows default): each operation rounds to 53 bits,
 // as f64 in SSE2. What matters to reproduce is where the original rounds to float (32 bits):
@@ -2828,7 +2831,7 @@ pub(crate) unsafe extern "thiscall" fn shot(j: usize, strength: u32, x: u32, y: 
 
 /// `0x70c040` (ret 4, match_pl.cpp) with the calls that change things outside the engine injected (0x6d6f70 commentary,
 /// `exe::cm3_match_engine_move_ball_to_cell` set piece, 0x716e10 and `take_ball`; and those of the foul `apply_foul`): the outcome of player `p`'s shot with
-/// strength `f` (0 counts as 1).
+/// strength `f` (0 counts as 1). Without a goalkeeper (after the two draws): the fatal error box (`match_pl.cpp 16939`).
 ///
 /// The quality (random(1000) − random(2000)) × (`engine::BALL_ROLL` + 1) / f against the goalkeeper's defence (`exe::cm3_match_engine_get_goalkeeper`, 0x700420,
 /// with rebound and coming out) gives the type: 1 on target, 2..11 wide (only the score `exe::cm3_match_engine_get_goal_margin`), 12/13 wide with a
@@ -2860,7 +2863,7 @@ pub(crate) unsafe fn shot_outcome_injected(p: MatchPlayer, f_in: f32, call: &mut
     let quality = ftol_x87(r2.wrapping_sub(r1).wrapping_mul(factor as i32 + 1) as f64 / f as f64);
     let g = MatchPlayer(hold_position_one(m.addr(), side));
     if g.is_null() {
-        return original_fn::<unsafe extern "thiscall" fn(usize, f32)>(IDX_SHOT_OUTCOME)(p.addr(), f_in);
+        fatal_error_at(MATCH_PL_CPP, 0x422b); // no goalkeeper: the game ends
     }
     let mut b18 = 0u8;
     if m.ball_height() > 3 {
@@ -3211,7 +3214,8 @@ pub(crate) unsafe fn compare_shot_outcome_inner(p: MatchPlayer, f: f32) {
 
 /// `0x70a910` (ret 4, match_pl.cpp) with the calls that change things outside the engine injected (as in `shot_outcome`):
 /// player `p`'s shot on goal with strength `f` (0 counts as 1), against the other side's goalkeeper (`exe::cm3_match_engine_get_goalkeeper`,
-/// 0x700420), with shot stats, goal counters, hat-trick and career marks.
+/// 0x700420), with shot stats, goal counters, hat-trick and career marks. Without a goalkeeper (after the two draws):
+/// the fatal error box (`match_pl.cpp 16113`).
 ///
 /// Same type as in `shot_outcome`; outside the penalty shoot-out it counts the shot (+0xa) and the shot on target (+0xb);
 /// wide, it comments 0x1fc6..0x1fcb by type (8..13) and, with 12/13, the goal kick (0x211c).
@@ -3248,7 +3252,7 @@ pub(crate) unsafe fn shot_on_goal_injected(p: MatchPlayer, f_in: f32, call: &mut
     let quality = ftol_x87(r2.wrapping_sub(r1).wrapping_mul(factor as i32 + 1) as f64 / f as f64);
     let g = MatchPlayer(hold_position_one(m.addr(), other as i8));
     if g.is_null() {
-        return original_fn::<unsafe extern "thiscall" fn(usize, f32)>(IDX_SHOT_ON_GOAL)(p.addr(), f_in);
+        fatal_error_at(MATCH_PL_CPP, 0x3ef1); // no goalkeeper: the game ends
     }
     let b18 = (m.ball_height() > 3) as u8;
     let (mut b13, mut b15) = (0u8, 0u8);

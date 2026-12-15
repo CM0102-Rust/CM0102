@@ -51,11 +51,12 @@ pub(crate) unsafe extern "thiscall" fn compare_search_engine_destructor(this: us
 /// each position of the field where it fits: 1 at the first match. With `split`, each word of the text (ended by a
 /// space, temporarily replaced by a terminator, or by the text's end) that fits in the field is looked for the same
 /// way: 1 at the first word found. A text longer than the field (or an empty text with `split`): 0. A null field or
-/// text: the original ("Error" box, line 0x371, 0).
+/// text: the error box (`search_eng.cpp 881`) and 0.
 /// Original: `search_text_contains` (0x806260, search_eng.cpp, cdecl).
 pub(crate) unsafe extern "C" fn search_text_contains(field: usize, text: usize, split: u32) -> u32 {
     if field == 0 || text == 0 {
-        return original_fn::<unsafe extern "C" fn(usize, usize, u32) -> u32>(IDX_SEARCH_TEXT_CONTAINS)(field, text, split); // the box
+        show_error_at(SEARCH_ENG_CPP, 0x371);
+        return 0;
     }
     let field_len = c_string_len(field);
     let text_len = c_string_len(text);
@@ -158,13 +159,19 @@ pub(crate) unsafe extern "C" fn compare_search_text_matches_division(division: u
 /// (`database_is_national_team`) equals `national`, with a nation (+0x53) that has a continent (+0x71), goes into the
 /// array when the text is empty or occurs in its names, its division's (+0x57), its nation's or its continent's
 /// (`search_text_matches_*`). The array is sorted by short name (`exe::crt_qsort` with
-/// `database_compare_clubs_by_short_name`). No club table (line 0x5b), no array (0x65) or no text (0x6f): the original
-/// ("Error" box).
+/// `database_compare_clubs_by_short_name`). No club table (line 0x5b), no array (0x65) or no text (0x6f): the error box
+/// of that line and nothing else.
 /// Original: `SearchEngine::find_clubs` (0x804fe0, search_eng.cpp, thiscall, ret 8).
 pub(crate) unsafe extern "thiscall" fn find_clubs(this: usize, text: usize, national: u32) {
     let mut out = read_usize(this + SEARCH_ENG_RESULTS);
-    if read_usize(G_CLUB_TABLE) == 0 || out == 0 || text == 0 {
-        return original_fn::<unsafe extern "thiscall" fn(usize, usize, u32)>(IDX_FIND_CLUBS)(this, text, national); // the box
+    if read_usize(G_CLUB_TABLE) == 0 {
+        return show_error_at(SEARCH_ENG_CPP, 0x5b);
+    }
+    if out == 0 {
+        return show_error_at(SEARCH_ENG_CPP, 0x65);
+    }
+    if text == 0 {
+        return show_error_at(SEARCH_ENG_CPP, 0x6f);
     }
     write_u32(this + SEARCH_ENG_COUNT, 0);
     let count = read_i32(G_CLUB_COUNT).wrapping_sub(read_i32(G_NATION_COUNT));
@@ -251,11 +258,17 @@ pub(crate) unsafe extern "C" fn compare_search_text_matches_staff_name(person: u
 /// - "big club", "contract", "dislikes", "homesick": people whose contract with their club
 ///   (`get_contract_for_club`) has the word's flag (+0x45; `staff_contract_pass`).
 /// Otherwise every fitting person whose texts match (`staff_matches_text`). No staff table (line 0xac), no array (0xb6)
-/// or no text (0xc0): the original ("Error" box).
+/// or no text (0xc0): the error box of that line and nothing else.
 /// Original: `SearchEngine::find_staff` (0x805310, search_eng.cpp, thiscall, ret 8).
 pub(crate) unsafe extern "thiscall" fn find_staff(this: usize, text: usize, players: u32) {
-    if read_usize(G_STAFF_TABLE) == 0 || read_usize(this + SEARCH_ENG_RESULTS) == 0 || text == 0 {
-        return original_fn::<unsafe extern "thiscall" fn(usize, usize, u32)>(IDX_FIND_STAFF)(this, text, players); // the box
+    if read_usize(G_STAFF_TABLE) == 0 {
+        return show_error_at(SEARCH_ENG_CPP, 0xac);
+    }
+    if read_usize(this + SEARCH_ENG_RESULTS) == 0 {
+        return show_error_at(SEARCH_ENG_CPP, 0xb6);
+    }
+    if text == 0 {
+        return show_error_at(SEARCH_ENG_CPP, 0xc0);
     }
     write_u32(this + SEARCH_ENG_COUNT, 0);
     let word = c_string_bytes(text);

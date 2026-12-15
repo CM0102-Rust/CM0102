@@ -375,7 +375,7 @@ pub(crate) const WORLD_CUP_GROUP_GAMES: [[(i32, i32, i32, i32, i32, u32); 6]; 8]
 ];
 
 /// Creates the three-round schedule of a World Cup group stage (12, 19 and 24 June, moved to the weekday) with the two
-/// fixtures of each round; the knockout stays with the original.
+/// fixtures of each round; the knockout's five cup rounds in stage 7.
 ///
 /// `WorldCup::create_schedule(stage, &rounds, &id, &league)`, method +0x3c of the World Cup, from the creation of the
 /// rules (0x92d200, stage −1) and from the group stages (`world_cup_create_group_stage`, 0..6). In the group stages
@@ -383,14 +383,17 @@ pub(crate) const WORLD_CUP_GROUP_GAMES: [[(i32, i32, i32, i32, i32, u32); 6]; 8]
 /// (`exe::crt_malloc`(0xc3); out of memory, the box for line 0xcc and it returns 0), the dates
 /// (`exe::league_round_set_date`: 12, 19 and 24 June of the World Cup year (`.year()`), moved to weekdays 4, 4 and 2,
 /// code 1, value 1), game 2 of each round empty (−1, `exe::league_round_set_match_slot`) and the two fixtures of each
-/// round of the stage (`WORLD_CUP_GROUP_GAMES`). The knockout (stage 7, with the cup routines) and the stages above:
-/// the original. Returns the table.
+/// round of the stage (`WORLD_CUP_GROUP_GAMES`). The knockout (stage 7): `world_cup_knockout_table`; the stages above:
+/// 0 without writing. Returns the table.
 /// Original: `WorldCup::create_schedule` (0x92c290, world_cup.cpp, thiscall, ret 0x10).
 pub(crate) unsafe extern "thiscall" fn world_cup_create_schedule(this: usize, stage: u32, rounds: *mut i16, id: *mut i16, league: *mut i32) -> usize {
     let this = League(this);
     let f = stage as u8 as i8;
-    if f >= 7 {
-        return original_fn::<unsafe extern "thiscall" fn(usize, u32, *mut i16, *mut i16, *mut i32) -> usize>(IDX_WORLD_CUP_CREATE_SCHEDULE)(this.addr(), stage, rounds, id, league);
+    if f > 7 {
+        return 0;
+    }
+    if f == 7 {
+        return world_cup_knockout_table(this, rounds, id, league);
     }
     if !league.is_null() {
         *league = 1;
@@ -416,6 +419,44 @@ pub(crate) unsafe extern "thiscall" fn world_cup_create_schedule(this: usize, st
     if k <= 7 {
         for &(r, j, a, b, c, v) in WORLD_CUP_GROUP_GAMES[k as usize].iter() {
             exe::league_round_set_match_slot(t, r, j, a, b, c, v);
+        }
+    }
+    t
+}
+
+/// The World Cup knockout's five rounds (round of 16, quarter-finals, semi-finals, third place, final), all one match:
+/// the round (`FraCupCupRound`) and its match-day slots (slot, weekday, time slot, code, venue).
+const WORLD_CUP_KNOCKOUT_ROUNDS: [(FraCupCupRound, &[(i32, i32, i32, i32, u32)]); 5] = [
+    (cql11r((0x1a, 5, 0, 4), (0x1e, 5, 0, 1, 1, 1), 0x14, (0, 0x383, 0), 0xa, (0x10, 8, 0x10, 0), (0, 1, 0), (0, 0, 0)),
+        &[(0, 5, 1, 3, 0x40), (1, 5, 2, 3, 0x80), (2, 6, 2, 3, 0x200), (3, 6, 1, 3, 4), (4, 0, 2, 3, 0x4000), (5, 0, 1, 3, 0x800), (6, 1, 2, 3, 0x1000), (7, 1, 1, 3, 0x2000)]),
+    (cql11r((1, 6, 0, 2), (4, 6, 0, 5, 1, 1), 0x78, (0, 0x383, 0), 0xa, (8, 4, 0, 0), (0, 1, 0), (0, 0, 0)),
+        &[(0, 4, 2, 3, 4), (1, 4, 1, 3, 0x400), (2, 5, 2, 3, 0x40), (3, 5, 1, 3, 0x100), (4, -1, -1, -1, 0)]),
+    (cql11r((5, 6, 0, 6), (8, 6, 0, 2, 2, 1), 0x82, (0, 0x383, 0), 0xa, (4, 2, 0, 0), (0, 1, 0), (0, 0, 0)),
+        &[(0, 1, 2, 3, 0x40), (1, 2, 2, 3, 4), (2, -1, -1, -1, 0)]),
+    (cql11r((9, 6, 0, 3), (0xc, 6, 0, 6, 1, 4), 0x96, (0, 0x83, 0), 0xa, (2, 1, 0, 0), (0, 1, 0), (0, 0, 0)), &[]),
+    (cql11r((9, 6, 0, 3), (0xb, 6, 0, 5, 1, 0x80), 0x8c, (0, 3, 0), 0xa, (2, 1, 0, 0), (0, 1, 0), (0, 0, 0)), &[]),
+];
+
+/// Stage 7 of `world_cup_create_schedule`: league (if requested) = 0, rounds = 5, id = 0; the table of five 0x68-byte
+/// cup rounds (`exe::crt_malloc`(0x208); out of memory, the box at line 0x12e and 0), each with its draw and match dates
+/// and fields (`fra_cup_write_cup_round`, the cup's year) and its match-day slots (`exe::cup_set_round_match_day`; the
+/// original sets them before the fields, which do not overlap them).
+unsafe fn world_cup_knockout_table(this: League, rounds: *mut i16, id: *mut i16, league: *mut i32) -> usize {
+    if !league.is_null() {
+        *league = 0;
+    }
+    *rounds = 5;
+    *id = 0;
+    let t = exe::crt_malloc(0x208);
+    if t == 0 {
+        show_error_at(0xad5888, 0x12e);
+        return 0;
+    }
+    let year = this.year() as i32 as u32;
+    for (i, (r, slots)) in WORLD_CUP_KNOCKOUT_ROUNDS.iter().enumerate() {
+        fra_cup_write_cup_round(t, i as u32, r, year);
+        for &(slot, week, hour, code, venue) in slots.iter() {
+            exe::cup_set_round_match_day(t, i as i32, slot, week, hour, code, venue);
         }
     }
     t

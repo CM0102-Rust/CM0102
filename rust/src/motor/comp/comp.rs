@@ -548,7 +548,8 @@ pub(crate) unsafe extern "thiscall" fn get_fixture_match_importance(this: usize,
 pub(crate) unsafe extern "thiscall" fn get_stage(this: usize, k: i32) -> usize {
     let this = League(this);
     if k < -1 || k > this.current_stage() as i32 {
-        return original_fn::<unsafe extern "thiscall" fn(usize, i32) -> usize>(IDX_GET_STAGE)(this.addr(), k);
+        show_error_at(0x99b80c, 0x36e); // comp.cpp
+        return 0;
     }
     if k == -1 {
         return this.addr();
@@ -617,20 +618,25 @@ pub(crate) unsafe extern "C" fn comp_active_key_nation_of_fixture(comp: usize, f
 /// the current last round with code 0x8c.
 ///
 /// Ret 8: `Comp::are_round_fixtures_known(stage, round)`: the stage (−1 = the competition itself; above
-/// `.current_stage()`: 0; below −1: the box at line 0x36e, as in the original) is a league (`.comp_type()` =
-/// `comp_type::LEAGUE`): 1. Otherwise 1 if the round is before the current one (`.current_round()`, byte) or is the
-/// current one, the last (`.round_count()` − 1) and with code 0x8c (+7 of its 0x68-byte record in `.round_table()`);
-/// otherwise 0.
+/// `.current_stage()`: 0; below −1: the box at line 0x36e and the stage read as null, which faults as in the original)
+/// is a league (`.comp_type()` = `comp_type::LEAGUE`): 1. Otherwise 1 if the round is before the current one
+/// (`.current_round()`, byte) or is the current one, the last (`.round_count()` − 1) and with code 0x8c (+7 of its
+/// 0x68-byte record in `.round_table()`); otherwise 0.
 /// Original: `Comp::are_round_fixtures_known` (0x48d410, comp.cpp, thiscall, ret 8).
 pub(crate) unsafe extern "thiscall" fn are_round_fixtures_known(this: usize, stage: i32, round: i32) -> u32 {
     let this = League(this);
     if stage > this.current_stage() as i32 {
         return 0;
     }
-    if stage < -1 {
-        return original_fn::<unsafe extern "thiscall" fn(usize, i32, i32) -> u32>(IDX_ARE_ROUND_FIXTURES_KNOWN)(this.addr(), stage, round);
-    }
-    let c = Cup(if stage == -1 { this.addr() } else { read_usize(this.stages().wrapping_add(4 * stage as usize)) });
+    // below -1: the box and, as in the original, the stage taken as 0 (the read below then faults on the null stage)
+    let c = Cup(if stage < -1 {
+        show_error_at(0x99b80c, 0x36e); // comp.cpp
+        0
+    } else if stage == -1 {
+        this.addr()
+    } else {
+        read_usize(this.stages().wrapping_add(4 * stage as usize))
+    });
     if c.comp_type() == comp_type::LEAGUE {
         return 1;
     }
