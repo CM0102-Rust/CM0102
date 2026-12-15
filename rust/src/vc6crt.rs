@@ -1665,6 +1665,287 @@ pub unsafe extern "C" fn isxdigit(c: i32) -> i32 {
     (ctype(c as u32) & 0x80) as i32
 }
 
+/// The string `sscanf` reads: VC6's string stream, where a read past the end gives EOF from then on and a push-back
+/// of EOF does nothing.
+struct ScanSource {
+    s: usize,
+    pos: usize,
+    len: usize,
+    count: i32, // the characters read, for %n
+}
+
+impl ScanSource {
+    fn inc(&mut self) -> i32 {
+        self.count += 1;
+        if self.pos < self.len {
+            self.pos += 1;
+            unsafe { rd8(self.s + self.pos - 1) as i32 }
+        } else {
+            -1
+        }
+    }
+    fn un_inc(&mut self, c: i32) {
+        self.count -= 1;
+        if c != -1 {
+            self.pos -= 1;
+        }
+    }
+    /// Original `_whiteout` (0x94da93): the first character that is not blank.
+    fn white_out(&mut self) -> i32 {
+        loop {
+            let c = self.inc();
+            if unsafe { ctype(c as u32) } & 8 == 0 {
+                return c;
+            }
+        }
+    }
+}
+
+/// Original: `sscanf` (0x946fd8, cdecl, variadic) and its `_input` (0x94d006) for the integer conversions the game
+/// uses (`%d %i %u %o %x %p %n %%`, widths, `h l L w * F N`). The rest of `_input` (floating point, `%c %s %[`,
+/// `I64`) stops the exe with the address: no format in the game asks for them.
+pub unsafe extern "C" fn sscanf_v(string: usize, format: usize, ap: usize) -> i32 {
+    c_locale();
+    let mut src = ScanSource { s: string, pos: 0, len: strlen(string), count: 0 };
+    let mut ap = ap;
+    let mut f = format;
+    let (mut count, mut matched) = (0i32, 0u8);
+    // ponytail: the original reads ch before any assignment from its stack (an empty format); 0 here
+    let mut ch: i32 = 0;
+    let space = |c: u8| ctype(c as u32) & 8 != 0;
+    if rd8(f) != 0 {
+        loop {
+            if space(rd8(f)) {
+                let c = src.white_out(); // the original counts one less before and pushes back without counting
+                src.un_inc(c);
+                while space(rd8(f + 1)) {
+                    f += 1;
+                }
+                f += 1;
+            }
+            if rd8(f) == b'%' {
+                let (mut width, mut widthset) = (0i32, 0i32);
+                let (mut suppress, mut negative, mut done) = (0u8, false, false);
+                let mut longone: i8 = 1;
+                loop {
+                    f += 1;
+                    let c = rd8(f);
+                    if ctype(c as u32) & 4 != 0 {
+                        widthset += 1;
+                        width = width.wrapping_mul(10).wrapping_add(c as i32 - 0x30);
+                        continue;
+                    }
+                    match c {
+                        b'F' | b'N' | b'w' => {}
+                        b'*' => suppress += 1,
+                        b'L' | b'l' => longone = longone.wrapping_add(1),
+                        b'h' => longone = longone.wrapping_sub(1),
+                        b'I' if rd8(f + 1) == b'6' && rd8(f + 2) == b'4' => stop("sscanf with I64, which the port does not cover"),
+                        _ => break,
+                    }
+                }
+                let saved_ap = ap;
+                let mut pointer = 0usize;
+                if suppress == 0 {
+                    pointer = rd(ap);
+                    ap += 4;
+                }
+                let mut comchr = (rd8(f) | 0x20) as i32;
+                if comchr != b'n' as i32 {
+                    if comchr == b'c' as i32 || comchr == b'{' as i32 {
+                        ch = src.inc();
+                    } else {
+                        ch = src.white_out();
+                    }
+                }
+                if widthset != 0 && width == 0 {
+                    src.un_inc(ch);
+                    break;
+                }
+                let mut number: i32 = 0;
+                let mut started = 0i32;
+                let integer = match comchr as u8 {
+                    b'n' => {
+                        if suppress == 0 {
+                            store(pointer, src.count, longone);
+                        }
+                        false
+                    }
+                    b'd' | b'u' | b'o' | b'p' => {
+                        if comchr == b'p' as i32 {
+                            longone = 1;
+                        }
+                        if ch == b'-' as i32 || ch == b'+' as i32 {
+                            negative = ch == b'-' as i32;
+                            width = width.wrapping_sub(1);
+                            if width == 0 && widthset != 0 {
+                                done = true;
+                            } else {
+                                ch = src.inc();
+                            }
+                        }
+                        true
+                    }
+                    b'x' | b'i' => {
+                        if comchr == b'i' as i32 {
+                            comchr = b'd' as i32;
+                        }
+                        let mut skip_zero = false;
+                        if ch == b'-' as i32 || ch == b'+' as i32 {
+                            negative = ch == b'-' as i32;
+                            width = width.wrapping_sub(1);
+                            if width == 0 && widthset != 0 {
+                                done = true;
+                                skip_zero = true; // the original still tests the sign against '0': never equal
+                            } else {
+                                ch = src.inc();
+                            }
+                        }
+                        if !skip_zero && ch == b'0' as i32 {
+                            ch = src.inc();
+                            if ch as u8 == b'x' || ch as u8 == b'X' {
+                                ch = src.inc();
+                                comchr = b'x' as i32;
+                            } else {
+                                started = 1;
+                                if comchr == b'x' as i32 {
+                                    src.un_inc(ch);
+                                    ch = b'0' as i32;
+                                } else {
+                                    comchr = b'o' as i32;
+                                }
+                            }
+                        }
+                        true
+                    }
+                    b'c' | b's' | b'{' | b'e' | b'f' | b'g' => stop("sscanf with a conversion the port does not cover (%c %s %[ or floating point)"),
+                    _ => {
+                        // a literal after '%' (as "%%"): it must match; the argument is given back
+                        if rd8(f) as i32 != ch {
+                            src.un_inc(ch);
+                            break;
+                        }
+                        matched = matched.wrapping_sub(1);
+                        if suppress == 0 {
+                            ap = saved_ap;
+                        }
+                        false
+                    }
+                };
+                if integer {
+                    if !done {
+                        loop {
+                            let digit = if comchr == b'x' as i32 || comchr == b'p' as i32 {
+                                if ctype(ch as u32) & 0x80 != 0 {
+                                    number = number.wrapping_shl(4);
+                                    if ctype(ch as u32) & 4 == 0 {
+                                        ch = (ch & !0x20) - 7;
+                                    }
+                                    true
+                                } else {
+                                    false
+                                }
+                            } else if ctype(ch as u32) & 4 != 0 && !(comchr == b'o' as i32 && ch >= b'8' as i32) {
+                                number = if comchr == b'o' as i32 { number.wrapping_shl(3) } else { number.wrapping_mul(10) };
+                                true
+                            } else {
+                                false
+                            };
+                            if !digit {
+                                src.un_inc(ch);
+                                break;
+                            }
+                            started += 1;
+                            number = number.wrapping_add(ch - 0x30);
+                            if widthset != 0 {
+                                width = width.wrapping_sub(1);
+                                if width == 0 {
+                                    break;
+                                }
+                            }
+                            ch = src.inc();
+                        }
+                    }
+                    if negative {
+                        number = number.wrapping_neg();
+                    }
+                    if started == 0 {
+                        return scan_end(ch, count, matched);
+                    }
+                    if suppress == 0 {
+                        count += 1;
+                        store(pointer, number, longone);
+                    }
+                }
+                matched = matched.wrapping_add(1);
+                f += 1;
+            } else {
+                // a literal character of the format
+                ch = src.inc();
+                let want = rd8(f) as i32;
+                f += 1;
+                if want != ch {
+                    src.un_inc(ch);
+                    break;
+                }
+                if ctype(ch as u32) & 0x8000 != 0 {
+                    let second = src.inc();
+                    let want = rd8(f) as i32;
+                    f += 1;
+                    if want != second {
+                        src.un_inc(second);
+                        src.un_inc(ch);
+                        break;
+                    }
+                    src.count -= 1;
+                }
+            }
+            if ch == -1 && (rd8(f) != b'%' || rd8(f + 1) != b'n') {
+                return if count != 0 || matched != 0 { count } else { -1 };
+            }
+            if rd8(f) == 0 {
+                break;
+            }
+        }
+    }
+    scan_end(ch, count, matched)
+}
+
+/// `_input`'s end (0x94da0c): at EOF, -1 when nothing was matched nor assigned.
+fn scan_end(ch: i32, count: i32, matched: u8) -> i32 {
+    if ch == -1 && count == 0 && matched == 0 {
+        -1
+    } else {
+        count
+    }
+}
+
+/// The store of an integer conversion: a word when `h` brought the size to 0, a dword otherwise.
+unsafe fn store(pointer: usize, v: i32, longone: i8) {
+    if longone != 0 {
+        *(pointer as *mut i32) = v;
+    } else {
+        *(pointer as *mut u16) = v as u16;
+    }
+}
+
+core::arch::global_asm!(
+    ".globl _vc6_sscanf_entry",
+    "_vc6_sscanf_entry:",
+    "lea eax, [esp + 12]",
+    "push eax",
+    "push dword ptr [esp + 12]",
+    "push dword ptr [esp + 12]",
+    "call {sscanf_v}",
+    "add esp, 12",
+    "ret",
+    sscanf_v = sym sscanf_v,
+);
+
+extern "C" {
+    fn vc6_sscanf_entry();
+}
+
 /// Original: `atol` (0x947311, cdecl): blanks, a sign, then decimal digits (wrapping as the original).
 pub unsafe extern "C" fn atol(s: usize) -> i32 {
     c_locale();
@@ -1920,6 +2201,121 @@ unsafe fn cvtdate(trantype: i32, datetype: i32, year: i32, month: i32, week: i32
         wr(DSTEND + 8, ms as usize);
         wr(DSTEND, year as usize);
     }
+}
+
+/// The static `tm` that `gmtime` and `localtime` return (0xde3120).
+const TB: usize = 0xde3120;
+
+/// Original: `gmtime` (0x94cf0d, cdecl): the UTC broken-down time in the static `tm`, null for a negative time.
+pub(crate) unsafe extern "C" fn gmtime(timp: usize) -> usize {
+    let mut caltim = rdi(timp);
+    if caltim < 0 {
+        return 0;
+    }
+    let four = caltim / 126_230_400; // seconds in four years
+    caltim -= four * 126_230_400;
+    let mut year = four * 4 + 70;
+    let mut leap = false;
+    if caltim >= 31_536_000 {
+        caltim -= 31_536_000;
+        year += 1;
+        if caltim >= 31_536_000 {
+            caltim -= 31_536_000;
+            year += 1;
+            if caltim >= 31_622_400 {
+                year += 1;
+                caltim -= 31_622_400;
+            } else {
+                leap = true;
+            }
+        }
+    }
+    let t = |k: usize, v: i32| *((TB + 4 * k) as *mut i32) = v;
+    t(5, year);
+    let yday = caltim / 86_400;
+    t(7, yday);
+    caltim -= yday * 86_400;
+    let mdays = if leap { 0xad9828 } else { 0xad985c }; // _lpdays / _days
+    let mut mon = 1;
+    while rdi(mdays + 4 * mon) < yday {
+        mon += 1;
+    }
+    mon -= 1;
+    t(4, mon as i32);
+    t(3, yday - rdi(mdays + 4 * mon));
+    t(6, (rdi(timp) / 86_400 + 4) % 7);
+    let hour = caltim / 3600;
+    t(2, hour);
+    caltim -= hour * 3600;
+    let min = caltim / 60;
+    t(1, min);
+    t(0, caltim - min * 60);
+    t(8, 0);
+    TB
+}
+
+/// Original: `localtime` (0x946c40, cdecl): the local broken-down time in the static `tm` (`gmtime`'s), with the
+/// zone and daylight time; near the ends of the `time_t` range it corrects the fields one by one, as VC6 does.
+pub(crate) unsafe extern "C" fn localtime(ptime: usize) -> usize {
+    if rdi(ptime) < 0 {
+        return 0;
+    }
+    tzset();
+    let f = |k: usize| (TB + 4 * k) as *mut i32;
+    let dst = |p: usize| isindst(rdi(p + 0x14), rdi(p + 0x1c), rdi(p + 8), rdi(p + 4), rdi(p));
+    let mut ltime = rdi(ptime);
+    if ltime > 0x3f480 && ltime < 0x7ffc0b7f {
+        ltime = ltime.wrapping_sub(rdi(TIMEZONE));
+        let p = gmtime(&ltime as *const i32 as usize);
+        if rd(DAYLIGHT) != 0 && dst(p) {
+            ltime = ltime.wrapping_sub(rdi(DSTBIAS));
+            let p = gmtime(&ltime as *const i32 as usize);
+            *f(8) = 1;
+            return p;
+        }
+        return p;
+    }
+    let p = gmtime(ptime);
+    let mut l = *f(0);
+    if dst(p) {
+        l = l.wrapping_sub(rdi(DSTBIAS));
+    }
+    ltime = l.wrapping_sub(rdi(TIMEZONE));
+    *f(0) = ltime % 60;
+    if *f(0) < 0 {
+        *f(0) += 60;
+        ltime -= 60;
+    }
+    ltime = ltime / 60 + *f(1);
+    *f(1) = ltime % 60;
+    if *f(1) < 0 {
+        *f(1) += 60;
+        ltime -= 60;
+    }
+    ltime = ltime / 60 + *f(2);
+    *f(2) = ltime % 24;
+    if *f(2) < 0 {
+        *f(2) += 24;
+        ltime -= 24;
+    }
+    ltime /= 24;
+    if ltime > 0 {
+        *f(6) = (*f(6) + ltime) % 7;
+        *f(3) += ltime;
+        *f(7) += ltime;
+    } else if ltime < 0 {
+        *f(6) = (*f(6) + ltime + 7) % 7;
+        *f(3) += ltime;
+        if *f(3) > 0 {
+            *f(7) += ltime;
+        } else {
+            *f(3) += 31;
+            *f(5) -= 1;
+            *f(7) = 364;
+            *f(4) = 11;
+        }
+    }
+    TB
 }
 
 /// Original: `_isindst` (0x94cc21): is the time (`year` since 1900, `yday`, h:m:s) in daylight time.
@@ -2449,6 +2845,9 @@ fn routines() -> Vec<(Prologue, usize, bool)> {
         (lib(0x947311), atol as *const () as usize, false),
         (lib(0x94739c), atoi as *const () as usize, false),
         (lib(0x947299), clock as *const () as usize, false),
+        (lib(0x946c40), localtime as *const () as usize, false),
+        (lib(0x946fd8), vc6_sscanf_entry as *const () as usize, false),
+        (lib(0x94cf0d), gmtime as *const () as usize, false),
         (lib(0x947480), getenv as *const () as usize, false),
         (lib(0x9467ce), findfirst as *const () as usize, false),
         (lib(0x946898), findnext as *const () as usize, false),

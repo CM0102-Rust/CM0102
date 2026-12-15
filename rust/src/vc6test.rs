@@ -296,6 +296,65 @@ unsafe fn test_status() {
     report("status and finding", paths.len() as u32 + 5, diffs);
 }
 
+unsafe fn test_scan(rng: &mut Rng) {
+    let original: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(0x946fd8usize);
+    const PIECES: [&str; 26] = ["%d", "%hd", "%ld", "%x", "%4x", "%2d", "%i", "%o", "%u", "%*d", "%n", "%%", " ", ".", "#",
+        "%hhd", "%3i", "%hx", "%p", "%1d", "%0d", "%Nd", "%Fx", "%lx", "%5o", "-"];
+    const TEXT: &[u8] = b"0123456789abcdefABxX+- \t#.%";
+    let mut diffs = 0;
+    let cases = 300_000;
+    for case in 0..cases {
+        let mut format = String::new();
+        for _ in 0..rng.below(7) {
+            format.push_str(PIECES[rng.below(PIECES.len() as u64) as usize]);
+        }
+        format.push('\0');
+        let mut text: Vec<u8> = (0..rng.below(16)).map(|_| TEXT[rng.below(TEXT.len() as u64) as usize]).collect();
+        if rng.below(4) == 0 {
+            text = format!("{} {} {}", rng.next() as i32 % 100000, rng.next() as i16, rng.below(4000) as i32 - 2000).into_bytes();
+        }
+        text.push(0);
+        let (mut a, mut b) = ([0x5555_5555u32; 16], [0x5555_5555u32; 16]);
+        let pa: Vec<usize> = (0..8).map(|k| &mut a[2 * k] as *mut u32 as usize).collect();
+        let pb: Vec<usize> = (0..8).map(|k| &mut b[2 * k] as *mut u32 as usize).collect();
+        let (t, f) = (text.as_ptr() as usize, format.as_ptr() as usize);
+        let ra = original(t, f, pa[0], pa[1], pa[2], pa[3], pa[4], pa[5], pa[6], pa[7]);
+        let rb = vc6crt::sscanf_v(t, f, pb.as_ptr() as usize);
+        if ra != rb || a != b {
+            first_diffs(&mut diffs, || format!("sscanf case {} {:?} on {:?}: {} / {}, {:x?} / {:x?}", case, &format[..format.len() - 1],
+                String::from_utf8_lossy(&text[..text.len() - 1]), ra, rb, &a[..8], &b[..8]));
+        }
+    }
+    report("sscanf", cases, diffs);
+}
+
+unsafe fn test_time(rng: &mut Rng) {
+    let o_localtime: unsafe extern "C" fn(usize) -> usize = core::mem::transmute(0x946c40usize);
+    let o_gmtime: unsafe extern "C" fn(usize) -> usize = core::mem::transmute(0x94cf0dusize);
+    let tm = |p: usize| if p == 0 { [0i32; 9] } else { *(p as *const [i32; 9]) };
+    let mut diffs = 0;
+    let cases = 200_000;
+    for case in 0..cases {
+        let t: i32 = match rng.below(4) {
+            0 => rng.next() as i32,
+            1 => rng.below(300_000) as i32 - 10_000,
+            2 => 0x7ffc_0b7f - rng.below(300_000) as i32,
+            _ => 1_000_000_000 + rng.below(1_000_000_000) as i32,
+        };
+        for k in 0..2 {
+            let (o, r): (unsafe extern "C" fn(usize) -> usize, unsafe extern "C" fn(usize) -> usize) =
+                if k == 0 { (o_localtime, vc6crt::localtime) } else { (o_gmtime, vc6crt::gmtime) };
+            let (ta, tb) = (t, t);
+            let a = tm(o(&ta as *const i32 as usize));
+            let b = tm(r(&tb as *const i32 as usize));
+            if a != b {
+                first_diffs(&mut diffs, || format!("{} case {} time {}: {:?} / {:?}", if k == 0 { "localtime" } else { "gmtime" }, case, t, a, b));
+            }
+        }
+    }
+    report("localtime and gmtime", cases, diffs);
+}
+
 /// Runs every self-test.
 pub unsafe fn run() {
     let mut rng = Rng(0x1234_5678_9abc_def1);
@@ -303,5 +362,7 @@ pub unsafe fn run() {
     test_qsort(&mut rng);
     test_strings(&mut rng);
     test_status();
+    test_scan(&mut rng);
+    test_time(&mut rng);
     test_files(&mut rng);
 }
