@@ -11810,3 +11810,76 @@ pub(crate) const LOAD_DB_SECOND_NAME_COUNT: usize = 0xae239c;
 
 /// `g_nation_comp_table` (inside the club competition table).
 pub(crate) const LOAD_DB_NATION_COMP_TABLE: usize = 0xae23d8;
+
+/// Frees every database table and zeroes its pointer and count: the continents and the two staff histories with
+/// `GlobalFree` when the tables were allocated shared (`G_DATABASE_SHARED_ALLOC_MODE`), the rest with `free`. In the
+/// shared mode the name, city, competition, colour, nation, stadium, non-player and player data tables are only
+/// forgotten (pointers and counts to 0), not freed. Then the English name index, the English name tables
+/// (`eng_lng_free_tables` and `delete`), the names language back to -1 and the temporary folder's `.lng` files removed.
+/// Original: `database_free_all_tables` (0x528080, Database.cpp, cdecl).
+pub(crate) unsafe extern "C" fn database_free_all_tables() {
+    let global_free: unsafe extern "system" fn(usize) -> usize = core::mem::transmute(read_usize(0x9670f4));
+    let shared = || read_u32(G_DATABASE_SHARED_ALLOC_MODE) != 0;
+    let release = |table: usize, counts: &[usize], may_be_shared: bool| {
+        let p = read_usize(table);
+        if p != 0 {
+            if may_be_shared && shared() {
+                global_free(p);
+            } else {
+                exe::crt_free(p);
+            }
+            write_usize(table, 0);
+            for &c in counts {
+                write_u32(c, 0);
+            }
+        }
+    };
+    // (table, count): continents, staff histories, staff competition histories, club competition histories,
+    // preferences, version-1 staff, staff, player data, non-players, officials, clubs (and the national clubs)
+    release(0xae23a4, &[0xae234c], true);
+    release(0xae23cc, &[0xae2374], true);
+    release(0xae23e4, &[0xae238c], true);
+    release(0xae23d4, &[0xae237c], false);
+    release(0xae23c8, &[0xae2370], false);
+    release(0xae2404, &[0xae2400], false);
+    release(0xae23bc, &[0xae2364], false);
+    release(0xae23c4, &[0xae236c], false);
+    release(0xae23c0, &[0xae2368], false);
+    release(0xae23e8, &[0xae2390], false);
+    release(0xae23b4, &[0xae235c, 0xae23b8, 0xae2360], false);
+    // first, second and common names, cities, staff/club/nation competitions, nation competition histories,
+    // colours, nations, stadiums, non-players, player data
+    const LATER: [(usize, usize); 13] = [(0xae23f0, 0xae2398), (0xae23f4, 0xae239c), (0xae23f8, 0xae23a0), (0xae23ac, 0xae2354),
+        (0xae23e0, 0xae2388), (0xae23d0, 0xae2378), (0xae23d8, 0xae2380), (0xae23dc, 0xae2384), (0xae23ec, 0xae2394),
+        (0xae23a8, 0xae2350), (0xae23b0, 0xae2358), (0xae23c0, 0xae2368), (0xae23c4, 0xae236c)];
+    if shared() {
+        for &(table, _) in LATER.iter() {
+            write_usize(table, 0);
+        }
+        for &(_, count) in LATER.iter() {
+            write_u32(count, 0);
+        }
+    } else {
+        for &(table, count) in LATER.iter() {
+            release(table, &[count], false);
+        }
+    }
+    release(0xae23fc, &[], false);
+    let english = read_usize(0xae2408);
+    if english != 0 {
+        eng_lng_free_tables(english);
+        let delete: unsafe extern "C" fn(usize) = core::mem::transmute(0x944c94usize);
+        delete(english);
+        write_usize(0xae2408, 0);
+    }
+    write_u32(0x9b5984, u32::MAX);
+    let clear_temp_folder: unsafe extern "C" fn(usize) = core::mem::transmute(0x90cd50usize);
+    clear_temp_folder(0x9b5b38); // DATABASE_SAVE_LNG_PATTERN
+}
+
+/// Loads the database from its files: `load_database(a, b, 0)`.
+/// Original: `load_database_from_files` (0x524d50, Database.cpp, cdecl).
+pub(crate) unsafe extern "C" fn load_database_from_files(a: usize, b: usize) -> u32 {
+    let load: unsafe extern "C" fn(usize, usize, u32) -> u32 = core::mem::transmute(0x528540usize);
+    load(a, b, 0)
+}
