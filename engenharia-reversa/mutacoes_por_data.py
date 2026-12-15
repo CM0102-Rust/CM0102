@@ -14,7 +14,16 @@ muts = runpy.run_path(os.path.join(AQUI, 'mutacoes', 'leva%s.py' % n))['MUTACOES
 grupos = {}
 vistos = set()
 so = set(os.environ.get('MUT_SO', '').split(',')) - {''}  # MUT_SO=name,name: only these mutations (a re-run)
+# the one mutation of a long item is not one already measured as a gap (13/12/2026: batch 382 picked four of them)
+lacunas = set()
+p = os.path.join(R, 'levas', n, 'escapadas.py')
+if os.path.exists(p):
+    lacunas |= set(runpy.run_path(p).get('ESCAPADAS', {}))
+# only the batch's final list: gaps measured before the comparing confirmation reached the item's date were often only
+# "the comparison stopped in 2001" (cx06_9_texto_do_grupo, a "gap" there, was caught by the comparing run)
 for m in muts:
+    if not so and m[0] in lacunas:
+        continue
     item = next((i for i in sorted(datas, key=len, reverse=True) if m[0].startswith(i + '_') or m[0] == i), None)
     data = datas.get(item, max(datas.values()))
     if so and m[0] not in so:
@@ -23,6 +32,9 @@ for m in muts:
         continue  # one mutation per item for the long ones (the first in the list)
     vistos.add(item)
     grupos.setdefault(data, []).append(m)
+sem = sorted(i for i, d in datas.items() if d > '2002-12-31' and i not in vistos) if not so else []
+if sem:
+    print('=== ITENS SO COM LACUNAS MEDIDAS (sem mutacao): %s' % ' '.join(sem), flush=True)
 SALVO = []
 
 
