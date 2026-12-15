@@ -106,7 +106,7 @@ const IAT_LCMAP_STRING_W: usize = 0x9670a4;
 const IAT_LCMAP_STRING_A: usize = 0x9670a8;
 
 /// The address in the import slot, as a function of type F.
-unsafe fn iat<F: Copy>(slot: usize) -> F {
+pub(crate) unsafe fn iat<F: Copy>(slot: usize) -> F {
     let f = *(slot as *const usize);
     core::mem::transmute_copy(&f)
 }
@@ -1424,7 +1424,7 @@ pub unsafe extern "C" fn rand() -> i32 {
 }
 
 /// Original: `_dosmaperr` (0x94b2a0): `errno` from a Windows error.
-unsafe fn dosmaperr(err: u32) {
+pub(crate) unsafe fn dosmaperr(err: u32) {
     wr(DOSERRNO, err as usize);
     let mut e = ERRTABLE.0;
     while e < ERRTABLE.1 {
@@ -2059,6 +2059,345 @@ pub unsafe extern "C" fn findclose(h: isize) -> i32 {
     0
 }
 
+// ---------- folders and file status ----------
+
+/// Original: `_getdcwd` (0x946db3) for the current drive (`_getcwd`, 0x946da0, cdecl): the current folder into `buf`
+/// (a new block of the heap when `buf` is null, as large as `maxlen` or the path).
+pub unsafe extern "C" fn getcwd(buf: usize, maxlen: i32) -> usize {
+    let mut path = [0u8; 0x108];
+    type GetCurrentDirectoryA = unsafe extern "system" fn(u32, *mut u8) -> u32;
+    let n = iat::<GetCurrentDirectoryA>(0x967190)(0x104, path.as_mut_ptr());
+    if n == 0 {
+        return 0;
+    }
+    let len = n as i32 + 1;
+    if len > 0x104 {
+        return 0;
+    }
+    let mut out = buf;
+    if out == 0 {
+        out = malloc(len.max(maxlen) as usize);
+        if out == 0 {
+            wr(ERRNO, 12);
+            return 0;
+        }
+    } else if len > maxlen {
+        wr(ERRNO, 34);
+        return 0;
+    }
+    core::ptr::copy_nonoverlapping(path.as_ptr(), out as *mut u8, strlen(path.as_ptr() as usize) + 1);
+    out
+}
+
+/// Original: `_getdrive` (0x9473a7, cdecl): 1 for A: ..., 0 for a UNC current folder.
+pub unsafe extern "C" fn getdrive() -> i32 {
+    let mut path = [0u8; 0x104];
+    type GetCurrentDirectoryA = unsafe extern "system" fn(u32, *mut u8) -> u32;
+    if iat::<GetCurrentDirectoryA>(0x967190)(0x104, path.as_mut_ptr()) != 0 && path[1] == b':' {
+        return toupper(path[0] as i32) - 0x40;
+    }
+    0
+}
+
+/// Original: `_access` (0x9478d8, cdecl): exists, and writable when `mode` asks it.
+pub unsafe extern "C" fn access(path: usize, mode: u32) -> i32 {
+    type GetFileAttributesA = unsafe extern "system" fn(usize) -> u32;
+    let attr = iat::<GetFileAttributesA>(0x96713c)(path);
+    if attr == u32::MAX {
+        dosmaperr(iat::<GetLastError>(IAT_GET_LAST_ERROR)());
+        return -1;
+    }
+    if attr & 1 != 0 && mode & 2 != 0 {
+        wr(ERRNO, 0xd);
+        wr(DOSERRNO, 5);
+        return -1;
+    }
+    0
+}
+
+/// Original: `_fullpath` (0x94e159), for a non-empty path.
+unsafe fn fullpath(buf: usize, path: usize, maxlen: u32) -> usize {
+    if path == 0 || rd8(path) == 0 {
+        return getcwd(buf, maxlen as i32);
+    }
+    let (out, max) = if buf == 0 {
+        let b = malloc(0x104);
+        if b == 0 {
+            wr(ERRNO, 12);
+            return 0;
+        }
+        (b, 0x104)
+    } else {
+        (buf, maxlen)
+    };
+    let mut name = 0usize;
+    type GetFullPathNameA = unsafe extern "system" fn(usize, u32, usize, *mut usize) -> u32;
+    let n = iat::<GetFullPathNameA>(0x967194)(path, max, out, &mut name);
+    if n >= max {
+        if buf == 0 {
+            free(out);
+        }
+        wr(ERRNO, 0x22);
+        return 0;
+    }
+    if n == 0 {
+        if buf == 0 {
+            free(out);
+        }
+        dosmaperr(iat::<GetLastError>(IAT_GET_LAST_ERROR)());
+        return 0;
+    }
+    out
+}
+
+unsafe fn strpbrk(s: usize, set: usize) -> usize {
+    let mut p = s;
+    while rd8(p) != 0 {
+        if strchr(set, rd8(p) as i32) != 0 {
+            return p;
+        }
+        p += 1;
+    }
+    0
+}
+
+/// Original: `IsRootUNCName` (0x947868): "\\server\share" with nothing (or a separator) after.
+unsafe fn is_root_unc_name(path: usize) -> bool {
+    let sep = |c: u8| c == b'\\' || c == b'/';
+    if strlen(path) < 5 || !sep(rd8(path)) || !sep(rd8(path + 1)) {
+        return false;
+    }
+    let mut p = path + 3;
+    while rd8(p) != 0 && !sep(rd8(p)) {
+        p += 1;
+    }
+    if rd8(p) == 0 {
+        return false;
+    }
+    p += 1;
+    if rd8(p) == 0 {
+        return false;
+    }
+    while rd8(p) != 0 && !sep(rd8(p)) {
+        p += 1;
+    }
+    rd8(p) == 0 || rd8(p + 1) == 0
+}
+
+/// Original: `_dtoxmode` (0x9474fd): the `st_mode` from the attributes and the name (folder, read only, an executable
+/// extension; the owner's bits copied to group and others).
+unsafe fn dtoxmode(attr: u32, path: usize) -> u16 {
+    let attr = attr & 0xff;
+    let p = if rd8(path + 1) == b':' { path + 2 } else { path };
+    let c = rd8(p);
+    let mut mode: u32 = if ((c == b'\\' || c == b'/') && rd8(p + 1) == 0) || attr & 0x10 != 0 || c == 0 { 0x4040 } else { 0x8000 };
+    mode |= ((!attr & 1) | 2) << 7;
+    let mut dot = 0usize;
+    let mut q = path;
+    while rd8(q) != 0 {
+        if rd8(q) == b'.' {
+            dot = q;
+        }
+        q += 1;
+    }
+    if dot != 0 && [0x971434usize, 0x97142c, 0x971424, 0x97141c].iter().any(|&e| stricmp(dot, e) == 0) {
+        mode |= 0x40;
+    }
+    mode |= (mode >> 3) & 0x38;
+    mode |= (mode >> 6) & 7;
+    mode as u16
+}
+
+/// Original: `_stat` (0x9475b5, cdecl).
+pub unsafe extern "C" fn stat(path: usize, out: usize) -> i32 {
+    let enoent = || {
+        wr(ERRNO, 2);
+        wr(DOSERRNO, 2);
+        -1
+    };
+    if strpbrk(path, 0x971440) != 0 {
+        return enoent();
+    }
+    let drive = if rd8(path + 1) == b':' {
+        if rd8(path) != 0 && rd8(path + 2) == 0 {
+            return enoent();
+        }
+        tolower(rd8(path) as i8 as i32) - 0x60
+    } else {
+        getdrive()
+    };
+    let mut fd = [0u8; 0x140];
+    let fdp = fd.as_mut_ptr() as usize;
+    type FindFirstFileA = unsafe extern "system" fn(usize, usize) -> isize;
+    type FindClose = unsafe extern "system" fn(isize) -> i32;
+    let h = iat::<FindFirstFileA>(0x96717c)(path, fdp);
+    let (attr, size);
+    if h == -1 {
+        // a drive's root or a UNC share: a folder dated 1/1/1980
+        if strpbrk(path, 0x97143c) == 0 {
+            return enoent();
+        }
+        let mut full = [0u8; 0x104];
+        let f = fullpath(full.as_mut_ptr() as usize, path, 0x104);
+        if f == 0 || (strlen(f) != 3 && !is_root_unc_name(f)) {
+            return enoent();
+        }
+        type GetDriveTypeA = unsafe extern "system" fn(usize) -> u32;
+        if iat::<GetDriveTypeA>(0x967100)(f) <= 1 {
+            return enoent();
+        }
+        attr = 0x10;
+        size = 0;
+        let t = loctotime_t(1980, 1, 1, 0, 0, 0, -1);
+        wr(out + 0x1c, t as usize);
+        wr(out + 0x18, t as usize);
+        wr(out + 0x20, t as usize);
+    } else {
+        let time = |ft: usize| -> Option<i32> {
+            let mut local = [0u32; 2];
+            let mut st = [0u16; 8];
+            type FtToLocal = unsafe extern "system" fn(usize, *mut u32) -> i32;
+            type FtToSystem = unsafe extern "system" fn(*const u32, *mut u16) -> i32;
+            if iat::<FtToLocal>(0x96718c)(ft, local.as_mut_ptr()) == 0 || iat::<FtToSystem>(0x967188)(local.as_ptr(), st.as_mut_ptr()) == 0 {
+                return None;
+            }
+            Some(loctotime_t(st[0] as i32, st[1] as i32, st[3] as i32, st[4] as i32, st[5] as i32, st[6] as i32, -1))
+        };
+        let fail = || {
+            dosmaperr(iat::<GetLastError>(IAT_GET_LAST_ERROR)());
+            iat::<FindClose>(0x967184)(h);
+            -1
+        };
+        let Some(mtime) = time(fdp + 0x14) else { return fail() };
+        wr(out + 0x1c, mtime as usize);
+        let atime = if rd(fdp + 0xc) != 0 || rd(fdp + 0x10) != 0 {
+            let Some(t) = time(fdp + 0xc) else { return fail() };
+            t
+        } else {
+            mtime
+        };
+        wr(out + 0x18, atime as usize);
+        let ctime = if rd(fdp + 4) != 0 || rd(fdp + 8) != 0 {
+            let Some(t) = time(fdp + 4) else { return fail() };
+            t
+        } else {
+            rd(out + 0x1c) as i32
+        };
+        wr(out + 0x20, ctime as usize);
+        iat::<FindClose>(0x967184)(h);
+        attr = rd(fdp) as u32;
+        size = rd(fdp + 0x20);
+    }
+    *((out + 6) as *mut u16) = dtoxmode(attr, path);
+    wr(out + 0x14, size);
+    wr(out, (drive - 1) as usize);
+    wr(out + 0x10, (drive - 1) as usize);
+    *((out + 8) as *mut u16) = 1;
+    *((out + 4) as *mut u16) = 0;
+    *((out + 0xc) as *mut u16) = 0;
+    *((out + 0xa) as *mut u16) = 0;
+    0
+}
+
+// ---------- qsort ----------
+
+unsafe fn swap_bytes(a: usize, b: usize, width: usize) {
+    if a != b {
+        for k in 0..width {
+            let t = rd8(a + k);
+            wr8(a + k, rd8(b + k));
+            wr8(b + k, t);
+        }
+    }
+}
+
+/// Original: `shortsort` (0x945487): selection sort, the largest to the end (the last of equal maxima stays first).
+unsafe fn shortsort(lo: usize, hi: usize, width: usize, comp: unsafe extern "C" fn(usize, usize) -> i32) {
+    let mut hi = hi;
+    while hi > lo {
+        let mut max = lo;
+        let mut p = lo + width;
+        while p <= hi {
+            if comp(p, max) > 0 {
+                max = p;
+            }
+            p += width;
+        }
+        swap_bytes(max, hi, width);
+        hi -= width;
+    }
+}
+
+/// Original: `qsort` (0x945333, cdecl): the Visual C++ 6 quicksort (middle element as pivot, an explicit stack of 30,
+/// `shortsort` up to 8 elements). Not stable: the order of equal elements is this algorithm's, which the game relies on.
+pub unsafe extern "C" fn qsort(base: usize, num: usize, width: usize, compare: usize) {
+    if num < 2 || width == 0 {
+        return;
+    }
+    let comp: unsafe extern "C" fn(usize, usize) -> i32 = core::mem::transmute(compare);
+    let (mut lostk, mut histk) = ([0usize; 30], [0usize; 30]);
+    let mut stkptr: i32 = 0;
+    let mut lo = base;
+    let mut hi = base + width * (num - 1);
+    loop {
+        let size = (hi - lo) / width + 1;
+        if size <= 8 {
+            shortsort(lo, hi, width, comp);
+        } else {
+            let mid = lo + (size / 2) * width;
+            swap_bytes(mid, lo, width);
+            let mut loguy = lo;
+            let mut higuy = hi + width;
+            loop {
+                loop {
+                    loguy += width;
+                    if !(loguy <= hi && comp(loguy, lo) <= 0) {
+                        break;
+                    }
+                }
+                loop {
+                    higuy -= width;
+                    if !(higuy > lo && comp(higuy, lo) >= 0) {
+                        break;
+                    }
+                }
+                if higuy < loguy {
+                    break;
+                }
+                swap_bytes(loguy, higuy, width);
+            }
+            swap_bytes(lo, higuy, width);
+            if (higuy as isize - 1 - lo as isize) >= (hi as isize - loguy as isize) {
+                if lo + width < higuy {
+                    lostk[stkptr as usize] = lo;
+                    histk[stkptr as usize] = higuy - width;
+                    stkptr += 1;
+                }
+                if loguy < hi {
+                    lo = loguy;
+                    continue;
+                }
+            } else {
+                if loguy < hi {
+                    lostk[stkptr as usize] = loguy;
+                    histk[stkptr as usize] = hi;
+                    stkptr += 1;
+                }
+                if lo + width < higuy {
+                    hi = higuy - width;
+                    continue;
+                }
+            }
+        }
+        stkptr -= 1;
+        if stkptr < 0 {
+            return;
+        }
+        lo = lostk[stkptr as usize];
+        hi = histk[stkptr as usize];
+    }
+}
+
 // ---------- installation ----------
 
 /// The routines hooked at their original addresses: in the standalone exe all of them; in the DLL (proof with
@@ -2116,6 +2455,11 @@ fn routines() -> Vec<(Prologue, usize, bool)> {
         (lib(0x94695d), findclose as *const () as usize, false),
         (lib(0x94f4e0), strcmp as *const () as usize, false),
         (lib(0x953344), chdir as *const () as usize, false),
+        (lib(0x946da0), getcwd as *const () as usize, false),
+        (lib(0x9473a7), getdrive as *const () as usize, false),
+        (lib(0x9478d8), access as *const () as usize, false),
+        (lib(0x9475b5), stat as *const () as usize, false),
+        (lib(0x945333), qsort as *const () as usize, false),
         // the formatted output (vc6print.rs)
         (lib(0x944c9f), crate::vc6print::sprintf_entry(), false),
         (lib(0x9470ce), crate::vc6print::vsprintf as *const () as usize, false),
@@ -2149,6 +2493,12 @@ pub unsafe fn install() {
     }
     IN_DLL.store(!standalone, Relaxed);
     let mut n = 0;
+    if standalone {
+        for (address, f) in crate::vc6stdio::routines() {
+            crate::detours::hook_plain(&format!("crt {:#x}", address), &lib(address), f);
+            n += 1;
+        }
+    }
     for (p, f, dll) in routines() {
         if (standalone || dll) && crate::detours::hook_plain(&format!("crt {:#x}", p.address), &p, f).is_some() {
             n += 1;
@@ -2165,7 +2515,7 @@ pub unsafe fn log_globals() {
         return;
     }
     if !crate::standalone::active() && std::env::current_exe().map(|p| p.with_file_name("crt_selftest.txt").exists()).unwrap_or(false) {
-        crate::vc6print::self_test(2_000_000);
+        crate::vc6test::run();
     }
     let mut s = core::slice::from_raw_parts(0xde2f80 as *const u8, 0xde4740 - 0xde2f80).to_vec();
     s[ITIMESTART - 0xde2f80..ITIMESTART - 0xde2f80 + 8].fill(0); // the start of clock(): the time of day

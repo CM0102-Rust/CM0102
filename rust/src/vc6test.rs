@@ -1,0 +1,307 @@
+//! Self-test of the C runtime in Rust against the original's (DLL only, `crt_selftest.txt` in the game folder, at the
+//! first DirectDrawCreate): each routine of vc6crt.rs, vc6print.rs and vc6stdio.rs and the original at the same
+//! address run side by side on random cases; every difference goes to the log (`crt selftest`).
+
+use crate::registro::linha;
+use crate::{vc6crt, vc6print, vc6stdio};
+
+struct Rng(u64);
+
+impl Rng {
+    fn next(&mut self) -> u64 {
+        self.0 ^= self.0 << 13;
+        self.0 ^= self.0 >> 7;
+        self.0 ^= self.0 << 17;
+        self.0
+    }
+    fn below(&mut self, n: u64) -> u64 {
+        self.next() % n.max(1)
+    }
+}
+
+fn report(what: &str, cases: u32, diffs: u32) {
+    linha(&format!("crt selftest {}: {} cases, {} differences", what, cases, diffs));
+}
+
+fn first_diffs(diffs: &mut u32, text: impl FnOnce() -> String) {
+    *diffs += 1;
+    if *diffs <= 10 {
+        linha(&format!("crt selftest DIFFERENCE {}", text()));
+    }
+}
+
+unsafe extern "C" fn cmp_key(a: usize, b: usize) -> i32 {
+    let (x, y) = (*(a as *const i32), *(b as *const i32));
+    (x > y) as i32 - (x < y) as i32
+}
+
+unsafe extern "C" fn cmp_key_desc(a: usize, b: usize) -> i32 {
+    cmp_key(b, a)
+}
+
+unsafe fn test_qsort(rng: &mut Rng) {
+    let original: unsafe extern "C" fn(usize, usize, usize, usize) = core::mem::transmute(0x945333usize);
+    let mut diffs = 0;
+    let cases = 20_000;
+    for case in 0..cases {
+        let n = rng.below(400) as usize;
+        let width = [4usize, 8, 12, 70][rng.below(4) as usize];
+        let range = [2u64, 5, 50, 1 << 30][rng.below(4) as usize];
+        let mut a = vec![0u8; n * width + 1];
+        for k in 0..n {
+            let key = rng.below(range) as i32 - (range / 2) as i32;
+            a[k * width..k * width + 4].copy_from_slice(&key.to_le_bytes());
+            if width > 4 {
+                a[k * width + 4..k * width + 8].copy_from_slice(&(k as u32).to_le_bytes()); // which element it was
+            }
+        }
+        let mut b = a.clone();
+        let comp = if rng.below(2) == 0 { cmp_key as *const () as usize } else { cmp_key_desc as *const () as usize };
+        original(a.as_mut_ptr() as usize, n, width, comp);
+        vc6crt::qsort(b.as_mut_ptr() as usize, n, width, comp);
+        if a != b {
+            first_diffs(&mut diffs, || format!("qsort case {} n {} width {}", case, n, width));
+        }
+    }
+    report("qsort", cases, diffs);
+}
+
+/// A random C string from an alphabet that exercises case, separators, dots and extensions.
+fn word(rng: &mut Rng, max: u64) -> Vec<u8> {
+    const A: &[u8] = b"aAbBzZ09._-\\/:  .exe.EXE.cmd";
+    let n = rng.below(max);
+    let mut v: Vec<u8> = (0..n).map(|_| A[rng.below(A.len() as u64) as usize]).collect();
+    v.push(0);
+    v
+}
+
+unsafe fn test_strings(rng: &mut Rng) {
+    let o_strchr: unsafe extern "C" fn(usize, i32) -> usize = core::mem::transmute(0x946540usize);
+    let o_strstr: unsafe extern "C" fn(usize, usize) -> usize = core::mem::transmute(0x945a60usize);
+    let o_strncmp: unsafe extern "C" fn(usize, usize, usize) -> i32 = core::mem::transmute(0x946fa0usize);
+    let o_stricmp: unsafe extern "C" fn(usize, usize) -> i32 = core::mem::transmute(0x951c50usize);
+    let o_strnicmp: unsafe extern "C" fn(usize, usize, usize) -> i32 = core::mem::transmute(0x947120usize);
+    let o_atol: unsafe extern "C" fn(usize) -> i32 = core::mem::transmute(0x947311usize);
+    let o_strncpy: unsafe extern "C" fn(usize, usize, usize) -> usize = core::mem::transmute(0x9466d0usize);
+    let o_splitpath: unsafe extern "C" fn(usize, usize, usize, usize, usize) = core::mem::transmute(0x944cffusize);
+    let o_makepath: unsafe extern "C" fn(usize, usize, usize, usize, usize) = core::mem::transmute(0x945b13usize);
+    let mut diffs = 0;
+    let cases = 50_000;
+    let sign = |x: i32| x.signum();
+    for case in 0..cases {
+        let (a, b) = (word(rng, 12), word(rng, 12));
+        let (pa, pb) = (a.as_ptr() as usize, b.as_ptr() as usize);
+        let c = [0, b'a', b'.', b'\\', b'Z'][rng.below(5) as usize] as i32;
+        let n = rng.below(14) as usize;
+        let num: Vec<u8> = format!("{}{}{}\0", [" ", "\t", "", "  "][rng.below(4) as usize], ["-", "+", ""][rng.below(3) as usize], rng.next() as i64 % 100_000_000_000).into_bytes();
+        let checks = [
+            (o_strchr(pa, c) as i64, vc6crt::strchr(pa, c) as i64),
+            (o_strstr(pa, pb) as i64, vc6crt::strstr(pa, pb) as i64),
+            (sign(o_strncmp(pa, pb, n)) as i64, sign(vc6crt::strncmp(pa, pb, n)) as i64),
+            (sign(o_stricmp(pa, pb)) as i64, sign(vc6crt::stricmp(pa, pb)) as i64),
+            (sign(o_strnicmp(pa, pb, n)) as i64, sign(vc6crt::strnicmp(pa, pb, n)) as i64),
+            (o_atol(num.as_ptr() as usize) as i64, vc6crt::atol(num.as_ptr() as usize) as i64),
+        ];
+        if let Some(k) = checks.iter().position(|(x, y)| x != y) {
+            first_diffs(&mut diffs, || format!("strings case {} check {} {:?} {:?}", case, k, String::from_utf8_lossy(&a), String::from_utf8_lossy(&b)));
+        }
+        let (mut x, mut y) = ([0x55u8; 32], [0x55u8; 32]);
+        o_strncpy(x.as_mut_ptr() as usize, pa, n);
+        vc6crt::strncpy(y.as_mut_ptr() as usize, pa, n);
+        let mut parts = [[0x55u8; 0x110]; 8];
+        let p = |k: usize, parts: &mut [[u8; 0x110]; 8]| parts[k].as_mut_ptr() as usize;
+        let (d0, d1, d2, d3) = (p(0, &mut parts), p(1, &mut parts), p(2, &mut parts), p(3, &mut parts));
+        let (e0, e1, e2, e3) = (p(4, &mut parts), p(5, &mut parts), p(6, &mut parts), p(7, &mut parts));
+        o_splitpath(pa, d0, d1, d2, d3);
+        vc6crt::splitpath(pa, e0, e1, e2, e3);
+        let (mut m1, mut m2) = ([0x55u8; 0x80], [0x55u8; 0x80]);
+        o_makepath(m1.as_mut_ptr() as usize, pa, pb, pa, pb);
+        vc6crt::makepath(m2.as_mut_ptr() as usize, pa, pb, pa, pb);
+        if x != y || parts[0..4] != parts[4..8] || m1 != m2 {
+            first_diffs(&mut diffs, || format!("strings case {} strncpy/splitpath/makepath {:?} {:?}", case, String::from_utf8_lossy(&a), String::from_utf8_lossy(&b)));
+        }
+    }
+    report("strings", cases, diffs);
+}
+
+/// One side of the file script: the original's routines or the Rust ones.
+struct Io {
+    fopen: unsafe extern "C" fn(usize, usize) -> usize,
+    fclose: unsafe extern "C" fn(usize) -> i32,
+    fread: unsafe extern "C" fn(usize, u32, u32, usize) -> u32,
+    fwrite: unsafe extern "C" fn(usize, u32, u32, usize) -> u32,
+    fseek: unsafe extern "C" fn(usize, i32, u32) -> i32,
+    ftell: unsafe extern "C" fn(usize) -> i32,
+    fgetc: unsafe extern "C" fn(usize) -> i32,
+    fgets: unsafe extern "C" fn(usize, i32, usize) -> usize,
+}
+
+unsafe fn test_files(rng: &mut Rng) {
+    let original = Io {
+        fopen: core::mem::transmute(0x945b00usize),
+        fclose: core::mem::transmute(0x945a09usize),
+        fread: core::mem::transmute(0x945bfeusize),
+        fwrite: core::mem::transmute(0x945ce6usize),
+        fseek: core::mem::transmute(0x946a22usize),
+        ftell: core::mem::transmute(0x946aaeusize),
+        fgetc: core::mem::transmute(0x9469e0usize),
+        fgets: core::mem::transmute(0x94700cusize),
+    };
+    let rust = Io {
+        fopen: vc6stdio::fopen,
+        fclose: vc6stdio::fclose,
+        fread: vc6stdio::fread,
+        fwrite: vc6stdio::fwrite,
+        fseek: vc6stdio::fseek,
+        ftell: vc6stdio::ftell,
+        fgetc: vc6stdio::fgetc,
+        fgets: vc6stdio::fgets,
+    };
+    let modes: [&[u8]; 10] = [b"w\0", b"wb\0", b"w+\0", b"w+b\0", b"a\0", b"ab\0", b"r\0", b"rb\0", b"r+\0", b"r+b\0"];
+    let mut diffs = 0;
+    let cases = 3000;
+    for case in 0..cases {
+        // the same script on two files, one per side; the files start equal
+        let seed = rng.next();
+        let initial: Vec<u8> = {
+            let mut r = Rng(seed | 1);
+            (0..r.below(6000)).map(|_| [b'a', b'\n', b'\r', 0x1a, b'z', 0][r.below(6) as usize]).collect()
+        };
+        let mut logs: Vec<Vec<(u8, i64)>> = Vec::new();
+        let mut mode_used = 0usize;
+        let mut contents = Vec::new();
+        for (side, io) in [&original, &rust].iter().enumerate() {
+            let name = format!("crt_selftest_{}.crt\0", side);
+            let _ = std::fs::write(&name[..name.len() - 1], &initial);
+            let mut r = Rng(seed | 1);
+            let mut log = Vec::new();
+            let mi = r.below(modes.len() as u64) as usize;
+            mode_used = mi;
+            let mode = modes[mi];
+            let f = (io.fopen)(name.as_ptr() as usize, mode.as_ptr() as usize);
+            log.push((b'o', (f != 0) as i64));
+            if f != 0 {
+                let mut last = 0u64; // 1 read, 2 write: C asks for a seek between the two
+                for _ in 0..r.below(40) {
+                    let mut buf = [0u8; 0x2000];
+                    let n = r.below(0x1800) as u32;
+                    let mut op = r.below(6);
+                    // only what the mode allows (reading a write-only stream reads the leftovers of its buffer)
+                    if matches!(mi, 0 | 1 | 4 | 5) && matches!(op, 1 | 4 | 5) {
+                        op = 0;
+                    } else if matches!(mi, 6 | 7) && op == 0 {
+                        op = 1;
+                    }
+                    let dir = match op { 0 => 2, 1 | 4 | 5 => 1, _ => 0 };
+                    if dir != 0 && last != 0 && dir != last {
+                        log.push((b'S', (io.fseek)(f, 0, 1) as i64));
+                    }
+                    if dir != 0 {
+                        last = dir;
+                    } else if op == 2 {
+                        last = 0;
+                    }
+                    match op {
+                        0 => {
+                            for k in 0..n as usize {
+                                buf[k] = [b'x', b'\n', b'\r', 0x1a][r.below(4) as usize];
+                            }
+                            log.push((b'w', (io.fwrite)(buf.as_ptr() as usize, 1, n, f) as i64));
+                        }
+                        1 => {
+                            log.push((b'r', (io.fread)(buf.as_mut_ptr() as usize, 1, n, f) as i64));
+                            log.extend(buf[..n as usize].iter().map(|&c| (b'R', c as i64)));
+                        }
+                        2 => {
+                            let (off, wh) = (r.below(8000) as i32 - 1000, r.below(3) as u32);
+                            log.push((b's', (io.fseek)(f, off, wh) as i64 * 1_000_000 + off as i64 * 10 + wh as i64));
+                        }
+                        3 => log.push((b't', (io.ftell)(f) as i64)),
+                        4 => log.push((b'c', (io.fgetc)(f) as i64)),
+                        _ => {
+                            let got = (io.fgets)(buf.as_mut_ptr() as usize, (r.below(300) + 1) as i32, f);
+                            log.push((b'g', (got != 0) as i64));
+                            log.extend(buf[..300].iter().map(|&c| (b'G', c as i64)));
+                        }
+                    }
+                }
+                log.push((b'x', (io.fclose)(f) as i64));
+            }
+            logs.push(log);
+            contents.push(std::fs::read(&name[..name.len() - 1]).unwrap_or_default());
+            let _ = std::fs::remove_file(&name[..name.len() - 1]);
+        }
+        if logs[0] != logs[1] || contents[0] != contents[1] {
+            let at = logs[0].iter().zip(logs[1].iter()).position(|(a, b)| a != b);
+            let ops: String = logs[0].iter().filter(|(o, _)| !matches!(o, b'R' | b'G')).map(|(o, _)| *o as char).collect();
+            let show = |k: Option<usize>, l: &Vec<(u8, i64)>| k.and_then(|k| l.get(k)).map(|(o, v)| format!("{}={}", *o as char, v)).unwrap_or_default();
+            let before = |l: &Vec<(u8, i64)>| -> String {
+                let k = at.unwrap_or(l.len()).min(l.len());
+                l[..k].iter().filter(|(o, _)| !matches!(o, b'R' | b'G')).rev().take(6).map(|(o, v)| format!("{}={}", *o as char, v)).collect::<Vec<_>>().join(" ")
+            };
+            let ra = logs[0][..at.unwrap_or(0)].iter().rev().take_while(|(o, _)| matches!(o, b'R' | b'G')).count();
+            first_diffs(&mut diffs, || format!("files case {} mode {:?} ops {}: at {:?} (byte {} of the read) original {} rust {}; before (latest first) original [{}] rust [{}]; initial {} bytes, contents {} / {} bytes",
+                case, String::from_utf8_lossy(modes[mode_used]), ops, at, ra, show(at, &logs[0]), show(at, &logs[1]), before(&logs[0]), before(&logs[1]), initial.len(), contents[0].len(), contents[1].len()));
+        }
+    }
+    report("files", cases, diffs);
+}
+
+unsafe fn test_status() {
+    let o_stat: unsafe extern "C" fn(usize, usize) -> i32 = core::mem::transmute(0x9475b5usize);
+    let o_access: unsafe extern "C" fn(usize, u32) -> i32 = core::mem::transmute(0x9478d8usize);
+    let o_getcwd: unsafe extern "C" fn(usize, i32) -> usize = core::mem::transmute(0x946da0usize);
+    let o_findfirst: unsafe extern "C" fn(usize, usize) -> isize = core::mem::transmute(0x9467ceusize);
+    let o_findnext: unsafe extern "C" fn(isize, usize) -> i32 = core::mem::transmute(0x946898usize);
+    let o_findclose: unsafe extern "C" fn(isize) -> i32 = core::mem::transmute(0x94695dusize);
+    let paths: [&[u8]; 14] = [b".\0", b"..\0", b"Data\0", b"Data\\\0", b"C:\\\0", b"C:\0", b"C:.\0", b"nothing\0", b"cm0102.exe\0",
+        b"ddraw.dll\0", b"*.exe\0", b"Data\\index.dat\0", b"\\\0", b"game.cfg\0"];
+    let mut diffs = 0;
+    for p in paths.iter() {
+        let (mut a, mut b) = ([0x55u8; 0x30], [0x55u8; 0x30]);
+        let (ra, rb) = (o_stat(p.as_ptr() as usize, a.as_mut_ptr() as usize), vc6crt::stat(p.as_ptr() as usize, b.as_mut_ptr() as usize));
+        let (xa, xb) = (o_access(p.as_ptr() as usize, 2), vc6crt::access(p.as_ptr() as usize, 2));
+        if ra != rb || a != b || xa != xb {
+            first_diffs(&mut diffs, || format!("status {:?}: stat {} / {}, access {} / {}", String::from_utf8_lossy(p), ra, rb, xa, xb));
+        }
+    }
+    let (mut a, mut b) = ([0u8; 0x110], [0u8; 0x110]);
+    o_getcwd(a.as_mut_ptr() as usize, 0x104);
+    vc6crt::getcwd(b.as_mut_ptr() as usize, 0x104);
+    if a != b {
+        first_diffs(&mut diffs, || "getcwd".to_string());
+    }
+    for spec in [&b"*.*\0"[..], b"Data\\*.*\0", b"*.exe\0", b"zzz*\0"] {
+        let (mut a, mut b) = ([0u8; 0x120], [0u8; 0x120]);
+        let (ha, hb) = (o_findfirst(spec.as_ptr() as usize, a.as_mut_ptr() as usize), vc6crt::findfirst(spec.as_ptr() as usize, b.as_mut_ptr() as usize));
+        let mut same = (ha == -1) == (hb == -1) && a == b;
+        if ha != -1 && hb != -1 {
+            loop {
+                let (na, nb) = (o_findnext(ha, a.as_mut_ptr() as usize), vc6crt::findnext(hb, b.as_mut_ptr() as usize));
+                if na != nb || a != b {
+                    same = false;
+                    break;
+                }
+                if na != 0 {
+                    break;
+                }
+            }
+            o_findclose(ha);
+            vc6crt::findclose(hb);
+        }
+        if !same {
+            first_diffs(&mut diffs, || format!("findfirst {:?}", String::from_utf8_lossy(spec)));
+        }
+    }
+    report("status and finding", paths.len() as u32 + 5, diffs);
+}
+
+/// Runs every self-test.
+pub unsafe fn run() {
+    let mut rng = Rng(0x1234_5678_9abc_def1);
+    vc6print::self_test(2_000_000);
+    test_qsort(&mut rng);
+    test_strings(&mut rng);
+    test_status();
+    test_files(&mut rng);
+}

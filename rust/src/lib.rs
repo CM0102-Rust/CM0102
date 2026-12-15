@@ -34,6 +34,8 @@ mod stack_probe;
 pub mod standalone;
 mod vc6crt;
 mod vc6print;
+mod vc6stdio;
+mod vc6test;
 
 use core::ffi::c_void;
 
