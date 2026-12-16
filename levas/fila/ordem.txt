@@ -1,7 +1,3 @@
-fz_e_1
-fz_e_2
-fz_e_3
-fz_e_4
 rx10_11
 fz_a_7
 fz_a_3

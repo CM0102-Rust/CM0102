@@ -2,7 +2,7 @@
 
 Gerado por `python engenharia-reversa/placar_arquivos.py` com as fronteiras e os arquivos-fonte do mapa de [maxevans60](https://github.com/maxevans60/cm0102-function-map) (CC BY 4.0). Uma função conta quando o início dela é desviado para Rust (`Prologue` em `rust/src/motor.rs`). O placar do motor de partidas, pelas nossas fronteiras, fica em `PLACAR.md`.
 
-**Exe inteiro:** 6551 de 6626 funções, 5361.0 de 5381.3 KB (**99.62%**) · 393 de 393 arquivos com rotinas em Rust
+**Exe inteiro:** 6562 de 6626 funções, 5365.1 de 5381.3 KB (**99.70%**) · 393 de 393 arquivos com rotinas em Rust
 Fora da conta: 83 funções (146.7 KB) que não se migram por desvio (construtores estáticos, tratamento de exceção, trampolins do vinculador, fragmentos, o laço principal): [levas/fila/fora_do_desvio.txt](../levas/fila/fora_do_desvio.txt); entram no exe independente ou não são rotina.
 
 | Arquivo | Funções | KB | Progresso |
@@ -375,6 +375,7 @@ Fora da conta: 83 funções (146.7 KB) que não se migram por desvio (construtor
 | `year_award.cpp` | 9/9 | 5.2/5.2 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩 **100.0%** |
 | `year_ratings.cpp` | 14/14 | 4.9/4.9 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩 **100.0%** |
 | `zipdir.cpp` | 10/10 | 4.8/4.8 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩 **100.0%** |
+| `library_without_asserts` | 241/241 | 68.5/68.5 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩 **100.0%** |
 | `friendly.cpp` | 65/66 | 41.7/41.7 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟨 **100.0%** |
 | `club_records.cpp` | 53/55 | 61.5/61.5 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟨 **99.9%** |
 | `european_cup.cpp` | 49/50 | 29.2/29.3 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟨 **99.9%** |
@@ -393,7 +394,6 @@ Fora da conta: 83 funções (146.7 KB) que não se migram por desvio (construtor
 | `comp.cpp` | 34/46 | 11.6/11.8 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟨 **98.4%** |
 | `utils.cpp` | 21/22 | 5.4/5.7 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟨 **96.1%** |
 | `ita_ser_a.cpp` | 16/18 | 19.3/20.3 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟨 **95.2%** |
-| `library_without_asserts` | 230/241 | 64.3/68.5 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟨 **93.9%** |
 | `ita_ser_b.cpp` | 10/13 | 19.3/20.6 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟨 **93.7%** |
 | `main.cpp` | 13/14 | 2.1/2.4 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟨 **90.7%** |
 | `sco_first.cpp` | 10/12 | 5.7/6.5 | 🟩🟩🟩🟩🟩🟩🟩🟩🟨⬜ **87.1%** |

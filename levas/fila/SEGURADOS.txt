@@ -1,4 +1,3 @@
 # itens prontos fora da ordem (24/11/2026): esperam decisao do Lucas ou correcao
 # exe independente (10/12/2026): o laço principal e o WinMain, sem desvio (NAO_DESVIAR.txt); integrar quando o exe for todo Rust
-fz_d_1
-fz_d_2
+# 15/12/2026: fz_d_1 (o laço) e fz_d_2 (o WinMain) entraram pela frente do exe independente (standalone, só no exe)
