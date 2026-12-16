@@ -72,6 +72,16 @@ LEITURA_TEXT = [
 ]
 
 
+# `.text` tables the engine reads with a variable index (the scan only sees a literal address with a literal offset):
+# (address, bytes). A jump table's case bytes and targets, a switch's case table.
+TABELAS_TEXT = [
+    (0x6cb678, 0x45),  # match_eng.rs special_code: is_undisputed_action_code's targets (2) and case bytes (0x3d)
+    (0x7356f4, 0x80),  # media.rs media_format_response_option_label: the switch's case bytes
+    (0x72bd2c, 0x24),  # media.rs: the news story kinds that get a random slot 7
+    (0x782b04, 0x38),  # news.rs: the Swedish genitive's letters (C, S, X, Z)
+]
+
+
 def leituras_text(nome):
     """The `.text` addresses the engine reads as data (immediates of the original's instructions: screen sizes,
     colours, call displacements): {address: first reader}. A literal address or a named constant, optionally + offset,
@@ -93,6 +103,9 @@ def leituras_text(nome):
                 v += int(e.group(2), 0) if e.group(2) else 0
                 if 0x401000 <= v < 0x967000:
                     r.setdefault(v, '%s:%d' % (os.path.relpath(p, R).replace(os.sep, '/'), t.count('\n', 0, m.start()) + 1))
+    for a, n in TABELAS_TEXT:
+        for k in range(0, n, 4):
+            r.setdefault(a + k, 'table %#x' % a)
     return r
 
 

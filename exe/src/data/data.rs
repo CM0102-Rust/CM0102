@@ -15603,9 +15603,10 @@ pub static ITEMS: &[(usize, &[u8])] = &[
     (0xad5640, b"ty)>{} {}<%s - League Name (eg. Premier League)>{} match abandoned\x00\x00E:\\dev\\CM3\\cm3 00-01\\cm3\\cod"),
     (0xad56a0, b"e\\comp\\cups\\wel_cup.cpp\x00E:\\dev\\CM3\\cm3 00-01\\cm3\\code\\comp\\leagues\\wel_first.cpp\x00\x00\x00\x00E:\\dev\\CM3\\c"),
     (0xad5700, b"m3 00-01\\cm3\\code\\comp\\cups\\wel_lge_cup.cpp\x00E:\\dev\\CM3\\cm3 00-01\\cm3\\code\\comp\\cups\\wel_prm_cup."),
-    (0xad5760, b"cpp\x00E:\\dev\\CM3\\cm3 00-01\\cm3\\code\\comp\\eurocomp\\world_club_champ.cpp\x00\x00\x00\x00{}<%s - Team Name (e.g. "),
-    (0xad57c0, b"Scotland)>{} finish third placed in {}<%s - European Championships Name>{}\x00\x00{}<%s - Team Name(e."),
-    (0xad5820, b"g.South Africa)>{} qualify for final\x00\x00\x00\x00"),
+    (0xad5760, b"cpp\x00"),
+    (0xad5764, b"E:\\dev\\CM3\\cm3 00-01\\cm3\\code\\comp\\eurocomp\\world_club_champ.cpp\x00\x00\x00\x00{}<%s - Team Name (e.g. Scot"), // WORLD_CLUB_CHAMP_SOURCE
+    (0xad57c4, b"land)>{} finish third placed in {}<%s - European Championships Name>{}\x00\x00{}<%s - Team Name(e.g.So"),
+    (0xad5824, b"uth Africa)>{} qualify for final\x00\x00\x00\x00"),
     (0xad5848, b"E:\\dev\\CM3\\cm3 00-01\\cm3\\code\\comp\\eurocomp\\world_club_cup.cpp\x00\x00"), // WORLD_CLUB_CUP_CPP
     (0xad5888, b"E:\\dev\\CM3\\cm3 00-01\\cm3\\code\\comp\\worldcup\\world_cup.cpp\x00\x00\x00"), // WORLD_CUP_CPP
     (0xad58c4, b"E:\\dev\\CM3\\cm3 00-01\\cm3\\code\\award\\world_cup_awards.cpp\x00\x00\x00\x00YEAR_AWARD::load_from_disk() : Canno"), // WORLD_CUP_AWARDS_CPP
