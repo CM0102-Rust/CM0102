@@ -112,7 +112,8 @@ pub unsafe extern "C" fn pump_messages() {
         iat::<Message>(0x9671e0)(&msg);
         iat::<Message>(0x9671dc)(&msg);
     }
-    wr(DISPLAY_TICKS, cdecl0(0x947299) as usize); // clock()
+    // clock(), on pump_messages' own clock in the simulation (simulation::clock_as)
+    wr(DISPLAY_TICKS, ddraw::standalone::clock_as(0x68d520, || cdecl0(0x947299)) as usize);
 }
 
 pub unsafe fn install() {

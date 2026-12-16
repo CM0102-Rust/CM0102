@@ -27,6 +27,9 @@ pub fn active() -> bool {
 /// `original_fn` fallback of a hooked routine rather than an unported routine.
 static mut REPORT: Option<unsafe fn(usize, bool) -> !> = None;
 
+/// The simulation's per-routine clock for the exe's ports (`pump_messages` in exe/src/main_loop.rs).
+pub use crate::simulation::clock_as;
+
 /// The original's import directory (absolute address), for `iat_hooks`.
 pub fn import_directory() -> usize {
     IMPORT_DIRECTORY.load(Relaxed)

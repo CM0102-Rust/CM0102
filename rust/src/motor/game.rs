@@ -5189,6 +5189,12 @@ pub(crate) unsafe fn intro_sound_playing(slot: u8) -> bool {
 /// Otherwise the logo fades out, the sounds stop, the second picture shows 1.5 s (a click only shortens it) and fades
 /// out. kio.rgn shows 2.5 s; a click fades it out and frees the pictures (and a null one); otherwise it fades out and
 /// the logo, the second picture (when there is one) and kio are freed.
+/// The intro's clock reads: in the original they are inside the day loop (0x5cccd0), and the simulation keeps one clock
+/// per calling routine (`simulation::clock_as`).
+unsafe fn intro_clock() -> u32 {
+    crate::simulation::clock_as(0x5cccd0, || exe::utils_get_time_ms())
+}
+
 pub(crate) unsafe fn game_intro() {
     let logo = intro_picture_load(TEXT_LOGO_RGN);
     if logo == 0 {
@@ -5221,12 +5227,12 @@ pub(crate) unsafe fn game_intro() {
         }
     }
     let logo_rect = intro_picture_show(logo);
-    let start = if music.is_none() { exe::utils_get_time_ms() } else { 0 }; // the original reads the clock only without intro2.wav
+    let start = if music.is_none() { intro_clock() } else { 0 }; // the original reads the clock only without intro2.wav
     let mut clicked = false;
     loop {
         let going = match music {
             Some(slot) => intro_sound_playing(slot),
-            None => exe::utils_get_time_ms().wrapping_sub(start) < 1500,
+            None => intro_clock().wrapping_sub(start) < 1500,
         };
         if !going {
             break;
@@ -5246,8 +5252,8 @@ pub(crate) unsafe fn game_intro() {
             exe::soundplayer_stop_all(read_usize(SOUND_PLAYER));
         }
         let second_rect = intro_picture_show(second);
-        let start = exe::utils_get_time_ms();
-        while exe::utils_get_time_ms().wrapping_sub(start) < 1500 {
+        let start = intro_clock();
+        while intro_clock().wrapping_sub(start) < 1500 {
             exe::pump_messages();
             if read_u32(G_MOUSE_LEFT_BUTTON_DOWN) != 0 {
                 break;
@@ -5258,8 +5264,8 @@ pub(crate) unsafe fn game_intro() {
         intro_picture_fade_out(logo_rect);
     }
     let kio_rect = intro_picture_show(kio);
-    let start = exe::utils_get_time_ms();
-    while exe::utils_get_time_ms().wrapping_sub(start) < 2500 {
+    let start = intro_clock();
+    while intro_clock().wrapping_sub(start) < 2500 {
         exe::pump_messages();
         if read_u32(G_MOUSE_LEFT_BUTTON_DOWN) != 0 {
             intro_picture_fade_out(kio_rect);

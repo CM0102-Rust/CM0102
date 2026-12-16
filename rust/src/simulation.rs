@@ -256,7 +256,12 @@ pub unsafe fn record_draw(requested: i32, pointer: u32, offset: i32, rand: u32) 
                 let _ = std::fs::write(heap, core::slice::from_raw_parts(start as *const u8, top - start));
             }
         }
-        if (a, d) == (ra, rd) {
+        // foto.txt in the game folder: only the snapshot, without the draw list (a busy day has tens of millions)
+        static PHOTO_ONLY: OnceLock<bool> = OnceLock::new();
+        let photo_only = *PHOTO_ONLY.get_or_init(|| {
+            std::env::current_exe().map(|p| p.with_file_name("foto.txt").exists()).unwrap_or(false)
+        });
+        if (a, d) == (ra, rd) && !photo_only {
             write_trace(&format!("{} n={} caller={:#x} pointer={:#x} offset={:#x} rand={:#x}", n, requested, { crate::detours::RETURN_TO }, pointer, offset, rand));
         } else if (a, d) > (ra, rd) {
             close_trace();
@@ -267,8 +272,10 @@ pub unsafe fn record_draw(requested: i32, pointer: u32, offset: i32, rand: u32) 
     let today = (a as u64) << 16 | d as u64;
     if LAST_DAY.swap(today, Ordering::Relaxed) != today {
         let mem = memory_of_day();
-        linha(&format!("day {}-{:03} draws={} pointer={:#x} offset={:#x} rand={:#x} people={:016x} memory={:016x} clocks={:?}{}", a, d, n, pointer, offset, rand, hash_people(), mem,
-            CLOCKS.iter().map(|r| r.load(Ordering::Relaxed)).collect::<Vec<_>>(), hash_whole_game()));
+        let mut fcw = 0u16;
+        core::arch::asm!("fnstcw [{}]", in(reg) &mut fcw, options(nostack));
+        linha(&format!("day {}-{:03} draws={} pointer={:#x} offset={:#x} rand={:#x} people={:016x} memory={:016x} clocks={:?}{} fcw={:#x}", a, d, n, pointer, offset, rand, hash_people(), mem,
+            CLOCKS.iter().map(|r| r.load(Ordering::Relaxed)).collect::<Vec<_>>(), hash_whole_game(), fcw));
     }
     if (a, d) < (year, day) || a < 1900 {
         return;
@@ -359,8 +366,24 @@ pub(crate) fn clock_peek(routine: u32) -> Option<i32> {
 /// each of its queries. A single clock (or the real one) makes the waits of match day (match_day.cpp,
 /// "come back when clock() passes X") depend on how many times the menu bar and the screens
 /// queried the clock, which varies with the Windows messages.
+/// The routine a Rust port of the standalone exe stands for when it reads the clock (see `clock_as`), or 0.
+static CLOCK_AS: core::sync::atomic::AtomicU32 = core::sync::atomic::AtomicU32::new(0);
+
+/// Runs `f` with its clock queries counted on the clock of the original routine `routine`. For the exe's ports of
+/// routines the DLL leaves to the original (the day loop's intro 0x5cccd0, `pump_messages` 0x68d520): there the
+/// return address is the original's, here it is Rust's, which would share the clock of the last caller.
+pub fn clock_as<T>(routine: u32, f: impl FnOnce() -> T) -> T {
+    let previous = CLOCK_AS.swap(routine, Ordering::Relaxed);
+    let v = f();
+    CLOCK_AS.store(previous, Ordering::Relaxed);
+    v
+}
+
 unsafe extern "C" fn fixed_clock() -> i32 {
-    let r = crate::detours::RETURN_TO;
+    let r = match CLOCK_AS.load(Ordering::Relaxed) {
+        0 => crate::detours::RETURN_TO,
+        routine => routine,
+    };
     let i = CLOCK_CALLERS.iter().rposition(|&f| f <= r).unwrap_or(13);
     let v = CLOCKS[i].fetch_add(1, Ordering::Relaxed) as i32;
     let [d, a] = *CURRENT_DATE;
