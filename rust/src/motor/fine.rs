@@ -1666,3 +1666,18 @@ pub(crate) fn fine_accepted_template(fine: bool, reason: u32, effects: bool, per
         (true, _) => 0x9cadbc, // "has accepted his fine without comment"
     }
 }
+
+/// Does nothing: the shared empty body (`ret` with no stack cleanup) the compiler folded every empty method into.
+///
+/// Many virtual slots, empty destructors and direct calls land here, all with no stack arguments for the callee to
+/// pop (callers that push arguments are cdecl and pop them themselves). Registers are left as they came: eax keeps
+/// the caller's value, which the callers never read as a result.
+/// Original: `shared_noop_ret0_5a8f60` (0x5a8f60, Fine.cpp, cdecl/thiscall with no stack arguments, ret 0).
+pub(crate) unsafe extern "C" fn shared_noop_ret0_5a8f60() {
+    covered!("fz_b_1 empty body");
+}
+
+/// Comparer for `shared_noop_ret0_5a8f60`: the original only (nothing to compare).
+pub(crate) unsafe extern "C" fn compare_shared_noop_ret0_5a8f60() {
+    original_fn::<unsafe extern "C" fn()>(IDX_SHARED_NOOP_RET0_5A8F60)()
+}

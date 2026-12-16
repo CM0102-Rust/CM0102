@@ -5149,7 +5149,7 @@ pub(crate) unsafe extern "C" fn game_run() -> u32 {
 /// One intro picture centred on the screen: `(screen width − width) / 2` and `(screen height − height) / 2` (signed,
 /// halves cut towards 0), drawn (`exe::gui_restore_screen_image`) and faded in (`exe::graphics_fade_rect` with 70).
 /// Returns the rectangle (left, top, right, bottom), right = left + width − 1 and bottom = top + height − 1.
-unsafe fn intro_picture_show(picture: usize) -> (i32, i32, i32, i32) {
+pub(crate) unsafe fn intro_picture_show(picture: usize) -> (i32, i32, i32, i32) {
     let (width, height) = (read_i32(picture), read_i32(picture + 4));
     let x = (read_i32(SCREEN_WIDTH) - width) / 2;
     let y = (read_i32(SCREEN_HEIGHT) - height) / 2;
@@ -5160,23 +5160,23 @@ unsafe fn intro_picture_show(picture: usize) -> (i32, i32, i32, i32) {
 }
 
 /// The fade-out of an intro picture's rectangle (`exe::graphics_fade_rect` with −50).
-unsafe fn intro_picture_fade_out(r: (i32, i32, i32, i32)) {
+pub(crate) unsafe fn intro_picture_fade_out(r: (i32, i32, i32, i32)) {
     exe::graphics_fade_rect(r.0, r.1, r.2, r.3, -0x32);
 }
 
 /// An intro picture of SI_DATA (`exe::gui_load_rgn_picture` of `exe::utils_build_file_path`), 0 when it fails.
-unsafe fn intro_picture_load(name: usize) -> usize {
+pub(crate) unsafe fn intro_picture_load(name: usize) -> usize {
     exe::gui_load_rgn_picture(exe::utils_build_file_path(font_files::SI_DATA, name), 0usize)
 }
 
 /// A sound of CM3_SOUNDS played on the sound player (`exe::soundplayer_play_file` with 2 and 0): its slot.
-unsafe fn intro_sound_play(name: usize) -> u8 {
+pub(crate) unsafe fn intro_sound_play(name: usize) -> u8 {
     exe::soundplayer_play_file(read_usize(SOUND_PLAYER), 2, exe::utils_build_file_path(config_fns::TEXT_CM3_SOUNDS, name), 0) as u8
 }
 
 /// Whether the sound player's slot is still playing (`exe::soundplayer_is_slot_playing`). The original pushes the slot
 /// as a dword whose high bytes are stack residue; the copy passes the byte alone.
-unsafe fn intro_sound_playing(slot: u8) -> bool {
+pub(crate) unsafe fn intro_sound_playing(slot: u8) -> bool {
     exe::soundplayer_is_slot_playing(read_usize(SOUND_PLAYER), slot as u32) != 0
 }
 
@@ -5189,7 +5189,7 @@ unsafe fn intro_sound_playing(slot: u8) -> bool {
 /// Otherwise the logo fades out, the sounds stop, the second picture shows 1.5 s (a click only shortens it) and fades
 /// out. kio.rgn shows 2.5 s; a click fades it out and frees the pictures (and a null one); otherwise it fades out and
 /// the logo, the second picture (when there is one) and kio are freed.
-unsafe fn game_intro() {
+pub(crate) unsafe fn game_intro() {
     let logo = intro_picture_load(TEXT_LOGO_RGN);
     if logo == 0 {
         return;
@@ -5278,7 +5278,7 @@ unsafe fn game_intro() {
 }
 
 /// The competition object of a competition record (`G_COMP_OBJECT_TABLE` by the record's id), 0 for none.
-unsafe fn comp_object_of_record(record: usize) -> usize {
+pub(crate) unsafe fn comp_object_of_record(record: usize) -> usize {
     read_usize(read_usize(G_COMP_OBJECT_TABLE) + read_i32(record) as usize * 4)
 }
 
@@ -5286,32 +5286,32 @@ unsafe fn comp_object_of_record(record: usize) -> usize {
 /// whose division has a competition object gets the division's fixture list news (`exe::league_send_fixture_list_news`
 /// with 0) when no row of its table has a game played (`league_table_row::PLAYED`), once per competition (a local
 /// LLIST of the competition ids, 4 bytes each).
-unsafe fn game_new_game_fixture_news() {
+pub(crate) unsafe fn game_new_game_fixture_news() {
     let mut list = [0u8; 0xe];
     let list = list.as_mut_ptr() as usize;
     exe::new_llist(list);
     let mut i = read_i32(G_STAFF_COUNT) - 0x10;
     while i < read_i32(G_STAFF_COUNT) {
-        let p = staff_at(i as isize).addr();
+        let p = Staff(staff_at(i as isize).addr());
         i += 1;
-        if read_u8(p + staff::CLASSIFICATION) != 1 {
+        if p.classification() != 1 {
             continue;
         }
-        let club = read_usize(p + staff::CLUB_JOB);
-        if club == 0 {
+        let club = p.club_job();
+        if club.is_null() {
             continue;
         }
-        let division = read_usize(club + club::DIVISION);
+        let division = club.division().addr();
         if division == 0 {
             continue;
         }
-        let comp = comp_object_of_record(division);
-        if comp == 0 {
+        let comp = League(comp_object_of_record(division));
+        if comp.is_null() {
             continue;
         }
-        let rows = read_i16(comp + league::CLUB_COUNT);
+        let rows = comp.club_count();
         let unplayed = (0..rows.max(0) as usize)
-            .all(|c| read_u8(read_usize(comp + league::TABLE) + c * league_table_row::SIZE + league_table_row::PLAYED) == 0);
+            .all(|c| read_u8(comp.table() + c * league_table_row::SIZE + league_table_row::PLAYED) == 0);
         llist_restart(Llist(list));
         let mut seen = false;
         loop {
@@ -5319,7 +5319,7 @@ unsafe fn game_new_game_fixture_news() {
             if e == 0 {
                 break;
             }
-            if read_i32(e) == read_i32(read_usize(comp + league::COMPETITION)) {
+            if read_i32(e) == read_i32(comp.competition().addr()) {
                 seen = true;
                 break;
             }
@@ -5329,7 +5329,7 @@ unsafe fn game_new_game_fixture_news() {
         }
         covered!("fz_d_1 new game fixture news");
         exe::league_send_fixture_list_news(comp, 0usize);
-        exe::llist_add_tail(list, read_usize(comp + league::COMPETITION), 4);
+        exe::llist_add_tail(list, comp.competition().addr(), 4);
     }
     exe::drop_llist(list);
 }
@@ -5339,22 +5339,22 @@ unsafe fn game_new_game_fixture_news() {
 /// (`exe::comp_stats_find_club_entry`), n = `league::CLUB_COUNT` nonzero, best and worst positions different, current
 /// and final positions different and more than 6 matches played: f = 400 − played × 300 / (2n − 2), at least 100;
 /// `club::REPUTATION` × (1 + (final − current) / (n × f)), cut to an integer (bytes read unsigned).
-unsafe fn game_weekly_reputation_by_position() {
+pub(crate) unsafe fn game_weekly_reputation_by_position() {
     let table = read_usize(G_CLUB_TABLE);
     let end = table + read_i32(G_CLUB_COUNT) as usize * club::SIZE;
     let mut club = table;
     while club < end {
-        let c = club;
+        let c = Club(club);
         club += club::SIZE;
-        let division = read_usize(c + club::DIVISION);
+        let division = c.division().addr();
         if division == 0 || read_i32(division) == -1 || exe::database_is_national_team(c) != 0 {
             continue;
         }
-        let comp = comp_object_of_record(division);
-        if comp == 0 || read_usize(comp + league::COMP_STATS) == 0 {
+        let comp = League(comp_object_of_record(division));
+        if comp.is_null() || comp.comp_stats() == 0 {
             continue;
         }
-        let e = exe::comp_stats_find_club_entry(read_usize(comp + league::COMP_STATS), c);
+        let e = exe::comp_stats_find_club_entry(comp.comp_stats(), c);
         let n = read_i16(comp_object_of_record(division) + league::CLUB_COUNT);
         if e == 0 || n == 0 {
             continue;
@@ -5374,7 +5374,7 @@ unsafe fn game_weekly_reputation_by_position() {
         }
         let moved = (read_u8(e + comp_stats_club::FINAL_POSITION) as i32 - read_u8(e + comp_stats_club::CURRENT_POSITION) as i32) as f64;
         let factor = moved / (n as f64 * f) + read_f64(rdata::F64_1);
-        write_i16(c + club::REPUTATION, ftol_x87(read_i16(c + club::REPUTATION) as f64 * factor) as i16); // fz_d_1: reputation by position
+        c.set_reputation(ftol_x87(c.reputation() as f64 * factor) as i16); // fz_d_1: reputation by position
     }
 }
 
@@ -5404,25 +5404,25 @@ unsafe fn game_weekly_reputation_by_position() {
 ///
 /// Defect of the original: the winning and losing runs are not cleared between clubs: a club without a qualifying entry
 /// uses the runs of the last club that had one (0 at the start of the day).
-unsafe fn game_weekly_club_unrest() {
+pub(crate) unsafe fn game_weekly_club_unrest() {
     let (mut winning, mut losing) = (0i32, 0i32);
     for i in 0..read_i32(G_CLUB_COUNT).max(0) as usize {
-        let c = read_usize(G_CLUB_TABLE) + i * club::SIZE;
+        let c = Club(read_usize(G_CLUB_TABLE) + i * club::SIZE);
         let state = read_usize(G_CLUB_STATE_TABLE) + i * 6;
         if exe::database_is_national_team(c) != 0 {
             continue;
         }
-        let nation = read_usize(c + club::NATION);
-        if nation == 0 || read_usize(nation + nation::CONTINENT) == 0 {
+        let nation = c.nation();
+        if nation.is_null() || nation.continent() == 0 {
             continue;
         }
-        let division = read_usize(c + club::DIVISION);
-        let comp = if division != 0 { comp_object_of_record(division) } else { 0 };
-        if comp == 0 && read_i16(c + club::REPUTATION) < 0x1194 {
+        let division = c.division().addr();
+        let comp = League(if division != 0 { comp_object_of_record(division) } else { 0 });
+        if comp.is_null() && c.reputation() < 0x1194 {
             continue;
         }
         let mut mood = 0i8;
-        let stats = if comp != 0 { read_usize(comp + league::COMP_STATS) } else { 0 };
+        let stats = if !comp.is_null() { comp.comp_stats() } else { 0 };
         let e = if stats != 0 { exe::comp_stats_find_club_entry(stats, c) } else { 0 };
         if e != 0 && read_u8(e + comp_stats_club::MATCHES_PLAYED) > 8 {
             let current = read_i8(e + comp_stats_club::CURRENT_POSITION);
@@ -5432,7 +5432,7 @@ unsafe fn game_weekly_club_unrest() {
             let n = read_i16(comp_object_of_record(division) + league::CLUB_COUNT);
             let mut f = if n > 0 { read_f64(board_week_rdata::F64_22) / n as f64 } else { read_f64(rdata::F64_1) };
             let r = read_i16(division + competition::REPUTATION) as i32;
-            let rep = read_i16(c + club::REPUTATION) as i32;
+            let rep = c.reputation() as i32;
             if r >= 10 && rep > r * 500 {
                 let x = ((rep - r * 500) + (rep - 5000)) as f64 * read_f64(rdata::F64_0_0002) + read_f64(rdata::F64_1);
                 f = game_pow(x * f, read_f64(rdata::F64_1_5));
@@ -5450,50 +5450,50 @@ unsafe fn game_weekly_club_unrest() {
         write_i8(state + 4, mood);
         write_u8(state + 5, 0);
         for k in 0..50 {
-            let p = read_usize(c + club::SQUAD + k * 4);
-            if p == 0 || read_usize(p + staff::PLAYER) == 0 || read_i32(p) >= read_i32(G_STAFF_COUNT) {
+            let p = Staff(c.squad(k));
+            if p.is_null() || p.player().addr() == 0 || read_i32(p.addr()) >= read_i32(G_STAFF_COUNT) {
                 continue;
             }
-            let contract = exe::contract_manager_get_contract(read_usize(G_CONTRACT_MANAGER), p);
+            let contract = Contract(exe::contract_manager_get_contract(read_usize(G_CONTRACT_MANAGER), p));
             let first_team = |ct: usize| matches!(read_u8(ct + contract::SQUAD_STATUS) & 0xf0, 0x10 | 0x20 | 0x30);
-            if contract != 0 && read_u32(contract + contract::GRIEVANCES) != 0
-                && (first_team(contract) || read_i16(read_usize(p + staff::PLAYER) + player_sheet::WORLD_REPUTATION) > 0x128e
-                    || read_i8(contract + contract::HAPPINESS) > 0x41)
+            if !contract.is_null() && contract.grievances() != 0
+                && (first_team(contract.addr()) || read_i16(p.player().addr() + player_sheet::WORLD_REPUTATION) > 0x128e
+                    || contract.happiness() > 0x41)
             {
-                let again = exe::contract_manager_get_contract(read_usize(G_CONTRACT_MANAGER), p);
-                write_usize(G_CONTRACT_LOOKUP_RESULT, again);
-                let contract_club = if again != 0 { read_usize(G_CLUB_TABLE) + read_i32(again + contract::CLUB) as usize * club::SIZE } else { 0 };
-                if read_usize(p + staff::CLUB_JOB) == contract_club
-                    && (exe::staff_contract_get_flags(contract) != 4 || read_i8(p + staff::PROFESSIONALISM) < 10)
+                let again = Contract(exe::contract_manager_get_contract(read_usize(G_CONTRACT_MANAGER), p));
+                write_usize(G_CONTRACT_LOOKUP_RESULT, again.addr());
+                let contract_club = if !again.is_null() { read_usize(G_CLUB_TABLE) + (again.club() as i32) as usize * club::SIZE } else { 0 };
+                if p.club_job().addr() == contract_club
+                    && (exe::staff_contract_get_flags(contract) != 4 || p.professionalism() < 10)
                 {
                     write_u8(state + 5, read_u8(state + 5).wrapping_add(1)); // fz_d_1: an unsettled key player
                 }
             }
-            let manager = read_usize(c + club::MANAGER);
-            let own_state = read_usize(G_CLUB_STATE_TABLE) + read_i32(c) as usize * 6;
+            let manager = c.manager().addr();
+            let own_state = read_usize(G_CLUB_STATE_TABLE) + read_i32(c.addr()) as usize * 6;
             if manager != 0 {
-                if contract == 0 {
+                if contract.is_null() {
                     continue;
                 }
                 let since = |s: usize| exe::date_days_since(G_CURRENT_DATE, read_u32(s + staff::DATE_JOINED_CLUB), read_u32(s + staff::DATE_JOINED_CLUB_LEAP_YEAR));
-                if since(manager) > 100 && losing > 1 && read_u32(contract + contract::GRIEVANCES) & 0x1000_0000 == 0 && since(p) > 30
-                    && read_i8(own_state + 4) < -2 && first_team(contract) && exe::staff_is_favoured_by(p, manager) == 0
-                    && read_i8(p + staff::LOYALTY) < 0x12 && read_i8(p + staff::LOYALTY) as i32 - losing < 5
-                    && read_i8(p + staff::AMBITION) as i32 + losing > 0xf
+                if since(manager) > 100 && losing > 1 && contract.grievances() & 0x1000_0000 == 0 && since(p.addr()) > 30
+                    && read_i8(own_state + 4) < -2 && first_team(contract.addr()) && exe::staff_is_favoured_by(p, manager) == 0
+                    && p.loyalty() < 0x12 && p.loyalty() as i32 - losing < 5
+                    && p.ambition() as i32 + losing > 0xf
                 {
                     covered!("fz_d_1 player wants out");
                     exe::staff_contract_apply_event_flags(contract, 0x1000_0000, 0);
                 }
             }
-            if contract == 0 || read_u32(contract + contract::GRIEVANCES) & 0x1000_0000 == 0 {
+            if contract.is_null() || contract.grievances() & 0x1000_0000 == 0 {
                 continue;
             }
-            let loyalty = read_i8(p + staff::LOYALTY) as i32;
+            let loyalty = p.loyalty() as i32;
             if winning != 0 && (loyalty + winning > 0xf || winning > 2 || read_i8(own_state + 4) > 0 || exe::utils_random(loyalty) > 5) {
                 exe::staff_contract_clear_grievances(contract, 0x1000_0000);
             } else {
                 covered!("fz_d_1 board confidence down");
-                core::mem::transmute::<usize, unsafe extern "thiscall" fn(usize, usize, u32)>(0x5cdde0)(read_usize(G_MANAGER_MANAGER), c, -5i32 as u32);
+                core::mem::transmute::<usize, unsafe extern "thiscall" fn(usize, usize, u32)>(0x5cdde0)(read_usize(G_MANAGER_MANAGER), c.addr(), -5i32 as u32);
             }
         }
     }
@@ -5503,7 +5503,7 @@ unsafe fn game_weekly_club_unrest() {
 /// the game date is after `G_TRANSFER_RULE_CHANGE_DATE` (`exe::date_operator_3e`) they come into force
 /// (`G_MAX_CONTRACT_LENGTH_YEARS` = 5, `exe::news_post_transfer_system_change(1)`); exactly 25 days before it
 /// (`exe::date_sub_days`, `exe::date_operator_3d_3d`), the warning news (`exe::news_post_transfer_system_change(0)`).
-unsafe fn game_day_transfer_rules() {
+pub(crate) unsafe fn game_day_transfer_rules() {
     if read_u8(G_FIFA_TRANSFER_RULES_FEATURE_ENABLED) == 0 {
         return;
     }
@@ -5533,7 +5533,7 @@ unsafe fn game_day_transfer_rules() {
 /// the clubs sorted by reputation, the referees freed, the simulated matches, the managers, the stadiums, the AWOL
 /// list, the hearings, the fines, the squad relationships, the missed training, the fog of war (with the attribute
 /// masking on) and the FIFA transfer rules.
-unsafe fn game_day_world_slice() {
+pub(crate) unsafe fn game_day_world_slice() {
     let today = G_CURRENT_DATE;
     core::mem::transmute::<usize, unsafe extern "thiscall" fn(usize)>(0x795360)(read_usize(G_NOTES));
     if exe::date_get_weekday(today) as i16 == 1 {
@@ -5592,15 +5592,15 @@ unsafe fn game_day_world_slice() {
 /// when its reputation is above 6250 or (start + id) % 7 = 0; in a selected one when its division is not the "lower
 /// division" key (`KEY_CLUB_COMP_A_LOWER_DIVISION`) or (start + id) % 7 = 0. Then the media's transfer interest and the
 /// story log's expiry.
-unsafe fn game_day_computer_bids() {
+pub(crate) unsafe fn game_day_computer_bids() {
     let shortlists = read_usize(read_usize(G_TRANSFER_MANAGER) + transfer_manager_fields::SHORTLIST_MANAGER);
     let start = exe::utils_random(2);
     let mut i = 0i32;
     while i < read_i32(G_CLUB_COUNT) {
         let id = read_i32(read_usize(G_CLUB_REPUTATION_ORDER) + i as usize * 4);
         i += 1;
-        let c = read_usize(G_CLUB_TABLE) + id as usize * club::SIZE;
-        if read_usize(c + club::NATION) == 0 {
+        let c = Club(read_usize(G_CLUB_TABLE) + id as usize * club::SIZE);
+        if c.nation().addr() == 0 {
             continue;
         }
         let record = read_usize(shortlists + shortlist_manager_fields::CLUB_SHORTLISTS) + id as usize * 9;
@@ -5608,19 +5608,19 @@ unsafe fn game_day_computer_bids() {
             write_u8(record + club_shortlist::DAYS, read_u8(record + club_shortlist::DAYS) + 1);
         }
         if exe::shortlist_manager_count_slots_with_bids(shortlists, c, u32::MAX) == 0 && read_u8(record + club_shortlist::ACTIVE) == 2 {
-            core::mem::transmute::<usize, unsafe extern "thiscall" fn(usize, usize)>(0x83a730)(shortlists, c);
+            core::mem::transmute::<usize, unsafe extern "thiscall" fn(usize, usize)>(0x83a730)(shortlists, c.addr());
         } else if read_u8(record + club_shortlist::DAYS) as i32 > exe::utils_random(0x46) + 0x1e && exe::utils_random(5) == 0 {
-            core::mem::transmute::<usize, unsafe extern "thiscall" fn(usize, usize)>(0x83a730)(shortlists, c);
+            core::mem::transmute::<usize, unsafe extern "thiscall" fn(usize, usize)>(0x83a730)(shortlists, c.addr());
         }
         let turn = (start + id) % 7 == 0;
-        let bids = if read_u8(read_usize(c + club::NATION) + nation::LEAGUE_SELECTED) == 0 {
-            read_i16(c + club::REPUTATION) > 0x186a || turn
+        let bids = if read_u8(c.nation().addr() + nation::LEAGUE_SELECTED) == 0 {
+            c.reputation() > 0x186a || turn
         } else {
-            let division = read_usize(c + club::DIVISION);
+            let division = c.division().addr();
             (division != 0 && read_i32(division) != read_i32(KEY_CLUB_COMP_A_LOWER_DIVISION)) || turn
         };
         if bids {
-            core::mem::transmute::<usize, unsafe extern "thiscall" fn(usize, usize)>(0x84a020)(shortlists, c); // fz_d_1: the club bids today
+            core::mem::transmute::<usize, unsafe extern "thiscall" fn(usize, usize)>(0x84a020)(shortlists, c.addr()); // fz_d_1: the club bids today
         }
     }
     core::mem::transmute::<usize, unsafe extern "thiscall" fn(usize)>(0x754a30)(read_usize(G_MEDIA));
@@ -5735,8 +5735,7 @@ pub(crate) unsafe extern "C" fn game_main_day_loop() {
         }
         // through its address, as the original calls it: the detour runs it on the simulation's private stack, where the
         // match engine takes the address of one of its locals (+0x4792); a direct call left that address on this stack
-        let human_turn: unsafe extern "C" fn(usize) -> u8 = core::mem::transmute(0x5cde40usize);
-        while human_turn(next_turn.as_mut_ptr() as usize) != 0 {}
+        while exe::game_run_human_turn(next_turn.as_mut_ptr() as usize) != 0 {}
         let slice = read_u8(G_CURRENT_DAY_SLICE).wrapping_add(1);
         write_u8(G_CURRENT_DAY_SLICE, slice);
         if slice > 2 {
@@ -5752,4 +5751,31 @@ pub(crate) unsafe extern "C" fn game_main_day_loop() {
         exe::screenmanager_send_network_status_message(G_SCREEN_MANAGER, BACKGROUND_TEXT, -1, 0, -1);
         exe::pump_messages();
     }
+}
+
+/// The contract's playing-time mood (`contract::HAPPINESS`, a signed byte, returned in AL).
+///
+/// An out-of-line accessor of game.cpp (`mov al, [ecx+0x3d]; ret`), called by the staff profile's Transfer tab
+/// (0x87dd80, in the original) and by the daily person pass (0x5ce2d0, already in Rust, which reads the field itself).
+/// Original: `contract_get_playing_time_mood` (0x5d5a30, game.cpp, thiscall).
+pub(crate) unsafe extern "thiscall" fn contract_get_playing_time_mood(this: usize) -> u8 {
+    Contract(this).happiness() as u8
+}
+
+/// The contract's rotation complaints byte (`contract::UNHAPPY_FLAG`, signed, returned in AL).
+///
+/// An out-of-line accessor of game.cpp (`mov al, [ecx+0x3e]; ret`), with the same callers as
+/// `contract_get_playing_time_mood`.
+/// Original: `contract_get_rotation_complaints` (0x5d5a40, game.cpp, thiscall).
+pub(crate) unsafe extern "thiscall" fn contract_get_rotation_complaints(this: usize) -> u8 {
+    Contract(this).unhappy_flag() as u8
+}
+
+/// The contract's grievance and transfer status bits (`contract::GRIEVANCES`, the whole dword).
+///
+/// An out-of-line accessor of game.cpp (`mov eax, [ecx+0x45]; ret`), called by the staff profile's Transfer tab
+/// (0x87dd80, in the original; 40 sites) and by the daily person pass (0x5ce2d0, already in Rust).
+/// Original: `contract_get_status_flags` (0x5d5a50, game.cpp, thiscall).
+pub(crate) unsafe extern "thiscall" fn contract_get_status_flags(this: usize) -> u32 {
+    Contract(this).grievances()
 }

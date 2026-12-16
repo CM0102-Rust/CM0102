@@ -944,3 +944,17 @@ pub(crate) const SHORTLIST_VOTED: usize = 0x987e5c;
 
 /// The year award's shortlist (+0x1f) [inference: read only here and by the shortlist news].
 pub(crate) const YEAR_AWARD_SHORTLIST: usize = 0x1f;
+
+/// Rule: the base award writes no news; each award class writes its own.
+///
+/// `AWARD::write_news(a, b, c)`: does nothing and drops its three arguments. Only the AWARD base vtable (0x967864,
+/// slot 0xc) holds it; every award class overrides the slot.
+/// Original: `AWARD::write_news` (0x412ec0, award_manager.cpp, thiscall, ret 0xc).
+pub(crate) unsafe extern "thiscall" fn award_write_news(_this: usize, _a: u32, _b: u32, _c: u32) {}
+
+
+/// Comparer for `award_write_news`: the original, then the copy (both empty).
+pub(crate) unsafe extern "thiscall" fn compare_award_write_news(this: usize, a: u32, b: u32, c: u32) {
+    original_fn::<unsafe extern "thiscall" fn(usize, u32, u32, u32)>(IDX_AWARD_WRITE_NEWS)(this, a, b, c);
+    award_write_news(this, a, b, c);
+}

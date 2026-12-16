@@ -2095,3 +2095,30 @@ pub(crate) unsafe extern "thiscall" fn match_events_add_event(t: usize, a1: u32,
     }
     0
 }
+
+#[allow(clippy::too_many_arguments)]
+pub(crate) unsafe extern "thiscall" fn port_6d6f70(this: usize, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32, a6: u32, a7: u32) {
+    use std::sync::atomic::{AtomicU32, Ordering::Relaxed};
+    // 0x6d6f70 may call itself (one comment triggers another): only the outer call is recorded
+    static DEPTH: AtomicU32 = AtomicU32::new(0);
+    let f: unsafe extern "thiscall" fn(usize, u32, u32, u32, u32, u32, u32, u32) = core::mem::transmute(PORT_6D6F70.load(Relaxed));
+    // inside a tape recording (the last two arguments are -1 and 0 in the ported callers)
+    if is_recording() {
+        let codigo = if RECORD_A7.load(Relaxed) { a1 & 0xffff | (a7 & 0xff) << 16 } else { a1 };
+        call_recording(0x6d6f70, this, [codigo, a2, a3, a4, a5], || {
+            f(this, a1, a2, a3, a4, a5, a6, a7);
+            0
+        });
+        return;
+    }
+    let level = DEPTH.fetch_add(1, Relaxed);
+    // in the autotest the narrator is fake: the call is only recorded
+    if !SYNTHETIC.load(Relaxed) {
+        f(this, a1, a2, a3, a4, a5, a6, a7);
+    }
+    DEPTH.fetch_sub(1, Relaxed);
+    if level == 0 && RECORDING_6D6F70.load(Relaxed) {
+        let depois = crate::comparison::MemorySnapshot::read(&crate::rng::STATE_REGIONS);
+        TAPE_6D6F70.lock().unwrap_or_else(|e| e.into_inner()).push((this, [a1, a2, a3, a4, a5, a6, a7], depois));
+    }
+}

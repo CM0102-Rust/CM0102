@@ -3868,3 +3868,40 @@ impl ScreenMatch {
 
 /// The history list entry: the season year (word) and a whole 0x38b-byte club record set after it; at most 500.
 pub(crate) const CLUB_RECORDS_HISTORY_ENTRY_SIZE: usize = 0x38d;
+
+/// Returns the day of the year of a date (0 = January 1st): the word at +0 of the 8-byte `Date`.
+///
+/// `Date::get_day()`: `mov ax, [ecx]; ret`. Only ax is written; the high word of eax is whatever the caller left in it
+/// (the copy returns it as 0). Its only callers, the record news writers of club_records.cpp and comp_screens.cpp,
+/// pass it on as a `short` (Match_Stats::fixture_entry_matches), so the high word is never read.
+/// Original: `Date::get_day` (0x450a70, club_records.cpp, thiscall).
+pub(crate) unsafe extern "thiscall" fn date_get_day(this: *const GameDate) -> u32 {
+    covered!("fz_b_1 day of the year");
+    (*this).day as u16 as u32 // fz_b_1: the day word
+}
+
+/// Returns the year of a date: the word at +2 of the 8-byte `Date`.
+///
+/// `Date::get_year()`: `mov ax, [ecx+2]; ret`. Only ax is written; the high word of eax is the caller's (0 in the
+/// copy), never read by the callers (the same two record news writers, which pass it on as a `short`).
+/// Original: `Date::get_year` (0x450a80, club_records.cpp, thiscall).
+pub(crate) unsafe extern "thiscall" fn date_get_year(this: *const GameDate) -> u32 {
+    covered!("fz_b_1 year");
+    (*this).year as u32 // fz_b_1: the year word
+}
+
+/// Comparer for `date_get_day`: the low word, side by side (the high word of the original's eax is the caller's).
+pub(crate) unsafe extern "thiscall" fn compare_date_get_day(this: *const GameDate) -> u32 {
+    let r = original_fn::<unsafe extern "thiscall" fn(*const GameDate) -> u32>(IDX_DATE_GET_DAY)(this);
+    let n = date_get_day(this);
+    SCOREBOARD.record(r as u16 == n as u16, || format!("date_get_day({:?}) original {:#x} rust {:#x}", *this, r as u16, n as u16));
+    r
+}
+
+/// Comparer for `date_get_year`: the low word, side by side.
+pub(crate) unsafe extern "thiscall" fn compare_date_get_year(this: *const GameDate) -> u32 {
+    let r = original_fn::<unsafe extern "thiscall" fn(*const GameDate) -> u32>(IDX_DATE_GET_YEAR)(this);
+    let n = date_get_year(this);
+    SCOREBOARD.record(r as u16 == n as u16, || format!("date_get_year({:?}) original {:#x} rust {:#x}", *this, r as u16, n as u16));
+    r
+}

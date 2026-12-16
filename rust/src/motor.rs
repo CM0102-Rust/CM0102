@@ -6724,8 +6724,39 @@ routines! {
     Prologue { address: 0x93e780, bytes: &[0x55, 0x8b, 0xec, 0x8b, 0x45, 0x08] } => t2k_purge_memory, compare_t2k_purge_memory;
     Prologue { address: 0x93de70, bytes: &[0x55, 0x8b, 0xec, 0x83, 0xec, 0x44] } => t2k_new_transformation, compare_t2k_new_transformation;
     Prologue { address: 0x93e8c0, bytes: &[0x55, 0x8b, 0xec, 0x8b, 0x45, 0x08] } => t2k_render_glyph, compare_t2k_render_glyph;
+    Prologue { address: 0x48cea0, bytes: &[0xc2, 0x04, 0x00, 0x90, 0x90] } => comp_shared_noop_ret4, compare_comp_shared_noop_ret4;
+    Prologue { address: 0x48ceb0, bytes: &[0x33, 0xc0, 0xc2, 0x04, 0x00] } => comp_shared_return_zero_ret4, compare_comp_shared_return_zero_ret4;
+    Prologue { address: 0x583470, bytes: &[0xc2, 0x04, 0x00, 0x90, 0x90] } => shared_noop_ret4, compare_shared_noop_ret4;
+    Prologue { address: 0x48c5f0, bytes: &[0xb0, 0x14, 0xc2, 0x0c, 0x00] } => comp_get_match_importance, compare_comp_get_match_importance;
+    Prologue { address: 0x48c6a0, bytes: &[0x33, 0xc0, 0xc2, 0x10, 0x00] } => comp_create_schedule, compare_comp_create_schedule;
+    Prologue { address: 0x48c6b0, bytes: &[0x33, 0xc0, 0xc2, 0x14, 0x00] } => comp_announce_team_status, compare_comp_announce_team_status;
+    Prologue { address: 0x528080, bytes: &[0xa1, 0xa4, 0x23, 0xae, 0x00] } => database_free_all_tables, compare_database_free_all_tables;
+    Prologue { address: 0x524d50, bytes: &[0x8b, 0x44, 0x24, 0x08, 0x8b, 0x4c, 0x24, 0x04] } => load_database_from_files, compare_load_database_from_files;
+    Prologue { address: 0x48c690, bytes: &[0xb8, 0x01, 0x00, 0x00, 0x00] } => comp_add_result, compare_comp_add_result;
+    Prologue { address: 0x48ce60, bytes: &[0x32, 0xc0, 0xc2, 0x08, 0x00] } => comp_check_complete, compare_comp_check_complete;
+    Prologue { address: 0x48ce80, bytes: &[0xb0, 0x01, 0xc2, 0x08, 0x00] } => comp_update_for_date, compare_comp_update_for_date;
+    Prologue { address: 0x412ec0, bytes: &[0xc2, 0x0c, 0x00, 0x90, 0x90] } => award_write_news, compare_award_write_news;
+    Prologue { address: 0x7e7850, bytes: &[0x33, 0xc0, 0xc2, 0x10, 0x00] } => ruling_body_is_one_booking_from_ban, compare_ruling_body_is_one_booking_from_ban;
+    Prologue { address: 0x48ce90, bytes: &[0xb8, 0x01, 0x00, 0x00, 0x00] } => comp_shared_return_one, compare_comp_shared_return_one;
+    Prologue { address: 0x48c6c0, bytes: &[0x33, 0xc0, 0xc2, 0x18, 0x00] } => comp_update_staff_records_for_status, compare_comp_update_staff_records_for_status;
+    Prologue { address: 0x4011c0, bytes: &[0x66, 0x33, 0xc0, 0xc2, 0x04, 0x00] } => comp_get_qualification_status, compare_comp_get_qualification_status;
+    Prologue { address: 0x4011d0, bytes: &[0x32, 0xc0, 0xc2, 0x04, 0x00] } => comp_get_qualification_status_change, compare_comp_get_qualification_status_change;
+    Prologue { address: 0x4011e0, bytes: &[0x0c, 0xff, 0xc2, 0x04, 0x00] } => league_get_fixed_draw_slot, compare_league_get_fixed_draw_slot;
+    Prologue { address: 0x4011f0, bytes: &[0xc2, 0x08, 0x00, 0x90, 0x90] } => shared_noop_ret8, compare_shared_noop_ret8;
+    Prologue { address: 0x404480, bytes: &[0xb8, 0x01, 0x00, 0x00, 0x00] } => shared_return_true, compare_shared_return_true;
+    Prologue { address: 0x48e180, bytes: &[0xb0, 0x02, 0xc3, 0x90, 0x90] } => comp_get_table_layout_type, compare_comp_get_table_layout_type;
+    Prologue { address: 0x4110b0, bytes: &[0xb0, 0x03, 0xc3, 0x90, 0x90] } => aus_nsl_get_table_layout_type, compare_aus_nsl_get_table_layout_type;
+    Prologue { address: 0x48ce70, bytes: &[0x33, 0xc0, 0xc3, 0x90, 0x90] } => comp_shared_return_zero, compare_comp_shared_return_zero;
+    Prologue { address: 0x450a70, bytes: &[0x66, 0x8b, 0x01, 0xc3, 0x90] } => date_get_day, compare_date_get_day;
+    Prologue { address: 0x450a80, bytes: &[0x66, 0x8b, 0x41, 0x02, 0xc3] } => date_get_year, compare_date_get_year;
+    Prologue { address: 0x5a8f60, bytes: &[0xc3, 0x90, 0x90, 0x90, 0x90] } => shared_noop_ret0_5a8f60, compare_shared_noop_ret0_5a8f60;
+    Prologue { address: 0x7ef270, bytes: &[0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => sco_first_advance_stage, compare_sco_first_advance_stage;
+    Prologue { address: 0x7ef340, bytes: &[0x6a, 0xff, 0x68, 0x9e, 0x0b, 0x96, 0x00] } => sco_first_create_playoff_group, compare_sco_first_create_playoff_group;
+    Prologue { address: 0x5d5a30, bytes: &[0x8a, 0x41, 0x3d, 0xc3, 0x90] } => contract_get_playing_time_mood, compare_contract_get_playing_time_mood;
+    Prologue { address: 0x5d5a40, bytes: &[0x8a, 0x41, 0x3e, 0xc3, 0x90] } => contract_get_rotation_complaints, compare_contract_get_rotation_complaints;
+    Prologue { address: 0x5d5a50, bytes: &[0x8b, 0x41, 0x45, 0xc3, 0x90] } => contract_get_status_flags, compare_contract_get_status_flags;
 }
-const N: usize = 6566;
+const N: usize = 6597;
 include!(concat!(env!("OUT_DIR"), "/indices.rs")); // IDX_<NAME>: the position of each routine (build.rs)
 
 /// Size of the engine object (the game allocates it with new(0xf63b)): side 1's block (+0xf5f2, 0x36
@@ -7642,6 +7673,9 @@ pub(crate) use self::compare_comp_intercomp_goldcup::*;
 #[path = "motor/compare/comp/league.rs"]
 pub(crate) mod compare_comp_league;
 pub(crate) use self::compare_comp_league::*;
+#[path = "motor/compare/comp/leagues/arg_prm.rs"]
+pub(crate) mod compare_comp_leagues_arg_prm;
+pub(crate) use self::compare_comp_leagues_arg_prm::*;
 #[path = "motor/compare/comp/leagues/arg_second.rs"]
 pub(crate) mod compare_comp_leagues_arg_second;
 pub(crate) use self::compare_comp_leagues_arg_second::*;
@@ -8480,6 +8514,79 @@ pub(crate) use self::zipdir::*;
 // ---------- 161st batch: watch list, position code and staff criterion ----------
 
 compare_value!(compare_staff_criterion, staff_criterion, IDX_STAFF_CRITERION, () -> u32);
+
+// ---------- fz_a_7: the default extra save and load and the empty one-argument body ----------
+
+// Comparer for `comp_shared_return_zero_ret4`: the original and the copy side by side (the value).
+compare_value!(compare_comp_shared_return_zero_ret4, comp_shared_return_zero_ret4, IDX_COMP_SHARED_RETURN_ZERO_RET4, (file: usize) -> u32);
+
+// ---------- fz_a_3: the friendly's defaults: importance, schedule and announcement ----------
+
+// Comparer for `comp_get_match_importance`: the original and the copy side by side (the value).
+compare_value!(compare_comp_get_match_importance, comp_get_match_importance, IDX_COMP_GET_MATCH_IMPORTANCE, (fixture: usize, side: u32, out: usize) -> u8);
+
+// Comparer for `comp_create_schedule`: the original and the copy side by side (the value).
+compare_value!(compare_comp_create_schedule, comp_create_schedule, IDX_COMP_CREATE_SCHEDULE, (stage: u32, rounds: usize, extra: usize, league: usize) -> usize);
+
+// Comparer for `comp_announce_team_status`: the original and the copy side by side (the value).
+compare_value!(compare_comp_announce_team_status, comp_announce_team_status, IDX_COMP_ANNOUNCE_TEAM_STATUS, (a: u32, b: u32, c: u32, d: u32, e: u32) -> u32);
+
+// ---------- fz_a_1: the base competition's defaults that no live competition uses ----------
+
+// Comparer for `comp_add_result`: the original and the copy side by side (the value).
+compare_value!(compare_comp_add_result, comp_add_result, IDX_COMP_ADD_RESULT, (fixture: usize, flag: u32) -> u32);
+
+// Comparer for `comp_check_complete`: the original and the copy side by side (the value).
+compare_value!(compare_comp_check_complete, comp_check_complete, IDX_COMP_CHECK_COMPLETE, (a: u32, b: u32) -> u8);
+
+// Comparer for `comp_update_for_date`: the original and the copy side by side (the value).
+compare_value!(compare_comp_update_for_date, comp_update_for_date, IDX_COMP_UPDATE_FOR_DATE, (day: u32, year: u32) -> u8);
+
+// ---------- fz_a_2: the defaults of the award and ruling body bases and the shared return-one ----------
+
+// Comparer for `ruling_body_is_one_booking_from_ban`: the original and the copy side by side (the value).
+compare_value!(compare_ruling_body_is_one_booking_from_ban, ruling_body_is_one_booking_from_ban, IDX_RULING_BODY_IS_ONE_BOOKING_FROM_BAN, (a: u32, b: u32, c: u32, d: u32) -> u32);
+
+// Comparer for `comp_shared_return_one`: the original and the copy side by side (the value).
+compare_value!(compare_comp_shared_return_one, comp_shared_return_one, IDX_COMP_SHARED_RETURN_ONE, () -> u32);
+
+// ---------- fz_a_4: a club's or national team's status in a competition without its own rule ----------
+
+// Comparer for `comp_update_staff_records_for_status`: the original and the copy side by side (the value).
+compare_value!(compare_comp_update_staff_records_for_status, comp_update_staff_records_for_status, IDX_COMP_UPDATE_STAFF_RECORDS_FOR_STATUS, (a: u32, b: u32, c: u32, d: u32, e: u32, f: u32) -> u32);
+
+// Comparer for `comp_get_qualification_status`: the original and the copy side by side (the value).
+compare_value!(compare_comp_get_qualification_status, comp_get_qualification_status, IDX_COMP_GET_QUALIFICATION_STATUS, (club: usize) -> u16);
+
+// Comparer for `comp_get_qualification_status_change`: the original and the copy side by side (the value).
+compare_value!(compare_comp_get_qualification_status_change, comp_get_qualification_status_change, IDX_COMP_GET_QUALIFICATION_STATUS_CHANGE, (club: usize) -> u8);
+
+// ---------- fz_a_5: the fixed draw slot of the leagues and the shared return-true ----------
+
+// Comparer for `league_get_fixed_draw_slot`: the original and the copy side by side (the value).
+compare_value!(compare_league_get_fixed_draw_slot, league_get_fixed_draw_slot, IDX_LEAGUE_GET_FIXED_DRAW_SLOT, (club: usize) -> u8);
+
+// Comparer for `shared_return_true`: the original and the copy side by side (the value).
+compare_value!(compare_shared_return_true, shared_return_true, IDX_SHARED_RETURN_TRUE, () -> u32);
+
+// ---------- fz_a_6: the table layout of the competition history ----------
+
+// Comparer for `comp_get_table_layout_type`: the original and the copy side by side (the value).
+compare_value!(compare_comp_get_table_layout_type, comp_get_table_layout_type, IDX_COMP_GET_TABLE_LAYOUT_TYPE, () -> u8);
+
+// Comparer for `aus_nsl_get_table_layout_type`: the original and the copy side by side (the value).
+compare_value!(compare_aus_nsl_get_table_layout_type, aus_nsl_get_table_layout_type, IDX_AUS_NSL_GET_TABLE_LAYOUT_TYPE, () -> u8);
+
+// ---------- fz_a_8: the shared return-zero: the season reset test and the kit test ----------
+
+// Comparer for `comp_shared_return_zero`: the original and the copy side by side (the value).
+compare_value!(compare_comp_shared_return_zero, comp_shared_return_zero, IDX_COMP_SHARED_RETURN_ZERO, () -> u32);
+
+// ---------- fz_d_3: three out-of-line contract accessors of game.cpp (read by the staff profile's Transfer tab) ----------
+
+compare_value!(compare_contract_get_playing_time_mood, contract_get_playing_time_mood, IDX_CONTRACT_GET_PLAYING_TIME_MOOD, () -> u8);
+compare_value!(compare_contract_get_rotation_complaints, contract_get_rotation_complaints, IDX_CONTRACT_GET_ROTATION_COMPLAINTS, () -> u8);
+compare_value!(compare_contract_get_status_flags, contract_get_status_flags, IDX_CONTRACT_GET_STATUS_FLAGS, () -> u32);
 
 // ---------- fz_e_1: the setjmp guard of the T2K entry points and the input stream's constructors and release (library_without_asserts, T2K t2kstrm.c) ----------
 
@@ -24733,33 +24840,6 @@ static RECORDING_6D6F70: std::sync::atomic::AtomicBool = std::sync::atomic::Atom
 static RECORD_A7: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 static TAPE_6D6F70: std::sync::Mutex<Vec<(usize, [u32; 7], crate::comparison::MemorySnapshot)>> = std::sync::Mutex::new(Vec::new());
 const PROLOGUE_6D6F70: Prologue = Prologue { address: 0x6d6f70, bytes: &[0x8a, 0x44, 0x24, 0x10, 0x83, 0xec, 0x20] };
-
-#[allow(clippy::too_many_arguments)]
-unsafe extern "thiscall" fn port_6d6f70(this: usize, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32, a6: u32, a7: u32) {
-    use std::sync::atomic::{AtomicU32, Ordering::Relaxed};
-    // 0x6d6f70 may call itself (one comment triggers another): only the outer call is recorded
-    static DEPTH: AtomicU32 = AtomicU32::new(0);
-    let f: unsafe extern "thiscall" fn(usize, u32, u32, u32, u32, u32, u32, u32) = core::mem::transmute(PORT_6D6F70.load(Relaxed));
-    // inside a tape recording (the last two arguments are -1 and 0 in the ported callers)
-    if is_recording() {
-        let codigo = if RECORD_A7.load(Relaxed) { a1 & 0xffff | (a7 & 0xff) << 16 } else { a1 };
-        call_recording(0x6d6f70, this, [codigo, a2, a3, a4, a5], || {
-            f(this, a1, a2, a3, a4, a5, a6, a7);
-            0
-        });
-        return;
-    }
-    let level = DEPTH.fetch_add(1, Relaxed);
-    // in the autotest the narrator is fake: the call is only recorded
-    if !SYNTHETIC.load(Relaxed) {
-        f(this, a1, a2, a3, a4, a5, a6, a7);
-    }
-    DEPTH.fetch_sub(1, Relaxed);
-    if level == 0 && RECORDING_6D6F70.load(Relaxed) {
-        let depois = crate::comparison::MemorySnapshot::read(&crate::rng::STATE_REGIONS);
-        TAPE_6D6F70.lock().unwrap_or_else(|e| e.into_inner()).push((this, [a1, a2, a3, a4, a5, a6, a7], depois));
-    }
-}
 
 compare_value!(compare_is_friendly, is_friendly, IDX_IS_FRIENDLY, (comp: usize) -> u32);
 compare_value!(compare_contract_of, contract_of, IDX_CONTRACT_OF, (pessoa: usize) -> usize);

@@ -654,3 +654,51 @@ pub(crate) unsafe fn compare_nations_new_season(name: &str, this: League, years:
     let ok = this.year() == year.wrapping_add(years) && this.active() == 0 && this.current_stage() as i32 == -1 && this.season_closed() == 0;
     SCOREBOARD.record(ok, || format!("{}({:#x}): year {} -> {}, +0x45 {}, +0x30 {}", name, this.addr(), year, this.year(), this.active(), this.current_stage() as i32));
 }
+
+/// Rule: a competition without its own rule gives a national team no expectation code.
+///
+/// `Comp::get_qualification_status(club)`: returns 0 in `ax` (`xor ax, ax`: only the low word is written; the callers
+/// read the word). Slot `comp_vtable::GET_QUALIFICATION_STATUS` of almost every competition (176 vtables); the World
+/// Cup, its qualifying sections and the European Championship override it. Read by `set_season_expectations` for a
+/// senior national team, from the competition it is playing (`exe::nationalteams_get_current_competition`), as the
+/// board's expectation flags.
+/// Original: `Comp::get_qualification_status` (0x4011c0, african_nations.cpp, thiscall, ret 0x4).
+pub(crate) unsafe extern "thiscall" fn comp_get_qualification_status(_this: usize, _club: usize) -> u16 {
+    0
+}
+
+/// Rule: a competition without its own rule grades a national team's manager 0 (no change).
+///
+/// `Comp::get_qualification_status_change(club)`: returns 0 in `al` (only the low byte is written). Slot
+/// `comp_vtable::GET_QUALIFICATION_STATUS_CHANGE` of almost every competition (176 vtables); the World Cup, its
+/// qualifying sections and the European Championship override it. Read by `review_national_team_performance` (the
+/// grade 0: confidence -250) and by screens.
+/// Original: `Comp::get_qualification_status_change` (0x4011d0, african_nations.cpp, thiscall, ret 0x4).
+pub(crate) unsafe extern "thiscall" fn comp_get_qualification_status_change(_this: usize, _club: usize) -> u8 {
+    0
+}
+
+/// Rule: in a league without its own rule no club has a fixed slot in the fixture draw.
+///
+/// `League::get_fixed_draw_slot(club)`: `or al, 0xff`, returns -1 in `al` (only the low byte is written). Slot 0xa8 of
+/// 117 league vtables. Only read by the fixture draw (0x686a70) of a league with `league_flags::FIXED_TABLE_SLOTS`; the
+/// leagues that set that flag override the slot.
+/// Original: `League::get_fixed_draw_slot` (0x4011e0, african_nations.cpp, thiscall, ret 0x4).
+pub(crate) unsafe extern "thiscall" fn league_get_fixed_draw_slot(_this: usize, _club: usize) -> u8 {
+    0xff
+}
+
+/// Rule: an empty body that drops two arguments.
+///
+/// `shared_noop_ret8(a, b)`: does nothing. Slot 0xac of 117 league vtables (the write of a club's fixed slot, only
+/// called by the fixture draw of a league with `league_flags::FIXED_TABLE_SLOTS`, whose leagues override it) and slot
+/// 0x8 of the RulingBody base vtable (replaced by every discipline rule class).
+/// Original: `shared_noop_ret8` (0x4011f0, african_nations.cpp, thiscall, ret 0x8).
+pub(crate) unsafe extern "thiscall" fn shared_noop_ret8(_this: usize, _a: u32, _b: u32) {}
+
+
+/// Comparer for `shared_noop_ret8`: the original, then the copy (both empty).
+pub(crate) unsafe extern "thiscall" fn compare_shared_noop_ret8(this: usize, a: u32, b: u32) {
+    original_fn::<unsafe extern "thiscall" fn(usize, u32, u32)>(IDX_SHARED_NOOP_RET8)(this, a, b);
+    shared_noop_ret8(this, a, b);
+}

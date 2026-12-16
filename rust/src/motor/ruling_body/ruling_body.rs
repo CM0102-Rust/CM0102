@@ -1072,3 +1072,14 @@ pub(crate) const BAN_TEXT_YELLOW_MATCHES: usize = 0xa7a8ec; // "One yellow card 
 pub(crate) const BAN_TEXT_YELLOW_DAYS: usize = 0xa7a894; // "One yellow card away from <scope> <n> day ban"
 
 pub(crate) const BAN_SCOPE_GLOBAL: usize = 0x9c3478; // "global"
+
+/// Rule: the base ruling body never says a player is one booking away from a ban.
+///
+/// `RulingBody::is_one_booking_from_ban(a, b, c, d)`: returns 0. Only the RulingBody base vtable (0x96f104, slot 0x14)
+/// holds it; the 43 discipline rule classes (vtables 0x96e9f4..) override the slot, and their constructors replace the
+/// base vtable right after `RulingBody::RulingBody` (0x7e7760).
+/// Original: `RulingBody::is_one_booking_from_ban` (0x7e7850, ruling_body.cpp, thiscall, ret 0x10).
+pub(crate) unsafe extern "thiscall" fn ruling_body_is_one_booking_from_ban(_this: usize, _a: u32, _b: u32, _c: u32, _d: u32) -> u32 {
+    0
+}
+

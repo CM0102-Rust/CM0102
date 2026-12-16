@@ -914,3 +914,16 @@ pub(crate) const ARG_PRM_SEEDED_AVERAGES: [(usize, i16, u8, i16, u8); 20] = [
     (0x9d01e4, 0, 0, 0, 0), // Banfield
     (0x9d0200, 0, 0, 0, 0), // Nueva Chicago
 ];
+
+/// Rule: a shared body that returns 1.
+///
+/// `shared_return_true()`: returns 1 in `eax`. Slot `comp_vtable::HAS_HOST_COUNTRY` of the European Championship, the
+/// Olympics and the World Cup (read by the season honours), `league_vtable::HAS_AUTOMATIC_PROMOTION` of the Argentine
+/// second division, the German regional leagues, the Spanish Segunda B, the Swedish second division and the Turkish
+/// second B, and `league_vtable::HAS_RELEGATION` of the Argentine first and second divisions, the Spanish Segunda B, the
+/// Swedish second division and the Turkish second B.
+/// Original: `shared_return_true` (0x404480, arg_prm.cpp, thiscall, ret 0).
+pub(crate) unsafe extern "thiscall" fn shared_return_true(_this: usize) -> u32 {
+    1
+}
+

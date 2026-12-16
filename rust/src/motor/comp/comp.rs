@@ -1613,3 +1613,129 @@ pub(crate) const AVERAGE_ROW_SEASON_POINTS: usize = 0xa;
 
 /// The season column the by-season order compares (a signed byte the Argentine second division sets to 2).
 pub(crate) const AVERAGE_SORT_SEASON: usize = 0xadae04;
+
+/// Rule: a competition without its own save has nothing extra to write.
+///
+/// `shared_noop_ret4_48cea0(file)`: does nothing and drops its argument. Slot 0x24 of 147 competition vtables (the
+/// extra save data), slot `comp_vtable::SAVE_TO_TEMP_FILE` of Comp itself and slot 0x10 of the Korean awards.
+/// Original: `shared_noop_ret4_48cea0` (0x48cea0, comp.cpp, thiscall, ret 0x4).
+pub(crate) unsafe extern "thiscall" fn comp_shared_noop_ret4(_this: usize, _file: usize) {}
+
+/// Rule: a competition without its own load has nothing extra to read and reports 0.
+///
+/// `shared_return_zero_ret4(file)`: returns 0 and drops its argument. Slot 0x20 of 147 competition vtables (the extra
+/// load data) and slot 0x18 of Comp itself.
+/// Original: `shared_return_zero_ret4` (0x48ceb0, comp.cpp, thiscall, ret 0x4).
+pub(crate) unsafe extern "thiscall" fn comp_shared_return_zero_ret4(_this: usize, _file: usize) -> u32 {
+    0
+}
+
+/// Comparer for `comp_shared_noop_ret4`: the original, then the copy (both empty).
+pub(crate) unsafe extern "thiscall" fn compare_comp_shared_noop_ret4(this: usize, file: usize) {
+    original_fn::<unsafe extern "thiscall" fn(usize, usize)>(IDX_COMP_SHARED_NOOP_RET4)(this, file);
+    comp_shared_noop_ret4(this, file);
+}
+
+/// Rule: a match of a competition without its own rule has importance 20.
+///
+/// `Comp::get_match_importance(fixture, side, out)`: returns 20 in `al` (only the low byte is written) and leaves `out`
+/// alone. Slot `comp_vtable::GET_MATCH_IMPORTANCE` of Comp, Friendly, the two France sub-competitions and the two
+/// CD-check placeholders; League and Cup override it. The only reader is `get_fixture_match_importance` (0x48e190),
+/// called by `record_match_result`, which returns early for friendlies.
+/// Original: `Comp::get_match_importance` (0x48c5f0, comp.cpp, thiscall, ret 0xc).
+pub(crate) unsafe extern "thiscall" fn comp_get_match_importance(_this: usize, _fixture: usize, _side: u32, _out: usize) -> u8 {
+    20
+}
+
+/// Rule: a competition without its own schedule has none.
+///
+/// `Comp::create_schedule(stage, &rounds, &extra, &league)`: returns null and writes none of the three outputs. Slot
+/// `comp_vtable::CREATE_SCHEDULE` of Comp, Friendly, the two France sub-competitions and the two CD-check placeholders;
+/// League and Cup override it.
+/// Original: `Comp::create_schedule` (0x48c6a0, comp.cpp, thiscall, ret 0x10).
+pub(crate) unsafe extern "thiscall" fn comp_create_schedule(_this: usize, _stage: u32, _rounds: usize, _extra: usize, _league: usize) -> usize {
+    0
+}
+
+/// Rule: a competition without its own announcements announces nothing.
+///
+/// `Comp::announce_team_status(a, b, c, d, e)`: returns 0 and touches nothing. Slot
+/// `comp_vtable::ANNOUNCE_TEAM_STATUS` of Comp, Friendly, the two France sub-competitions and the two CD-check
+/// placeholders; League and Cup override it (and call their own).
+/// Original: `Comp::announce_team_status` (0x48c6b0, comp.cpp, thiscall, ret 0x14).
+pub(crate) unsafe extern "thiscall" fn comp_announce_team_status(_this: usize, _a: u32, _b: u32, _c: u32, _d: u32, _e: u32) -> u32 {
+    0
+}
+
+/// Rule: the base competition takes a result without recording anything and reports it accepted.
+///
+/// `Comp::add_result(fixture, flag)`: returns 1 and touches nothing. Only the vtable of Comp itself (0x9689e8, slot
+/// `comp_vtable::ADD_RESULT`) holds it; every live competition (League, Cup and their subclasses) overrides the slot,
+/// so it could only run on an object between the Comp constructor and its subclass's, and no virtual call happens there.
+/// Original: `Comp::add_result` (0x48c690, comp.cpp, thiscall, ret 0x8).
+pub(crate) unsafe extern "thiscall" fn comp_add_result(_this: usize, _fixture: usize, _flag: u32) -> u32 {
+    1
+}
+
+/// Rule: the base competition is never complete.
+///
+/// `Comp::check_complete(a, b)`: returns 0 in `al` (`xor al, al`: only the low byte is written). Only the vtable of
+/// Comp itself (0x9689e8, slot `comp_vtable::CHECK_COMPLETE`) holds it; League, Cup and the other live competitions
+/// override it.
+/// Original: `Comp::check_complete` (0x48ce60, comp.cpp, thiscall, ret 0x8).
+pub(crate) unsafe extern "thiscall" fn comp_check_complete(_this: usize, _a: u32, _b: u32) -> u8 {
+    0
+}
+
+/// Rule: the base competition has nothing to do on a day and reports success.
+///
+/// `Comp::update_for_date(date)` (the date passed as two dwords): returns 1 in `al` (only the low byte is written).
+/// Only the vtable of Comp itself (0x9689e8, slot `comp_vtable::UPDATE_FOR_DATE`) holds it; League, Cup and the other
+/// live competitions override it.
+/// Original: `Comp::update_for_date` (0x48ce80, comp.cpp, thiscall, ret 0x8).
+pub(crate) unsafe extern "thiscall" fn comp_update_for_date(_this: usize, _day: u32, _year: u32) -> u8 {
+    1
+}
+
+/// Rule: a shared body that returns 1.
+///
+/// `shared_return_one()`: returns 1 in `eax` and pops nothing (so it serves thiscall slots with no arguments and cdecl
+/// calls alike). Slot `comp_vtable::SET_UP_RULES` of Comp, Friendly and the two France sub-competitions, and called
+/// cdecl with the two colours of a kit by the kit choice (`kit`, 0x6d47e0) only after `shared_return_zero` (0x48ce70)
+/// returned non-zero, which it never does.
+/// Original: `shared_return_one` (0x48ce90, comp.cpp, thiscall, ret 0).
+pub(crate) unsafe extern "thiscall" fn comp_shared_return_one(_this: usize) -> u32 {
+    1
+}
+
+/// Rule: a competition without its own rule records nothing in the staff records for a club's status.
+///
+/// `Comp::update_staff_records_for_status(a, b, c, d, e, f)`: returns 0 and touches nothing. Slot
+/// `comp_vtable::UPDATE_STAFF_RECORDS_FOR_STATUS` of Comp, Friendly, the Irish super cup, the two France
+/// sub-competitions and the two CD-check placeholders; League and Cup override it.
+/// Original: `Comp::update_staff_records_for_status` (0x48c6c0, comp.cpp, thiscall, ret 0x18).
+pub(crate) unsafe extern "thiscall" fn comp_update_staff_records_for_status(_this: usize, _a: u32, _b: u32, _c: u32, _d: u32, _e: u32, _f: u32) -> u32 {
+    0
+}
+
+/// Rule: the default table layout of a competition is 2.
+///
+/// `Comp::get_table_layout_type()`: returns 2 in `al` (only the low byte is written). Slot 0x50 of 182 competition
+/// vtables; the competition history screens read it to add the Winners tab and choose its columns.
+/// Original: `Comp::get_table_layout_type` (0x48e180, comp.cpp, thiscall, ret 0).
+pub(crate) unsafe extern "thiscall" fn comp_get_table_layout_type(_this: usize) -> u8 {
+    2
+}
+
+/// Rule: a shared body that returns 0.
+///
+/// `shared_return_zero()`: returns 0 in `eax` and pops nothing (so it serves thiscall slots with no arguments and cdecl
+/// calls alike). Slot 0x2c of 183 competition vtables: the season reset test that `game_season_update_pass` (0x5d5ae0)
+/// asks of every competition before its season update (non-zero: the competition is skipped), also read by
+/// `update_transfer_window_news` (0x8c6bc0); and called cdecl with the two colours of each kit by the kit choice
+/// (`kit`, 0x6d47e0), where non-zero would call `shared_return_one` on them (which changes nothing).
+/// Original: `shared_return_zero` (0x48ce70, comp.cpp, thiscall, ret 0).
+pub(crate) unsafe extern "thiscall" fn comp_shared_return_zero(_this: usize) -> u32 {
+    covered!("fz_a_8 shared zero");
+    0 // fz_a_8: the shared zero
+}

@@ -4195,24 +4195,25 @@ pub(crate) unsafe extern "thiscall" fn compare_staff_contract_clear_flags(this: 
 /// Original: `STAFF_CONTRACT::apply_event_flags` (0x867700, staff_contracts.cpp, thiscall, ret 8). In the DLL it stays
 /// with the original; this port is hooked only in the standalone exe.
 pub(crate) unsafe extern "thiscall" fn staff_contract_apply_event_flags(c: usize, bits: u32, other: usize) {
-    let person = || staff_at(read_i32(c) as isize).addr();
-    let club = club_at(read_i32(c + 4) as isize).addr();
-    let id = read_i32(c);
+    let c = Contract(c);
+    let person = || staff_at(read_i32(c.addr()) as isize).addr();
+    let club = club_at(read_i32(c.addr() + 4) as isize).addr();
+    let id = read_i32(c.addr());
     if !matches!(read_u8(person() + 0x3d), 0xb | 0xd | 0xf) {
         return;
     }
-    write_u32(c + contract::GRIEVANCES, read_u32(c + contract::GRIEVANCES) | bits);
+    c.set_grievances(c.grievances() | bits);
     let is_staff = |o: usize| {
         let m = read_usize(club + o);
         m != 0 && id == read_i32(m)
     };
     if !is_staff(0xcf)
         && !is_staff(0xd3)
-        && read_i8(c + contract::MORALE) >= 0
-        && read_u8(c + contract::LEAVING_ON_BOSMAN) == 0
+        && c.morale() >= 0
+        && c.leaving_on_bosman() == 0
         && exe::staff_contract_wants_to_leave(c) != 0
         && exe::transfer_manager_get_future_transfer(read_usize(G_TRANSFER_MANAGER), person(), 0) == 0
-        && read_u8(c + contract::TRANSFER_STATUS) & 9 == 0
+        && c.transfer_status() & 9 == 0
         && exe::transfer_manager_is_queued_for_free_transfer(read_usize(G_TRANSFER_MANAGER), person()) == 0
         && (read_i8(person() + 0x18) > 0x14 || read_i16(read_usize(person() + 0x61) + 0xb) > 0x109a)
     {
@@ -4227,7 +4228,7 @@ pub(crate) unsafe extern "thiscall" fn staff_contract_apply_event_flags(c: usize
         let m = manager();
         if m != 0 && read_usize(m + 0x69) != 0 {
             let dislike = exe::utils_random(read_i8(m + 0x5d) as i32) == 0 || {
-                let r = exe::utils_random(read_i8(c + contract::MORALE) as i32 / 15 + 10);
+                let r = exe::utils_random(c.morale() as i32 / 15 + 10);
                 exe::utils_random(read_i8(read_usize(manager() + 0x69) + 0x14) as i32) > r
             };
             if dislike {

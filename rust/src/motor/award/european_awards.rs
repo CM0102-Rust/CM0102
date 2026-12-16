@@ -197,3 +197,17 @@ pub(crate) const EUROPEAN_YEAR_AWARDS: [(usize, i32); 4] = [
     (KEY_STAFF_COMP_EUROPEAN_MIDFIELDER_OF_THE_YEAR, 0x38),
     (KEY_STAFF_COMP_EUROPEAN_STRIKER_OF_THE_YEAR, 0x40),
 ];
+
+/// Rule: an empty body that drops one argument.
+///
+/// `shared_noop_ret4(a)`: does nothing. Slot `comp_vtable::PAY_STAGE_PRIZE_MONEY` of the competitions, slots
+/// `transfer_rules_vtable::DAILY_UPDATE`, `RECORD_TRANSFER` and `RECORD_LOAN` of the nations without their own transfer
+/// rules (25 vtables), and slots of the awards and ruling bodies.
+/// Original: `shared_noop_ret4` (0x583470, european_awards.cpp, thiscall, ret 0x4).
+pub(crate) unsafe extern "thiscall" fn shared_noop_ret4(_this: usize, _a: u32) {}
+
+/// Comparer for `shared_noop_ret4`: the original, then the copy (both empty).
+pub(crate) unsafe extern "thiscall" fn compare_shared_noop_ret4(this: usize, a: u32) {
+    original_fn::<unsafe extern "thiscall" fn(usize, u32)>(IDX_SHARED_NOOP_RET4)(this, a);
+    shared_noop_ret4(this, a);
+}

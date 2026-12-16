@@ -656,3 +656,13 @@ pub(crate) unsafe extern "thiscall" fn compare_drop_aus_nsl(this: usize) {
 pub(crate) unsafe extern "thiscall" fn compare_delete_aus_nsl(this: usize, flags: u32) -> usize {
     original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_AUS_NSL)(this, flags)
 }
+
+/// Rule: the Australian NSL, the Olympics and the World Cup use table layout 3.
+///
+/// `AusNsl::get_table_layout_type()`: returns 3 in `al` (only the low byte is written), so the history screens use a
+/// column set unlike the Comp default of 2. Slot 0x50 of the vtables of the Australian NSL, the Olympics and the World
+/// Cup.
+/// Original: `AusNsl::get_table_layout_type` (0x4110b0, aus_nsl.cpp, thiscall, ret 0).
+pub(crate) unsafe extern "thiscall" fn aus_nsl_get_table_layout_type(_this: usize) -> u8 {
+    3
+}
