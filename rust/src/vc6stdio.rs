@@ -863,8 +863,9 @@ pub unsafe extern "C" fn flsbuf(ch: i32, stream: usize) -> i32 {
     ch & 0xff
 }
 
-/// Original: `_flush` (0x94af9e): writes what the buffer holds; 0, or -1 on error.
-unsafe fn flush(stream: usize) -> i32 {
+/// Original: `_flush` (0x94af9e): writes what the buffer holds; 0, or -1 on error. Hooked too: the save
+/// container (cm0102-base, conteiner.rs) calls it by address.
+pub unsafe extern "C" fn flush(stream: usize) -> i32 {
     let mut r = 0;
     let flag = rdi(stream + FLAG);
     if flag & (IOREAD | IOWRT) == IOWRT && flag & (IOMYBUF | IOYOURBUF) != 0 {
@@ -1345,6 +1346,7 @@ pub fn routines() -> Vec<(usize, usize)> {
         (0x94c552, lseek as *const () as usize),
         (0x951183, lseeki64 as *const () as usize),
         (0x94ae85, close as *const () as usize),
+        (0x94af9e, flush as *const () as usize),
         (0x94fded, get_osfhandle as *const () as usize),
         (0x94ec7b, isatty as *const () as usize),
     ]
