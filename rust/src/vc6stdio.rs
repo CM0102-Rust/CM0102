@@ -888,6 +888,96 @@ pub unsafe extern "C" fn flush(stream: usize) -> i32 {
     r
 }
 
+/// Original: `_commit` (0x94fe2a, cdecl): `FlushFileBuffers` on the handle; -1 with errno EBADF (and the Windows
+/// error in `_doserrno`) when it fails or the handle is not open.
+pub unsafe extern "C" fn commit(fh: i32) -> i32 {
+    if valid(fh) {
+        type FlushFileBuffers = unsafe extern "system" fn(isize) -> i32;
+        let err = if iat::<FlushFileBuffers>(0x967064)(get_osfhandle(fh)) == 0 { last_error() } else { 0 };
+        if err == 0 {
+            return 0;
+        }
+        wr(DOSERRNO, err as usize);
+    }
+    wr(ERRNO, 9);
+    -1
+}
+
+/// Original: `fflush` (0x94af63, cdecl): null flushes every stream (`flsall(0)`); otherwise `_flush`, and with
+/// `_IOCOMMIT` the handle's `_commit`.
+pub unsafe extern "C" fn fflush(stream: usize) -> i32 {
+    if stream == 0 {
+        return flsall(0);
+    }
+    if flush(stream) != 0 {
+        return -1;
+    }
+    if rdi(stream + FLAG) & IOCOMMIT != 0 {
+        return if commit(rdi(stream + FILE)) != 0 { -1 } else { 0 };
+    }
+    0
+}
+
+/// Original: `flsall` (0x94b003, cdecl): every open stream of `__piob`; mode 1 (`_flushall`) flushes them all and
+/// returns how many went well, mode 0 (`fflush(NULL)`) only the ones being written and returns -1 if any failed.
+pub unsafe extern "C" fn flsall(mode: i32) -> i32 {
+    let (mut count, mut err) = (0i32, 0i32);
+    let mut i = 0;
+    while i < rdi(NSTREAM) {
+        let stream = rd(rd(PIOB) + i as usize * 4);
+        if stream != 0 {
+            let flag = rdi(stream + FLAG);
+            if flag & (IOREAD | IOWRT | IORW) != 0 {
+                if mode == 1 {
+                    if fflush(stream) != -1 {
+                        count += 1;
+                    }
+                } else if mode == 0 && flag & IOWRT != 0 && fflush(stream) == -1 {
+                    err = -1;
+                }
+            }
+        }
+        i += 1;
+    }
+    if mode == 1 { count } else { err }
+}
+
+/// Original: `_flushall` (0x94affa, cdecl).
+pub unsafe extern "C" fn flushall() -> i32 {
+    flsall(1)
+}
+
+/// Original: `_fcloseall` (0x951234, cdecl): closes every open stream past stdin, stdout and stderr and frees the
+/// FILEs past the 20 static ones; returns how many were closed.
+pub unsafe extern "C" fn fcloseall() -> i32 {
+    let mut count = 0;
+    let mut i = 3;
+    while i < rdi(NSTREAM) {
+        let slot = rd(PIOB) + i as usize * 4;
+        let stream = rd(slot);
+        if stream != 0 {
+            if rdi(stream + FLAG) & (IOREAD | IOWRT | IORW) != 0 && fclose(stream) != -1 {
+                count += 1;
+            }
+            if i >= 0x14 {
+                free(rd(slot));
+                wr(rd(PIOB) + i as usize * 4, 0);
+            }
+        }
+        i += 1;
+    }
+    count
+}
+
+/// Original: `__endstdio` (0x94dbcd, a pre-terminator of the CRT's exit): `_flushall`, and `_fcloseall` when
+/// `_exitflag` is set.
+pub unsafe extern "C" fn endstdio() {
+    flushall();
+    if *(0xde2fcc as *const u8) != 0 {
+        fcloseall();
+    }
+}
+
 /// Original: `_freebuf` (0x94af38).
 unsafe fn freebuf(stream: usize) {
     let flag = rdi(stream + FLAG);
@@ -1347,6 +1437,12 @@ pub fn routines() -> Vec<(usize, usize)> {
         (0x951183, lseeki64 as *const () as usize),
         (0x94ae85, close as *const () as usize),
         (0x94af9e, flush as *const () as usize),
+        (0x94af63, fflush as *const () as usize),
+        (0x94b003, flsall as *const () as usize),
+        (0x94affa, flushall as *const () as usize),
+        (0x951234, fcloseall as *const () as usize),
+        (0x94dbcd, endstdio as *const () as usize),
+        (0x94fe2a, commit as *const () as usize),
         (0x94fded, get_osfhandle as *const () as usize),
         (0x94ec7b, isatty as *const () as usize),
     ]

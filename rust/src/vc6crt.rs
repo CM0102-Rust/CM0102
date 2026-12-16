@@ -299,6 +299,22 @@ pub unsafe extern "C" fn atexit(f: usize) -> i32 {
 
 /// Original: `exit` (0x945934, cdecl).
 pub unsafe extern "C" fn exit(code: u32) {
+    // diagnosis: who asked to leave (the code addresses on the stack, the original's and this module's)
+    let probe = 0u32;
+    let mut sp = &probe as *const u32 as usize;
+    let module = linha as *const () as usize & !0xffffff;
+    let mut callers = Vec::new();
+    for _ in 0..256 {
+        sp += 4;
+        let v = rd(sp);
+        if (0x401000..0x967000).contains(&v) || (module..module + 0x2000000).contains(&v) {
+            callers.push(format!("{:#x}", v));
+            if callers.len() == 8 {
+                break;
+            }
+        }
+    }
+    linha(&format!("crt: exit({}) called; code addresses on the stack: {}", code, callers.join(" ")));
     doexit(code, 0, 0)
 }
 
@@ -328,9 +344,9 @@ pub unsafe extern "C" fn doexit(code: u32, quick: u32, retcaller: u32) {
                 p = p.wrapping_sub(4);
             }
         }
-        initterm(XP.0, XP.1);
+        terminators(XP.0, XP.1);
     }
-    initterm(XT.0, XT.1);
+    terminators(XT.0, XT.1);
     if retcaller == 0 {
         wr(C_EXIT_DONE, 1);
         type ExitProcess = unsafe extern "system" fn(u32) -> !;
@@ -348,6 +364,27 @@ pub unsafe extern "C" fn initterm(begin: usize, end: usize) {
         }
         p += 4;
     }
+}
+
+/// The pre-terminators and terminators, each one known: run here rather than through their original addresses
+/// (like the C initializers).
+unsafe fn terminators(begin: usize, end: usize) {
+    let mut p = begin;
+    while p < end {
+        match rd(p) {
+            0 => {}
+            0x94dbcd => crate::vc6stdio::endstdio(),
+            0x94f47c => restore_unhandled_exception_filter(),
+            f => core::mem::transmute::<usize, unsafe extern "C" fn()>(f)(),
+        }
+        p += 4;
+    }
+}
+
+/// Original: `__CxxRestoreUnhandledExceptionFilter` (0x94f47c): the filter that was there before ours.
+unsafe fn restore_unhandled_exception_filter() {
+    type SetFilter = unsafe extern "system" fn(usize) -> usize;
+    iat::<SetFilter>(IAT_SET_UNHANDLED_EXCEPTION_FILTER)(rd(PREV_FILTER));
 }
 
 /// Original: `_amsg_exit` (0x947b09, cdecl): a run-time error (R60xx) and `_exit(255)`. simplification: the error goes to
