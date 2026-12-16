@@ -234,11 +234,21 @@ pub(crate) unsafe extern "thiscall" fn display_poll_input(d: usize) -> i16 {
 /// (+0xba95e), its index and the 18 fields in order. With an area (field 17 as i16 ≠ -1) `Area::add_item` (0x403200)
 /// takes the index; otherwise the index goes to `ITEM_ORDER` (up to 1200: past that the display.cpp 746 box).
 /// Returns the index.
+/// In the 1920 × 1080 exe (`display_coords_scaled`) its stub at 0x601ec4 first scales fields 1..4 (x1, y1, x2, y2,
+/// `scale_rect_1080`) and, with bit 1 of field 0, raises field 11 by one while it is below 2.
 /// Original: `Display::add_item` (0x55f990, display.cpp, thiscall).
 #[allow(clippy::too_many_arguments)]
 pub(crate) unsafe extern "thiscall" fn display_add_item(d: usize, f0: u32, f1: u32, f2: u32, f3: u32, f4: u32, f5: u32, f6: u32, f7: u32, f8: u32,
     f9: u32, f10: u32, f11: u32, f12: u32, f13: u32, f14: u32, f15: u32, f16: u32, f17: u32) -> i16 {
-    display_add_item_fields(d, [f0, f1, f2, f3, f4, f5, f6, f7, f8, f9, f10, f11, f12, f13, f14, f15, f16, f17])
+    let mut f = [f0, f1, f2, f3, f4, f5, f6, f7, f8, f9, f10, f11, f12, f13, f14, f15, f16, f17];
+    if display_coords_scaled() {
+        let r = scale_rect_1080([f1, f2, f3, f4]);
+        f[1..5].copy_from_slice(&r);
+        if f0 as u8 & 2 != 0 && (f11 as i32) < 2 {
+            f[11] = f11.wrapping_add(1);
+        }
+    }
+    display_add_item_fields(d, f)
 }
 
 /// Appends an area index to the area draw order (`display_list::AREA_ORDER`); -1 is ignored and a 251st area shows
@@ -1288,6 +1298,32 @@ pub(crate) unsafe fn exe_immediate(immediate: *const i32) -> i32 {
     core::ptr::read_unaligned(immediate)
 }
 
+/// Whether the running exe scales the coordinates of `Display::add_item` and `Display::add_area` to 1920 × 1080: the
+/// 1080 exe (resolucao.py) sends their entries to its stubs and moves add_item's prologue down, so the byte at
+/// 0x55f997 is no longer the 800 × 600 exe's `mov esi, ecx` (0x8b). (The entries themselves hold the DLL's jumps.)
+pub(crate) unsafe fn display_coords_scaled() -> bool {
+    (0x55f997 as *const u8).read() != 0x8b
+}
+
+/// An x of the 800 × 600 layout on the 1920 × 1080 screen, as the 1080 exe's stub at 0x601e4c does it: up to 90 ×
+/// 350/256, past it (x − 90) × 650/256 + 127 (in 1/256: + 0x7f00), arithmetic shift.
+/// Original: the stub at 0x601e4c of cm0102-1080.exe (resolucao.py).
+pub(crate) fn scale_x_1080(x: i32) -> i32 {
+    if x <= 0x5a { x.wrapping_mul(0x15e) >> 8 } else { (x - 0x5a).wrapping_mul(0x28a).wrapping_add(0x7f00) >> 8 }
+}
+
+/// A y of the 800 × 600 layout on the 1920 × 1080 screen: y × 460/256, arithmetic shift.
+/// Original: the stub at 0x601e78 of cm0102-1080.exe (resolucao.py).
+pub(crate) fn scale_y_1080(y: i32) -> i32 {
+    y.wrapping_mul(0x1cc) >> 8
+}
+
+/// The four coordinates x1, y1, x2, y2 scaled (`scale_x_1080`, `scale_y_1080`), as the 1080 exe's stub at 0x601e98
+/// rewrites four stack arguments.
+pub(crate) fn scale_rect_1080(r: [u32; 4]) -> [u32; 4] {
+    [scale_x_1080(r[0] as i32) as u32, scale_y_1080(r[1] as i32) as u32, scale_x_1080(r[2] as i32) as u32, scale_y_1080(r[3] as i32) as u32]
+}
+
 /// The body of `display_add_item` with the fields in an array.
 pub(crate) unsafe fn display_add_item_fields(d: usize, f: DisplayItemFields) -> i16 {
     type GuioInit = unsafe extern "thiscall" fn(usize, usize, usize, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32);
@@ -1909,11 +1945,14 @@ pub(crate) unsafe extern "thiscall" fn compare_display_reset(d: usize, release: 
 /// `display_life::AREA_OVERFLOW` = 1 and -1 is returned. Otherwise the area at the count is zeroed (0xbf1 bytes), the
 /// count goes up, `Area::init` (0x402ac0) gets the area table, the widget table, the index and the eleven arguments, and
 /// `Display::push_area_order` (0x5603e0) the index.
+/// In the 1920 × 1080 exe (`display_coords_scaled`) its stub at 0x601eb8 first scales x1, y1, x2, y2
+/// (`scale_rect_1080`).
 /// Original: `Display::add_area` (0x55fba0, display.cpp, thiscall, ret 0x2c).
 #[allow(clippy::too_many_arguments)]
 pub(crate) unsafe extern "thiscall" fn display_add_area(d: usize, x1: u32, y1: u32, x2: u32, y2: u32, columns: u32, column_weights: usize,
     rows: u32, row_weights: usize, marks: u32, colour: u32, owner: u32) -> i16 {
     covered!("tel37_3 add an area");
+    let [x1, y1, x2, y2] = if display_coords_scaled() { scale_rect_1080([x1, y1, x2, y2]) } else { [x1, y1, x2, y2] };
     for v in [x1, y1, x2, y2] {
         display_packet_put(v, 2, 0x86);
     }

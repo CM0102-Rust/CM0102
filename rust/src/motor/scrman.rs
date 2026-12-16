@@ -1732,13 +1732,15 @@ pub(crate) unsafe extern "thiscall" fn compare_screen_manager_set_widget_data(sm
 /// Rule: a widget of the current screen gets a new rectangle (sub-command 1, four words); nothing for widget −1.
 ///
 /// The packet as `scrman_widget_packet`, then x1, y1, x2 and y2 as words (box line `network.h 134` each) and its
-/// delivery (`scrman_deliver_packet`, send failure `scrman.cpp 2644`). The 1080 exe rewrites the entry (it scales the
-/// four coordinates to the big screen first): the entry is for the original exe only.
+/// delivery (`scrman_deliver_packet`, send failure `scrman.cpp 2644`). The 1920 × 1080 exe calls its stub at 0x601f68
+/// from 0x800898 (a `call` there instead of the 800 × 600 exe's `mov bp, ...`, 0x66), which scales the four coordinates
+/// first (`scale_rect_1080`); the copy does the same when the running exe has that call.
 /// Original: `ScreenManager::set_widget_rect` (0x800890, scrman.cpp, thiscall, ret 0x14).
 pub(crate) unsafe extern "thiscall" fn screen_manager_set_widget_rect(sm: usize, widget: u32, x1: u32, y1: u32, x2: u32, y2: u32) {
     if widget as u16 == 0xffff {
         return;
     }
+    let [x1, y1, x2, y2] = if (0x800898 as *const u8).read() != 0x66 { scale_rect_1080([x1, y1, x2, y2]) } else { [x1, y1, x2, y2] };
     scrman_widget_packet(sm, widget, 1); // tel38_5: the rectangle sub-command
     for v in [x1, y1, x2, y2] {
         scrman_net_put(sm, v, 2, 0x86);

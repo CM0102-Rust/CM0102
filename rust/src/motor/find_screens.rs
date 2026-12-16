@@ -590,7 +590,7 @@ pub(crate) unsafe extern "C" fn draw_find_screen() {
 /// Original: `draw_find_nations_results` (0x5a30f0, find_screens.cpp, cdecl).
 pub(crate) unsafe extern "C" fn draw_find_nations_results(top: i32, bottom: i32) {
     covered!("tel34_6 nations");
-    tel34_find_results(&FIND_NATIONS, top, bottom, |area, row, team| {
+    tel34_find_results(&FIND_NATIONS, top, bottom, ((0x5a33f5 as *const u8).read() as i32, 0), |area, row, team| {
         tel34_find_club_name(area, row, team);
         let nation = Nation(read_usize(team + club::NATION));
         if !nation.is_null() && nation.continent() != 0 {
@@ -614,7 +614,7 @@ pub(crate) unsafe extern "C" fn draw_find_nations_results(top: i32, bottom: i32)
 /// Original: `draw_find_clubs_results` (0x5a35b0, find_screens.cpp, cdecl).
 pub(crate) unsafe extern "C" fn draw_find_clubs_results(top: i32, bottom: i32) {
     covered!("tel34_6 clubs");
-    tel34_find_results(&FIND_CLUBS, top, bottom, |area, row, club| {
+    tel34_find_results(&FIND_CLUBS, top, bottom, ((0x5a38ab as *const u8).read() as i32, 0), |area, row, club| {
         tel34_find_club_name(area, row, club);
         let nation = read_usize(club + club::NATION);
         if nation != 0 {
@@ -637,7 +637,8 @@ pub(crate) unsafe extern "C" fn draw_find_clubs_results(top: i32, bottom: i32) {
 /// Original: `draw_find_non_players_results` (0x5a3af0, find_screens.cpp, cdecl).
 pub(crate) unsafe extern "C" fn draw_find_non_players_results(top: i32, bottom: i32) {
     covered!("tel34_6 non-players");
-    tel34_find_results(&FIND_NON_PLAYERS, top, bottom, |area, row, person| {
+    tel34_find_results(&FIND_NON_PLAYERS, top, bottom, ((0x5a3e06 as *const u8).read() as i32,
+        ((0x5a3cce as *const u8).read() == 0x48) as i32), |area, row, person| {
         let national = read_usize(person + staff::NATIONAL_JOB);
         let club = if national != 0 && read_u8(person + staff::JOB_FOR_NATION) == 5 && read_u8(person + staff::JOB_FOR_CLUB) != 5 {
             national
@@ -653,7 +654,7 @@ pub(crate) unsafe extern "C" fn draw_find_non_players_results(top: i32, bottom: 
 /// Original: `draw_find_players_results` (0x5a4060, find_screens.cpp, cdecl).
 pub(crate) unsafe extern "C" fn draw_find_players_results(top: i32, bottom: i32) {
     covered!("tel34_6 players");
-    tel34_find_results(&FIND_PLAYERS, top, bottom, |area, row, person| {
+    tel34_find_results(&FIND_PLAYERS, top, bottom, ((0x5a4376 as *const u8).read() as i32, 0), |area, row, person| {
         tel34_find_staff_row(area, row, person, read_usize(person + staff::CLUB_JOB));
     });
 }
@@ -668,8 +669,14 @@ pub(crate) unsafe extern "C" fn draw_find_players_results(top: i32, bottom: i32)
 /// Original: `find_screen_input` (0x5a45c0, find_screens.cpp, cdecl).
 pub(crate) unsafe extern "C" fn find_screen_input(raw: u32) -> i32 {
     let r = match get_screen_param(0) as u8 as i8 {
-        1 => tel34_find_tab_input(raw, FIND_NATIONS.base, 6),
-        2 => tel34_find_tab_input(raw, FIND_CLUBS.base, 7),
+        1 => tel34_find_tab_input(raw, FIND_NATIONS.base, 6, Tel34FindPaging {
+            far: (0x5a46a4 as *const i32).read_unaligned(), near: (0x5a46d4 as *const i8).read() as i32,
+            clamp_far: (0x5a46ae as *const u8).read() == 0x33, clamp_near: false,
+            step_back_near: false, step_back_far: (0x5a4733 as *const u8).read() == 0x83 }),
+        2 => tel34_find_tab_input(raw, FIND_CLUBS.base, 7, Tel34FindPaging {
+            far: (0x5a47ff as *const i32).read_unaligned(), near: (0x5a482c as *const i8).read() as i32,
+            clamp_far: (0x5a4809 as *const u8).read() == 0x33, clamp_near: (0x5a482f as *const u8).read() == 0x33,
+            step_back_near: (0x5a4856 as *const u8).read() == 0xeb, step_back_far: (0x5a4887 as *const u8).read() == 0x83 }),
         3 => find_screen_non_players_input(raw) as i32,
         4 => find_screen_players_input(raw) as i32,
         _ => 0,
@@ -690,13 +697,19 @@ pub(crate) unsafe extern "C" fn find_screen_input(raw: u32) -> i32 {
 /// Rule: the input of the non-players tab (parameters 0xd..0x12, edit id 8): `tel34_find_tab_input`.
 /// Original: `find_screen_non_players_input` (0x5a4950, find_screens.cpp, cdecl).
 pub(crate) unsafe extern "C" fn find_screen_non_players_input(raw: u32) -> u32 {
-    tel34_find_tab_input(raw, FIND_NON_PLAYERS.base, 8) as u32
+    tel34_find_tab_input(raw, FIND_NON_PLAYERS.base, 8, Tel34FindPaging {
+        far: (0x5a4a66 as *const i32).read_unaligned(), near: (0x5a4ad2 as *const i8).read() as i32,
+        clamp_far: (0x5a4a6c as *const u8).read() == 0x33, clamp_near: (0x5a4ad5 as *const u8).read() == 0x33,
+        step_back_near: (0x5a4b48 as *const u8).read() == 0xeb, step_back_far: (0x5a4bc0 as *const u8).read() == 0x83 }) as u32
 }
 
 /// Rule: the input of the players tab (parameters 0x13..0x18, edit id 9): `tel34_find_tab_input`.
 /// Original: `find_screen_players_input` (0x5a4c00, find_screens.cpp, cdecl).
 pub(crate) unsafe extern "C" fn find_screen_players_input(raw: u32) -> u32 {
-    tel34_find_tab_input(raw, FIND_PLAYERS.base, 9) as u32
+    tel34_find_tab_input(raw, FIND_PLAYERS.base, 9, Tel34FindPaging {
+        far: (0x5a4d16 as *const i32).read_unaligned(), near: (0x5a4d82 as *const i8).read() as i32,
+        clamp_far: (0x5a4d1c as *const u8).read() == 0x33, clamp_near: false,
+        step_back_near: (0x5a4df8 as *const u8).read() == 0xeb, step_back_far: (0x5a4e70 as *const u8).read() == 0x83 }) as u32
 }
 
 /// Rule: leaving the Search For screen frees the four tabs' search engines (parameters 2, 8, 0xe and 0x14).
@@ -1014,7 +1027,10 @@ pub(crate) unsafe fn tel34_find_cell_link(area: u32, column: u32, row: u32, font
 /// ids 2..5) and at most 16 rows. The heading at `top` + 0x19: "<things> Matching <text>" or, with an empty text, "All
 /// <things>". The list area from `top` + 0x41 to `bottom` (3 columns, weights 3/2/2, as many rows as fit in font 3 with
 /// 16 pixels to spare), the rows from the first shown; the area scrolled to + 5, + 6 = the area.
-pub(crate) unsafe fn tel34_find_results(table: &Tel34FindTab, top: i32, bottom: i32, mut row: impl FnMut(u32, u32, usize)) {
+/// `per_page` is the rows-per-page immediate the caller reads from the running exe (16; 27 in the 1920 × 1080 exe,
+/// whose stub at 0x601f38 gives the page = first / 27 + 1 and the pages = (found − `less`) / 27 + 1, `less` 1 only on
+/// the non-players tab, where that exe puts a `dec eax` before the call).
+pub(crate) unsafe fn tel34_find_results(table: &Tel34FindTab, top: i32, bottom: i32, (per_page, less): (i32, i32), mut row: impl FnMut(u32, u32, usize)) {
     let weights: [u8; 3] = [3, 2, 2];
     let text = get_screen_param(table.base + 1);
     let mut engine = get_screen_param(table.base + 2);
@@ -1048,7 +1064,8 @@ pub(crate) unsafe fn tel34_find_results(table: &Tel34FindTab, top: i32, bottom: 
         covered!("tel34_6 page buttons");
         type PageButtons = unsafe extern "C" fn(i32, i32, i32, i32, u32, u32, u32, u32) -> i32;
         let pages: PageButtons = core::mem::transmute(FN_GUI_ADD_PAGE_BUTTONS);
-        pages(0x30c, top, start / 16 + 1, count / 16 + (count % 16 != 0) as i32, 2, 3, 4, 5);
+        let total = if per_page == 16 { count / 16 + (count % 16 != 0) as i32 } else { count.wrapping_sub(less) / per_page + 1 };
+        pages(0x30c, top, start / per_page + 1, total, 2, 3, 4, 5);
     }
     let lang: Tel34FormatFn = core::mem::transmute(FN_LANGLIB_SPRINTF);
     if read_u8(text) != 0 {
@@ -1064,7 +1081,7 @@ pub(crate) unsafe fn tel34_find_results(table: &Tel34FindTab, top: i32, bottom: 
     let results = read_usize(engine + SEARCH_ENGINE_RESULTS);
     let mut k: i32 = 0;
     while start.wrapping_add(k) < read_i32(engine + SEARCH_ENGINE_COUNT) {
-        if paged && k >= 16 {
+        if paged && k >= per_page {
             break;
         }
         let record = read_usize(results.wrapping_add((start.wrapping_add(k) as usize).wrapping_mul(4)));
@@ -1140,11 +1157,24 @@ pub(crate) unsafe fn tel34_find_staff_row(area: u32, row: u32, person: usize, cl
     tel34_find_division_cell(area, row, club.addr(), false);
 }
 
+/// The page moves of a result tab's input, read from the running exe: `far` (160; 270 in the 1920 × 1080 exe) and
+/// `near` (16; 27), and where the 1080 exe replaced the rounding to whole pages of 16: `clamp_*` (a move back below 0
+/// gives 0) and `step_back_*` (a move on past the last found steps back by `near` until it is at or before it).
+pub(crate) struct Tel34FindPaging {
+    pub far: i32,
+    pub near: i32,
+    pub clamp_far: bool,
+    pub clamp_near: bool,
+    pub step_back_near: bool,
+    pub step_back_far: bool,
+}
+
 /// The input of a result tab: for an item (not -1) the scroll row (+ 5) = the area's (+ 6); the tab's edit box id
 /// (search) sets "search again" (+ 3) and clears the first row (+ 4) and the scroll (+ 5); the page ids move the first
 /// row (+ 4): 2 back 160, 3 back 16 (below 0: up to the first page boundary at or above 0), 4 on 16, 5 on 160 (past
 /// the last found: back by whole pages of 16 until it is at or before it). Each answers -11; anything else 0.
-pub(crate) unsafe fn tel34_find_tab_input(raw: u32, base: u32, edit_id: u16) -> i32 {
+/// The steps and the 1080 exe's replacements of the roundings come in `p` (`Tel34FindPaging`).
+pub(crate) unsafe fn tel34_find_tab_input(raw: u32, base: u32, edit_id: u16, p: Tel34FindPaging) -> i32 {
     let engine = get_screen_param(base + 2);
     let start = get_screen_param(base + 4) as i32;
     let item = raw as i16;
@@ -1161,15 +1191,25 @@ pub(crate) unsafe fn tel34_find_tab_input(raw: u32, base: u32, edit_id: u16) -> 
         return -11;
     }
     let back = |s: i32| if s < 0 { s.wrapping_add((0xfu32.wrapping_sub(s as u32) >> 4 << 4) as i32) } else { s };
-    let on = |s: i32| {
+    let back_or_clamp = |s: i32, clamp: bool| if clamp && s < 0 { 0 } else { back(s) };
+    let on = |mut s: i32, step_back: bool| {
         let last = read_i32(engine + SEARCH_ENGINE_COUNT).wrapping_sub(1);
-        if s > last { s.wrapping_sub((s.wrapping_sub(last).wrapping_add(0xf) as u32 >> 4 << 4) as i32) } else { s }
+        if s <= last {
+            s
+        } else if step_back {
+            while s > last {
+                s = s.wrapping_sub(p.near);
+            }
+            s
+        } else {
+            s.wrapping_sub((s.wrapping_sub(last).wrapping_add(0xf) as u32 >> 4 << 4) as i32)
+        }
     };
     let next = match id {
-        2 => back(start.wrapping_sub(0xa0)),
-        3 => back(start.wrapping_sub(0x10)),
-        4 => on(start.wrapping_add(0x10)),
-        5 => on(start.wrapping_add(0xa0)),
+        2 => back_or_clamp(start.wrapping_sub(p.far), p.clamp_far),
+        3 => back_or_clamp(start.wrapping_sub(p.near), p.clamp_near),
+        4 => on(start.wrapping_add(p.near), p.step_back_near),
+        5 => on(start.wrapping_add(p.far), p.step_back_far),
         _ => return 0,
     };
     covered!("tel34_6 page");

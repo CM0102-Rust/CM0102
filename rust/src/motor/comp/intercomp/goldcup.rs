@@ -1385,15 +1385,19 @@ pub(crate) unsafe extern "C" fn gui_scale_colour(colour: u32, percent: u32, form
 /// Returns the line height of font `font`: with the built-in fonts active (`G_FONT_MODE` not −1) the fixed height of
 /// fonts 0 to 7 (`BUILT_IN_FONT_HEIGHTS`), 0 for any other; otherwise 0 for −1, else +0 of the font's slot in the
 /// loaded font table.
+/// In the 1920 × 1080 exe (the built-in heights pushed, `push 0xf` at 0x5e5cea instead of `mov eax, 0xf`, 0xb8) both
+/// heights go through its stub at 0x601e88: (height × 0xa0ffffff) >> 32, plus 1; the 0 answers stay 0.
 /// Original: `font_get_height` (0x5e5cd0, goldcup.cpp, cdecl).
 pub(crate) unsafe extern "C" fn font_get_height(font: i16) -> u32 {
+    let scaled = (0x5e5cea as *const u8).read() != 0xb8;
+    let scale = |h: u32| if scaled { ((h as u64 * 0xa0ff_ffff) >> 32) as u32 + 1 } else { h };
     if read_i32(G_FONT_MODE) != -1 {
-        return BUILT_IN_FONT_HEIGHTS.get(font as i32 as u32 as usize).copied().unwrap_or(0);
+        return BUILT_IN_FONT_HEIGHTS.get(font as i32 as u32 as usize).map_or(0, |&h| scale(h));
     }
     if font == -1 {
         return 0;
     }
-    read_u32(FONT_TABLE.wrapping_add((font as isize as usize).wrapping_mul(FONT_SLOT_SIZE)))
+    scale(read_u32(FONT_TABLE.wrapping_add((font as isize as usize).wrapping_mul(FONT_SLOT_SIZE))))
 }
 
 /// Returns the spacing between character `index` of the 16-bit string `text` and the character before it in bitmap
@@ -1665,6 +1669,8 @@ pub(crate) unsafe extern "C" fn compare_gui_restore_screen_image(x: i32, y: i32,
 /// Sets the global interface colour words for the screen's pixel format once the screen exists: the fixed ones by the
 /// format (565 when the screen's green mask is 0x7e0, otherwise 555), the others packed from red, green and blue
 /// (`graphics_rgb_to_pixel` with the screen's format). Nothing when the display is off.
+/// The red of the first packed colour (0x5e4588) and the red and green of 0xaebdd6 (0x5e4714, 0x5e4712) are read from
+/// the running exe's `push` immediates: 0 in the 800 × 600 exe, 0x10 and 0x60, 0x60 in the 1920 × 1080 one.
 /// Original: `gui_init_palette_colours` (0x5e4560, goldcup.cpp, cdecl).
 pub(crate) unsafe extern "C" fn gui_init_palette_colours() {
     if read_u32(DISPLAY_OFF) != 0 {
@@ -1675,6 +1681,11 @@ pub(crate) unsafe extern "C" fn gui_init_palette_colours() {
         write_u16(colour, if is_565 { v565 } else { v555 });
     }
     for &(colour, r, g, b) in INTERFACE_COLOURS_RGB.iter() {
+        let (r, g) = match colour {
+            0xae31aa => ((0x5e4588 as *const u8).read(), g),
+            0xaebdd6 => ((0x5e4714 as *const u8).read(), (0x5e4712 as *const u8).read()),
+            _ => (r, g),
+        };
         write_u16(colour, graphics_rgb_to_pixel(r as u32, g as u32, b as u32, 0));
     }
 }
@@ -2307,7 +2318,8 @@ pub(crate) unsafe extern "C" fn compare_gui_draw_panel(x1: i32, y1: i32, x2: i32
 /// trough (270, 565)-(770, 580) (flags 0x60, grey) filled from x 272 to 272 + step × 496 ÷ total, y 567 to 578, in dark
 /// blue (`graphics_draw_rect`, style 4); otherwise the text over the whole width, (120, 565)-(770, 580). The box is then
 /// flipped to the screen.
-/// Original: `gui_draw_progress_box` (0x5e76f0, goldcup.cpp, cdecl; cm0102.exe: the 1080 exe calls moved copies).
+/// In the 1920 × 1080 exe every one of its six calls goes through a stub that scales the four coordinates first.
+/// Original: `gui_draw_progress_box` (0x5e76f0, goldcup.cpp, cdecl).
 pub(crate) unsafe extern "C" fn gui_draw_progress_box(text: usize, step: i32, total: i32) -> u32 {
     if read_u32(DISPLAY_OFF) != 0 {
         return 0;
@@ -2319,18 +2331,32 @@ pub(crate) unsafe extern "C" fn gui_draw_progress_box(text: usize, step: i32, to
     if step == 0 {
         display_clear_screen_once(current_human_display());
     }
-    exe::gui_draw_panel(0x64, 0x22b, 0x316, 0x24e, 0x30, read_u16(G_GUI_COLOUR_GREY) as u32, 0);
+    // the 1920 × 1080 exe calls stubs (0x601f00..) that scale the four coordinates of each call (`scale_rect_1080`)
+    // before jumping to the routine: its call at 0x5e774e no longer reaches gui_draw_panel
+    let scaled = 0x5e7753usize.wrapping_add(exe_immediate(0x5e774f as *const i32) as usize) != FN_GUI_DRAW_PANEL;
+    let r = |x1: i32, y1: i32, x2: i32, y2: i32| {
+        let r = [x1 as u32, y1 as u32, x2 as u32, y2 as u32];
+        let [a, b, c, d] = if scaled { scale_rect_1080(r) } else { r };
+        (a as i32, b as i32, c as i32, d as i32)
+    };
+    let (x1, y1, x2, y2) = r(0x64, 0x22b, 0x316, 0x24e);
+    exe::gui_draw_panel(x1, y1, x2, y2, 0x30, read_u16(G_GUI_COLOUR_GREY) as u32, 0);
     let pale_grey = read_u16(G_GUI_COLOUR_PALE_GREY) as u32;
     if total > 0 && step <= total {
         covered!("sbC_3 progress bar");
-        exe::gui_draw_text_box(0x78, 0x235, 0xfa, 0x244, 0xc, 1, pale_grey, text, -1);
-        exe::gui_draw_panel(0x10e, 0x235, 0x302, 0x244, 0x60, read_u16(G_GUI_COLOUR_GREY) as u32, 0);
+        let (x1, y1, x2, y2) = r(0x78, 0x235, 0xfa, 0x244);
+        exe::gui_draw_text_box(x1, y1, x2, y2, 0xc, 1, pale_grey, text, -1);
+        let (x1, y1, x2, y2) = r(0x10e, 0x235, 0x302, 0x244);
+        exe::gui_draw_panel(x1, y1, x2, y2, 0x60, read_u16(G_GUI_COLOUR_GREY) as u32, 0);
         let end = step.wrapping_mul(0x1f0) / total + 0x110;
-        exe::graphics_draw_rect(0x110, 0x237, end, 0x242, 4, read_u16(G_GUI_COLOUR_DARK_BLUE) as u32);
+        let (x1, y1, x2, y2) = r(0x110, 0x237, end, 0x242);
+        exe::graphics_draw_rect(x1, y1, x2, y2, 4, read_u16(G_GUI_COLOUR_DARK_BLUE) as u32);
     } else {
-        exe::gui_draw_text_box(0x78, 0x235, 0x302, 0x244, 0xc, 1, pale_grey, text, -1);
+        let (x1, y1, x2, y2) = r(0x78, 0x235, 0x302, 0x244);
+        exe::gui_draw_text_box(x1, y1, x2, y2, 0xc, 1, pale_grey, text, -1);
     }
-    exe::graphics_flip_rect(0x64, 0x22b, 0x316, 0x24e);
+    let (x1, y1, x2, y2) = r(0x64, 0x22b, 0x316, 0x24e);
+    exe::graphics_flip_rect(x1 as u32, y1 as u32, x2 as u32, y2 as u32);
     1
 }
 
@@ -2341,12 +2367,14 @@ pub(crate) unsafe extern "C" fn gui_draw_progress_box(text: usize, step: i32, to
 /// The centre is the box's middle ((right − left + 1) ÷ 2 + left, the same down). For k from `dx` while k < dx + 1 (as a
 /// 16-bit number) the points (cx ± k, cy ± dy), then for m from `dy` while m < dy + 1 the points (cx ± m, cy ± dx); each
 /// only when it lies within one pixel around the box, where it gets `colour` and widens its row's span.
-/// Defect of the original: the screen pitch is taken as 800 pixels, not the surface's.
-/// Original: `circle_plot_points` (0x5e7aa0, goldcup.cpp, cdecl; cm0102.exe: the 1080 exe has a 1920 pitch).
+/// Defect of the original: the screen pitch is taken as 800 pixels, not the surface's (the 1920 × 1080 exe multiplies
+/// by its `imul eax, edx, 1920` immediate at 0x5e7b74 instead of the 800 × 600 exe's `lea`s, 0x8d at 0x5e7b72).
+/// Original: `circle_plot_points` (0x5e7aa0, goldcup.cpp, cdecl).
 #[allow(clippy::too_many_arguments)]
 pub(crate) unsafe extern "C" fn circle_plot_points(pixels: usize, dx: i32, dy: i32, left: i32, top: i32, right: i32, bottom: i32, colour: u32, spans: usize) {
     let cx = (right - left + 1) / 2 + left;
     let cy = (bottom - top + 1) / 2 + top;
+    let pitch = if (0x5e7b72 as *const u8).read() == 0x69 { exe_immediate(0x5e7b74 as *const i32) } else { CIRCLE_SCREEN_WIDTH };
     // (x, y) checked against the box and the spans; the pixel written at column `column` of row y
     let point = |x: i32, y: i32, column: i32| {
         if y < top - 1 || y > bottom + 1 || x < left - 1 || x > right + 1 {
@@ -2361,7 +2389,7 @@ pub(crate) unsafe extern "C" fn circle_plot_points(pixels: usize, dx: i32, dy: i
                 write_i32(span + 4, x);
             }
         }
-        write_u16(pixels.wrapping_add((CIRCLE_SCREEN_WIDTH.wrapping_mul(y).wrapping_add(column) as isize as usize).wrapping_mul(2)), colour as u16);
+        write_u16(pixels.wrapping_add((pitch.wrapping_mul(y).wrapping_add(column) as isize as usize).wrapping_mul(2)), colour as u16);
     };
     for (a, b) in [(dx, dy), (dy, dx)] {
         let mut k = a;
@@ -2388,7 +2416,9 @@ pub(crate) unsafe extern "C" fn circle_plot_points(pixels: usize, dx: i32, dy: i
 /// point (y, y) when y is not 0. After the unlock each span with a right end becomes a solid line
 /// (`graphics_draw_line`) and the spans are freed.
 /// Defect of the original: no check of the display or the back buffer before the lock.
-/// Original: `gui_draw_circle` (0x5e7840, goldcup.cpp, cdecl; cm0102.exe: the 1080 exe locks 1920 × 1080).
+/// The screen's width and height (the spans' start and the lock) are read from the running exe's immediates (0x5e78bc,
+/// 0x5e78e6, 0x5e78ee: 800 × 600, or 1920 × 1080).
+/// Original: `gui_draw_circle` (0x5e7840, goldcup.cpp, cdecl).
 pub(crate) unsafe extern "C" fn gui_draw_circle(x1: i32, y1: i32, x2: i32, y2: i32, style: u32, colour: u32) {
     let (left, top, right, bottom) = (x1 + 1, y1 + 1, x2 - 1, y2 - 1);
     let filled = style & 4 != 0;
@@ -2396,11 +2426,11 @@ pub(crate) unsafe extern "C" fn gui_draw_circle(x1: i32, y1: i32, x2: i32, y2: i
     let spans = if filled { exe::crt_operator_new(rows.wrapping_mul(SPAN_SIZE as i32).wrapping_add(0x18) as u32) } else { 0 };
     if spans != 0 {
         for k in 0..rows.wrapping_add(3).max(0) as usize {
-            write_i32(spans + k * SPAN_SIZE, CIRCLE_SCREEN_WIDTH);
+            write_i32(spans + k * SPAN_SIZE, exe_immediate(0x5e78bc as *const i32));
             write_i32(spans + k * SPAN_SIZE + 4, 0);
         }
     }
-    let Some((surface, _)) = lock_back_buffer_pixels(&[0, 0, CIRCLE_SCREEN_WIDTH, CIRCLE_SCREEN_HEIGHT], 0x21) else { return };
+    let Some((surface, _)) = lock_back_buffer_pixels(&[0, 0, exe_immediate(0x5e78e6 as *const i32), exe_immediate(0x5e78ee as *const i32)], 0x21) else { return };
     let visible = |steps: i32| filled || style & 2 != 0 || steps % 6 < 4;
     let (mut x, mut y, mut steps) = (0i32, (rows + 1) / 2, 0i32);
     let mut decision = (3 - 2 * y) as i16 as i32;
@@ -3369,11 +3399,9 @@ impl GlyphBlend {
     }
 }
 
-/// The screen size the circle routines assume (cm0102.exe; the 1080 exe has its own copies with 1920 × 1080, so these
-/// three routines are detoured in cm0102.exe only).
+/// The screen pitch `circle_plot_points` assumes in the 800 × 600 exe (its `lea`s make 800; the 1920 × 1080 exe has an
+/// immediate instead).
 pub(crate) const CIRCLE_SCREEN_WIDTH: i32 = 800;
-
-pub(crate) const CIRCLE_SCREEN_HEIGHT: i32 = 600;
 
 /// A row span of a filled circle: the leftmost and rightmost x plotted on the row.
 pub(crate) const SPAN_SIZE: usize = 8;
