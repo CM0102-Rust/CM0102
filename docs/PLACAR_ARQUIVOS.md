@@ -2,7 +2,7 @@
 
 Gerado por `python engenharia-reversa/placar_arquivos.py` com as fronteiras e os arquivos-fonte do mapa de [maxevans60](https://github.com/maxevans60/cm0102-function-map) (CC BY 4.0). Uma função conta quando o início dela é desviado para Rust (`Prologue` em `rust/src/motor.rs`). O placar do motor de partidas, pelas nossas fronteiras, fica em `PLACAR.md`.
 
-**Exe inteiro:** 6545 de 6626 funções, 5344.8 de 5381.3 KB (**99.32%**) · 393 de 393 arquivos com rotinas em Rust
+**Exe inteiro:** 6551 de 6626 funções, 5361.0 de 5381.3 KB (**99.62%**) · 393 de 393 arquivos com rotinas em Rust
 Fora da conta: 83 funções (146.7 KB) que não se migram por desvio (construtores estáticos, tratamento de exceção, trampolins do vinculador, fragmentos, o laço principal): [levas/fila/fora_do_desvio.txt](../levas/fila/fora_do_desvio.txt); entram no exe independente ou não são rotina.
 
 | Arquivo | Funções | KB | Progresso |
@@ -122,6 +122,7 @@ Fora da conta: 83 funções (146.7 KB) que não se migram por desvio (construtor
 | `ger_second.cpp` | 7/7 | 4.9/4.9 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩 **100.0%** |
 | `germany_awards.cpp` | 4/4 | 2.3/2.3 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩 **100.0%** |
 | `germany_rules.cpp` | 7/7 | 1.7/1.7 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩 **100.0%** |
+| `goldcup.cpp` | 57/57 | 32.6/32.6 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩 **100.0%** |
 | `gre_cup.cpp` | 19/19 | 6.9/6.9 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩 **100.0%** |
 | `gre_prm.cpp` | 8/8 | 3.7/3.7 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩 **100.0%** |
 | `gre_second.cpp` | 7/7 | 3.4/3.4 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩 **100.0%** |
@@ -337,6 +338,7 @@ Fora da conta: 83 funções (146.7 KB) que não se migram por desvio (construtor
 | `training_manager.cpp` | 34/34 | 16.3/16.3 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩 **100.0%** |
 | `training_schedule.cpp` | 10/10 | 2.3/2.3 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩 **100.0%** |
 | `training_screens.cpp` | 21/21 | 24.2/24.2 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩 **100.0%** |
+| `transfer_manager.cpp` | 199/199 | 167.1/167.1 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩 **100.0%** |
 | `transfer_offer.cpp` | 27/27 | 15.2/15.2 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩 **100.0%** |
 | `transfer_screens.cpp` | 69/69 | 76.1/76.1 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩 **100.0%** |
 | `tur_cup.cpp` | 6/6 | 2.9/2.9 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩 **100.0%** |
@@ -359,7 +361,9 @@ Fora da conta: 83 funções (146.7 KB) que não se migram por desvio (construtor
 | `wc_african_cup.cpp` | 20/20 | 10.5/10.5 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩 **100.0%** |
 | `wc_asia_league.cpp` | 23/23 | 11.5/11.5 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩 **100.0%** |
 | `wc_concacaf_cup.cpp` | 21/21 | 14.0/14.0 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩 **100.0%** |
+| `wc_europe_league.cpp` | 30/30 | 23.4/23.4 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩 **100.0%** |
 | `wc_oceania_league.cpp` | 21/21 | 8.8/8.8 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩 **100.0%** |
+| `wc_south_american_league.cpp` | 17/17 | 9.0/9.0 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩 **100.0%** |
 | `weather.cpp` | 16/16 | 7.3/7.3 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩 **100.0%** |
 | `wel_cup.cpp` | 7/7 | 2.5/2.5 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩 **100.0%** |
 | `wel_first.cpp` | 7/7 | 4.1/4.1 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩 **100.0%** |
@@ -381,7 +385,6 @@ Fora da conta: 83 funções (146.7 KB) que não se migram por desvio (construtor
 | `ruling_body.cpp` | 18/19 | 6.7/6.7 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟨 **99.8%** |
 | `aus_nsl.cpp` | 15/16 | 5.7/5.7 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟨 **99.7%** |
 | `fra_cfa.cpp` | 6/7 | 3.8/3.8 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟨 **99.6%** |
-| `transfer_manager.cpp` | 198/199 | 166.2/167.1 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟨 **99.5%** |
 | `Database.cpp` | 178/180 | 147.3/148.5 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟨 **99.2%** |
 | `african_nations.cpp` | 16/20 | 6.6/6.7 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟨 **99.1%** |
 | `european_awards.cpp` | 6/7 | 1.3/1.3 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟨 **98.8%** |
@@ -389,7 +392,6 @@ Fora da conta: 83 funções (146.7 KB) que não se migram por desvio (construtor
 | `award_shortlist.cpp` | 12/13 | 3.9/4.0 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟨 **98.4%** |
 | `comp.cpp` | 34/46 | 11.6/11.8 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟨 **98.4%** |
 | `utils.cpp` | 21/22 | 5.4/5.7 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟨 **96.1%** |
-| `goldcup.cpp` | 56/57 | 31.0/32.6 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟨 **95.3%** |
 | `ita_ser_a.cpp` | 16/18 | 19.3/20.3 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟨 **95.2%** |
 | `library_without_asserts` | 230/241 | 64.3/68.5 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟨 **93.9%** |
 | `ita_ser_b.cpp` | 10/13 | 19.3/20.6 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟨 **93.7%** |
@@ -397,8 +399,6 @@ Fora da conta: 83 funções (146.7 KB) que não se migram por desvio (construtor
 | `sco_first.cpp` | 10/12 | 5.7/6.5 | 🟩🟩🟩🟩🟩🟩🟩🟩🟨⬜ **87.1%** |
 | `Date.cpp` | 21/30 | 11.0/13.5 | 🟩🟩🟩🟩🟩🟩🟩🟩🟨⬜ **80.9%** |
 | `olympics.cpp` | 15/16 | 6.4/8.4 | 🟩🟩🟩🟩🟩🟩🟩🟨⬜⬜ **76.6%** |
-| `wc_europe_league.cpp` | 28/30 | 13.5/23.4 | 🟩🟩🟩🟩🟩🟨⬜⬜⬜⬜ **57.7%** |
-| `wc_south_american_league.cpp` | 15/17 | 5.0/9.0 | 🟩🟩🟩🟩🟩🟨⬜⬜⬜⬜ **55.8%** |
 | `world_club_champ.cpp` | 6/17 | 2.9/8.8 | 🟩🟩🟩🟨⬜⬜⬜⬜⬜⬜ **32.9%** |
 
 Os outros 0 arquivos ainda não têm rotina em Rust.

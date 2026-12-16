@@ -1,0 +1,21 @@
+# Batch 383 — a negotiated loan contract submitted; the fixed matches of the 2002 qualifying campaigns and the South American campaign; the European 2002 qualifying campaign; the game's message box
+
+**Routines:**
+- `transfer_manager_submit_loan_contract_offer()` = 0x8c0f40 (transfer_manager.cpp, thiscall, ret 4): submits the loan contract the human negotiated: finds the person's and the club's item in the loan negotiations list; the share of the wage the club pays = the agreed amount × 100 / the contract's wage, cut down to tens and lowered by 10 while above the club's wage limit (below 0, 0); the item's date becomes two weeks from today when it has passed or is less than one week away; builds the loan offer and the contract and submits both. No item or no contract: the error box, the offer with status 0x10 and scheduled again;
+- `wc_europe_league_add_fixed_result()` = 0x91db60 (wc_europe_league.cpp, thiscall, ret 0x20): rule: a real match of the 2002 European qualifying goes into the calendar with its score; when it was played by the game's start date, the group table takes the result; the runners-up table is redone every time. The match record: the section's competition, the season year, the round prefix of the stage (or of the section for stage -1), the section's rules and category, its substitutes and substitutions, the date (slice 1 at the weekend, 2 midweek), the two nations' national teams, the venue from the Stadium; a date after the game's start: no goals. Boxes: no stages, a stage after the current one or without an object (line 0xa32); a year outside 2000-2001 or a stage outside -1..7 (0xa39);
+- `wc_south_american_league_add_fixed_fixture()` = 0x922350 (wc_south_american_league.cpp, thiscall, ret 0x20): rule: a real match of the 2002 South American qualifying goes into the calendar with its score; when it was played by the game's start date, the section's table takes the result. The record as the European one, with the section's round prefix and stage index 0xff. Boxes: a stage after the current one or without an object (0x3c7); a year outside 2000-2001 or a stage other than -1 (0x3ce);
+- `wc_south_american_league_load_2002_campaign()` = 0x9216d0 (wc_south_american_league.cpp, thiscall): rule: the South American qualifying of a game whose year has reached the campaign's loads the real 2002 campaign: the predicted positions, the section active and the 90 matches of March 2000 to November 2001 with the scores known when the game was made (the 15 of the last three rounds without a score). Dead code in the game as it is: the campaign is never before 2004 and the game starts in 2001;
+- `wc_europe_league_load_2002_campaign()` = 0x91b760 (wc_europe_league.cpp, thiscall): rule: the European qualifying of a game whose year has reached the campaign's loads the real 2002 campaign: one exempt nation, the nine real groups (the section's own and eight group stages; six nations in the first five and five in the last four), the runners-up stage, the predicted positions, the section active and the 230 matches of September 2000 to October 2001 with the scores known when the game was made (the 23 of the last round without a score). Dead code in the game as it is: the campaign is never before 2004 and the game starts in 2001;
+- `gui_show_message_box()` = 0x5e8290 (goldcup.cpp, cdecl): shows the game's own message box (title, word-wrapped text, OK and, when allowed, Quit) centred on the screen and waits for OK (a click released on it or Enter); Quit cleans up the game and exits; before the game runs or without a display it uses the Windows box; a second box while the first is open returns at once;
+
+**How it was compared:** real comparison on every routine (original and Rust from the same state, with the regions the routine touches).
+
+**Result** (`cadeia.txt`):
+- **Mutations (0):** 0 caught.
+- **Real game comparing to 2002-01-01:** 0 divergences (c0efdc48).
+- **Rust ×2 and original careers to 2002-06-01:** Rust ×2 cccd8d2b, original b0582b67 (recorded; does not block the batch since 31/10/2026). Garbage detector: equal.
+
+**Redo**, on top of batch 382's commit:
+1. `python integrar.py`
+2. `cargo build --release` and copy the DLL to `jogo_testes/`
+3. `bash engenharia-reversa/cadeia.sh 383`

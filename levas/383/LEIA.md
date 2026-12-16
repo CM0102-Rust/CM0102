@@ -1,0 +1,21 @@
+# 383ª leva — o contrato de empréstimo negociado entregue; os jogos fixos das campanhas de 2002 das eliminatorias e a campanha sul-americana; a campanha europeia de 2002 das eliminatorias; a caixa de mensagem do jogo
+
+**Rotinas:**
+- `transfer_manager_submit_loan_contract_offer()` = 0x8c0f40 (transfer_manager.cpp, thiscall, ret 4): entrega o contrato de empréstimo negociado pelo humano: acha na lista das negociações de empréstimo o item da pessoa e do clube; a parte do salário que o clube paga = o valor combinado × 100 / o salário do contrato, cortada para dezenas e baixada de 10 em 10 enquanto passar do teto salarial do clube (abaixo de 0, 0); a data do item vira daqui a duas semanas quando já passou ou falta menos de uma; monta a oferta de empréstimo e o contrato e entrega os dois. Sem item ou sem contrato: a caixa de erro, a oferta com estado 0x10 e reagendada;
+- `wc_europe_league_add_fixed_result()` = 0x91db60 (wc_europe_league.cpp, thiscall, ret 0x20): regra: um jogo real das eliminatorias europeias de 2002 entra no calendario com o placar; se ja foi jogado ate a data de inicio do jogo, a tabela do grupo recebe o resultado; a tabela dos segundos colocados e refeita sempre. O registro do jogo: a competicao da secao, o ano da temporada, o prefixo da rodada da fase (ou da secao na fase -1), as regras e a categoria da secao, reservas e substituicoes da secao, a data (fatia 1 no fim de semana, 2 no meio), as selecoes das duas nacoes, o estadio pelo Stadium; data depois do inicio do jogo: sem gols. Caixas: sem fases, fase depois da atual ou sem objeto (linha 0xa32); ano fora de 2000-2001 ou fase fora de -1..7 (0xa39);
+- `wc_south_american_league_add_fixed_fixture()` = 0x922350 (wc_south_american_league.cpp, thiscall, ret 0x20): regra: um jogo real das eliminatorias sul-americanas de 2002 entra no calendario com o placar; se ja foi jogado ate a data de inicio do jogo, a tabela da secao recebe o resultado. O registro como o europeu, com o prefixo da secao e o indice de fase 0xff. Caixas: fase depois da atual ou sem objeto (0x3c7); ano fora de 2000-2001 ou fase diferente de -1 (0x3ce);
+- `wc_south_american_league_load_2002_campaign()` = 0x9216d0 (wc_south_american_league.cpp, thiscall): regra: as eliminatorias sul-americanas de um jogo cujo ano ja chegou ao da campanha carregam a campanha real de 2002: as posicoes previstas, a secao ativa e os 90 jogos de marco de 2000 a novembro de 2001 com os placares conhecidos quando o jogo foi feito (os 15 das tres ultimas rodadas sem placar). Codigo morto no jogo como ele e: a campanha nunca e antes de 2004 e o jogo comeca em 2001;
+- `wc_europe_league_load_2002_campaign()` = 0x91b760 (wc_europe_league.cpp, thiscall): regra: as eliminatorias europeias de um jogo cujo ano ja chegou ao da campanha carregam a campanha real de 2002: uma selecao isenta, os nove grupos reais (o da propria secao e oito fases de grupo; seis selecoes nos cinco primeiros e cinco nos quatro ultimos), a fase dos segundos colocados, as posicoes previstas, a secao ativa e os 230 jogos de setembro de 2000 a outubro de 2001 com os placares conhecidos quando o jogo foi feito (os 23 da ultima rodada sem placar). Codigo morto no jogo como ele e: a campanha nunca e antes de 2004 e o jogo comeca em 2001;
+- `gui_show_message_box()` = 0x5e8290 (goldcup.cpp, cdecl): mostra a caixa de mensagem do próprio jogo (título, texto quebrado em linhas, OK e, se permitido, Sair) centrada na tela e espera o OK (clique solto sobre ele ou Enter); Sair limpa o jogo e termina; antes do jogo rodar ou sem vídeo usa a caixa do Windows; uma segunda caixa enquanto a primeira está aberta volta na hora;
+
+**Como foi comparada:** comparação de verdade em cada rotina (o original e o Rust a partir do mesmo estado, com as regiões que a rotina toca).
+
+**Resultado** (`cadeia.txt`):
+- **Mutações (0):** 0 acusadas.
+- **Jogo real comparando até 2002-01-01:** 0 divergências (c0efdc48).
+- **Carreiras Rust ×2 e original até 2002-06-01:** Rust ×2 cccd8d2b, original b0582b67 (registrada; não barra a leva desde 31/10/2026). Detector de lixo: igual.
+
+**Refazer**, sobre o commit da 382ª:
+1. `python integrar.py`
+2. `cargo build --release` e copiar a DLL para `jogo_testes/`
+3. `bash engenharia-reversa/cadeia.sh 383`

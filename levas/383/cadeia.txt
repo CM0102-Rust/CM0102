@@ -1,0 +1,27 @@
+=== MUTACOES: leva das telas, provada pelo Lucas jogando comparando
+pool nao paginado 1.56 GB, paginado 1.99 GB, RAM livre 14.0 GB, comprometida 41.7/65.1 GB
+=== JOGO REAL
+    pool nao paginado 1.56 -> 1.69 GB, paginado 2.00 -> 2.29 GB
+execucao 1: parou em 2002-000, 1408675094 sorteios, impressao c0efdc4874281953, partidas 10303/d341891b2aee3369, banco 80ee05f9c12ec384, 2978 s
+    date: 1000000000 comparacoes, 0 divergencias
+    engine: 10000000000 comparacoes, 0 divergencias
+    random: 1000000000 comparacoes, 0 divergencias
+game.cfg restaurado; auto_setup.cfg removido
+random: 1000000000 comparisons, 0 divergences
+engine: 10000000000 comparisons, 0 divergences
+date: 1000000000 comparisons, 0 divergences
+pool nao paginado 1.69 GB, paginado 2.29 GB, RAM livre 12.3 GB, comprometida 40.8/65.1 GB
+=== CARREIRA
+    pool nao paginado 1.69 -> 1.58 GB, paginado 2.29 -> 2.04 GB
+execucao 1: parou em 2002-151, 2347741615 sorteios, impressao cccd8d2b4f448135, partidas 19353/82ef35d4520a40c5, banco 55ef5e6496f46167, 260 s
+    pool nao paginado 1.58 -> 1.60 GB, paginado 2.04 -> 2.05 GB
+execucao 2: parou em 2002-151, 2347741615 sorteios, impressao cccd8d2b4f448135, partidas 19353/82ef35d4520a40c5, banco 55ef5e6496f46167, 268 s
+detector: parou em 2002-151, 2347741615 sorteios, impressao cccd8d2b4f448135, partidas 19353/82ef35d4520a40c5, banco 55ef5e6496f46167, 273 s
+detector de lixo: igual
+game.cfg restaurado; auto_setup.cfg removido
+determinismo: OK, todas as execucoes iguais
+    pool nao paginado 1.61 -> 1.59 GB, paginado 2.03 -> 2.03 GB
+execucao 1: parou em 2002-151, 2355642302 sorteios, impressao b0582b67562c47fc, partidas 19357/4fc9c942363c1cb5, banco b020733cd59b2ffa, 182 s
+game.cfg restaurado; auto_setup.cfg removido
+pool nao paginado 1.60 GB, paginado 2.03 GB, RAM livre 14.3 GB, comprometida 40.6/65.1 GB
+=== FIM
