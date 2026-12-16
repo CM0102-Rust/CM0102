@@ -199,8 +199,15 @@ unsafe fn explore_init() {
     starts.dedup();
     let name = if mode_1080() { "cm0102-1080.exe" } else { "cm0102-portatil.exe" }; // the DLL career's exe
     let Ok(original) = std::fs::read(name) else { return fatal(&format!("explore: {} not found in the game folder", name)) };
-    core::ptr::copy_nonoverlapping(original[TEXT.0 - IMAGE_BASE..].as_ptr(), TEXT.0 as *mut u8, TEXT.1 - TEXT.0);
-    linha(&format!("exe: explore mode: original code from {}", name));
+    // CM_EXPLORAR_FAIXA = lo-hi (hex): only that part of the original `.text` (to find, by halving, the code bytes the
+    // engine reads as data that the generated data lack: outside the range the `.text` stays as in the product)
+    let (lo, hi) = std::env::var("CM_EXPLORAR_FAIXA").ok()
+        .and_then(|f| f.split_once('-').map(|(a, b)| (usize::from_str_radix(a.trim_start_matches("0x"), 16), usize::from_str_radix(b.trim_start_matches("0x"), 16))))
+        .and_then(|(a, b)| Some((a.ok()?.max(TEXT.0), b.ok()?.min(TEXT.1))))
+        .unwrap_or(TEXT);
+    std::env::remove_var("CM_EXPLORAR_FAIXA");
+    core::ptr::copy_nonoverlapping(original[lo - IMAGE_BASE..].as_ptr(), lo as *mut u8, hi - lo);
+    linha(&format!("exe: explore mode: original code from {} ({:#x}..{:#x})", name, lo, hi));
     EXPLORE = Some(Explore { original, starts, armed: std::collections::HashMap::new() });
 }
 
