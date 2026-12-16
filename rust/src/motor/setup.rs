@@ -3843,7 +3843,7 @@ pub(crate) unsafe extern "C" fn setup_handle_enter_name_input(item: u32) -> i32 
 /// Param 3 is the filter (nonzero: all nations), the current human gives the chosen nation (`staff::NATION`). A random
 /// background and the title bar ("Select Nationality"); the Filter button (0x28f, 0x91 to 0x30c, 0xa5) with its popup
 /// area holding " All Nations" (id 0x1c) and " Major Nations" (id 0x1d), the chosen one marked (0x2002, no id). The list
-/// area (0x6e, 0xaa to 0x30c, 0x217; columns 6, 1, 6, 1; as many rows as font 3 lines fit in 0x15d) gets the nations
+/// area (0x6e, 0xaa to 0x30c, 0x217; columns 6, 1, 6, 1, or in the 1080 exe 6, 1 three times; as many rows as font 3 lines fit in 0x15d) gets the nations
 /// with a continent (`nation::CONTINENT`): every nation, or the 33 major ones of `SETUP_MAJOR_NATIONS`; at most 250
 /// (more: box 0x107b), sorted (`qsort` with 0x839530). Two per row: the name ("  %s" of `nation::NATIONALITY`, or of
 /// `nation_get_nationality_adjective`(…, 0xc) in language 7) with its first letter in upper case (`toupper`), a button
@@ -3852,11 +3852,12 @@ pub(crate) unsafe extern "C" fn setup_handle_enter_name_input(item: u32) -> i32 
 /// 2 cleared); the list scrolls to param 0 and its index goes to param 1; the back and next buttons.
 /// Original: `setup_build_select_nationality_screen` (0x821900, Setup.cpp, cdecl).
 pub(crate) unsafe extern "C" fn setup_build_select_nationality_screen() {
-    // the 1920x1080 exe rewrites this list's layout (at 0x821d1d, `mov [esp+..], al` there): in it the
-    // exe's own routine runs (EXE in rotinas.py; the signature table still detours it)
-    if (0x821d1d as *const u8).read() != 0x88 {
-        return original_fn::<unsafe extern "C" fn()>(IDX_SETUP_BUILD_SELECT_NATIONALITY_SCREEN)();
-    }
+    // the 1920x1080 exe rewrites this list's layout: its column weights come from a table in its code (0x821d25: 6, 1
+    // three times) instead of the local 6, 1, 6, 1 (the `mov [esp+..], al` at 0x821d1d is the 800 x 600 code), the
+    // column count (0x821d33) and the last column of a row (0x821f62); all three are read from the running exe
+    let wide = (0x821d1d as *const u8).read() != 0x88;
+    let column_count = (0x821d33 as *const u8).read() as usize;
+    let last_column = (0x821f62 as *const u8).read() as usize;
     covered!("tel11_3 build select nationality");
     let text: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF);
     let format: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF);
@@ -3867,7 +3868,11 @@ pub(crate) unsafe extern "C" fn setup_build_select_nationality_screen() {
     let label: ListCellTextFn = core::mem::transmute(FN_SCREENMANAGER_ADD_AREA_TEXT);
     let screen_button: ManagerBoxFn = core::mem::transmute(FN_SCREENMANAGER_ADD_BUTTON_ITEM);
     let sm = SCREEN_MANAGER;
-    let mut columns: [u8; 4] = [6, 1, 6, 1];
+    let mut columns: [u8; 8] = [6, 1, 6, 1, 0, 0, 0, 0];
+    if wide {
+        columns[..4].copy_from_slice(&(0x821d25 as *const [u8; 4]).read_unaligned());
+        columns[4..].copy_from_slice(&(0x821d29 as *const [u8; 4]).read_unaligned());
+    }
     let filter = exe::screenmanager_get_screen_param(sm, 3);
     let mut chosen_row = filter; // the original keeps the chosen row in the filter's local
     let manager = Staff(read_usize(G_SCREEN_RECORDS_MANAGER + read_i16(G_SCREEN_MANAGER_CURRENT_SLOT) as isize as usize * 0x300));
@@ -3888,7 +3893,7 @@ pub(crate) unsafe extern "C" fn setup_build_select_nationality_screen() {
     text(SETUP_TEXT, 0xa8083c); // " Major Nations"
     entry(filter == 0, 0x1d);
     let rows = (0x15d / exe::font_get_height(3)) as u8;
-    let list = area(current_human_display(), 0x6e, 0xaa, 0x30c, 0x217, 4, columns.as_mut_ptr() as usize, rows as usize, 0, 2, 0, usize::MAX);
+    let list = area(current_human_display(), 0x6e, 0xaa, 0x30c, 0x217, column_count, columns.as_mut_ptr() as usize, rows as usize, 0, 2, 0, usize::MAX);
     let mut nations = [0usize; 0xfa];
     let mut count = 0usize;
     let table = read_usize(G_NATION_TABLE);
@@ -3934,7 +3939,7 @@ pub(crate) unsafe extern "C" fn setup_build_select_nationality_screen() {
         }
         label(sm, list, col + 1, row, 1, 0, 0xc, 2, yellow, read_usize(n + nation::CONTINENT) + CONTINENT_SHORT_NAME);
         col += 2;
-        if col > 3 {
+        if col > last_column {
             col = 0;
             row += 1;
         }
@@ -4001,7 +4006,8 @@ pub(crate) unsafe extern "C" fn setup_handle_select_nationality_input(item: u32)
 /// league (`G_SELECTED_NATION_COUNT`): the Nation button (0x6e, 0x91 to 0xeb, 0xa5) with a popup area of the selected
 /// nations (`key_nation_sorted_order`(0)), split in two parts by `NATION_MENU_SPLIT` when it says so (each part a
 /// header item, its `format_header`, with its own sub-area 0x30), each nation an item id 0x1f with the nation as value;
-/// the list then starts at 0xaa instead of 0x91. The list area (0x6e, top to 0x30c, 0x217; columns 5, 1, 1, 5, 1, 1;
+/// the list then starts at 0xaa instead of 0x91. The list area (0x6e, top to 0x30c, 0x217; columns 5, 1, 1, 5, 1, 1, or in
+/// the 1080 exe 5, 1, 1 three times;
 /// as many rows as font 3 lines fit up to 0x207). The clubs (`G_CLUB_TABLE`; a vector of `G_CLUB_COUNT` pointers from
 /// `malloc`, box 0x1187 when it fails) of that nation (any nation with one league) that can be managed
 /// (`club_can_be_managed`) and are not national sides (`exe::database_is_national_team`), sorted (`qsort` with
@@ -4012,11 +4018,13 @@ pub(crate) unsafe extern "C" fn setup_handle_select_nationality_input(item: u32)
 /// param 2; the back button.
 /// Original: `setup_build_select_team_screen` (0x822260, Setup.cpp, cdecl).
 pub(crate) unsafe extern "C" fn setup_build_select_team_screen() {
-    // the 1920x1080 exe rewrites this list's layout (its own column table, 0x82259d, `mov [esp+..], al` there): in it the
-    // exe's own routine runs (EXE in rotinas.py; the signature table still detours it)
-    if (0x82259d as *const u8).read() != 0x88 {
-        return original_fn::<unsafe extern "C" fn()>(IDX_SETUP_BUILD_SELECT_TEAM_SCREEN)();
-    }
+    // the 1920x1080 exe rewrites this list's layout: its column weights come from a table at the address its code
+    // loads (`mov eax, 0x601ef7` at 0x82259e: 5, 1, 1 three times) instead of the local 5, 1, 1, 5, 1, 1 (the
+    // `mov [esp+..], al` at 0x82259d is the 800 x 600 code), the column count (0x8225b3) and the last column of a row
+    // (0x82283e); all read from the running exe
+    let wide = (0x82259d as *const u8).read() != 0x88;
+    let column_count = (0x8225b3 as *const u8).read() as usize;
+    let last_column = (0x82283e as *const u8).read() as usize;
     covered!("tel11_3 build select team");
     let text: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF);
     let format: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF);
@@ -4027,7 +4035,13 @@ pub(crate) unsafe extern "C" fn setup_build_select_team_screen() {
     let label: ListCellTextFn = core::mem::transmute(FN_SCREENMANAGER_ADD_AREA_TEXT);
     let screen_button: ManagerBoxFn = core::mem::transmute(FN_SCREENMANAGER_ADD_BUTTON_ITEM);
     let sm = SCREEN_MANAGER;
-    let mut columns: [u8; 6] = [5, 1, 1, 5, 1, 1];
+    let mut columns: [u8; 12] = [5, 1, 1, 5, 1, 1, 0, 0, 0, 0, 0, 0];
+    if wide {
+        let weights = (0x82259f as *const u32).read_unaligned() as usize;
+        for (k, c) in columns.iter_mut().enumerate().take(column_count.min(12)) {
+            *c = read_u8(weights + k);
+        }
+    }
     let shown = exe::screenmanager_get_screen_param(sm, 0);
     exe::background_set_random_picture();
     setup_screen_header(0xa80860); // "Select Team"
@@ -4075,7 +4089,7 @@ pub(crate) unsafe extern "C" fn setup_build_select_team_screen() {
         top = 0xaa;
     }
     let rows = ((0x207 - top) / exe::font_get_height(3)) as u8;
-    let list = area(current_human_display(), 0x6e, top as usize, 0x30c, 0x217, 6, columns.as_mut_ptr() as usize, rows as usize, 0, 2, 0, usize::MAX);
+    let list = area(current_human_display(), 0x6e, top as usize, 0x30c, 0x217, column_count, columns.as_mut_ptr() as usize, rows as usize, 0, 2, 0, usize::MAX);
     let clubs = exe::crt_malloc((read_i32(G_CLUB_COUNT) as u32).wrapping_mul(4));
     if clubs == 0 {
         setup_warning(0x1187);
@@ -4113,7 +4127,7 @@ pub(crate) unsafe extern "C" fn setup_build_select_team_screen() {
             button(sm, list, col + 2, row, 1, 0, 0xc, 2, orange, division + COMPETITION_ABBREVIATION, 0x7d0, division);
         }
         col += 3;
-        if col > 3 {
+        if col > last_column {
             col = 0;
             row += 1;
         }

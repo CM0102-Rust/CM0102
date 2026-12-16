@@ -40,6 +40,7 @@ pub unsafe fn install(report: unsafe fn(usize, bool) -> !, import_directory: usi
     ACTIVE.store(true, Relaxed);
     crate::iat_hooks::install_early();
     crate::detours::install_standalone();
+    install_exe_only();
     crate::registro::linha(&format!("standalone: {} routines hooked to Rust at their original addresses", HOOKS.load(Relaxed)));
 }
 
@@ -70,4 +71,11 @@ pub unsafe fn fallback_stub(address: usize, code: *mut u8) {
     let rel = (fallback_called as *const () as usize).wrapping_sub(code as usize + 10);
     core::ptr::write_unaligned(code.add(6) as *mut u32, rel as u32);
     *code.add(10) = 0xcc;
+}
+
+/// The game's routines that only the standalone exe hooks: in the DLL they stay with the original (no proof there, or
+/// pass-through gates for the comparisons' tape).
+unsafe fn install_exe_only() {
+    use crate::motor::*;
+    hook(0x602174, width_in_800_layout as *const () as usize); // the 1080 exe's stub (called only in the 1080 mode)
 }

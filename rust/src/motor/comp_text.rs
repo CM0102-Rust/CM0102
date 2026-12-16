@@ -594,6 +594,14 @@ pub(crate) unsafe fn width_through_call(rel32: *const i32, next: usize, font: u3
     f(font, s)
 }
 
+/// The 1920 x 1080 exe's stub for the width of a link's text (the two calls of `width_through_call`): the width in the
+/// 800-pixel layout, `font_text_width(font, s) × 800 / width`, with the screen width read where that exe keeps it
+/// (0x5d79f3). Hooked only in the standalone exe, at 0x602174 (in the DLL the 1080 exe's own stub runs).
+/// Original: the stub at 0x602174 of cm0102-1080.exe (resolucao.py), cdecl.
+pub(crate) unsafe extern "C" fn width_in_800_layout(font: u32, s: usize) -> i32 {
+    exe::font_text_width(font as usize, s as *const u8).wrapping_mul(800) / (0x5d79f3 as *const i32).read_unaligned()
+}
+
 /// A local Text for the comparers: a copy of the string (operator new) and of the link list of `t`.
 pub(crate) unsafe fn comp_text_clone(t: usize, with_links: bool) -> [usize; 2] {
     let mut c = [0usize; 2];
