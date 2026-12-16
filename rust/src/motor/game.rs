@@ -5141,7 +5141,7 @@ pub(crate) mod day_loop_rdata {
 /// Original: `game_run` (0x5cc6b0, game.cpp, cdecl).
 #[allow(dead_code)]
 pub(crate) unsafe extern "C" fn game_run() -> u32 {
-    utils_seed_random(0);
+    core::mem::transmute::<usize, unsafe extern "C" fn(u32) -> u32>(0x90d0a0)(0);
     game_main_day_loop();
     0
 }
@@ -5493,7 +5493,7 @@ unsafe fn game_weekly_club_unrest() {
                 exe::staff_contract_clear_grievances(contract, 0x1000_0000);
             } else {
                 covered!("fz_d_1 board confidence down");
-                manager_manager_adjust_board_confidence(read_usize(G_MANAGER_MANAGER), c, -5i32 as u32);
+                core::mem::transmute::<usize, unsafe extern "thiscall" fn(usize, usize, u32)>(0x5cdde0)(read_usize(G_MANAGER_MANAGER), c, -5i32 as u32);
             }
         }
     }
@@ -5502,7 +5502,7 @@ unsafe fn game_weekly_club_unrest() {
 /// The FIFA transfer rules (`G_FIFA_TRANSFER_RULES_FEATURE_ENABLED`, not yet `G_FIFA_TRANSFER_RULES_IN_FORCE`): once
 /// the game date is after `G_TRANSFER_RULE_CHANGE_DATE` (`exe::date_operator_3e`) they come into force
 /// (`G_MAX_CONTRACT_LENGTH_YEARS` = 5, `exe::news_post_transfer_system_change(1)`); exactly 25 days before it
-/// (`exe::date_sub_days`, `exe::date_operator_3d_3d`), the warning news (`news_post_transfer_system_change(0)`).
+/// (`exe::date_sub_days`, `exe::date_operator_3d_3d`), the warning news (`exe::news_post_transfer_system_change(0)`).
 unsafe fn game_day_transfer_rules() {
     if read_u8(G_FIFA_TRANSFER_RULES_FEATURE_ENABLED) == 0 {
         return;
@@ -5527,7 +5527,7 @@ unsafe fn game_day_transfer_rules() {
 
 /// The third slice of a day, in the original's order: the notes' reminders, the Monday reputation pass, the weekly
 /// club unrest pass, the weather, injuries, discipline, the UEFA seeding, the awards, the competitions' day
-/// (`game_update_comps_for_date(1)`), every person's day, the squad morale, the host countries, the season pass, the
+/// (`core::mem::transmute::<usize, unsafe extern "C" fn(u32)>(0x5ce060)(1)`), every person's day, the squad morale, the host countries, the season pass, the
 /// nation coefficients, the national teams, every 30th day of the year the shortlists' position lists rebuilt (always
 /// sorted), the finances, the retirements and the regen queue, the training week, on a regen day the new retirements,
 /// the clubs sorted by reputation, the referees freed, the simulated matches, the managers, the stadiums, the AWOL
@@ -5535,50 +5535,50 @@ unsafe fn game_day_transfer_rules() {
 /// masking on) and the FIFA transfer rules.
 unsafe fn game_day_world_slice() {
     let today = G_CURRENT_DATE;
-    notes_post_due_reminders(read_usize(G_NOTES));
+    core::mem::transmute::<usize, unsafe extern "thiscall" fn(usize)>(0x795360)(read_usize(G_NOTES));
     if exe::date_get_weekday(today) as i16 == 1 {
         game_weekly_reputation_by_position();
     }
     if read_i16(today) % 7 == 0 {
         game_weekly_club_unrest();
     }
-    update_city_weather(read_usize(G_WEATHER));
-    injury_daily_update(read_usize(G_INJURY));
-    discipline_daily_update(read_usize(G_DISCIPLINE), today);
+    core::mem::transmute::<usize, unsafe extern "thiscall" fn(usize)>(0x922ee0)(read_usize(G_WEATHER));
+    core::mem::transmute::<usize, unsafe extern "thiscall" fn(usize)>(0x62b7b0)(read_usize(G_INJURY));
+    core::mem::transmute::<usize, unsafe extern "thiscall" fn(usize, usize)>(0x556240)(read_usize(G_DISCIPLINE), today);
     exe::uefaseeding_update_season(read_usize(G_UEFA_SEEDING), 1);
-    award_manager_process_date(read_usize(G_AWARD_MANAGER), today);
-    game_update_comps_for_date(1);
-    game_daily_staff_update();
-    game_spread_squad_morale_by_leadership();
-    host_country_daily_update(read_usize(G_HOST_COUNTRY), today);
-    game_season_update_pass();
-    game_update_nation_coefficients();
-    national_teams_daily_update(read_usize(G_NATIONAL_TEAMS), today);
+    core::mem::transmute::<usize, unsafe extern "thiscall" fn(usize, usize)>(0x413540)(read_usize(G_AWARD_MANAGER), today);
+    core::mem::transmute::<usize, unsafe extern "C" fn(u32)>(0x5ce060)(1);
+    core::mem::transmute::<usize, unsafe extern "C" fn()>(0x5ce2d0)();
+    core::mem::transmute::<usize, unsafe extern "C" fn()>(0x5ce0b0)();
+    core::mem::transmute::<usize, unsafe extern "thiscall" fn(usize, usize)>(0x5fa850)(read_usize(G_HOST_COUNTRY), today);
+    core::mem::transmute::<usize, unsafe extern "C" fn()>(0x5d5ae0)();
+    core::mem::transmute::<usize, unsafe extern "C" fn()>(0x5d5f20)();
+    core::mem::transmute::<usize, unsafe extern "thiscall" fn(usize, usize)>(0x76b100)(read_usize(G_NATIONAL_TEAMS), today);
     let shortlists = || read_usize(read_usize(G_TRANSFER_MANAGER) + transfer_manager_fields::SHORTLIST_MANAGER);
     if read_i16(today) % 30 == 0 {
-        build_position_lists(shortlists(), 0);
+        core::mem::transmute::<usize, unsafe extern "thiscall" fn(usize, u32)>(0x839e60)(shortlists(), 0);
     }
-    sort_position_lists(shortlists());
-    finance_daily_update(read_usize(G_FINANCE_TABLE), today);
+    core::mem::transmute::<usize, unsafe extern "thiscall" fn(usize)>(0x83a780)(shortlists());
+    core::mem::transmute::<usize, unsafe extern "thiscall" fn(usize, usize)>(0x59b9c0)(read_usize(G_FINANCE_TABLE), today);
     let regen = read_usize(G_PLAYER_REGEN);
-    process_retirements(regen);
-    process_regen_queue(regen);
-    advance_week_counter(read_usize(G_TRAINING_MANAGER), today as *const i16);
-    if is_player_regen_day(read_u16(today) as u32) as u8 != 0 {
-        find_new_retirements(read_usize(G_PLAYER_REGEN));
+    core::mem::transmute::<usize, unsafe extern "thiscall" fn(usize)>(0x7a59e0)(regen);
+    core::mem::transmute::<usize, unsafe extern "thiscall" fn(usize)>(0x7a65d0)(regen);
+    core::mem::transmute::<usize, unsafe extern "thiscall" fn(usize, *const i16) -> i32>(0x8b1730)(read_usize(G_TRAINING_MANAGER), today as *const i16);
+    if core::mem::transmute::<usize, unsafe extern "C" fn(u32) -> u32>(0x5d6250)(read_u16(today) as u32) as u8 != 0 {
+        core::mem::transmute::<usize, unsafe extern "thiscall" fn(usize)>(0x7a5790)(read_usize(G_PLAYER_REGEN));
     }
     exe::database_sort_clubs_by_reputation(0);
-    clear_busy_flags(read_usize(G_OFFICIALS_MANAGER));
-    simulated_stats_play_daily_matches(read_usize(G_SIMULATED_STATS));
-    daily_update(read_usize(G_MANAGER_MANAGER));
-    stadium_daily_update(read_usize(G_STADIUM), today);
-    awol_daily_update(read_usize(G_AWOL));
-    process_hearings(read_usize(G_DISPUTE));
-    fine_daily_update(read_usize(G_FINE));
-    game_update_squad_relationships();
-    game_check_players_missing_training();
+    core::mem::transmute::<usize, unsafe extern "thiscall" fn(usize) -> u32>(0x79bf40)(read_usize(G_OFFICIALS_MANAGER));
+    core::mem::transmute::<usize, unsafe extern "thiscall" fn(usize)>(0x84be20)(read_usize(G_SIMULATED_STATS));
+    core::mem::transmute::<usize, unsafe extern "thiscall" fn(usize)>(0x68f9c0)(read_usize(G_MANAGER_MANAGER));
+    core::mem::transmute::<usize, unsafe extern "thiscall" fn(usize, usize)>(0x85b820)(read_usize(G_STADIUM), today);
+    core::mem::transmute::<usize, unsafe extern "thiscall" fn(usize)>(0x4190d0)(read_usize(G_AWOL));
+    core::mem::transmute::<usize, unsafe extern "thiscall" fn(usize)>(0x569ed0)(read_usize(G_DISPUTE));
+    core::mem::transmute::<usize, unsafe extern "thiscall" fn(usize)>(0x5a5820)(read_usize(G_FINE));
+    core::mem::transmute::<usize, unsafe extern "C" fn()>(0x5d6d10)();
+    core::mem::transmute::<usize, unsafe extern "C" fn()>(0x5d6aa0)();
     if read_u8(G_ATTRIBUTE_MASKING_ENABLED) != 0 && read_usize(G_FOG_OF_WAR) != 0 {
-        fog_of_war_daily_update(read_usize(G_FOG_OF_WAR));
+        core::mem::transmute::<usize, unsafe extern "thiscall" fn(usize)>(0x5afce0)(read_usize(G_FOG_OF_WAR));
     }
     game_day_transfer_rules();
 }
@@ -5587,7 +5587,7 @@ unsafe fn game_day_world_slice() {
 /// club in reputation order (`G_CLUB_REPUTATION_ORDER`) with a nation: its shortlist record (`shortlist_manager_fields::
 /// CLUB_SHORTLISTS`, 9 bytes per club id) counts a day (`club_shortlist::DAYS`, up to 200); the shortlist is redone
 /// (`update_club_shortlist`) when no slot has a bid (`exe::shortlist_manager_count_slots_with_bids` with −1) and the
-/// record is `club_shortlist::ACTIVE` 2, or else when the days are above 30 + `utils_random(70)` and `utils_random(5)`
+/// record is `club_shortlist::ACTIVE` 2, or else when the days are above 30 + `exe::utils_random(70)` and `exe::utils_random(5)`
 /// is 0. Then the club bids (`make_club_bids`): in a nation without a selected league (`nation::LEAGUE_SELECTED` 0)
 /// when its reputation is above 6250 or (start + id) % 7 = 0; in a selected one when its division is not the "lower
 /// division" key (`KEY_CLUB_COMP_A_LOWER_DIVISION`) or (start + id) % 7 = 0. Then the media's transfer interest and the
@@ -5608,9 +5608,9 @@ unsafe fn game_day_computer_bids() {
             write_u8(record + club_shortlist::DAYS, read_u8(record + club_shortlist::DAYS) + 1);
         }
         if exe::shortlist_manager_count_slots_with_bids(shortlists, c, u32::MAX) == 0 && read_u8(record + club_shortlist::ACTIVE) == 2 {
-            update_club_shortlist(shortlists, c);
+            core::mem::transmute::<usize, unsafe extern "thiscall" fn(usize, usize)>(0x83a730)(shortlists, c);
         } else if read_u8(record + club_shortlist::DAYS) as i32 > exe::utils_random(0x46) + 0x1e && exe::utils_random(5) == 0 {
-            update_club_shortlist(shortlists, c);
+            core::mem::transmute::<usize, unsafe extern "thiscall" fn(usize, usize)>(0x83a730)(shortlists, c);
         }
         let turn = (start + id) % 7 == 0;
         let bids = if read_u8(read_usize(c + club::NATION) + nation::LEAGUE_SELECTED) == 0 {
@@ -5620,11 +5620,11 @@ unsafe fn game_day_computer_bids() {
             (division != 0 && read_i32(division) != read_i32(KEY_CLUB_COMP_A_LOWER_DIVISION)) || turn
         };
         if bids {
-            make_club_bids(shortlists, c); // fz_d_1: the club bids today
+            core::mem::transmute::<usize, unsafe extern "thiscall" fn(usize, usize)>(0x84a020)(shortlists, c); // fz_d_1: the club bids today
         }
     }
-    process_transfer_interest(read_usize(G_MEDIA));
-    expire_story_log(read_usize(G_MEDIA));
+    core::mem::transmute::<usize, unsafe extern "thiscall" fn(usize)>(0x754a30)(read_usize(G_MEDIA));
+    core::mem::transmute::<usize, unsafe extern "thiscall" fn(usize)>(0x757c70)(read_usize(G_MEDIA));
 }
 
 /// `game_main_day_loop()`: the intro, the front end and then the game, day slice after day slice, for ever.
@@ -5663,12 +5663,12 @@ unsafe fn game_day_computer_bids() {
 pub(crate) unsafe extern "C" fn game_main_day_loop() {
     let mut next_turn = [0u16; 4];
     exe::date_date_54a110(next_turn.as_mut_ptr() as usize);
-    let mut last_year = 0u16;
+        let mut last_year = 0u16;
     write_u32(G_DISPLAY_IDLE_CALLBACK, 0x5d61b0); // game_match_day_step_callback
     exe::pump_messages();
     game_intro();
     write_u32(G_INTRO_SHOWN, 1);
-    if setup_run_front_end() == 0 {
+    if core::mem::transmute::<usize, unsafe extern "C" fn() -> i32>(0x81b890)() == 0 {
         exe::free_game_data(1);
         return;
     }
@@ -5693,10 +5693,10 @@ pub(crate) unsafe extern "C" fn game_main_day_loop() {
             exe::screenmanager_monitor(G_SCREEN_MANAGER);
         }
         let day = exe::crt_operator_new(0x38);
-        let day = if day != 0 { set_up_the_day(day, G_CURRENT_DATE, read_u8(G_CURRENT_DAY_SLICE) as u32) } else { 0 };
+        let day = if day != 0 { core::mem::transmute::<usize, unsafe extern "thiscall" fn(usize, usize, u32) -> usize>(0x6b3c10)(day, G_CURRENT_DATE, read_u8(G_CURRENT_DAY_SLICE) as u32) } else { 0 };
         write_usize(G_MATCH_DAY, day);
-        pick_day_match(day);
-        play_the_day(read_usize(G_MATCH_DAY));
+        core::mem::transmute::<usize, unsafe extern "thiscall" fn(usize) -> u32>(0x6b42a0)(day);
+        core::mem::transmute::<usize, unsafe extern "thiscall" fn(usize) -> u32>(0x6b4360)(read_usize(G_MATCH_DAY));
         let mut k = 0i32;
         while k < read_i32(G_COMP_OBJECT_COUNT) {
             let comp = read_usize(read_usize(G_COMP_OBJECT_TABLE) + k as usize * 4);
@@ -5706,11 +5706,11 @@ pub(crate) unsafe extern "C" fn game_main_day_loop() {
                 update(comp, G_CURRENT_DATE, 0);
             }
         }
-        staff_records_daily_update(read_usize(G_STAFF_RECORDS), G_CURRENT_DATE);
-        pick_day_match(read_usize(G_MATCH_DAY));
+        core::mem::transmute::<usize, unsafe extern "thiscall" fn(usize, usize)>(0x86dda0)(read_usize(G_STAFF_RECORDS), G_CURRENT_DATE);
+        core::mem::transmute::<usize, unsafe extern "thiscall" fn(usize) -> u32>(0x6b42a0)(read_usize(G_MATCH_DAY));
         let day = read_usize(G_MATCH_DAY);
         if day != 0 {
-            end_day(day);
+            core::mem::transmute::<usize, unsafe extern "thiscall" fn(usize)>(0x6b4190)(day);
             exe::crt_operator_delete(day);
         }
         let done = read_u16(G_LAST_PROCESSED_DATE + 2) == read_u16(G_CURRENT_DATE_YEAR) && read_u16(G_LAST_PROCESSED_DATE) == read_u16(G_CURRENT_DATE)
@@ -5723,17 +5723,20 @@ pub(crate) unsafe extern "C" fn game_main_day_loop() {
                 p.set_age(exe::database_get_staff_age(p, G_CURRENT_DATE as *const u16) as i16);
                 i += 1;
             }
-            transfer_manager_daily_update(read_usize(G_TRANSFER_MANAGER), G_CURRENT_DATE, read_u8(G_CURRENT_DAY_SLICE) as u32);
-            contract_manager_daily_update(read_usize(G_CONTRACT_MANAGER), G_CURRENT_DATE, read_u8(G_CURRENT_DAY_SLICE) as u32, 1);
+            core::mem::transmute::<usize, unsafe extern "thiscall" fn(usize, usize, u32)>(0x8c5880)(read_usize(G_TRANSFER_MANAGER), G_CURRENT_DATE, read_u8(G_CURRENT_DAY_SLICE) as u32);
+            core::mem::transmute::<usize, unsafe extern "thiscall" fn(usize, usize, u32, u32)>(0x4c7ac0)(read_usize(G_CONTRACT_MANAGER), G_CURRENT_DATE, read_u8(G_CURRENT_DAY_SLICE) as u32, 1);
             if read_u8(G_CURRENT_DAY_SLICE) == 2 {
                 game_day_world_slice();
             }
-            send_record_news(read_usize(G_CLUB_RECORDS));
-            scout_manager_daily_update(read_usize(G_SCOUT_MANAGER));
+            core::mem::transmute::<usize, unsafe extern "thiscall" fn(usize) -> u32>(0x448e30)(read_usize(G_CLUB_RECORDS));
+            core::mem::transmute::<usize, unsafe extern "thiscall" fn(usize) -> u32>(0x7f8750)(read_usize(G_SCOUT_MANAGER));
             exe::date_operator_3d(G_LAST_PROCESSED_DATE, scratch.as_mut_ptr() as usize, G_CURRENT_DATE);
             write_u8(start_date_fns::G_GAME_PHASE, read_u8(G_CURRENT_DAY_SLICE));
         }
-        while game_run_human_turn(next_turn.as_mut_ptr() as usize) as u8 != 0 {}
+        // through its address, as the original calls it: the detour runs it on the simulation's private stack, where the
+        // match engine takes the address of one of its locals (+0x4792); a direct call left that address on this stack
+        let human_turn: unsafe extern "C" fn(usize) -> u32 = core::mem::transmute(0x5cde40usize);
+        while human_turn(next_turn.as_mut_ptr() as usize) as u8 != 0 {}
         let slice = read_u8(G_CURRENT_DAY_SLICE).wrapping_add(1);
         write_u8(G_CURRENT_DAY_SLICE, slice);
         if slice > 2 {
