@@ -50,3 +50,6 @@ levas/318/JOGAR_MUTACOES.bat
 levas/reorganizacao/leitores_de_campo/rodada_*/**/*.rs
 levas/reorganizacao/leitores_de_campo/rodada_*/*.rs
 levas/reorganizacao/leitores_de_campo/rodada_*/aplicar/
+
+# Standalone exe: build output
+/exe/target/

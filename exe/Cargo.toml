@@ -1,0 +1,20 @@
+[package]
+name = "cm0102"
+version = "0.1.0"
+edition = "2021"
+description = "CM 01/02 as a standalone exe: the Rust core without cm0102.exe at run time (docs/EXE_INDEPENDENTE.en.md)"
+publish = false
+
+[[bin]]
+name = "cm0102"
+path = "src/main.rs"
+
+[dependencies]
+# the core (lib name `ddraw`): the same routines the DLL hooks into the original exe
+cm0102-nucleo = { path = "../rust" }
+cm0102-base = { path = "../cm0102-base" }
+
+[profile.release]
+panic = "abort"
+opt-level = 2
+debug = 1

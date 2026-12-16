@@ -1,0 +1,7 @@
+[build]
+# The game is 32-bit and the core maps the original image at its 32-bit addresses.
+target = "i686-pc-windows-msvc"
+
+[target.i686-pc-windows-msvc]
+# Static CRT: no dependency on an installed vcruntime.
+rustflags = ["-C", "target-feature=+crt-static"]

@@ -1,0 +1,282 @@
+// The data of cm0102.exe the standalone exe maps at the original addresses (engenharia-reversa/dados_exe.py).
+
+pub mod rdata;
+pub mod data;
+pub mod rsrc;
+
+/// Every item of every part, in address order of the parts.
+pub fn parts() -> [&'static [(usize, &'static [u8])]; 3] {
+    [rdata::ITEMS, data::ITEMS, rsrc::ITEMS]
+}
+
+/// End of the original image (the last section, rounded to the page).
+pub const IMAGE_END: usize = 0xde7000;
+/// The original's import directory (in its .rdata); the PE header itself is not mapped (the exe's own is there).
+pub const IMPORT_DIRECTORY: usize = 0x9855b8;
+/// The `.text` bytes the engine reads as data (4 from each address, the original's), with the first reader.
+pub static TEXT_READS: &[(usize, [u8; 4])] = &[
+    (0x402b7e, [0x1f, 0x03, 0x00, 0x00]), // rust/src/motor/area.rs:172
+    (0x402b85, [0x1f, 0x03, 0x00, 0x00]), // rust/src/motor/area.rs:172
+    (0x402b8e, [0x57, 0x02, 0x00, 0x00]), // rust/src/motor/area.rs:173
+    (0x40384d, [0x58, 0x02, 0x00, 0x00]), // rust/src/motor/area.rs:863
+    (0x403924, [0x58, 0x02, 0x00, 0x00]), // rust/src/motor/area.rs:863
+    (0x4039b7, [0x58, 0x02, 0x00, 0x00]), // rust/src/motor/area.rs:863
+    (0x403b02, [0x1f, 0x03, 0x00, 0x00]), // rust/src/motor/area.rs:583
+    (0x403b65, [0x1f, 0x03, 0x00, 0x00]), // rust/src/motor/area.rs:590
+    (0x403bde, [0x57, 0x02, 0x00, 0x00]), // rust/src/motor/area.rs:583
+    (0x403c41, [0x57, 0x02, 0x00, 0x00]), // rust/src/motor/area.rs:598
+    (0x459a22, [0x8d, 0x94, 0x24, 0xb4]), // rust/src/motor/club_screens.rs:8048
+    (0x459a23, [0x94, 0x24, 0xb4, 0x00]), // rust/src/motor/club_screens.rs:8048
+    (0x459a3b, [0x08, 0x56, 0x8d, 0x04]), // rust/src/motor/club_screens.rs:8049
+    (0x45c018, [0x04, 0x0f, 0x8e, 0xc8]), // rust/src/motor/club_screens.rs:8199
+    (0x46041c, [0x57, 0x02, 0x00, 0x00]), // rust/src/motor/club_screens.rs:1676
+    (0x460421, [0x1f, 0x03, 0x00, 0x00]), // rust/src/motor/club_screens.rs:1677
+    (0x470fae, [0x57, 0x02, 0x00, 0x00]), // rust/src/motor/club_screens.rs:3241
+    (0x470fb3, [0x1f, 0x03, 0x00, 0x00]), // rust/src/motor/club_screens.rs:3241
+    (0x472ad7, [0x57, 0x02, 0x00, 0x00]), // rust/src/motor/club_screens.rs:3769
+    (0x472adc, [0x1f, 0x03, 0x00, 0x00]), // rust/src/motor/club_screens.rs:3769
+    (0x4af58c, [0x40, 0x65, 0x13, 0x00]), // rust/src/motor/comp_text.rs:457
+    (0x4af670, [0x5c, 0x64, 0x13, 0x00]), // rust/src/motor/comp_text.rs:464
+    (0x52d8fb, [0x41, 0x41, 0x0d, 0x00]), // rust/src/motor/database.rs:10741
+    (0x55550f, [0x75, 0x54, 0x6a, 0x65]), // rust/src/motor/discipline.rs:2257
+    (0x555551, [0x85, 0xc0, 0x74, 0x68]), // rust/src/motor/discipline.rs:2257
+    (0x55f2cb, [0x57, 0x02, 0x00, 0x00]), // rust/src/motor/display.rs:81
+    (0x55f2d0, [0x1f, 0x03, 0x00, 0x00]), // rust/src/motor/display.rs:81
+    (0x55f2e8, [0x57, 0x02, 0x00, 0x00]), // rust/src/motor/display.rs:84
+    (0x55f2ed, [0x1f, 0x03, 0x00, 0x00]), // rust/src/motor/display.rs:84
+    (0x55f38e, [0x57, 0x02, 0x00, 0x00]), // rust/src/motor/display.rs:116
+    (0x55f393, [0x1f, 0x03, 0x00, 0x00]), // rust/src/motor/display.rs:116
+    (0x55f56c, [0x57, 0x02, 0x00, 0x00]), // rust/src/motor/display.rs:165
+    (0x55f571, [0x1f, 0x03, 0x00, 0x00]), // rust/src/motor/display.rs:165
+    (0x55f58e, [0x57, 0x02, 0x00, 0x00]), // rust/src/motor/display.rs:169
+    (0x55f593, [0x1f, 0x03, 0x00, 0x00]), // rust/src/motor/display.rs:169
+    (0x55f5ec, [0x57, 0x02, 0x00, 0x00]), // rust/src/motor/display.rs:174
+    (0x55f5f1, [0x1f, 0x03, 0x00, 0x00]), // rust/src/motor/display.rs:174
+    (0x55f997, [0x8b, 0xf1, 0x66, 0x8b]), // rust/src/motor/display.rs:1305
+    (0x5612a2, [0x1f, 0x03, 0x00, 0x00]), // rust/src/motor/display.rs:623
+    (0x5612a9, [0x1f, 0x03, 0x00, 0x00]), // rust/src/motor/display.rs:624
+    (0x5612cb, [0x57, 0x02, 0x00, 0x00]), // rust/src/motor/display.rs:629
+    (0x5612d2, [0x57, 0x02, 0x00, 0x00]), // rust/src/motor/display.rs:630
+    (0x590f23, [0x57, 0x02, 0x00, 0x00]), // rust/src/motor/file_screens.rs:493
+    (0x590f2b, [0x1f, 0x03, 0x00, 0x00]), // rust/src/motor/file_screens.rs:493
+    (0x5a33f5, [0x10, 0x0f, 0x8d, 0x44]), // rust/src/motor/find_screens.rs:593
+    (0x5a38ab, [0x10, 0x0f, 0x8d, 0xd4]), // rust/src/motor/find_screens.rs:617
+    (0x5a3cce, [0xf7, 0xd9, 0xc1, 0xf8]), // rust/src/motor/find_screens.rs:641
+    (0x5a3e06, [0x10, 0x0f, 0x8d, 0xe7]), // rust/src/motor/find_screens.rs:640
+    (0x5a4376, [0x10, 0x0f, 0x8d, 0xd4]), // rust/src/motor/find_screens.rs:657
+    (0x5a46a4, [0xa0, 0x00, 0x00, 0x00]), // rust/src/motor/find_screens.rs:673
+    (0x5a46ae, [0xb9, 0x0f, 0x00, 0x00]), // rust/src/motor/find_screens.rs:674
+    (0x5a46d4, [0x10, 0x79, 0x6d, 0xba]), // rust/src/motor/find_screens.rs:673
+    (0x5a4733, [0x8b, 0xd7, 0x2b, 0xd0]), // rust/src/motor/find_screens.rs:675
+    (0x5a47ff, [0xa0, 0x00, 0x00, 0x00]), // rust/src/motor/find_screens.rs:677
+    (0x5a4809, [0xb8, 0x0f, 0x00, 0x00]), // rust/src/motor/find_screens.rs:678
+    (0x5a482c, [0x10, 0x79, 0x69, 0xb9]), // rust/src/motor/find_screens.rs:677
+    (0x5a482f, [0xb9, 0x0f, 0x00, 0x00]), // rust/src/motor/find_screens.rs:678
+    (0x5a4856, [0x8b, 0xd7, 0x2b, 0xd0]), // rust/src/motor/find_screens.rs:679
+    (0x5a4887, [0x8b, 0xcf, 0x2b, 0xc8]), // rust/src/motor/find_screens.rs:679
+    (0x5a4a66, [0xa0, 0x00, 0x00, 0x00]), // rust/src/motor/find_screens.rs:701
+    (0x5a4a6c, [0xba, 0x0f, 0x00, 0x00]), // rust/src/motor/find_screens.rs:702
+    (0x5a4ad2, [0x10, 0x79, 0x0f, 0xba]), // rust/src/motor/find_screens.rs:701
+    (0x5a4ad5, [0xba, 0x0f, 0x00, 0x00]), // rust/src/motor/find_screens.rs:702
+    (0x5a4b48, [0x8b, 0xcf, 0x2b, 0xc8]), // rust/src/motor/find_screens.rs:703
+    (0x5a4bc0, [0x8b, 0xcf, 0x2b, 0xc8]), // rust/src/motor/find_screens.rs:703
+    (0x5a4d16, [0xa0, 0x00, 0x00, 0x00]), // rust/src/motor/find_screens.rs:710
+    (0x5a4d1c, [0xba, 0x0f, 0x00, 0x00]), // rust/src/motor/find_screens.rs:711
+    (0x5a4d82, [0x10, 0x79, 0x0f, 0xba]), // rust/src/motor/find_screens.rs:710
+    (0x5a4df8, [0x8b, 0xcf, 0x2b, 0xc8]), // rust/src/motor/find_screens.rs:712
+    (0x5a4e70, [0x8b, 0xcf, 0x2b, 0xc8]), // rust/src/motor/find_screens.rs:712
+    (0x5d79f3, [0x20, 0x03, 0x00, 0x00]), // rust/src/motor/comp_text.rs:602
+    (0x5e4588, [0x00, 0x81, 0xe1, 0x00]), // rust/src/motor/comp/intercomp/goldcup.rs:1685
+    (0x5e4712, [0x00, 0x6a, 0x00, 0x66]), // rust/src/motor/comp/intercomp/goldcup.rs:1686
+    (0x5e4714, [0x00, 0x66, 0xa3, 0x04]), // rust/src/motor/comp/intercomp/goldcup.rs:1686
+    (0x5e5cea, [0xb8, 0x0f, 0x00, 0x00]), // rust/src/motor/comp/intercomp/goldcup.rs:1392
+    (0x5e774f, [0x9d, 0xe6, 0xff, 0xff]), // rust/src/motor/comp/intercomp/goldcup.rs:2336
+    (0x5e78bc, [0x20, 0x03, 0x00, 0x00]), // rust/src/motor/comp/intercomp/goldcup.rs:2429
+    (0x5e78e6, [0x20, 0x03, 0x00, 0x00]), // rust/src/motor/comp/intercomp/goldcup.rs:2433
+    (0x5e78ee, [0x58, 0x02, 0x00, 0x00]), // rust/src/motor/comp/intercomp/goldcup.rs:2433
+    (0x5e7b72, [0x8d, 0x14, 0x92, 0x8d]), // rust/src/motor/comp/intercomp/goldcup.rs:2377
+    (0x5e7b74, [0x92, 0x8d, 0x04, 0x92]), // rust/src/motor/comp/intercomp/goldcup.rs:2377
+    (0x5e82f5, [0x58, 0x02, 0x00, 0x00]), // rust/src/motor/comp/intercomp/goldcup.rs:3657
+    (0x5e8305, [0x58, 0x02, 0x00, 0x00]), // rust/src/motor/comp/intercomp/goldcup.rs:3658
+    (0x5e830a, [0x20, 0x03, 0x00, 0x00]), // rust/src/motor/comp/intercomp/goldcup.rs:3662
+    (0x5ed7a7, [0x60, 0x0c, 0x01, 0x6a]), // rust/src/motor/gui_utils.rs:161
+    (0x5ed7ab, [0x00, 0x6a, 0x20, 0xa2]), // rust/src/motor/gui_utils.rs:160
+    (0x5ed7ad, [0x20, 0xa2, 0x34, 0xbe]), // rust/src/motor/gui_utils.rs:159
+    (0x5ee1f6, [0x1f, 0x03, 0x00, 0x00]), // rust/src/motor/guio.rs:258
+    (0x5ee20b, [0x57, 0x02, 0x00, 0x00]), // rust/src/motor/guio.rs:258
+    (0x5f14c8, [0x57, 0x02, 0x00, 0x00]), // rust/src/motor/history.rs:500
+    (0x5f14d0, [0x1f, 0x03, 0x00, 0x00]), // rust/src/motor/history.rs:500
+    (0x68d8d5, [0x20, 0x03, 0x00, 0x00]), // rust/src/motor/main.rs:435
+    (0x68d8e0, [0x58, 0x02, 0x00, 0x00]), // rust/src/motor/main.rs:436
+    (0x719346, [0x57, 0x02, 0x00, 0x00]), // rust/src/motor/match_screens.rs:548
+    (0x75dc11, [0x57, 0x02, 0x00, 0x00]), // rust/src/motor/menubar.rs:90
+    (0x75e16c, [0x01, 0x6a, 0x0c, 0x6a]), // rust/src/motor/menubar.rs:962
+    (0x788a33, [0x01, 0x6a, 0x0c, 0x50]), // rust/src/motor/news_screens.rs:808
+    (0x788a86, [0x01, 0x6a, 0x0c, 0x51]), // rust/src/motor/news_screens.rs:810
+    (0x78900f, [0x02, 0x03, 0x00, 0x00]), // rust/src/motor/news_screens.rs:812
+    (0x7f67d1, [0x75, 0x56, 0x6a, 0x65]), // rust/src/motor/scout_manager.rs:1196
+    (0x7f6815, [0x85, 0xc0, 0x74, 0x68]), // rust/src/motor/scout_manager.rs:1196
+    (0x800898, [0x66, 0x8b, 0xac, 0x24]), // rust/src/motor/scrman.rs:1743
+    (0x808e77, [0x57, 0x02, 0x00, 0x00]), // rust/src/motor/search_screens.rs:175
+    (0x808e7c, [0x1f, 0x03, 0x00, 0x00]), // rust/src/motor/search_screens.rs:175
+    (0x81bd12, [0x57, 0x02, 0x00, 0x00]), // rust/src/motor/setup.rs:2436
+    (0x81bd17, [0x1f, 0x03, 0x00, 0x00]), // rust/src/motor/setup.rs:2436
+    (0x81d6dd, [0x10, 0x50, 0x6a, 0x07]), // rust/src/motor/setup.rs:2572
+    (0x821d1d, [0x88, 0x44, 0x24, 0x30]), // rust/src/motor/setup.rs:3858
+    (0x821d33, [0x04, 0x68, 0x17, 0x02]), // rust/src/motor/setup.rs:3859
+    (0x821f62, [0x03, 0x7e, 0x03, 0x33]), // rust/src/motor/setup.rs:3860
+    (0x82259d, [0x88, 0x44, 0x24, 0x2c]), // rust/src/motor/setup.rs:4025
+    (0x82259f, [0x24, 0x2c, 0x8d, 0x44]), // rust/src/motor/setup.rs:4040
+    (0x8225b3, [0x06, 0x68, 0x17, 0x02]), // rust/src/motor/setup.rs:4026
+    (0x82283e, [0x03, 0x7e, 0x03, 0x33]), // rust/src/motor/setup.rs:4027
+    (0x870cce, [0x16, 0x03, 0x00, 0x00]), // rust/src/motor/staff_screens.rs:2384
+    (0x870f57, [0x16, 0x03, 0x00, 0x00]), // rust/src/motor/staff_screens.rs:2408
+    (0x8750e2, [0x0c, 0x03, 0x00, 0x00]), // rust/src/motor/staff_screens.rs:2633
+    (0x89c626, [0x01, 0x6a, 0x0c, 0x51]), // rust/src/motor/tactics_screens.rs:3446
+    (0x89c69e, [0x01, 0x6a, 0x0c, 0x52]), // rust/src/motor/tactics_screens.rs:3460
+    (0x89c73c, [0x01, 0x6a, 0x0c, 0x52]), // rust/src/motor/tactics_screens.rs:3461
+    (0x8b9a74, [0x57, 0x02, 0x00, 0x00]), // rust/src/motor/training_screens.rs:1763
+    (0x8b9a7c, [0x1f, 0x03, 0x00, 0x00]), // rust/src/motor/training_screens.rs:1761
+    (0x8baa58, [0x57, 0x02, 0x00, 0x00]), // rust/src/motor/training_screens.rs:1748
+    (0x8baa60, [0x1f, 0x03, 0x00, 0x00]), // rust/src/motor/training_screens.rs:1746
+];
+/// The import thunks (`jmp [slot]`, 6 bytes each) the linker put before the C runtime: (address, import slot).
+pub const IMPORT_THUNKS: &[(usize, usize)] = &[(0x944c10, 0x96720c), (0x944c16, 0x967260), (0x944c1c, 0x96700c), (0x944c22, 0x967014), (0x944c28, 0x967214), (0x944c2e, 0x967218), (0x944c34, 0x96721c), (0x944c3a, 0x967220), (0x944c40, 0x967224), (0x944c46, 0x967228), (0x944c4c, 0x96722c), (0x944c52, 0x967230), (0x944c58, 0x967234), (0x944c5e, 0x967238), (0x944c64, 0x967258), (0x944c6a, 0x96723c), (0x944c70, 0x967240), (0x944c76, 0x967244), (0x944c7c, 0x967248), (0x944c82, 0x96724c), (0x944c88, 0x967250), (0x944c8e, 0x967254)];
+/// The 1080 mode (cm0102-1080.exe, MD5 3397006dbc36eef317477365c8928fec): the `.text` bytes the engine reads, from that exe.
+pub static TEXT_READS_1080: &[(usize, &[u8])] = &[
+    (0x402b7e, b"\x7f\x07\x00\x00"),
+    (0x402b85, b"\x7f\x07\x00\x00"),
+    (0x402b8e, b"7\x04\x00\x00"),
+    (0x40384d, b"8\x04\x00\x00"),
+    (0x403924, b"8\x04\x00\x00"),
+    (0x4039b7, b"8\x04\x00\x00"),
+    (0x403b02, b"\x7f\x07\x00\x00"),
+    (0x403b65, b"\x7f\x07\x00\x00"),
+    (0x403bde, b"7\x04\x00\x00"),
+    (0x403c41, b"7\x04\x00\x00"),
+    (0x459a22, b"\xba\xeb\x1e`"),
+    (0x459a23, b"\xeb\x1e`\x00"),
+    (0x459a3b, b"\x0cV\x8d\x04"),
+    (0x45c018, b"\x08\x0f\x8e\xc8"),
+    (0x46041c, b"7\x04\x00\x00"),
+    (0x460421, b"\x7f\x07\x00\x00"),
+    (0x470fae, b"7\x04\x00\x00"),
+    (0x470fb3, b"\x7f\x07\x00\x00"),
+    (0x472ad7, b"7\x04\x00\x00"),
+    (0x472adc, b"\x7f\x07\x00\x00"),
+    (0x4af58c, b"\xe4+\x15\x00"),
+    (0x4af670, b"\x00+\x15\x00"),
+    (0x52d8fb, b"5_\x0d\x00"),
+    (0x55550f, b"\x90\x90je"),
+    (0x555551, b"1\xc0th"),
+    (0x55f2cb, b"7\x04\x00\x00"),
+    (0x55f2d0, b"\x7f\x07\x00\x00"),
+    (0x55f2e8, b"7\x04\x00\x00"),
+    (0x55f2ed, b"\x7f\x07\x00\x00"),
+    (0x55f38e, b"7\x04\x00\x00"),
+    (0x55f393, b"\x7f\x07\x00\x00"),
+    (0x55f56c, b"7\x04\x00\x00"),
+    (0x55f571, b"\x7f\x07\x00\x00"),
+    (0x55f58e, b"7\x04\x00\x00"),
+    (0x55f593, b"\x7f\x07\x00\x00"),
+    (0x55f5ec, b"7\x04\x00\x00"),
+    (0x55f5f1, b"\x7f\x07\x00\x00"),
+    (0x55f997, b"\x81\xec\x00\x02"),
+    (0x5612a2, b"\x7f\x07\x00\x00"),
+    (0x5612a9, b"\x7f\x07\x00\x00"),
+    (0x5612cb, b"7\x04\x00\x00"),
+    (0x5612d2, b"7\x04\x00\x00"),
+    (0x590f23, b"7\x04\x00\x00"),
+    (0x590f2b, b"\x7f\x07\x00\x00"),
+    (0x5a33f5, b"\x1b\x0f\x8dD"),
+    (0x5a38ab, b"\x1b\x0f\x8d\xd4"),
+    (0x5a3cce, b"H\xe8d\xe2"),
+    (0x5a3e06, b"\x1b\x0f\x8d\xe7"),
+    (0x5a4376, b"\x1b\x0f\x8d\xd4"),
+    (0x5a46a4, b"\x0e\x01\x00\x00"),
+    (0x5a46ae, b"3\xff\xeb\xf6"),
+    (0x5a46d4, b"\x1bym\xba"),
+    (0x5a4733, b"\x83\xef\x1b\xeb"),
+    (0x5a47ff, b"\x0e\x01\x00\x00"),
+    (0x5a4809, b"3\xff\xeb\xf6"),
+    (0x5a482c, b"\x1byi3"),
+    (0x5a482f, b"3\xff\xeb\xfa"),
+    (0x5a4856, b"\xeb/+\xd0"),
+    (0x5a4887, b"\x83\xef\x1b\xeb"),
+    (0x5a4a66, b"\x0e\x01\x00\x00"),
+    (0x5a4a6c, b"3\xff\xeb\xfa"),
+    (0x5a4ad2, b"\x1by\x0f3"),
+    (0x5a4ad5, b"3\xff\xeb\xfa"),
+    (0x5a4b48, b"\xebv+\xc8"),
+    (0x5a4bc0, b"\x83\xef\x1b\xeb"),
+    (0x5a4d16, b"\x0e\x01\x00\x00"),
+    (0x5a4d1c, b"3\xff\xeb\xfa"),
+    (0x5a4d82, b"\x1by\x0f\xba"),
+    (0x5a4df8, b"\xebv+\xc8"),
+    (0x5a4e70, b"\x83\xef\x1b\xeb"),
+    (0x5d79f3, b"\x80\x07\x00\x00"),
+    (0x5e4588, b"\x10\x81\xe1\x00"),
+    (0x5e4712, b"`j`f"),
+    (0x5e4714, b"`f\xa3\x04"),
+    (0x5e5cea, b"j\x0f\xebB"),
+    (0x5e774f, b"\xad\xa7\x01\x00"),
+    (0x5e78bc, b"\x80\x07\x00\x00"),
+    (0x5e78e6, b"\x80\x07\x00\x00"),
+    (0x5e78ee, b"8\x04\x00\x00"),
+    (0x5e7b72, b"i\xc2\x80\x07"),
+    (0x5e7b74, b"\x80\x07\x00\x00"),
+    (0x5e82f5, b"8\x04\x00\x00"),
+    (0x5e8305, b"8\x04\x00\x00"),
+    (0x5e830a, b"\x80\x07\x00\x00"),
+    (0x5ed7a7, b"`\x0c\x01j"),
+    (0x5ed7ab, b"`j`\xa2"),
+    (0x5ed7ad, b"`\xa24\xbe"),
+    (0x5ee1f6, b"\x7f\x07\x00\x00"),
+    (0x5ee20b, b"7\x04\x00\x00"),
+    (0x5f14c8, b"7\x04\x00\x00"),
+    (0x5f14d0, b"\x7f\x07\x00\x00"),
+    (0x68d8d5, b"\x80\x07\x00\x00"),
+    (0x68d8e0, b"8\x04\x00\x00"),
+    (0x719346, b"7\x04\x00\x00"),
+    (0x75dc11, b"7\x04\x00\x00"),
+    (0x75e16c, b"\x02j\x0cj"),
+    (0x788a33, b"\x02j\x0cP"),
+    (0x788a86, b"\x02j\x0cQ"),
+    (0x78900f, b"L\x04\x00\x00"),
+    (0x7f67d1, b"\x90\x90je"),
+    (0x7f6815, b"1\xc0th"),
+    (0x800898, b"\xe8\xcb\x16\xe0"),
+    (0x808e77, b"7\x04\x00\x00"),
+    (0x808e7c, b"\x7f\x07\x00\x00"),
+    (0x81bd12, b"7\x04\x00\x00"),
+    (0x81bd17, b"\x7f\x07\x00\x00"),
+    (0x81d6dd, b"\x15Pj\x07"),
+    (0x821d1d, b"Ph%\x1d"),
+    (0x821d33, b"\x06h\x17\x02"),
+    (0x821f62, b"\x05~\x033"),
+    (0x82259d, b"P\xb8\xf7\x1e"),
+    (0x82259f, b"\xf7\x1e`\x00"),
+    (0x8225b3, b"\x09h\x17\x02"),
+    (0x82283e, b"\x06~\x033"),
+    (0x870cce, b"@\x04\x00\x00"),
+    (0x870f57, b"@\x04\x00\x00"),
+    (0x8750e2, b"!\x04\x00\x00"),
+    (0x89c626, b"\x03j\x0cQ"),
+    (0x89c69e, b"\x03j\x0cR"),
+    (0x89c73c, b"\x03j\x0cR"),
+    (0x8b9a74, b"7\x04\x00\x00"),
+    (0x8b9a7c, b"\x7f\x07\x00\x00"),
+    (0x8baa58, b"7\x04\x00\x00"),
+    (0x8baa60, b"\x7f\x07\x00\x00"),
+    (0x601ef7, b"\x05\x01\x01\x05\x01\x01\x05\x01\x01\xe8m\xff"),
+];
+/// The 1080 mode: the `.data` bytes cm0102-1080.exe has differently from cm0102.exe.
+pub static DATA_1080: &[(usize, &[u8])] = &[
+    (0x9c3720, b"bkg1280"),
+    (0x9c3728, b"800"),
+    (0x9c372c, b"rgn"),
+    (0xa16449, b"800.mbr\x00"),
+    (0xa5a7cd, b"800"),
+];
+/// The original's resource directory (its .rsrc).
+pub const RESOURCE_DIRECTORY: usize = 0xde5000;
