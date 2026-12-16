@@ -1727,6 +1727,7 @@ pub unsafe extern "C" fn sscanf_v(string: usize, format: usize, ap: usize) -> i3
                 let (mut width, mut widthset) = (0i32, 0i32);
                 let (mut suppress, mut negative, mut done) = (0u8, false, false);
                 let mut longone: i8 = 1;
+                let mut wide: i8 = 0; // > 0: wide characters (%ls, %ws, %S, %C)
                 loop {
                     f += 1;
                     let c = rd8(f);
@@ -1736,13 +1737,24 @@ pub unsafe extern "C" fn sscanf_v(string: usize, format: usize, ap: usize) -> i3
                         continue;
                     }
                     match c {
-                        b'F' | b'N' | b'w' => {}
+                        b'F' | b'N' => {}
+                        b'w' => wide = wide.wrapping_add(1),
                         b'*' => suppress += 1,
-                        b'L' | b'l' => longone = longone.wrapping_add(1),
-                        b'h' => longone = longone.wrapping_sub(1),
+                        b'L' => longone = longone.wrapping_add(1),
+                        b'l' => {
+                            longone = longone.wrapping_add(1);
+                            wide = wide.wrapping_add(1);
+                        }
+                        b'h' => {
+                            longone = longone.wrapping_sub(1);
+                            wide = wide.wrapping_sub(1);
+                        }
                         b'I' if rd8(f + 1) == b'6' && rd8(f + 2) == b'4' => stop("sscanf with I64, which the port does not cover"),
                         _ => break,
                     }
+                }
+                if wide == 0 {
+                    wide = if matches!(rd8(f), b'S' | b'C') { 1 } else { -1 };
                 }
                 let saved_ap = ap;
                 let mut pointer = 0usize;
@@ -1818,7 +1830,96 @@ pub unsafe extern "C" fn sscanf_v(string: usize, format: usize, ap: usize) -> i3
                         }
                         true
                     }
-                    b'c' | b's' | b'{' | b'e' | b'f' | b'g' => stop("sscanf with a conversion the port does not cover (%c %s %[ or floating point)"),
+                    b'c' | b's' | b'{' if wide <= 0 => {
+                        // the scan set: 32 bytes of bits; %c takes any character (the set "]" negated), %s anything
+                        // but blanks (" \t-\r]" negated), %[ the format's own set ("^" negates)
+                        let mut set = [0u8; 32];
+                        let mut reject: u8 = 0;
+                        let mut p = if comchr == b'c' as i32 {
+                            if widthset == 0 {
+                                width = width.wrapping_add(1);
+                                widthset = 1;
+                            }
+                            reject = 0xff;
+                            0xad92b4
+                        } else if comchr == b's' as i32 {
+                            reject = 0xff;
+                            0xad92ac
+                        } else {
+                            let mut p = f + 1;
+                            if rd8(p) == b'^' {
+                                p += 1;
+                                reject = 0xff;
+                            }
+                            p
+                        };
+                        let mut prev: u8 = 0;
+                        if comchr == b'{' as i32 && rd8(p) == b']' {
+                            prev = b']';
+                            p += 1;
+                            set[0x5d >> 3] = 0x20;
+                        }
+                        loop {
+                            let c = rd8(p);
+                            if c == b']' {
+                                break;
+                            }
+                            p += 1;
+                            if c == b'-' && prev != 0 && rd8(p) != b']' {
+                                let other = rd8(p);
+                                p += 1;
+                                let (lo, hi) = if prev < other { (prev, other) } else { (other, prev) };
+                                for k in lo..=hi {
+                                    set[(k >> 3) as usize] |= 1 << (k & 7);
+                                }
+                                prev = 0;
+                            } else {
+                                set[(c >> 3) as usize] |= 1 << (c & 7);
+                                prev = c;
+                            }
+                        }
+                        if rd8(p) == 0 {
+                            return scan_end(ch, count, matched);
+                        }
+                        if comchr == b'{' as i32 {
+                            f = p;
+                        }
+                        let start = pointer;
+                        let mut out = pointer;
+                        let mut first = start; // moves with each suppressed character, so "nothing read" stays start == out
+                        src.un_inc(ch);
+                        loop {
+                            if widthset != 0 {
+                                let w = width;
+                                width = width.wrapping_sub(1);
+                                if w == 0 {
+                                    break;
+                                }
+                            }
+                            ch = src.inc();
+                            if ch == -1 || ((set[(ch >> 3) as usize] ^ reject) & (1 << (ch & 7))) == 0 {
+                                src.un_inc(ch);
+                                break;
+                            }
+                            if suppress != 0 {
+                                first += 1;
+                            } else {
+                                *(out as *mut u8) = ch as u8;
+                                out += 1;
+                            }
+                        }
+                        if first == out {
+                            return scan_end(ch, count, matched);
+                        }
+                        if suppress == 0 {
+                            count += 1;
+                            if comchr != b'c' as i32 {
+                                *(out as *mut u8) = 0;
+                            }
+                        }
+                        false
+                    }
+                    b'c' | b's' | b'{' | b'e' | b'f' | b'g' => stop(&format!("sscanf with a conversion the port does not cover (%c %s %[ or floating point): format {:?}, text {:?}", cstr_of(format), cstr_of(string))),
                     _ => {
                         // a literal after '%' (as "%%"): it must match; the argument is given back
                         if rd8(f) as i32 != ch {
@@ -1909,6 +2010,16 @@ pub unsafe extern "C" fn sscanf_v(string: usize, format: usize, ap: usize) -> i3
         }
     }
     scan_end(ch, count, matched)
+}
+
+fn cstr_of(p: usize) -> String {
+    let mut v = Vec::new();
+    let mut k = 0;
+    while k < 200 && unsafe { rd8(p + k) } != 0 {
+        v.push(unsafe { rd8(p + k) });
+        k += 1;
+    }
+    String::from_utf8_lossy(&v).into_owned()
 }
 
 /// `_input`'s end (0x94da0c): at EOF, -1 when nothing was matched nor assigned.

@@ -298,8 +298,9 @@ unsafe fn test_status() {
 
 unsafe fn test_scan(rng: &mut Rng) {
     let original: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(0x946fd8usize);
-    const PIECES: [&str; 26] = ["%d", "%hd", "%ld", "%x", "%4x", "%2d", "%i", "%o", "%u", "%*d", "%n", "%%", " ", ".", "#",
-        "%hhd", "%3i", "%hx", "%p", "%1d", "%0d", "%Nd", "%Fx", "%lx", "%5o", "-"];
+    const PIECES: [&str; 37] = ["%d", "%hd", "%ld", "%x", "%4x", "%2d", "%i", "%o", "%u", "%*d", "%n", "%%", " ", ".", "#",
+        "%hhd", "%3i", "%hx", "%p", "%1d", "%0d", "%Nd", "%Fx", "%lx", "%5o", "-", "%s", "%3s", "%c", "%2c", "%[abc]",
+        "%[^.]", "%*s", "%[a-f]", "%[]a]", "%hs", "%[-a]"];
     const TEXT: &[u8] = b"0123456789abcdefABxX+- \t#.%";
     let mut diffs = 0;
     let cases = 300_000;
@@ -314,15 +315,15 @@ unsafe fn test_scan(rng: &mut Rng) {
             text = format!("{} {} {}", rng.next() as i32 % 100000, rng.next() as i16, rng.below(4000) as i32 - 2000).into_bytes();
         }
         text.push(0);
-        let (mut a, mut b) = ([0x5555_5555u32; 16], [0x5555_5555u32; 16]);
-        let pa: Vec<usize> = (0..8).map(|k| &mut a[2 * k] as *mut u32 as usize).collect();
-        let pb: Vec<usize> = (0..8).map(|k| &mut b[2 * k] as *mut u32 as usize).collect();
+        let (mut a, mut b) = ([[0x55u8; 64]; 8], [[0x55u8; 64]; 8]);
+        let pa: Vec<usize> = (0..8).map(|k| a[k].as_mut_ptr() as usize).collect();
+        let pb: Vec<usize> = (0..8).map(|k| b[k].as_mut_ptr() as usize).collect();
         let (t, f) = (text.as_ptr() as usize, format.as_ptr() as usize);
         let ra = original(t, f, pa[0], pa[1], pa[2], pa[3], pa[4], pa[5], pa[6], pa[7]);
         let rb = vc6crt::sscanf_v(t, f, pb.as_ptr() as usize);
         if ra != rb || a != b {
             first_diffs(&mut diffs, || format!("sscanf case {} {:?} on {:?}: {} / {}, {:x?} / {:x?}", case, &format[..format.len() - 1],
-                String::from_utf8_lossy(&text[..text.len() - 1]), ra, rb, &a[..8], &b[..8]));
+                String::from_utf8_lossy(&text[..text.len() - 1]), ra, rb, &a[0][..8], &b[0][..8]));
         }
     }
     report("sscanf", cases, diffs);
