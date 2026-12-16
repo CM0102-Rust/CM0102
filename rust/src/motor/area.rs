@@ -1,7 +1,7 @@
 use super::*;
 
 /// Area.cpp's path, for the error boxes.
-const AREA_CPP: usize = 0x9873c0;
+pub(crate) const AREA_CPP: usize = 0x9873c0;
 
 // The area (0xbf1 bytes, 249 per Display starting at Display+4; created by list 0x55fba0): +0 x1,
 // +4 y1, +8 x2, +0xc y2; +0x10 the first and +0x14 the last row of the items; +0x18 the marks; the

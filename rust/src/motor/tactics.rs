@@ -1,7 +1,7 @@
 use super::*;
 
 /// tactics.cpp's path, for the error boxes.
-const TACTICS_CPP: usize = 0xa8b908;
+pub(crate) const TACTICS_CPP: usize = 0xa8b908;
 
 /// who takes set piece `kind` (0..4) on `side` (0..1): the cell (dword) in the club's tactics row
 /// (`FN_TACTICS_GET_CLUB_TACTICS_INDEX`) at `tactics_fields::ROWS` + row × 0x91 + `tactics_row::SET_PIECE_TAKERS` +

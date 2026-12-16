@@ -1,7 +1,7 @@
 use super::*;
 
 /// formation.cpp's path, for the error boxes.
-const FORMATION_CPP: usize = 0x9cc3dc;
+pub(crate) const FORMATION_CPP: usize = 0x9cc3dc;
 
 /// Returns the tactical grid cell code of formation slot 0..10 (word array +0x12d, or the second set at +0x14e when
 /// `segunda` is set). Out-of-range slots: the error box (`formation.cpp 258`) and 1.

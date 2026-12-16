@@ -1,12 +1,12 @@
 use super::*;
 
 /// Database.cpp's path, for the error boxes.
-const DATABASE_CPP: usize = 0x9b5ac8;
+pub(crate) const DATABASE_CPP: usize = 0x9b5ac8;
 
 /// The eng.lng name tables ([`G_ENGLISH_NAME_TABLES`]), loaded on first use as the `*_get_english_*` routines do: a
 /// 0x40-byte object (`new`, the row pointers +0x20..+0x3c zeroed) filled by `eng_lng_load_tables`, stored even when
 /// `new` failed (0). The original's SEH frame only frees the object if the load throws.
-unsafe fn english_name_tables() -> usize {
+pub(crate) unsafe fn english_name_tables() -> usize {
     let mut t = read_usize(G_ENGLISH_NAME_TABLES);
     if t == 0 {
         t = exe::crt_operator_new(0x40);

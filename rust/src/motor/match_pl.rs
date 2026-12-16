@@ -1,7 +1,7 @@
 use super::*;
 
 /// match_pl.cpp's path, for the error boxes.
-const MATCH_PL_CPP: usize = 0xa16058;
+pub(crate) const MATCH_PL_CPP: usize = 0xa16058;
 
 //
 // The game’s x87 runs in double precision (Windows default): each operation rounds to 53 bits,

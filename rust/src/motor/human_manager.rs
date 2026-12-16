@@ -78,8 +78,8 @@ pub(crate) unsafe extern "thiscall" fn manager_9a06(this: usize, person: usize, 
     }
     match human_record_or_error(this, person, 0x4b4, 0x4c0) {
         Some(r) => {
-            let p = manager_or_current_human(person);
-            let club = Club(read_usize(p + staff::NATIONAL_JOB));
+            let p = Staff(manager_or_current_human(person));
+            let club = p.national_job();
             if !club.is_null() && club.nation().number_staff() < 400 {
                 if !out.is_null() {
                     *out = 1;

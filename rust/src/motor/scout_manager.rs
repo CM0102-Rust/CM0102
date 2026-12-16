@@ -535,14 +535,14 @@ pub(crate) unsafe extern "thiscall" fn set_edit_session(this: usize, sessao: usi
 
 /// The error box of a manager guard: `no_manager` when there is no manager (none given and no human whose turn it is),
 /// otherwise `out_of_range` (his slot outside 0..15).
-unsafe fn manager_error_box(manager: usize, no_manager: u32, out_of_range: u32) {
+pub(crate) unsafe fn manager_error_box(manager: usize, in_the_manager: u32, out_of_range: u32) {
     let m = if manager != 0 { manager } else { scout_manager_current_human_manager() };
-    show_error_at(SCOUT_MANAGER_CPP, if m == 0 { no_manager } else { out_of_range });
+    show_error_at(SCOUT_MANAGER_CPP, if m == 0 { in_the_manager } else { out_of_range });
 }
 
 /// The error box of a person / manager / slot guard: `lines` for no person, no manager (none given and no human whose
 /// turn it is) and a slot outside 0..15.
-unsafe fn person_manager_error_box(person: usize, manager: usize, lines: [u32; 3]) {
+pub(crate) unsafe fn person_manager_error_box(person: usize, manager: usize, lines: [u32; 3]) {
     if person == 0 {
         show_error_at(SCOUT_MANAGER_CPP, lines[0]);
     } else {

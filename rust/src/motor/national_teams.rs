@@ -1630,7 +1630,7 @@ pub(crate) unsafe fn caps_update_regions(this: usize, p: Fixture, m: usize) -> V
 /// (`FN_LANGLIB_SPRINTF`) the squad name: type 0 "Main", 1 "'B'", others "Under 23" (with `sub23`) or "Under 21"; with
 /// `minusculo` = 1, in lower case.
 /// Original: `NationalTeams::format_squad_label` (0x775610, national_teams.cpp, thiscall, ret 0x14).
-pub(crate) unsafe extern "thiscall" fn format_squad_label(this: usize, kind: u32, sub23: u32, out: usize, size: i32, minusculo: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn format_squad_label(_this: usize, kind: u32, sub23: u32, out: usize, size: i32, minusculo: u32) -> u32 {
     if size < 0x14 {
         show_error_at(NATIONAL_TEAMS_CPP, 0x1c98);
         return 0;

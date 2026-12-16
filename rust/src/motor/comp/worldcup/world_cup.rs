@@ -426,7 +426,7 @@ pub(crate) unsafe extern "thiscall" fn world_cup_create_schedule(this: usize, st
 
 /// The World Cup knockout's five rounds (round of 16, quarter-finals, semi-finals, third place, final), all one match:
 /// the round (`FraCupCupRound`) and its match-day slots (slot, weekday, time slot, code, venue).
-const WORLD_CUP_KNOCKOUT_ROUNDS: [(FraCupCupRound, &[(i32, i32, i32, i32, u32)]); 5] = [
+pub(crate) const WORLD_CUP_KNOCKOUT_ROUNDS: [(FraCupCupRound, &[(i32, i32, i32, i32, u32)]); 5] = [
     (cql11r((0x1a, 5, 0, 4), (0x1e, 5, 0, 1, 1, 1), 0x14, (0, 0x383, 0), 0xa, (0x10, 8, 0x10, 0), (0, 1, 0), (0, 0, 0)),
         &[(0, 5, 1, 3, 0x40), (1, 5, 2, 3, 0x80), (2, 6, 2, 3, 0x200), (3, 6, 1, 3, 4), (4, 0, 2, 3, 0x4000), (5, 0, 1, 3, 0x800), (6, 1, 2, 3, 0x1000), (7, 1, 1, 3, 0x2000)]),
     (cql11r((1, 6, 0, 2), (4, 6, 0, 5, 1, 1), 0x78, (0, 0x383, 0), 0xa, (8, 4, 0, 0), (0, 1, 0), (0, 0, 0)),
@@ -441,7 +441,7 @@ const WORLD_CUP_KNOCKOUT_ROUNDS: [(FraCupCupRound, &[(i32, i32, i32, i32, u32)])
 /// cup rounds (`exe::crt_malloc`(0x208); out of memory, the box at line 0x12e and 0), each with its draw and match dates
 /// and fields (`fra_cup_write_cup_round`, the cup's year) and its match-day slots (`exe::cup_set_round_match_day`; the
 /// original sets them before the fields, which do not overlap them).
-unsafe fn world_cup_knockout_table(this: League, rounds: *mut i16, id: *mut i16, league: *mut i32) -> usize {
+pub(crate) unsafe fn world_cup_knockout_table(this: League, rounds: *mut i16, id: *mut i16, league: *mut i32) -> usize {
     if !league.is_null() {
         *league = 0;
     }

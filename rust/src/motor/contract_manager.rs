@@ -1653,7 +1653,7 @@ pub(crate) unsafe extern "thiscall" fn handle_transfer_request(this: usize, cont
         exe::newsitem_set_slot(n, 9, known as u32);
         let nation = person.nation();
         exe::newsitem_set_slot(n, 0xa, if nation.addr() != 0 { read_u32(nation.addr()) } else { u32::MAX });
-        exe::newsitem_set_slot(n, 0xb, (read_i8(person.addr() + staff::AGE) > 0x20) as u32);
+        exe::newsitem_set_slot(n, 0xb, ((person.age() as i8) > 0x20) as u32);
         exe::newsitem_set_slot(n, 0xc, exe::staff_contract_get_flags(contract));
         exe::news_send_to_club_manager(read_usize(G_NEWS), n, club);
         return;

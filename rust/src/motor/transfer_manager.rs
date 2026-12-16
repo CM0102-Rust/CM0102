@@ -7220,7 +7220,7 @@ pub(crate) unsafe extern "thiscall" fn detach_offer_players(this: usize, offer: 
 /// the attraction to 50. A club without finances (`exe::financetable_get_club_finance` = 0, looked up after the
 /// offer is built): the error box (`transfer_manager.cpp 7988`) and the same result.
 /// Original: `TRANSFER_MANAGER::build_cash_offer_option` (0x8c8740, transfer_manager.cpp, thiscall, ret 0x14).
-pub(crate) unsafe extern "thiscall" fn build_cash_offer_option(this: usize, club: usize, player: usize, out: *mut usize, attraction: *mut u8, value: i32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn build_cash_offer_option(_this: usize, club: usize, player: usize, out: *mut usize, attraction: *mut u8, value: i32) -> u32 {
     let p = exe::crt_operator_new(0x41);
     let offer = if p != 0 { exe::new_transfer_offer(p) } else { 0 };
     *out = offer;

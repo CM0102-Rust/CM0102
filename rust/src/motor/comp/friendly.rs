@@ -570,7 +570,7 @@ pub(crate) unsafe extern "thiscall" fn arrange_international_friendlies(this: us
 /// and 0.
 /// Original: `friendly_check_match_invitation` (0x5ca090, friendly.cpp, thiscall).
 #[allow(clippy::too_many_arguments)]
-pub(crate) unsafe extern "thiscall" fn friendly_check_match_invitation(this: usize, a: usize, b: usize, club: usize, day: u32, year: u32,
+pub(crate) unsafe extern "thiscall" fn friendly_check_match_invitation(_this: usize, a: usize, b: usize, club: usize, day: u32, year: u32,
     data: usize, text: usize, size: u32) -> u32 {
     let club = Club(club);
     if text != 0 && (size as i16) < 100 {
@@ -638,7 +638,7 @@ pub(crate) fn news_text_regions(text: usize, size: u32) -> Vec<(usize, usize)> {
 /// club free on the date (`FN_FRIENDLY_IS_CLUB_FREE_ON_DATE` with type `tournament_slot::KIND`): 1; otherwise, with
 /// text, "{} ... are unavailable for this competition." and 0.
 /// Original: `friendly_check_tournament_invitation` (0x5ca290, friendly.cpp, thiscall).
-pub(crate) unsafe extern "thiscall" fn friendly_check_tournament_invitation(this: usize, club: usize, tournament: usize, text: usize, size: u32) -> u32 {
+pub(crate) unsafe extern "thiscall" fn friendly_check_tournament_invitation(_this: usize, club: usize, tournament: usize, text: usize, size: u32) -> u32 {
     let club = Club(club);
     if text != 0 && (size as i16) < 100 {
         show_error_at(0x9cd0a0, 0x1575);

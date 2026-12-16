@@ -1,11 +1,11 @@
 use super::*;
 
 /// Db_files.cpp's path, for the error boxes.
-const DB_FILES_CPP: usize = 0x9b8dc0;
+pub(crate) const DB_FILES_CPP: usize = 0x9b8dc0;
 
 /// A table read with an unknown index entry version: the "Error" box of Db_files.cpp at `row`, `game_fatal_cleanup`,
 /// the shared empty routine 0x5a8f60 and `exit(-1)`.
-unsafe fn db_files_fatal_error(row: u32) -> ! {
+pub(crate) unsafe fn db_files_fatal_error(row: u32) -> ! {
     let exit: unsafe extern "C" fn(i32) -> ! = core::mem::transmute(FN_CRT_EXIT);
     show_error_at(DB_FILES_CPP, row);
     exe::game_fatal_cleanup();
