@@ -177,6 +177,18 @@ static MATCH_COUNT: AtomicU64 = AtomicU64::new(0);
 
 pub unsafe fn match_finished(engine: usize) {
     let h = hash_range(engine, engine + (0xf63b & !7));
+    // diagnosis: with dump_engine.txt in the game folder, each match's hash goes to engines.txt, and the memory of the
+    // match whose number the file holds (if any) to engine.bin
+    if let Ok(t) = std::fs::read_to_string("dump_engine.txt") {
+        use std::io::Write;
+        let n = MATCH_COUNT.load(Ordering::Relaxed);
+        if let Ok(mut f) = std::fs::OpenOptions::new().create(true).append(true).open("engines.txt") {
+            let _ = writeln!(f, "{} {:016x}", n, h);
+        }
+        if t.trim().parse::<u64>().ok() == Some(n) {
+            let _ = std::fs::write("engine.bin", core::slice::from_raw_parts(engine as *const u8, 0xf63b));
+        }
+    }
     let v = MATCHES.load(Ordering::Relaxed);
     MATCHES.store(v.rotate_left(5) ^ h, Ordering::Relaxed);
     MATCH_COUNT.fetch_add(1, Ordering::Relaxed);

@@ -77,6 +77,18 @@ pub unsafe fn fallback_stub(address: usize, code: *mut u8) {
 /// pass-through gates for the comparisons' tape).
 unsafe fn install_exe_only() {
     use crate::motor::*;
+    // diagnosis (CM_EXE_SEM = addresses, comma separated): leave those to the exploration's original code; out of the
+    // environment before the C runtime copies it to the heap
+    let skip: Vec<usize> = std::env::var("CM_EXE_SEM").unwrap_or_default().split(',')
+        .filter_map(|a| usize::from_str_radix(a.trim().trim_start_matches("0x"), 16).ok()).collect();
+    std::env::remove_var("CM_EXE_SEM");
+    let hook = |address: usize, target: usize| {
+        if skip.contains(&address) {
+            crate::registro::linha(&format!("standalone: {:#x} left out (CM_EXE_SEM)", address));
+        } else {
+            hook(address, target);
+        }
+    };
     hook(0x5cc6b0, game_run as *const () as usize); // the game's entry and its day loop (the DLL leaves them: never returns)
     hook(0x5cccd0, game_main_day_loop as *const () as usize);
     hook(0x68cfc0, llist_node_construct as *const () as usize); // the DLL leaves them to the original (a pass-through port for the tape)

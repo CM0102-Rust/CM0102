@@ -179,9 +179,10 @@ def rodar(args, semente, extra=()):
     # (e na heap) das outras execucoes; vai igual nos dois modos da carga.
     if os.environ.get('CM_FERIAS', '0') != '0':
         ambiente['CM_FERIAS'] = '1'
+    # CM_EXPLORAR (comparar_exe.py --explorar: o modo de exploracao do exe independente),
     # CM_RESOLUCAO=1080 (experimento: o cm0102.exe original vira o 1080 em memoria) e o diagnostico
     # CM_RESOLUCAO_CONFERIR; a sonda de pilha (CM_SONDA_*, sonda_pilha.py): so quando pedidos, pelo mesmo motivo do CM_FERIAS
-    for nome in ('CM_GRAVAR_EM', 'CM_GRAVAR_ARQ', 'CM_RESOLUCAO', 'CM_RESOLUCAO_CONFERIR', 'CM_SONDA_PILHA', 'CM_SONDA_FAIXA', 'CM_SONDA_VENENO', 'CM_SONDA_MOSTRAR', 'CM_SONDA_LISTA', 'CM_DIAG_PESSOA', 'CM_DIAG_CLUBE', 'CM_DIAG_FORCAR'):
+    for nome in ('CM_GRAVAR_EM', 'CM_GRAVAR_ARQ', 'CM_RESOLUCAO', 'CM_RESOLUCAO_CONFERIR', 'CM_SONDA_PILHA', 'CM_SONDA_FAIXA', 'CM_SONDA_VENENO', 'CM_SONDA_MOSTRAR', 'CM_SONDA_LISTA', 'CM_DIAG_PESSOA', 'CM_DIAG_CLUBE', 'CM_DIAG_FORCAR', 'CM_EXPLORAR', 'CM_EXE_SEM'):
         if os.environ.get(nome, '0') != '0':
             ambiente[nome] = os.environ[nome]
     if len(ambiente['CM_RASTRO']) != 10:
