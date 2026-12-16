@@ -40,7 +40,6 @@ pub unsafe fn install(report: unsafe fn(usize, bool) -> !, import_directory: usi
     ACTIVE.store(true, Relaxed);
     crate::iat_hooks::install_early();
     crate::detours::install_standalone();
-    install_exe_only();
     crate::registro::linha(&format!("standalone: {} routines hooked to Rust at their original addresses", HOOKS.load(Relaxed)));
 }
 
@@ -71,12 +70,4 @@ pub unsafe fn fallback_stub(address: usize, code: *mut u8) {
     let rel = (fallback_called as *const () as usize).wrapping_sub(code as usize + 10);
     core::ptr::write_unaligned(code.add(6) as *mut u32, rel as u32);
     *code.add(10) = 0xcc;
-}
-
-/// The game's routines that only the standalone exe hooks: in the DLL they stay with the original (hooked, the
-/// database load would run on the private stack and its caller read stack leftovers; the others have no proof there).
-unsafe fn install_exe_only() {
-    use crate::motor::*;
-    hook(0x524d50, load_database_from_files as *const () as usize);
-    hook(0x528080, database_free_all_tables as *const () as usize);
 }
