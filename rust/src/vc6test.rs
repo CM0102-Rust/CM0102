@@ -355,6 +355,58 @@ unsafe fn test_time(rng: &mut Rng) {
     report("localtime and gmtime", cases, diffs);
 }
 
+// A jump through `setjmp(buf, 0)` and `longjmp(buf, value)` with the given pair: returns what setjmp returned the second
+// time, and copies the buffer right after the first setjmp to `out` (0x40 bytes).
+core::arch::global_asm!(
+    ".globl _vc6test_jump",
+    "_vc6test_jump:", // (setjmp, longjmp, value, out) -> eax
+    "push ebp",
+    "mov ebp, esp",
+    "push ebx",
+    "push esi",
+    "push edi",
+    "sub esp, 0x40",
+    "mov ebx, esp",
+    "push 0",
+    "push ebx",
+    "call dword ptr [ebp + 8]",
+    "add esp, 8",
+    "test eax, eax",
+    "jne 2f",
+    "mov esi, ebx",
+    "mov edi, dword ptr [ebp + 0x14]",
+    "mov ecx, 0x10",
+    "rep movsd",
+    "push dword ptr [ebp + 0x10]",
+    "push ebx",
+    "call dword ptr [ebp + 0xc]",
+    "2:",
+    "add esp, 0x40",
+    "pop edi",
+    "pop esi",
+    "pop ebx",
+    "pop ebp",
+    "ret",
+);
+
+extern "C" {
+    fn vc6test_jump(setjmp: usize, longjmp: usize, value: i32, out: *mut [u32; 16]) -> i32;
+}
+
+unsafe fn test_jump() {
+    let mut diffs = 0;
+    let values = [0, 1, 7, -1, i32::MAX];
+    for &v in values.iter() {
+        let (mut a, mut b) = ([0u32; 16], [0u32; 16]);
+        let ra = vc6test_jump(0x947998, 0x94791c, v, &mut a);
+        let rb = vc6test_jump(crate::vc6crt::vc6_setjmp3 as *const () as usize, crate::vc6crt::vc6_longjmp as *const () as usize, v, &mut b);
+        if ra != rb || a != b {
+            first_diffs(&mut diffs, || format!("setjmp/longjmp value {}: {} / {}, buffers {:x?} / {:x?}", v, ra, rb, a, b));
+        }
+    }
+    report("setjmp and longjmp", values.len() as u32, diffs);
+}
+
 /// Runs every self-test.
 pub unsafe fn run() {
     let mut rng = Rng(0x1234_5678_9abc_def1);
@@ -362,6 +414,7 @@ pub unsafe fn run() {
     test_qsort(&mut rng);
     test_strings(&mut rng);
     test_status();
+    test_jump();
     test_scan(&mut rng);
     test_time(&mut rng);
     test_files(&mut rng);
