@@ -2680,3 +2680,48 @@ pub(crate) unsafe fn player_stats_drop_file_list(list: usize) {
 
 /// Utils: copies a file (src, dst), cdecl.
 pub(crate) const FN_UTILS_COPY_FILE: usize = 0x90cc50;
+
+/// Sums the person's appearances for one club over the career table (`build_career_history`), in 16 bits.
+///
+/// The original receives the PlayerStats in ecx and does not read it. Null person (line 0xabd) or club (0xac5): the
+/// "Error" box and 0; id from `G_STAFF_COUNT` on, 0; without the player record (`.player()`), the error box (0xad7)
+/// and 0. Otherwise the career table (`exe::playerstats_build_career_history` of `G_PLAYER_STATS`, six 0x2b-byte entries
+/// per season and club) and the sum of byte +0xdd of each group whose club id (+0xd9, not negative) is the club's; the
+/// table is freed (`exe::crt_free`, also when null).
+/// Original: `player_stats_get_apps_for_club` (0x7c3a40, player_stats.cpp, thiscall, ret 8). In the DLL it stays with
+/// the original; this port is hooked only in the standalone exe.
+pub(crate) unsafe extern "thiscall" fn player_stats_get_apps_for_club(_this: usize, person: usize, club: usize) -> u16 {
+    if person == 0 {
+        show_error_at(0xa78310, 0xabd);
+        return 0;
+    }
+    if club == 0 {
+        show_error_at(0xa78310, 0xac5);
+        return 0;
+    }
+    let person = Staff(person);
+    if read_i32(person.addr()) >= read_i32(G_STAFF_COUNT) {
+        return 0;
+    }
+    if person.player().is_null() {
+        show_error_at(0xa78310, 0xad7);
+        return 0;
+    }
+    let mut n = 0i32;
+    let t = exe::playerstats_build_career_history(read_usize(G_PLAYER_STATS), person, &mut n);
+    let mut s = 0u16;
+    if t != 0 {
+        let mut i = 0i32;
+        let mut e = t + 0xd9;
+        while i < n {
+            let id = read_i32(e);
+            if id >= 0 && id == read_i32(club) {
+                s = s.wrapping_add(read_u8(e + 4) as u16);
+            }
+            i += 6;
+            e += 0x102;
+        }
+    }
+    exe::crt_free(t);
+    s
+}

@@ -4180,3 +4180,71 @@ pub(crate) unsafe extern "thiscall" fn compare_staff_contract_clear_flags(this: 
     let (_, _, equal, mo, mr) = crate::comparison::side_by_side(&[(this.addr() + contract::FLAGS, 4)], || o(this.addr(), bits), || staff_contract_clear_flags(this.addr(), bits));
     SCOREBOARD.record(equal, || format!("staff_contract_clear_flags({:#x}) original {:x?} rust {:x?}", bits, mo, mr));
 }
+
+/// Marks grievance bits on a contract and lets them sour the person's relations at the club.
+///
+/// Thiscall, ret 8: `apply_event_flags(bits, other)`, only for jobs 0xb, 0xd and 0xf (+0x3d of the person). ORs `bits`
+/// into `contract::GRIEVANCES`; a player who is neither the club's manager (+0xcf) nor assistant (+0xd3), with
+/// non-negative morale, not leaving on a Bosman, who wants to leave (`exe::staff_contract_wants_to_leave`), without a
+/// future transfer, transfer status 1/8 or a free-transfer queue, and over 20 or with ability above 0x109a, hands in a
+/// transfer request (`exe::contract_manager_handle_transfer_request`). With bits 0x16288: at a human club the manager's
+/// +0x59 drops by one on random(5) = 0 (while above 1); at a computer club (neither human kind) the manager may come to
+/// dislike the person (random(+0x5d), then random(morale/15 + 10) against random(+0x69→+0x14)). With bits 0x20001 the
+/// chairman (+0xbf) dislikes the person when random(30) is under his +0x69→+0x16. With `other` and bits 0xe0000000,
+/// `staff_add_opinion_link(person, other, bits)`.
+/// Original: `STAFF_CONTRACT::apply_event_flags` (0x867700, staff_contracts.cpp, thiscall, ret 8). In the DLL it stays
+/// with the original; this port is hooked only in the standalone exe.
+pub(crate) unsafe extern "thiscall" fn staff_contract_apply_event_flags(c: usize, bits: u32, other: usize) {
+    let person = || staff_at(read_i32(c) as isize).addr();
+    let club = club_at(read_i32(c + 4) as isize).addr();
+    let id = read_i32(c);
+    if !matches!(read_u8(person() + 0x3d), 0xb | 0xd | 0xf) {
+        return;
+    }
+    write_u32(c + contract::GRIEVANCES, read_u32(c + contract::GRIEVANCES) | bits);
+    let is_staff = |o: usize| {
+        let m = read_usize(club + o);
+        m != 0 && id == read_i32(m)
+    };
+    if !is_staff(0xcf)
+        && !is_staff(0xd3)
+        && read_i8(c + contract::MORALE) >= 0
+        && read_u8(c + contract::LEAVING_ON_BOSMAN) == 0
+        && exe::staff_contract_wants_to_leave(c) != 0
+        && exe::transfer_manager_get_future_transfer(read_usize(G_TRANSFER_MANAGER), person(), 0) == 0
+        && read_u8(c + contract::TRANSFER_STATUS) & 9 == 0
+        && exe::transfer_manager_is_queued_for_free_transfer(read_usize(G_TRANSFER_MANAGER), person()) == 0
+        && (read_i8(person() + 0x18) > 0x14 || read_i16(read_usize(person() + 0x61) + 0xb) > 0x109a)
+    {
+        exe::contract_manager_handle_transfer_request(read_usize(G_CONTRACT_MANAGER), c);
+    }
+    let manager = || read_usize(club + 0xcf);
+    if exe::human_manager_is_human_club(club, 0, 1, 0, 0) != 0 {
+        if bits & 0x16288 != 0 && read_i8(manager() + 0x59) > 1 && exe::utils_random(5) == 0 {
+            write_i8(manager() + 0x59, read_i8(manager() + 0x59).wrapping_sub(1));
+        }
+    } else if exe::human_manager_is_human_club(club, 1, 1, 0, 0) == 0 && bits & 0x16288 != 0 {
+        let m = manager();
+        if m != 0 && read_usize(m + 0x69) != 0 {
+            let dislike = exe::utils_random(read_i8(m + 0x5d) as i32) == 0 || {
+                let r = exe::utils_random(read_i8(c + contract::MORALE) as i32 / 15 + 10);
+                exe::utils_random(read_i8(read_usize(manager() + 0x69) + 0x14) as i32) > r
+            };
+            if dislike {
+                exe::staff_add_disliked_staff(manager(), person(), 1);
+            }
+        }
+    }
+    if bits & 0x20001 != 0 {
+        let chairman = read_usize(club + 0xbf);
+        if chairman != 0 && read_usize(chairman + 0x69) != 0 {
+            let r = exe::utils_random(0x1e);
+            if read_i8(read_usize(chairman + 0x69) + 0x16) as i32 > r {
+                exe::staff_add_disliked_staff(chairman, person(), 1);
+            }
+        }
+    }
+    if other != 0 && bits & 0xe0000000 != 0 {
+        staff_add_opinion_link(person(), other, bits as i32);
+    }
+}

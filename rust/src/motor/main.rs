@@ -461,3 +461,50 @@ pub(crate) unsafe fn main_window_redraw() {
     write_u32(G_MOUSE_LEFT_BUTTON_DOWN, 0);
     write_u32(DISPLAY_RIGHT_BUTTON, 0);
 }
+
+/// A list node holding a copy of `size` bytes from `src`: the links (+6 next, +0xa previous) cleared, the copy in a
+/// buffer of its own (`operator new` of the size, the size read as a signed word) at +0 and the size at +4. Returns
+/// the node.
+/// Original: `LLIST_NODE::LLIST_NODE` (0x68cfc0, main.cpp, thiscall, ret 8).
+pub(crate) unsafe extern "thiscall" fn llist_node_construct(node: usize, src: usize, size: u32) -> usize {
+    let n = size as u16 as i16 as i32;
+    write_u32(node + 0xa, 0);
+    write_u32(node + 6, 0);
+    let buffer = exe::crt_operator_new(n as u32);
+    write_u16(node + 4, size as u16);
+    write_usize(node, buffer);
+    core::ptr::copy(src as *const u8, buffer as *mut u8, n as u32 as usize);
+    node
+}
+
+/// Adds a node with a copy of `size` bytes from `src` at the end of the list (+0 count, +2 head, +6 tail): a new
+/// 0xe-byte node (`llist_node_construct`), linked after the tail (its previous link to the old tail); the count grows
+/// and the tail moves. Returns the node's buffer, or 0 when the node could not be made (nothing else changes, except
+/// the head or the old tail's next link, which get the 0 as in the original).
+/// Original: `LLIST::add_tail` (0x68d0d0, main.cpp, thiscall, ret 8).
+pub(crate) unsafe extern "thiscall" fn llist_add_tail(list: usize, src: usize, size: u32) -> usize {
+    let make = || {
+        let n = exe::crt_operator_new(0xe);
+        if n != 0 { llist_node_construct(n, src, size) } else { 0 }
+    };
+    let node = if read_u16(list) == 0 {
+        let node = make();
+        write_usize(list + 2, node);
+        if node == 0 {
+            return 0;
+        }
+        node
+    } else {
+        let tail = read_usize(list + 6);
+        let node = make();
+        write_usize(tail + 6, node);
+        if node == 0 {
+            return 0;
+        }
+        write_usize(node + 0xa, tail);
+        node
+    };
+    write_u16(list, read_u16(list).wrapping_add(1));
+    write_usize(list + 6, node);
+    read_usize(node)
+}

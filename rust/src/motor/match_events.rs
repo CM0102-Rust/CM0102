@@ -1800,3 +1800,298 @@ pub(crate) unsafe extern "system" fn event_variant(e: *const i16, sides: u32, ki
     v
 }
 
+
+/// Queues a commentary event in the 12-slot ring and, past the window, copies the shown ones into the history.
+///
+/// Thiscall, ret 0x1c: `add_event(code, engine, a3 player, a4 side, a5 other, a6, a7)`. Out of range (side 0..1, a6
+/// -1..1, code 0x1f40..0x21e4): nothing. Unless the engine's mode +0x8eb3 is 2, the event is first combined with the
+/// last one (`combine_with_previous`: positive = queued at the front through `event_at_front` and done; negative =
+/// the code becomes its opposite); with weather (+0x4792) the code may become a variant (`event_variant`). Marks the
+/// side's highlight table (engine +0x21e), resets the ring on a new match id (+0x8ed4 vs +0x2d68), writes the slot
+/// (code, variant drawn from the event table at 0xb68788 by weight, minute byte, arguments), the pitch snapshot
+/// (`fine_positions`), copies the visible slots into the history (+0x720, up to 700), clears the run of slots of a
+/// "clearing" event, advances the ring and the display marks, and follows up with the story events (0x219f/0x21a0 on
+/// 0x2153) and the summary events (0x21bf, 0x21c0, 0x21e3).
+/// Original: `Match_Events::add_event` (0x6d6f70, match_events.cpp, thiscall, ret 0x1c). In the DLL it stays with the
+/// original (pass-through gate `port_6d6f70`); this port is hooked only in the standalone exe.
+#[allow(clippy::too_many_arguments)]
+pub(crate) unsafe extern "thiscall" fn match_events_add_event(t: usize, a1: u32, engine: usize, a3: u32, a4: u32, a5: u32, a6: u32, a7: u32) -> u32 {
+    const TABLE: usize = 0xb68788; // 0x12-byte entries: +0 category, +2, +4 run, +7 clear, +8 variants, +0xc count, +0xe weight
+    let side = a4 as u8 as i8;
+    let a6b = a6 as u8 as i8;
+    if !(0..=1).contains(&side) || !(-1..=1).contains(&a6b) {
+        return 0;
+    }
+    let mut code = a1 as u16 as i16; // the original's [esp+0x34]: only its low word is ever read
+    if !(0x1f40..0x21e5).contains(&code) {
+        return 0;
+    }
+    // the event record on the stack ([esp+0x20], 14 bytes); +2..+4 are never written by the original nor read by
+    // its callees (left zero here)
+    let mut rec = [0u8; 0xe];
+    rec[0..2].copy_from_slice(&code.to_le_bytes());
+    rec[5] = a3 as u8;
+    rec[6] = a4 as u8;
+    rec[7] = a5 as u8;
+    rec[8] = a6 as u8;
+    rec[9..0xd].copy_from_slice(&a7.to_le_bytes());
+    rec[0xd] = 0xff;
+    let r = rec.as_mut_ptr() as usize;
+    let d = |o: usize| read_u32(r + o); // dword of the record from byte o (the original pushes overlapping dwords)
+    if read_u8(engine + 0x8eb3) != 2 {
+        let c = combine_with_previous(t, r, engine);
+        if c > 0 {
+            return event_at_front(t, c as u16 as u32, engine as u32, d(5), d(6), d(7), d(8), d(9));
+        }
+        if c < 0 {
+            code = c.wrapping_neg();
+        }
+    }
+    let w = read_usize(engine + 0x4792);
+    if w != 0 {
+        let x = read_usize(w + 0x18);
+        if x == 0 || read_u8(x + 0x4c) == 0 {
+            code = event_variant(r as *const i16, read_u32(engine + 0x4756), read_u8(engine + 1));
+        }
+    }
+    let idx = ((code as u16 & 0x7fff).wrapping_sub(0x1f40)) as i16;
+    let category = if (0..0x2a5).contains(&idx) { read_u8(TABLE + idx as usize * 18) } else { 0 };
+    let code32 = code as i32;
+    // the side's highlight mark: engine + 4 * (code + 1000 * side) - 0x7ae2
+    write_u32(engine.wrapping_add((code32.wrapping_add(side as i32 * 1000) as usize).wrapping_mul(4)).wrapping_sub(0x7ae2), 1);
+    let id = read_i16(engine + 0x8ed4) as i32;
+    let limit = if read_u8(engine) != 0 { read_u8(engine + 0x8ed0) } else { (read_i16(engine + 0x8ed0) as i32 / 11) as u8 };
+    if id != read_i32(t + 0x2d68) {
+        write_i32(t + 0x2d68, id);
+        write_u16(t + 8, 0);
+        write_u16(t + 0xc, 0);
+        write_u16(t + 0xe, 0);
+        write_u8(t + 5, 0);
+        write_u8(t + 2, 0);
+    }
+    let mut minute = match id {
+        0x3de => 0x59u8,
+        0x483 => 0x68,
+        0x528 => 0x77,
+        0 | 1 => limit,
+        0x1ef => 0x2c,
+        _ => a4 as u8,
+    };
+    if minute as i8 as i32 >= limit as i32 {
+        minute = limit;
+    }
+    let slot = |o: usize| t.wrapping_add((read_i16(t + 8) as isize * 14) as usize) + o;
+    write_u8(slot(0x34), minute);
+    let tbl = (code32 - 8000).wrapping_mul(18) as usize; // the original's [esp+0x14]
+    write_u16(slot(0x32), 0);
+    if read_i16(TABLE + 0xc + tbl) > 1 {
+        let roll = exe::utils_random(read_i32(TABLE + 0xe + tbl));
+        let n = read_i16(TABLE + 0xc + tbl);
+        let mut sum = 0i32;
+        let mut k = 0i16;
+        if n > 0 {
+            let base = read_usize(TABLE + 8 + tbl);
+            loop {
+                sum = sum.wrapping_add(read_i16(base.wrapping_add((k as isize * 0x110) as usize)) as i32);
+                if roll < sum {
+                    write_i16(slot(0x32), k);
+                    break;
+                }
+                k = k.wrapping_add(1);
+                if k >= n {
+                    break;
+                }
+            }
+        }
+    }
+    write_u16(slot(0x30), code as u16);
+    write_u8(slot(0x35), a3 as u8);
+    write_u8(slot(0x36), a4 as u8);
+    write_u8(slot(0x37), a5 as u8);
+    write_u8(slot(0x38), a6 as u8);
+    write_u32(slot(0x39), a7);
+    write_u8(slot(0x3d), 0xff);
+    if read_u8(t + 3) != 0 {
+        // the pitch snapshot of the slot: 0x86 bytes each from +0xd8
+        fine_positions(engine, (t.wrapping_add((read_i16(t + 8) as isize * 0x86) as usize) + 0xd8) as *mut u8);
+    }
+
+    // the visible run: copies the slots shown since the last one (+0xe) into the history (+0x720, up to 700)
+    let run = read_i8(TABLE + 4 + tbl);
+    if run > 0 || read_u8(TABLE + 2 + tbl) != 0 || read_u8(t + 1) != 0xff {
+        let cx = read_i16(t + 8);
+        let mut dx = cx;
+        if run as i16 > 1 {
+            let di = read_i16(t + 0xe);
+            for _ in 0..run as i32 - 1 {
+                if di != dx {
+                    dx = dx.wrapping_sub(1);
+                    if dx < 0 {
+                        dx = 0xb;
+                    }
+                }
+            }
+        }
+        if read_i16(t + 0xe) == dx && dx != cx {
+            dx += 1;
+            if dx >= 0xc {
+                dx = 0;
+            }
+        }
+        while read_i16(t + 6) < 0x2bc {
+            let src = t + dx as usize * 14;
+            let c = read_i16(src + 0x30);
+            if (0x1f40..0x21e5).contains(&c) {
+                let dst = t.wrapping_add((read_i16(t + 6) as isize * 14) as usize) + 0x720;
+                write_u8(dst + 4, read_u8(src + 0x34));
+                write_u16(dst, read_u16(src + 0x30));
+                write_u8(dst + 5, read_u8(src + 0x35));
+                write_u8(dst + 6, read_u8(src + 0x36));
+                write_u8(dst + 7, read_u8(src + 0x37));
+                write_u8(dst + 8, read_u8(src + 0x38));
+                write_u32(dst + 9, read_u32(src + 0x39));
+                write_u16(dst + 2, read_u16(src + 0x32));
+                write_u8(dst + 0xd, 0xff);
+                write_i16(t + 6, read_i16(t + 6).wrapping_add(1));
+                if dx == read_i16(t + 8) {
+                    break;
+                }
+            } else if c != 0 {
+                return 0; // a slot out of range: the original leaves at once (the +0xe mark not written)
+            }
+            dx += 1;
+            if dx >= 0xc {
+                dx = 0;
+            }
+        }
+        write_i16(t + 0xe, dx);
+    }
+
+    // a "clearing" event: blanks the slots back from the previous one down to the oldest kept (+0xc), stopping at a
+    // category 1 or 2 event or outside the human's match
+    if read_u8(TABLE + 7 + tbl) != 0 {
+        let di = read_i16(t + 8);
+        let mut cx = di.wrapping_sub(1);
+        if cx < 0 {
+            cx = 0xb;
+        }
+        let dx = read_i16(t + 0xc);
+        let stop = if read_u8(t + 2) != 0 { dx } else { 0 };
+        if read_u8(t + 2) != 0 || dx != di {
+            loop {
+                let e = t.wrapping_add((cx as isize * 14) as usize) + 0x30;
+                let ax = (read_u16(e) & 0x7fff).wrapping_sub(0x1f40) as i16;
+                if (0..0x2a5).contains(&ax) && matches!(read_i8(TABLE + ax as usize * 18), 1 | 2) {
+                    break;
+                }
+                if read_u8(t) == 0 {
+                    break;
+                }
+                let done = cx == stop;
+                write_u16(e, 0);
+                cx = cx.wrapping_sub(1);
+                if cx < 0 {
+                    cx = 0xb;
+                }
+                if done {
+                    break;
+                }
+            }
+        }
+    }
+
+    // advances the ring: the oldest kept (+0xc) when full, the write position (+8, full flag +2), the shown mark (+0xe)
+    let mut ax = read_i16(t + 0xc);
+    if ax == read_i16(t + 8) && read_u8(t + 2) != 0 {
+        ax += 1;
+        write_i16(t + 0xc, ax);
+        if ax >= 0xc {
+            write_i16(t + 0xc, 0);
+        }
+        let k = read_i16(t + 0xc) as usize * 14;
+        write_u8(t + k + 0x3d, 0xff);
+        write_u16(t + k + 0x30, read_u16(t + k + 0x30) & 0x7fff);
+    }
+    write_i16(t + 8, read_i16(t + 8).wrapping_add(1));
+    if read_i16(t + 8) >= 0xc {
+        write_i16(t + 8, 0);
+        write_u8(t + 2, 1);
+    }
+    let pos = read_i16(t + 8);
+    let mut ax = read_i16(t + 0xe);
+    if ax == pos {
+        ax += 1;
+        write_i16(t + 0xe, ax);
+        if ax >= 0xc {
+            write_i16(t + 0xe, 0);
+        }
+    }
+
+    // the display marks: +5 shown, +0xa its position, +1 the side kept on screen, +4 side changed
+    let mode = read_u8(t);
+    let keep = read_u8(TABLE + 2 + tbl) != 0;
+    if mode == 0 || (mode == 3 && category == 1) || category == 2 || keep {
+        write_u8(t + 5, 1);
+        write_i16(t + 0xa, pos);
+        if keep {
+            write_u8(t + 4, 0);
+            write_u8(t + 1, a4 as u8);
+        }
+    }
+    if read_u8(t + 4) != 0 {
+        write_u8(t + 1, 0xff);
+        write_u8(t + 4, 0);
+    }
+    let kept = read_u8(t + 1);
+    if kept != 0xff {
+        write_i16(t + 0xa, pos);
+        write_u8(t + 5, 1);
+        if a4 as u8 != kept {
+            write_u8(t + 4, 1);
+        }
+    }
+
+    // the follow-ups (the record's overlapping dwords from +5 and +6 as player and side)
+    let add = |c: u32, a3: u32, a4: u32| {
+        match_events_add_event(t, c, engine, a3, a4, u32::MAX, u32::MAX, 0);
+    };
+    if code == 0x2153 {
+        if player_highlight(player_in_block(engine, d(6) as u8 as i8, d(5) as u8 as i8), 0x219f) != 0 {
+            add(0x219f, d(5), d(6));
+        } else if player_highlight(player_in_block(engine, d(6) as u8 as i8, d(5) as u8 as i8), 0x21a0) != 0 {
+            add(0x21a0, d(5), d(6));
+        }
+    } else if code == 0x21bf || code == 0x21c0 {
+        return 0;
+    }
+    if read_u8(t + 5) == 0 || read_u8(t + 4) == 0 || read_i16(t + 0xa) != read_i16(t + 8) {
+        return 0;
+    }
+    if code > 0x1f86 && code < 0x1fbe {
+        return 0;
+    }
+    // 0x21e3 when the match is at its last minute (+0x8d4c = +0x8ed0 / 11), otherwise `fallback`
+    let summary = |fallback: u32| {
+        if engine != 0 {
+            let q = read_i16(engine + 0x8ed0) as i32 / 11;
+            if read_i16(engine + 0x8d4c) as i32 == q {
+                let flag = (read_u8(engine + 0x8d4e) == 0) as u32;
+                // the side argument is edx with sete in dl (the quotient above it) on the 0x20xx path, ecx (0) on the other
+                let a4 = if !matches!(code, 0x213e | 0x2147) { (q as u32 & !0xff) | flag } else { flag };
+                add(0x21e3, u32::MAX, a4);
+                return;
+            }
+        }
+        add(fallback, d(5), d(6));
+    };
+    if code > 0x2021 && code < 0x20d0 {
+        summary(0x21c0);
+        return 0;
+    }
+    match code {
+        0x2130 | 0x2131 | 0x1f75 | 0x1f79 => add(0x21bf, d(5), d(6)),
+        0x1f46 | 0x1f47 | 0x213e | 0x2147 => summary(0x21c0),
+        _ => {}
+    }
+    0
+}

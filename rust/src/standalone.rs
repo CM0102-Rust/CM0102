@@ -77,5 +77,12 @@ pub unsafe fn fallback_stub(address: usize, code: *mut u8) {
 /// pass-through gates for the comparisons' tape).
 unsafe fn install_exe_only() {
     use crate::motor::*;
+    hook(0x5cc6b0, game_run as *const () as usize); // the game's entry and its day loop (the DLL leaves them: never returns)
+    hook(0x5cccd0, game_main_day_loop as *const () as usize);
+    hook(0x68cfc0, llist_node_construct as *const () as usize); // the DLL leaves them to the original (a pass-through port for the tape)
+    hook(0x68d0d0, llist_add_tail as *const () as usize);
+    hook(0x6d6f70, match_events_add_event as *const () as usize); // the DLL leaves these three to the original (gates only)
+    hook(0x867700, staff_contract_apply_event_flags as *const () as usize);
+    hook(0x7c3a40, player_stats_get_apps_for_club as *const () as usize);
     hook(0x602174, width_in_800_layout as *const () as usize); // the 1080 exe's stub (called only in the 1080 mode)
 }
