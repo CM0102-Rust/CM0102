@@ -559,6 +559,21 @@ unsafe extern "C" fn restore_humans_on_holiday() -> i32 {
     f()
 }
 
+unsafe fn install_holiday_after_load() {
+    if let Some(t) = crate::detours::hook("holiday after -load (CM_FERIAS)", &PROLOGUE_RESTORE_HUMANS,
+                                             restore_humans_on_holiday as *const () as usize) {
+        RESTORE_ORIGINAL = t;
+    }
+}
+
+/// The standalone exe: CM_FERIAS wraps the engine's Rust 0x8387e0, so it goes after the engine's detours (in the DLL
+/// it goes first and the engine's detour is refused, the original running inside the wrapper).
+pub unsafe fn install_after_engine() {
+    if target_date().is_some() && crate::win::ambiente("CM_FERIAS") {
+        install_holiday_after_load();
+    }
+}
+
 /// Called when the DLL loads: only acts in simulation mode (CM_PARAR_EM set).
 pub unsafe fn install() {
     if target_date().is_some() {
@@ -575,11 +590,8 @@ pub unsafe fn install() {
         }
         linha(&format!("simulation: poison {:08x}", crate::detours::POISON.load(Ordering::Relaxed)));
         crate::allocator::instalar();
-        if crate::win::ambiente("CM_FERIAS") {
-            if let Some(t) = crate::detours::hook("holiday after -load (CM_FERIAS)", &PROLOGUE_RESTORE_HUMANS,
-                                                     restore_humans_on_holiday as *const () as usize) {
-                RESTORE_ORIGINAL = t;
-            }
+        if crate::win::ambiente("CM_FERIAS") && !crate::standalone::active() {
+            install_holiday_after_load();
         }
         if crate::win::ambiente("CM_COBERTURA") {
             install_coverage();

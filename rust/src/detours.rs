@@ -666,6 +666,7 @@ pub(crate) unsafe fn install_standalone() {
     crate::vc6crt::install(); // before the simulation's hooks, which use its routines as the originals
     crate::simulation::install();
     install_engine();
+    crate::simulation::install_after_engine();
 }
 
 unsafe fn install_engine() {
