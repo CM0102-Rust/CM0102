@@ -449,6 +449,66 @@ unsafe fn test_spawn() {
     report("system and spawnlp", cases, diffs);
 }
 
+/// `_CIpow` (st1 ^ st0, result in st0) through the routine at `f`, with errno and the FPU status after it.
+unsafe fn pow_at(f: usize, base: f64, exp: f64) -> (u64, i32) {
+    *(0xde2f8c as *mut i32) = 0;
+    let mut v = [base, exp, 0.0];
+    core::arch::asm!(
+        "fld qword ptr [edi]",
+        "fld qword ptr [edi + 8]",
+        "call {f}",
+        "fstp qword ptr [edi + 16]",
+        in("edi") v.as_mut_ptr(),
+        f = in(reg) f,
+        clobber_abi("C"),
+    );
+    (v[2].to_bits(), *(0xde2f8c as *const i32))
+}
+
+/// `_ftol` (st0 to edx:eax) through the routine at `f`.
+unsafe fn ftol_at(f: usize, x: f64) -> u64 {
+    let v = [x];
+    let (lo, hi): (u32, u32);
+    core::arch::asm!(
+        "fld qword ptr [ecx]",
+        "call {f}",
+        in("ecx") v.as_ptr(),
+        f = in(reg) f,
+        lateout("eax") lo,
+        lateout("edx") hi,
+        clobber_abi("C"),
+    );
+    (hi as u64) << 32 | lo as u64
+}
+
+unsafe fn test_math(rng: &mut Rng) {
+    let mut diffs = 0;
+    let cases = 400_000;
+    let special = [0.0, -0.0, 1.0, -1.0, 2.0, 0.5, -2.5, 10.0, 1e308, -1e308, 1e-310, f64::INFINITY, f64::NEG_INFINITY, f64::NAN, 3.0, 100.0];
+    let pick = |rng: &mut Rng| -> f64 {
+        match rng.below(5) {
+            0 => special[rng.below(special.len() as u64) as usize],
+            1 => (rng.below(2001) as f64 - 1000.0) / 8.0,
+            2 => rng.below(40) as f64 - 10.0,
+            _ => f64::from_bits(rng.next()),
+        }
+    };
+    for case in 0..cases {
+        let (b, e) = (pick(rng), pick(rng));
+        let o = pow_at(0x945ff0, b, e);
+        let r = pow_at(crate::vc6math::entry(0x945ff0), b, e);
+        if o != r {
+            first_diffs(&mut diffs, || format!("pow case {} {:e} ^ {:e}: {:#x} errno {} / {:#x} errno {}", case, b, e, o.0, o.1, r.0, r.1));
+        }
+        let x = pick(rng);
+        let (o, r) = (ftol_at(0x945640, x), ftol_at(crate::vc6math::entry(0x945640), x));
+        if o != r {
+            first_diffs(&mut diffs, || format!("ftol case {} {:e}: {:#x} / {:#x}", case, x, o, r));
+        }
+    }
+    report("pow and ftol", cases, diffs);
+}
+
 /// Runs every self-test.
 pub unsafe fn run() {
     let mut rng = Rng(0x1234_5678_9abc_def1);
@@ -457,6 +517,7 @@ pub unsafe fn run() {
     test_strings(&mut rng);
     test_status();
     test_jump();
+    test_math(&mut rng);
     test_scan(&mut rng);
     test_time(&mut rng);
     test_files(&mut rng);
