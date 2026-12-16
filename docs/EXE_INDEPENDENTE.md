@@ -107,7 +107,7 @@ Cada parte tem autoteste contra a CRT original na DLL (`crt_selftest.txt`).
 
 O `WinMain` e a bomba de mensagens estão em Rust (`exe/src/main_loop.rs`), na variante do exe portátil: a pasta do jogo é a do exe e o CD nunca é pedido (Lucas, 15/12/2026). Os recursos (ícones, cursores) são os do original, no endereço dele: o `montar_exe.py` aponta para 0xde5000 o diretório de recursos do cabeçalho, e a partida confere que o ícone e o cursor são achados.
 
-**Os dois modos.** O exe escolhe pelo próprio nome, como o par original: com "1080" no nome (por exemplo `cm0102-rust-1080.exe`) roda em 1920×1080, senão em 800×600.
+**Os dois modos.** O exe escolhe pelo próprio nome, como o par original: com "1080" no nome (por exemplo `cm0102-rust-1080.exe`) roda em 1920×1080, senão em 800×600. **Provisório (Lucas, 16/12/2026):** o 1080 vai virar uma opção na tela de configurações (o lugar ainda será decidido); até lá vale a escolha pelo nome.
 - O 1080 aplica os bytes que o `cm0102-1080.exe` tem diferentes e o motor lê: `TEXT_READS_1080`, gerado pelo `dados_exe.py`, e as trocas da `.data` (`DATA_1080`).
 - A largura escalada do texto (0x602174) está em Rust.
 - As telas de nacionalidade e de time leem do exe as colunas.
