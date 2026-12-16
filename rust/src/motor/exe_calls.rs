@@ -10,11 +10,6 @@ use super::*;
 pub(crate) mod exe {
     use super::*;
     #[inline(always)]
-    pub(crate) unsafe fn r_0x951c50(a0: impl Addr, a1: impl Addr) -> i32 {
-        let f: unsafe extern "C" fn(usize, usize) -> i32 = core::mem::transmute(FN_CRT_STRICMP);
-        f(a0.addr(), a1.addr())
-    }
-    #[inline(always)]
     pub(crate) unsafe fn at_7d4460(a0: impl Addr, a1: impl Addr, a2: impl Addr, a3: impl Addr, a4: u32) -> u32 {
         let f: unsafe extern "C" fn(usize, usize, usize, usize, u32) -> u32 = core::mem::transmute(FN_7D4460);
         f(a0.addr(), a1.addr(), a2.addr(), a3.addr(), a4)

@@ -2185,3 +2185,6 @@ pub const FN_EUROCHAMPQUAL_MARK_QUALIFIED_TEAMS: usize = 0x580040; // EuroChampQ
 pub const FN_FIFACONFED_CREATE_KNOCKOUT_STAGE: usize = 0x58c2d0; // FifaConfed::create_knockout_stage
 pub const FN_GAME_RUN_HUMAN_TURN: usize = 0x5cde40; // game_run_human_turn
 pub const FN_SCOFIRST_CREATE_PLAYOFF_GROUP: usize = 0x7ef340; // ScoFirst::create_playoff_group
+pub const FN_HOSTCOUNTRY_REDRAW_WORLD_CLUB_AND_CONFED_HOSTS: usize = 0x5fab70; // HostCountry::redraw_world_club_and_confed_hosts
+pub const FN_WORLDCLUBCHAMP_SET_UP_RULES: usize = 0x929bb0; // WorldClubChamp::set_up_rules
+pub const FN_WORLDCLUBCHAMP_CREATE_KNOCKOUT_STAGE: usize = 0x92a140; // WorldClubChamp::create_knockout_stage

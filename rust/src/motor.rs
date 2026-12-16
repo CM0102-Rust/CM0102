@@ -6755,8 +6755,25 @@ routines! {
     Prologue { address: 0x5d5a30, bytes: &[0x8a, 0x41, 0x3d, 0xc3, 0x90] } => contract_get_playing_time_mood, compare_contract_get_playing_time_mood;
     Prologue { address: 0x5d5a40, bytes: &[0x8a, 0x41, 0x3e, 0xc3, 0x90] } => contract_get_rotation_complaints, compare_contract_get_rotation_complaints;
     Prologue { address: 0x5d5a50, bytes: &[0x8b, 0x41, 0x45, 0xc3, 0x90] } => contract_get_status_flags, compare_contract_get_status_flags;
+    Prologue { address: 0x929140, bytes: &[0x6a, 0xff, 0x68, 0x69, 0x5e, 0x96, 0x00] } => construct_world_club_champ, compare_construct_world_club_champ;
+    Prologue { address: 0x929d40, bytes: &[0x56, 0x8b, 0xf1, 0x57, 0x6a, 0x00] } => world_club_champ_start_new_season, compare_world_club_champ_start_new_season;
+    Prologue { address: 0x929dd0, bytes: &[0x8b, 0x51, 0x2c, 0x8b, 0x41, 0x30] } => world_club_champ_advance_stage, compare_world_club_champ_advance_stage;
+    Prologue { address: 0x7a09e0, bytes: &[0x81, 0xec, 0x14, 0x02, 0x00, 0x00] } => olympics_draw_finalists, compare_olympics_draw_finalists;
+    Prologue { address: 0x929c70, bytes: &[0x8a, 0x44, 0x24, 0x0c, 0x3c, 0x02] } => world_club_champ_update_staff_records_for_status, compare_world_club_champ_update_staff_records_for_status;
+    Prologue { address: 0x92b400, bytes: &[0x8b, 0x44, 0x24, 0x04, 0x8b, 0x4c, 0x24, 0x08] } => compare_entrants_by_continent_strength, compare_compare_entrants_by_continent_strength;
+    Prologue { address: 0x929aa0, bytes: &[0x81, 0xec, 0x04, 0x02, 0x00, 0x00] } => world_club_champ_draw_first_group, compare_world_club_champ_draw_first_group;
+    Prologue { address: 0x92aba0, bytes: &[0x81, 0xec, 0x00, 0x02, 0x00, 0x00] } => world_club_champ_set_predicted_positions, compare_world_club_champ_set_predicted_positions;
+    Prologue { address: 0x929e60, bytes: &[0x64, 0xa1, 0x00, 0x00, 0x00, 0x00] } => world_club_champ_create_second_and_third_groups, compare_world_club_champ_create_second_and_third_groups;
+    Prologue { address: 0x6419e0, bytes: &[0x8b, 0x51, 0x2c, 0x8b, 0x41, 0x30] } => ita_ser_a_advance_stage, compare_ita_ser_a_advance_stage;
+    Prologue { address: 0x641a70, bytes: &[0x6a, 0xff, 0x68, 0x9e, 0xb9, 0x95, 0x00] } => ita_ser_a_create_tiebreak_playoffs, compare_ita_ser_a_create_tiebreak_playoffs;
+    Prologue { address: 0x646b20, bytes: &[0x8b, 0x51, 0x2c, 0x8b, 0x41, 0x30] } => ita_ser_b_advance_stage, compare_ita_ser_b_advance_stage;
+    Prologue { address: 0x646bb0, bytes: &[0x6a, 0xff, 0x68, 0x4e, 0xba, 0x95, 0x00] } => ita_ser_b_create_tiebreak_playoff_stage, compare_ita_ser_b_create_tiebreak_playoff_stage;
+    Prologue { address: 0x646e70, bytes: &[0x8a, 0x44, 0x24, 0x0c, 0x83, 0xec, 0x3c] } => ita_ser_b_update_staff_records_for_status, compare_ita_ser_b_update_staff_records_for_status;
+    Prologue { address: 0x92a8b0, bytes: &[0x81, 0xec, 0x08, 0x02, 0x00, 0x00] } => world_club_champ_pick_entrants, compare_world_club_champ_pick_entrants;
+    Prologue { address: 0x92ae60, bytes: &[0xb8, 0x44, 0x21, 0x00, 0x00] } => world_club_champ_pick_entrant, compare_world_club_champ_pick_entrant;
+    Prologue { address: 0x92a140, bytes: &[0x6a, 0xff, 0x68, 0xec, 0x5e, 0x96, 0x00] } => world_club_champ_create_knockout_stage, compare_world_club_champ_create_knockout_stage;
 }
-const N: usize = 6597;
+const N: usize = 6614;
 include!(concat!(env!("OUT_DIR"), "/indices.rs")); // IDX_<NAME>: the position of each routine (build.rs)
 
 /// Size of the engine object (the game allocates it with new(0xf63b)): side 1's block (+0xf5f2, 0x36

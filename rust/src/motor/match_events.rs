@@ -2104,8 +2104,8 @@ pub(crate) unsafe extern "thiscall" fn port_6d6f70(this: usize, a1: u32, a2: u32
     let f: unsafe extern "thiscall" fn(usize, u32, u32, u32, u32, u32, u32, u32) = core::mem::transmute(PORT_6D6F70.load(Relaxed));
     // inside a tape recording (the last two arguments are -1 and 0 in the ported callers)
     if is_recording() {
-        let codigo = if RECORD_A7.load(Relaxed) { a1 & 0xffff | (a7 & 0xff) << 16 } else { a1 };
-        call_recording(0x6d6f70, this, [codigo, a2, a3, a4, a5], || {
+        let code = if RECORD_A7.load(Relaxed) { a1 & 0xffff | (a7 & 0xff) << 16 } else { a1 };
+        call_recording(0x6d6f70, this, [code, a2, a3, a4, a5], || {
             f(this, a1, a2, a3, a4, a5, a6, a7);
             0
         });
@@ -2118,7 +2118,7 @@ pub(crate) unsafe extern "thiscall" fn port_6d6f70(this: usize, a1: u32, a2: u32
     }
     DEPTH.fetch_sub(1, Relaxed);
     if level == 0 && RECORDING_6D6F70.load(Relaxed) {
-        let depois = crate::comparison::MemorySnapshot::read(&crate::rng::STATE_REGIONS);
-        TAPE_6D6F70.lock().unwrap_or_else(|e| e.into_inner()).push((this, [a1, a2, a3, a4, a5, a6, a7], depois));
+        let after = crate::comparison::MemorySnapshot::read(&crate::rng::STATE_REGIONS);
+        TAPE_6D6F70.lock().unwrap_or_else(|e| e.into_inner()).push((this, [a1, a2, a3, a4, a5, a6, a7], after));
     }
 }

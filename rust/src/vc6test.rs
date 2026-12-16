@@ -79,7 +79,7 @@ unsafe fn test_strings(rng: &mut Rng) {
     let o_strchr: unsafe extern "C" fn(usize, i32) -> usize = core::mem::transmute(0x946540usize);
     let o_strstr: unsafe extern "C" fn(usize, usize) -> usize = core::mem::transmute(0x945a60usize);
     let o_strncmp: unsafe extern "C" fn(usize, usize, usize) -> i32 = core::mem::transmute(0x946fa0usize);
-    let o_stricmp: unsafe extern "C" fn(usize, usize) -> i32 = core::mem::transmute(0x951c50usize);
+    let o_stricmp: unsafe extern "C" fn(usize, usize) -> i32 = core::mem::transmute(crate::motor::FN_CRT_STRICMP);
     let o_strnicmp: unsafe extern "C" fn(usize, usize, usize) -> i32 = core::mem::transmute(0x947120usize);
     let o_atol: unsafe extern "C" fn(usize) -> i32 = core::mem::transmute(0x947311usize);
     let o_strncpy: unsafe extern "C" fn(usize, usize, usize) -> usize = core::mem::transmute(0x9466d0usize);
