@@ -59,6 +59,9 @@ def main():
                 return prova_save.carregar(a, modo)
             finally:
                 shutil.rmtree(a.pasta, ignore_errors=True)  # the copy of the save (up to 2.5 GB)
+                log = os.path.join(jogo, 'ddraw.log')
+                if os.path.exists(log):
+                    shutil.copy2(log, os.path.join(jogo, 'ddraw_%s.log' % nome))  # the first different day, if any
         dll = fazer('rust', 'dll')
         a.exe = nome_exe
         if a.explorar:
