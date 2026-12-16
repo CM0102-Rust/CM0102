@@ -187,7 +187,7 @@ unsafe fn world_club_champ_pay_knockout_prize(club: usize) {
 /// 0x354 and nothing else) with the winners of the championship's own table and of its two group stages; a scratch
 /// League_Stage of 3 (`FN_LEAGUE_STAGE_LEAGUE_STAGE` with this, 3, no list, the competition, the win and draw points,
 /// the tie-breaks, the promoted count, the year, stage -2, flags 2) whose table rows take the three runners-up's rows
-/// (0x3b bytes, the dwords +0x40 and +0x44 cleared), sorted (`exe::league_sort_table`); its first is the fourth
+/// (0x3b bytes, its head-to-head and position history pointers cleared), sorted (`exe::league_sort_table`); its first is the fourth
 /// entrant and the scratch stage is deleted (its vtable's first slot with 1). Then the cup's rounds
 /// (`comp_vtable::CREATE_SCHEDULE` with 2) and a Cup_Stage of 4 (`FN_CUP_STAGE_CUP_STAGE`: the list, the rounds, the
 /// competition, the table, the year, 2, 2, the id, 0x14) into stage 2; the rounds and the list freed. No stage: the
@@ -224,8 +224,8 @@ pub(crate) unsafe extern "thiscall" fn world_club_champ_create_knockout_stage(th
         for b in 0..league_table_row::SIZE {
             write_u8(row + b, read_u8(t + league_table_row::SIZE + b)); // the group's second row
         }
-        write_u32(row + 0x44, 0);
-        write_u32(row + 0x40, 0);
+        write_u32(row + league_table_row::POSITION_HISTORY, 0);
+        write_u32(row + league_table_row::H2H_ENTRIES, 0);
     }
     exe::league_sort_table(runners_up, 0usize);
     let best_second = read_usize(read_usize(runners_up + league::TABLE));
