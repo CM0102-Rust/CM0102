@@ -3,7 +3,7 @@
 //! address run side by side on random cases; every difference goes to the log (`crt selftest`).
 
 use crate::registro::linha;
-use crate::{vc6crt, vc6print, vc6stdio};
+use crate::{vc6crt, vc6print, vc6spawn, vc6stdio};
 
 struct Rng(u64);
 
@@ -407,6 +407,47 @@ unsafe fn test_jump() {
     report("setjmp and longjmp", values.len() as u32, diffs);
 }
 
+/// `system` and `_spawnlp`: a few child processes that exit at once (cmd.exe opens a console for a moment).
+unsafe fn test_spawn() {
+    const ERRNO: *mut i32 = 0xde2f8c as *mut i32;
+    let o_system: unsafe extern "C" fn(usize) -> i32 = core::mem::transmute(0x9473eausize);
+    let o_spawnlp: unsafe extern "C" fn(i32, usize, ...) -> i32 = core::mem::transmute(0x9533causize);
+    let r_spawnlp: unsafe extern "C" fn(i32, usize, ...) -> i32 = core::mem::transmute(vc6spawn::spawnlp_entry());
+    let mut diffs = 0;
+    let mut cases = 0;
+    let commands: [&[u8]; 3] = [b"\0", b"exit 3\0", b"echo x > nul\0"];
+    for (k, c) in commands.iter().enumerate() {
+        let c = if k == 0 { 0 } else { c.as_ptr() as usize };
+        *ERRNO = 0;
+        let ra = o_system(c);
+        let ea = *ERRNO;
+        *ERRNO = 0;
+        let rb = vc6spawn::system(c);
+        let eb = *ERRNO;
+        cases += 1;
+        if ra != rb || ea != eb {
+            first_diffs(&mut diffs, || format!("system #{}: {} errno {} / {} errno {}", k, ra, ea, rb, eb));
+        }
+    }
+    let cmd = b"C:\\Windows\\System32\\cmd.exe\0".as_ptr() as usize;
+    let (a0, a1, a2) = (b"cmd\0".as_ptr() as usize, b"/c\0".as_ptr() as usize, b"exit 5\0".as_ptr() as usize);
+    let missing = b"crt_selftest_missing\0".as_ptr() as usize;
+    let mut out = [(0, 0, 0, 0); 2];
+    for (k, f) in [o_spawnlp, r_spawnlp].iter().enumerate() {
+        *ERRNO = 0;
+        let r = f(0, cmd, a0, a1, a2, 0usize);
+        let e = *ERRNO;
+        *ERRNO = 0;
+        let rm = f(0, missing, missing, 0usize);
+        out[k] = (r, e, rm, *ERRNO);
+    }
+    cases += 2;
+    if out[0] != out[1] {
+        first_diffs(&mut diffs, || format!("spawnlp (exit 5, missing): original {:?} / rust {:?}", out[0], out[1]));
+    }
+    report("system and spawnlp", cases, diffs);
+}
+
 /// Runs every self-test.
 pub unsafe fn run() {
     let mut rng = Rng(0x1234_5678_9abc_def1);
@@ -418,4 +459,5 @@ pub unsafe fn run() {
     test_scan(&mut rng);
     test_time(&mut rng);
     test_files(&mut rng);
+    test_spawn();
 }

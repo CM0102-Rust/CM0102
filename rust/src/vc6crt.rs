@@ -3120,6 +3120,10 @@ pub unsafe fn install() {
             crate::detours::hook_plain(&format!("crt {:#x}", address), &lib(address), f);
             n += 1;
         }
+        for (address, f) in crate::vc6spawn::routines() {
+            crate::detours::hook_plain(&format!("crt {:#x}", address), &lib(address), f);
+            n += 1;
+        }
     }
     for (p, f, dll) in routines() {
         if (standalone || dll) && crate::detours::hook_plain(&format!("crt {:#x}", p.address), &p, f).is_some() {
