@@ -5735,8 +5735,8 @@ pub(crate) unsafe extern "C" fn game_main_day_loop() {
         }
         // through its address, as the original calls it: the detour runs it on the simulation's private stack, where the
         // match engine takes the address of one of its locals (+0x4792); a direct call left that address on this stack
-        let human_turn: unsafe extern "C" fn(usize) -> u32 = core::mem::transmute(0x5cde40usize);
-        while human_turn(next_turn.as_mut_ptr() as usize) as u8 != 0 {}
+        let human_turn: unsafe extern "C" fn(usize) -> u8 = core::mem::transmute(0x5cde40usize);
+        while human_turn(next_turn.as_mut_ptr() as usize) != 0 {}
         let slice = read_u8(G_CURRENT_DAY_SLICE).wrapping_add(1);
         write_u8(G_CURRENT_DAY_SLICE, slice);
         if slice > 2 {
