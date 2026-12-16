@@ -1017,5 +1017,10 @@
    "unsafe extern \"C\" fn(*mut u8, *mut u8, u32) -> usize",
    "unsafe extern \"C\" fn(*mut u8, *mut u8, u32, usize) -> usize"
   ]
+ },
+ "ADDR_0x951c50": {
+  "signature": "unsafe extern \"C\" fn(usize, usize) -> i32",
+  "evidence": "disassembly 0x951c50..0x951cda: the C-locale path ends in movsx eax, al (0x951c9e); the locale path starts from mov eax, 0xff, loads only al with each byte, and on the equal end leaves eax = 0; the differing end is sbb eax, eax / sbb eax, -1. Every path leaves a full int.",
+  "note": "_stricmp of the C runtime; the tool sees al-only writes inside the loop (16/12/2026)"
  }
 }
