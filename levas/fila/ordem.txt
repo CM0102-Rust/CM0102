@@ -1,7 +1,4 @@
 rx10_11
-fz_a_7
-fz_a_3
-r7_02_2
 cx07_8
 rx10_12
 rx10_13
@@ -10,12 +7,3 @@ rx12_14
 rx12_15
 rxf_6
 rxg_3
-fz_a_1
-fz_a_2
-fz_a_4
-fz_a_5
-fz_a_6
-fz_a_8
-fz_b_1
-fz_c_1
-fz_d_3

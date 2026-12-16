@@ -2,12 +2,14 @@
 
 Gerado por `python engenharia-reversa/placar_arquivos.py` com as fronteiras e os arquivos-fonte do mapa de [maxevans60](https://github.com/maxevans60/cm0102-function-map) (CC BY 4.0). Uma função conta quando o início dela é desviado para Rust (`Prologue` em `rust/src/motor.rs`). O placar do motor de partidas, pelas nossas fronteiras, fica em `PLACAR.md`.
 
-**Exe inteiro:** 6562 de 6626 funções, 5365.1 de 5381.3 KB (**99.70%**) · 393 de 393 arquivos com rotinas em Rust
+**Exe inteiro:** 6593 de 6626 funções, 5367.6 de 5381.3 KB (**99.75%**) · 393 de 393 arquivos com rotinas em Rust
 Fora da conta: 83 funções (146.7 KB) que não se migram por desvio (construtores estáticos, tratamento de exceção, trampolins do vinculador, fragmentos, o laço principal): [levas/fila/fora_do_desvio.txt](../levas/fila/fora_do_desvio.txt); entram no exe independente ou não são rotina.
 
 | Arquivo | Funções | KB | Progresso |
 |---|---|---|---|
+| `african_nations.cpp` | 20/20 | 6.7/6.7 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩 **100.0%** |
 | `Area.cpp` | 15/15 | 5.9/5.9 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩 **100.0%** |
+| `arg_prm.cpp` | 17/17 | 10.4/10.4 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩 **100.0%** |
 | `arg_second.cpp` | 18/18 | 13.8/13.8 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩 **100.0%** |
 | `argentina_awards.cpp` | 4/4 | 0.5/0.5 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩 **100.0%** |
 | `argentina_rules.cpp` | 12/12 | 1.3/1.3 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩 **100.0%** |
@@ -15,8 +17,10 @@ Fora da conta: 83 funções (146.7 KB) que não se migram por desvio (construtor
 | `asia_cup_winner.cpp` | 17/17 | 7.2/7.2 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩 **100.0%** |
 | `asia_nations.cpp` | 17/17 | 7.5/7.5 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩 **100.0%** |
 | `asia_super_cup.cpp` | 7/7 | 2.1/2.1 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩 **100.0%** |
+| `aus_nsl.cpp` | 16/16 | 5.7/5.7 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩 **100.0%** |
 | `australia_awards.cpp` | 4/4 | 1.8/1.8 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩 **100.0%** |
 | `australia_rules.cpp` | 3/3 | 0.4/0.4 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩 **100.0%** |
+| `award_manager.cpp` | 22/22 | 7.0/7.0 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩 **100.0%** |
 | `award_screens.cpp` | 15/15 | 10.5/10.5 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩 **100.0%** |
 | `awol.cpp` | 19/19 | 11.9/11.9 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩 **100.0%** |
 | `background.cpp` | 21/21 | 7.1/7.1 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩 **100.0%** |
@@ -48,8 +52,10 @@ Fora da conta: 83 funções (146.7 KB) que não se migram por desvio (construtor
 | `brazil_rules.cpp` | 3/3 | 0.5/0.5 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩 **100.0%** |
 | `cash.cpp` | 15/15 | 14.0/14.0 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩 **100.0%** |
 | `club_history.cpp` | 11/11 | 6.6/6.6 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩 **100.0%** |
+| `club_records.cpp` | 55/55 | 61.5/61.5 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩 **100.0%** |
 | `club_screens.cpp` | 134/134 | 208.2/208.2 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩 **100.0%** |
 | `coach.cpp` | 8/8 | 18.3/18.3 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩 **100.0%** |
+| `comp.cpp` | 46/46 | 11.8/11.8 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩 **100.0%** |
 | `comp_screens.cpp` | 105/105 | 124.2/124.2 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩 **100.0%** |
 | `comp_text.cpp` | 8/8 | 5.2/5.2 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩 **100.0%** |
 | `comp_util.cpp` | 38/38 | 68.4/68.4 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩 **100.0%** |
@@ -68,6 +74,7 @@ Fora da conta: 83 funções (146.7 KB) que não se migram por desvio (construtor
 | `croatia_rules.cpp` | 2/2 | 0.3/0.3 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩 **100.0%** |
 | `Cup.cpp` | 47/47 | 41.9/41.9 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩 **100.0%** |
 | `cup_stage.cpp` | 7/7 | 7.7/7.7 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩 **100.0%** |
+| `Database.cpp` | 180/180 | 148.5/148.5 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩 **100.0%** |
 | `Db_files.cpp` | 40/40 | 13.0/13.0 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩 **100.0%** |
 | `den_cup.cpp` | 7/7 | 3.3/3.3 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩 **100.0%** |
 | `den_first.cpp` | 7/7 | 3.7/3.7 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩 **100.0%** |
@@ -93,6 +100,7 @@ Fora da conta: 83 funções (146.7 KB) que não se migram por desvio (construtor
 | `eur_super_cup.cpp` | 6/6 | 1.9/1.9 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩 **100.0%** |
 | `euro_champ.cpp` | 25/25 | 9.4/9.4 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩 **100.0%** |
 | `euro_champ_qual.cpp` | 32/32 | 25.1/25.1 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩 **100.0%** |
+| `european_awards.cpp` | 7/7 | 1.3/1.3 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩 **100.0%** |
 | `fifa_confed.cpp` | 20/20 | 8.5/8.5 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩 **100.0%** |
 | `fifa_rankings.cpp` | 20/20 | 9.6/9.6 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩 **100.0%** |
 | `file_screens.cpp` | 10/10 | 11.3/11.3 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩 **100.0%** |
@@ -100,6 +108,7 @@ Fora da conta: 83 funções (146.7 KB) que não se migram por desvio (construtor
 | `fin_first.cpp` | 18/18 | 8.7/8.7 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩 **100.0%** |
 | `fin_prm.cpp` | 65/65 | 45.2/45.2 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩 **100.0%** |
 | `find_screens.cpp` | 19/19 | 18.4/18.4 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩 **100.0%** |
+| `Fine.cpp` | 19/19 | 15.9/15.9 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩 **100.0%** |
 | `finland_awards.cpp` | 6/6 | 2.5/2.5 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩 **100.0%** |
 | `finland_rules.cpp` | 4/4 | 0.9/0.9 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩 **100.0%** |
 | `fix_man.cpp` | 35/35 | 22.3/22.3 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩 **100.0%** |
@@ -114,6 +123,7 @@ Fora da conta: 83 funções (146.7 KB) que não se migram por desvio (construtor
 | `fra_third.cpp` | 7/7 | 3.6/3.6 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩 **100.0%** |
 | `france_awards.cpp` | 4/4 | 3.0/3.0 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩 **100.0%** |
 | `france_rules.cpp` | 10/10 | 2.5/2.5 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩 **100.0%** |
+| `game.cpp` | 29/29 | 38.8/38.8 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩 **100.0%** |
 | `game_config.cpp` | 13/13 | 6.3/6.3 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩 **100.0%** |
 | `ger_cup.cpp` | 7/7 | 3.4/3.4 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩 **100.0%** |
 | `ger_first.cpp` | 12/12 | 9.8/9.8 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩 **100.0%** |
@@ -289,6 +299,7 @@ Fora da conta: 83 funções (146.7 KB) que não se migram por desvio (construtor
 | `rb_usa.cpp` | 4/4 | 0.7/0.7 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩 **100.0%** |
 | `rb_wales.cpp` | 4/4 | 0.9/0.9 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩 **100.0%** |
 | `record_utils.cpp` | 32/32 | 12.0/12.0 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩 **100.0%** |
+| `ruling_body.cpp` | 19/19 | 6.7/6.7 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩 **100.0%** |
 | `rus_cup.cpp` | 7/7 | 3.3/3.3 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩 **100.0%** |
 | `rus_first.cpp` | 7/7 | 2.8/2.8 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩 **100.0%** |
 | `rus_prm.cpp` | 13/13 | 5.9/5.9 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩 **100.0%** |
@@ -296,6 +307,7 @@ Fora da conta: 83 funções (146.7 KB) que não se migram por desvio (construtor
 | `russia_rules.cpp` | 4/4 | 0.5/0.5 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩 **100.0%** |
 | `sco_chal_cup.cpp` | 7/7 | 2.4/2.4 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩 **100.0%** |
 | `sco_fa_cup.cpp` | 6/6 | 3.2/3.2 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩 **100.0%** |
+| `sco_first.cpp` | 12/12 | 6.5/6.5 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩 **100.0%** |
 | `sco_lge_cup.cpp` | 8/8 | 4.4/4.4 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩 **100.0%** |
 | `sco_prm.cpp` | 13/13 | 9.7/9.7 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩 **100.0%** |
 | `sco_second.cpp` | 7/7 | 3.9/3.9 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩 **100.0%** |
@@ -377,26 +389,14 @@ Fora da conta: 83 funções (146.7 KB) que não se migram por desvio (construtor
 | `zipdir.cpp` | 10/10 | 4.8/4.8 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩 **100.0%** |
 | `library_without_asserts` | 241/241 | 68.5/68.5 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩 **100.0%** |
 | `friendly.cpp` | 65/66 | 41.7/41.7 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟨 **100.0%** |
-| `club_records.cpp` | 53/55 | 61.5/61.5 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟨 **99.9%** |
 | `european_cup.cpp` | 49/50 | 29.2/29.3 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟨 **99.9%** |
-| `Fine.cpp` | 18/19 | 15.9/15.9 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟨 **99.9%** |
-| `game.cpp` | 26/29 | 38.7/38.8 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟨 **99.9%** |
-| `arg_prm.cpp` | 16/17 | 10.4/10.4 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟨 **99.8%** |
-| `award_manager.cpp` | 21/22 | 7.0/7.0 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟨 **99.8%** |
-| `ruling_body.cpp` | 18/19 | 6.7/6.7 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟨 **99.8%** |
-| `aus_nsl.cpp` | 15/16 | 5.7/5.7 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟨 **99.7%** |
 | `fra_cfa.cpp` | 6/7 | 3.8/3.8 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟨 **99.6%** |
-| `Database.cpp` | 178/180 | 147.3/148.5 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟨 **99.2%** |
-| `african_nations.cpp` | 16/20 | 6.6/6.7 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟨 **99.1%** |
-| `european_awards.cpp` | 6/7 | 1.3/1.3 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟨 **98.8%** |
 | `player_stats.cpp` | 33/34 | 28.2/28.6 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟨 **98.7%** |
 | `award_shortlist.cpp` | 12/13 | 3.9/4.0 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟨 **98.4%** |
-| `comp.cpp` | 34/46 | 11.6/11.8 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟨 **98.4%** |
 | `utils.cpp` | 21/22 | 5.4/5.7 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟨 **96.1%** |
 | `ita_ser_a.cpp` | 16/18 | 19.3/20.3 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟨 **95.2%** |
 | `ita_ser_b.cpp` | 10/13 | 19.3/20.6 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟨 **93.7%** |
 | `main.cpp` | 13/14 | 2.1/2.4 | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟨 **90.7%** |
-| `sco_first.cpp` | 10/12 | 5.7/6.5 | 🟩🟩🟩🟩🟩🟩🟩🟩🟨⬜ **87.1%** |
 | `Date.cpp` | 21/30 | 11.0/13.5 | 🟩🟩🟩🟩🟩🟩🟩🟩🟨⬜ **80.9%** |
 | `olympics.cpp` | 15/16 | 6.4/8.4 | 🟩🟩🟩🟩🟩🟩🟩🟨⬜⬜ **76.6%** |
 | `world_club_champ.cpp` | 6/17 | 2.9/8.8 | 🟩🟩🟩🟨⬜⬜⬜⬜⬜⬜ **32.9%** |
