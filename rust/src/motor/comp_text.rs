@@ -284,7 +284,7 @@ pub(crate) unsafe extern "thiscall" fn compare_text_clear(this: usize) -> u32 {
 /// Defects of the original: it takes the string's length before testing it for null (a null string crashes);
 /// the carried-over word buffer is not cleared before its first use, so the first line cut with no space or colour
 /// code to cut at starts the next line with stack leftovers (the copy starts it empty); more than 50 lines run over
-/// the left and right tables on its stack (the copy hands those texts to the original). A link whose characters are
+/// the left and right tables on its stack (corrected: the first 50 are drawn). A link whose characters are
 /// not found in the lines shows the "comp_text.cpp 569" or "570" error box.
 /// Original: `Text::draw_wrapped` (0x4aeaf0, comp_text.cpp, thiscall, ret 0x20).
 #[allow(clippy::too_many_arguments)]
@@ -387,10 +387,10 @@ pub(crate) unsafe extern "thiscall" fn text_draw_wrapped(text: usize, area: u32,
         return 1;
     }
     if lines as usize > WRAPPED_MAX_LINES {
-        // the original runs over its own stack here: the text goes to it (it breaks the string the same way again)
+        // the original's drawing runs over its own 50-line stack arrays here; corrected (Lucas, 15/12/2026,
+        // docs/DEFEITOS_DO_ORIGINAL.md): the first 50 lines are drawn
         covered!("tel31_4 over 50 lines");
-        type DrawWrapped = unsafe extern "thiscall" fn(usize, u32, i32, i32, usize, u32, u32, u32, u32) -> u32;
-        return original_fn::<DrawWrapped>(IDX_TEXT_DRAW_WRAPPED)(text, area, x1, x2, row, font, colour, flags, max_lines);
+        lines = WRAPPED_MAX_LINES as i32;
     }
     // the original pushes the 16-bit arguments with whatever the register held in its high half
     let high = |v: i32| v as u32 & 0xffff_0000;

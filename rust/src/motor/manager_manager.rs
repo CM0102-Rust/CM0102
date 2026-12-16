@@ -1595,7 +1595,8 @@ pub(crate) unsafe extern "thiscall" fn get_player_match_rating_verdict(_this: us
 /// Builds the board sentence praising or blaming the named player, by variant.
 ///
 /// `build_board_player_performance_text(ids, win, out, variant)`, called from the board text (0x6a69c0). The original
-/// keeps only the first id that is not −1 (in its own place, 0, 1 or 2), counts 1, and the texts always read place 0.
+/// keeps only the first id that is not −1 (in its own place, 0, 1 or 2), counts 1, and the texts always read place 0
+/// (unwritten when the first id is −1: corrected, the first id that is not −1 is named).
 /// Win: with the first one, the name (`exe::database_format_staff_name`, 200, style 1) in one of the three praises by
 /// variant (0, 1, other); then, since no player counts on a defeat, the output stays empty (the original clears the
 /// first byte). Defeat: the output empty and, with the first one, one of the four blames by variant (0, 1, 2, other),
@@ -1605,11 +1606,9 @@ pub(crate) unsafe extern "stdcall" fn build_board_player_performance_text(ids: *
     if ids.is_null() {
         return;
     }
-    let (i0, i1, i2) = (*ids, *ids.add(1), *ids.add(2));
-    if i0 == -1 && (i1 != -1 || i2 != -1) {
-        // simplification: the original reads place 0 without value (the stack): that case stays with it
-        return original_fn::<unsafe extern "stdcall" fn(*const i32, u32, usize, u32)>(IDX_BUILD_BOARD_PLAYER_PERFORMANCE_TEXT)(ids, win, out, variant);
-    }
+    // the first id that is not -1; the original keeps it in its own place and reads place 0, which it never wrote when
+    // the first id is -1: corrected (Lucas, 15/12/2026, docs/DEFEITOS_DO_ORIGINAL.md), that first id is named
+    let i0 = [*ids, *ids.add(1), *ids.add(2)].into_iter().find(|&id| id != -1).unwrap_or(-1);
     let format: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF);
     let mut buf = [0u8; 0xc8];
     let b = buf.as_mut_ptr() as usize;

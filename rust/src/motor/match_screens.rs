@@ -2661,7 +2661,7 @@ pub(crate) const TEAM_STATS_FIELDS: [(usize, usize); 20] = [
 /// `area` (`FN_SCREENMANAGER_ADD_AREA_BUTTON` button, `FN_SCREENMANAGER_ADD_AREA_TEXT` text; the first item in param
 /// `0x1a` if it is at −1); `mode` 0 updates the items from param `0x1a` (`exe::screenmanager_set_widget_text`,
 /// `exe::screenmanager_set_widget_style`, `exe::screenmanager_set_widget_text_colour`). Param `0x1c` other than 1 and 2
-/// (the original reads the table with no value): the original routine runs.
+/// (the original reads the table from a stack slot it never wrote): corrected, nothing is written.
 /// Original: `fill_team_stats_rows` (0x721cd0, match_screens.cpp, cdecl).
 pub(crate) unsafe extern "C" fn fill_team_stats_rows(mode: u32, area: usize) {
     type T9 = unsafe extern "thiscall" fn(usize, usize, u32, i32, u32, u32, u32, u32, u32, usize) -> u32;
@@ -2679,7 +2679,9 @@ pub(crate) unsafe extern "C" fn fill_team_stats_rows(mode: u32, area: usize) {
     let table = match get_screen_param(0x1c) as u8 {
         1 => G_TEAM_STATS_COLUMN_IDS_VIEW_1,
         2 => G_TEAM_STATS_COLUMN_IDS_VIEW_2,
-        _ => return original_fn::<unsafe extern "C" fn(u32, usize)>(IDX_FILL_TEAM_STATS_ROWS)(mode, area),
+        // corrected (Lucas, 15/12/2026, docs/DEFEITOS_DO_ORIGINAL.md): the original reads the column table from a stack
+        // slot it never wrote; here no row is written
+        _ => return,
     };
     let data = if !p0.is_null() {
         p0.record()

@@ -3978,8 +3978,7 @@ pub(crate) const NEWS_INBOXES: u32 = 0x10;
 ///   (0xfab, 0xfb4) and the loan contract (0xfc0).
 ///
 /// Defects of the original: in the tournament invitation, a club not among the invited ones leaves the index byte
-/// uninitialised and the original reads the invitation mark through it; the copy runs the original routine in that
-/// case instead of inventing the byte. The answer to 0xfab passes no copy (0) to `News::set_item_slot`. The national
+/// uninitialised and the original reads the invitation mark through it; corrected (`auto_reply_tournament`). The answer to 0xfab passes no copy (0) to `News::set_item_slot`. The national
 /// call-up passes the date words in registers whose upper words keep the club index arithmetic (kept as is).
 /// Original: `NewsItem::auto_respond` (0x784100, news.cpp, thiscall, ret 8).
 pub(crate) unsafe extern "thiscall" fn auto_respond(news: usize, manager: usize, club: usize) {
@@ -3998,9 +3997,7 @@ pub(crate) unsafe extern "thiscall" fn auto_respond(news: usize, manager: usize,
     }
     match exe::newsitem_get_category(news) {
         2 => {
-            if !auto_reply_club_items(news, manager, national) {
-                original_fn::<unsafe extern "thiscall" fn(usize, usize, usize)>(IDX_AUTO_RESPOND)(news, manager, club);
-            }
+            auto_reply_club_items(news, manager, national);
         }
         4 => auto_reply_player_items(news, manager, national),
         5 => auto_reply_transfer_items(news, manager, club, national),
@@ -4041,7 +4038,7 @@ pub(crate) unsafe fn auto_reply_job_offer(news: usize, manager: usize) -> bool {
     true
 }
 
-/// Category 2 (club and squad items). Returns false when the original must run instead (`auto_reply_tournament`).
+/// Category 2 (club and squad items). Returns true (the tournament reply was the only false, before its correction).
 pub(crate) unsafe fn auto_reply_club_items(news: usize, manager: usize, national: bool) -> bool {
     let kind = read_u32(news);
     let staff = || staff_at(auto_reply_data(news, 0) as isize);
@@ -4210,8 +4207,9 @@ pub(crate) unsafe fn auto_reply_friendly(news: usize) {
 /// Category 2, type 9 (a tournament invitation, club teams only): the tournament of kind slot 2 (its low byte) on the
 /// date of slots 5 and 6 (`exe::friendly_get_tournament`); the club of slot 1 is looked for among its invited clubs
 /// from the second on and, when found, its invitation is marked accepted; then `exe::friendly_process_tournament_replies`
-/// for that club and the reply (slot 3 = the invitation mark). Not found: the original reads an uninitialised stack
-/// byte as the index, so the original routine runs instead (see the header). Returns false in that case.
+/// for that club and the reply (slot 3 = the invitation mark). Not found: the original reads a stack byte it never
+/// wrote as the index; corrected (Lucas, 15/12/2026, docs/DEFEITOS_DO_ORIGINAL.md): the tournament is left as it is and
+/// the reply is a refusal (slot 3 = 0). Returns true.
 pub(crate) unsafe fn auto_reply_tournament(news: usize, manager: usize) -> bool {
     let club = club_at(auto_reply_data(news, 1) as isize).addr();
     let d = auto_reply_date(news, 5);
@@ -4227,7 +4225,10 @@ pub(crate) unsafe fn auto_reply_tournament(news: usize, manager: usize) -> bool 
         }
         k = k.wrapping_add(1);
     }
-    let Some(k) = found else { return false };
+    let Some(k) = found else {
+        auto_reply_slot(news, manager, 3, 0, news);
+        return true;
+    };
     let pending = t + tournament_slot::INVITE_PENDING + k as isize as usize;
     write_u8(pending, 1); // sxA_1: the invitation accepted
     exe::friendly_process_tournament_replies(fr, t, 0, club as u32);

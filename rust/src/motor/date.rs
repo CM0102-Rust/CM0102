@@ -363,9 +363,7 @@ pub(crate) unsafe extern "thiscall" fn date_get_short_weekday_date_string(this: 
     if !date_text_buffer_ok(out, size, 0x12, 0x1bf, 0x1c6) {
         return 0;
     }
-    let Some((month, day)) = date_text_parts(&*this) else {
-        return original_fn::<unsafe extern "thiscall" fn(*const GameDate, usize, u32, u32) -> u32>(IDX_DATE_GET_SHORT_WEEKDAY_DATE_STRING)(this, out, size, time);
-    };
+    let (month, day) = date_text_parts(&*this);
     let year = (*this).year as u32;
     if date_text_has_time(time) {
         covered!("sx09_5 short weekday date with the time");
@@ -395,9 +393,7 @@ pub(crate) unsafe extern "thiscall" fn date_get_long_date_string(this: *const Ga
     if !date_text_buffer_ok(out, size, 0x32, 0x270, 0x277) {
         return 0;
     }
-    let Some((month, day)) = date_text_parts(&*this) else {
-        return original_fn::<unsafe extern "thiscall" fn(*const GameDate, usize, u32, u32) -> u32>(IDX_DATE_GET_LONG_DATE_STRING)(this, out, size, time);
-    };
+    let (month, day) = date_text_parts(&*this);
     let year = (*this).year as u32;
     if date_text_has_time(time) {
         covered!("sx09_5 long date with the time");
@@ -423,9 +419,7 @@ pub(crate) unsafe extern "thiscall" fn date_get_long_date_string_no_year(this: *
     if !date_text_buffer_ok(out, size, 0x32, 0x2af, 0x2b6) {
         return 0;
     }
-    let Some((month, day)) = date_text_parts(&*this) else {
-        return original_fn::<unsafe extern "thiscall" fn(*const GameDate, usize, u32, u32) -> u32>(IDX_DATE_GET_LONG_DATE_STRING_NO_YEAR)(this, out, size, time);
-    };
+    let (month, day) = date_text_parts(&*this);
     if date_text_has_time(time) {
         covered!("sx09_5 long date without the year, with the time");
         let when = exe::date_get_time_of_day_name(time, 1);
@@ -471,9 +465,7 @@ pub(crate) unsafe extern "thiscall" fn date_get_date_string_no_weekday(this: *co
     if !date_text_buffer_ok(out, size, 0x32, 0x2ed, 0x2f4) {
         return 0;
     }
-    let Some((month, day)) = date_text_parts(&*this) else {
-        return original_fn::<unsafe extern "thiscall" fn(*const GameDate, usize, u32, u32) -> u32>(IDX_DATE_GET_DATE_STRING_NO_WEEKDAY)(this, out, size, time);
-    };
+    let (month, day) = date_text_parts(&*this);
     let year = (*this).year as u32;
     if date_text_has_time(time) {
         covered!("sx09_6 date without the weekday, with the time");
@@ -520,11 +512,14 @@ pub(crate) unsafe fn date_text_buffer_ok(out: usize, size: u32, min: i16, null_l
     true
 }
 
-/// The month (0..11) and the day of the month a date text writes; none when the day of the year is -1 or less, where
-/// the original reads the month from an uninitialised stack byte (only the original runs then).
-pub(crate) unsafe fn date_text_parts(d: &GameDate) -> Option<(usize, i16)> {
-    let month = date_month_index(d)?;
-    Some((month, d.day.wrapping_sub(days_before_month(d.is_leap_year != 0, month))))
+/// The month (0..11) and the day of the month a date text writes. With the day of the year -1 or less the original reads
+/// the month from a stack byte it never wrote (and may index past the month table); corrected (Lucas, 15/12/2026, see
+/// docs/DEFEITOS_DO_ORIGINAL.md): the 1st of January.
+pub(crate) unsafe fn date_text_parts(d: &GameDate) -> (usize, i16) {
+    match date_month_index(d) {
+        Some(month) => (month, d.day.wrapping_sub(days_before_month(d.is_leap_year != 0, month))),
+        None => (0, 1),
+    }
 }
 
 /// Whether a date text adds the time of day: the time (a byte) is 0 (morning), 1 (afternoon) or 2 (evening).
@@ -558,9 +553,9 @@ pub(crate) unsafe fn date_ordinal(day: i16) -> usize {
 
 /// The comparer of a date text routine: `out` (up to its size, at most 0x400 bytes), the shared name buffers and the
 /// return side by side. A null buffer, a short size or a day of -1 or less: only the original (the error box, or the
-/// uninitialised month).
+/// uninitialised month the Rust corrects).
 pub(crate) unsafe fn compare_date_text(name: &str, this: *const GameDate, out: usize, size: u32, min: i16, time: u32, original: impl FnOnce() -> u32, rust: impl FnOnce() -> u32) -> u32 {
-    if out == 0 || (size as i16) < min || date_text_parts(&*this).is_none() {
+    if out == 0 || (size as i16) < min || date_month_index(&*this).is_none() {
         return original();
     }
     let mut regions = DATE_TEXT_BUFFERS.to_vec();
@@ -656,9 +651,7 @@ pub(crate) unsafe extern "thiscall" fn date_get_numeric_date_string(this: *const
     if !date_text_buffer_ok(out, size, 9, 0xf8, 0xff) {
         return 0;
     }
-    let Some((month, day)) = date_text_parts(&*this) else {
-        return original_fn::<unsafe extern "thiscall" fn(*const GameDate, usize, u32, u32) -> u32>(IDX_DATE_GET_NUMERIC_DATE_STRING)(this, out, size, time);
-    };
+    let (month, day) = date_text_parts(&*this);
     let (day, month, year) = (day as i32, month as u32 + 1, (*this).year as u32);
     if date_text_has_time(time) {
         write_time_suffix(time);
@@ -681,9 +674,7 @@ pub(crate) unsafe extern "thiscall" fn date_get_short_date_string(this: *const G
     if !date_text_buffer_ok(out, size, 9, 0x132, 0x139) {
         return 0;
     }
-    let Some((month, day)) = date_text_parts(&*this) else {
-        return original_fn::<unsafe extern "thiscall" fn(*const GameDate, usize, u32, u32) -> u32>(IDX_DATE_GET_SHORT_DATE_STRING)(this, out, size, time);
-    };
+    let (month, day) = date_text_parts(&*this);
     let (day, month, year) = (day as i32, month as u32 + 1, date_two_digit_year(this));
     let year_first = exe::langlib_get_language() == LANGUAGE_YEAR_FIRST;
     match (date_text_has_time(time), year_first) {
@@ -712,9 +703,7 @@ pub(crate) unsafe extern "thiscall" fn date_get_weekday_numeric_date_string(this
     if !date_text_buffer_ok(out, size, 0x12, 0x181, 0x188) {
         return 0;
     }
-    let Some((month, day)) = date_text_parts(&*this) else {
-        return original_fn::<unsafe extern "thiscall" fn(*const GameDate, usize, u32, u32) -> u32>(IDX_DATE_GET_WEEKDAY_NUMERIC_DATE_STRING)(this, out, size, time);
-    };
+    let (month, day) = date_text_parts(&*this);
     let (day, month, year) = (day as i32, month as u32 + 1, date_two_digit_year(this));
     if date_text_has_time(time) {
         write_time_suffix(time);
@@ -739,9 +728,7 @@ pub(crate) unsafe extern "thiscall" fn date_get_short_month_date_string(this: *c
     if !date_text_buffer_ok(out, size, 0x12, 0x1fb, 0x202) {
         return 0;
     }
-    let Some((month, day)) = date_text_parts(&*this) else {
-        return original_fn::<unsafe extern "thiscall" fn(*const GameDate, usize, u32, u32) -> u32>(IDX_DATE_GET_SHORT_MONTH_DATE_STRING)(this, out, size, time);
-    };
+    let (month, day) = date_text_parts(&*this);
     let year = (*this).year as u32;
     if date_text_has_time(time) {
         write_time_suffix(time);
@@ -765,9 +752,7 @@ pub(crate) unsafe extern "thiscall" fn date_get_short_weekday_date_string_no_yea
     if !date_text_buffer_ok(out, size, 0x12, 0x234, 0x23b) {
         return 0;
     }
-    let Some((month, day)) = date_text_parts(&*this) else {
-        return original_fn::<unsafe extern "thiscall" fn(*const GameDate, usize, u32, u32) -> u32>(IDX_DATE_GET_SHORT_WEEKDAY_DATE_STRING_NO_YEAR)(this, out, size, time);
-    };
+    let (month, day) = date_text_parts(&*this);
     if date_text_has_time(time) {
         write_time_suffix(time);
         write_short_weekday(this);
