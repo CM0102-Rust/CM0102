@@ -415,6 +415,7 @@ pub static TEXT_READS_1080: &[(usize, &[u8])] = &[
     (0x8baa58, b"7\x04\x00\x00"),
     (0x8baa60, b"\x7f\x07\x00\x00"),
     (0x601ef7, b"\x05\x01\x01\x05\x01\x01\x05\x01\x01\xe8m\xff"),
+    (0x601eeb, b"\x06\x05\x1e\x10\x06\x05\x1e\x10\x06\x05\x1e\x10"),
 ];
 /// The 1080 mode: the `.data` bytes cm0102-1080.exe has differently from cm0102.exe.
 pub static DATA_1080: &[(usize, &[u8])] = &[

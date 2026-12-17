@@ -201,7 +201,9 @@ def escrever(pe, nome):
 EXE_1080 = os.path.join(os.path.dirname(EXE), 'cm0102-1080.exe')
 # code bytes the engine reads through a pointer the 1080 exe loads (not a literal read the scan sees): the Select Team
 # list's column weights (`mov eax, 0x601ef7` at 0x82259e)
-LEITURAS_1080_EXTRA = [(0x601ef7, 12)]
+# and the squad tab's positions view (club_screen_squad_tab_header): 12 column weights at `mov edx, 0x601eeb` (0x459a22).
+# The only two immediates of the 1080 exe that point at data inside its code (scanned: 0x459a23, 0x82259f).
+LEITURAS_1080_EXTRA = [(0x601ef7, 12), (0x601eeb, 12)]
 
 
 def texto_1080(pe, nome):
