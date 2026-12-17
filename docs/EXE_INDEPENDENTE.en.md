@@ -160,12 +160,33 @@ Results on 16/12/2026 (bench 9), **without `CM_EXPLORAR`**: the exe neither read
 | ENG to 2002-01-01, 1080 | equal: 244,590,253 draws, fingerprint `ebbd082ec2f56552`, 10,223 matches, bank `dcceafab26ad6640` |
 | 8 leagues to 2002-06-01, 800×600 | equal: 1,598,596,014 draws, fingerprint `bf93a2e862f43bbf`, 63,187 matches, bank `c61ddf1dfb3802fd` |
 | 8 leagues to 2002-06-01, 1080 | equal: 1,603,464,959 draws, fingerprint `f9b308c4be1b42dc`, 63,282 matches, bank `6ffda2609ea067ab` |
+| 8 leagues to 2003-01-31, 800×600 (17/12) | equal: 2,526,262,325 draws, fingerprint `e8e739d4c4888e89`, 99,388 matches, bank `7ac6afc0fa5c5f7f` |
+| 8 leagues to 2003-01-31, 1080 (17/12) | equal: 2,528,354,886 draws, fingerprint `54f442a48004bb82`, 99,460 matches, bank `6c5ab95b49aa9ce7` |
 
 **The save.** `prova_save_exe.py` writes the quick start's `qstart\PROVA.qst` with the DLL (Rust) and with the exe and compares them item by item, with `prova_save.py`'s clock mask. Result, without `CM_EXPLORAR`: equal at 800×600 (16,823,046 bytes, 106 items) and at 1080 (16,826,963 bytes).
 
+**Loading a save** (`prova_save_exe.py --sav SAVE --ate DATE`): a copy of the save is loaded (`-load`) by the DLL and by the exe, with the save proof's holiday manager (`CM_FERIAS`), and both careers run to the date; the logs stay in `ddraw_dll.log` and `ddraw_exe.log`. Results on 17/12/2026, without `CM_EXPLORAR`, all equal to the DLL:
+
+| Save | 800×600 | 1080 |
+|---|---|---|
+| FeriasTesteSave (137 MB, July 2001), to 2001-08-28 | equal: 720,813,640 draws, fingerprint `74e424a32848e57f` | equal |
+| Inter.sav (247 MB, January 2002), to 2002-01-31 | equal: 1,895,424,722 draws, fingerprint `f0003f8e07636db6` | equal: 1,906,853,811 draws, fingerprint `720dbdca85befee4` |
+
+For the load the exe needed:
+- the CRT's `_flush`, which the save container (`cm0102-base`) calls by address;
+- the `exit` terminators (`__endstdio`, the exception filter's restore) and the rest of the stdio shutdown;
+- `CM_FERIAS` installed after the engine's detours (in the exe it wraps the Rust routine).
+
+And two real defects showed up, original code read as data:
+- the `.text` tables read with a variable index (`is_undisputed_action_code`'s jump table, three case tables), which `dados_exe.py`'s literal scan did not see (`TABELAS_TEXT`). Without them the first match after the load called `exit(-1)`;
+- in 1080, the squad tab's positions view's 12 column weights at 0x601eeb, inside the patch's code, loaded by `mov edx, 0x601eeb` (0x459a22). The 1080 exe has only two immediates pointing at data inside its own code (0x459a23 and 0x82259f), both now in `LEITURAS_1080_EXTRA`.
+
 **Diagnosis:**
 - `CM_EXE_SEM=0x…,0x…` leaves `install_exe_only` addresses with the exploration's code.
+- `CM_EXPLORAR_FAIXA=lo-hi` (with `CM_EXPLORAR`): the original code only in that range of `.text`. When the exploration matches the DLL and the exe does not, halving the range finds the code byte the engine reads as data (that is how 0x601eeb was found).
 - `dump_engine.txt` in the game folder writes each match engine's hash to `engines.txt` and the memory of match number N to `engine.bin`.
+- `foto.txt` in the game folder, with `CM_RASTRO`: only the day's memory snapshot (`dados.bin`, `heap.bin`), without the draw list.
+- The daily log carries the FPU control word (`fcw=`); `exit` logs the code addresses on its stack.
 
 ## 7. Next steps of this front
 

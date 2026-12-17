@@ -160,12 +160,33 @@ Resultados em 16/12/2026 (bancada 9), **sem `CM_EXPLORAR`**: o exe não lê nem 
 | ENG até 2002-01-01, 1080 | igual: 244.590.253 sorteios, impressão `ebbd082ec2f56552`, partidas 10.223, banco `dcceafab26ad6640` |
 | 8 ligas até 2002-06-01, 800×600 | igual: 1.598.596.014 sorteios, impressão `bf93a2e862f43bbf`, partidas 63.187, banco `c61ddf1dfb3802fd` |
 | 8 ligas até 2002-06-01, 1080 | igual: 1.603.464.959 sorteios, impressão `f9b308c4be1b42dc`, partidas 63.282, banco `6ffda2609ea067ab` |
+| 8 ligas até 2003-01-31, 800×600 (17/12) | igual: 2.526.262.325 sorteios, impressão `e8e739d4c4888e89`, partidas 99.388, banco `7ac6afc0fa5c5f7f` |
+| 8 ligas até 2003-01-31, 1080 (17/12) | igual: 2.528.354.886 sorteios, impressão `54f442a48004bb82`, partidas 99.460, banco `6c5ab95b49aa9ce7` |
 
 **O save.** O `prova_save_exe.py` grava o `qstart\PROVA.qst` do início rápido pela DLL (Rust) e pelo exe e compara item a item, com a máscara de relógio do `prova_save.py`. Resultado, sem `CM_EXPLORAR`: iguais no 800×600 (16.823.046 bytes, 106 itens) e no 1080 (16.826.963 bytes).
 
+**A carga de um save** (`prova_save_exe.py --sav SAVE --ate DATA`): uma cópia do save é carregada (`-load`) pela DLL e pelo exe, com o técnico de férias da prova do save (`CM_FERIAS`), e as duas carreiras andam até a data; os logs ficam em `ddraw_dll.log` e `ddraw_exe.log`. Resultados em 17/12/2026, sem `CM_EXPLORAR`, todos iguais à DLL:
+
+| Save | 800×600 | 1080 |
+|---|---|---|
+| FeriasTesteSave (137 MB, julho de 2001), até 2001-08-28 | igual: 720.813.640 sorteios, impressão `74e424a32848e57f` | igual |
+| Inter.sav (247 MB, janeiro de 2002), até 2002-01-31 | igual: 1.895.424.722 sorteios, impressão `f0003f8e07636db6` | igual: 1.906.853.811 sorteios, impressão `720dbdca85befee4` |
+
+Para a carga, o exe precisou de:
+- o `_flush` da CRT, chamado pelo endereço pelo contêiner do save (`cm0102-base`);
+- os terminadores do `exit` (`__endstdio`, a volta do filtro de exceção) e o resto do fechamento do stdio;
+- o `CM_FERIAS` instalado depois dos desvios do motor (no exe ele envolve a rotina Rust).
+
+E apareceram dois defeitos reais, de código do original lido como dado:
+- as tabelas da `.text` lidas com índice variável (a tabela de saltos do `is_undisputed_action_code`, três tabelas de casos), que a busca de literais do `dados_exe.py` não via (`TABELAS_TEXT`). Sem elas, a primeira partida depois da carga chamava `exit(-1)`;
+- no 1080, os 12 pesos de colunas da visão de posições da aba de elenco, em 0x601eeb, dentro do código do patch, carregados por `mov edx, 0x601eeb` (0x459a22). O 1080 só tem dois imediatos que apontam para dados dentro do código dele (0x459a23 e 0x82259f), os dois agora em `LEITURAS_1080_EXTRA`.
+
 **Diagnósticos:**
 - `CM_EXE_SEM=0x…,0x…` deixa endereços do `install_exe_only` com o código da exploração.
+- `CM_EXPLORAR_FAIXA=lo-hi` (com `CM_EXPLORAR`): o código original só nessa faixa da `.text`. Quando a exploração bate com a DLL e o exe não, bissectar a faixa acha o byte de código que o motor lê como dado (foi assim que se achou o 0x601eeb).
 - `dump_engine.txt` na pasta do jogo grava o hash de cada motor de partida em `engines.txt` e a memória da partida de número N em `engine.bin`.
+- `foto.txt` na pasta do jogo, com `CM_RASTRO`: só a foto da memória do dia (`dados.bin`, `heap.bin`), sem a lista de sorteios.
+- O log diário traz a palavra de controle da FPU (`fcw=`); o `exit` registra os endereços de código da pilha.
 
 ## 7. Próximos passos desta frente
 
