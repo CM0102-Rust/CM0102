@@ -2983,3 +2983,12 @@ pub(crate) unsafe fn link_story_person(text: usize, name: usize, id: u32, names:
         exe::text_add_link(text, name as *const u8, 0x7d7, person);
     }
 }
+
+/// Rule: in the European cups no fixture clash counts.
+///
+/// `shared_return_zero_ret8(a, b)`: returns 0 and drops its two arguments. Vtable slot 0x60 of the European cups
+/// (`counts_for_fixture_clash`).
+/// Original: `shared_return_zero_ret8` (0x5839d0, european_cup.cpp, thiscall, ret 0x8).
+pub(crate) unsafe extern "thiscall" fn shared_return_zero_ret8(_this: usize, _a: u32, _b: u32) -> u32 {
+    0
+}

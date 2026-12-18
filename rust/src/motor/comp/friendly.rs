@@ -4921,3 +4921,11 @@ pub(crate) unsafe fn friendly_tournament_days(kind: i8) -> u8 {
         }
     }
 }
+
+/// Rule: a friendly keeps no result.
+///
+/// `Friendly::add_result(fixture, update_stats)`: returns 0 and drops its two arguments.
+/// Original: `Friendly::add_result` (0x5c6b60, friendly.cpp, thiscall, ret 0x8).
+pub(crate) unsafe extern "thiscall" fn friendly_add_result(_this: usize, _fixture: usize, _update: u32) -> u32 {
+    0
+}

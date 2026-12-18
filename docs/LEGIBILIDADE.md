@@ -14,7 +14,7 @@ Gerado por `python engenharia-reversa/legibilidade.py`. O que ainda atrapalha qu
 | cópias de acesso à memória | 0 |
 | rotinas sem cabeçalho | 0 |
 | locais/parâmetros em português | 128 |
-| linhas | 543232 |
+| linhas | 543283 |
 
 ## Por arquivo (os 40 piores, pelos deslocamentos crus)
 
@@ -22,7 +22,7 @@ Gerado por `python engenharia-reversa/legibilidade.py`. O que ainda atrapalha qu
 |---|---:|---:|---:|---:|---:|---:|---:|
 | `motor/match_events.rs` | 48 | 0 | 0 | 0 | 0 | 0 | 2124 |
 | `motor/comp/intercomp/euro_champ_qual.rs` | 37 | 0 | 0 | 0 | 0 | 0 | 2037 |
-| `motor.rs` | 32 | 0 | 0 | 0 | 0 | 49 | 27428 |
+| `motor.rs` | 32 | 0 | 0 | 0 | 0 | 49 | 27442 |
 | `motor/display.rs` | 25 | 0 | 0 | 0 | 0 | 0 | 2365 |
 | `motor/comp/intercomp/asia_nations.rs` | 23 | 0 | 0 | 0 | 0 | 0 | 783 |
 | `motor/comp/eurocomp/world_club_champ.rs` | 22 | 0 | 0 | 0 | 0 | 0 | 1043 |

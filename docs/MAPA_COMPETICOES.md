@@ -2,14 +2,14 @@
 
 Gerado por `python engenharia-reversa/competicoes.py` (o mapa de funções de maxevans60, CC BY 4.0, e a cobertura de uma carreira com as 8 ligas `ENG ESP ITA FRA BRA JPN AUS USA` até 2002-06-01, `levas/competicoes/`; as rotinas já em Rust não levam contador). "falta" = chamada ao menos uma vez nessa carreira e ainda não está em Rust (a lista para `candidatos.py --competicoes` fica em `docs/cobertura_competicoes.txt`).
 
-**Total:** 2695 funções, 1475.7 KB; em Rust 2683 (100.0% dos bytes); faltam 0 (0.0 KB).
+**Total:** 2695 funções, 1475.7 KB; em Rust 2686 (100.0% dos bytes); faltam 0 (0.0 KB).
 
 | Grupo | Funções | KB | Rust | Falta (KB) | Progresso |
 |---|---|---|---|---|---|
-| Base: Liga, Copa, comp, calendário, sorteios | 396 | 272.6 | 392 | 0 (0.0) | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟨 **100.0%** |
-| Ligas nacionais (formato de cada divisão) | 1048 | 647.8 | 1042 | 0 (0.0) | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟨 **99.9%** |
+| Base: Liga, Copa, comp, calendário, sorteios | 396 | 272.6 | 393 | 0 (0.0) | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟨 **100.0%** |
+| Ligas nacionais (formato de cada divisão) | 1048 | 647.8 | 1043 | 0 (0.0) | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟨 **99.9%** |
 | Copas nacionais | 526 | 228.3 | 526 | 0 (0.0) | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩 **100.0%** |
-| Competições europeias | 221 | 98.2 | 219 | 0 (0.0) | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟨 **100.0%** |
+| Competições europeias | 221 | 98.2 | 220 | 0 (0.0) | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟨 **100.0%** |
 | Continentais fora da Europa | 203 | 105.2 | 203 | 0 (0.0) | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩 **100.0%** |
 | Copa do Mundo e eliminatórias | 158 | 92.4 | 158 | 0 (0.0) | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩 **100.0%** |
 | Torneios amistosos | 17 | 4.5 | 17 | 0 (0.0) | 🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩 **100.0%** |
@@ -27,7 +27,7 @@ Só os arquivos com alguma rotina que falta; ordem: grupo, depois o que falta.
 | `conmebol_seeding.cpp` | (raiz) | 9 | 9 | 0 (0.0) |
 | `fifa_rankings.cpp` | (raiz) | 20 | 20 | 0 (0.0) |
 | `fix_man.cpp` | (raiz) | 37 | 35 | 0 (0.0) |
-| `friendly.cpp` | (raiz) | 67 | 65 | 0 (0.0) |
+| `friendly.cpp` | (raiz) | 67 | 66 | 0 (0.0) |
 | `host_country.cpp` | (raiz) | 12 | 12 | 0 (0.0) |
 | `league.cpp` | (raiz) | 61 | 61 | 0 (0.0) |
 | `squad_manager.cpp` | (raiz) | 16 | 16 | 0 (0.0) |
@@ -54,7 +54,7 @@ Só os arquivos com alguma rotina que falta; ordem: grupo, depois o que falta.
 | `eng_prm.cpp` | leagues | 11 | 10 | 0 (0.0) |
 | `eng_second.cpp` | leagues | 10 | 10 | 0 (0.0) |
 | `eng_third.cpp` | leagues | 11 | 11 | 0 (0.0) |
-| `fra_cfa.cpp` | leagues | 8 | 6 | 0 (0.0) |
+| `fra_cfa.cpp` | leagues | 8 | 7 | 0 (0.0) |
 | `fra_first.cpp` | leagues | 14 | 14 | 0 (0.0) |
 | `fra_lower.cpp` | leagues | 5 | 5 | 0 (0.0) |
 | `fra_second.cpp` | leagues | 7 | 7 | 0 (0.0) |
@@ -103,7 +103,7 @@ Só os arquivos com alguma rotina que falta; ordem: grupo, depois o que falta.
 | `conmebol_liber.cpp` | eurocomp | 16 | 16 | 0 (0.0) |
 | `conmebol_merc.cpp` | eurocomp | 16 | 16 | 0 (0.0) |
 | `eur_super_cup.cpp` | eurocomp | 6 | 6 | 0 (0.0) |
-| `european_cup.cpp` | eurocomp | 50 | 49 | 0 (0.0) |
+| `european_cup.cpp` | eurocomp | 50 | 50 | 0 (0.0) |
 | `inter_amer_cup.cpp` | eurocomp | 6 | 6 | 0 (0.0) |
 | `intertoto_cup.cpp` | eurocomp | 13 | 13 | 0 (0.0) |
 | `oceania_club_champ.cpp` | eurocomp | 16 | 16 | 0 (0.0) |

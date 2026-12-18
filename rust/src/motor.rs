@@ -6772,8 +6772,11 @@ routines! {
     Prologue { address: 0x92a8b0, bytes: &[0x81, 0xec, 0x08, 0x02, 0x00, 0x00] } => world_club_champ_pick_entrants, compare_world_club_champ_pick_entrants;
     Prologue { address: 0x92ae60, bytes: &[0xb8, 0x44, 0x21, 0x00, 0x00] } => world_club_champ_pick_entrant, compare_world_club_champ_pick_entrant;
     Prologue { address: 0x92a140, bytes: &[0x6a, 0xff, 0x68, 0xec, 0x5e, 0x96, 0x00] } => world_club_champ_create_knockout_stage, compare_world_club_champ_create_knockout_stage;
+    Prologue { address: 0x5839d0, bytes: &[0x33, 0xc0, 0xc2, 0x08, 0x00] } => shared_return_zero_ret8, compare_shared_return_zero_ret8;
+    Prologue { address: 0x5b9430, bytes: &[0x33, 0xc0, 0xc2, 0x04, 0x00] } => stub_return_zero_ret4, compare_stub_return_zero_ret4;
+    Prologue { address: 0x5c6b60, bytes: &[0x33, 0xc0, 0xc2, 0x08, 0x00] } => friendly_add_result, compare_friendly_add_result;
 }
-const N: usize = 6614;
+const N: usize = 6617;
 include!(concat!(env!("OUT_DIR"), "/indices.rs")); // IDX_<NAME>: the position of each routine (build.rs)
 
 /// Size of the engine object (the game allocates it with new(0xf63b)): side 1's block (+0xf5f2, 0x36
@@ -8531,6 +8534,17 @@ pub(crate) use self::zipdir::*;
 // ---------- 161st batch: watch list, position code and staff criterion ----------
 
 compare_value!(compare_staff_criterion, staff_criterion, IDX_STAFF_CRITERION, () -> u32);
+
+// ---------- fz_f_1: the last three tiny bodies ----------
+
+// Comparer for `shared_return_zero_ret8`: the original and the copy side by side (the value).
+compare_value!(compare_shared_return_zero_ret8, shared_return_zero_ret8, IDX_SHARED_RETURN_ZERO_RET8, (a: u32, b: u32) -> u32);
+
+// Comparer for `stub_return_zero_ret4`: the original and the copy side by side (the value).
+compare_value!(compare_stub_return_zero_ret4, stub_return_zero_ret4, IDX_STUB_RETURN_ZERO_RET4, (a: u32) -> u32);
+
+// Comparer for `friendly_add_result`: the original and the copy side by side (the value).
+compare_value!(compare_friendly_add_result, friendly_add_result, IDX_FRIENDLY_ADD_RESULT, (fixture: usize, update: u32) -> u32);
 
 // ---------- fz_a_7: the default extra save and load and the empty one-argument body ----------
 

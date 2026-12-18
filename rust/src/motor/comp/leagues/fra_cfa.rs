@@ -609,3 +609,11 @@ pub(crate) unsafe extern "thiscall" fn delete_fra_cfa(this: usize, flags: u32) -
 pub(crate) unsafe extern "thiscall" fn compare_delete_fra_cfa(this: usize, flags: u32) -> usize {
     original_fn::<unsafe extern "thiscall" fn(usize, u32) -> usize>(IDX_DELETE_FRA_CFA)(this, flags)
 }
+
+/// Rule: a default method that reports 0.
+///
+/// `stub_return_zero_ret4(a)`: returns 0 and drops its argument. Vtable slot 0x64 (the French CFA and others).
+/// Original: `stub_return_zero_ret4` (0x5b9430, fra_cfa.cpp, thiscall, ret 0x4).
+pub(crate) unsafe extern "thiscall" fn stub_return_zero_ret4(_this: usize, _a: u32) -> u32 {
+    0
+}
