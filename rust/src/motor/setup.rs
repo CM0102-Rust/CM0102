@@ -6751,8 +6751,8 @@ pub(crate) unsafe fn create_game_staff_states(states: usize) {
 }
 
 /// The club pass of `create_game` (step 0x23), for each club: `club::OWN_STADIUM` = 0 for Brighton and Wimbledon (the
-/// first 6 letters of `club::NAME`), 1 for the others; a reputation (`club::REPUTATION`) ≤ 0 becomes random(4000) + 1 as
-/// a signed byte; attendance ≤ 0 becomes reputation² / 1000 for a national side (`database_is_national_team`), / 2000
+/// first 6 letters of `club::NAME`), 1 for the others; a reputation (`club::REPUTATION`) ≤ 0 becomes random(4000) + 1 (the
+/// original truncated it to a signed byte; fixed); attendance ≤ 0 becomes reputation² / 1000 for a national side (`database_is_national_team`), / 2000
 /// otherwise, at least 250; minimum attendance ≤ 0: reputation² / 3350 (at least 750) or / 10000 (at least 75); maximum
 /// attendance ≤ 0: reputation² / 500 (at least 3250) or / 1000 (at least 12500), plus random(7500); a training value
 /// (`club::TRAINING`) outside 1..20 becomes reputation / 500 within 1..20.
@@ -6763,8 +6763,11 @@ pub(crate) unsafe fn create_game_clubs() {
         let shares = exe::crt_strncmp(name, 0xa813a0, 6) == 0 || exe::crt_strncmp(name, 0xa81394, 6) == 0; // "Brighton", "Wimbledon"
         club.set_own_stadium(if shares { 0 } else { 1 });
         if club.reputation() <= 0 {
-            let r = (exe::utils_random(0xfa0) as u8).wrapping_add(1);
-            club.set_reputation(r as i8 as i16);
+            // fix (DEFEITOS_DO_ORIGINAL "carga do banco", +0x80): the original truncates random(4000) + 1 to a signed
+            // byte (-128..127); the reputation word gets the whole value
+            let r = exe::utils_random(0xfa0).wrapping_add(1);
+            fixed!("club +0x80", "club {} without reputation: {} (the original would write {})", i, r, (r as u8) as i8);
+            club.set_reputation(r as i16);
         }
         if club.attendance() <= 0 {
             let national = exe::database_is_national_team(club) != 0;
