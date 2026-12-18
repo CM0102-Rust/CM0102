@@ -161,6 +161,17 @@ pub(crate) unsafe extern "thiscall" fn draw_phase1_groups(this: usize) {
                     break;
                 }
             }
+            // fix (DEFEITOS_DO_ORIGINAL 0x585650..0x585693, approved): a same-nation partner was sent to the other half
+            // without checking its room; with five such clubs in a pot the half filled up and the last club got no
+            // group ("Database.cpp 13126"). Only in that case, the club takes the other half's free slot
+            if read_usize(e) != 0 {
+                let other = 4 - start;
+                if let Some(g) = (other..other + 4).find(|&g| read_usize(slot(g, pot)) == 0) {
+                    fixed!("0x585650", "Champions League club {:#x} with no room in its half: group {}", read_usize(e), g);
+                    write_usize(slot(g, pot), read_usize(e));
+                    write_usize(e, 0);
+                }
+            }
         }
         base += 8;
         pot += 1;

@@ -493,16 +493,21 @@ pub(crate) unsafe extern "thiscall" fn wc_african_cup_get_qualification_status(t
 /// rule: in the African qualifying a nation's status changes down (−1) whenever its progress code (stat 0x12) is 1, up
 /// (1) when it left 1 (stat 0x13, the previous code, was 1), otherwise 0
 ///
-/// `qualifying_stat_byte` of 0x13 (before) and 0x12 (now): now 1, −1 (whatever before was; unlike the Oceania one, so
-/// a nation still at 1 reads as falling again [inference: a slip]); otherwise 1 when before was 1, else 0. The byte in
-/// al.
+/// `qualifying_stat_byte` of 0x13 and 0x12: 0x12 at 1, −1 when 0x13 is not 1, else 0 (the original gave −1 whatever
+/// 0x13 was; fixed to the Oceania rule); otherwise 1 when 0x13 was 1, else 0. The byte in al.
 /// Original: `WcAfricanCup::get_qualification_status_change` (0x911ba0, wc_african_cup.cpp, thiscall, ret 4).
 pub(crate) unsafe extern "thiscall" fn wc_african_cup_get_qualification_status_change(this: usize, club: usize) -> i8 {
     covered!("rx11_4 african status change");
     let before = qualifying_stat_byte(this, club, 0x13);
     let now = qualifying_stat_byte(this, club, 0x12);
+    // fix (DEFEITOS_DO_ORIGINAL 0x911bcb, approved): the original gave −1 whenever stat 0x12 (the predicted place) was
+    // 1, before reading the final place (0x13): a favourite that qualified was judged a failure and its manager could be
+    // sacked. Now the Oceania rule (0x920260): −1 only when the favourite did not finish first
+    if now == 1 && before == 1 {
+        fixed!("0x911bcb", "African favourite that qualified: verdict 0 (the original would give -1)");
+    }
     if now == 1 {
-        -1
+        -((before != 1) as i8)
     } else {
         (before == 1) as i8 // rx11_4: left code 1
     }
