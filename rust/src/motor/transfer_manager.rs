@@ -609,6 +609,16 @@ pub(crate) unsafe extern "thiscall" fn ai_respond_to_bid(this: usize, slot: usiz
             exe::transfer_manager_reject_transfer_offer(this, (slot) as usize as *mut usize, 0, 0);
             return;
         }
+        // fix (DEFEITOS_DO_ORIGINAL 0x8c8233): option 2 ("reject offers below the asking price") rejected only offers
+        // with exchange players; the rest went to the AI, which accepts ~70% of the price
+        if exe::human_manager_get_holiday_option(read_usize(G_HUMAN_MANAGER), 0, exe::database_get_club_manager(seller)) == 2 {
+            let total = exe::transfer_offer_get_total_value(o, 1, 0, 0, 1);
+            if total < target.value() as i32 {
+                fixed!("0x8c8233", "on holiday: offer of {} below the asking price {} rejected", total, target.value() as i32);
+                exe::transfer_manager_reject_transfer_offer(this, (slot) as usize as *mut usize, 0, 0);
+                return;
+            }
+        }
     }
     let mut floor = exe::contract_manager_calc_asking_price(read_usize(G_CONTRACT_MANAGER), seller, buyer, target, (&mut reason) as *mut u32 as u32, 1, 1);
     let l = Llist(read_usize(o.addr()));
@@ -3244,9 +3254,16 @@ pub(crate) unsafe extern "thiscall" fn update_appearance_clauses_after_match(thi
                 if p.player().addr() == 0 {
                     break;
                 }
-                if (p.is_null() || (read_usize(p.addr()) as i32) < read_usize(G_STAFF_COUNT) as i32) && !(mask == 2 && exe::contract_manager_get_loan_contract(read_usize(G_CONTRACT_MANAGER), p) != 0) {
+                // fix (DEFEITOS_DO_ORIGINAL 0x8c3ba6): the original skips the loaned player entirely (jne 0x8c3cd3), so
+                // the match he played is not taken off the list and counts as an absence on his work permit; only the
+                // appearance clauses skip him now
+                let loaned = mask == 2 && exe::contract_manager_get_loan_contract(read_usize(G_CONTRACT_MANAGER), p) != 0;
+                if p.is_null() || (read_usize(p.addr()) as i32) < read_usize(G_STAFF_COUNT) as i32 {
                     let reg = staff_flags_record(TransferManagerFields(this), p.addr());
-                    if read_u8(reg) & mask != 0 {
+                    if loaned && contando && read_u8(reg) & 0x20 != 0 {
+                        fixed!("0x8c3ba6", "loaned player {:#x}: the match counts for his work permit", p.addr());
+                    }
+                    if !loaned && read_u8(reg) & mask != 0 {
                         let (jogos, kind): (i16, u8) = if mask == 4 {
                             ((p.int_apps() as u16).wrapping_sub(read_u8(reg + person_transfer_record::INTERNATIONAL_APPS_AT_DEAL) as u16) as i16, 5)
                         } else {

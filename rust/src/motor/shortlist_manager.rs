@@ -3737,9 +3737,19 @@ pub(crate) unsafe extern "thiscall" fn try_loan_offer_for_player(this: usize, pl
 /// clears the bid marker of the club shortlist slots that target the player
 /// Original: `Shortlist_Manager::clear_bid_markers_for_player` (0x84aeb0, shortlist_manager.cpp, thiscall).
 pub(crate) unsafe extern "thiscall" fn clear_bid_markers_for_player(manager: usize, club: *const i32, player: *const i32) {
-    let l = club_shortlist(manager, club);
-    if read_u8(l + club_shortlist::ACTIVE) != 1 {
+    // fix (DEFEITOS_DO_ORIGINAL 0x84aebb, community transfer_manager_protection): the original reads the id through a
+    // null club pointer
+    if club.is_null() {
+        fixed!("0x84aebb", "null club: no bid markers to clear");
         return;
+    }
+    let l = club_shortlist(manager, club);
+    // fix (DEFEITOS_DO_ORIGINAL 0x84aec6): the original clears only in state 1; a club that changed manager stays in
+    // state 2 (0x694cd2) and its open bid marker was never cleared, so it stopped signing players
+    match read_u8(l + club_shortlist::ACTIVE) {
+        1 => {}
+        2 => fixed!("0x84aec6", "bid markers cleared for a club in state 2"),
+        _ => return,
     }
     for i in 0..40 {
         let v = ShortlistSlot(read_usize(l) + i * 0x25);

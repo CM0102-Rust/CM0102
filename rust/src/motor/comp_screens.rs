@@ -603,7 +603,12 @@ pub(crate) unsafe extern "thiscall" fn comp_stats_update_season_end_records(stat
         let season = read_f32(stats + comp_stats_obj::SEASON_RATING) as f64;
         if season > minus_one {
             let all_team = read_f32(stats + f::ALL_TIME_RATING) as f64;
-            if comp_stats_c3(all_team, minus_one) || season > all_team {
+            // fix (DEFEITOS_DO_ORIGINAL 0x4a19f0): the "more than 3 games" test gated only the news, not the record
+            let enough = read_u8(stats + comp_stats_obj::SEASON_RATING_GAMES) as i8 > 3;
+            if !enough && (comp_stats_c3(all_team, minus_one) || season > all_team) {
+                fixed!("0x4a19f0", "all-time rating record not given to a holder of {} games", read_u8(stats + comp_stats_obj::SEASON_RATING_GAMES));
+            }
+            if enough && (comp_stats_c3(all_team, minus_one) || season > all_team) {
                 write_u32(stats + f::ALL_TIME_RATING, read_u32(stats + comp_stats_obj::SEASON_RATING));
                 exe::record_holder_assign(stats + f::ALL_TIME_RATING_HOLDER, stats + comp_stats_obj::SEASON_RATING_HOLDER);
                 write_u8(stats + f::ALL_TIME_RATING_GAMES, read_u8(stats + comp_stats_obj::SEASON_RATING_GAMES));
@@ -1134,8 +1139,14 @@ pub(crate) unsafe extern "C" fn comp_screens_draw_comp_screen() {
         set_kind(&mut items, n, 3, read_u32(award + 5));
         n += 1;
     }
+    // fix (DEFEITOS_DO_ORIGINAL 0x4901b7): the History tabs read the Comp_Stats (+8), which the lower Spanish and French
+    // divisions (0x851020, 0x5bd600) never create: no History option without it (the original crashed)
+    let no_stats = comp.comp_stats() == 0;
+    if no_stats {
+        fixed!("0x4901b7", "competition {:#x} without Comp_Stats: no History option", comp.competition().addr());
+    }
     if exe::friendly_is_friendly_competition(read_usize(G_FRIENDLY), comp.competition().addr()) == 0
-        && read_u32(comp.competition().addr()) != read_u32(COMP_SCREEN_NO_HISTORY_ID)
+        && read_u32(comp.competition().addr()) != read_u32(COMP_SCREEN_NO_HISTORY_ID) && !no_stats
     {
         comp_lang_format()(text(&mut items, n), 0x99c074, 0xad9c64usize); // "History"
         set_kind(&mut items, n, 4, 0);

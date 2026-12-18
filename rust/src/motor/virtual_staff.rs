@@ -706,7 +706,14 @@ pub(crate) unsafe fn template_fits_group(t: PlayerSheet, group: i32) -> bool {
 /// Original: `VIRTUAL_STAFF::remove_virtual_players` (0x90d860, virtual_staff.cpp, thiscall, ret 8).
 pub(crate) unsafe extern "thiscall" fn remove_virtual_players(this: usize, club: usize, _unused: u32) {
     let slot = current_viewed_club_slot() as isize;
-    write_u32((this as isize + virtual_fixture_fns::VIEWED_CLUBS as isize + slot * 4) as usize, 0); // sx21b_3: the slot is freed
+    let viewed = (this as isize + virtual_fixture_fns::VIEWED_CLUBS as isize + slot * 4) as usize;
+    // fix (DEFEITOS_DO_ORIGINAL 0x90d893): the original clears the human's viewed slot whatever club it holds; another
+    // club there kept its virtual players without a slot, and their ids went to the next club viewed
+    if read_usize(viewed) == club {
+        write_u32(viewed, 0); // sx21b_3: the slot is freed
+    } else {
+        fixed!("0x90d893", "viewed slot keeps club {:#x} (freeing club {:#x})", read_usize(viewed), club);
+    }
     covered!("sx21b_3 virtual players removed");
     drop_club_virtual_players(Club(club));
 }

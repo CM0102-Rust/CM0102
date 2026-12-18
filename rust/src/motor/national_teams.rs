@@ -973,6 +973,17 @@ pub(crate) unsafe extern "thiscall" fn select_squad(this: usize, squad_nation: u
         }
         i += 1;
     }
+    // fix (DEFEITOS_DO_ORIGINAL 0x76c021): the original posts the call-up news before the duplicates are removed
+    // (0x76c060, after the return); with the same player three times its reader hits slot 50 ("news.cpp 7797")
+    for i in 0..0x32usize {
+        let v = read_usize(elenco + club::SQUAD + 4 * i);
+        for j in i + 1..0x32 {
+            if v != 0 && read_usize(elenco + club::SQUAD + 4 * j) == v {
+                fixed!("0x76c021", "player {:#x} repeated in the call-up of {:#x}: removed before the news", v, elenco);
+                write_usize(elenco + club::SQUAD + 4 * j, 0);
+            }
+        }
+    }
     exe::crt_qsort(elenco + club::SQUAD, 0x32, 4, 0x778ef0);
     let key = if p.is_null() { u32::MAX } else { read_usize(p.competition().addr()) as u32 };
     exe::national_teams_post_call_up_news(this, elenco, time, p, key, finais as u32, 0, 0);
@@ -3057,7 +3068,7 @@ pub(crate) unsafe extern "stdcall" fn national_team_ages(comp: usize, kind: i8, 
 /// `exe::club_is_national_team` or with `b`); counts the consecutive called-up players of each club (`.club_job()`),
 /// skipping the empty slots, the persons out of range (`G_STAFF_COUNT`) and those of another squad (`.playing_squad()`
 /// bit 3 without `b`, bit 2 with it), and when the club changes adds the previous club's count to its record
-/// (add_club_callups). The last club of the loop gets no record (as in the original).
+/// (add_club_callups), and the last club's at the end (the original never recorded it; fixed).
 /// Original: `NationalTeams::record_club_call_ups` (0x7771c0, national_teams.cpp, thiscall, ret 0xc).
 pub(crate) unsafe extern "thiscall" fn record_club_call_ups(this: usize, team: usize, b: u32, p: usize) {
     let p = Fixture(p);
@@ -3098,8 +3109,11 @@ pub(crate) unsafe extern "thiscall" fn record_club_call_ups(this: usize, team: u
         previous = c.addr();
         count = 1;
     }
-    if previous != 0 && club_callup_record(this, Club(previous)).is_some() {
-        covered!("cpw_13 last club without record"); // cpw13: the last club is left without a record
+    // fix (DEFEITOS_DO_ORIGINAL 0x7772f7): the original records a club only when the next called-up player is of
+    // another club and leaves after the 50th slot, so the last club in the order was never recorded
+    if previous != 0 {
+        fixed!("0x7772f7", "call-ups of the last club {:#x} ({}) recorded", previous, count);
+        add_club_callups(this, previous, count, d.as_mut_ptr());
     }
 }
 

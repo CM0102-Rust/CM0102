@@ -1365,6 +1365,12 @@ pub(crate) unsafe fn place_coach_at_ai_club(s: Staff) {
             if read_usize(v) == 0 {
                 write_usize(v, s.addr());
                 s.set_job_for_club(job_kind::PLAYER_COACH);
+                // fix (DEFEITOS_DO_ORIGINAL 0x7a65d0, docs/COMISSAO_REPETIDA.md): the original has no break and puts
+                // the player-coach in every empty coach slot
+                if (k + 1..5).any(|j| read_usize(s.club_job().addr() + club::COACHES + 4 * j) == 0) {
+                    fixed!("0x7a65d0", "player-coach {:#x} in one empty coach slot only", s.addr());
+                }
+                break;
             }
         }
         if s.job_for_club() == job_kind::PLAYER_COACH || exe::database_get_club_assistant(s.club_job()) != 0 {

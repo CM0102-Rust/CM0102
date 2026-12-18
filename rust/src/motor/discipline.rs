@@ -98,7 +98,9 @@ pub(crate) unsafe fn appeal_plan(this: usize, id: u32, rule: u32, reduces: u32, 
             r.solta = true;
         }
     } else if days_fixed as u16 != 0xffff {
-        r.days = r.days.wrapping_sub(minus_days as i16);
+        // fix (DEFEITOS_DO_ORIGINAL 0x557000): the original subtracts arg5 (the ban's own days), not the days cut
+        fixed!("0x557000", "appeal cuts {} days off a {}-day ban (the original would cut {})", days_fixed as i16, r.days, minus_days as i16);
+        r.days = r.days.wrapping_sub(days_fixed as i16);
         if r.days <= 0 {
             r.days = 0;
             r.solta = true;

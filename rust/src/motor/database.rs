@@ -6559,12 +6559,17 @@ pub(crate) unsafe extern "C" fn database_remove_staff_from_club(club: usize, per
     }
     let clear = |d: usize| write_usize(club.addr() + d, 0);
     // the first of the `k` slots starting at +d that holds the person, cleared; false if none does
-    let remove_of_home = |d: usize, k: usize| match (0..k).find(|&j| read_usize(club.addr() + (d + 4 * j)) == person.addr()) {
-        Some(j) => {
-            clear(d + 4 * j);
-            true
+    // fix (DEFEITOS_DO_ORIGINAL 0x53c190): the original clears only the first slot holding the person and leaves the
+    // repeated ones as ghosts; every one is cleared
+    let remove_of_home = |d: usize, k: usize| {
+        let found: Vec<usize> = (0..k).filter(|&j| read_usize(club.addr() + (d + 4 * j)) == person.addr()).collect();
+        if found.len() > 1 {
+            fixed!("0x53c190", "person {:#x} cleared from {} slots of club {:#x} (the original would clear 1)", person.addr(), found.len(), club.addr());
         }
-        None => false,
+        for &j in &found {
+            clear(d + 4 * j);
+        }
+        !found.is_empty()
     };
     let tirou = match job {
         0 => true,
@@ -6807,6 +6812,12 @@ pub(crate) unsafe extern "C" fn database_club_has_room_for_job(club: usize, job:
 /// Puts the person in the first empty of the n club slots at clube+d; false if none.
 pub(crate) unsafe fn fill_club_slot(club: usize, d: usize, n: usize, person: Staff) -> bool {
     let home = |i: usize| (club + d + 4 * i) as *mut usize;
+    // fix (DEFEITOS_DO_ORIGINAL 0x53bd10, 0x4cbd20, 0x4d041f): the original does not check whether the person is
+    // already in the list and puts a second copy in the next empty slot
+    if (0..n).any(|i| core::ptr::read_unaligned(home(i)) == person.addr()) {
+        fixed!("0x53bd10", "person {:#x} already in the list of club {:#x}: no second copy", person.addr(), club);
+        return true;
+    }
     match (0..n).find(|&i| core::ptr::read_unaligned(home(i)) == 0) {
         Some(i) => {
             core::ptr::write_unaligned(home(i), person.addr());

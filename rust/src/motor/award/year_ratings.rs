@@ -485,8 +485,13 @@ pub(crate) unsafe fn year_collect(table: YearRatings, out: *mut usize, max: i16,
             if (e.matches() as i16) < min_matches {
                 continue;
             }
-            if (0..max_slots.max(0) as usize).any(|s| *out.add(s) == e.0) {
+            // fix (DEFEITOS_DO_ORIGINAL 0x931ae0, 0x931d50): the original looks in all `max` slots, the unfilled ones
+            // too (malloc leftovers, often the previous award's picks), and skips an entry found there
+            if (0..found as usize).any(|s| *out.add(s) == e.0) {
                 continue;
+            }
+            if (found.max(0) as usize..max_slots.max(0) as usize).any(|s| *out.add(s) == e.0) {
+                fixed!("0x931ae0", "year rating entry {:#x} found in an unfilled slot: collected", e.0);
             }
             if accepts(e) {
                 *out.add(found as usize) = e.0;

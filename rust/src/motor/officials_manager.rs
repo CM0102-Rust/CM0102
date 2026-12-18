@@ -160,6 +160,12 @@ pub(crate) unsafe extern "thiscall" fn set_up_officials(this: usize) {
             continue;
         }
         let b = blocos.wrapping_add((read_i32(nation.addr()) as isize * 0x102) as usize);
+        // fix (DEFEITOS_DO_ORIGINAL 0x79bf60): the block has 15 slots and the original writes the 16th into the next
+        // nation's block; as the CLZ.DLL does, the extra league gets no slot and takes the nation's general band
+        if read_i16(b + officials_nation_block::COMP_COUNT) >= 0xf {
+            fixed!("0x79bf60", "league {} beyond the 15 slots of its nation: no slot", k);
+            continue;
+        }
         let v = b.wrapping_add((read_i16(b + officials_nation_block::COMP_COUNT) as isize * 0x10) as usize);
         write_u32(v + 0x1e, k as u32);
         let request = read_i16(read_usize(read_usize(G_COMP_OBJECT_TABLE) + 4 * k as usize) + league::CLUB_COUNT) as i32 / 2 + 0xa; // cqg9: the slot request
@@ -510,8 +516,9 @@ pub(crate) unsafe extern "thiscall" fn renew_officials(this: usize, comp: usize)
         let nation = referee.nation();
         let n1 = exe::database_pick_first_name_for_nation(nation);
         referee.set_first_name(n1);
-        // the original picks the second name with the first-name routine as well (DEFEITOS_DO_ORIGINAL: 0x79cee0)
-        let n2 = exe::database_pick_first_name_for_nation(referee.nation());
+        // fix (DEFEITOS_DO_ORIGINAL 0x79cee0): the original picks the second name with the first-name routine too
+        let n2 = exe::database_pick_second_name_for_nation(referee.nation());
+        fixed!("0x79cee0", "referee second name from the second-name table");
         referee.set_second_name(n2);
         referee.set_discipline(if random(10) != 0 {
             (random(0x10) as u8).wrapping_add(5)

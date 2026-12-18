@@ -273,8 +273,12 @@ pub(crate) unsafe fn player_vs_manager_check(p: Staff) {
     if club.is_null() {
         return;
     }
-    // original defect, reproduced: the contract of squad slot 10, not the player's own (docs/DEFEITOS_DO_ORIGINAL.md)
-    let k = game_contract_for_club(club.squad(10), club);
+    // fix (DEFEITOS_DO_ORIGINAL 0x5d6d10): the original takes the contract of squad slot 10 (club +0xff), not the
+    // player's own
+    if club.squad(10) != p.addr() {
+        fixed!("0x5d6d10", "friction on the player's own contract (the original would use squad slot 10, {:#x})", club.squad(10));
+    }
+    let k = game_contract_for_club(p.addr(), club);
     if k.is_null() {
         return;
     }

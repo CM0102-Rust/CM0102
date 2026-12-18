@@ -187,7 +187,13 @@ pub(crate) unsafe fn irish_super_cup_clubs(n: i16) -> Vec<usize> {
     while (i as i32) < irish_cup_club_count() && (v.len() as i16) < n {
         let c = club_at(i as isize);
         if irish_club_division_id(c) == Some(read_usize(KEY_CLUB_COMP_IRISH_PREMIER_DIVISION)) {
-            v.push(c.addr());
+            // fix (DEFEITOS_DO_ORIGINAL 0x63b2ae): the original does not check whether the club is already in (a
+            // European entrant), so it could play itself and the Super Cup never ended
+            if v.contains(&c.addr()) {
+                fixed!("0x63b2ae", "club {:#x} already in the Irish Super Cup: not added twice", c.addr());
+            } else {
+                v.push(c.addr());
+            }
         }
         i = i.wrapping_add(1);
     }

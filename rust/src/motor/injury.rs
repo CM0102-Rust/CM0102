@@ -1292,8 +1292,10 @@ pub(crate) unsafe fn apply_injury_attribute_loss(this: usize, idx: i32, p: Staff
                 } else if friendly_random(3) != 0 {
                     add_to_byte(sheet().addr() + player_sheet::PLAYER_PACE, 0xff);
                 }
-            } else if sheet().acceleration() > 0x11 && friendly_random(3) == 0 {
-                add_to_byte(sheet().addr() + player_sheet::ACCELERATION, 0xff);
+            } else if sheet().player_pace() > 0x11 && friendly_random(3) == 0 {
+                // fix (DEFEITOS_DO_ORIGINAL 0x62b7b0): the original tests and lowers the acceleration (+0x1b) again here
+                fixed!("0x62b7b0", "injury lowers pace {} (the original would lower acceleration {})", sheet().player_pace(), sheet().acceleration());
+                add_to_byte(sheet().addr() + player_sheet::PLAYER_PACE, 0xff);
             }
         }
         2 => {

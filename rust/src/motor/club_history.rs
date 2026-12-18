@@ -254,13 +254,16 @@ pub(crate) unsafe extern "C" fn club_history_get_current_league_record(club: usi
     1
 }
 
-/// The qsort comparison of two competition ids that never orders them: 0 when equal, 1 otherwise (either way round).
-///
-/// `compare_int_ids(a, b)`: 1 when *a > *b, otherwise 1 when *a < *b and 0 when equal (signed).
+/// The qsort comparison of two competition ids (signed, ascending). The original never ordered them (1 for any two
+/// different ids); fixed.
 /// Original: `compare_int_ids` (0x444500, club_history.cpp, cdecl).
 pub(crate) unsafe extern "C" fn compare_int_ids(a: *const usize, b: *const usize) -> i32 {
     let (x, y) = (read_i32(a as usize), read_i32(b as usize));
-    (x != y) as i32 // tel42_3: never an order
+    // fix (DEFEITOS_DO_ORIGINAL 0x444500): the original returns 1 for any two different ids, so qsort never orders
+    if x < y {
+        fixed!("0x444500", "competition ids {} < {} ordered", x, y);
+    }
+    x.cmp(&y) as i32
 }
 
 /// Comparer for `club_history_get_league_history`: side by side by the list contents (the sorts it asks for give the

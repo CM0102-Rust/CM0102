@@ -8642,7 +8642,13 @@ pub(crate) unsafe extern "thiscall" fn update_attributes(this: usize) {
         let w5 = read_i16(sheet().addr() + 5) as i32;
         if w5 < 80 {
             l28 = ((b43 - 10) as f64 * read_f64(rdata::F64_0_75) + read_f64(rdata::F64_10)) as f32;
-        } else if w5 < 125 {
+        } else {
+            // fix (DEFEITOS_DO_ORIGINAL 0x6ec010): from CA 125 the original skips this (jge 0x6eda39) and keeps the
+            // previous attribute's value; the 125+ player gets the 80..124 formula, as the community's "Unlock your
+            // creativity" patch does
+            if w5 >= 125 {
+                fixed!("0x6ec010", "CA {} creativity from vision {} (the original would keep {})", w5, b43, l28);
+            }
             l28 = ((b43 - 10) as f64 * read_f64(rdata::F64_0_85) + read_f64(rdata::F64_10)) as f32;
         }
     } else {

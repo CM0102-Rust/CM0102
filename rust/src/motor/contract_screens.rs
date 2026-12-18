@@ -2523,6 +2523,10 @@ pub(crate) unsafe extern "C" fn contract_screens_handle_terminate_contract_scree
             let person = Staff(get_screen_param(0));
             let job = person.job_for_club();
             let club = person.club_job();
+            // fix (DEFEITOS_DO_ORIGINAL 0x4e567f): the original releases without cancelling the open offers, as the AI
+            // does (0x8c1a5a); an offer with this player in exchange lost its selling club ("no player record" crash)
+            fixed!("0x4e567f", "offers for released player {:#x} cancelled", person.addr());
+            exe::transfer_manager_cancel_offers_for_released_player(read_usize(G_TRANSFER_MANAGER), person);
             exe::contract_manager_remove_contract(read_usize(G_CONTRACT_MANAGER), person);
             exe::database_remove_staff_from_club(person.club_job().addr(), person, 0usize, 1, 0);
             exe::transfer_manager_free_transfer_staff(read_usize(G_TRANSFER_MANAGER), person, club, 0, 0, 1);

@@ -11,6 +11,19 @@ macro_rules! covered {
     };
 }
 
+/// A fix of a defect of the original (docs/DEFEITOS_DO_ORIGINAL.md) changed the result: logs
+/// `fix <item>: <detail>` in ddraw.log on the 1st, 2nd, 3rd, 10th, 100th... time, with the count (the proof that the
+/// defective path is taken in a career, and what the original would have done there).
+macro_rules! fixed {
+    ($item:expr, $($arg:tt)*) => {{
+        static HITS: core::sync::atomic::AtomicU32 = core::sync::atomic::AtomicU32::new(0);
+        let n = HITS.fetch_add(1, core::sync::atomic::Ordering::Relaxed) + 1;
+        if n <= 3 || (n % 10 == 0 && 10u32.pow(n.ilog10()) == n) {
+            crate::registro::linha(&format!("fix {} (#{}): {}", $item, n, format!($($arg)*)));
+        }
+    }};
+}
+
 macro_rules! reader {
     ($nome:ident, $campo:expr) => {
         /// Leitor de um byte do estado da partida no motor (match_pl.cpp, 0x7003xx).

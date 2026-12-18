@@ -1248,7 +1248,12 @@ pub(crate) unsafe extern "stdcall" fn player_regen_sign_for_club(person: usize, 
     let manager = read_i32(G_CONTRACT_MANAGER) as usize;
     let month_of_end: unsafe extern "stdcall" fn(usize) -> u32 = core::mem::transmute(FN_CONTRACT_MANAGER_SEASON_END_MONTH);
     covered!("cpv_9 regen signed");
-    club.set_squad(k, (person.addr() as i32) as usize);
+    // fix (DEFEITOS_DO_ORIGINAL 0x7a6f10): the original does not check whether the person is already in the squad
+    if (0..0x32usize).any(|j| club.squad(j) == person.addr()) {
+        fixed!("0x7a6f10", "regen {:#x} already in the squad of club {:#x}: no second copy", person.addr(), club.addr());
+    } else {
+        club.set_squad(k, (person.addr() as i32) as usize);
+    }
     person.set_club_job(Club((club.addr() as i32) as usize));
     person.set_wage((0) as usize);
     let v = exe::contract_manager_calc_player_value(manager, person, club, 1, -1, 0);

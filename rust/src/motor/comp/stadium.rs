@@ -915,7 +915,14 @@ pub(crate) unsafe extern "thiscall" fn score_venue_for_fixture(_this: usize, est
 pub(crate) unsafe extern "thiscall" fn get_travel_distance_factor(_this: usize, game: usize, cid_est: usize, cid_club: usize, base: f64) -> f64 {
     let game = Fixture(game);
     let nation = game.away_club().nation();
-    let r = (nation.state_of_development() as i8) as i32 as f64;
+    // fix (DEFEITOS_DO_ORIGINAL 0x85d8a0, "virtual staff 195"): the original reads [nation +0x7e] without checking;
+    // an away club without a nation (edited database) crashed the game. Approved: no nation counts as 0
+    let r = if nation.is_null() {
+        fixed!("0x85d8a0", "away club without a nation: state of development 0");
+        0.0
+    } else {
+        (nation.state_of_development() as i8) as i32 as f64
+    };
     let dy = read_f64(cid_est + city::LONGITUDE) - read_f64(cid_club + city::LONGITUDE);
     let dx = read_f64(cid_est + city::LATITUDE) - read_f64(cid_club + city::LATITUDE);
     let mut d = (dx * dx + dy * dy).sqrt();

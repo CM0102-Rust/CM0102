@@ -6014,6 +6014,13 @@ pub(crate) unsafe fn league_board_week(s: &mut BoardWeek) {
     if s.entry == 0 {
         return;
     }
+    // fix (DEFEITOS_DO_ORIGINAL 0x697c40, approved 26/10/2026): the stories read N before 0x6989d0 writes it
+    // (garbage for the first club, the previous club's N after); use the N of the club's own league
+    let own = read_i8(board_week_comp_object(division) + league::CLUB_COUNT);
+    if own != s.league_size {
+        fixed!("0x697c40", "club {:#x}: league size {} (the original would read {})", s.club, own, s.league_size);
+    }
+    s.league_size = own;
     let stats = read_usize(board_week_comp_object(club.division().addr()) + league::COMP_STATS);
     exe::comp_stats_get_club_projected_positions(stats, club, &mut s.proj_best, &mut s.proj_normal, &mut s.proj_worst);
     s.x = board_week_form_factor(s);
@@ -9683,8 +9690,9 @@ pub(crate) unsafe extern "stdcall" fn compare_news_ultimatum_response_text(news:
 /// text, 0). The three-sentence forms are overwritten by the two-sentence ones (the original falls through), so the
 /// third sentence never shows.
 /// Original: `MANAGER_MANAGER::build_board_squad_opinion_text` (0x693850, manager_manager.cpp, thiscall, ret 0xc).
-/// Defects of the original: with three sentences the two-sentence form replaces the three-sentence one; with one player
-/// to release from an oversized squad, the large-squad sentence is written and then overwritten by the plain one.
+/// Fixes two defects of the original (DEFEITOS_DO_ORIGINAL 0x693850): with three sentences the two-sentence form
+/// replaced the three-sentence one; with one player to release from an oversized squad, the large-squad sentence was
+/// written and then overwritten by the plain one.
 pub(crate) unsafe extern "thiscall" fn build_board_squad_opinion_text(_this: usize, out: usize, club: usize, ids: usize) -> u8 {
     let club = Club(club);
     let chairman = if club.is_null() { Staff(0) } else { club.chairman() };
@@ -9728,9 +9736,12 @@ pub(crate) unsafe extern "thiscall" fn build_board_squad_opinion_text(_this: usi
         squad_opinion_sentence(valuable.as_mut_ptr() as usize, &o.valuable, [0xa02d44, 0xa02ddc, 0xa02e50]);
     }
     let release = if oversized {
-        // one player: the original writes the large-squad form, then falls through (0x694082) and overwrites it with the
-        // plain one (0xa02474); only two or three players keep the large-squad forms
-        if wealthy { [0xa02474, 0xa02904, 0xa02c40] } else { [0xa02474, 0xa02838, 0xa02b60] }
+        // fix (DEFEITOS_DO_ORIGINAL 0x693850): with one player the original writes the large-squad form, then falls
+        // through (0x694082) and overwrites it with the plain one (0xa02474); keep the large-squad form
+        if o.disliked.len() == 1 {
+            fixed!("0x693850", "one player to release from an oversized squad: large-squad sentence kept");
+        }
+        if wealthy { [0xa02614, 0xa02904, 0xa02c40] } else { [0xa02578, 0xa02838, 0xa02b60] }
     } else if few {
         [0xa024bc, 0xa02758, 0xa02a7c]
     } else {
@@ -9759,11 +9770,11 @@ pub(crate) unsafe extern "thiscall" fn build_board_squad_opinion_text(_this: usi
     let named = (o.targets.len() + o.valuable.len() + o.disliked.len()) as u8;
     match parts.len() {
         1 => story_lang!(out, forms[0], parts[0]),
-        2 | 3 => {
-            if parts.len() == 3 {
-                story_lang!(out, forms[2], parts[0], parts[1], parts[2]);
-            }
-            story_lang!(out, forms[1], parts[0], parts[1]); // the original falls through from the three-sentence form
+        2 => story_lang!(out, forms[1], parts[0], parts[1]),
+        3 => {
+            // fix (DEFEITOS_DO_ORIGINAL 0x693850): the original falls through and the two-sentence form overwrites it
+            fixed!("0x693850", "three sentences kept");
+            story_lang!(out, forms[2], parts[0], parts[1], parts[2]);
         }
         _ if forms[3] != 0 => story_lang!(out, forms[3]),
         _ => {

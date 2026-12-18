@@ -499,8 +499,9 @@ pub(crate) unsafe fn match_rating_for_manager(p: Fixture, side: u32, out: &mut u
 /// points (`manager_record::MONTH_LEAGUE_POINTS`); for a national team (`is_national_team`) to
 /// `.national_season_points()`, otherwise `.season_points()` (season).
 ///
-/// Defect of the original, reproduced: for the away manager, `.national_season_points()`/`.season_points()` receive the
-/// routine's [esp+0x10], which is the home manager's rating (or his bonus, without a record).
+/// Fixes a defect of the original (DEFEITOS_DO_ORIGINAL 0x868830): for the away manager,
+/// `.national_season_points()`/`.season_points()` received the routine's [esp+0x10], the home manager's rating (or his
+/// bonus, without a record); they now receive his own rating.
 /// Original: `Staff_Records::record_match_result` (0x868830, staff_records.cpp, thiscall).
 pub(crate) unsafe extern "thiscall" fn record_match_result(this: usize, p: usize, m: usize) {
     let p = Fixture(p);
@@ -584,10 +585,14 @@ pub(crate) unsafe extern "thiscall" fn record_match_result(this: usize, p: usize
         if comp == away.division() || comp == away.reserve_division() {
             add_to_i32(v.addr() + manager_record::MONTH_LEAGUE_POINTS, q);
         }
+        // fix (DEFEITOS_DO_ORIGINAL 0x868830): the original adds [esp+0x10], the home manager's rating (or bonus)
+        if stored != q {
+            fixed!("0x868830", "away manager season points {} (the original would add the home side's {})", q, stored);
+        }
         if is_national_team(away.addr()) != 0 {
-            v.set_national_season_points(v.national_season_points().wrapping_add(stored));
+            v.set_national_season_points(v.national_season_points().wrapping_add(q));
         } else {
-            v.set_season_points(v.season_points().wrapping_add(stored));
+            v.set_season_points(v.season_points().wrapping_add(q));
         }
     }
 }
