@@ -1,0 +1,1 @@
+Os tres corpos sao xor eax, eax; ret N: o unico valor e 0 e um ret errado derrubaria o jogo; a carreira (0x5839d0 a cada dia de copa europeia, 0x5c6b60 a cada amistoso) prova a convencao.

@@ -1,0 +1,1 @@
+Escrito em 16/12/2026 pela principal; bytes conferidos no cm0102.exe e no cm0102-1080.exe. Rodar conferir_assinaturas.py --fila antes de integrar.

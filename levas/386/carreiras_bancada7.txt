@@ -1,0 +1,15 @@
+bancada 7 sincronizada: D:\Sistemas\CM0102\copias\bancada7
+    Finished `release` profile [optimized + debuginfo] target(s) in 3m 43s
+=== CARREIRA (bancada 7, 17/12/2026: refeita depois do choque de jogos na principal)
+    pool nao paginado 1.71 -> 1.63 GB, paginado 2.06 -> 2.01 GB
+execucao 1: parou em 2004-305, 32395952745 sorteios, impressao 69836157b832840b, partidas 203448/0e7c36b7c3c42378, banco dba7e45c9a8e6df2, 5517 s
+    pool nao paginado 1.63 -> 1.70 GB, paginado 2.01 -> 2.22 GB
+execucao 2: parou em 2004-305, 32395952745 sorteios, impressao 69836157b832840b, partidas 203448/0e7c36b7c3c42378, banco dba7e45c9a8e6df2, 4797 s
+detector: parou em 2004-305, 32395952745 sorteios, impressao 69836157b832840b, partidas 203448/0e7c36b7c3c42378, banco dba7e45c9a8e6df2, 4767 s
+detector de lixo: igual
+game.cfg restaurado; auto_setup.cfg removido
+determinismo: OK, todas as execucoes iguais
+    pool nao paginado 1.70 -> 1.67 GB, paginado 2.20 -> 2.18 GB
+execucao 1: parou em 2004-305, 32519584686 sorteios, impressao 9809757794efbf5f, partidas 204978/0eafdc2104910e4f, banco f20163e3cfd379c7, 2373 s
+game.cfg restaurado; auto_setup.cfg removido
+=== FIM carreiras bancada 7

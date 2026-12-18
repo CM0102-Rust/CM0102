@@ -1,0 +1,6 @@
+bancada 3 sincronizada: D:\Sistemas\CM0102\copias\bancada3
+-rw-r--r-- 1 lucas 197609       166 Dec 16 16:21 /d/Sistemas/CM0102/copias/bancada3/levas/386/ATE_POR_ITEM
+-rw-r--r-- 1 lucas 197609 147943588 Dec 16 16:50 /d/Sistemas/CM0102/copias/bancada3/levas/386/base_2002-07-15.sav
+=== MUTACOES ate 2004-11-01: 1
+save da base: D:\Sistemas\CM0102\copias\bancada3\levas\386\base_2002-07-15.sav
+=== FIM rx10_13 bancada 3 (1)
