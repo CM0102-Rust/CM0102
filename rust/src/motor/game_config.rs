@@ -265,7 +265,7 @@ pub(crate) unsafe extern "thiscall" fn config_construct(this: usize) -> usize {
     if switch(config_life_fns::TEXT_DEFAULTFONT) {
         write_i32(this + c::FONT_INDEX, -2);
     }
-    if config_open_display(read_i32(this + c::FONT_INDEX), read_u32(this + c::OPTIONS) >> 3 & 1) == 0 {
+    if config_open_display(OpenDisplayAt::Construct, read_i32(this + c::FONT_INDEX), read_u32(this + c::OPTIONS) >> 3 & 1) == 0 {
         config_fatal_exit(0);
     }
     if read_u8(this + c::OPTIONS) & 0x80 != 0 {
@@ -572,10 +572,34 @@ pub(crate) unsafe fn config_default_currency_now(this: usize) {
     f(this);
 }
 
-/// Opens the display: 800 × 600, mode 2, the font, full screen or not, the window title.
-pub(crate) unsafe fn config_open_display(font: i32, full_screen: u32) -> u32 {
+/// The `push` immediates of the width and height of each `graphics_init_display` call of game_config.cpp (800 × 600; the
+/// 1080 exe patches them to 1920 × 1080): the construction's and the two of `config_apply_and_save`.
+pub(crate) const CONSTRUCT_WIDTH_AT: usize = 0x5d79f3;
+pub(crate) const CONSTRUCT_HEIGHT_AT: usize = 0x5d79ee;
+pub(crate) const APPLY_WIDTH_AT: usize = 0x5d864b;
+pub(crate) const APPLY_HEIGHT_AT: usize = 0x5d8646;
+pub(crate) const APPLY_AGAIN_WIDTH_AT: usize = 0x5d868b;
+pub(crate) const APPLY_AGAIN_HEIGHT_AT: usize = 0x5d8686;
+
+/// Which `graphics_init_display` call of game_config.cpp: the construction's, `config_apply_and_save`'s first or its
+/// second (the other mode after a refusal).
+#[derive(Clone, Copy)]
+pub(crate) enum OpenDisplayAt {
+    Construct,
+    Apply,
+    ApplyAgain,
+}
+
+/// Opens the display: the width and height pushed at that call (read from the running exe: 800 × 600, or 1920 × 1080
+/// in the 1080 exe), mode 2, the font, full screen or not, the window title.
+pub(crate) unsafe fn config_open_display(at: OpenDisplayAt, font: i32, full_screen: u32) -> u32 {
     let f: unsafe extern "C" fn(u32, u32, u32, i32, u32, usize) -> u32 = core::mem::transmute(config_life_fns::GRAPHICS_INIT_DISPLAY);
-    f(0x320, 0x258, 2, font, full_screen, config_life_fns::TEXT_TITLE)
+    let (w, h) = match at {
+        OpenDisplayAt::Construct => (exe_immediate(CONSTRUCT_WIDTH_AT as *const i32), exe_immediate(CONSTRUCT_HEIGHT_AT as *const i32)),
+        OpenDisplayAt::Apply => (exe_immediate(APPLY_WIDTH_AT as *const i32), exe_immediate(APPLY_HEIGHT_AT as *const i32)),
+        OpenDisplayAt::ApplyAgain => (exe_immediate(APPLY_AGAIN_WIDTH_AT as *const i32), exe_immediate(APPLY_AGAIN_HEIGHT_AT as *const i32)),
+    };
+    f(w as u32, h as u32, 2, font, full_screen, config_life_fns::TEXT_TITLE)
 }
 
 /// The fatal exit of game_config.cpp: `game_fatal_cleanup`, the shared empty routine 0x5a8f60 and `exit(code)`.
@@ -701,12 +725,12 @@ pub(crate) unsafe fn config_apply_display(this: usize) {
         return;
     }
     let full = read_u32(this + c::OPTIONS) & 8;
-    if config_open_display(read_i32(this + c::FONT_INDEX), full) != 0 {
+    if config_open_display(OpenDisplayAt::Apply, read_i32(this + c::FONT_INDEX), full) != 0 {
         return;
     }
     covered!("sx11_4 display mode refused");
     exe::config_set_option(this, if full != 0 { 0x10 } else { 8 });
-    if config_open_display(read_i32(this + c::FONT_INDEX), (full == 0) as u32) == 0 {
+    if config_open_display(OpenDisplayAt::ApplyAgain, read_i32(this + c::FONT_INDEX), (full == 0) as u32) == 0 {
         show_error_box(config_fns::GAME_CONFIG_CPP, 0x337);
         config_fatal_exit(-1);
     }

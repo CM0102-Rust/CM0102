@@ -85,7 +85,12 @@ pub static TEXT_READS: &[(usize, [u8; 4])] = &[
     (0x5a4d82, [0x10, 0x79, 0x0f, 0xba]), // rust/src/motor/find_screens.rs:710
     (0x5a4df8, [0x8b, 0xcf, 0x2b, 0xc8]), // rust/src/motor/find_screens.rs:712
     (0x5a4e70, [0x8b, 0xcf, 0x2b, 0xc8]), // rust/src/motor/find_screens.rs:712
+    (0x5d79ee, [0x58, 0x02, 0x00, 0x00]), // rust/src/motor/game_config.rs:598
     (0x5d79f3, [0x20, 0x03, 0x00, 0x00]), // rust/src/motor/comp_text.rs:602
+    (0x5d8646, [0x58, 0x02, 0x00, 0x00]), // rust/src/motor/game_config.rs:599
+    (0x5d864b, [0x20, 0x03, 0x00, 0x00]), // rust/src/motor/game_config.rs:599
+    (0x5d8686, [0x58, 0x02, 0x00, 0x00]), // rust/src/motor/game_config.rs:600
+    (0x5d868b, [0x20, 0x03, 0x00, 0x00]), // rust/src/motor/game_config.rs:600
     (0x5e4588, [0x00, 0x81, 0xe1, 0x00]), // rust/src/motor/comp/intercomp/goldcup.rs:1685
     (0x5e4712, [0x00, 0x6a, 0x00, 0x66]), // rust/src/motor/comp/intercomp/goldcup.rs:1686
     (0x5e4714, [0x00, 0x66, 0xa3, 0x04]), // rust/src/motor/comp/intercomp/goldcup.rs:1686
@@ -287,7 +292,12 @@ pub static TEXT_READS_1080: &[(usize, &[u8])] = &[
     (0x5a4d82, b"\x1by\x0f\xba"),
     (0x5a4df8, b"\xebv+\xc8"),
     (0x5a4e70, b"\x83\xef\x1b\xeb"),
+    (0x5d79ee, b"8\x04\x00\x00"),
     (0x5d79f3, b"\x80\x07\x00\x00"),
+    (0x5d8646, b"8\x04\x00\x00"),
+    (0x5d864b, b"\x80\x07\x00\x00"),
+    (0x5d8686, b"8\x04\x00\x00"),
+    (0x5d868b, b"\x80\x07\x00\x00"),
     (0x5e4588, b"\x10\x81\xe1\x00"),
     (0x5e4712, b"`j`f"),
     (0x5e4714, b"`f\xa3\x04"),
