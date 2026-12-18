@@ -7084,7 +7084,7 @@ pub(crate) unsafe extern "C" fn database_collect_club_squad(club: usize, array: 
 /// Whether `club` can be managed. Needs a nation (`club::NATION`).
 ///
 /// National teams (id ≥ [`G_CLUB_COUNT`] − 2 × [`G_NATION_COUNT`], signed): only the senior ones (id < [`G_CLUB_COUNT`]
-/// − [`G_NATION_COUNT`]) of a nation with `nation::NUMBER_STAFF` > 150. Clubs: with a competition (`club::DIVISION`),
+/// − [`G_NATION_COUNT`]); the original also asked for `nation::NUMBER_STAFF` > 150 (fixed). Clubs: with a competition (`club::DIVISION`),
 /// not the B team of a pair (`exe::club_get_linked_b_team` with 1), with the competition in the vector
 /// [[`G_COMP_OBJECT_TABLE`] + id × 4] (active) and the nation with bit 2 of `nation::LEAGUE_SELECTED`
 /// (`league_selected::PLAYABLE`, flagged).
@@ -7097,7 +7097,12 @@ pub(crate) unsafe extern "C" fn club_can_be_managed(club: usize) -> u8 {
     let id = *(club.addr() as *const i32);
     let (n, total) = (*(G_NATION_COUNT as *const i32), *(G_CLUB_COUNT as *const i32));
     if id >= total.wrapping_sub(n.wrapping_add(n)) {
-        return (id < total.wrapping_sub(n) && core::ptr::read_unaligned((club.nation().addr() + nation::NUMBER_STAFF) as *const i32) > 0x96) as u8;
+        // fix (DEFEITOS_DO_ORIGINAL 0x544859, approved): the senior team of any nation can be managed; the original
+        // asked for more than 150 players at the game's creation and ~95 national teams never had a manager
+        if id < total.wrapping_sub(n) && core::ptr::read_unaligned((club.nation().addr() + nation::NUMBER_STAFF) as *const i32) <= 0x96 {
+            fixed!("0x544859", "senior national team {} with few players can be managed", id);
+        }
+        return (id < total.wrapping_sub(n)) as u8;
     }
     if club.division().addr() == 0 {
         return 0;

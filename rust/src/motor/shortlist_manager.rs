@@ -3392,6 +3392,18 @@ pub(crate) unsafe extern "stdcall" fn shortlist_manager_predict_selling_club_res
             }
         }
         v
+    } else if exe::human_manager_is_human_club(seller, 1, 1, 0, 0) != 0 && exe::staff_contract_has_active_release_clause(k) == 0
+        && exe::human_manager_is_on_holiday(read_usize(G_HUMAN_MANAGER), exe::database_get_club_manager(seller)) != 0
+        && matches!(exe::human_manager_get_holiday_option(read_usize(G_HUMAN_MANAGER), 0, exe::database_get_club_manager(seller)) as i8, 1 | 2) {
+        // fix (DEFEITOS_DO_ORIGINAL 0x84b025, approved): the holiday options were tested only in the human branch, which
+        // the call with ignore_holiday 0 never takes for a manager on holiday (dead code); the AI's planned bids ignored
+        // them. Option 1 rejects, option 2 asks the player's value (loans keep the original's path)
+        let option = exe::human_manager_get_holiday_option(read_usize(G_HUMAN_MANAGER), 0, exe::database_get_club_manager(seller)) as i8;
+        fixed!("0x84b025", "seller on holiday with option {}: the prediction follows it", option);
+        if option == 1 {
+            return 2;
+        }
+        player.value() as i32
     } else if request >= 0 {
         request as i32
     } else if player.player().is_null() {

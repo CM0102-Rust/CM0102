@@ -675,7 +675,15 @@ pub(crate) unsafe fn is_squad_candidate(this: usize, nation: Nation, t: i8, data
         if exe::national_teams_can_change_squad(this, nation, 0, j, 0, 0, 0) == 0 {
             return false;
         }
-        if !(!p.is_null() && read_usize(p.addr()) == read_usize(KEY_CLUB_COMP_FOOTBALL_TOURNAMENT_OF_THE_OLYMPIC_GAMES)) && t != 0 {
+        let olympic = !p.is_null() && read_usize(p.addr()) == read_usize(KEY_CLUB_COMP_FOOTBALL_TOURNAMENT_OF_THE_OLYMPIC_GAMES);
+        if !olympic && t != 0 {
+            return false;
+        }
+        // fix (DEFEITOS_DO_ORIGINAL 0x76ce1c, approved): the Olympic squad could take a player of the senior squad while
+        // the senior squad was called up (its mark set), and the senior team played with 10 ("match_eng.cpp 612"); the
+        // senior squad comes first
+        if olympic && read_u8(reg + national_squad_record::CALLED_UP_MARK) != 0 {
+            fixed!("0x76ce1c", "player {:#x} of the called-up senior squad not taken for the Olympics", j.addr());
             return false;
         }
     }

@@ -3625,18 +3625,23 @@ pub(crate) unsafe extern "thiscall" fn upgrade_stadium_for_league(this: usize, m
     let capacity = stadium.capacity();
     let mut seats = (min_seats - seating).max(0);
     let mut more = 0;
+    let mut converted = 0;
     if min_seats == min_capacity {
+        // fix (DEFEITOS_DO_ORIGINAL 0x599e9d, approved): with an all-seater rule the original added the standing places
+        // to the seats still missing and grew the capacity by the sum, counting the seats twice (and charging them as
+        // new); now the standing places are converted (capacity unchanged) and only the seats above the capacity are new
         if capacity > min_seats && capacity - seating > 0 {
-            seats += capacity - seating;
+            fixed!("0x599e9d", "all-seater: {} standing places converted, {} new seats (the original would build {})", capacity - seating, (min_seats - capacity).max(0), seats + capacity - seating);
         }
+        converted = (capacity - seating).max(0);
+        seats = (min_seats - capacity).max(0);
     } else {
         more = (min_capacity - capacity - seats).max(0);
     }
-    if seats == 0 && more == 0 {
+    if seats == 0 && more == 0 && converted == 0 {
         return 1;
     }
-    let mut converted = 0;
-    if seats > seating && capacity - seating > 0 {
+    if min_seats != min_capacity && seats > seating && capacity - seating > 0 {
         converted = (seats - seating).min(capacity - seating);
     }
     if optional != 0 && capacity > 120000 {

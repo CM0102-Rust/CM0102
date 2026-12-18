@@ -186,6 +186,13 @@ pub(crate) unsafe extern "thiscall" fn aus_nsl_set_up_rules(this: usize) -> u32 
     let f: unsafe extern "thiscall" fn(usize, i32, usize, usize, usize) -> usize = core::mem::transmute(read_usize(vt + 0x3c));
     let r = f(this.addr(), -1, this.addr() + league::ROUND_COUNT, this.addr() + league::STAGE_ID, 0);
     write_u32_at(this.addr(), 0xba, r as u32);
+    // fix (DEFEITOS_DO_ORIGINAL 0x411d82, approved): the competition was not reset for the new season (the stage
+    // index +0x30 stayed on the finals) and the same champion came back every year; as the community's patch at
+    // 0x411d82, the stage index goes back to -1. The 24/10 split of the community is left out
+    if this.current_stage() as i32 != -1 {
+        fixed!("0x411d82", "NSL stage index {} back to -1 for the new season", this.current_stage() as i32);
+    }
+    this.set_current_stage((0xffff_ffff) as usize);
     1
 }
 

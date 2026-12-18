@@ -1141,7 +1141,13 @@ pub(crate) unsafe extern "thiscall" fn add_job_vacancy(this: usize, club: usize,
     if manager_manager_is_national_team(club) == 0 && club.division().addr() == 0 && club.reputation() < 0x1388 {
         return;
     }
-    if manager_manager_is_national_team(club) != 0 {
+    // fix (DEFEITOS_DO_ORIGINAL 0x69bafb, approved): a nation's senior team opens its vacancy whatever its player count
+    // (the original asked for more than 100 or 1000, and ~95 of the 213 national teams stayed without a manager)
+    let senior = read_i32(club.addr()) < read_i32(G_CLUB_COUNT).wrapping_sub(read_i32(G_NATION_COUNT));
+    if manager_manager_is_national_team(club) != 0 && senior && club.nation().number_staff() <= 0x3e8 {
+        fixed!("0x69bafb", "senior national team {:#x} of a nation with {} players opens its vacancy", club.addr(), club.nation().number_staff());
+    }
+    if manager_manager_is_national_team(club) != 0 && !senior {
         if exe::club_is_national_team(club) != 0 && club.nation().number_staff() <= 0x3e8 {
             return;
         }
