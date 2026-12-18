@@ -10030,7 +10030,9 @@ pub(crate) unsafe extern "thiscall" fn write_offer_made_news_text(_this: usize, 
     let c5 = club_at(seller as i32 as isize).addr();
     let g4 = read_i8(c4 + club::GENDER_NAME) as i32; // the bidding club by its long name
     let n4 = c4 + club::NAME;
-    let g5 = read_i8(c5 + club::SHORT_GENDER_NAME) as i32;
+    // the selling club is read only when there is one, like the original (a free agent's seller is -1: club -1 is
+    // 0x245 bytes before the club table, an unmapped page when the table starts a heap region)
+    let g5 = if seller as i32 > -1 { read_i8(c5 + club::SHORT_GENDER_NAME) as i32 } else { 0 };
     let sn5 = c5 + club::SHORT_NAME;
     // the third club (slot 17) by its long name, read only on the paths that use it (it is −1 on the others)
     let c17 = || club_at(third as isize).addr();

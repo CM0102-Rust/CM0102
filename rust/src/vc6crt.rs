@@ -2547,6 +2547,42 @@ unsafe fn timet_from_ft(ft: usize) -> i32 {
     loctotime_t(st[0] as i32, st[1] as i32, st[3] as i32, st[4] as i32, st[5] as i32, st[6] as i32, -1)
 }
 
+/// The UTC SYSTEMTIME of `time`'s last time zone query (`time`'s static, 16 bytes).
+const TIME_LAST_UTC: usize = 0xde2fe0;
+/// The daylight flag `time` worked out with that query (1, 0, or -1 when GetTimeZoneInformation failed).
+const TIME_LAST_DST: usize = 0xde2fd8;
+
+/// Original: `time` (0x946ebb, cdecl): the clock as `time_t`. GetLocalTime and GetSystemTime; the time zone is asked
+/// again only when the UTC minute (year, month, day, hour, minute) changed since the last call; the local time goes
+/// through `__loctotime_t` with that daylight flag. Stores it at `out` when not null.
+pub unsafe extern "C" fn time(out: *mut i32) -> i32 {
+    type GetTime = unsafe extern "system" fn(*mut u16);
+    let (mut local, mut utc) = ([0u16; 8], [0u16; 8]);
+    iat::<GetTime>(0x967148)(local.as_mut_ptr()); // GetLocalTime
+    iat::<GetTime>(0x96714c)(utc.as_mut_ptr()); // GetSystemTime
+    let last = TIME_LAST_UTC as *const u16;
+    let dst = if [5, 4, 3, 1, 0].iter().all(|&k| utc[k] == *last.add(k)) {
+        rdi(TIME_LAST_DST)
+    } else {
+        let mut tzi = [0u8; 0xac];
+        type GetTimeZoneInformation = unsafe extern "system" fn(*mut u8) -> u32;
+        let flag = match iat::<GetTimeZoneInformation>(0x967150)(tzi.as_mut_ptr()) {
+            u32::MAX => -1,
+            // TIME_ZONE_ID_DAYLIGHT with a DaylightDate (wMonth) and a DaylightBias
+            2 if u16::from_le_bytes([tzi[0x9a], tzi[0x9b]]) != 0 && i32::from_le_bytes(tzi[0xa8..0xac].try_into().unwrap()) != 0 => 1,
+            _ => 0,
+        };
+        core::ptr::copy_nonoverlapping(utc.as_ptr(), TIME_LAST_UTC as *mut u16, 8);
+        wr(TIME_LAST_DST, flag as usize);
+        flag
+    };
+    let t = loctotime_t(local[0] as i32, local[1] as i32, local[3] as i32, local[4] as i32, local[5] as i32, local[6] as i32, dst);
+    if !out.is_null() {
+        *out = t;
+    }
+    t
+}
+
 /// The `_finddata_t` from a WIN32_FIND_DATAA (`_findfirst` and `_findnext`).
 unsafe fn fill_finddata(out: usize, fd: &[u8; 0x140]) {
     let base = fd.as_ptr() as usize;
@@ -3210,6 +3246,7 @@ fn routines() -> Vec<(Prologue, usize, bool)> {
         (lib(0x94739c), atoi as *const () as usize, false),
         (lib(0x947299), clock as *const () as usize, false),
         (lib(0x946c40), localtime as *const () as usize, false),
+        (lib(0x946ebb), time as *const () as usize, false),
         (lib(0x947998), vc6_setjmp3 as *const () as usize, false),
         (lib(0x94791c), vc6_longjmp as *const () as usize, false),
         (lib(0x9451dc), vc6_global_unwind2 as *const () as usize, false),
