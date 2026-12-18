@@ -59,6 +59,14 @@ The game files do not go into git: the game is free to download, but the code an
    ```
 4. Double-click `JOGAR.bat`.
 
+## The standalone exe
+
+The whole game in Rust, without `cm0102.exe` at run time. It still needs the data, pictures and sounds of an installed 3.9.68 game. With Rust installed (target `i686-pc-windows-msvc`) and Python 3:
+```
+python engenharia-reversa\montar_exe.py
+```
+The exe is written to `exe\target\i686-pc-windows-msvc\release\cm0102-rust.exe`; copy it into the game folder, next to `Data`. With "1080" in its name (`cm0102-rust-1080.exe`) it runs at 1920×1080, otherwise at 800×600. It loads no DLL from the folder and the exe patchers do not apply to it; databases, `.lng` files and saves are the original's formats. Details: [`docs/EXE_INDEPENDENTE.md`](docs/EXE_INDEPENDENTE.en.md).
+
 Diagnostics: with `set CM_ESPIAO=1` before opening the game, the DLL passes everything through to the Windows DirectDraw and logs each call in `jogo\ddraw.log`.
 
 What the portable exes fix, and why: [`docs/DESCOMPILACAO.md`](docs/DESCOMPILACAO.en.md), section 3.
