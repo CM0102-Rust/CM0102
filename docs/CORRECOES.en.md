@@ -79,42 +79,44 @@ Fixes seen in the careers (19 of the 64 `fixed!` marks): 0x697c40, 0x5d6d10, 0x8
 
 The fixes of rare paths do not show up in the test careers: the unedited 2001 database has no club without a nation, no league without clubs, no nation with 16 leagues, no incomplete Swedish section (the extra division is not chosen), no money above 2 billion, no age above 127 and no player with more than 255 caps. For those the proof is the reading of the code against the disassembly cited in the list. The other fixes (the null guards, money above 2 billion, the extra Swedish division, the screen texts) were not exercised by a career; the exe with all of them passed the normal game (§3.3) and the careers above.
 
-## 4. Questions for Lucas
+## 4. The questions to Lucas and what was done (18/12/2026)
 
-Items that change a game rule in a debatable way, or whose fix is not clear from the list. None was touched.
+Lucas answered: follow the suggestions, except 5 (postponed to the work on save and simulation speed and the simulation's logic, with the 2D pitch in mind) and 11 (fix it: it is a real problem).
 
-1. **Attribute drift in long careers** (0x5d4d52 defenders' Positioning; 0x7abb1f regens' Anticipation and Decisions and the goalkeepers' step). The community proposes a new attribute for each regen and a repair of a career already played. Fix it, and how?
-2. **Goalkeepers' Handling and Reflexes** (0x538e7d, 0x539406): the normalisation takes half of the sum of both. Defect or rule?
-3. **Fitness at the season's end** (0x62c976, 0x669bd0): a club with a European final or a play-off after the league ends loses fitness; nations not selected use fixed dates. Fix it (the club stays "in season" until its last match)?
-4. **The AI's sweeper** (0x6e0230): may be a rule. Touch it?
-5. **Background matches depend on the machine's speed** (0x6b5ce0): their fix is a second generator per match day. Do it?
-6. **National teams without a manager** (0x544859, 0x69bafb): the vacancy opens only for a nation with more than 150 (100) players at creation. Always open it for the senior national team?
-7. **Olympic squad taking players of the senior one** (0x76ce1c): their fix skips the senior squad player "with an open window". Which is the right rule: never take, or only when the senior team has a match scheduled?
-8. **Holiday options in the response prediction** (0x84b025): the options' test is dead code. Turn it on?
-9. **Champions League draw** (0x585650): the 5th club of the same nation gets no group. Their fix changes the choice only when no draw completes. Do it that way?
-10. **Qualifying verdicts** (0x911bcb Africa, 0x92028b Asia): the meaning of codes 0x12/0x13 is unclear (the list says "predicted", the Rust says "before/now"), and Asia uses codes 4, 5 and 7 for qualified. Confirm the rule is Oceania's (−1 only when it becomes 1) plus the Asian codes?
-11. **32-bit Cash on the screens** (0x43f460): widen the Cash to 64 bits in the 9 stores and the news? It is a big interface change.
-12. **Ground works of the promoted club** (0x599e9d): the seats count twice. What should the sum be (convert the standing places without raising the capacity)?
-13. **Retirement age of a non-player** (0x7a79c0): it uses the low byte of a pointer. Which limit?
-14. **Australian league** (0x411ce0): reset the competition at the season's end and split 24/10 instead of 36/5 (the community's numbers). Apply?
-15. **Third place after the final** (0x797474, 0x40aede, 0x40cfce): drop the third-place play-off or schedule it before the final?
-16. **Qualifiers with early-start databases** (0x91df0e): only with edited databases. Fix the order of the draws?
-17. **Polish history and leagues with short stages** (0x442e80), **Brazilian state league in the history** (0x444190): they change what goes into the history. Touch them?
-18. **The year ratings' per-nation filter** (0x414b40): Holland, France, Sweden, Denmark and Belgium with different rules. Unify (person or competition)?
-19. **Comp_Stats in the save** (0x4ab890, 0x4ac4e0): saving the tables' order and the right count of the runs changes the save format. May I?
-20. **`.his` history files** (0x5f2840, 0x5f1e50, 0x443cd0): check the nations, close the file on errors and warn when the history disappears. Do it?
-21. **Network game** (0x7ff500, 0x77ac00, 0x568560, 0x7fc7e0, 0x7ff630), **out of memory** (0x4ae770), **Comp_Stats destructor** (0x49f450) and **`-media`** (0x7da190): no effect in the normal game. Fix them anyway?
-22. **Scout with an age** (0x4cba5e): the comparison with 28 decides nothing. Was there meant to be an age limit?
-23. **CPU at 100% when idle** (NickPatcher inventory #5): a wait in the interface loop changes the screens' pace. Do it?
-24. **Called-up player stuck in the national team** (GoHome): the cause is unknown. Investigate?
-25. **Person without a name at load** (`load_database`): [inference] the three names go to the common names table. Investigate before touching?
-26. **LOAN lines of `player_setup.cfg`** (0x7a50f0, 0x8bf400): only with databases that bring these lines. Fix (players only, and check the destination)?
+| # | Item | Decision | Status |
+|---|---|---|---|
+| 1 | Attribute drift in the regens (0x5d4d52, 0x7abb1f) | fix for new regens | **fixed**: the regen draws Positioning, Anticipation and Decisions anew (1 to 20; a defender's Positioning the better of two draws). The repair of a career already played is left for a separate tool |
+| 2 | Goalkeepers' Handling and Reflexes (0x538e7d) | leave | no change |
+| 3 | Fitness at the season's end (0x62c976, 0x669bd0) | fix the club with a match | **fixed**: with a match in the next 3 weeks the club stays in season for fitness; the part of the nations not selected stays |
+| 4 | The AI's sweeper (0x6e0230) | leave | no change |
+| 5 | Background matches and machine speed (0x6b5ce0) | postponed (Lucas) | postponed |
+| 6 | National teams without a manager (0x544859, 0x69bafb) | fix | **fixed**: the senior national team can always have a manager and opens its vacancy |
+| 7 | Olympic squad (0x76ce1c) | the senior team first | **fixed**: with the senior squad called up, the Olympic one takes none of its players |
+| 8 | Holiday options in the prediction (0x84b025) | turn on | **fixed** in the planned bids; loans keep the original |
+| 9 | Champions League draw (0x585650) | change only the case that hangs | **fixed**: only when the half is full, the club goes to the other half |
+| 10 | Qualifying verdicts (0x911bcb, 0x92028b) | Africa as Oceania; investigate Asia | **Africa fixed**. Asia investigated: the verdict comes from 0x920260 (the same as Oceania's) and counts only code 1; in the Asian final groups the top two get code 4 (`wc_asia_progress`), so a qualified team can be judged a failure. What code 0x13 holds must be confirmed before touching it |
+| 11 | 32-bit Cash on the screens (0x43f460) | fix (Lucas) | **fixed**: the value that does not fit is kept beside the Cash (`cash_set_wide`); unit test `wide_cash_tests` |
+| 12 | Ground works of the promoted club (0x599e9d) | convert without raising the capacity | **fixed** |
+| 13 | Retirement age without a job (0x7a79c0) | the common limit | **fixed**: 61 + draw(5) with a club, else 55 + draw(10) |
+| 14 | Australian league (0x411ce0) | reset the competition; the 24/10 split stays | **fixed**: the stage goes back to −1 every season |
+| 15 | Third place after the final | schedule it before the final | **pending**: the Asian finals already put the final and the third place on the same day (26/5), as rounds 1 and 2; swapping the order changes what the cup reads as the final and needs proof in a career with Asia |
+| 16 | Qualifiers in edited databases (0x91df0e) | only if you use those databases | **pending**: tell me if you do |
+| 17 | Polish history (0x442e80), state league (0x444190) | fix the Polish one; investigate the Brazilian | **pending**: reading the routine, the Polish case (stage 1 only, with 14 games added) looks like deliberate handling of the Polish league's format, not a defect; the Brazilian one was not investigated |
+| 18 | The year ratings' filter (0x414b40) | leave | no change |
+| 19 | Comp_Stats in the save (0x4ab890, 0x4ac4e0) | yes, if the save keeps loading both ways | **fixed**: the load frees the old tables and the save writes only the live runs (capacity = count; the original reads it the same way). The tables' order stayed out of the save: it would change the format |
+| 20 | `.his` files (0x5f2840, 0x5f1e50, 0x443cd0) | fix | **fixed**: closes the file on errors, keeps the first letter, bounds the names and checks the nations; 0x443cd0 already warns with a box |
+| 21 | Network, memory, destructor, `-media` | only those that crash | **fixed** 0x7fc7e0 and 0x4ae770; the others no change |
+| 22 | Scout with an age (0x4cba5e) | leave | no change |
+| 23 | CPU at 100% when idle | a short wait | **fixed**: a pass with no click yields 1 ms (not in the tests' simulation). on the settings screen, with no click, the exe's CPU fell from 4.1% of the machine (a whole core) to 0.1% (`normal_exe.py --teste config`, 47 samples of 5 s each). The screen-by-screen test with Lucas is still to do |
+| 24 | Called-up player stuck (GoHome) | investigate | **pending**: not investigated in this round |
+| 25 | Person without a name at load | investigate | **no visible defect**: in the 2001 database no person has a negative name id |
+| 26 | LOAN lines of `player_setup.cfg` (0x7a50f0) | fix | **fixed**: the person with a player sheet comes first; the loan refuses a non-player or someone already at the destination |
 
-## 5. Other defects found while fixing
+## 5. The defects found while fixing (fixed, 18/12/2026)
 
-Comments of the port itself that are not in the list (left for another round):
-- `Finance::get_transfer_budget` (0x598800): after a person repeated in the future transfers, it reads the contract of the next row; with a negative balance, the reputation ratio replaces V instead of scaling it.
-- `MANAGER_MANAGER::decide_ultimatum_response`: funds already granted do not stop a second grant.
-- `os_get_cpu_speed_class` (0x7a1750): `GetProcAddress` unchecked.
-- `SweSecond::create_section_stage`: a club beyond the count loses its division.
-- `match_pl.cpp`: the other bytes +0x10e..+0x117 may also pass 127 (only marking and positioning were measured).
+- `Finance::get_transfer_budget` (0x598800): the wage of a person repeated in the future transfers comes off once; with a negative balance, the reputation ratio scales V instead of replacing it.
+- `MANAGER_MANAGER::decide_ultimatum_response` (0x6aca50): funds already granted refuse a second grant.
+- `os_get_cpu_speed_class` (0x7a1750): without `cpuspeed` in the library, the speed is unknown (the original crashed).
+- `SweSecond::create_section_stage` (0x892670): a club beyond the count keeps its division.
+- `match_pl.cpp`: the ten bytes +0x10e..+0x117 stop at 127 (before, only marking and positioning).
+- `cash_format_money` (0x441c10): a one-digit amount comes out with its digit (the original wrote "0").

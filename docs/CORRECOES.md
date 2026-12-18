@@ -79,42 +79,44 @@ Correções vistas nas carreiras (19 das 64 marcas `fixed!`): 0x697c40, 0x5d6d10
 
 As correções de caminhos raros não aparecem nas carreiras de teste: o banco de 2001 sem edição não tem clube sem nação, liga sem clube, nação com 16 ligas, seção sueca incompleta (a divisão extra não é escolhida), estouro de dinheiro acima de 2 bilhões, idade acima de 127 ou mais de 255 jogos pela seleção. Nelas a prova é a leitura do código contra a desmontagem citada na lista. As outras correções (as proteções contra nulo, o dinheiro acima de 2 bilhões, a divisão sueca extra, os textos de tela) não foram exercitadas por carreira; o exe com todas elas passou no jogo normal (§3.3) e nas carreiras acima.
 
-## 4. Perguntas ao Lucas
+## 4. As perguntas ao Lucas e o que foi feito (18/12/2026)
 
-Itens que mudam regra de jogo de forma discutível, ou cuja correção não está clara pela lista. Nenhum foi mexido.
+O Lucas respondeu: seguir as sugestões, menos o 5 (adiado para o trabalho sobre velocidade de gravação e de simulação e a lógica da simulação, pensando no campo 2D) e o 11 (corrigir: é problema real).
 
-1. **Deriva dos atributos nas carreiras longas** (0x5d4d52 Posicionamento dos defensores; 0x7abb1f Antecipação e Decisões dos regens e o passo dos goleiros). A comunidade propõe um atributo novo para cada regen e um reparo da carreira já feita. Corrigir, e de que jeito?
-2. **Manejo e Reflexos dos goleiros** (0x538e7d, 0x539406): a normalização tira a metade da soma dos dois. Defeito ou regra?
-3. **Forma no fim da temporada** (0x62c976, 0x669bd0): o clube com final europeia ou playoff depois do fim da liga perde forma; nações não selecionadas usam datas fixas. Corrigir (o clube fica "em temporada" até o último jogo)?
-4. **Líbero escolhido pela IA** (0x6e0230): pode ser regra. Mexer?
-5. **Jogos de fundo dependem da velocidade da máquina** (0x6b5ce0): a correção deles é um segundo gerador por dia de jogo. Fazer?
-6. **Seleções sem técnico** (0x544859, 0x69bafb): a vaga só abre para nação com mais de 150 (100) jogadores na criação. Abrir sempre para a seleção principal?
-7. **Elenco olímpico tirando jogadores do principal** (0x76ce1c): a correção deles pula o jogador do principal "com janela aberta". Qual é a regra certa: nunca tirar, ou só quando a principal tem jogo marcado?
-8. **Opções de férias na previsão de resposta** (0x84b025): o teste das opções é código morto. Ligar?
-9. **Sorteio da Liga dos Campeões** (0x585650): o 5º clube da mesma nação fica sem grupo. A correção deles muda a escolha só quando nenhum sorteio termina. Fazer assim?
-10. **Notas das eliminatórias** (0x911bcb África, 0x92028b Ásia): o sentido dos códigos 0x12/0x13 não está claro (a lista diz "previsto", o Rust diz "antes/agora"), e a Ásia usa os códigos 4, 5 e 7 para classificado. Confirma que a regra é a da Oceania (−1 só quando passa a 1) mais os códigos asiáticos?
-11. **Cash de 32 bits nas telas** (0x43f460): alargar o Cash para 64 bits nas 9 lojas e nas notícias? É uma mudança grande de interface.
-12. **Obra do estádio do promovido** (0x599e9d): os assentos contam duas vezes. Qual deve ser a conta (converter os lugares em pé sem aumentar a capacidade)?
-13. **Idade de aposentadoria de quem não é jogador** (0x7a79c0): usa o byte baixo de um ponteiro. Que limite usar?
-14. **Liga australiana** (0x411ce0): zerar a competição no fim da temporada e a divisão 24/10 em vez de 36/5 (números da comunidade). Aplicar?
-15. **Terceiro lugar depois da final** (0x797474, 0x40aede, 0x40cfce): tirar a disputa de terceiro lugar ou marcá-la antes da final?
-16. **Eliminatórias com bancos de início antecipado** (0x91df0e): só com bancos editados. Corrigir a ordem dos sorteios?
-17. **Histórico polonês e de ligas com fases curtas** (0x442e80), **liga estadual brasileira no histórico** (0x444190): mudam o que entra no histórico. Mexer?
-18. **Filtro das classificações do ano por nação** (0x414b40): Holanda, França, Suécia, Dinamarca e Bélgica com regras diferentes. Unificar (pessoa ou competição)?
-19. **Comp_Stats no save** (0x4ab890, 0x4ac4e0): gravar a ordem das tabelas e a contagem certa das sequências muda o formato do save. Pode?
-20. **Arquivos de história `.his`** (0x5f2840, 0x5f1e50, 0x443cd0): conferir as nações, fechar o arquivo nos erros e avisar quando o histórico some. Fazer?
-21. **Jogo em rede** (0x7ff500, 0x77ac00, 0x568560, 0x7fc7e0, 0x7ff630), **sem memória** (0x4ae770), **destrutor do Comp_Stats** (0x49f450) e **`-media`** (0x7da190): sem efeito no jogo normal. Corrigir mesmo assim?
-22. **Olheiro com idade** (0x4cba5e): a comparação com 28 não decide nada. Era para ter limite de idade?
-23. **CPU a 100% parado** (inventário #5 do NickPatcher): pôr uma espera no laço da interface muda o ritmo das telas. Fazer?
-24. **Convocado preso na seleção** (GoHome): a causa não é conhecida. Investigar?
-25. **Pessoa sem nome na carga** (`load_database`): [inferência] os três nomes vão para a tabela de nomes comuns. Investigar antes de mexer?
-26. **Linhas LOAN do `player_setup.cfg`** (0x7a50f0, 0x8bf400): só com bases que trazem essas linhas. Corrigir (só jogadores, e conferir o destino)?
+| # | Item | Decisão | Situação |
+|---|---|---|---|
+| 1 | Deriva dos atributos nos regens (0x5d4d52, 0x7abb1f) | corrigir para os regens novos | **corrigido**: o regen sorteia Posicionamento, Antecipação e Decisões de novo (1 a 20; o Posicionamento do defensor, o melhor de dois sorteios). O reparo da carreira já feita fica para uma ferramenta à parte |
+| 2 | Manejo e Reflexos dos goleiros (0x538e7d) | deixar | sem mudança |
+| 3 | Forma no fim da temporada (0x62c976, 0x669bd0) | corrigir o clube com jogo | **corrigido**: com jogo nas próximas 3 semanas, o clube fica em temporada para a forma; a parte das nações não selecionadas fica |
+| 4 | Líbero da IA (0x6e0230) | deixar | sem mudança |
+| 5 | Jogos de fundo e velocidade da máquina (0x6b5ce0) | adiado (Lucas) | adiado |
+| 6 | Seleções sem técnico (0x544859, 0x69bafb) | corrigir | **corrigido**: a seleção principal sempre pode ter técnico e abre a vaga |
+| 7 | Elenco olímpico (0x76ce1c) | a principal tem prioridade | **corrigido**: com o elenco principal convocado, o olímpico não tira jogador dele |
+| 8 | Opções de férias na previsão (0x84b025) | ligar | **corrigido** nos lances planejados; os empréstimos seguem o original |
+| 9 | Sorteio da Liga dos Campeões (0x585650) | mudar só no caso que trava | **corrigido**: só quando a metade lota, o clube vai para a outra metade |
+| 10 | Notas das eliminatórias (0x911bcb, 0x92028b) | África como a Oceania; investigar a Ásia | **África corrigida**. Ásia investigada: a nota vem da 0x920260 (a mesma da Oceania) e conta só o código 1; nos grupos finais asiáticos os dois primeiros recebem o código 4 (`wc_asia_progress`), então quem se classifica pode ser julgado como fracasso. Falta confirmar o que o código 0x13 guarda antes de mexer |
+| 11 | Cash de 32 bits nas telas (0x43f460) | corrigir (Lucas) | **corrigido**: o valor que não cabe fica ao lado do Cash (`cash_set_wide`); teste unitário `wide_cash_tests` |
+| 12 | Obra do estádio do promovido (0x599e9d) | converter sem aumentar a capacidade | **corrigido** |
+| 13 | Idade de aposentadoria sem cargo (0x7a79c0) | o limite comum | **corrigido**: 61 + sorteio(5) com clube, senão 55 + sorteio(10) |
+| 14 | Liga australiana (0x411ce0) | zerar a competição; a divisão 24/10 fica | **corrigido**: a fase volta a −1 a cada temporada |
+| 15 | Terceiro lugar depois da final | marcar antes da final | **pendente**: as finais asiáticas já põem final e terceiro lugar no mesmo dia (26/5), como rodadas 1 e 2; trocar a ordem muda quem a copa lê como final e precisa de prova numa carreira com a Ásia |
+| 16 | Eliminatórias em bancos editados (0x91df0e) | só se você usa esses bancos | **pendente**: me diga se usa |
+| 17 | Histórico polonês (0x442e80), liga estadual (0x444190) | corrigir o polonês; investigar o brasileiro | **pendente**: lida a rotina, o caso polonês (só a fase 1, com 14 jogos somados) parece tratamento deliberado do formato da liga polonesa, não defeito; o brasileiro não foi investigado |
+| 18 | Filtro das classificações do ano (0x414b40) | deixar | sem mudança |
+| 19 | Comp_Stats no save (0x4ab890, 0x4ac4e0) | sim, se o save continuar carregando nos dois sentidos | **corrigido**: a carga libera as tabelas antigas e o save grava só as sequências vivas (capacidade = contagem; o original lê igual). A ordem das tabelas ficou fora do save: mudaria o formato |
+| 20 | Arquivos `.his` (0x5f2840, 0x5f1e50, 0x443cd0) | corrigir | **corrigido**: fecha o arquivo nos erros, guarda a primeira letra, limita os nomes e confere as nações; o 0x443cd0 já avisa por caixa |
+| 21 | Rede, memória, destrutor, `-media` | só os que derrubam | **corrigidos** 0x7fc7e0 e 0x4ae770; os outros sem mudança |
+| 22 | Olheiro com idade (0x4cba5e) | deixar | sem mudança |
+| 23 | CPU a 100% parado | uma espera curta | **corrigido**: a volta sem clique cede 1 ms (fora da simulação dos testes). na tela de configurações, sem clique, a CPU do exe caiu de 4,1% da máquina (um núcleo inteiro) para 0,1% (`normal_exe.py --teste config`, 47 amostras de 5 s cada). Falta o teste tela a tela com o Lucas |
+| 24 | Convocado preso na seleção (GoHome) | investigar | **pendente**: não investigado nesta rodada |
+| 25 | Pessoa sem nome na carga | investigar | **sem defeito visível**: no banco de 2001 nenhuma pessoa tem id de nome negativo |
+| 26 | Linhas LOAN do `player_setup.cfg` (0x7a50f0) | corrigir | **corrigido**: a pessoa com ficha de jogador vem primeiro; o empréstimo recusa quem não é jogador ou já é do destino |
 
-## 5. Outros defeitos achados ao corrigir
+## 5. Os defeitos achados ao corrigir (corrigidos, 18/12/2026)
 
-Comentários do próprio porte que não estão na lista (ficam para uma próxima rodada):
-- `Finance::get_transfer_budget` (0x598800): depois de uma pessoa repetida nas transferências futuras, lê o contrato da linha seguinte; no saldo negativo, a razão de reputação substitui o V em vez de escalá-lo.
-- `MANAGER_MANAGER::decide_ultimatum_response`: uma verba já concedida não impede a segunda.
-- `os_get_cpu_speed_class` (0x7a1750): `GetProcAddress` sem conferência.
-- `SweSecond::create_section_stage`: o clube além da contagem perde a divisão.
-- `match_pl.cpp`: os outros bytes +0x10e..+0x117 também podem passar de 127 (só marcação e posicionamento foram medidos).
+- `Finance::get_transfer_budget` (0x598800): o salário de uma pessoa repetida nas transferências futuras sai uma vez só; no saldo negativo, a razão de reputação escala o V em vez de substituí-lo.
+- `MANAGER_MANAGER::decide_ultimatum_response` (0x6aca50): uma verba já concedida recusa a segunda.
+- `os_get_cpu_speed_class` (0x7a1750): sem `cpuspeed` na biblioteca, a velocidade fica desconhecida (o original caía).
+- `SweSecond::create_section_stage` (0x892670): o clube além da contagem mantém a divisão.
+- `match_pl.cpp`: os dez bytes +0x10e..+0x117 param em 127 (antes só marcação e posicionamento).
+- `cash_format_money` (0x441c10): um valor de um dígito sai com o dígito (o original escrevia "0").
