@@ -11453,8 +11453,13 @@ pub(crate) unsafe fn ultimatum_wages(club: Club, board: usize, finance: usize, l
 /// writes a refusal when funds were already granted, or when the closing test (floor 5750, margin 750) refuses, and
 /// the yes always overwrites it: an earlier grant does not stop a second one (DEFEITOS_DO_ORIGINAL).
 pub(crate) unsafe fn ultimatum_funds(club: Club, manager: Staff, board: usize, finance: usize, lean: i32) -> u8 {
-    let budget = exe::finance_get_transfer_budget(finance, 0, 0, 0usize, 1, 0) as i32;
-    let available = budget.wrapping_add(ftol(read_f64(board + board_record::SQUAD_INVESTMENT)));
+    // fix (DEFEITOS_DO_ORIGINAL 0x6acfa5): the original adds the squad investment to eax of the budget in 32 bits and
+    // compares signed; 64 bits here
+    let budget = exe::finance_get_transfer_budget(finance, 0, 0, 0usize, 1, 0);
+    let available = budget.wrapping_add(ftol_i64(read_f64(board + board_record::SQUAD_INVESTMENT)));
+    if available as i32 as i64 != available {
+        fixed!("0x6acfa5", "ultimatum funds {} in 64 bits (the original would take {})", available, available as i32);
+    }
     let club_rep = club.reputation() as i32;
     let needed = if club_rep > 0x1d4c {
         (club_rep * 5 - 0x61a8).wrapping_mul(1000)
@@ -11469,7 +11474,7 @@ pub(crate) unsafe fn ultimatum_funds(club: Club, manager: Staff, board: usize, f
     if ultimatum_first_test(club, manager, board, 0x109a - lean, -lean) {
         return ANSWER_LET_GO;
     }
-    if available > needed {
+    if available > needed as i64 {
         return ultimatum_closing(club, board, mark, lean, 0x1676, 0x2ee);
     }
     // the original writes a refusal here when funds were already granted, or when the investment is above the
@@ -11676,8 +11681,13 @@ pub(crate) unsafe fn board_request_funds(this: usize, club: Club, request: u32, 
     if draw == 0 {
         return board_request_reply(this, club, request, REPLY_REFUSED);
     }
-    let budget = exe::finance_get_transfer_budget(finance, 0, 0, 0usize, 1, 0) as i32;
-    let available = budget.wrapping_add(ftol(read_f64(board + board_record::SQUAD_INVESTMENT)));
+    // fix (DEFEITOS_DO_ORIGINAL 0x6a8e56): the original adds the squad investment to eax of the budget in 32 bits and
+    // compares signed; 64 bits here
+    let budget = exe::finance_get_transfer_budget(finance, 0, 0, 0usize, 1, 0);
+    let available = budget.wrapping_add(ftol_i64(read_f64(board + board_record::SQUAD_INVESTMENT)));
+    if available as i32 as i64 != available {
+        fixed!("0x6a8e56", "board request funds {} in 64 bits (the original would take {})", available, available as i32);
+    }
     let r = club.reputation() as i32;
     let needed = if r > 0x1d4c {
         (r - 0x1388).wrapping_mul(5000)
@@ -11686,7 +11696,7 @@ pub(crate) unsafe fn board_request_funds(this: usize, club: Club, request: u32, 
     } else {
         (r - 0x1194).wrapping_mul(100)
     };
-    if available > board_request_scale(needed, in_season, board, stats) {
+    if available > board_request_scale(needed, in_season, board, stats) as i64 {
         return board_request_reply(this, club, request, REPLY_REFUSED);
     }
     let grant = if r > 0x1d4c {

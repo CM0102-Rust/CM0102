@@ -555,7 +555,9 @@ pub(crate) unsafe extern "thiscall" fn get_max_wage(fin: usize, person: usize, j
     let person = Staff(person);
     let mut job = job_arg as u8;
     let club = club_at(fin.club_id() as i32 as isize);
-    let budget = ftol(read_i64(fin.addr()) as f64 * read_f64(rdata::F64_1_3));
+    // fix (DEFEITOS_DO_ORIGINAL 0x5968ee, 0x597019): the original keeps only eax of ftol(1.3 x balance) and adds in 32
+    // bits before dividing by 52; above ~1.65 billion the club's maximum wage came out wrong; 64 bits here
+    let budget = ftol_i64(read_i64(fin.addr()) as f64 * read_f64(rdata::F64_1_3));
     let mut league: i32 = 100;
     let mut factor: f64 = 0.25; // [esp + 0x3c]: 0x3fd00000_00000000
     let mut contract: usize = 0;
@@ -699,7 +701,10 @@ pub(crate) unsafe extern "thiscall" fn get_max_wage(fin: usize, person: usize, j
         let a = d16 as f64;
         let t = ftol(a * a * a * f / q10 as f64);
         covered!("cqc_2 ceiling by the table");
-        let minus = fin.wage_bill().wrapping_sub(t.wrapping_add(budget) / 52); // cqc2: the payroll and the budget per week
+        if (t as i64 + budget) as i32 as i64 != t as i64 + budget {
+            fixed!("0x597019", "maximum wage from {} in 64 bits (the original would take {})", t as i64 + budget, t.wrapping_add(budget as i32));
+        }
+        let minus = fin.wage_bill().wrapping_sub(((t as i64 + budget) / 52) as i32); // cqc2: the payroll and the budget per week
         let idx = ((d16 / 10) * 8) as isize as usize;
         let vv = read_i64(wage_table.wrapping_add(idx)).wrapping_sub(minus as i64) as f64 * f;
         let floor = read_i64((if default { 0x9c83e8usize } else { 0x9c8338 }).wrapping_add(idx)) as f64 * f;
@@ -3002,6 +3007,18 @@ pub(crate) unsafe extern "thiscall" fn compare_fin_prm_create_schedule(this: usi
 ///     V the budget becomes V + an eighth of the excess, at most 1.75 V when that passes 125000, and `adjusted` = 1.
 /// Original: `Finance::get_transfer_budget` (0x598800, fin_prm.cpp, thiscall, ret 0x14).
 pub(crate) unsafe extern "thiscall" fn get_transfer_budget(fin: usize, player: usize, add_listed: u32, adjusted: *mut u32, fog: u32, pending: u32) -> i64 {
+    // fix (DEFEITOS_DO_ORIGINAL 0x599135): 23 callers keep only eax of the 64-bit budget (negative becomes 0); as
+    // cm0102-bosman-edition does, the budget is limited to 2,147,483,647
+    let b = transfer_budget_64(fin, player, add_listed, adjusted, fog, pending);
+    if b > i32::MAX as i64 {
+        fixed!("0x599135", "transfer budget {} limited to 2147483647", b);
+        return i32::MAX as i64;
+    }
+    b
+}
+
+/// The body of `get_transfer_budget`, in 64 bits.
+pub(crate) unsafe fn transfer_budget_64(fin: usize, player: usize, add_listed: u32, adjusted: *mut u32, fog: u32, pending: u32) -> i64 {
     use budget_list_rows::*;
     let fin = Finance(fin);
     let club = club_at(fin.club_id() as isize);
@@ -3166,12 +3183,17 @@ pub(crate) unsafe extern "thiscall" fn get_transfer_budget(fin: usize, player: u
         };
         budget = budget.wrapping_add(add as i64);
     }
-    // the committed money: the fees of step 3 and the season's net spending above 8 million (low dword, as the original)
+    // the committed money: the fees of step 3 and the season's net spending above 8 million
+    // fix (DEFEITOS_DO_ORIGINAL 0x599135): the original keeps the low dword of the net spending (cdq of eax) and of
+    // the committed money; 64 bits here
     let net = fin.season_players_bought().wrapping_sub(fin.season_players_sold());
-    let over = (if net > 0 { net as i32 } else { 0 }) as i64 - 8_000_000;
-    let over = if over >= 0 { over as i32 } else { 0 };
-    let committed = (fees.max(0) as i64).wrapping_add(over as i64);
-    budget = budget.wrapping_sub(committed as i32 as i64);
+    if net as i32 as i64 != net {
+        fixed!("0x599135", "net season spending {} in 64 bits (the original would take {})", net, net as i32);
+    }
+    let over = (if net > 0 { net as i64 } else { 0 }) - 8_000_000;
+    let over = if over >= 0 { over } else { 0 };
+    let committed = (fees.max(0) as i64).wrapping_add(over);
+    budget = budget.wrapping_sub(committed);
     if budget > 0 {
         let balance = fin.balance();
         let tenth = balance as f64 * read_f64(rdata::F64_0_1);
@@ -3180,7 +3202,7 @@ pub(crate) unsafe extern "thiscall" fn get_transfer_budget(fin: usize, player: u
             let top = read_f64(rdata::F64_2500000); // 2.5 million
             budget = ftol_i64(if tenth < top { tenth } else { top });
         } else {
-            let mut cap = ftol(r2 * read_f64(rdata::F64_0_5));
+            let mut cap = ftol(r2 * read_f64(rdata::F64_0_5)) as i64;
             let manager = club.manager();
             if !manager.is_null() && rep != 0 && !manager.non_player().is_null() {
                 let mut q = manager.non_player().current_reputation() as f64 / r as f64;
@@ -3188,22 +3210,27 @@ pub(crate) unsafe extern "thiscall" fn get_transfer_budget(fin: usize, player: u
                     if q < read_f64(rdata::F64_0_5) {
                         q = read_f32(rdata::F32_0_5) as f64;
                     }
-                    cap = ftol(cap as f64 * q * q);
+                    cap = ftol(cap as f64 * q * q) as i64;
                 }
             }
             let small = club.plc() != 0 || nation.is_null()
                 || [KEY_NATION_SWEDEN, KEY_NATION_NORWAY, KEY_NATION_UNITED_STATES, KEY_NATION_PORTUGAL, KEY_NATION_DENMARK, KEY_NATION_FINLAND, KEY_NATION_SCOTLAND, KEY_NATION_TURKEY, KEY_NATION_GERMANY].iter().any(|&g| is(g));
             let (floor, top) = if !nation.is_null() && !is(KEY_NATION_GERMANY) { (10_000_000, 40_000_000) } else { (15_000_000, 35_000_000) };
-            if (cap as i64) < balance.wrapping_sub(floor) {
-                cap = (balance as i32).wrapping_sub(floor as i32);
+            // fix (DEFEITOS_DO_ORIGINAL 0x599135): the original takes the floor "balance - 10 million" in 32 bits
+            // (mov ecx,[eax]; sub ecx,0x989680): above ~2.157 billion it went negative and the budget fell to ~1/10
+            if cap < balance.wrapping_sub(floor) {
+                if (balance as i32).wrapping_sub(floor as i32) as i64 != balance - floor {
+                    fixed!("0x599135", "budget floor {} in 64 bits (the original would take {})", balance - floor, (balance as i32).wrapping_sub(floor as i32));
+                }
+                cap = balance.wrapping_sub(floor);
             }
-            if small && cap as i64 > (top as i64).wrapping_sub(committed) {
-                cap = (top as i32).wrapping_sub(committed as i32);
+            if small && cap > (top as i64).wrapping_sub(committed) {
+                cap = (top as i64).wrapping_sub(committed);
             }
             if cap < 50000 {
                 cap = 50000;
             }
-            if budget > cap as i64 {
+            if budget > cap {
                 covered!("mka_1 soft cap");
                 budget = ftol_i64(budget.wrapping_sub(cap as i64) as f64 * read_f64(rdata::F64_0_1) + cap as f64);
             }

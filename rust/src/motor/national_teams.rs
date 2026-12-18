@@ -1574,8 +1574,14 @@ pub(crate) unsafe extern "thiscall" fn record_international_result(this: usize, 
                     }
                 }
                 covered!("cpw_12 national team match");
-                write_u8(person + staff::INT_APPS, read_u8(person + staff::INT_APPS).wrapping_add(1)); // cpw12: one match
-                write_u8(person + staff::INT_GOALS, read_u8(person + staff::INT_GOALS).wrapping_add(slot.goals())); // cpw12: os gols
+                // fix (DEFEITOS_DO_ORIGINAL staff +0x22, +0x23): the caps and goals are unsigned bytes added without a
+                // test and went back to 0 after 255; as cm0102-bosman-edition does, they stop at 255
+                let (apps, goals) = (read_u8(person + staff::INT_APPS), read_u8(person + staff::INT_GOALS));
+                if apps == 0xff || goals.checked_add(slot.goals()).is_none() {
+                    fixed!("staff +0x22", "caps {} / goals {} + {} stop at 255", apps, goals, slot.goals());
+                }
+                write_u8(person + staff::INT_APPS, apps.saturating_add(1)); // cpw12: one match
+                write_u8(person + staff::INT_GOALS, goals.saturating_add(slot.goals())); // cpw12: os gols
                 if !INTERNATIONAL_RESULT_DRY_RUN.load(Relaxed) {
                     // the original pushes edx with the short of the matches below and the high part of 55 × nation id
                     let id_nation = read_usize(read_usize(club + club::NATION)) as u32;

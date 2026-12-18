@@ -2329,7 +2329,12 @@ pub(crate) unsafe extern "thiscall" fn check_offer_restrictions(this: usize, o: 
         b = 0;
     }
     let mut money = b as u32;
-    let v = exe::cash_step_up(&mut money as *mut u32 as usize, 4) as i64;
+    // fix (DEFEITOS_DO_ORIGINAL 0x8cfe51): the original extends the rounded budget with cdq; near 2.147 billion the
+    // rounding passes the limit and it turns negative ("do not currently have enough funds"); taken unsigned
+    let v = exe::cash_step_up(&mut money as *mut u32 as usize, 4) as u32 as i64;
+    if (v as i32) < 0 {
+        fixed!("0x8cfe51", "rounded budget {} taken unsigned (the original would take {})", v, v as i32);
+    }
     let t = exe::transfer_offer_get_total_value(o, 0, 1, 1, 0);
     if decides == buyer {
         covered!("cqd_1 budget");

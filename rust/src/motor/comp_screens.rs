@@ -4039,7 +4039,14 @@ pub(crate) unsafe extern "C" fn comp_screens_add_related_comps_menu(object: usiz
         return 0;
     }
     let mut area: u32 = u32::MAX;
-    let index = exe::key_nation_index_of_comp(object.competition().addr()) as i8 as isize;
+    let mut index = exe::key_nation_index_of_comp(object.competition().addr()) as i8 as isize;
+    // fix (DEFEITOS_DO_ORIGINAL 0x6695ac): a competition with no nation and no continent (the Intercontinental Cup)
+    // gets row 3 (Europe) and its menu listed the European competitions; it lists the world club group (row 2)
+    let comp = object.competition();
+    if index == 3 && comp.nation().is_null() && comp.continent() == 0 {
+        fixed!("0x6695ac", "competition {:#x} without nation or continent: the world club group", comp.addr());
+        index = 2;
+    }
     let entry = (G_LEAGUE_TABLE as isize + index * 0x48) as usize;
     let (c31aa, yellow, black) = (job_colour(JOB_COLOUR_31AA), job_colour(G_GUI_COLOUR_YELLOW), job_colour(G_GUI_COLOUR_BLACK));
     if read_usize(entry + key_nation_record::COMP_LIST) != 0 {

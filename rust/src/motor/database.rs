@@ -8138,11 +8138,18 @@ pub(crate) unsafe extern "C" fn database_get_staff_age(person: usize, data: *con
     }
     let day_birth = person.date_of_birth() as i32;
     let years = core::ptr::read_unaligned(data.add(1)).wrapping_sub(person.date_of_birth_year());
-    if day_birth - core::ptr::read_unaligned(data as *const i16) as i32 > 0 {
+    let years = if day_birth - core::ptr::read_unaligned(data as *const i16) as i32 > 0 {
         years.wrapping_sub(1) // has not had a birthday yet
     } else {
         years
+    };
+    // fix (DEFEITOS_DO_ORIGINAL 0x53ab90): the callers keep the signed byte (staff +0x18, movsx of al); from 128 the age
+    // turned to -128 and every age test answered as for a child; as cm0102-bosman-edition does, 127 above 127
+    if (years as i16) > 127 {
+        fixed!("0x53ab90", "age {} kept at 127", years as i16);
+        return 127;
     }
+    years
 }
 
 /// whether the nation has free transfers: new FIFA rules, Brazil, or Europe except Poland, Turkey, Croatia and Russia

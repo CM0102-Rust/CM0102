@@ -8116,9 +8116,20 @@ pub(crate) unsafe extern "thiscall" fn match_performance(this: usize, marcar: u8
     let byte_em = |o: usize, v: f64| write_u8(this.addr() + o, ftol_x87(v) as u8);
     let d3 = || (w37() / 3) as f64;
     byte_em(match_player::BASE_PACE, min2((this.pace() as f64) + (read_f32(rdata::F32_4) as f64), read_f32(rdata::F32_2) as f64));
-    byte_em(match_player::BASE_POSITIONING, min2(d3() + (this.positioning() as f64) + (read_f32(rdata::F32_4) as f64), read_f32(rdata::F32_2) as f64));
+    // fix (DEFEITOS_DO_ORIGINAL 0x6ef644, 0x6ef6d8): positioning and marking are read as signed bytes (0x6f44a0), so a
+    // sum of 128 or more turned negative and a very good marker became a very bad one; as cm0102-bosman-edition does,
+    // above 127 the byte is 127
+    let byte_127 = |o: usize, v: f64| {
+        if ftol_x87(v) > 127 {
+            fixed!("0x6ef644", "match player byte +{:#x} {} kept at 127", o, ftol_x87(v));
+            write_u8(this.addr() + o, 127);
+        } else {
+            byte_em(o, v);
+        }
+    };
+    byte_127(match_player::BASE_POSITIONING, min2(d3() + (this.positioning() as f64) + (read_f32(rdata::F32_4) as f64), read_f32(rdata::F32_2) as f64));
     byte_em(match_player::BASE_MOVEMENT, min2(d3() + (this.movement() as f64) * read_f64(rdata::F64_0_9) + read_f64(rdata::F64_5), read_f64(rdata::F64_2)));
-    byte_em(match_player::BASE_MARKING, min2(d3() + (this.marking() as f64) + (read_f32(rdata::F32_4) as f64), read_f32(rdata::F32_2) as f64));
+    byte_127(match_player::BASE_MARKING, min2(d3() + (this.marking() as f64) + (read_f32(rdata::F32_4) as f64), read_f32(rdata::F32_2) as f64));
     byte_em(match_player::BASE_FLAIR, min2(game_pow(this.match_form() as f64 + (this.flair() as f64) - (read_f32(rdata::F32_10) as f64), read_f64(rdata::F64_2)) * read_f64(rdata::F64_0_05), read_f64(rdata::F64_2)));
     byte_em(match_player::BASE_VISION, min2(d3() + (this.vision() as f64) * read_f64(rdata::F64_0_8) + read_f64(rdata::F64_5), read_f64(rdata::F64_2)));
     byte_em(match_player::BASE_ANTICIPATION, min2(d3() + (this.anticipation() as f64) + (read_f32(rdata::F32_5) as f64), read_f32(rdata::F32_2) as f64));
