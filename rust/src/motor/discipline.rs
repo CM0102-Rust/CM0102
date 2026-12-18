@@ -534,11 +534,22 @@ pub(crate) unsafe fn find_in_nation_index(this: usize, id: u32) -> usize {
         return e;
     }
     let second = read_usize(read_usize(G_STAFF_TABLE).wrapping_add((id as usize).wrapping_mul(staff::SIZE)) + staff::SECOND_NATION);
-    if second == 0 {
-        return 0;
+    if second != 0 {
+        key[1] = read_usize(second) as u32;
+        let e = exe::crt_bsearch((key.as_ptr()) as usize, read_usize(this + discipline_fields::NATION_INDEX), (read_i16(this + discipline_fields::NATION_INDEX_COUNT) as i32) as u32, 8, 0x55e5f0);
+        if e != 0 {
+            return e;
+        }
     }
-    key[1] = read_usize(second) as u32;
-    exe::crt_bsearch((key.as_ptr()) as usize, read_usize(this + discipline_fields::NATION_INDEX), (read_i16(this + discipline_fields::NATION_INDEX_COUNT) as i32) as u32, 8, 0x55e5f0)
+    // fix (DEFEITOS_DO_ORIGINAL 0x556c10): the index files the ban under the person's nationality of the moment; when
+    // it changed, the search by nationality missed it ("discipline.cpp 1149"); the item is looked up by the person's id
+    let items = read_usize(this + discipline_fields::NATION_INDEX);
+    let found = (0..read_i16(this + discipline_fields::NATION_INDEX_COUNT).max(0) as usize).map(|k| items + 8 * k).find(|&e| read_u32(e) == id);
+    if let Some(e) = found {
+        fixed!("0x556c10", "ban of person {} found by id (filed under nation {})", id, read_u32(e + nation_index_item::NATION_ID));
+        return e;
+    }
+    0
 }
 
 /// O que a `update_ban_progress` faz com o jogo: a entrada no órgão, a suspensão (20 bytes em [this+4]), o contador novo de jogos

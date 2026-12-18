@@ -445,8 +445,12 @@ pub(crate) unsafe extern "thiscall" fn ita_ser_a_update_staff_records_for_status
                     break;
                 }
             }
-            if i < this.club_count() {
-                // simplification: the original reads the club of the next row even on the last one (4 bytes past the table), as here.
+            // fix (DEFEITOS_DO_ORIGINAL 0x641dc0): the original reads the club of the next row even on the last one
+            // (4 bytes past the table); the last row has no row below
+            if i == this.club_count() - 1 {
+                fixed!("0x641dc0", "Serie A tie-break club on the last row: no row below read");
+            }
+            if i < this.club_count() - 1 {
                 let below = read_usize(l + 0x3b);
                 if below == a || below == b {
                     write_u8(t + i as usize * 0x3b + 4, i as u8);

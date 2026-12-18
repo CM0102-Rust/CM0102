@@ -1,8 +1,9 @@
 """Marks the status of rows of docs/DEFEITOS_DO_ORIGINAL.md and .en.md (the "Situação"/"Status" column).
 
 Usage: python marcar_defeito.py ITEMS.tsv
-Each line of ITEMS.tsv: key<TAB>pt status<TAB>en status. The key is a piece of the row's first cell (the address); it
-must match exactly one row in each file. Fails without writing if any key does not.
+Each line of ITEMS.tsv: key<TAB>pt status<TAB>en status. The key is a piece of the row's first cell (the address),
+or "=" and the whole first cell, optionally followed by "||" and a piece of the row found in both languages (when the address repeats); it must match
+exactly one row in each file. Fails without writing if any key does not.
 """
 import sys
 from pathlib import Path
@@ -12,7 +13,12 @@ DOCS = Path(__file__).resolve().parent.parent / "docs"
 
 def mark(text, key, status):
     lines = text.split("\n")
-    hits = [i for i, l in enumerate(lines) if l.startswith("| ") and key in l.split(" | ")[0]]
+    key, _, rest = key.partition("||")  # "address||piece of the row" when the address repeats
+    first = lambda l: l.split(" | ")[0][2:]
+    if key.startswith("="):  # "=address": the whole first cell
+        hits = [i for i, l in enumerate(lines) if l.startswith("| ") and first(l) == key[1:] and rest in l]
+    else:
+        hits = [i for i, l in enumerate(lines) if l.startswith("| ") and key in first(l) and rest in l]
     if len(hits) != 1:
         raise SystemExit(f"key {key!r}: {len(hits)} rows")
     cells = lines[hits[0]].split(" | ")

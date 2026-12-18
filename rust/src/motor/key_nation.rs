@@ -1043,7 +1043,12 @@ pub(crate) unsafe fn write_season_label(text: usize, year: u16, row: Option<KeyN
                 }
             }
             covered!("sx12_9 two-year season");
-            story_crt!(text, 0x9eb024, y as u32, (y as u32 + 1) as i32 % 10); // sx12_9: "%d/%d"
+            // fix (DEFEITOS_DO_ORIGINAL "2009/0"): the original takes the second year modulo 10 ("2009/0"); modulo 100
+            // keeps "2001/2" and writes "2009/10"
+            if (y as i32 + 1) % 100 >= 10 {
+                fixed!("2009/0", "season {}/{} (the original would write {}/{})", y, (y as i32 + 1) % 100, y, (y as i32 + 1) % 10);
+            }
+            story_crt!(text, 0x9eb024, y as u32, (y as u32 + 1) as i32 % 100); // sx12_9: "%d/%d"
         }
         None => {
             let y = if year == 0 { read_u16(G_CURRENT_DATE_YEAR) } else { year };

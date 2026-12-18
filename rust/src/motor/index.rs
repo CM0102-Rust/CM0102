@@ -1330,19 +1330,26 @@ pub(crate) unsafe extern "C" fn match_club_key_id(name: usize, row: u32) -> u32 
     r as u32 // the eax of the last _stricmp (club key)
 }
 
-/// After the club table trim, the first club key holding the old id gets the new one (returns 1; none: 0).
+/// After the club table trim, every club key holding the old id gets the new one (returns 1; none: 0). The original
+/// rewrote only the first (fixed).
 ///
 /// After the club table is trimmed to the database size (`database_trim_club_table`), the first club key (in CLUB_KEYS_SWAP_ORDER order)
 /// that holds the id `old` is set to `new` and the routine returns 1; none: 0.
 /// Original: `remap_club_key_id` (0x60ba80, index.cpp, cdecl).
 pub(crate) unsafe extern "C" fn remap_club_key_id(old: u32, new: u32) -> u32 {
+    // fix (DEFEITOS_DO_ORIGINAL 0x60ba80): the original rewrites only the first key holding the row; a second key of
+    // the same club (C.D. Logroñés, Badajoz and the B sides) kept the old row after the trim. Every key is rewritten
+    let mut n = 0;
     for &g in CLUB_KEYS_SWAP_ORDER.iter() {
         if *(g as *const u32) == old {
             *(g as *mut u32) = new; // chave remapeada
-            return 1;
+            n += 1;
         }
     }
-    0
+    if n > 1 {
+        fixed!("0x60ba80", "club row {} -> {}: {} keys rewritten (the original would rewrite 1)", old, new, n);
+    }
+    (n > 0) as u32
 }
 
 /// Matches the database nation name with the 209 fixed nation keys (217 names in 2 chains, _stricmp).

@@ -2097,8 +2097,20 @@ pub(crate) unsafe fn penalty_shootout_step_with(m: Engine, mode: u32, call: &mut
             }
             let side = m.shootout_kicking_side();
             let lu = side as isize;
-            let team = read_i8(m.addr() + ((0x8e9f + lu) as usize)) as i32 % 11;
-            let who = read_i8(m.addr() + ((0x1af + 11 * lu + team as isize) as usize)) as isize;
+            // fix (DEFEITOS_DO_ORIGINAL 0x6be931): the kick counter is a signed byte; in a very long shoot-out it
+            // wrapped and the taker came from a negative `kick % 11` ("match_pl.cpp 4885"); and a human side with
+            // fewer than 11 players has -1 in its order. Read unsigned, and an empty place passes to the next taker
+            let counter = read_u8(m.addr() + ((0x8e9f + lu) as usize));
+            if (counter as i8) < 0 {
+                fixed!("0x6be931", "shoot-out kick {} read unsigned", counter);
+            }
+            let taker = |t: i32| read_i8(m.addr() + ((0x1af + 11 * lu + t as isize) as usize)) as isize;
+            let first = counter as i32 % 11;
+            let team = (0..11).map(|d| (first + d) % 11).find(|&t| taker(t) >= 0).unwrap_or(first);
+            if team != first {
+                fixed!("0x6be931", "shoot-out order place {} empty: taker of place {}", first, team);
+            }
+            let who = taker(team);
             let j = m.player(lu as i8, who as usize);
             let goal = exe::cm3_match_engine_get_goalkeeper(m, (side == 0) as i8);
             *((m.addr() + (0x8e9f + lu) as usize) as *mut u8) = read_i8(m.addr() + ((0x8e9f + lu) as usize)).wrapping_add(1) as u8;

@@ -528,7 +528,16 @@ pub(crate) unsafe extern "thiscall" fn swe_second_create_section_stage(this: usi
             count += 1;
         }
     }
-    if count < n {
+    // fix (DEFEITOS_DO_ORIGINAL 0x892693): the group size comes from the class (+0x3e = 12), not from the data; East
+    // Svealand has 11 clubs in the 2001 database and a new game stopped here ("swe_second.cpp 656"). The section is
+    // built with the clubs it has
+    let n = if count < n {
+        fixed!("0x892693", "Swedish Second section {} with {} clubs (the original stops: it wants {})", section, count, n);
+        count
+    } else {
+        n
+    };
+    if n == 0 {
         return show_error_at(SWEDISH_SECOND_SOURCE, 0x290);
     }
     let slot = section as u8 as i8 as isize as usize;

@@ -832,6 +832,13 @@ pub(crate) unsafe extern "thiscall" fn construct_world_cup(this: usize, year: u3
     let this = League(this);
     let league = this;
     exe::new_league(league);
+    // fix (DEFEITOS_DO_ORIGINAL 0x92bf50): the 32 draw slots (+0xee, 5 bytes) were never written by the constructor
+    // and seed_teams returns early for 2002, so they kept heap leftovers; a 0xff pot in slots 2..7 left five slots for
+    // six draws and the game hung on 27/12/2001. They start zeroed
+    if (0..0xa0usize).any(|k| read_u8(this.addr() + world_cup_fields::DRAW_SLOT_CLUB + k) != 0) {
+        fixed!("0x92bf50", "World Cup draw slots zeroed (the heap left something there)");
+    }
+    core::ptr::write_bytes((this.addr() + world_cup_fields::DRAW_SLOT_CLUB) as *mut u8, 0, 0xa0);
     write_u32(this.addr() + league::COMPETITION, record as u32);
     write_u32(this.addr(), 0x9712f0);
     league.set_club_sides(4);

@@ -5572,9 +5572,9 @@ pub(crate) const PERSON_RANGE_CHECK_FIELDS: [(usize, usize, usize, usize, usize,
 /// preferences and non-player out of range: log line, box and null), person competitions, people history, cities,
 /// competition history and club competitions.
 ///
-/// Defects of the original, copied: the club's high last division (`club::LAST_DIVISION`) zeroes
-/// `club::RESERVE_DIVISION` (which later becomes competition 0) and stays raw; the high neighbouring stadium
-/// (`stadium::NEARBY_STADIUM`) zeroes the city (`stadium::CITY`) and stays raw. Does not read the target records nor
+/// Fixed defects of the original: the club's high last division (`club::LAST_DIVISION`) zeroed
+/// `club::RESERVE_DIVISION` (which later became competition 0) and stayed raw; the high neighbouring stadium
+/// (`stadium::NEARBY_STADIUM`) zeroed the city (`stadium::CITY`) and stayed raw. Now the field itself becomes null. Does not read the target records nor
 /// allocate.
 /// Original: `resolve_database_indexes` (0x5315a0, Database.cpp, cdecl).
 pub(crate) unsafe extern "C" fn resolve_database_indexes(leniente: u32) {
@@ -5628,7 +5628,10 @@ pub(crate) unsafe extern "C" fn resolve_database_indexes(leniente: u32) {
         }
         if let Some(v) = b(e + club::LAST_DIVISION, G_CLUB_COMP_COUNT, G_CLUB_COMP_TABLE, 0x6b) {
             format(0xde1f64, 0x9b6274, v);
-            wr(e + club::RESERVE_DIVISION, 0); // bug in the original: zeroes +0x60 and +0x5b stays raw
+            // fix (DEFEITOS_DO_ORIGINAL 0x5315a0): the original zeroes +0x60 (which then becomes competition 0) and
+            // leaves +0x5b with the raw id; the field itself becomes null
+            fixed!("0x5315a0", "club last division {} out of range: null", v);
+            wr(e + club::LAST_DIVISION, 0);
         }
         if b(e + club::RESERVE_DIVISION, G_CLUB_COMP_COUNT, G_CLUB_COMP_TABLE, 0x6b).is_some() {
             wr(e + club::RESERVE_DIVISION, 0);
@@ -5692,8 +5695,11 @@ pub(crate) unsafe extern "C" fn resolve_database_indexes(leniente: u32) {
         if b(e + stadium::CITY, G_CITY_COUNT, G_CITY_TABLE, 0x38).is_some() {
             wr(e + stadium::CITY, 0);
         }
-        if b(e + stadium::NEARBY_STADIUM, G_STADIUM_COUNT, G_STADIUM_TABLE, 0x4e).is_some() {
-            wr(e + stadium::CITY, 0); // bug in the original: clears the city and +0x48 is left raw
+        if let Some(v) = b(e + stadium::NEARBY_STADIUM, G_STADIUM_COUNT, G_STADIUM_TABLE, 0x4e) {
+            // fix (DEFEITOS_DO_ORIGINAL 0x5315a0): the original clears the city and leaves +0x48 with the raw id (the
+            // save then reads [id] as an address); the field itself becomes null
+            fixed!("0x5315a0", "stadium neighbour {} out of range: null", v);
+            wr(e + stadium::NEARBY_STADIUM, 0);
         }
     });
     rows(0xae2370, G_PREFERENCES_TABLE, 0x34, &|e, _| {
@@ -6421,7 +6427,8 @@ pub(crate) unsafe extern "C" fn database_merge_b_team_staff() {
 /// `names::WEIGHT` (signed byte): consecutive rows of the same nation form a group, written into the entry of the
 /// nation's id (+0) when the nation changes.
 ///
-/// Defect of the original, copied: the last group of each table is not written. Out of memory: the error box `Database.cpp 11343` and the
+/// Fixed defects of the original: the last group of each table was not written, and a nation with rows in two places
+/// kept the last stretch (now the longest). Out of memory: the error box `Database.cpp 11343` and the
 /// game exits.
 /// Original: `database_build_nation_name_index` (0x539750, Database.cpp, cdecl).
 pub(crate) unsafe extern "C" fn database_build_nation_name_index() {
@@ -6452,6 +6459,24 @@ pub(crate) unsafe fn fill_nation_name_index(t: usize) {
         (G_COMMON_NAME_COUNT, G_COMMON_NAME_TABLE, 8, 0x14, 0x20),
     ] {
         let (mut atual, mut inicio, mut soma, mut how_many) = (0usize, -1i32, 0i32, 0i32);
+        // fix (DEFEITOS_DO_ORIGINAL 0x539750, and the cm0102-bosman-edition row of 0x539750): the group is written
+        // only when it is the nation's longest stretch (a nation with rows in two places kept the last one), and the
+        // last group of the table is written too (the original never wrote it)
+        let write_group = |atual: usize, inicio: i32, soma: i32, how_many: i32, last: bool| {
+            let id = read_i32(atual);
+            let e = read_usize(G_NATION_NAME_INDEX_TABLE).wrapping_add(id.wrapping_mul(0x24) as usize);
+            let before = read_i32(e + d_quantos);
+            if before >= how_many {
+                fixed!("0x539750", "nation {} keeps its longest name stretch ({} rows, not {})", id, before, how_many);
+                return;
+            }
+            if before > 0 || last {
+                fixed!("0x539750", "nation {} name stretch of {} rows written{}", id, how_many, if last { " (the last group)" } else { "" });
+            }
+            write_i32(e + d_soma, soma);
+            write_i32(e + d_inicio, inicio);
+            write_i32(e + d_quantos, how_many); // group size
+        };
         let mut l = 0i32;
         while l < read_i32(qtd) {
             let row = read_usize(tabela) + l as usize * 0x3c;
@@ -6464,11 +6489,7 @@ pub(crate) unsafe fn fill_nation_name_index(t: usize) {
                     how_many += 1;
                 } else {
                     if atual != 0 {
-                        let id = read_i32(atual);
-                        let e = read_usize(G_NATION_NAME_INDEX_TABLE).wrapping_add(id.wrapping_mul(0x24) as usize);
-                        write_i32(e + d_soma, soma);
-                        write_i32(e + d_inicio, inicio);
-                        write_i32(e + d_quantos, how_many); // group size
+                        write_group(atual, inicio, soma, how_many, false);
                     }
                     inicio = l;
                     how_many = 1;
@@ -6477,6 +6498,9 @@ pub(crate) unsafe fn fill_nation_name_index(t: usize) {
                 }
             }
             l += 1;
+        }
+        if atual != 0 {
+            write_group(atual, inicio, soma, how_many, true);
         }
     }
 }

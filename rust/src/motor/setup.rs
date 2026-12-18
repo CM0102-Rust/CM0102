@@ -2906,7 +2906,8 @@ pub(crate) unsafe extern "C" fn setup_build_select_start_season_screen() {
         let item = base + count * 0xd4;
         let year = read_u16(e + key_nation_record::START_DATE_YEAR) as i32;
         if read_u32(e + key_nation_record::SPLIT_SEASON_FLAG) != 0 {
-            format(item + 4, 0xa8049c, n.addr() + nation::SHORT_NAME, year % 100, (year + 1) % 10); // "%s %02d/%02d"
+            // fix (DEFEITOS_DO_ORIGINAL "2009/0"): the second year modulo 10 wrote "09/00"
+            format(item + 4, 0xa8049c, n.addr() + nation::SHORT_NAME, year % 100, (year + 1) % 100); // "%s %02d/%02d"
         } else {
             format(item + 4, 0xa80494, n.addr() + nation::SHORT_NAME, year); // "%s %d"
         }

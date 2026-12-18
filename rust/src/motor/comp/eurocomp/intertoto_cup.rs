@@ -250,10 +250,7 @@ pub(crate) unsafe extern "thiscall" fn intertoto_cup_update_for_date(this: usize
                             write_u32(s, read_usize(e) as u32);
                             write_u8(s + 4, 0);
                             write_u8(s + 5, 0);
-                            let l = read_usize(uefa + cup::ENTRANT_BOOK).wrapping_add((read_i16(uefa + cup::ENTRANT_COUNT) as isize * 6) as usize);
-                            write_u32(l, read_usize(s) as u32);
-                            write_u8(l + 4, 4); // cqi10: the situation of the Intertoto winner in the UEFA book
-                            write_i16(uefa + cup::ENTRANT_COUNT, read_i16(uefa + cup::ENTRANT_COUNT).wrapping_add(1));
+                            entrant_book_append(uefa, read_usize(s), 4); // cqi10: the situation of the Intertoto winner in the UEFA book
                             slot = slot.wrapping_add(1);
                         }
                         i = i.wrapping_add(1);

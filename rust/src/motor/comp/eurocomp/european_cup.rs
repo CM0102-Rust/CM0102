@@ -259,11 +259,7 @@ pub(crate) unsafe extern "thiscall" fn draw_phase1_groups(this: usize) {
             write_usize(e, read_usize(t));
             write_u8(e + 4, 0);
             write_u8(e + 5, 0);
-            let n = uefa.entrant_count() as i32;
-            write_usize(uefa.entrant_book() + (n * 6) as usize, read_usize(e));
-            let n = uefa.entrant_count() as i32;
-            write_u8(uefa.entrant_book() + (n * 6) as usize + 4, 5);
-            uefa.set_entrant_count(((uefa.entrant_count() as u16).wrapping_add(1)) as i16);
+            entrant_book_append(uefa.addr(), read_usize(e), 5);
             write_usize(read_usize(e) + club::CONTINENTAL_COMP_ID, read_usize(KEY_CLUB_COMP_UEFA_CUP));
         }
         k += 1;
@@ -648,11 +644,7 @@ pub(crate) unsafe extern "thiscall" fn draw_phase2_groups(this: usize, attempt: 
         write_u8(e + 4, 0);
         write_usize(e, third);
         write_u8(e + 5, 0);
-        let n = uefa.entrant_count() as i32;
-        write_usize(uefa.entrant_book() + (n * 6) as usize, read_usize(e));
-        let n = uefa.entrant_count() as i32;
-        write_u8(uefa.entrant_book() + (n * 6) as usize + 4, 5);
-        uefa.set_entrant_count(((uefa.entrant_count() as u16).wrapping_add(1)) as i16);
+        entrant_book_append(uefa.addr(), read_usize(e), 5);
         write_usize(read_usize(e) + club::CONTINENTAL_COMP_ID, read_usize(KEY_CLUB_COMP_UEFA_CUP));
         let quarto = Club(read_usize(exe::league_get_table_row(read_usize(this.stages() + b * 4), (3) as i32)));
         quarto.set_continental_comp_id((usize::MAX) as u32);
@@ -1061,10 +1053,16 @@ pub(crate) unsafe fn fill_qualifying_table(this: Cup, t: usize) {
     while i < this.team_count() as i32 {
         let n = this.entrant_count() as i32;
         let list = this.entrant_book();
-        let club = if n != 0 { read_usize(list.wrapping_add((n - i - 1).wrapping_mul(6) as usize)) } else { 0 };
+        // fix (DEFEITOS_DO_ORIGINAL 0x584990): with fewer entrants than rows (+0x36 = 0 included) the original reads
+        // before the list (negative index); such a row stays empty
+        let inside = n - i - 1 >= 0;
+        if !inside {
+            fixed!("0x584990", "qualifying row {} beyond the {} entrants: empty", i, n);
+        }
+        let club = if inside { read_usize(list.wrapping_add((n - i - 1).wrapping_mul(6) as usize)) } else { 0 };
         write_usize(t + k, club);
         let list = this.entrant_book();
-        let code = read_u8(list.wrapping_add(((n - i).wrapping_mul(6) - 2) as usize));
+        let code = if inside { read_u8(list.wrapping_add(((n - i).wrapping_mul(6) - 2) as usize)) } else { 0 };
         write_u8(t + k + 4, match code {
             8 => 2,
             0xd => 1,
@@ -2991,4 +2989,25 @@ pub(crate) unsafe fn link_story_person(text: usize, name: usize, id: u32, names:
 /// Original: `shared_return_zero_ret8` (0x5839d0, european_cup.cpp, thiscall, ret 0x8).
 pub(crate) unsafe extern "thiscall" fn shared_return_zero_ret8(_this: usize, _a: u32, _b: u32) -> u32 {
     0
+}
+
+/// Appends a club with its code to a competition's entrant book (`cup::ENTRANT_BOOK`, 6 bytes a row).
+/// Fix (DEFEITOS_DO_ORIGINAL 0x585a5a, 0x5862a4, 0x633e03): the original adds entrants mid-season without checking the
+/// book's capacity (`cup::ENTRANT_CAPACITY`) and writes past it; a full book grows by 8 rows.
+pub(crate) unsafe fn entrant_book_append(comp: usize, club: usize, code: u8) {
+    let n = read_i16(comp + cup::ENTRANT_COUNT);
+    let cap = read_i16(comp + cup::ENTRANT_CAPACITY);
+    if n >= cap {
+        fixed!("0x585a5a", "entrant book of {:#x} full ({} of {}): grown by 8", comp, n, cap);
+        let grown = exe::crt_realloc(read_usize(comp + cup::ENTRANT_BOOK), ((cap as i32 + 8) * 6) as u32);
+        if grown == 0 {
+            return; // out of memory: the club is not added
+        }
+        write_usize(comp + cup::ENTRANT_BOOK, grown);
+        write_i16(comp + cup::ENTRANT_CAPACITY, cap + 8);
+    }
+    let l = read_usize(comp + cup::ENTRANT_BOOK) + n as usize * 6;
+    write_usize(l, club);
+    write_u8(l + 4, code);
+    write_i16(comp + cup::ENTRANT_COUNT, n + 1);
 }
