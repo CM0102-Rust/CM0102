@@ -2003,7 +2003,15 @@ pub(crate) unsafe extern "thiscall" fn screen_manager_monitor(sm: usize) -> u32 
         match monitor_pick_channel(sm, &mut scan, &mut finished) {
             MonitorPick::Restart => continue,
             MonitorPick::EndCheck => {}
-            MonitorPick::Run(click, who) => code = monitor_run_channel(sm, click, who, start, &mut finished),
+            MonitorPick::Run(click, who) => {
+                code = monitor_run_channel(sm, click, who, start, &mut finished);
+                // fix (DEFEITOS_DO_ORIGINAL idle CPU, community idlesensitivity; approved): with no input the original
+                // spins the screen loop at 100% CPU; a pass with no click and nothing done yields the CPU for 1 ms
+                // (not in the test careers' simulation, whose clock counts the passes)
+                if click as i16 == -1 && code == 0 && finished == 0 && !crate::simulation::clock_on() {
+                    std::thread::sleep(std::time::Duration::from_millis(1));
+                }
+            }
         }
         if finished != 0 || code == -7 {
             break;

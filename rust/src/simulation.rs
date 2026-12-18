@@ -354,6 +354,11 @@ static CLOCK_ON: core::sync::atomic::AtomicBool = core::sync::atomic::AtomicBool
 /// The simulation clock of the game routine `routine` (one of `CLOCK_CALLERS`) without advancing it, or None outside
 /// the simulation. For the comparers' dry runs: a query from the DLL advances the clock of the last caller (0x81b890)
 /// and shifts every wait timed by it (the 318th's real game stalled in August 2001 as the waits grew).
+/// Whether the simulation's own clock is on (the automatic careers of the tests).
+pub(crate) fn clock_on() -> bool {
+    CLOCK_ON.load(Ordering::Relaxed)
+}
+
 pub(crate) fn clock_peek(routine: u32) -> Option<i32> {
     if !CLOCK_ON.load(Ordering::Relaxed) {
         return None;

@@ -61,11 +61,17 @@ pub(crate) unsafe extern "thiscall" fn comp_stats_save(stats: usize, file: usize
         write_usize(stats + comp_stats_runs::SAVED, 0);
         write_u32(stats + comp_stats_runs::SAVED_CAPACITY, 0);
     }
-    comp_stats_write(stats + comp_stats_runs::SAVED_CAPACITY, 4, 1, file, 0x18a0);
+    // fix (DEFEITOS_DO_ORIGINAL 0x4ac4e0, approved): the original wrote `capacity` records, the stale ones beyond the
+    // count included (after restore_team_runs); the file says capacity = count and holds the live records only. Both
+    // the original and this copy load it (the loader reads `capacity` records)
+    let count = read_u32(stats + comp_stats_runs::SAVED_COUNT);
+    let capacity = if read_usize(stats + comp_stats_runs::SAVED) != 0 { count } else { 0 };
+    if read_u32(stats + comp_stats_runs::SAVED_CAPACITY) != capacity {
+        fixed!("0x4ac4e0", "saved runs: {} records written (the original would write {})", capacity, read_u32(stats + comp_stats_runs::SAVED_CAPACITY));
+    }
+    comp_stats_write(&capacity as *const u32 as usize, 4, 1, file, 0x18a0);
     comp_stats_write(stats + comp_stats_runs::SAVED_COUNT, 4, 1, file, 0x18a7);
-    let capacity = read_u32(stats + comp_stats_runs::SAVED_CAPACITY);
-    if capacity != 0 && read_usize(stats + comp_stats_runs::SAVED) != 0 {
-        // the original writes `capacity` records (save_team_runs leaves capacity = count)
+    if capacity != 0 {
         comp_stats_write(read_usize(stats + comp_stats_runs::SAVED), comp_stats_runs::SAVED_SIZE as u32, capacity, file, 0x18b1);
     }
     1
@@ -101,6 +107,11 @@ pub(crate) unsafe extern "thiscall" fn comp_stats_load(stats: usize, file: usize
     comp_stats_read(stats + comp_stats_obj::CLUB_COUNT, 4, 1, file, 0x1765);
     let capacity = read_u32(stats + comp_stats_obj::CLUB_CAPACITY);
     if capacity != 0 {
+        // fix (DEFEITOS_DO_ORIGINAL 0x4ab890, approved): the original did not free the old table (a leak per load)
+        if read_usize(stats + comp_stats_obj::CLUBS) != 0 {
+            fixed!("0x4ab890", "old CLUBS table freed before the load");
+            exe::crt_free(read_usize(stats + comp_stats_obj::CLUBS));
+        }
         let table = comp_stats_table(capacity.wrapping_mul(comp_stats_obj::CLUB_ENTRY_SIZE as u32), 0x1770);
         write_usize(stats + comp_stats_obj::CLUBS, table);
         comp_stats_read(table, comp_stats_obj::CLUB_ENTRY_SIZE as u32, read_u32(stats + comp_stats_obj::CLUB_COUNT), file, 0x1777); // tel41_6: club entries read
@@ -110,6 +121,11 @@ pub(crate) unsafe extern "thiscall" fn comp_stats_load(stats: usize, file: usize
     let version = read_i32(G_GAME_DATA_VERSION).wrapping_abs();
     let capacity = read_u32(stats + comp_stats_obj::PLAYER_CAPACITY);
     if capacity != 0 {
+        // fix (DEFEITOS_DO_ORIGINAL 0x4ab890, approved): the original did not free the old table (a leak per load)
+        if read_usize(stats + comp_stats_obj::PLAYERS) != 0 {
+            fixed!("0x4ab890", "old PLAYERS table freed before the load");
+            exe::crt_free(read_usize(stats + comp_stats_obj::PLAYERS));
+        }
         let table = comp_stats_table(capacity.wrapping_mul(comp_stats_obj::PLAYER_ENTRY_SIZE as u32), 0x1791);
         write_usize(stats + comp_stats_obj::PLAYERS, table);
         if version < COMP_STATS_WHOLE_PLAYER_VERSION {
@@ -141,6 +157,9 @@ pub(crate) unsafe extern "thiscall" fn comp_stats_load(stats: usize, file: usize
     comp_stats_read(stats + comp_stats_runs::SAVED_CAPACITY, 4, 1, file, 0x17f0);
     comp_stats_read(stats + comp_stats_runs::SAVED_COUNT, 4, 1, file, 0x17f7);
     let capacity = read_u32(stats + comp_stats_runs::SAVED_CAPACITY);
+    if read_usize(stats + comp_stats_runs::SAVED) != 0 {
+        exe::crt_free(read_usize(stats + comp_stats_runs::SAVED)); // fix (0x4ab890): the old array was leaked
+    }
     if capacity != 0 {
         let saved = comp_stats_table(capacity.wrapping_mul(comp_stats_runs::SAVED_SIZE as u32), 0x1802);
         write_usize(stats + comp_stats_runs::SAVED, saved);
