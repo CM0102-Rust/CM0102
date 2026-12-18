@@ -33,6 +33,7 @@ This repository starts from the public main (64099b76, 18/12/2026) and fixes, in
 | ENG to 2002-01-01 | batch 1 (26 fixes) | equal: 245,798,433 draws, fingerprint `d5ada91c4b24048d`, 10,254 matches, bank `a54d7954d6518932` |
 | 8 leagues to 2003-01-31 | batch 5 | equal: 2,519,436,398 draws, fingerprint `c71f1a7f124dab61`, 99,330 matches, bank `e16e6462992a7ce7` (1,684 s the DLL, 1,399 s the exe) |
 | ENG to 2002-01-01 | final | equal: 247,131,693 draws, fingerprint `c1c4e5217af76546`, 10,314 matches, bank `9c7f43dbc4cbb9ef` |
+| 8 leagues to 2003-01-31 | final2 (with Lucas's answers) | equal: 2,536,036,562 draws, fingerprint `4e1def0d34a866da`, 99,420 matches, bank `15856d8e5e65de0f` (1,688 s the DLL, 1,514 s the exe); 22 fixes show up in the log, among them the Australian league (0x411d82), the national teams (0x544859, 0x69bafb), the regens (0x5d4d52) and fitness (0x62c976) |
 
 The career without the fixes (public main, `docs/EXE_INDEPENDENTE.md` §6) gave 245,349,756 draws and fingerprint `2e5838c65cb77a0a` under the same conditions: the fixes change the career, as expected, and the change is the same in both binaries.
 

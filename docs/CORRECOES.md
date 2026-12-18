@@ -33,6 +33,7 @@ O `comparar_exe.py` roda a carreira automática de férias duas vezes na mesma p
 | ENG até 2002-01-01 | lote 1 (26 correções) | igual: 245.798.433 sorteios, impressão `d5ada91c4b24048d`, 10.254 partidas, banco `a54d7954d6518932` |
 | 8 ligas até 2003-01-31 | lote 5 | igual: 2.519.436.398 sorteios, impressão `c71f1a7f124dab61`, 99.330 partidas, banco `e16e6462992a7ce7` (1.684 s a DLL, 1.399 s o exe) |
 | ENG até 2002-01-01 | final | igual: 247.131.693 sorteios, impressão `c1c4e5217af76546`, 10.314 partidas, banco `9c7f43dbc4cbb9ef` |
+| 8 ligas até 2003-01-31 | final2 (com as respostas do Lucas) | igual: 2.536.036.562 sorteios, impressão `4e1def0d34a866da`, 99.420 partidas, banco `15856d8e5e65de0f` (1.688 s a DLL, 1.514 s o exe); 22 correções aparecem no log, entre elas a liga australiana (0x411d82), as seleções (0x544859, 0x69bafb), os regens (0x5d4d52) e a forma (0x62c976) |
 
 A carreira sem correções (main público, `docs/EXE_INDEPENDENTE.md` §6) dava 245.349.756 sorteios e a impressão `2e5838c65cb77a0a` nas mesmas condições: as correções mudam a carreira, como esperado, e a mudança é a mesma nos dois binários.
 
