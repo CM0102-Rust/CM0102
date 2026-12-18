@@ -44,6 +44,13 @@ def calcular():
     fora = fora_do_desvio()
     DESCONTADAS[:] = [0, 0]
     feitas = {int(x, 16) for x in re.findall(r'Prologue \{ address: (0x[0-9a-f]+)', open(os.path.join(R, 'rust', 'src', 'motor.rs'), encoding='utf-8').read())}
+    # 16/12/2026: also the routines hooked outside the engine table: the dates (date.rs) and the random draw (rng.rs),
+    # the first ones ported, and those only the standalone exe hooks (standalone.rs, exe/src/fora.rs)
+    for arq, rx in (('rust/src/date.rs', r'Prologue \{ address: (0x[0-9a-f]+)'), ('rust/src/rng.rs', r'\{ (0x[0-9a-f]+) \}'),
+                    ('rust/src/standalone.rs', r'\bhook\((0x[0-9a-f]+)'), ('exe/src/fora.rs', r'\bput\((0x[0-9a-f]+)')):
+        p = os.path.join(R, *arq.split('/'))
+        if os.path.exists(p):
+            feitas |= {int(x, 16) for x in re.findall(rx, open(p, encoding='utf-8').read())}
     por = collections.defaultdict(lambda: [0, 0, 0, 0])  # funções, portadas, bytes, bytes portados
     linhas = mapa()
     # o campo size do mapa conta instrucoes; o tamanho em bytes vai ate o proximo inicio verdadeiro. As entradas
