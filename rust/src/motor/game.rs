@@ -5672,6 +5672,7 @@ pub(crate) unsafe fn game_day_computer_bids() {
 #[allow(dead_code)]
 pub(crate) unsafe extern "C" fn game_main_day_loop() {
     crate::perf::since_start();
+    crate::perf::start_sampler();
     let mut next_turn = [0u16; 4];
     exe::date_date_54a110(next_turn.as_mut_ptr() as usize);
         let mut last_year = 0u16;

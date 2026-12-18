@@ -1,9 +1,76 @@
-# Desempenho: marcos medidos
+# Desempenho do jogo (ramo `desempenho`)
+
+O pedido do Lucas (18/12/2026): multithread com medição do ganho de tempo (criação do jogo, processamento), 64 bits se possível, e otimizar a lógica do processamento, aproveitando o paralelismo (hoje as partidas são simuladas uma de cada vez). O trabalho fica no ramo `desempenho` do CM0102-Fixes.
+
+## 1. As ferramentas de medição
+
+- **A tabela de tempos** (`rust/src/perf.rs`): o `timed!("nome", expr)` soma o tempo e as chamadas de cada fase. O laço do dia, a fatia do mundo, os lances da IA, o dia de jogos (por partida: escalação, motor, estatísticas, resultado), os jogos simulados e os passos do `create_game` estão marcados. O `ddraw.log` recebe a tabela (`perf ...`) a cada 30 dias de jogo e no fim da carreira de teste. Vale no jogo normal e na simulação dos testes.
+- **O perfil por amostragem** (`CM_PERFIL=1`): uma thread interrompe a thread do jogo a cada milissegundo e anota a instrução em que ela está. `engenharia-reversa/perfil.py LOG --mapa MAPA` traduz os endereços em funções pelo mapa do linker.
+- **`CM_THREADS=N`**: o número de threads das regiões paralelas (`rust/src/parallel.rs`). Com 1, o mesmo trabalho roda em ordem na thread do jogo, e é a conferência de que o resultado não depende das threads. O `simular.py` repassa `CM_PERFIL` e `CM_THREADS` só quando pedidos (a CRT copia o ambiente para o heap, e uma variável a mais muda a carreira).
+
+## 2. Onde vai o tempo
+
+**Carreira de teste** (exe, ENG até 2002-01-01, 4 meses de jogo, modo de simulação), antes de mexer: 64 s.
+
+| Fase | Tempo |
+|---|---|
+| listas de posição da IA (`sort_position_lists`, todo dia) | 16,6 s |
+| jogos simulados das ligas não escolhidas (~7 mil partidas pelo motor) | 11,9 s |
+| partidas do dia: escalação (`init_match`) 6,0 s, motor 2,4 s, estatísticas 0,8 s | 11,3 s |
+| lances da IA (atualização das listas de cada clube 6,3 s) | 8,4 s |
+| dia de cada pessoa | 5,7 s |
+| criação do jogo | 4,3 s |
+
+**Jogo normal** (exe, sem simulação, carreira de férias, 600 s pelo `normal_exe.py --teste novo`): a maior parte do tempo é espera, não cálculo.
+
+| Fase | Tempo |
+|---|---|
+| `match day pick` (espera o relógio dos jogos de fundo) | 198 s |
+| turno do humano (telas) | 76 s |
+| dia do mundo | 62 s |
+| listas da IA | 29 s |
+| jogos simulados | 18 s |
+| partidas do dia | 17 s |
+
+**Perfil por amostragem** (ENG até 2002-01-01, depois das otimizações do §3):
+- custo dos testes: cerca de 31% do tempo. São 20% nos desvios com pilha particular, que existem só no modo de simulação, e 11% no registro de cada sorteio (`record_draw`, `check_thread`);
+- custo do jogo:
+  - escalação, avaliação de cada jogador para cada posição: cerca de 12% (`lineup_slot_score` 7,8%, `perceived_ability` 4,3%);
+  - força do time (`team_strength`): 5,2%;
+  - escolha de técnico (`score_staff_for_job`): 4,5%;
+  - desempenho na partida (`match_performance`): 2,6%;
+  - listas de compras da IA (`fill_shortlist_slot`): 2,5%.
+
+## 3. O que já foi feito (mesma carreira, conferida)
+
+| Mudança | Ganho | Prova |
+|---|---|---|
+| `covered!` com um contador próprio por ponto do código. Antes: um mutex e uma busca linear entre milhares de nomes a cada passagem, inclusive dentro de comparadores do `qsort` | ENG até 2002-01-01: **64 s → 40 s** no exe, 67 s → 37 s na DLL | a carreira DLL × exe deu igual (247.662.790 sorteios, impressão `c189c29a6bec8aea`, banco `7ed3084cd4aefe5a`), os mesmos sorteios e o mesmo banco de antes |
+| `sort_position_lists`: as chaves numa passada e as 32 listas ordenadas pelo mesmo `qsort` do VC6, com o comparador Rust chamado direto, em paralelo | 16,6 s → 2,1 s | idem |
+
+A impressão das partidas mudou (`1c2b60d8…` → `5637003a…`) com o mesmo jogo, os mesmos sorteios e o mesmo banco: são bytes não iniciados dentro do motor da partida (sobras de pilha), que mudam com o código. A DLL e o exe continuam iguais entre si.
+
+## 4. Os próximos passos
+
+1. **As partidas do dia em paralelo.** Cada partida já cria o próprio motor e os resultados são aplicados depois, num laço à parte. Falta:
+   - um gerador de sorteios por partida, semeado pelo dia e pelo jogo, para a carreira não depender das threads (também resolve o item 5 das perguntas: os jogos de fundo dependem da velocidade da máquina);
+   - um alocador por partida (o heap do jogo é de uma thread só e reproduzível pelos endereços);
+   - desvios que não usem a pilha particular fora da thread do jogo;
+   - o que o motor grava fora dele, recolhido e aplicado em ordem fixa.
+
+   A carreira passa a ser outra, mas igual entre execuções.
+2. **Os jogos simulados** (~7 mil partidas em 4 meses): os mesmos requisitos, por grupo.
+3. **A escalação** (`match_man_init`, `lineup_slot_score`): o mesmo jogador é avaliado para as mesmas posições várias vezes; guardar as notas.
+4. **Os lances da IA**: um clube por thread na avaliação, aplicando os lances em ordem.
+5. **O ritmo de tempo real do jogo normal** (o `pick` de 198 s): decisão de jogo, a combinar com o item 5.
+6. **64 bits**: depende da troca dos endereços fixos e dos ponteiros de 32 bits dos dados por símbolos e índices (opção B do `EXE_INDEPENDENTE.md`) e de como fazer as contas do x87 em 80 bits sem ele (§5); por partes, depois do paralelismo.
+
+## 5. Marcos medidos antes (15/11/2026, com a DLL de trabalho)
 
 Medições com a DLL de trabalho (desvios no exe original), para comparar quando houver um executável próprio.
 Sempre na mesma bancada e com a máquina sem outros testes; cada número foi repetido e deu igual.
 
-## Criar um jogo novo (do início do processo até o primeiro dia da carreira)
+### Criar um jogo novo (do início do processo até o primeiro dia da carreira)
 
 `simular.py --ate 2001-07-25 --motor sim --modo {rust|original} --ligas {ENG|MUNDO}`, bancada 5, 15/11/2026,
 com 2.478 rotinas em Rust (leva 299 publicada).

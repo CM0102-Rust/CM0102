@@ -152,7 +152,7 @@ pub(crate) unsafe fn simulated_stats_play_group(this: usize, g: usize, game: usi
     let mut k = 0;
     while k < count() as usize {
         clubs[k] = read_i32(simulated_group_slot(this, g, k));
-        free[k] = simulated_stats_free_players(clubs[k]);
+        free[k] = crate::timed!("sim: free players", simulated_stats_free_players(clubs[k]));
         if free[k] > 0 {
             with_free += 1;
         }
@@ -181,7 +181,7 @@ pub(crate) unsafe fn simulated_stats_play_group(this: usize, g: usize, game: usi
         if free[k] <= 0 || free[k + 1] <= -1 { // sx20_1: a pair needs free players
             break;
         }
-        if simulated_stats_play_match(game, clubs[k], clubs[k + 1]) {
+        if crate::timed!("sim: play match", simulated_stats_play_match(game, clubs[k], clubs[k + 1])) {
             k += 2;
         }
     }
@@ -382,11 +382,11 @@ pub(crate) unsafe fn simulated_stats_play_match(game: usize, home: i32, away: i3
         show_error_at(0xa8278c, 0x15e);
         return false;
     }
-    if exe::cm3_match_engine_init_match(engine, game, 1, 0usize, 0) == 0 {
+    if crate::timed!("sim: init_match", exe::cm3_match_engine_init_match(engine, game, 1, 0usize, 0)) == 0 {
         return false;
     }
     covered!("sx20_1 simulated match");
-    exe::cm3_match_engine_run_match_steps(engine, -1);
+    crate::timed!("sim: engine run", exe::cm3_match_engine_run_match_steps(engine, -1));
     exe::match_stats_fill_match_record(read_usize(G_MATCH_STATS), engine, SIMULATED_MATCH_RECORD, 0);
     for (owner, routine) in SIMULATED_MATCH_RECORDERS { // sx20_1: the routines that take the match
         let record: unsafe extern "thiscall" fn(usize, usize, usize) = core::mem::transmute(routine);
