@@ -31,8 +31,8 @@ This repository starts from the public main (64099b76, 18/12/2026) and fixes, in
 | Career | Binaries | Result |
 |---|---|---|
 | ENG to 2002-01-01 | batch 1 (26 fixes) | equal: 245,798,433 draws, fingerprint `d5ada91c4b24048d`, 10,254 matches, bank `a54d7954d6518932` |
-| 8 leagues to 2003-01-31 | batch 5 | RESULTADO_8LIGAS |
-| ENG to 2002-01-01 | final | RESULTADO_FINAL_ENG |
+| 8 leagues to 2003-01-31 | batch 5 | equal: 2,519,436,398 draws, fingerprint `c71f1a7f124dab61`, 99,330 matches, bank `e16e6462992a7ce7` (1,684 s the DLL, 1,399 s the exe) |
+| ENG to 2002-01-01 | final | equal: 247,131,693 draws, fingerprint `c1c4e5217af76546`, 10,314 matches, bank `9c7f43dbc4cbb9ef` |
 
 The career without the fixes (public main, `docs/EXE_INDEPENDENTE.md` §6) gave 245,349,756 draws and fingerprint `2e5838c65cb77a0a` under the same conditions: the fixes change the career, as expected, and the change is the same in both binaries.
 
@@ -52,15 +52,32 @@ fix 0x8c3ba6 (#1): loaned player 0x1b9c4872: the match counts for his work permi
 fix 0x84aec6 (#1): bid markers cleared for a club in state 2
 ```
 
-VISTAS_8LIGAS
+The 8-league career to 2003-01-31 also showed:
+
+```
+fix 0x79cee0 (#1): referee second name from the second-name table
+fix 0x62b7b0 (#1): injury lowers pace 19 (the original would lower acceleration 18)
+fix 0x7a65d0 (#1): player-coach 0x1b9bda04 in one empty coach slot only
+fix 0x6ef644 (#1): match player byte +0x112 251 kept at 127
+fix 0x931ae0 (#1): year rating entry 0x27282bc5 found in an unfilled slot: collected
+fix 0x60ba80 (#1): club row 1215 -> 669: 2 keys rewritten (the original would rewrite 1)
+fix 0x539750 (#1): nation 56 name stretch of 3 rows written (the last group)
+fix 0x92bf50 (#1): World Cup draw slots zeroed (the heap left something there)
+fix 0x7a1737 (#1): free memory 4095 + 4095 MB (the 32-bit sum would wrap)
+fix club +0x80 (#1): club 2340 without reputation: 3483 (the original would write -101)
+```
+
+The DLL's and the exe's `fix` lines are the same, except 0x7a1737: in simulation mode the DLL fixes the free memory at 2047 MB, and the exe reads the machine's (with more than 4 GB the original's sum would wrap).
+
+Fixes seen in the careers (19 of the 64 `fixed!` marks): 0x697c40, 0x5d6d10, 0x868830, 0x6ec010, 0x7772f7, 0x84aec6, 0x8c3ba6, 0x90d893, 0x4a19f0, 0x539750, 0x60ba80, 0x62b7b0, 0x6ef644, 0x79cee0, 0x7a1737, 0x7a65d0, 0x92bf50, 0x931ae0, club +0x80.
 
 ### 3.3 The normal game
 
-`normal_exe.py` (no `CM_*` variable, no simulation, a window on a desktop of its own) with the final exe, in `D:\Sistemas\clz_testes\fixes_normal`: NORMAL_EXE
+`normal_exe.py` (no `CM_*` variable, no simulation, a window on a desktop of its own) with the final exe, in `D:\Sistemas\clz_testes\fixes_normal`: settings, new game and save load (FeriasTesteSave), 300 s each, no stop, no box and in the 800×600 window (result in `fixes_notas\normal_exe_final.txt`).
 
 ### 3.4 What was not exercised
 
-The fixes of rare paths do not show up in the test careers: the unedited 2001 database has no club without a nation, no league without clubs, no nation with 16 leagues, no incomplete Swedish section (the extra division is not chosen), no money above 2 billion, no age above 127 and no player with more than 255 caps. For those the proof is the reading of the code against the disassembly cited in the list. NAO_VISTAS
+The fixes of rare paths do not show up in the test careers: the unedited 2001 database has no club without a nation, no league without clubs, no nation with 16 leagues, no incomplete Swedish section (the extra division is not chosen), no money above 2 billion, no age above 127 and no player with more than 255 caps. For those the proof is the reading of the code against the disassembly cited in the list. The other fixes (the null guards, money above 2 billion, the extra Swedish division, the screen texts) were not exercised by a career; the exe with all of them passed the normal game (§3.3) and the careers above.
 
 ## 4. Questions for Lucas
 

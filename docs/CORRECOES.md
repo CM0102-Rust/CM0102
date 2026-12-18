@@ -31,8 +31,8 @@ O `comparar_exe.py` roda a carreira automática de férias duas vezes na mesma p
 | Carreira | Binários | Resultado |
 |---|---|---|
 | ENG até 2002-01-01 | lote 1 (26 correções) | igual: 245.798.433 sorteios, impressão `d5ada91c4b24048d`, 10.254 partidas, banco `a54d7954d6518932` |
-| 8 ligas até 2003-01-31 | lote 5 | RESULTADO_8LIGAS |
-| ENG até 2002-01-01 | final | RESULTADO_FINAL_ENG |
+| 8 ligas até 2003-01-31 | lote 5 | igual: 2.519.436.398 sorteios, impressão `c71f1a7f124dab61`, 99.330 partidas, banco `e16e6462992a7ce7` (1.684 s a DLL, 1.399 s o exe) |
+| ENG até 2002-01-01 | final | igual: 247.131.693 sorteios, impressão `c1c4e5217af76546`, 10.314 partidas, banco `9c7f43dbc4cbb9ef` |
 
 A carreira sem correções (main público, `docs/EXE_INDEPENDENTE.md` §6) dava 245.349.756 sorteios e a impressão `2e5838c65cb77a0a` nas mesmas condições: as correções mudam a carreira, como esperado, e a mudança é a mesma nos dois binários.
 
@@ -52,15 +52,32 @@ fix 0x8c3ba6 (#1): loaned player 0x1b9c4872: the match counts for his work permi
 fix 0x84aec6 (#1): bid markers cleared for a club in state 2
 ```
 
-VISTAS_8LIGAS
+Na carreira de 8 ligas até 2003-01-31 apareceram também:
+
+```
+fix 0x79cee0 (#1): referee second name from the second-name table
+fix 0x62b7b0 (#1): injury lowers pace 19 (the original would lower acceleration 18)
+fix 0x7a65d0 (#1): player-coach 0x1b9bda04 in one empty coach slot only
+fix 0x6ef644 (#1): match player byte +0x112 251 kept at 127
+fix 0x931ae0 (#1): year rating entry 0x27282bc5 found in an unfilled slot: collected
+fix 0x60ba80 (#1): club row 1215 -> 669: 2 keys rewritten (the original would rewrite 1)
+fix 0x539750 (#1): nation 56 name stretch of 3 rows written (the last group)
+fix 0x92bf50 (#1): World Cup draw slots zeroed (the heap left something there)
+fix 0x7a1737 (#1): free memory 4095 + 4095 MB (the 32-bit sum would wrap)
+fix club +0x80 (#1): club 2340 without reputation: 3483 (the original would write -101)
+```
+
+As linhas `fix` da DLL e do exe são as mesmas, menos a 0x7a1737: no modo de simulação a DLL fixa a memória livre em 2047 MB, e o exe lê a da máquina (com mais de 4 GB a soma do original daria a volta).
+
+Correções vistas nas carreiras (19 das 64 marcas `fixed!`): 0x697c40, 0x5d6d10, 0x868830, 0x6ec010, 0x7772f7, 0x84aec6, 0x8c3ba6, 0x90d893, 0x4a19f0, 0x539750, 0x60ba80, 0x62b7b0, 0x6ef644, 0x79cee0, 0x7a1737, 0x7a65d0, 0x92bf50, 0x931ae0, club +0x80.
 
 ### 3.3 O jogo normal
 
-`normal_exe.py` (sem variável `CM_*`, sem simulação, janela numa área de trabalho própria) com o exe final, na pasta `D:\Sistemas\clz_testes\fixes_normal`: NORMAL_EXE
+`normal_exe.py` (sem variável `CM_*`, sem simulação, janela numa área de trabalho própria) com o exe final, na pasta `D:\Sistemas\clz_testes\fixes_normal`: configurações, jogo novo e carga de save (FeriasTesteSave), 300 s cada, sem parada, sem caixa e na janela de 800×600 (resultado em `fixes_notas\normal_exe_final.txt`).
 
 ### 3.4 O que não foi exercitado
 
-As correções de caminhos raros não aparecem nas carreiras de teste: o banco de 2001 sem edição não tem clube sem nação, liga sem clube, nação com 16 ligas, seção sueca incompleta (a divisão extra não é escolhida), estouro de dinheiro acima de 2 bilhões, idade acima de 127 ou mais de 255 jogos pela seleção. Nelas a prova é a leitura do código contra a desmontagem citada na lista. NAO_VISTAS
+As correções de caminhos raros não aparecem nas carreiras de teste: o banco de 2001 sem edição não tem clube sem nação, liga sem clube, nação com 16 ligas, seção sueca incompleta (a divisão extra não é escolhida), estouro de dinheiro acima de 2 bilhões, idade acima de 127 ou mais de 255 jogos pela seleção. Nelas a prova é a leitura do código contra a desmontagem citada na lista. As outras correções (as proteções contra nulo, o dinheiro acima de 2 bilhões, a divisão sueca extra, os textos de tela) não foram exercitadas por carreira; o exe com todas elas passou no jogo normal (§3.3) e nas carreiras acima.
 
 ## 4. Perguntas ao Lucas
 
