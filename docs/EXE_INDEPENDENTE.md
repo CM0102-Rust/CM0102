@@ -188,6 +188,21 @@ E apareceram dois defeitos reais, de código do original lido como dado:
 - `foto.txt` na pasta do jogo, com `CM_RASTRO`: só a foto da memória do dia (`dados.bin`, `heap.bin`), sem a lista de sorteios.
 - O log diário traz a palavra de controle da FPU (`fcw=`); o `exit` registra os endereços de código da pilha.
 
+**O jogo normal** (`normal_exe.py`, 18/12/2026). As provas acima rodam em modo de simulação, que desvia rotinas por conta própria (o relógio fixo, o `time()`, o disco e a memória). Uma rotina que só a simulação desvia nunca chega à armadilha nessas provas. Foi o que aconteceu com o `time()` da CRT (0x946ebb): o Lucas abriu o `cm0102-rust-1080.exe` numa pasta limpa e o exe parou logo depois do hall da fama. O `time()` agora é Rust (`vc6crt::time`, com GetLocalTime, GetSystemTime e o fuso, como o original). O `inventario_exe.py` passou a não contar os desvios da simulação e da sonda de pilha, que só existem sob as suas variáveis; com o porte, nada mais falta.
+
+O `normal_exe.py` abre o exe como um jogador abre, sem nenhuma variável `CM_*` e sem simulação, numa cópia da pasta limpa (`clz_testes\exe_normal`). A janela é de verdade, numa área de trabalho própria, fora da tela do Lucas. Faz três testes e falha com `exe: STOP`, `exe: FATAL`, uma caixa do jogo ou o exe saindo antes da hora:
+- `config`: sem `game.cfg`, o jogo para na tela Game Settings. No 800×600 o teste clica Sound Off e Ok por `PostMessage` e confere que o jogo grava o `game.cfg` e chega ao menu Setup Game;
+- `novo`: com o `game.cfg` de teste, jogo novo pelo `auto_setup.cfg` (técnico de férias);
+- `carga`: com o `game.cfg` de teste, `-load` de uma cópia do FeriasTesteSave.
+
+O jogo novo achou um segundo defeito, do porte e não só do exe: a notícia de oferta (`write_offer_made_news_text`, 0x8d3520) lia o gênero do clube vendedor antes de saber se havia vendedor. Com um jogador sem clube (vendedor −1), a leitura caía 0x245 bytes antes da tabela de clubes. No exe essa tabela começa uma região do heap e o endereço não está mapeado, então o jogo caía ao montar a tela de notícias. O original só lê o vendedor no ramo em que ele existe, e o porte agora faz o mesmo.
+
+`--dll` roda a referência (o exe original com a `ddraw.dll`) nas mesmas condições; `--dll --puro --gdi` roda o `cm0102_GDI` puro, sem nada nosso, que desenha por GDI e por isso sai na foto (o original DirectDraw puro não abre no Windows 11 e na área de trabalho própria sai preto). Por elas se viu que:
+- a tela preta com elipses do 1080 numa janela de 800×600, sem `game.cfg`, é igual na DLL: é a apresentação, não o exe;
+- o menu Setup Game translúcido por cima da tela Game Settings, depois do Ok, é o comportamento do próprio jogo: o GDI puro mostra a mesma imagem.
+
+`--cdb` roda sob o cdb (Windows Kits, x86): numa queda ficam `cdb.txt` (registradores e pilha) e `queda.dmp`; os endereços da pilha se resolvem pelo mapa do linker (`comparar_exe.chamador`). O teste guarda a foto da janela (`foto_*.png`) e o log (`ddraw_*.txt`) de cada teste. Resultado em 18/12/2026, exe com as duas correções, 15 minutos por teste sob o cdb: configurações, jogo novo e carga sem STOP e sem queda, nas duas resoluções.
+
 ## 7. Próximos passos desta frente
 
 1. ~~A CRT inteira; os construtores, o `WinMain`, a bomba de mensagens e o laço do jogo; os recursos; os desvios de volta à original; o modo 1080, incluindo as 15 rotinas que o 1080 reescreve; as provas da carreira e do save~~ (feito, §1 a §6).

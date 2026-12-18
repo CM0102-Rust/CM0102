@@ -82,7 +82,10 @@ def main():
     lista = '--lista' in sys.argv
     exe = sys.argv[sys.argv.index('--exe') + 1] if '--exe' in sys.argv else EXE
     todos = dict(fontes())
-    desviadas = {int(a, 16) for t in todos.values() for a in PROLOGO.findall(t) + exe_so(t)}
+    # the simulation's and the stack probe's hooks are installed only under their variables (CM_PARAR_EM, CM_SONDA_*):
+    # in the normal game they do not exist (0x946ebb, time(), was hooked only by the simulation)
+    so_sob_variavel = {os.path.join(SRC, f) for f in ('simulation.rs', 'stack_probe.rs')}
+    desviadas = {int(a, 16) for p, t in todos.items() if p not in so_sob_variavel for a in PROLOGO.findall(t) + exe_so(t)}
     for p in glob.glob(os.path.join(R, 'exe', 'src', '*.rs')):
         t = open(p, encoding='utf-8').read()
         desviadas |= {int(a, 16) for a in exe_so(t)}

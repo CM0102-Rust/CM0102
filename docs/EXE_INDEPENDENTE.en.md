@@ -188,6 +188,21 @@ And two real defects showed up, original code read as data:
 - `foto.txt` in the game folder, with `CM_RASTRO`: only the day's memory snapshot (`dados.bin`, `heap.bin`), without the draw list.
 - The daily log carries the FPU control word (`fcw=`); `exit` logs the code addresses on its stack.
 
+**The normal game** (`normal_exe.py`, 18/12/2026). The proofs above run in simulation mode, which hooks routines of its own (the fixed clock, `time()`, the disk and the memory). A routine only the simulation hooks never reaches the trap in those proofs. That happened with the CRT's `time()` (0x946ebb): Lucas opened `cm0102-rust-1080.exe` in a clean folder and the exe stopped right after the hall of fame. `time()` is now Rust (`vc6crt::time`, with GetLocalTime, GetSystemTime and the time zone, like the original). `inventario_exe.py` no longer counts the simulation's and the stack probe's hooks, which exist only under their variables; with the port, nothing else is missing.
+
+`normal_exe.py` opens the exe as a player does, with no `CM_*` variable and no simulation, in a copy of the clean folder (`clz_testes\exe_normal`). The window is real, on a desktop of its own, off Lucas's screen. It runs three tests and fails on `exe: STOP`, `exe: FATAL`, a game message box or the exe leaving early:
+- `config`: with no `game.cfg` the game stops on the Game Settings screen. In 800×600 the test clicks Sound Off and Ok through `PostMessage` and checks that the game writes `game.cfg` and reaches the Setup Game menu;
+- `novo`: with the test `game.cfg`, a new game from `auto_setup.cfg` (holiday manager);
+- `carga`: with the test `game.cfg`, `-load` of a copy of FeriasTesteSave.
+
+The new game found a second defect, of the port and not only of the exe: the offer news (`write_offer_made_news_text`, 0x8d3520) read the selling club's gender before knowing whether there was a seller. With a free agent (seller −1) the read fell 0x245 bytes before the club table. In the exe that table starts a heap region and the address is not mapped, so the game crashed while building the news screen. The original reads the seller only on the branch where it exists, and the port now does the same.
+
+`--dll` runs the reference (the original exe with `ddraw.dll`) in the same conditions; `--dll --puro --gdi` runs the bare `cm0102_GDI`, with nothing of ours, which draws through GDI and so shows in the photo (the bare DirectDraw original does not open on Windows 11 and is black on a desktop of its own). They showed that:
+- the black screen with ellipses of 1080 in an 800×600 window, with no `game.cfg`, is the same in the DLL: it is the presentation, not the exe;
+- the translucent Setup Game menu over the Game Settings screen, after Ok, is the game's own behaviour: the bare GDI exe shows the same picture.
+
+`--cdb` runs under cdb (Windows Kits, x86): a crash leaves `cdb.txt` (registers and stack) and `queda.dmp`; the stack addresses resolve through the linker's map (`comparar_exe.chamador`). The test keeps each test's window photo (`foto_*.png`) and log (`ddraw_*.txt`). Result on 18/12/2026, exe with both fixes, 15 minutes per test under cdb: settings, new game and load with no STOP and no crash, in both resolutions.
+
 ## 7. Next steps of this front
 
 1. ~~The whole CRT; the constructors, `WinMain`, the message pump and the game loop; the resources; the fallbacks to the original; the 1080 mode, including the 15 routines the 1080 rewrites; the career and save proofs~~ (done, §1 to §6).
