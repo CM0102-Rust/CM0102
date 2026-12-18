@@ -8875,7 +8875,8 @@ pub(crate) unsafe fn info_tab_money_views(top: i32, bottom: i32, view: u8, fin: 
     }
     money_view_label(area, 7, 0x98fadc, MONEY_VIEW_EMPTY_TEXT); // "  Balance<%s - COMMENT - bank balance>"
     let balance = fin.balance();
-    *cash = if balance < 0 { (balance as u32).wrapping_neg() } else { balance as u32 };
+    // fix (DEFEITOS_DO_ORIGINAL 0x43f460): the original showed only the balance's low dword
+    cash_set_wide(cash as *mut u32 as usize, balance.wrapping_abs());
     let colour = money_view_signed_text(cash, balance < 0);
     money_view_cell(area, 1, 7, align, colour);
     money_view_label(area, 8, 0x98fac8, 0); // "  Transfer Funds"
@@ -8883,7 +8884,7 @@ pub(crate) unsafe fn info_tab_money_views(top: i32, bottom: i32, view: u8, fin: 
         text(MONEY_VIEW_TEXT, 0x98fab8); // "None available"
         G_GUI_COLOUR_RED
     } else {
-        *cash = exe::finance_get_transfer_budget(fin, 0, 0, 0usize, 1, 0) as u32;
+        cash_set_wide(cash as *mut u32 as usize, exe::finance_get_transfer_budget(fin, 0, 0, 0usize, 1, 0));
         money_view_format(cash, MONEY_VIEW_TEXT, MONEY_VIEW_TEXT_SIZE, 6);
         if money_view_len(MONEY_VIEW_TEXT) > 0xd {
             money_view_format(cash, MONEY_VIEW_TEXT, MONEY_VIEW_TEXT_SIZE, 0x21);
@@ -12359,16 +12360,18 @@ pub(crate) unsafe fn money_view_format(cash: &u32, buf: usize, size: u32, flags:
 
 /// A finance block's income: the low dword of the players sold (+8, an i64) plus the eight dwords +0x30..+0x4c (gate
 /// receipts, +0x34, prize money, season tickets, +0x40, other income, TV, merchandising), wrapping 32-bit.
-pub(crate) unsafe fn money_view_income_total(fin: Finance, block: usize) -> u32 {
+pub(crate) unsafe fn money_view_income_total(fin: Finance, block: usize) -> i64 {
+    // fix (DEFEITOS_DO_ORIGINAL 0x43f460): the original took the low dword of the players sold and added in 32 bits
     let b = fin.addr() + block;
-    (0..8).fold(read_u32(b + 8), |s, k| s.wrapping_add(read_u32(b + finance_period::GATE_RECEIPTS + 4 * k)))
+    (0..8).fold(read_i64(b + 8), |s, k| s.wrapping_add(read_i32(b + finance_period::GATE_RECEIPTS + 4 * k) as i64))
 }
 
 /// A finance block's expenditure: the low dword of the players bought (+0, an i64) plus the eight dwords +0x10..+0x2c
 /// (other costs, +0x14, fines, ground, wages, dividends, bonuses, signing-on fees), wrapping 32-bit.
-pub(crate) unsafe fn money_view_expenditure_total(fin: Finance, block: usize) -> u32 {
+pub(crate) unsafe fn money_view_expenditure_total(fin: Finance, block: usize) -> i64 {
+    // fix (DEFEITOS_DO_ORIGINAL 0x43f460): the original took the low dword of the players bought and added in 32 bits
     let b = fin.addr() + block;
-    (0..8).fold(read_u32(b), |s, k| s.wrapping_add(read_u32(b + finance_period::OTHER_COSTS + 4 * k)))
+    (0..8).fold(read_i64(b), |s, k| s.wrapping_add(read_i32(b + finance_period::OTHER_COSTS + 4 * k) as i64))
 }
 
 /// A row title in column 0: the translated `fmt` (with `arg`) in pale grey, left aligned (1), font 3.
@@ -12387,8 +12390,8 @@ pub(crate) unsafe fn money_view_cell(area: usize, col: usize, row: usize, align:
 
 /// A total cell (Income, Expenditure): `cash` = `value`, formatted with flags 0x22 (0x21 when longer than 13
 /// characters) in yellow; returns its display amount with flags 0x20 (read before the cell is added).
-pub(crate) unsafe fn money_view_total_cell(cash: &mut u32, area: usize, col: usize, row: usize, align: usize, value: u32) -> i64 {
-    *cash = value;
+pub(crate) unsafe fn money_view_total_cell(cash: &mut u32, area: usize, col: usize, row: usize, align: usize, value: i64) -> i64 {
+    cash_set_wide(cash as *mut u32 as usize, value);
     money_view_format(cash, MONEY_VIEW_TEXT, MONEY_VIEW_TEXT_SIZE, 0x22);
     if money_view_len(MONEY_VIEW_TEXT) > 0xd {
         money_view_format(cash, MONEY_VIEW_TEXT, MONEY_VIEW_TEXT_SIZE, 0x21);

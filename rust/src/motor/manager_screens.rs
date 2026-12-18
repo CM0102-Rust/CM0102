@@ -1727,10 +1727,10 @@ pub(crate) unsafe fn manager_stats_stat_text(stat: u8, nation: i32, s: usize, re
         }
         11 => number(i16_(manager_record::PLAYERS_BOUGHT)),
         12 => number(i16_(manager_record::PLAYERS_SOLD)),
-        13 if read_u32(rec + manager_record::BIGGEST_PURCHASE_FEE) != 0 => manager_stats_money(read_u32(rec + manager_record::BIGGEST_PURCHASE_FEE)),
-        14 if read_u32(rec + manager_record::BIGGEST_SALE_FEE) != 0 => manager_stats_money(read_u32(rec + manager_record::BIGGEST_SALE_FEE)),
-        15 if read_u64(rec + manager_record::PURCHASES_TOTAL) != 0 => manager_stats_money(read_u32(rec + manager_record::PURCHASES_TOTAL)),
-        16 if read_u64(rec + manager_record::SALES_TOTAL) != 0 => manager_stats_money(read_u32(rec + manager_record::SALES_TOTAL)),
+        13 if read_u32(rec + manager_record::BIGGEST_PURCHASE_FEE) != 0 => manager_stats_money(read_i32(rec + manager_record::BIGGEST_PURCHASE_FEE) as i64),
+        14 if read_u32(rec + manager_record::BIGGEST_SALE_FEE) != 0 => manager_stats_money(read_i32(rec + manager_record::BIGGEST_SALE_FEE) as i64),
+        15 if read_u64(rec + manager_record::PURCHASES_TOTAL) != 0 => manager_stats_money(read_i64(rec + manager_record::PURCHASES_TOTAL)),
+        16 if read_u64(rec + manager_record::SALES_TOTAL) != 0 => manager_stats_money(read_i64(rec + manager_record::SALES_TOTAL)),
         3 | 5 | 6 | 10 | 13..=16 => copy_to_work_text(DASH),
         _ => copy_to_work_text(0xa14f84),
     }
@@ -1738,8 +1738,10 @@ pub(crate) unsafe fn manager_stats_stat_text(stat: u8, nation: i32, s: usize, re
 
 /// The money statistics: the 32-bit fee through a local `Cash` (`exe::cash_get_display_amount` and
 /// `exe::cash_format_money` with flags 5) into the work text.
-pub(crate) unsafe fn manager_stats_money(fee: u32) {
-    let cash = fee;
+pub(crate) unsafe fn manager_stats_money(fee: i64) {
+    // fix (DEFEITOS_DO_ORIGINAL 0x6b0366, 0x6b0399): the original put only the low dword of the 64-bit totals in the Cash
+    let mut cash = 0u32;
+    cash_set_wide(&mut cash as *mut u32 as usize, fee);
     let amount = exe::cash_get_display_amount(&cash, 5);
     exe::cash_format_money(0xde1f64usize, 0x7d0, amount, 5);
 }

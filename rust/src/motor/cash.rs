@@ -78,7 +78,7 @@ pub(crate) unsafe extern "C" fn cash_get_rounding_step(amount: i64, flags: u32) 
 /// flags (half a step up, then down to the step, in signed 64-bit division).
 /// Original: `Cash::get_display_amount` (0x43f460, cash.cpp, thiscall, ret 4).
 pub(crate) unsafe extern "thiscall" fn cash_get_display_amount(cash: usize, flags: u32) -> i64 {
-    let amount = (read_i32(cash) as f64 * read_f64(CURRENCY_RATE)) as i64;
+    let amount = (cash_stored(cash) as f64 * read_f64(CURRENCY_RATE)) as i64;
     if flags & 0x20 != 0 {
         return amount;
     }
@@ -94,8 +94,8 @@ pub(crate) unsafe extern "thiscall" fn cash_get_display_amount(cash: usize, flag
 /// dropped. A currency without a billions unit writes billions as whole millions with the separator. Zero and negative
 /// amounts are written "0"; spaces in the result become '|' (the screens' non-breaking space). Returns 1, or 0 with
 /// the assertion box (line 0x2f3) when the buffer is null or shorter than 25.
-/// Defect of the original: a single-digit amount is written "0" (the jump table starts at two digits and one digit
-/// falls into the default case), and the buffer size is only checked against 25.
+/// Fixed defect of the original: a single-digit amount was written "0" (the jump table starts at two digits and one
+/// digit fell into the default case). The buffer size is only checked against 25.
 /// Original: `cash_format_money` (0x441c10, cash.cpp, cdecl).
 pub(crate) unsafe extern "C" fn cash_format_money(buf: usize, size: u32, amount: i64, flags: u32) -> u32 {
     if buf == 0 || (size as u16 as i16) < 0x19 {
@@ -108,7 +108,14 @@ pub(crate) unsafe extern "C" fn cash_format_money(buf: usize, size: u32, amount:
     push_c_string(&mut out, MONEY_VIEW_CURRENCY_SYMBOL);
     if n < 2 {
         covered!("sx05_1 money zero");
-        out.push(b'0');
+        // fix (CORRECOES §5, 0x441c10): the original's jump table starts at two digits and wrote a one-digit amount as
+        // "0"; zero and negative amounts (no digits) stay "0"
+        if n == 1 {
+            fixed!("0x441c10", "one-digit amount {} written", d[0] as char);
+            out.push(d[0]);
+        } else {
+            out.push(b'0');
+        }
         push_c_string(&mut out, CURRENCY_SUFFIX);
     } else if n <= 3 || flags & 2 != 0 {
         covered!("sx05_1 money full");
@@ -411,9 +418,35 @@ pub(crate) unsafe extern "C" fn cash_currency_prefix_length() -> u32 {
 /// returns it.
 /// Original: `Cash::set_from_display` (0x43f4c0, cash.cpp, thiscall, ret 8).
 pub(crate) unsafe extern "thiscall" fn cash_set_from_display(cash: usize, amount: i64) -> u32 {
-    let v = cash_from_display(amount);
-    write_u32(cash, v);
-    v
+    let v = (amount as f64 / read_f64(CURRENCY_RATE)) as i64;
+    cash_set_wide(cash, v);
+    v as u32
+}
+
+/// The last Cash whose value did not fit its 32 bits, and that value.
+/// Fix (DEFEITOS_DO_ORIGINAL 0x43f460, approved): the Cash keeps 32 bits (`fild dword`) and balances, debts, budgets
+/// and the manager's totals above £2,147,483,647 showed cut. The Cash layout stays (screens and the save hold it), and
+/// a value that does not fit is kept here beside its low dword: the screens set a Cash and format it at once.
+static WIDE_CASH: core::sync::atomic::AtomicUsize = core::sync::atomic::AtomicUsize::new(0);
+static WIDE_VALUE: core::sync::atomic::AtomicI64 = core::sync::atomic::AtomicI64::new(0);
+
+/// Stores a 64-bit value in a Cash: its low dword, and the whole value beside it when it does not fit.
+pub(crate) unsafe fn cash_set_wide(cash: usize, v: i64) {
+    write_u32(cash, v as u32);
+    if v as i32 as i64 != v {
+        fixed!("0x43f460", "Cash {:#x} holds {} (the original would show {})", cash, v, v as i32);
+        WIDE_CASH.store(cash, Relaxed);
+        WIDE_VALUE.store(v, Relaxed);
+    } else if WIDE_CASH.load(Relaxed) == cash {
+        WIDE_CASH.store(0, Relaxed);
+    }
+}
+
+/// A Cash's value: the wide one kept beside it while its low dword is still the one stored, else the 32-bit one.
+pub(crate) unsafe fn cash_stored(cash: usize) -> i64 {
+    let raw = read_i32(cash);
+    let wide = WIDE_VALUE.load(Relaxed);
+    if WIDE_CASH.load(Relaxed) == cash && wide as i32 == raw { wide } else { raw as i64 }
 }
 
 /// Stores preset amount `index` (0 to 6 of `CASH_PRESETS`, signed) as the display currency rounds it
@@ -529,3 +562,26 @@ pub(crate) const CASH_PRESETS: usize = 0x98b1e0;
 pub(crate) const CURRENCY_NAMES: [usize; 26] = [0x98b254, 0x98b47c, 0x98b474, 0x98b470, 0x98b468, 0x98b460, 0x98b3a4, 0x98b458, 0x98b450, 0x98b44c,
     0x98b448, 0x98b444, 0x98b43c, 0x98b438, 0x98b430, 0x98b2dc, 0x98b42c, 0x98b424, 0x98b41c, 0x98b414, 0x98b410, 0x98b40c, 0x98b408,
     0x98b400, 0x98b3fc, 0x98b310];
+
+#[cfg(test)]
+mod wide_cash_tests {
+    use super::*;
+
+    /// DEFEITOS_DO_ORIGINAL 0x43f460: a value above 2^31 keeps its whole value beside the Cash's low dword; the 32-bit
+    /// read alone (the original's `fild dword`) would give the cut value.
+    #[test]
+    fn a_wide_value_survives_its_low_dword() {
+        let mut cash = 0u32;
+        let at = &mut cash as *mut u32 as usize;
+        unsafe {
+            cash_set_wide(at, 3_000_000_000);
+            assert_eq!(cash_stored(at), 3_000_000_000);
+            assert_ne!(read_i32(at) as i64, 3_000_000_000); // the original's view: cut
+            cash_set_wide(at, 1234);
+            assert_eq!(cash_stored(at), 1234);
+            cash_set_wide(at, -5_000_000_000);
+            write_u32(at, 7); // something else stored in the Cash: the wide value no longer applies
+            assert_eq!(cash_stored(at), 7);
+        }
+    }
+}

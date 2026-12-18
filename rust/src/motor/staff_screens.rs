@@ -3929,9 +3929,9 @@ pub(crate) unsafe fn history_tab_manager_stats(p: Staff, top: i32, bottom: i32, 
         history_tab_stat_row(area, &mut row, 0xa8afb0, || history_tab_number(read_i32(r + manager_record::GOALS_FOR))); // "  Goals scored"
         history_tab_stat_row(area, &mut row, 0xa8af9c, || history_tab_number(read_i32(r + manager_record::GOALS_AGAINST))); // "  Goals conceded"
         // "  Players bought" / "  <%d - players bought> (total value <%s - total value>)"
-        history_tab_stat_row(area, &mut row, 0xa8af88, || history_tab_deals(read_i16(r + manager_record::PLAYERS_BOUGHT), read_u32(r + manager_record::PURCHASES_TOTAL), 0xa8af4c));
+        history_tab_stat_row(area, &mut row, 0xa8af88, || history_tab_deals(read_i16(r + manager_record::PLAYERS_BOUGHT), read_i64(r + manager_record::PURCHASES_TOTAL), 0xa8af4c));
         // "  Players sold" / "  <%d - players sold> (total value <%s - total value>)"
-        history_tab_stat_row(area, &mut row, 0xa8af3c, || history_tab_deals(read_i16(r + manager_record::PLAYERS_SOLD), read_u32(r + manager_record::SALES_TOTAL), 0xa8af04));
+        history_tab_stat_row(area, &mut row, 0xa8af3c, || history_tab_deals(read_i16(r + manager_record::PLAYERS_SOLD), read_i64(r + manager_record::SALES_TOTAL), 0xa8af04));
     }
     while row < rows as i32 {
         history_tab_blank_row(area, row, 2);
@@ -5042,12 +5042,16 @@ pub(crate) unsafe fn history_tab_number(v: i32) {
 }
 
 /// The players bought or sold line: "  %d" with none, else the count and the total value as money (mode 6).
-pub(crate) unsafe fn history_tab_deals(count: i16, value: u32, fmt: usize) {
+pub(crate) unsafe fn history_tab_deals(count: i16, value: i64, fmt: usize) {
     if count == 0 {
         history_tab_number(0);
     } else {
         let mut money = [0u8; 200];
-        let amount = exe::cash_get_display_amount(&value, 6);
+        // fix (DEFEITOS_DO_ORIGINAL 0x887fa7, 0x88808f): the original put only the low dword of the 64-bit totals in
+        // the Cash
+        let mut cash = 0u32;
+        cash_set_wide(&mut cash as *mut u32 as usize, value);
+        let amount = exe::cash_get_display_amount(&cash, 6);
         exe::cash_format_money(money.as_mut_ptr() as usize, 200, amount, 6);
         staff_tab_lang()(JOB_TEXT, fmt, count as i32, money.as_ptr() as usize);
     }
