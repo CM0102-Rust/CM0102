@@ -70,8 +70,7 @@ pub(crate) fn is_recording_wrap_up_calls() -> bool {
 ///
 /// The average of the ratings by minutes played (90 in the fast engine; `+0x21`/`+0x20`/minute, minus the entry
 /// `+0x1f`), −0.25 at home (`+0x18`) or +0.25 away, goes to `0x6d3610` and, outside national teams, `0x6d3de0`. Without
-/// minutes, the average stays that of the previous side (for the 1st side it was stack garbage: 0 in the determinized
-/// original, like the final 4 bytes of the event built on the stack).
+/// minutes the average is 0 (the original kept the previous side's, stack garbage for the 1st side; fixed).
 pub(crate) unsafe fn match_wrap_up_with(m: Engine, call: &mut dyn FnMut(usize, usize, [u32; 5]) -> u32) {
     let contract: unsafe extern "thiscall" fn(usize, usize, usize) -> usize = core::mem::transmute(FN_CONTRACT_MANAGER_GET_CONTRACT_FOR_CLUB);
     let list_global = || read_usize(G_MATCH_DAY_PLAYER_INCIDENT_LIST);
@@ -277,6 +276,12 @@ pub(crate) unsafe fn match_wrap_up_with(m: Engine, call: &mut dyn FnMut(usize, u
             }
             soma += v as i32;
             somap += read_i8(p + match_player::MATCH_GRADE) as i32 * v as i32;
+        }
+        // fix (DEFEITOS_DO_ORIGINAL 0x6d1cc0): a side without minutes kept the previous side's average (stack garbage
+        // for the first side); it gets 0, as the copy already did for the first side
+        if soma == 0 && side == 1 && average != 0.0 {
+            fixed!("0x6d1cc0", "side without minutes: average 0 (the original would keep the other side's {})", average);
+            average = 0.0;
         }
         if soma != 0 {
             let q = somap as f64 / soma as f64;

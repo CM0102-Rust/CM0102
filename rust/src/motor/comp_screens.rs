@@ -882,14 +882,17 @@ pub(crate) unsafe extern "thiscall" fn comp_stats_get_club_projected_positions(s
         }
         index = index.wrapping_sub(1);
     }
-    if stage != 0 {
-        let entry = exe::crt_operator_new(comp_stats_obj::CLUB_ENTRY_SIZE as u32);
-        if entry != 0 {
-            let date: unsafe extern "thiscall" fn(usize) -> usize = core::mem::transmute(COMP_STATS_DATE_CONSTRUCT);
-            for run in [comp_stats_club::WINNING_RUN, comp_stats_club::LOSING_RUN, comp_stats_club::UNBEATEN_RUN, comp_stats_club::WINLESS_RUN] {
-                date(entry + run + 4);
-                date(entry + run + run_record::END_DATE);
-            }
+    // fix (DEFEITOS_DO_ORIGINAL 0x4ae300): when the scratch entry's allocation failed the original still projected
+    // into +0x566 = 0 and read address 0; without the entry it goes to the fallback
+    let entry = if stage != 0 { exe::crt_operator_new(comp_stats_obj::CLUB_ENTRY_SIZE as u32) } else { 0 };
+    if stage != 0 && entry == 0 {
+        fixed!("0x4ae300", "no memory for the projection entry: fallback");
+    }
+    if entry != 0 {
+        let date: unsafe extern "thiscall" fn(usize) -> usize = core::mem::transmute(COMP_STATS_DATE_CONSTRUCT);
+        for run in [comp_stats_club::WINNING_RUN, comp_stats_club::LOSING_RUN, comp_stats_club::UNBEATEN_RUN, comp_stats_club::WINLESS_RUN] {
+            date(entry + run + 4);
+            date(entry + run + run_record::END_DATE);
         }
         write_usize(stats + COMP_STATS_PROJECTED_ENTRY_SLOT, entry);
         let project: unsafe extern "thiscall" fn(usize, usize) -> u32 = core::mem::transmute(read_usize(read_usize(stage) + COMP_VT_UPDATE_PROJECTED_POSITIONS));

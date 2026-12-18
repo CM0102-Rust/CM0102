@@ -6693,7 +6693,12 @@ pub(crate) unsafe fn create_game_staff_states(states: usize) {
         write_u32(st, 0xffffffff);
         write_u32(st + 4, 0xffffffff);
         write_u8(st + 8, 0);
-        write_u8(st + staff_state::STATUS_FLAGS, read_u8(st + staff_state::STATUS_FLAGS) & 0x80);
+        // fix (DEFEITOS_DO_ORIGINAL 0x828548): the original keeps bit 0x80 of what the allocation left there; the
+        // record starts clean
+        if read_u8(st + staff_state::STATUS_FLAGS) & 0x80 != 0 {
+            fixed!("0x828548", "person state {} starts without the leftover bit 0x80", i);
+        }
+        write_u8(st + staff_state::STATUS_FLAGS, 0);
         let after_start = |date: usize| {
             let (year, day) = (read_u16(start + 2), read_i16(start));
             year < read_u16(date + 2) || (year == read_u16(date + 2) && day < read_i16(date))
