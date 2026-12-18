@@ -571,6 +571,20 @@ pub(crate) unsafe fn name_matches(p: usize, k: usize, text: usize) -> bool {
 /// Original: `player_setup_find_staff` (0x7a50f0, player_regen.cpp, cdecl).
 pub(crate) unsafe extern "C" fn player_setup_find_staff(first: usize, common: usize, second: usize, club: usize, in_squad: u32) -> usize {
     if club == 0 || read_u8(club) == 0 {
+        // fix (DEFEITOS_DO_ORIGINAL 0x7a52e1..0x7a536b): the original takes the first person with the names, of any job
+        // (a manager could be loaned as a player); a person with a player sheet goes first
+        let base = read_usize(G_STAFF_TABLE);
+        let named = |p: usize| !((read_u8(first) != 0 && read_usize(p + staff::FIRST_NAME) != 0 && strncmp(read_usize(p + staff::FIRST_NAME), first, 0x1a) != 0)
+            || (read_u8(second) != 0 && read_usize(p + staff::SECOND_NAME) != 0 && strncmp(read_usize(p + staff::SECOND_NAME), second, 0x1a) != 0)
+            || (read_u8(common) != 0 && read_usize(p + staff::COMMON_NAME) != 0 && strncmp(read_usize(p + staff::COMMON_NAME), common, 0x1a) != 0));
+        let player = (0..read_i32(G_STAFF_COUNT).max(0) as usize).map(|k| base + k * 0x6e).find(|&p| read_usize(p + staff::PLAYER) != 0 && named(p));
+        let any = (0..read_i32(G_STAFF_COUNT).max(0) as usize).map(|k| base + k * 0x6e).find(|&p| named(p));
+        if player.is_some() && player != any {
+            fixed!("0x7a50f0", "player_setup line: the player {:#x} before the non-player {:#x} of the same name", player.unwrap(), any.unwrap());
+        }
+        if player.is_some() {
+            return player.unwrap();
+        }
         let mut p = read_usize(G_STAFF_TABLE);
         for _ in 0..read_i32(G_STAFF_COUNT).max(0) {
             let falha = (read_u8(first) != 0 && read_usize(p + staff::FIRST_NAME) != 0 && strncmp(read_usize(p + staff::FIRST_NAME), first, 0x1a) != 0)

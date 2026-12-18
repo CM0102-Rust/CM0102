@@ -2375,6 +2375,11 @@ pub(crate) unsafe fn run_node_fn(node: usize, field: usize) {
 pub(crate) unsafe fn monitor_acknowledge(sm: usize) {
     use screen_history as h;
     covered!("tel45_1 network acknowledge");
+    // fix (DEFEITOS_DO_ORIGINAL 0x7fc7e0): the original sends packet 4 without checking for a network session
+    if read_usize(sm + h::NETWORK) == 0 {
+        fixed!("0x7fc7e0", "code -12 without a network session: no packet");
+        return;
+    }
     scrman_command_packet(sm, 4);
     exe::network_send_packet(read_usize(sm + h::NETWORK), read_usize(sm + h::NET_BUFFER), read_u32(sm + h::NET_BUFFER_POS),
         read_u16(sm + SCRMAN_RECEIVED_PLAYER) as u32);

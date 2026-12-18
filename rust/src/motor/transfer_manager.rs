@@ -4524,6 +4524,14 @@ pub(crate) unsafe extern "thiscall" fn add_config_loan(this: usize, p: usize, cl
         Some(b) => b,
         None => return,
     };
+    // fix (DEFEITOS_DO_ORIGINAL 0x8bf441..0x8bf50b): the original does not check that the person is a player nor that
+    // the destination (or its B side) is not already his club: a manager went on loan as a player, or a player sat twice
+    // in the same squad ("Database.cpp 17353")
+    let destination = if b != 0 { b } else { club.addr() };
+    if p.player().is_null() || p.club_job().addr() == destination || p.club_job().addr() == club.addr() {
+        fixed!("0x8bf400", "config loan of {:#x} to {:#x} refused (not a player, or already his club)", p.addr(), destination);
+        return;
+    }
     if transfer_manager_date_before(p.addr() + staff::DATE_EXPIRES_CLUB, end) {
         covered!("cpx_4 contract extended");
         let contract: unsafe extern "thiscall" fn(usize, usize) -> usize = core::mem::transmute(FN_CONTRACT_MANAGER_GET_CONTRACT);

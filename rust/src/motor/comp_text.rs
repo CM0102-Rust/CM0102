@@ -77,8 +77,8 @@ pub(crate) unsafe extern "thiscall" fn text_set_string(this: usize, source: usiz
 /// Appends `source` to the string of a Text, or sets it when the Text has none.
 ///
 /// `Text::append_string(this, source)`: a null source shows the comp_text.cpp 177 box and gives 0. With no string,
-/// `Text::set_string(source)`. Otherwise a new block of both lengths + 1 (operator new) is stored even when null (then
-/// the 192 box and 0, and the old string is lost: a leak of the original), the two are joined into it (`sprintf`
+/// `Text::set_string(source)`. Otherwise a new block of both lengths + 1 (operator new) is stored even when null (out of
+/// memory the 192 box and 0, keeping the old string; the original lost and leaked it), the two are joined into it (`sprintf`
 /// "%s%s"), the old string is freed and 1 comes back.
 /// Original: `Text::append_string` (0x4ae770, comp_text.cpp, thiscall, ret 4).
 pub(crate) unsafe extern "thiscall" fn text_append_string(this: usize, source: usize) -> u32 {
@@ -92,11 +92,14 @@ pub(crate) unsafe extern "thiscall" fn text_append_string(this: usize, source: u
     }
     covered!("tel39_6 append to the string");
     let p = exe::crt_operator_new((comp_text_len(old) + comp_text_len(source) + 1) as u32);
-    write_usize(this + TEXT_STRING, p);
     if p == 0 {
+        // fix (DEFEITOS_DO_ORIGINAL 0x4ae770): out of memory, the original stored the null block, losing (and leaking)
+        // the old text; it keeps the old text
+        fixed!("0x4ae770", "no memory to append: the old text stays");
         tel26_error_box(COMP_TEXT_CPP, 0xc0);
         return 0;
     }
+    write_usize(this + TEXT_STRING, p);
     let format: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF);
     // tel39_6: the old string, then the new one
     format(p, COMP_TEXT_JOIN, old, source);

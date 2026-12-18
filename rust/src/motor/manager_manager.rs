@@ -11451,7 +11451,7 @@ pub(crate) unsafe fn ultimatum_wages(club: Club, board: usize, finance: usize, l
 /// else (R + 500) × 100); more than the bank balance: refused when the chairman's business draw is above 1 (no sheet: a
 /// draw of 5 not 0). The grant goes to `board_record::EXTRA_FUNDS_GRANTED`. Before the chairman's draw the original
 /// writes a refusal when funds were already granted, or when the closing test (floor 5750, margin 750) refuses, and
-/// the yes always overwrites it: an earlier grant does not stop a second one (DEFEITOS_DO_ORIGINAL).
+/// the yes always overwrote it: an earlier grant did not stop a second one (fixed: an earlier grant refuses).
 pub(crate) unsafe fn ultimatum_funds(club: Club, manager: Staff, board: usize, finance: usize, lean: i32) -> u8 {
     // fix (DEFEITOS_DO_ORIGINAL 0x6acfa5): the original adds the squad investment to eax of the budget in 32 bits and
     // compares signed; 64 bits here
@@ -11477,8 +11477,12 @@ pub(crate) unsafe fn ultimatum_funds(club: Club, manager: Staff, board: usize, f
     if available > needed as i64 {
         return ultimatum_closing(club, board, mark, lean, 0x1676, 0x2ee);
     }
-    // the original writes a refusal here when funds were already granted, or when the investment is above the
-    // spending and the closing test refuses; the answer below always replaces it (DEFEITOS_DO_ORIGINAL)
+    // fix (CORRECOES §5, 0x6aca50): the original writes a refusal here when funds were already granted, but the answer
+    // below always replaced it, so an earlier grant did not stop a second one; now it stands
+    if read_i32(board + board_record::EXTRA_FUNDS_GRANTED) != 0 {
+        fixed!("0x6aca50", "ultimatum for funds refused: {} already granted", read_i32(board + board_record::EXTRA_FUNDS_GRANTED));
+        return ANSWER_REFUSED;
+    }
     let chairman = club.chairman();
     let refused = if !chairman.is_null() { random(chairman.ambition() as i32) == 0 } else { random(5) == 0 };
     if refused {

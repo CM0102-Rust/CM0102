@@ -10,14 +10,14 @@ use super::*;
 ///   `HISTORY_RECORD_SIZE`, `realloc`; none: the 0x22f box and 0) with no paragraph, its name at +8 up to '}', the
 ///   current picture back to -1; "pic:" the value without spaces into a new picture name (`HISTORY_PICTURE_NAME_SIZE`
 ///   each, `realloc`; none: 0x269), which becomes the current picture; any other word: skipped up to '}';
-/// - any other character inside a section (before the first one it is lost): that character is lost, then the
-///   paragraphs: blanks (space, tab, CR, LF) skipped, '{' or the end pushed back to end the text; otherwise a new
+/// - any other character inside a section (before the first one it is lost): that character starts the paragraphs
+///   (the original lost it; fixed): blanks (space, tab, CR, LF) skipped, '{' or the end pushed back to end the text; otherwise a new
 ///   paragraph (+0 grows by 8, `realloc`; none: 0x29b) with the current picture, whose text grows by one byte per
 ///   character (`realloc`; none: 0x2af): a single line break becomes one space (the next line's leading blanks
 ///   skipped, its first character pushed back), two line breaks or the end close the paragraph (the 0 stored).
 /// The file closed; parameters 2 = the sections, 3 = their count, 4 = the pictures, 5 = their count, 6 = the last
-/// section when `last` is set, else 0. Returns whether parameter 1 (the title) is set. The error returns leave the file
-/// open.
+/// section when `last` is set, else 0. Returns whether parameter 1 (the title) is set. The error returns close the file
+/// (the original left it open), and the section and picture names are bounded (fixed).
 /// Original: `history_load_his_file` (0x5f1e50, History.cpp, cdecl).
 pub(crate) unsafe extern "C" fn history_load_his_file(name: usize, last: u32) -> i32 {
     let fscanf: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(his_file::CRT_FSCANF);
@@ -50,16 +50,20 @@ pub(crate) unsafe extern "C" fn history_load_his_file(name: usize, last: u32) ->
                 sections = exe::crt_realloc(sections, (section as u32 + 1).wrapping_mul(HISTORY_RECORD_SIZE as u32));
                 if sections == 0 {
                     show_error_at(HISTORY_CPP, 0x22f);
+                    exe::crt_fclose(file); // fix (DEFEITOS_DO_ORIGINAL 0x5f1e50): the original left the file open
                     return 0;
                 }
                 let s = sections + section as usize * HISTORY_RECORD_SIZE;
                 write_usize(s, 0);
                 write_u32(s + 4, 0);
-                // the name has no bound (0x64 bytes before the next section)
+                // fix (DEFEITOS_DO_ORIGINAL 0x5f1e50): the name had no bound (0x64 bytes before the next section);
+                // it is cut at 0x63 characters
                 let mut i = 0usize;
                 while c != -1 {
                     c = his_file_getc(file);
-                    if c != b'}' as i32 && c != -1 {
+                    if c != b'}' as i32 && c != -1 && i >= HISTORY_RECORD_SIZE - 9 {
+                        fixed!("0x5f1e50", ".his section name cut at {} characters", i);
+                    } else if c != b'}' as i32 && c != -1 {
                         write_u8(s + 8 + i, c as u8);
                         i += 1;
                     } else {
@@ -75,7 +79,7 @@ pub(crate) unsafe extern "C" fn history_load_his_file(name: usize, last: u32) ->
                     c = his_file_getc(file);
                     if c == b'}' as i32 || c == -1 {
                         token[i] = 0;
-                    } else if c != b' ' as i32 {
+                    } else if c != b' ' as i32 && i < token.len() - 1 {
                         token[i] = c as u8;
                         i += 1;
                     }
@@ -86,6 +90,7 @@ pub(crate) unsafe extern "C" fn history_load_his_file(name: usize, last: u32) ->
                 pictures = exe::crt_realloc(pictures, (picture_count + 1).wrapping_mul(HISTORY_PICTURE_NAME_SIZE as u32));
                 if pictures == 0 {
                     show_error_at(HISTORY_CPP, 0x269);
+                    exe::crt_fclose(file); // fix (DEFEITOS_DO_ORIGINAL 0x5f1e50): the original left the file open
                     return 0;
                 }
                 tel26_copy_text((pictures + picture_count as usize * HISTORY_PICTURE_NAME_SIZE) as *mut u8, token.as_ptr());
@@ -100,7 +105,12 @@ pub(crate) unsafe extern "C" fn history_load_his_file(name: usize, last: u32) ->
                 }
             }
         } else if section != -1 {
-            // the character that brought us here is lost; then the paragraphs up to '{' or the end
+            // fix (DEFEITOS_DO_ORIGINAL 0x5f1e50): the original lost the character that brought us here (the first
+            // letter of a text right after a '}'); it starts the paragraph. Then the paragraphs up to '{' or the end
+            if !matches!(c, 0x20 | 0x9 | 0xa | 0xd) {
+                fixed!("0x5f1e50", ".his text starting with {:?} keeps its first character", c as u8 as char);
+            }
+            write_i32(his_file::PUSHBACK, c);
             loop {
                 c = his_file_getc(file);
                 while matches!(c, 0x20 | 0x9 | 0xa | 0xd) {
@@ -116,6 +126,7 @@ pub(crate) unsafe extern "C" fn history_load_his_file(name: usize, last: u32) ->
                 let paragraphs = exe::crt_realloc(read_usize(s), (n as u32).wrapping_mul(8).wrapping_add(8));
                 if paragraphs == 0 {
                     show_error_at(HISTORY_CPP, 0x29b);
+                    exe::crt_fclose(file); // fix (DEFEITOS_DO_ORIGINAL 0x5f1e50): the original left the file open
                     return 0;
                 }
                 write_usize(s, paragraphs);
@@ -127,7 +138,8 @@ pub(crate) unsafe extern "C" fn history_load_his_file(name: usize, last: u32) ->
                     let text = exe::crt_realloc(read_usize(read_usize(s) + n * his_file::PARAGRAPH_SIZE), len as u32 + 1);
                     if text == 0 {
                         show_error_at(HISTORY_CPP, 0x2af);
-                        return 0;
+                    exe::crt_fclose(file); // fix (DEFEITOS_DO_ORIGINAL 0x5f1e50): the original left the file open
+                    return 0;
                     }
                     write_usize(read_usize(s) + n * his_file::PARAGRAPH_SIZE, text);
                     write_u8(text + len, c as u8);
@@ -270,7 +282,7 @@ pub(crate) unsafe extern "C" fn history_get_his_file_title(name: usize) -> usize
 /// first pass only counts the files (`file_find_first`/`file_find_next`); the second, for each file: the network
 /// status message "Verifying Histories..." with the file's number and the count (`send_network_status_message`, -1);
 /// the name without its last extension; by its category (`history_get_his_file_category`): CLUB and NATION against
-/// the clubs' English names (`club_get_english_name`), COMP and LEAGUE against the competitions'
+/// the clubs' English names (`club_get_english_name`) and the nations' (the original only the clubs'; fixed), COMP and LEAGUE against the competitions'
 /// (`comp_get_english_name`), PLAYER against "<first> <second> <day>.<month>.<year>" of each person (a missing name is
 /// "*"; the date of birth +0x10), compared by `utils_string_compare` (1, 0); no match, or another category: the
 /// message (with the full file name) in an "Error" box. Each search closed (`file_find_close`).
@@ -961,10 +973,17 @@ pub(crate) unsafe fn verify_history_file(name: *const u8) -> usize {
     let format: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF);
     match history_get_his_file_category(name as usize) {
         0 | 1 => {
-            // a NATION file is checked against the club names too
             for k in 0..read_i32(G_CLUB_COUNT).max(0) as usize {
                 let club = club_at(k as isize).addr();
                 if exe::utils_string_compare(name, exe::club_get_english_name(club) as *const u8, 1, 0) == 0 {
+                    return 0;
+                }
+            }
+            // fix (DEFEITOS_DO_ORIGINAL 0x5f2840): a NATION file was checked only against the club names
+            for k in 0..read_i32(G_NATION_COUNT).max(0) as usize {
+                let nation = read_usize(G_NATION_TABLE) + k * nation::SIZE;
+                if exe::utils_string_compare(name, nation_get_english_name(nation) as *const u8, 1, 0) == 0 {
+                    fixed!("0x5f2840", ".his file matched to a nation");
                     return 0;
                 }
             }

@@ -502,7 +502,7 @@ pub(crate) unsafe extern "thiscall" fn compare_delete_swe_second(this: usize, fl
 /// the league's club count read first; its round table (`stage_round_table`, the argument pushed as it came), a list of
 /// that many clubs (`exe::crt_malloc` of 4 each; none: the box at line 0x272) with the section's clubs
 /// (`swedish_second_section_clubs`); each club past the count shows the box at line 0x283 and loses its division
-/// (`club::DIVISION` = 0, a defect of the original) and the scan goes on; fewer: the box at line 0x290. Then the
+/// (the original also zeroed its `club::DIVISION`; fixed) and the scan goes on; fewer: the box at line 0x290. Then the
 /// League_Stage (`category_b_league_stage`: the league's own places from `league::PROMOTED_COUNT`, importance and rule
 /// bits) into stage slot `section` (signed byte); none: the box at line 0x29b. Otherwise the list and the round table
 /// freed, each row of the new stage gets the B team mark (`mark_b_team_row`) and the current stage = `section`. On the
@@ -521,8 +521,10 @@ pub(crate) unsafe extern "thiscall" fn swe_second_create_section_stage(this: usi
     let mut count = 0i16;
     for c in swedish_second_section_clubs(l, key) {
         if count >= n {
+            // fix (CORRECOES §5, 0x892670): the original also took the extra club's division away (club::DIVISION = 0),
+            // leaving it in no league; it keeps the box and the division
             show_error_at(SWEDISH_SECOND_SOURCE, 0x283);
-            write_usize(c.addr() + club::DIVISION, 0);
+            fixed!("0x892670", "Swedish Second club {:#x} beyond the section keeps its division", c.addr());
         } else {
             write_usize(list + 4 * count as usize, c.addr()); // rx09_9: the next club of the section
             count += 1;

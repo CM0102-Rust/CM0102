@@ -3002,7 +3002,7 @@ pub(crate) unsafe extern "thiscall" fn compare_fin_prm_create_schedule(this: usi
 ///     `exe::fog_of_war_map_get_knowledge_level`) sets V: level 3 leaves the budget as it is; 2: r² × 0.04; 1: r² ×
 ///     0.01 (league standard below 9 and r below 4250) or 0.02; 0: r² × 0.005 or 0.01. V × the manager's reputation
 ///     ratio (0.1 to 1), × the league standard × 0.05 (0.25 to 1); with the balance negative, the player's
-///     (`.player()`) `.current_reputation()` / r (0.15 to 0.85) × 0.65 (defect of the original: the ratio replaces V,
+///     (`.player()`) `.current_reputation()` / r (0.15 to 0.85) × 0.65 (the original's ratio replaced V,
 ///     so V is 0 and the budget ends at an eighth when that is at most 125000, else 0); for a non-player V × 0.65. Above
 ///     V the budget becomes V + an eighth of the excess, at most 1.75 V when that passes 125000, and `adjusted` = 1.
 /// Original: `Finance::get_transfer_budget` (0x598800, fin_prm.cpp, thiscall, ret 0x14).
@@ -3063,8 +3063,13 @@ pub(crate) unsafe fn transfer_budget_64(fin: usize, player: usize, add_listed: u
             if !repeated {
                 fees = fees.wrapping_sub(read_i32(row + FUTURE_FEE));
             }
-            // as in the original: the person of row j (this row, or the one after the first repeat)
-            let who = staff_at(read_i32(list + j * FUTURE_SIZE + FUTURE_PERSON_ID) as isize);
+            // fix (CORRECOES §5, 0x598800): after a repeated person the original took the contract of the row after
+            // the first repeat; the wage comes off once per person, as the fee
+            if repeated {
+                fixed!("0x598800 wage", "person {} repeated in the future transfers: wage taken off once", person_id);
+                continue;
+            }
+            let who = staff_at(person_id as isize);
             let c = exe::contract_manager_get_contract_for_club(read_usize(G_CONTRACT_MANAGER), who, club);
             if c != 0 {
                 wages = wages.wrapping_sub(Contract(c).wage());
@@ -3314,7 +3319,9 @@ pub(crate) unsafe fn transfer_budget_64(fin: usize, player: usize, add_listed: u
             } else if q > read_f64(rdata::F64_0_85) {
                 q = read_f64(rdata::F64_0_85);
             }
-            q // defect of the original: the ratio replaces V instead of scaling it
+            // fix (CORRECOES §5, 0x598800): the original's ratio replaced V instead of scaling it (V became 0)
+            fixed!("0x598800 ratio", "negative balance: V {} scaled by {:.2}", v, q);
+            q * v as f64
         } else {
             v as f64
         };

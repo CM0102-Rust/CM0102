@@ -8115,10 +8115,9 @@ pub(crate) unsafe extern "thiscall" fn match_performance(this: usize, marcar: u8
     let min2 = |v: f64, two: f64| if v > two { v } else { two };
     let byte_em = |o: usize, v: f64| write_u8(this.addr() + o, ftol_x87(v) as u8);
     let d3 = || (w37() / 3) as f64;
-    byte_em(match_player::BASE_PACE, min2((this.pace() as f64) + (read_f32(rdata::F32_4) as f64), read_f32(rdata::F32_2) as f64));
-    // fix (DEFEITOS_DO_ORIGINAL 0x6ef644, 0x6ef6d8): positioning and marking are read as signed bytes (0x6f44a0), so a
-    // sum of 128 or more turned negative and a very good marker became a very bad one; as cm0102-bosman-edition does,
-    // above 127 the byte is 127
+    // fix (DEFEITOS_DO_ORIGINAL 0x6ef644, 0x6ef6d8; CORRECOES §5 for the other eight): the ten bytes +0x10e..+0x117 are
+    // read as signed bytes (0x6f44a0), so a sum of 128 or more turned negative and a very good player became a very bad
+    // one; as cm0102-bosman-edition does for marking and positioning, above 127 the byte is 127
     let byte_127 = |o: usize, v: f64| {
         if ftol_x87(v) > 127 {
             fixed!("0x6ef644", "match player byte +{:#x} {} kept at 127", o, ftol_x87(v));
@@ -8127,15 +8126,16 @@ pub(crate) unsafe extern "thiscall" fn match_performance(this: usize, marcar: u8
             byte_em(o, v);
         }
     };
+    byte_127(match_player::BASE_PACE, min2((this.pace() as f64) + (read_f32(rdata::F32_4) as f64), read_f32(rdata::F32_2) as f64));
     byte_127(match_player::BASE_POSITIONING, min2(d3() + (this.positioning() as f64) + (read_f32(rdata::F32_4) as f64), read_f32(rdata::F32_2) as f64));
-    byte_em(match_player::BASE_MOVEMENT, min2(d3() + (this.movement() as f64) * read_f64(rdata::F64_0_9) + read_f64(rdata::F64_5), read_f64(rdata::F64_2)));
+    byte_127(match_player::BASE_MOVEMENT, min2(d3() + (this.movement() as f64) * read_f64(rdata::F64_0_9) + read_f64(rdata::F64_5), read_f64(rdata::F64_2)));
     byte_127(match_player::BASE_MARKING, min2(d3() + (this.marking() as f64) + (read_f32(rdata::F32_4) as f64), read_f32(rdata::F32_2) as f64));
-    byte_em(match_player::BASE_FLAIR, min2(game_pow(this.match_form() as f64 + (this.flair() as f64) - (read_f32(rdata::F32_10) as f64), read_f64(rdata::F64_2)) * read_f64(rdata::F64_0_05), read_f64(rdata::F64_2)));
-    byte_em(match_player::BASE_VISION, min2(d3() + (this.vision() as f64) * read_f64(rdata::F64_0_8) + read_f64(rdata::F64_5), read_f64(rdata::F64_2)));
-    byte_em(match_player::BASE_ANTICIPATION, min2(d3() + (this.anticipation() as f64) + (read_f32(rdata::F32_5) as f64), read_f32(rdata::F32_2) as f64));
-    byte_em(match_player::BASE_WORK_RATE, min2((this.work_rate() as f64) + (read_f32(rdata::F32_2) as f64), read_f32(rdata::F32_2) as f64));
-    byte_em(match_player::BASE_AGILITY, min2((this.agility() as f64) + (read_f32(rdata::F32_5) as f64), read_f32(rdata::F32_2) as f64));
-    byte_em(match_player::BASE_DECISIONS, min2((this.decisions() as f64) + (read_f32(rdata::F32_2) as f64), read_f32(rdata::F32_2) as f64));
+    byte_127(match_player::BASE_FLAIR, min2(game_pow(this.match_form() as f64 + (this.flair() as f64) - (read_f32(rdata::F32_10) as f64), read_f64(rdata::F64_2)) * read_f64(rdata::F64_0_05), read_f64(rdata::F64_2)));
+    byte_127(match_player::BASE_VISION, min2(d3() + (this.vision() as f64) * read_f64(rdata::F64_0_8) + read_f64(rdata::F64_5), read_f64(rdata::F64_2)));
+    byte_127(match_player::BASE_ANTICIPATION, min2(d3() + (this.anticipation() as f64) + (read_f32(rdata::F32_5) as f64), read_f32(rdata::F32_2) as f64));
+    byte_127(match_player::BASE_WORK_RATE, min2((this.work_rate() as f64) + (read_f32(rdata::F32_2) as f64), read_f32(rdata::F32_2) as f64));
+    byte_127(match_player::BASE_AGILITY, min2((this.agility() as f64) + (read_f32(rdata::F32_5) as f64), read_f32(rdata::F32_2) as f64));
+    byte_127(match_player::BASE_DECISIONS, min2((this.decisions() as f64) + (read_f32(rdata::F32_2) as f64), read_f32(rdata::F32_2) as f64));
 
     // palavras derivadas: T = x*10 + 0,5; Q = (x^2 + 1)/2; D = 2x*10 + 0,5 (truncados)
     let t = |o: usize| ftol_x87((read_f32(this.addr() + o) as f64) * read_f64(rdata::F64_10) + read_f64(rdata::F64_0_5)) as i16 as i32;

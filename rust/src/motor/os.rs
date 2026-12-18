@@ -39,7 +39,7 @@ pub(crate) unsafe extern "C" fn compare_os_get_free_memory_mb() -> u32 {
 /// answer, or 150 when the first two are 0 or the library does not load. Then `GetSystemInfo`: a processor other than
 /// a 586 (386, 486, anything else) is slow (2); a 586 above 300 MHz is fast (0), up to 200 slow (2), between them 1
 /// (the speed compared as a signed word).
-/// Defect of the original: `GetProcAddress` is not checked (a library without `cpuspeed` crashes the game).
+/// Fixed defect of the original: `GetProcAddress` was not checked (a library without `cpuspeed` crashed the game).
 /// Original: `os_get_cpu_speed_class` (0x7a1750, os.cpp, cdecl, the answer in al).
 pub(crate) unsafe extern "C" fn os_get_cpu_speed_class() -> u8 {
     let load: unsafe extern "system" fn(usize) -> usize = core::mem::transmute(read_usize(os_imports::LOAD_LIBRARY_A));
@@ -52,15 +52,24 @@ pub(crate) unsafe extern "C" fn os_get_cpu_speed_class() -> u8 {
     let library = load(GUI_SCRATCH_TEXT);
     let mut speed = OS_UNKNOWN as i16;
     if library != 0 {
-        let cpuspeed: unsafe extern "C" fn(*mut u32, u32) -> *const u32 = core::mem::transmute(proc_address(library, 0xa6a3c0)); // "cpuspeed"
-        let mut scratch = [0u32; 8];
-        let answer = cpuspeed(scratch.as_mut_ptr(), 0);
-        let (first, second) = (*answer, *answer.add(1));
-        speed = *answer.add(2) as i16;
-        free(library);
-        if first == 0 && second == 0 {
-            speed = OS_UNKNOWN as i16;
+        // fix (CORRECOES §5, 0x7a1750): the original calls GetProcAddress's answer without checking it; a library
+        // without `cpuspeed` crashed the game. No entry (or no answer) counts as an unknown speed
+        let entry = proc_address(library, 0xa6a3c0); // "cpuspeed"
+        if entry == 0 {
+            fixed!("0x7a1750", "cpuinf32.dll without cpuspeed: unknown speed");
+        } else {
+            let cpuspeed: unsafe extern "C" fn(*mut u32, u32) -> *const u32 = core::mem::transmute(entry);
+            let mut scratch = [0u32; 8];
+            let answer = cpuspeed(scratch.as_mut_ptr(), 0);
+            if !answer.is_null() {
+                let (first, second) = (*answer, *answer.add(1));
+                speed = *answer.add(2) as i16;
+                if first == 0 && second == 0 {
+                    speed = OS_UNKNOWN as i16;
+                }
+            }
         }
+        free(library);
     }
     let mut info = [0u32; 9];
     system_info(info.as_mut_ptr());
