@@ -5573,7 +5573,7 @@ pub(crate) unsafe fn game_day_world_slice() {
     let regen = read_usize(G_PLAYER_REGEN);
     crate::timed!("day: retirements", core::mem::transmute::<usize, unsafe extern "thiscall" fn(usize)>(0x7a59e0)(regen));
     crate::timed!("day: regen queue", core::mem::transmute::<usize, unsafe extern "thiscall" fn(usize)>(0x7a65d0)(regen));
-    core::mem::transmute::<usize, unsafe extern "thiscall" fn(usize, *const i16) -> i32>(0x8b1730)(read_usize(G_TRAINING_MANAGER), today as *const i16);
+    crate::timed!("day: training", core::mem::transmute::<usize, unsafe extern "thiscall" fn(usize, *const i16) -> i32>(0x8b1730)(read_usize(G_TRAINING_MANAGER), today as *const i16));
     if core::mem::transmute::<usize, unsafe extern "C" fn(u32) -> u32>(0x5d6250)(read_u16(today) as u32) as u8 != 0 {
         crate::timed!("day: new retirements", core::mem::transmute::<usize, unsafe extern "thiscall" fn(usize)>(0x7a5790)(read_usize(G_PLAYER_REGEN)));
     }
@@ -5671,6 +5671,7 @@ pub(crate) unsafe fn game_day_computer_bids() {
 /// Original: `game_main_day_loop` (0x5cccd0, game.cpp, cdecl).
 #[allow(dead_code)]
 pub(crate) unsafe extern "C" fn game_main_day_loop() {
+    crate::perf::since_start();
     let mut next_turn = [0u16; 4];
     exe::date_date_54a110(next_turn.as_mut_ptr() as usize);
         let mut last_year = 0u16;
@@ -5703,10 +5704,10 @@ pub(crate) unsafe extern "C" fn game_main_day_loop() {
             exe::screenmanager_monitor(G_SCREEN_MANAGER);
         }
         let day = exe::crt_operator_new(0x38);
-        let day = if day != 0 { core::mem::transmute::<usize, unsafe extern "thiscall" fn(usize, usize, u32) -> usize>(0x6b3c10)(day, G_CURRENT_DATE, read_u8(G_CURRENT_DAY_SLICE) as u32) } else { 0 };
+        let day = if day != 0 { crate::timed!("day: match day set up", core::mem::transmute::<usize, unsafe extern "thiscall" fn(usize, usize, u32) -> usize>(0x6b3c10)(day, G_CURRENT_DATE, read_u8(G_CURRENT_DAY_SLICE) as u32)) } else { 0 };
         write_usize(G_MATCH_DAY, day);
-        core::mem::transmute::<usize, unsafe extern "thiscall" fn(usize) -> u32>(0x6b42a0)(day);
-        core::mem::transmute::<usize, unsafe extern "thiscall" fn(usize) -> u32>(0x6b4360)(read_usize(G_MATCH_DAY));
+        crate::timed!("day: match day pick", core::mem::transmute::<usize, unsafe extern "thiscall" fn(usize) -> u32>(0x6b42a0)(day));
+        crate::timed!("day: match day play", core::mem::transmute::<usize, unsafe extern "thiscall" fn(usize) -> u32>(0x6b4360)(read_usize(G_MATCH_DAY)));
         let mut k = 0i32;
         while k < read_i32(G_COMP_OBJECT_COUNT) {
             let comp = read_usize(read_usize(G_COMP_OBJECT_TABLE) + k as usize * 4);
@@ -5717,7 +5718,7 @@ pub(crate) unsafe extern "C" fn game_main_day_loop() {
             }
         }
         crate::timed!("day: staff records day", core::mem::transmute::<usize, unsafe extern "thiscall" fn(usize, usize)>(0x86dda0)(read_usize(G_STAFF_RECORDS), G_CURRENT_DATE));
-        core::mem::transmute::<usize, unsafe extern "thiscall" fn(usize) -> u32>(0x6b42a0)(read_usize(G_MATCH_DAY));
+        crate::timed!("day: match day pick", core::mem::transmute::<usize, unsafe extern "thiscall" fn(usize) -> u32>(0x6b42a0)(read_usize(G_MATCH_DAY)));
         let day = read_usize(G_MATCH_DAY);
         if day != 0 {
             crate::timed!("day: match day end", core::mem::transmute::<usize, unsafe extern "thiscall" fn(usize)>(0x6b4190)(day));
@@ -5727,12 +5728,14 @@ pub(crate) unsafe extern "C" fn game_main_day_loop() {
             && read_u8(G_CURRENT_DAY_SLICE) == read_u8(start_date_fns::G_GAME_PHASE);
         write_usize(G_MATCH_DAY, 0);
         if !done {
-            let mut i = 0i32;
-            while i < read_i32(G_STAFF_COUNT) {
-                let p = staff_at(i as isize);
-                p.set_age(exe::database_get_staff_age(p, G_CURRENT_DATE as *const u16) as i16);
-                i += 1;
-            }
+            crate::timed!("day: every person's age", {
+                let mut i = 0i32;
+                while i < read_i32(G_STAFF_COUNT) {
+                    let p = staff_at(i as isize);
+                    p.set_age(exe::database_get_staff_age(p, G_CURRENT_DATE as *const u16) as i16);
+                    i += 1;
+                }
+            });
             crate::timed!("day: transfer manager day", core::mem::transmute::<usize, unsafe extern "thiscall" fn(usize, usize, u32)>(0x8c5880)(read_usize(G_TRANSFER_MANAGER), G_CURRENT_DATE, read_u8(G_CURRENT_DAY_SLICE) as u32));
             crate::timed!("day: contract manager day", core::mem::transmute::<usize, unsafe extern "thiscall" fn(usize, usize, u32, u32)>(0x4c7ac0)(read_usize(G_CONTRACT_MANAGER), G_CURRENT_DATE, read_u8(G_CURRENT_DAY_SLICE) as u32, 1));
             if read_u8(G_CURRENT_DAY_SLICE) == 2 {
@@ -5753,6 +5756,10 @@ pub(crate) unsafe extern "C" fn game_main_day_loop() {
             let (mut out, mut tmp) = ([0u16; 4], [0u16; 4]);
             let next = exe::date_add_days(G_CURRENT_DATE, out.as_mut_ptr() as usize, 1);
             exe::date_operator_3d(G_CURRENT_DATE, tmp.as_mut_ptr() as usize, next);
+        }
+        // the perf table every 30 game days, in the normal game as in the tests' simulation
+        if read_u8(G_CURRENT_DAY_SLICE) == 0 && read_i16(G_CURRENT_DATE) % 30 == 0 {
+            crate::perf::report(&format!("to {}-{:03} ({} s since the start)", read_u16(G_CURRENT_DATE_YEAR), read_i16(G_CURRENT_DATE), crate::perf::since_start()));
         }
         if read_u32(G_COMPUTER_BIDS_ENABLED) != 0 && read_u8(G_CURRENT_DAY_SLICE) == 0 {
             crate::timed!("slice: computer bids (total)", game_day_computer_bids());

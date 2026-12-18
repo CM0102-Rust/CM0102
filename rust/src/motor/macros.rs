@@ -4,6 +4,18 @@
 /// tests (engenharia-reversa/mutacoes.py) skip a mutation whose path never ran. Compiled out without the `coverage`
 /// feature (on by default; `cargo build --release --no-default-features` builds the DLL without the markers).
 macro_rules! covered {
+    // performance (branch desempenho): a literal name counts on a counter of its own (no lock, no search through every
+    // name, which cost a mutex and a linear scan on every pass, hot loops and qsort comparators included); the log
+    // lines ("branch <name>: N" at each power of 2) are the same
+    ($name:literal) => {
+        if cfg!(feature = "coverage") {
+            static N: core::sync::atomic::AtomicU64 = core::sync::atomic::AtomicU64::new(0);
+            let n = N.fetch_add(1, core::sync::atomic::Ordering::Relaxed) + 1;
+            if n.is_power_of_two() {
+                crate::registro::linha(&format!("branch {}: {}", $name, n));
+            }
+        }
+    };
     ($name:expr) => {
         if cfg!(feature = "coverage") {
             crate::comparison::branch($name)

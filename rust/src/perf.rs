@@ -72,3 +72,9 @@ pub fn add_named(name: String, nanos: u64) {
     drop(named);
     slot.add(nanos);
 }
+
+/// Seconds since the first call (the process's first perf report or `since_start` call).
+pub fn since_start() -> u64 {
+    static START: std::sync::OnceLock<std::time::Instant> = std::sync::OnceLock::new();
+    START.get_or_init(std::time::Instant::now).elapsed().as_secs()
+}

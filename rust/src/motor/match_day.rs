@@ -642,21 +642,21 @@ pub(crate) unsafe extern "thiscall" fn play_the_day(day: usize) -> u32 {
                     covered!("networked human restarts");
                     continue 'reinicio;
                 }
-                exe::virtual_staff_fill_fixture_squads(u(G_VIRTUAL_STAFF, 0), p + day_match::FIXTURE_COPY, -2, 0);
-                let m = new_engine(p);
+                crate::timed!("match: virtual squads", exe::virtual_staff_fill_fixture_squads(u(G_VIRTUAL_STAFF, 0), p + day_match::FIXTURE_COPY, -2, 0));
+                let m = crate::timed!("match: new engine", new_engine(p));
                 if m == 0 {
                     show_error_at(0xa15708, 0x39d);
                 } else {
                     let r = exe::match_day_can_quick_simulate(p + day_match::FIXTURE_COPY);
                     covered!("match without human");
-                    exe::cm3_match_engine_init_match(m, p + day_match::FIXTURE_COPY, r, 0, 0);
+                    crate::timed!("match: init_match", exe::cm3_match_engine_init_match(m, p + day_match::FIXTURE_COPY, r, 0, 0));
                     let fast = *(u(p, day_match::ENGINE) as *const i8) != 0;
-                    until_end(p);
+                    crate::timed!("match: engine run to the end", until_end(p));
                     let summary = new_summary(p);
                     if summary == 0 {
                         show_error_at(0xa15708, 0x3b5);
                     } else {
-                        exe::match_stats_record_match(u(G_MATCH_STATS, 0), u(p, day_match::ENGINE), summary);
+                        crate::timed!("match: record stats", exe::match_stats_record_match(u(G_MATCH_STATS, 0), u(p, day_match::ENGINE), summary));
                         without_engine(p);
                         if !fast {
                             covered!("score in the bar");
@@ -693,7 +693,7 @@ pub(crate) unsafe extern "thiscall" fn play_the_day(day: usize) -> u32 {
                 if u(p, day_match::SUMMARY) == 0 {
                     show_error_at(0xa15708, 0x3fb);
                 } else {
-                    exe::match_day_apply_match_result(day, p);
+                    crate::timed!("match: apply result", exe::match_day_apply_match_result(day, p));
                     covered!("match_wrap_up");
                     for (oc, ob) in [(0x20usize, 0x44usize), (0x24, 0x45)] {
                         if human(u(p, oc), 0, 1, 0, 0) != 0 && exe::database_get_club_manager(u(p, oc)) != 0 {

@@ -278,9 +278,7 @@ pub unsafe fn record_draw(requested: i32, pointer: u32, offset: i32, rand: u32) 
             linha(&format!("day {}-{:03} draws={} pointer={:#x} offset={:#x} rand={:#x} people={:016x} memory={:016x} clocks={:?}{} fcw={:#x}", a, d, n, pointer, offset, rand, hash_people(), mem,
                 CLOCKS.iter().map(|r| r.load(Ordering::Relaxed)).collect::<Vec<_>>(), hash_whole_game(), fcw));
         });
-        if d % 30 == 0 {
-            crate::perf::report(&format!("to {}-{:03}", a, d));
-        }
+
     }
     if (a, d) < (year, day) || a < 1900 {
         return;

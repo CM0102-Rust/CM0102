@@ -3090,6 +3090,23 @@ pub(crate) unsafe extern "thiscall" fn build_position_lists(this: usize, _not_us
 /// reputation below 6000, or no contract; otherwise the contract's `.happiness()`.
 /// Original: `Shortlist_Manager::sort_position_lists` (0x83a780, shortlist_manager.cpp, thiscall, ret 0).
 pub(crate) unsafe extern "thiscall" fn sort_position_lists(this: usize) {
+    crate::timed!("shortlists: keys", sort_position_lists_keys(this));
+    // performance (branch desempenho): the 32 lists are independent; each is sorted by the same VC6 quicksort (so the
+    // same order, ties included) with the Rust comparator called directly (no detour per comparison), in parallel
+    crate::timed!("shortlists: sort", {
+        let lists: Vec<(usize, usize)> = (0..16usize).flat_map(|slot| {
+            let n = read_usize(this + shortlist_manager_fields::POSITION_LIST_COUNTS + slot * 4);
+            [(read_usize(this + shortlist_manager_fields::POSITION_LISTS_BY_PERSON + slot * 4), n),
+             (read_usize(this + shortlist_manager_fields::POSITION_LISTS_BY_KEY + slot * 4), n)]
+        }).collect();
+        crate::parallel::each(&lists, |&(base, n)| {
+            crate::vc6crt::qsort(base, n, 12, shortlist_compare_by_value_then_key as usize);
+        });
+    });
+}
+
+/// The keys of the 32 position lists (see `sort_position_lists`).
+pub(crate) unsafe fn sort_position_lists_keys(this: usize) {
     for slot in 0..16usize {
         let mut j = 0i32;
         let mut o = 0usize;
@@ -3142,10 +3159,6 @@ pub(crate) unsafe extern "thiscall" fn sort_position_lists(this: usize) {
             j += 1;
             o += 12;
         }
-        let n = read_usize(this + shortlist_manager_fields::POSITION_LIST_COUNTS + slot * 4) as u32;
-        exe::crt_qsort(read_usize(this + shortlist_manager_fields::POSITION_LISTS_BY_PERSON + slot * 4), n, 12, 0x83b670);
-        let n = read_usize(this + shortlist_manager_fields::POSITION_LIST_COUNTS + slot * 4) as u32;
-        exe::crt_qsort(read_usize(this + shortlist_manager_fields::POSITION_LISTS_BY_KEY + slot * 4), n, 12, 0x83b670);
     }
 }
 
