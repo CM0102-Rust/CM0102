@@ -466,6 +466,20 @@ pub(crate) unsafe extern "thiscall" fn regenerate_as_youth_player(this: usize, p
         let r = friendly_random(5);
         f.set_strength(f.strength().wrapping_add(r as i8));
     }
+    // fix (DEFEITOS_DO_ORIGINAL 0x5d4d52, 0x7abb1f, approved): the regen inherited the retired player's Positioning,
+    // Anticipation and Decisions (and the youth cuts below took from them), so each generation started where the last
+    // ended and the attributes drifted (defenders' Positioning up, the goals of long careers down). They are drawn anew,
+    // as a youth's: 1..20, a defender's Positioning the better of two draws
+    let fresh = |defender: bool| {
+        let a = friendly_random(0x14) as i8 + 1;
+        if defender { a.max(friendly_random(0x14) as i8 + 1) } else { a }
+    };
+    let is_defender = f.defender() >= 0xf || f.sweeper() >= 0xf;
+    fixed!("0x5d4d52", "regen {:#x}: Positioning {}, Anticipation {}, Decisions {} not inherited", p.addr(),
+        read_i8(f.addr() + player_sheet::POSITIONING), f.anticipation(), f.decisions());
+    write_i8(f.addr() + player_sheet::POSITIONING, fresh(is_defender));
+    write_i8(f.addr() + player_sheet::ANTICIPATION, fresh(false));
+    write_i8(f.addr() + player_sheet::DECISIONS, fresh(false));
     // +0x1e, +0x24, +0x2c, +0x2f (and +0x21) by age
     if age < 0x18 {
         if age < 0x12 {
@@ -1458,11 +1472,10 @@ pub(crate) unsafe fn contract_status(c2: usize) -> i8 {
     }
 }
 
-/// The retirement age limit for non-players, by job type; reproduces the original's stray stack byte when there is no
-/// job.
+/// The retirement age limit for non-players, by job type.
 ///
-/// Job type +0x3d; without it +0x28; without both, as in the original routine, the low byte of the output pointer,
-/// which it reads from the wrong stack slot.
+/// Job type +0x3d; without it +0x28; without both, the common limit (the original read the low byte of the output
+/// pointer from the wrong stack slot; fixed).
 ///
 /// 1, 2 and 4: 70 + random(10); 8 and 9: 60 + random(5); the others: 61 + random(5) with a club (+0x39) or national
 /// team (+0x24), otherwise 55 + random(10). Byte.
@@ -1470,8 +1483,10 @@ pub(crate) unsafe fn non_player_age_limit(person: Staff, out: usize) -> i8 {
     let mut t = person.job_for_club() as i8;
     if t == 0 {
         t = person.job_for_nation() as i8;
-        if t == 0 {
-            t = out as u8 as i8; // simplification: the original reads the low byte of the `saida` argument here
+        // fix (DEFEITOS_DO_ORIGINAL 0x7a79c0, approved): without both jobs the original read the low byte of the
+        // output pointer (a wrong stack slot); no job takes the common limit of the last branch
+        if t == 0 && matches!(out as u8 as i8, 1 | 2 | 4 | 8 | 9) {
+            fixed!("0x7a79c0", "person {:#x} without a job: the common age limit (the original would use job {})", person.addr(), out as u8 as i8);
         }
     }
     let (n, base) = match t {

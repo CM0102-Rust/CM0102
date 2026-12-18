@@ -2002,6 +2002,10 @@ pub(crate) unsafe extern "stdcall" fn injury_player_in_close_season(person: usiz
     if exe::key_nation_club_in_season(club, (start.as_mut_ptr()) as *mut u32 as usize, (end.as_mut_ptr()) as *mut u32 as usize) != 0 {
         return 0;
     }
+    if club_plays_soon(club) {
+        fixed!("0x62cf1e", "club {:#x} with a match to come is not in its close season", club.addr());
+        return 0;
+    }
     if (exe::date_days_since(G_CURRENT_DATE, end[0], end[1]) as u16) < 0x28 {
         return 1;
     }
@@ -2531,7 +2535,11 @@ pub(crate) unsafe extern "thiscall" fn update_player_fitness(this: usize, person
         let club = person.club_job();
         if !club.is_null() && !occupied {
             if club != Club(read_usize(G_FITNESS_UPDATE_CACHED_CLUB)) || read_u16(G_FITNESS_UPDATE_CACHE_DATE_YEAR) != read_u16(G_CURRENT_DATE_YEAR) || read_i16(G_FITNESS_UPDATE_CACHE_DATE) != read_i16(G_CURRENT_DATE) {
-                let r = exe::key_nation_club_in_season(club, G_FITNESS_UPDATE_SEASON_START_DATE, G_FITNESS_UPDATE_SEASON_END_DATE);
+                let mut r = exe::key_nation_club_in_season(club, G_FITNESS_UPDATE_SEASON_START_DATE, G_FITNESS_UPDATE_SEASON_END_DATE);
+                if r == 0 && club_plays_soon(club) {
+                    fixed!("0x62c976", "club {:#x} with a match to come stays in season for fitness", club.addr());
+                    r = 1;
+                }
                 write_u32(G_FITNESS_UPDATE_CACHED_SEASON_FLAG, (r == 0) as u32);
                 write_usize(G_FITNESS_UPDATE_CACHED_CLUB, person.club_job().addr());
                 manager_manager_copy_date(G_FITNESS_UPDATE_CACHE_DATE, G_CURRENT_DATE);
@@ -3547,3 +3555,25 @@ pub(crate) const INJURY_NAME_GENDER_LANGUAGE_5: [u8; 0x4d] = [
     1, 3, 1, 4, 1, 1, 2, 1, 2, 1, 1, 2, 2, 2, 2, 1, 2, 4, 2, 2, 1, 1, 1, 2, 1, 1,
     1, 2, 1, 1, 2, 1, 1, 1, 1, 2, 1, 2, 4, 2, 1, 1, 2, 2, 2, 2, 1, 1, 2, 2, 2,
 ];
+
+/// Whether the club (its first team) has a fixture in the next three weeks.
+/// Fix (DEFEITOS_DO_ORIGINAL 0x62c976, 0x62cf1e, approved): the season of a club came only from its nation's dates, so
+/// a club with a European final, a cup or a play-off after its league ended trained as in the close season and lost
+/// fitness until the match; it stays in season while it still has a match to come.
+pub(crate) unsafe fn club_plays_soon(club: Club) -> bool {
+    type DateStep = unsafe extern "thiscall" fn(*const [u8; 8], *mut [u8; 8], u32) -> *const [u8; 8];
+    let add_days: DateStep = core::mem::transmute(FN_DATE_ADD_DAYS);
+    let today = &*(G_CURRENT_DATE as *const [u8; 8]);
+    let (mut a, mut b) = ([0u8; 8], [0u8; 8]);
+    let from = add_days(today, &mut a, 1);
+    let to = add_days(today, &mut b, 21);
+    let mut list = [0u8; 0xe];
+    let l = list.as_mut_ptr() as usize;
+    exe::new_llist(l);
+    exe::fixture_manager_find_fixtures(read_usize(G_FIXTURE_MANAGER), read_u16(from as usize) as u32, read_u16(from as usize + 2) as u32,
+        read_u16(to as usize) as u32, read_u16(to as usize + 2) as u32, read_u32(club.addr()), l, u32::MAX, (-2i32) as u32, 1);
+    write_u32(l + llist::CURSOR, read_u32(l + llist::HEAD));
+    let found = exe::llist_get_next(l) != 0;
+    exe::drop_llist(l);
+    found
+}
