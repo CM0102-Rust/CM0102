@@ -5071,6 +5071,7 @@ pub(crate) unsafe extern "C" fn select_default_league_by_language() -> u32 {
 /// Original: `create_game` (0x828110, Setup.cpp, cdecl).
 pub(crate) unsafe extern "C" fn create_game(_quick_start: u32) -> u32 {
     covered!("tel12_3 create game");
+    let _whole = StepTimer(std::time::Instant::now(), "create: create_game (total)".to_string());
     let call = |f: usize| {
         let f: unsafe extern "C" fn() = core::mem::transmute(f);
         f()
@@ -5097,7 +5098,7 @@ pub(crate) unsafe extern "C" fn create_game(_quick_start: u32) -> u32 {
     if read_usize(G_NATION_TABLE) == 0 {
         let mut data = [0u8; 0x104];
         copy_text(data.as_mut_ptr(), exe::utils_build_file_path(0x9b5348, 0xad9c64) as *const u8); // "CM3_DATA"
-        if exe::load_database_from_files(data.as_ptr(), 1) == 0 {
+        if crate::timed!("create: load_database_from_files", exe::load_database_from_files(data.as_ptr(), 1)) == 0 {
             setup_warning(0x1e3d);
             return 0;
         }
@@ -5207,6 +5208,15 @@ pub(crate) unsafe extern "C" fn create_game(_quick_start: u32) -> u32 {
             return 0;
         }
         progress(k);
+        let step_t0 = std::time::Instant::now();
+        let step_name = match step {
+            CreateStep::Routine(f, _) => format!("create: step {:#x} routine {:#x}", k, f),
+            CreateStep::Method(f, _) => format!("create: step {:#x} method {:#x}", k, f),
+            CreateStep::Object(_, c, _, _, _) => format!("create: step {:#x} object {:#x}", k, c),
+            #[allow(unreachable_patterns)]
+            _ => format!("create: step {:#x}", k),
+        };
+        let _timer = StepTimer(step_t0, step_name);
         match step {
             CreateStep::Routine(f, row) => {
                 let f: unsafe extern "C" fn() -> i32 = core::mem::transmute(f);
@@ -8282,3 +8292,12 @@ pub(crate) const G_QUICK_START_FILE_PATH: usize = 0xdd6f9c; // g_quick_start_fil
 pub(crate) const G_PENDING_COMMAND_DISPATCH_FLAG: usize = 0xb77c84; // g_pending_command_dispatch_flag
 
 pub(crate) const CONFIG_SAVE_FOLDER: usize = 0xf; // the Config's save folder text [inference: passed as the folder of the restore and delete dialogs]
+
+/// Times a scope into a named perf slot when it ends (the create_game steps return from the middle).
+pub(crate) struct StepTimer(pub(crate) std::time::Instant, pub(crate) String);
+
+impl Drop for StepTimer {
+    fn drop(&mut self) {
+        crate::perf::add_named(core::mem::take(&mut self.1), self.0.elapsed().as_nanos() as u64);
+    }
+}

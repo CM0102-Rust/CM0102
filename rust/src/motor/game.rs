@@ -5545,50 +5545,50 @@ pub(crate) unsafe fn game_day_transfer_rules() {
 /// masking on) and the FIFA transfer rules.
 pub(crate) unsafe fn game_day_world_slice() {
     let today = G_CURRENT_DATE;
-    core::mem::transmute::<usize, unsafe extern "thiscall" fn(usize)>(0x795360)(read_usize(G_NOTES));
+    crate::timed!("day: notes", core::mem::transmute::<usize, unsafe extern "thiscall" fn(usize)>(0x795360)(read_usize(G_NOTES)));
     if exe::date_get_weekday(today) as i16 == 1 {
         game_weekly_reputation_by_position();
     }
     if read_i16(today) % 7 == 0 {
         game_weekly_club_unrest();
     }
-    core::mem::transmute::<usize, unsafe extern "thiscall" fn(usize)>(0x922ee0)(read_usize(G_WEATHER));
-    core::mem::transmute::<usize, unsafe extern "thiscall" fn(usize)>(0x62b7b0)(read_usize(G_INJURY));
-    core::mem::transmute::<usize, unsafe extern "thiscall" fn(usize, usize)>(0x556240)(read_usize(G_DISCIPLINE), today);
+    crate::timed!("day: weather", core::mem::transmute::<usize, unsafe extern "thiscall" fn(usize)>(0x922ee0)(read_usize(G_WEATHER)));
+    crate::timed!("day: injuries", core::mem::transmute::<usize, unsafe extern "thiscall" fn(usize)>(0x62b7b0)(read_usize(G_INJURY)));
+    crate::timed!("day: discipline", core::mem::transmute::<usize, unsafe extern "thiscall" fn(usize, usize)>(0x556240)(read_usize(G_DISCIPLINE), today));
     exe::uefaseeding_update_season(read_usize(G_UEFA_SEEDING), 1);
-    core::mem::transmute::<usize, unsafe extern "thiscall" fn(usize, usize)>(0x413540)(read_usize(G_AWARD_MANAGER), today);
-    core::mem::transmute::<usize, unsafe extern "C" fn(u32)>(0x5ce060)(1);
-    core::mem::transmute::<usize, unsafe extern "C" fn()>(0x5ce2d0)();
-    core::mem::transmute::<usize, unsafe extern "C" fn()>(0x5ce0b0)();
-    core::mem::transmute::<usize, unsafe extern "thiscall" fn(usize, usize)>(0x5fa850)(read_usize(G_HOST_COUNTRY), today);
-    core::mem::transmute::<usize, unsafe extern "C" fn()>(0x5d5ae0)();
-    core::mem::transmute::<usize, unsafe extern "C" fn()>(0x5d5f20)();
-    core::mem::transmute::<usize, unsafe extern "thiscall" fn(usize, usize)>(0x76b100)(read_usize(G_NATIONAL_TEAMS), today);
+    crate::timed!("day: awards", core::mem::transmute::<usize, unsafe extern "thiscall" fn(usize, usize)>(0x413540)(read_usize(G_AWARD_MANAGER), today));
+    crate::timed!("day: competitions day", core::mem::transmute::<usize, unsafe extern "C" fn(u32)>(0x5ce060)(1));
+    crate::timed!("day: every person day", core::mem::transmute::<usize, unsafe extern "C" fn()>(0x5ce2d0)());
+    crate::timed!("day: squad morale", core::mem::transmute::<usize, unsafe extern "C" fn()>(0x5ce0b0)());
+    crate::timed!("day: host countries", core::mem::transmute::<usize, unsafe extern "thiscall" fn(usize, usize)>(0x5fa850)(read_usize(G_HOST_COUNTRY), today));
+    crate::timed!("day: season pass", core::mem::transmute::<usize, unsafe extern "C" fn()>(0x5d5ae0)());
+    crate::timed!("day: nation coefficients", core::mem::transmute::<usize, unsafe extern "C" fn()>(0x5d5f20)());
+    crate::timed!("day: national teams", core::mem::transmute::<usize, unsafe extern "thiscall" fn(usize, usize)>(0x76b100)(read_usize(G_NATIONAL_TEAMS), today));
     let shortlists = || read_usize(read_usize(G_TRANSFER_MANAGER) + transfer_manager_fields::SHORTLIST_MANAGER);
     if read_i16(today) % 30 == 0 {
-        core::mem::transmute::<usize, unsafe extern "thiscall" fn(usize, u32)>(0x839e60)(shortlists(), 0);
+        crate::timed!("day: shortlist positions", core::mem::transmute::<usize, unsafe extern "thiscall" fn(usize, u32)>(0x839e60)(shortlists(), 0));
     }
-    core::mem::transmute::<usize, unsafe extern "thiscall" fn(usize)>(0x83a780)(shortlists());
-    core::mem::transmute::<usize, unsafe extern "thiscall" fn(usize, usize)>(0x59b9c0)(read_usize(G_FINANCE_TABLE), today);
+    crate::timed!("day: shortlists day", core::mem::transmute::<usize, unsafe extern "thiscall" fn(usize)>(0x83a780)(shortlists()));
+    crate::timed!("day: finances", core::mem::transmute::<usize, unsafe extern "thiscall" fn(usize, usize)>(0x59b9c0)(read_usize(G_FINANCE_TABLE), today));
     let regen = read_usize(G_PLAYER_REGEN);
-    core::mem::transmute::<usize, unsafe extern "thiscall" fn(usize)>(0x7a59e0)(regen);
-    core::mem::transmute::<usize, unsafe extern "thiscall" fn(usize)>(0x7a65d0)(regen);
+    crate::timed!("day: retirements", core::mem::transmute::<usize, unsafe extern "thiscall" fn(usize)>(0x7a59e0)(regen));
+    crate::timed!("day: regen queue", core::mem::transmute::<usize, unsafe extern "thiscall" fn(usize)>(0x7a65d0)(regen));
     core::mem::transmute::<usize, unsafe extern "thiscall" fn(usize, *const i16) -> i32>(0x8b1730)(read_usize(G_TRAINING_MANAGER), today as *const i16);
     if core::mem::transmute::<usize, unsafe extern "C" fn(u32) -> u32>(0x5d6250)(read_u16(today) as u32) as u8 != 0 {
-        core::mem::transmute::<usize, unsafe extern "thiscall" fn(usize)>(0x7a5790)(read_usize(G_PLAYER_REGEN));
+        crate::timed!("day: new retirements", core::mem::transmute::<usize, unsafe extern "thiscall" fn(usize)>(0x7a5790)(read_usize(G_PLAYER_REGEN)));
     }
     exe::database_sort_clubs_by_reputation(0);
     core::mem::transmute::<usize, unsafe extern "thiscall" fn(usize) -> u32>(0x79bf40)(read_usize(G_OFFICIALS_MANAGER));
-    core::mem::transmute::<usize, unsafe extern "thiscall" fn(usize)>(0x84be20)(read_usize(G_SIMULATED_STATS));
-    core::mem::transmute::<usize, unsafe extern "thiscall" fn(usize)>(0x68f9c0)(read_usize(G_MANAGER_MANAGER));
-    core::mem::transmute::<usize, unsafe extern "thiscall" fn(usize, usize)>(0x85b820)(read_usize(G_STADIUM), today);
-    core::mem::transmute::<usize, unsafe extern "thiscall" fn(usize)>(0x4190d0)(read_usize(G_AWOL));
-    core::mem::transmute::<usize, unsafe extern "thiscall" fn(usize)>(0x569ed0)(read_usize(G_DISPUTE));
-    core::mem::transmute::<usize, unsafe extern "thiscall" fn(usize)>(0x5a5820)(read_usize(G_FINE));
-    core::mem::transmute::<usize, unsafe extern "C" fn()>(0x5d6d10)();
-    core::mem::transmute::<usize, unsafe extern "C" fn()>(0x5d6aa0)();
+    crate::timed!("day: simulated matches", core::mem::transmute::<usize, unsafe extern "thiscall" fn(usize)>(0x84be20)(read_usize(G_SIMULATED_STATS)));
+    crate::timed!("day: managers", core::mem::transmute::<usize, unsafe extern "thiscall" fn(usize)>(0x68f9c0)(read_usize(G_MANAGER_MANAGER)));
+    crate::timed!("day: stadiums", core::mem::transmute::<usize, unsafe extern "thiscall" fn(usize, usize)>(0x85b820)(read_usize(G_STADIUM), today));
+    crate::timed!("day: awol", core::mem::transmute::<usize, unsafe extern "thiscall" fn(usize)>(0x4190d0)(read_usize(G_AWOL)));
+    crate::timed!("day: hearings", core::mem::transmute::<usize, unsafe extern "thiscall" fn(usize)>(0x569ed0)(read_usize(G_DISPUTE)));
+    crate::timed!("day: fines", core::mem::transmute::<usize, unsafe extern "thiscall" fn(usize)>(0x5a5820)(read_usize(G_FINE)));
+    crate::timed!("day: squad relationships", core::mem::transmute::<usize, unsafe extern "C" fn()>(0x5d6d10)());
+    crate::timed!("day: missed training", core::mem::transmute::<usize, unsafe extern "C" fn()>(0x5d6aa0)());
     if read_u8(G_ATTRIBUTE_MASKING_ENABLED) != 0 && read_usize(G_FOG_OF_WAR) != 0 {
-        core::mem::transmute::<usize, unsafe extern "thiscall" fn(usize)>(0x5afce0)(read_usize(G_FOG_OF_WAR));
+        crate::timed!("day: fog of war", core::mem::transmute::<usize, unsafe extern "thiscall" fn(usize)>(0x5afce0)(read_usize(G_FOG_OF_WAR)));
     }
     game_day_transfer_rules();
 }
@@ -5618,9 +5618,9 @@ pub(crate) unsafe fn game_day_computer_bids() {
             write_u8(record + club_shortlist::DAYS, read_u8(record + club_shortlist::DAYS) + 1);
         }
         if exe::shortlist_manager_count_slots_with_bids(shortlists, c, u32::MAX) == 0 && read_u8(record + club_shortlist::ACTIVE) == 2 {
-            core::mem::transmute::<usize, unsafe extern "thiscall" fn(usize, usize)>(0x83a730)(shortlists, c.addr());
+            crate::timed!("day: club shortlist update", core::mem::transmute::<usize, unsafe extern "thiscall" fn(usize, usize)>(0x83a730)(shortlists, c.addr()));
         } else if read_u8(record + club_shortlist::DAYS) as i32 > exe::utils_random(0x46) + 0x1e && exe::utils_random(5) == 0 {
-            core::mem::transmute::<usize, unsafe extern "thiscall" fn(usize, usize)>(0x83a730)(shortlists, c.addr());
+            crate::timed!("day: club shortlist update", core::mem::transmute::<usize, unsafe extern "thiscall" fn(usize, usize)>(0x83a730)(shortlists, c.addr()));
         }
         let turn = (start + id) % 7 == 0;
         let bids = if read_u8(c.nation().addr() + nation::LEAGUE_SELECTED) == 0 {
@@ -5630,11 +5630,11 @@ pub(crate) unsafe fn game_day_computer_bids() {
             (division != 0 && read_i32(division) != read_i32(KEY_CLUB_COMP_A_LOWER_DIVISION)) || turn
         };
         if bids {
-            core::mem::transmute::<usize, unsafe extern "thiscall" fn(usize, usize)>(0x84a020)(shortlists, c.addr()); // fz_d_1: the club bids today
+            crate::timed!("day: club bids", core::mem::transmute::<usize, unsafe extern "thiscall" fn(usize, usize)>(0x84a020)(shortlists, c.addr())); // fz_d_1: the club bids today
         }
     }
-    core::mem::transmute::<usize, unsafe extern "thiscall" fn(usize)>(0x754a30)(read_usize(G_MEDIA));
-    core::mem::transmute::<usize, unsafe extern "thiscall" fn(usize)>(0x757c70)(read_usize(G_MEDIA));
+    crate::timed!("day: media transfer rumours", core::mem::transmute::<usize, unsafe extern "thiscall" fn(usize)>(0x754a30)(read_usize(G_MEDIA)));
+    crate::timed!("day: media story expiry", core::mem::transmute::<usize, unsafe extern "thiscall" fn(usize)>(0x757c70)(read_usize(G_MEDIA)));
 }
 
 /// `game_main_day_loop()`: the intro, the front end and then the game, day slice after day slice, for ever.
@@ -5713,14 +5713,14 @@ pub(crate) unsafe extern "C" fn game_main_day_loop() {
             k += 1;
             if comp != 0 {
                 let update: unsafe extern "thiscall" fn(usize, usize, u32) -> u32 = core::mem::transmute(read_usize(read_usize(comp) + comp_vtable::UPDATE_FOR_DATE));
-                update(comp, G_CURRENT_DATE, 0);
+                crate::timed!("day: competition update_for_date", update(comp, G_CURRENT_DATE, 0));
             }
         }
-        core::mem::transmute::<usize, unsafe extern "thiscall" fn(usize, usize)>(0x86dda0)(read_usize(G_STAFF_RECORDS), G_CURRENT_DATE);
+        crate::timed!("day: staff records day", core::mem::transmute::<usize, unsafe extern "thiscall" fn(usize, usize)>(0x86dda0)(read_usize(G_STAFF_RECORDS), G_CURRENT_DATE));
         core::mem::transmute::<usize, unsafe extern "thiscall" fn(usize) -> u32>(0x6b42a0)(read_usize(G_MATCH_DAY));
         let day = read_usize(G_MATCH_DAY);
         if day != 0 {
-            core::mem::transmute::<usize, unsafe extern "thiscall" fn(usize)>(0x6b4190)(day);
+            crate::timed!("day: match day end", core::mem::transmute::<usize, unsafe extern "thiscall" fn(usize)>(0x6b4190)(day));
             exe::crt_operator_delete(day);
         }
         let done = read_u16(G_LAST_PROCESSED_DATE + 2) == read_u16(G_CURRENT_DATE_YEAR) && read_u16(G_LAST_PROCESSED_DATE) == read_u16(G_CURRENT_DATE)
@@ -5733,10 +5733,10 @@ pub(crate) unsafe extern "C" fn game_main_day_loop() {
                 p.set_age(exe::database_get_staff_age(p, G_CURRENT_DATE as *const u16) as i16);
                 i += 1;
             }
-            core::mem::transmute::<usize, unsafe extern "thiscall" fn(usize, usize, u32)>(0x8c5880)(read_usize(G_TRANSFER_MANAGER), G_CURRENT_DATE, read_u8(G_CURRENT_DAY_SLICE) as u32);
-            core::mem::transmute::<usize, unsafe extern "thiscall" fn(usize, usize, u32, u32)>(0x4c7ac0)(read_usize(G_CONTRACT_MANAGER), G_CURRENT_DATE, read_u8(G_CURRENT_DAY_SLICE) as u32, 1);
+            crate::timed!("day: transfer manager day", core::mem::transmute::<usize, unsafe extern "thiscall" fn(usize, usize, u32)>(0x8c5880)(read_usize(G_TRANSFER_MANAGER), G_CURRENT_DATE, read_u8(G_CURRENT_DAY_SLICE) as u32));
+            crate::timed!("day: contract manager day", core::mem::transmute::<usize, unsafe extern "thiscall" fn(usize, usize, u32, u32)>(0x4c7ac0)(read_usize(G_CONTRACT_MANAGER), G_CURRENT_DATE, read_u8(G_CURRENT_DAY_SLICE) as u32, 1));
             if read_u8(G_CURRENT_DAY_SLICE) == 2 {
-                game_day_world_slice();
+                crate::timed!("slice: world day (total)", game_day_world_slice());
             }
             core::mem::transmute::<usize, unsafe extern "thiscall" fn(usize) -> u32>(0x448e30)(read_usize(G_CLUB_RECORDS));
             core::mem::transmute::<usize, unsafe extern "thiscall" fn(usize) -> u32>(0x7f8750)(read_usize(G_SCOUT_MANAGER));
@@ -5745,7 +5745,7 @@ pub(crate) unsafe extern "C" fn game_main_day_loop() {
         }
         // through its address, as the original calls it: the detour runs it on the simulation's private stack, where the
         // match engine takes the address of one of its locals (+0x4792); a direct call left that address on this stack
-        while exe::game_run_human_turn(next_turn.as_mut_ptr() as usize) != 0 {}
+        crate::timed!("slice: human turn", while exe::game_run_human_turn(next_turn.as_mut_ptr() as usize) != 0 {});
         let slice = read_u8(G_CURRENT_DAY_SLICE).wrapping_add(1);
         write_u8(G_CURRENT_DAY_SLICE, slice);
         if slice > 2 {
@@ -5755,7 +5755,7 @@ pub(crate) unsafe extern "C" fn game_main_day_loop() {
             exe::date_operator_3d(G_CURRENT_DATE, tmp.as_mut_ptr() as usize, next);
         }
         if read_u32(G_COMPUTER_BIDS_ENABLED) != 0 && read_u8(G_CURRENT_DAY_SLICE) == 0 {
-            game_day_computer_bids();
+            crate::timed!("slice: computer bids (total)", game_day_computer_bids());
         }
         exe::date_get_long_date_string(G_CURRENT_DATE, BACKGROUND_TEXT, 0x7d0, read_u8(G_CURRENT_DAY_SLICE) as u32);
         exe::screenmanager_send_network_status_message(G_SCREEN_MANAGER, BACKGROUND_TEXT, -1, 0, -1);

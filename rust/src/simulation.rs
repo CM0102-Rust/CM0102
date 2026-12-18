@@ -271,11 +271,16 @@ pub unsafe fn record_draw(requested: i32, pointer: u32, offset: i32, rand: u32) 
     static LAST_DAY: AtomicU64 = AtomicU64::new(0);
     let today = (a as u64) << 16 | d as u64;
     if LAST_DAY.swap(today, Ordering::Relaxed) != today {
-        let mem = memory_of_day();
-        let mut fcw = 0u16;
-        core::arch::asm!("fnstcw [{}]", in(reg) &mut fcw, options(nostack));
-        linha(&format!("day {}-{:03} draws={} pointer={:#x} offset={:#x} rand={:#x} people={:016x} memory={:016x} clocks={:?}{} fcw={:#x}", a, d, n, pointer, offset, rand, hash_people(), mem,
-            CLOCKS.iter().map(|r| r.load(Ordering::Relaxed)).collect::<Vec<_>>(), hash_whole_game(), fcw));
+        crate::timed!("test: the daily line (hashes)", {
+            let mem = memory_of_day();
+            let mut fcw = 0u16;
+            core::arch::asm!("fnstcw [{}]", in(reg) &mut fcw, options(nostack));
+            linha(&format!("day {}-{:03} draws={} pointer={:#x} offset={:#x} rand={:#x} people={:016x} memory={:016x} clocks={:?}{} fcw={:#x}", a, d, n, pointer, offset, rand, hash_people(), mem,
+                CLOCKS.iter().map(|r| r.load(Ordering::Relaxed)).collect::<Vec<_>>(), hash_whole_game(), fcw));
+        });
+        if d % 30 == 0 {
+            crate::perf::report(&format!("to {}-{:03}", a, d));
+        }
     }
     if (a, d) < (year, day) || a < 1900 {
         return;
@@ -284,6 +289,7 @@ pub unsafe fn record_draw(requested: i32, pointer: u32, offset: i32, rand: u32) 
         "SIMULATION stopped at {}-{:03} draws={} pointer={:#x} offset={:#x} rand={:#x}",
         a, d, n, pointer, offset, rand
     ));
+    crate::perf::report(&format!("at the stop, {}-{:03}", a, d));
     linha(&format!("matches: {} engines, fingerprint {:016x}", MATCH_COUNT.load(Ordering::Relaxed), MATCHES.load(Ordering::Relaxed)));
     linha(&format!("aside: {} blocks in the side region (pictures)", crate::allocator::SIDE_COUNT.load(Ordering::Relaxed)));
     {
