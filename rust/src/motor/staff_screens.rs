@@ -102,7 +102,11 @@ pub(crate) unsafe extern "C" fn staff_screens_build_nickname_dialog() {
     let (grey, pale) = (job_colour(JOB_COLOUR_317E), job_colour(JOB_COLOUR_3184));
     text(JOB_TEXT, STAFF_CANCEL);
     tel26_area_button([area, 0, 0, 0x30, grey, 0xc, 3, pale, JOB_TEXT as u32, NICKNAME_CANCEL as u32, 0]);
-    let empty = read_u8(nickname) == 0;
+    // fix (DEFEITOS_DO_ORIGINAL 0x88bc70): the original takes strlen of the buffer without testing it for null
+    if nickname == 0 {
+        fixed!("0x88bc70", "nickname dialog without a buffer: empty");
+    }
+    let empty = nickname == 0 || read_u8(nickname) == 0;
     for (column, label, id) in [(1u32, STAFF_REMOVE, NICKNAME_REMOVE), (2, STAFF_OK, NICKNAME_OK)] {
         text(JOB_TEXT, label);
         if !empty {
