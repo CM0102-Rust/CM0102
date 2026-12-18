@@ -44,6 +44,27 @@ unsafe fn main_cpp_error(line: u32) {
     wr(MOUSE_LEFT_BUTTON_DOWN, 0);
 }
 
+/// The command line with " -windowed" added when it has neither "-windowed" nor "-fullscreen" (decision of 18/12/2026:
+/// the standalone exe opens in a window by default, in both modes; "-fullscreen" asks for the original's full screen).
+/// A line that already says either is passed as it is (the proofs pass "-windowed": the same line, the same heap).
+unsafe fn windowed_by_default(command_line: usize) -> usize {
+    static mut LINE: [u8; 0x400] = [0; 0x400];
+    if command_line == 0 {
+        return command_line;
+    }
+    let text = core::ffi::CStr::from_ptr(command_line as *const core::ffi::c_char).to_bytes();
+    let has = |switch: &[u8]| text.windows(switch.len()).any(|w| w == switch); // as the game's strstr
+    const ADDED: &[u8] = b" -windowed";
+    if has(b"-windowed") || has(b"-fullscreen") || text.len() + ADDED.len() >= 0x400 {
+        return command_line;
+    }
+    let line = &mut *core::ptr::addr_of_mut!(LINE);
+    line[..text.len()].copy_from_slice(text);
+    line[text.len()..text.len() + ADDED.len()].copy_from_slice(ADDED);
+    line[text.len() + ADDED.len()] = 0;
+    line.as_ptr() as usize
+}
+
 /// Original: `WinMain` (0x68d370, stdcall), as in the portable copy: the single-instance mutex, the exe's folder as the
 /// current folder, the command line, then the game until it ends.
 pub unsafe extern "system" fn win_main(instance: usize, _previous: usize, command_line: usize, _show: i32) -> i32 {
@@ -67,7 +88,7 @@ pub unsafe extern "system" fn win_main(instance: usize, _previous: usize, comman
             core::mem::transmute::<usize, unsafe extern "C" fn(*const u8) -> i32>(0x953344)(path.as_ptr()); // _chdir
         }
     }
-    if core::mem::transmute::<usize, unsafe extern "C" fn(usize) -> u32>(0x5cc6d0)(command_line) == 0 {
+    if core::mem::transmute::<usize, unsafe extern "C" fn(usize) -> u32>(0x5cc6d0)(windowed_by_default(command_line)) == 0 {
         main_cpp_error(0xd6); // game_init_from_command_line failed
         return -1;
     }

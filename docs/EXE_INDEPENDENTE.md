@@ -107,6 +107,8 @@ Cada parte tem autoteste contra a CRT original na DLL (`crt_selftest.txt`).
 
 O `WinMain` e a bomba de mensagens estão em Rust (`exe/src/main_loop.rs`), na variante do exe portátil: a pasta do jogo é a do exe e o CD nunca é pedido (Lucas, 15/12/2026). Os recursos (ícones, cursores) são os do original, no endereço dele: o `montar_exe.py` aponta para 0xde5000 o diretório de recursos do cabeçalho, e a partida confere que o ícone e o cursor são achados.
 
+**Em janela por padrão (18/12/2026, Lucas).** O exe independente abre em janela nos dois modos, como se a linha de comando sempre tivesse `-windowed`: o `win_main` acrescenta ` -windowed` quando a linha não tem nem `-windowed` nem `-fullscreen`. `-fullscreen` pede a tela cheia do original.
+
 **Os dois modos.** O exe escolhe pelo próprio nome, como o par original: com "1080" no nome (por exemplo `cm0102-rust-1080.exe`) roda em 1920×1080, senão em 800×600. **Provisório (Lucas, 16/12/2026):** o 1080 vai virar uma opção na tela de configurações (o lugar ainda será decidido); até lá vale a escolha pelo nome.
 - O 1080 aplica os bytes que o `cm0102-1080.exe` tem diferentes e o motor lê: `TEXT_READS_1080`, gerado pelo `dados_exe.py`, e as trocas da `.data` (`DATA_1080`).
 - A largura escalada do texto (0x602174) está em Rust.
@@ -198,8 +200,14 @@ O `normal_exe.py` abre o exe como um jogador abre, sem nenhuma variável `CM_*` 
 O jogo novo achou um segundo defeito, do porte e não só do exe: a notícia de oferta (`write_offer_made_news_text`, 0x8d3520) lia o gênero do clube vendedor antes de saber se havia vendedor. Com um jogador sem clube (vendedor −1), a leitura caía 0x245 bytes antes da tabela de clubes. No exe essa tabela começa uma região do heap e o endereço não está mapeado, então o jogo caía ao montar a tela de notícias. O original só lê o vendedor no ramo em que ele existe, e o porte agora faz o mesmo.
 
 `--dll` roda a referência (o exe original com a `ddraw.dll`) nas mesmas condições; `--dll --puro --gdi` roda o `cm0102_GDI` puro, sem nada nosso, que desenha por GDI e por isso sai na foto (o original DirectDraw puro não abre no Windows 11 e na área de trabalho própria sai preto). Por elas se viu que:
-- a tela preta com elipses do 1080 numa janela de 800×600, sem `game.cfg`, é igual na DLL: é a apresentação, não o exe;
+- ~~a tela preta com elipses do 1080 numa janela de 800×600 é a apresentação~~ (errado, corrigido abaixo: era um defeito do porte, igual na DLL);
 - o menu Setup Game translúcido por cima da tela Game Settings, depois do Ok, é o comportamento do próprio jogo: o GDI puro mostra a mesma imagem.
+
+**O 1080 no jogo normal (18/12/2026).** O Lucas abriu o `cm0102-rust-1080.exe` e viu uma tela preta numa janela de 800×600. A abertura do vídeo do `game_config.cpp` (`config_open_display`) passava 800×600 fixos, onde o 1080 empurra 1920×1080. A DLL sobre o `cm0102-1080.exe` desvia essa mesma rotina (as assinaturas do 1080 estão no `signatures.rs`) e tinha o mesmo defeito; as provas de carreira não o viam porque a simulação não olha a tela. Agora as três chamadas leem a largura e a altura dos imediatos do exe que roda (`exe_immediate`). As outras rotinas que o 1080 muda já liam o 1080: conferido rotina a rotina pela diferença entre o `cm0102-portatil.exe` e o `cm0102-1080.exe`.
+
+A referência do 1080 é a DLL em modo original (`normal_exe.py --dll --original --1080`, `CM_ORIGINAL=1`): o código do próprio 1080 com a nossa camada de vídeo, fotografável. O `normal_exe.py` agora reprova um quadro de tamanho errado (1920×1080 no 1080, 800×600 no outro) e clica também no 1080, levando o layout de 800×600 pela mesma escala dos stubs do patch.
+
+**A janela 10 pixels menor.** A área cliente do exe saía 790×590 (1910×1061 no 1080), contra 800×600 do original. O original é um programa do subsistema 4.0, e o exe ligado saía 6.0: daí em diante o Windows informa a borda da janela sem o acolchoamento, e o jogo, que dimensiona a janela pelo `GetSystemMetrics`, ficava menor. O linker não aceita menos de 5.01 no x86; o `montar_exe.py` grava 4.0 no cabeçalho depois do link.
 
 `--cdb` roda sob o cdb (Windows Kits, x86): numa queda ficam `cdb.txt` (registradores e pilha) e `queda.dmp`; os endereços da pilha se resolvem pelo mapa do linker (`comparar_exe.chamador`). O teste guarda a foto da janela (`foto_*.png`) e o log (`ddraw_*.txt`) de cada teste. Resultado em 18/12/2026, exe com as duas correções, 15 minutos por teste sob o cdb: configurações, jogo novo e carga sem STOP e sem queda, nas duas resoluções.
 
@@ -212,6 +220,6 @@ O jogo novo achou um segundo defeito, do porte e não só do exe: a notícia de 
 ## 8. Roteiro para o Lucas
 
 1. Copie `exe\target\i686-pc-windows-msvc\release\cm0102-rust.exe` (gerado pelo `montar_exe.py`) para a pasta do jogo. Para jogar em 1920×1080, dê a ele um nome com "1080", por exemplo `cm0102-rust-1080.exe`. A pasta precisa dos `Data\` do jogo e, para o 1080, dos fundos que o `resolucao.py` gera.
-2. Abra em janela: `cm0102-rust.exe -windowed`. Ele não lê o `cm0102.exe` e não precisa da `ddraw.dll`; o vídeo é o do próprio núcleo. Uma rotina que ainda falte mostra a caixa "routine at 0x… not ported" e fica no `ddraw.log`.
+2. Abra com dois cliques: ele abre em janela sem precisar do `-windowed` (`-fullscreen` para a tela cheia). Ele não lê o `cm0102.exe` e não precisa da `ddraw.dll`; o vídeo é o do próprio núcleo. Uma rotina que ainda falte mostra a caixa "routine at 0x… not ported" e fica no `ddraw.log`.
 3. Crie um jogo, passe alguns dias, abra telas, grave e carregue o save.
 4. Se algo parar ou ficar diferente do jogo de sempre, o `ddraw.log` da pasta diz onde.

@@ -66,6 +66,11 @@ def secao_orig(b):
     if struct.unpack_from('<II', b, opt + 0x70) != (0, 0):
         sys.exit('the linked exe has resources of its own; the original\'s would replace them')
     struct.pack_into('<II', b, opt + 0x70, RSRC - 0x400000, RSRC_TAM)
+    # the original's operating system and subsystem version, 4.0 (the linker takes nothing below 5.01 for x86): from 6.0
+    # on, Windows reports the window frame without its padded border, and the game, which sizes its window from
+    # GetSystemMetrics, came out 10 pixels smaller than the original's (client 790 x 590 instead of 800 x 600)
+    for at in (0x28, 0x30):  # MajorOperatingSystemVersion/Minor, MajorSubsystemVersion/Minor
+        struct.pack_into('<HH', b, opt + at, 4, 0)
     struct.pack_into('<I', b, opt + 0x40, 0)  # checksum: not checked for an exe; stale after the change
     return bytes(b)
 
