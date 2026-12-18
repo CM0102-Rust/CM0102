@@ -18,6 +18,12 @@ Usage: python normal_exe.py [--1080] [--teste config|novo|carga|todos] [--sav SA
 --dll: the reference, the original exe with our ddraw.dll; --original with CM_ORIGINAL=1 (the 1080's own code: its
 reference picture); --puro without the DLL; --gdi the GDI exe (photographable). The standalone exe runs without
 -windowed (it opens in a window by default) and fails on a frame of the wrong size (1920x1080 in the 1080 mode).
+
+The portable proof (the exe is portable by itself, without patch_portatil.py): --cdb logs every registry key the game
+opens (`REG` lines in cdb.txt) and fails on the game's own key (Sports Interactive, whose Location is the installed
+folder); --pasta-cfg DIR writes DIR as the user folder in game.cfg and fails unless the save folder the game holds in
+memory (Config +0xf) is the test folder; --mesa NAME lets two runs open at once, each in its own folder and on its own
+desktop (the single-instance mutex takes the exe's path).
 """
 import argparse
 import ctypes
@@ -62,10 +68,10 @@ u32.CreateDesktopW.argtypes = [wt.LPCWSTR, wt.LPCWSTR, ctypes.c_void_p, wt.DWORD
 
 def abrir_escondido(linha, pasta, ambiente):
     """CreateProcessW on a desktop of its own; returns (process handle, desktop handle)."""
-    mesa = u32.CreateDesktopW('cm0102_normal_exe', None, None, 0, 0x10000000, None)  # GENERIC_ALL
+    mesa = u32.CreateDesktopW(MESA, None, None, 0, 0x10000000, None)  # GENERIC_ALL
     if not mesa:
         simular.falha('CreateDesktop failed (%d)' % ctypes.get_last_error())
-    si = STARTUPINFO(cb=ctypes.sizeof(STARTUPINFO), lpDesktop='cm0102_normal_exe')
+    si = STARTUPINFO(cb=ctypes.sizeof(STARTUPINFO), lpDesktop=MESA)
     pi = PROCESS_INFORMATION()
     bloco = ctypes.create_unicode_buffer(''.join('%s=%s\0' % kv for kv in sorted(ambiente.items())) + '\0')
     if not k32.CreateProcessW(None, ctypes.create_unicode_buffer(linha), None, None, False, 0x400,  # UNICODE_ENVIRONMENT
@@ -84,7 +90,7 @@ def janela(pid):
     def cada(hwnd, _):
         achadas.append(hwnd)
         return True
-    mesa = u32.OpenDesktopW('cm0102_normal_exe', 0, False, 0x10000000)
+    mesa = u32.OpenDesktopW(MESA, 0, False, 0x10000000)
     u32.EnumDesktopWindows(mesa, tipo(cada), 0)
     u32.CloseDesktop(mesa)
 
@@ -95,6 +101,8 @@ def janela(pid):
     return max(achadas, key=area) if achadas else None
 
 
+PASTA_CFG = None  # --pasta-cfg
+MESA = 'cm0102_normal_exe'  # the test desktop (--mesa: two runs at the same time, each on its own)
 MIL_E_OITENTA = False  # the clicks in the 1080 mode
 ESCALA = True  # False: the GDI exe draws its 800x600 frame 1:1 in the client area
 
@@ -145,6 +153,22 @@ def foto(pid, arquivo):
     return True
 
 
+def pasta_dos_saves(pid):
+    """The save folder the game uses, read from its memory: the Config (pointer at 0xae3138), its data folder (+0xf,
+    0x104 bytes; the save and load dialogs take it). The standalone exe maps the original image at 0x400000."""
+    janela_pid = wt.DWORD()
+    u32.GetWindowThreadProcessId(janela(pid), ctypes.byref(janela_pid))  # under cdb: the game, not the debugger
+    h = k32.OpenProcess(0x10, False, janela_pid.value)  # PROCESS_VM_READ
+    try:
+        config, buf, lido = ctypes.c_uint32(), ctypes.create_string_buffer(0x104), ctypes.c_size_t()
+        k32.ReadProcessMemory(h, ctypes.c_void_p(0xae3138), ctypes.byref(config), 4, ctypes.byref(lido))
+        if not k32.ReadProcessMemory(h, ctypes.c_void_p(config.value + 0xf), buf, 0x104, ctypes.byref(lido)):
+            return None
+        return buf.value.decode('mbcs')
+    finally:
+        k32.CloseHandle(h)
+
+
 def limpar(pasta):
     for padrao in LIXO:
         for f in glob.glob(os.path.join(pasta, padrao)):
@@ -177,8 +201,15 @@ def rodar(pasta, exe, extra, segundos, rotulo, cliques=(), cdb=None, variaveis=N
     linha = '"%s"%s %s' % (os.path.join(pasta, exe), '' if 'rust' in exe else ' -windowed', extra)
     if cdb:  # the crash under the debugger: registers, stack and a full dump in the folder (cdb.txt, queda.dmp)
         fim = '.lastevent;r;kv 40;.dump /ma /o %s;q' % os.path.join(pasta, 'queda.dmp').replace('\\', '\\\\')
-        comandos = 'sxd -c2 "%s" av;sxd -c2 "%s" c0000409;g' % (fim, fim)  # access violations; Rust's panics (fast fail)
-        linha = '"%s" -y "%s" -logo "%s" -c "%s" %s' % (cdb[0], cdb[1], os.path.join(pasta, 'cdb.txt'), comandos.replace('"', '\\"'), linha)
+        # access violations; Rust's panics (fast fail); every registry key the process opens goes to cdb.txt
+        # (`REG <key>`: the portable proof looks for the game's own key there)
+        roteiro = os.path.join(pasta, 'cdb_comandos.txt')
+        with open(roteiro, 'w') as f:
+            f.write('sxd -c2 "%s" av\nsxd -c2 "%s" c0000409\n' % (fim, fim))
+            f.write('bp KERNELBASE!RegOpenKeyExA ".printf \\"REG %ma\\\\n\\", poi(@esp+8);gc"\n')
+            f.write('bp KERNELBASE!RegOpenKeyExW ".printf \\"REG %mu\\\\n\\", poi(@esp+8);gc"\n')
+            f.write('g\n')
+        linha = '"%s" -y "%s" -logo "%s" -cf "%s" %s' % (cdb[0], cdb[1], os.path.join(pasta, 'cdb.txt'), roteiro, linha)
     processo, mesa = abrir_escondido(linha, pasta, ambiente)
     t0, erro = time.time(), None
     cliques = list(cliques)  # [(seconds after the start, x, y)] in the 800x600 frame
@@ -197,9 +228,14 @@ def rodar(pasta, exe, extra, segundos, rotulo, cliques=(), cdb=None, variaveis=N
                 erro = m.group(1)
                 break
     finally:
-        tirou, criados = False, []
+        tirou, criados, saves = False, [], None
         try:
             tirou = foto(k32.GetProcessId(processo), os.path.join(pasta, 'foto_%s_%s.png' % (exe, rotulo)))
+            if PASTA_CFG:
+                saves = pasta_dos_saves(k32.GetProcessId(processo))
+        except Exception as e:  # the photo must not keep the game running
+            print('photo failed:', repr(e))
+        try:
             criados = sorted(os.path.basename(f) for p in ('game.cfg', '*.bin', '*.tmp') for f in glob.glob(os.path.join(pasta, p)))
         except Exception as e:  # the photo must not keep the game running
             print('photo failed:', repr(e))
@@ -220,6 +256,18 @@ def rodar(pasta, exe, extra, segundos, rotulo, cliques=(), cdb=None, variaveis=N
     esperado = ('1920', '1080') if '1080' in exe else ('800', '600')
     if not quadros or quadros[-1] != esperado:
         erro = erro or 'frame %s, expected %s' % ('x'.join(quadros[-1]) if quadros else 'none', 'x'.join(esperado))
+    if cdb:  # portable: the game's own registry key (Location, the installed folder) is never opened
+        chaves = open(os.path.join(pasta, 'cdb.txt'), encoding='utf-8', errors='replace').read()
+        resumo += '; %d registry keys opened' % chaves.count('REG ')
+        if 'sports interactive' in chaves.lower():
+            erro = erro or 'the game opened its registry key (Sports Interactive)'
+    if PASTA_CFG:  # portable: the folder written in game.cfg is ignored, the saves stay in the game folder
+        resumo += '; save folder %r' % saves
+        if saves is None or os.path.normcase(os.path.abspath(saves)).startswith(os.path.normcase(os.path.abspath(PASTA_CFG))) \
+                or not os.path.normcase(os.path.abspath(saves)).startswith(os.path.normcase(pasta)):
+            erro = erro or 'the save folder is %r, not in the game folder' % saves
+    if re.search(r'^game mutex: .*', texto, re.M):
+        resumo += '; ' + re.search(r'^game mutex: (.*)', texto, re.M).group(1)
     return erro is None and tirou, (erro or 'ran %d s, no STOP (%d log lines)' % (segundos, texto.count('\n'))) + resumo
 
 
@@ -242,6 +290,9 @@ def main():
     ap.add_argument('--puro', action='store_true', help='with --dll: the original exe alone, without our ddraw.dll (its own video)')
     ap.add_argument('--gdi', action='store_true', help='with --dll: the GDI exe (cm0102_GDI-portatil.exe), whose own video '
                     'draws through GDI and can be photographed on the test desktop (the DirectDraw one cannot)')
+    ap.add_argument('--mesa', default='cm0102_normal_exe', help='the test desktop: two runs at the same time need two names')
+    ap.add_argument('--pasta-cfg', help='novo and carga: game.cfg keeps this folder as the user folder (portable: ignored, '
+                    'the saves stay in the game folder; the folder exists and has no save)')
     ap.add_argument('--originais', default=r'D:\Sistemas\CM0102\copias\bancada9\jogo_testes')
     a = ap.parse_args()
     exe = 'cm0102-rust-1080.exe' if a.mil_e_oitenta else 'cm0102-rust.exe'
@@ -256,8 +307,8 @@ def main():
     if not ok_lab:
         simular.falha('not started: ' + motivo)
     preparar(pasta, a.origem)
-    global ESCALA, MIL_E_OITENTA
-    ESCALA, MIL_E_OITENTA = not a.gdi, a.mil_e_oitenta
+    global ESCALA, MIL_E_OITENTA, MESA, PASTA_CFG
+    ESCALA, MIL_E_OITENTA, MESA, PASTA_CFG = not a.gdi, a.mil_e_oitenta, a.mesa, a.pasta_cfg
     resultado = 0
     with laboratorio.Trava('CM0102 normal_exe.py'):
         for teste in (('config', 'novo', 'carga') if a.teste == 'todos' else (a.teste,)):
@@ -273,6 +324,11 @@ def main():
                     cliques = ((40, 521, 295), (42, 660, 524))
                 else:
                     shutil.copy2(a.game_cfg, os.path.join(pasta, 'game.cfg'))
+                    if a.pasta_cfg:  # the user folder field: magic, options, language (4 each), currency (1), auto save (2)
+                        os.makedirs(a.pasta_cfg, exist_ok=True)
+                        with open(os.path.join(pasta, 'game.cfg'), 'r+b') as f:
+                            f.seek(15)
+                            f.write(a.pasta_cfg.encode('mbcs').ljust(0x104, b'\0')[:0x104])
                 if teste == 'novo':
                     with open(os.path.join(pasta, 'auto_setup.cfg'), 'w', newline='\r\n') as f:
                         f.write('\n'.join(simular.linhas_carreira()) + '\n')

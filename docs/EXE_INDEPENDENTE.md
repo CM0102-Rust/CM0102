@@ -109,6 +109,13 @@ O `WinMain` e a bomba de mensagens estão em Rust (`exe/src/main_loop.rs`), na v
 
 **Em janela por padrão (18/12/2026, Lucas).** O exe independente abre em janela nos dois modos, como se a linha de comando sempre tivesse `-windowed`: o `win_main` acrescenta ` -windowed` quando a linha não tem nem `-windowed` nem `-fullscreen`. `-fullscreen` pede a tela cheia do original.
 
+**Portátil por padrão (18/12/2026, Lucas).** O exe independente faz sozinho, sem patch, o que o `patch_portatil.py` faz nas cópias `*-portatil.exe`: as checagens do CD seguem o caminho da cópia portátil (a primeira unidade conta como CD e o arquivo conta como achado; decisão de 15/12, no motor); o `win_main` faz `chdir` para a pasta do próprio exe e nunca lê a chave `HKLM\...\Championship Manager 01-02\Location` (nada no Rust usa as entradas da IAT `RegOpenKeyExA` 0x967000 e `RegQueryValueExA` 0x967004); a pasta do usuário gravada no game.cfg é lida e ignorada (`config_read_game_cfg`, decisão de 15/12), e os saves ficam na pasta do jogo. **Várias instâncias:** o mutex de instância única ("Championship Manager 2001/02 Process") recebe o hash do caminho do exe (`iat_hooks::create_mutex_a`, o mesmo da DLL). O mesmo exe na mesma pasta continua bloqueado ("Already Running"); outra pasta ou outro exe abre ao lado. O "outro rodando" que o Lucas viu em 18/12 era verdadeiro: o `cm0102-rust-1080.exe` antigo, da tela preta, estava aberto desde 11:43 na mesma pasta `CM0102_Rust`, numa janela de 800×600.
+
+Prova (`normal_exe.py`, carga sob o cdb, 300 s):
+- duas instâncias ao mesmo tempo, 800 em `exe_normal` e 1080 em `exe_normal_2`, cada uma na sua área de trabalho (`--mesa`), com mutex diferente; a do Lucas seguia aberta ao lado: OK;
+- registro (`--cdb`): 388 e 390 chaves abertas, nenhuma do jogo (a chave existe nesta máquina e aponta para a pasta do CLZ);
+- game.cfg (`--pasta-cfg`) com a pasta de usuário `exe_normal_outra` (que existe): a pasta de saves que o jogo guarda na memória (Config +0xf) é a do próprio teste. A mutação que aceita a pasta gravada (como o original) faz o teste reprovar. A carga sozinha não discriminava: o `-load` não usa essa pasta, só os diálogos de gravar e carregar.
+
 **Os dois modos.** O exe escolhe pelo próprio nome, como o par original: com "1080" no nome (por exemplo `cm0102-rust-1080.exe`) roda em 1920×1080, senão em 800×600. **Provisório (Lucas, 16/12/2026):** o 1080 vai virar uma opção na tela de configurações (o lugar ainda será decidido); até lá vale a escolha pelo nome.
 - O 1080 aplica os bytes que o `cm0102-1080.exe` tem diferentes e o motor lê: `TEXT_READS_1080`, gerado pelo `dados_exe.py`, e as trocas da `.data` (`DATA_1080`).
 - A largura escalada do texto (0x602174) está em Rust.
