@@ -4255,7 +4255,12 @@ pub(crate) unsafe extern "thiscall" fn finalise_transfer(this: usize, o: usize) 
         swap.set_cursor(swap.head());
         let q = Staff((staff_records_staff_by_id(read_usize(next(o.exchange_players().addr())))).addr());
         let club = q.club_job();
-        for j in 0..0x32usize {
+        // fix (DEFEITOS_DO_ORIGINAL 0x8c94c5, community vascobenny protection): an exchange player without a club
+        // (contract ended before the deal) made the original read the squad of club 0; skip it
+        if club.is_null() {
+            fixed!("0x8c94c5", "exchange player {:#x} without a club: no squad slot to clear", q.addr());
+        }
+        for j in 0..if club.is_null() { 0 } else { 0x32usize } {
             let slot = club.addr() + club::SQUAD + j * 4;
             if read_usize(slot) == q.addr() {
                 write_usize(slot, 0);

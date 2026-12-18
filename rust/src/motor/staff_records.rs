@@ -1544,6 +1544,12 @@ pub(crate) unsafe fn record_transfer(this: usize, t: Offer, write: bool) {
     }
     for_each_swap_item(t, |x| {
         let q = Staff((staff_records_staff_by_id(read_usize(x))).addr());
+        // fix (DEFEITOS_DO_ORIGINAL 0x86d606, community vascobenny protection): an exchange player whose contract ended
+        // before the deal has no club (+0x39 null) and the original reads [club]; as the patch does, his history is skipped
+        if !q.is_null() && q.club_job().is_null() {
+            fixed!("0x86d606", "exchange player {:#x} without a club: no transfer history", q.addr());
+            return;
+        }
         put_i32(&mut e, 8, read_i32(q.club_job().addr()));
         put_i32(&mut e, 0x11, 0);
         put_i32(&mut e, 0xd, read_i32(vendedor));

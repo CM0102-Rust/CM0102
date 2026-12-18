@@ -764,6 +764,12 @@ pub(crate) unsafe extern "thiscall" fn hol_first_set_club_progress(this: usize, 
         },
         _ => {}
     }
+    // fix (DEFEITOS_DO_ORIGINAL 0x5f74ac, community woerd86 protection): the Comp_Stats row search returns 0 and the
+    // original writes through it; as the patch does, it returns
+    if entry == 0 {
+        fixed!("0x5f74ac", "club {:#x} without a Comp_Stats row in the Dutch progress", club);
+        return;
+    }
     let e = CompStatsClub(entry);
     e.set_current_position(current);
     e.set_best_position(best);

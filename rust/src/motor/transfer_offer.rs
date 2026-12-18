@@ -448,7 +448,12 @@ pub(crate) unsafe extern "thiscall" fn transfer_rules_can_make_offer(this: usize
     let offer = Offer(offer);
     let mut limit = read_u8(this + transfer_rules::FOREIGN_PLAYER_LIMIT) as i8;
     let division = club.division().addr();
-    if read_u32(club.nation().addr()) == read_u32(KEY_NATION_TURKEY) && (division == 0 || read_u32(division) != read_u32(KEY_CLUB_COMP_TURKISH_PREMIER_DIVISION)) {
+    // fix (DEFEITOS_DO_ORIGINAL 0x8e8827, community luke_transfer_offer_protection_patch): the original reads the
+    // club's nation (+0x53) without checking it; no nation takes the "not Turkish" branch
+    if club.nation().addr() == 0 {
+        fixed!("0x8e8827", "club {:#x} without a nation in can_make_offer", club.addr());
+    }
+    if club.nation().addr() != 0 && read_u32(club.nation().addr()) == read_u32(KEY_NATION_TURKEY) && (division == 0 || read_u32(division) != read_u32(KEY_CLUB_COMP_TURKISH_PREMIER_DIVISION)) {
         limit = 0;
     }
     let foreign = |p: usize| exe::database_is_staff_foreign(p, club.nation().addr(), 1) != 0;
@@ -1076,7 +1081,12 @@ pub(crate) unsafe extern "thiscall" fn transfer_offer_get_weighted_value(this: u
     let mut total = o.fee() as i32;
     let (mut now, mut future) = (0i16, 0i16);
     let club = target.club_job();
-    if o.job_type() == 0xb && club.addr() != 0 {
+    // fix (DEFEITOS_DO_ORIGINAL 0x8e7bec, community Transfer_Offer_Protection_Patch): the original reads the player
+    // data (+0x61) without checking it; a person without them crashed the game
+    if o.job_type() == 0xb && club.addr() != 0 && target.player().addr() == 0 {
+        fixed!("0x8e7bec", "offer target {:#x} without player data: no ability judged", target.addr());
+    }
+    if o.job_type() == 0xb && club.addr() != 0 && target.player().addr() != 0 {
         now = exe::match_man_judge_player_ability(club.manager(), target, club, 2, target.player().current_reputation());
         future = exe::match_man_judge_player_ability(club.manager(), target, club, 1, (now as i32).wrapping_mul(50) as i16);
     }

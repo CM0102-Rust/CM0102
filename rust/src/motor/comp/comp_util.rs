@@ -34,6 +34,13 @@ pub(crate) unsafe extern "C" fn order_by_5f(a: *const usize, b: *const usize) ->
 
 /// qsort comparator: sorts records in descending order of their signed 16-bit word at +0x80 (b minus a).
 pub(crate) unsafe extern "C" fn order_by_80(a: *const usize, b: *const usize) -> i32 {
+    // fix (DEFEITOS_DO_ORIGINAL 0x4b07b0, community WorldCup_NULL_Crash_Protection): the original reads +0x80 of a null
+    // club (rare, the World Cup list); a null entry goes last, as in `order_by_80_desc` (the patch copied the other
+    // club instead, duplicating a team)
+    if *a == 0 || *b == 0 {
+        fixed!("0x4b07b0", "null club in the reputation order: last");
+        return order_by_80_desc(a, b);
+    }
     read_i16(*b + club::REPUTATION) as i32 - read_i16(*a + club::REPUTATION) as i32
 }
 

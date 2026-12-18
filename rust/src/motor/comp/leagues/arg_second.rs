@@ -898,6 +898,12 @@ pub(crate) unsafe fn take_season_points(this: League, source: League) {
     let mut k: i16 = 0;
     while k < this.club_count() {
         let row = LeagueTableRow(source.table() + k as usize * league_table_row::SIZE);
+        if row.club() == 0 {
+            // fix (DEFEITOS_DO_ORIGINAL 0x409d7e, community ArgentinaFixes): a row without a club crashed the search
+            fixed!("0x409d7e", "Argentine Second table row without a club skipped");
+            k += 1;
+            continue;
+        }
         let id = read_i32(row.club() as usize);
         let mut j = find_average_row(this, id);
         if j < 0 {
@@ -1123,40 +1129,38 @@ pub(crate) unsafe fn cup_stage_clubs(stage: usize, n: usize) -> Vec<usize> {
 /// original: a stage whose last club lands on an averages row below the current stage minus one sends the loop back to
 /// an earlier stage, and it can loop forever (both the original and the copy, under the emulator, with made-up data).
 pub(crate) unsafe fn add_zone_points(this: League) {
-    let mut stage: i32 = 0;
-    if this.current_stage() as i32 <= 0 {
-        return;
-    }
-    loop {
-        let zone = League(read_usize(this.stages() + (stage as i16 as isize as usize).wrapping_mul(4)));
+    // fix (DEFEITOS_DO_ORIGINAL 0x409d41, 0x409e24): the original reuses the stage index (eax) for the club search, so
+    // the next stage was "the last club's row + 1": a random subset of the zones was added and a Cup_Stage (the
+    // play-offs) was read as a zone (crash); now each stage once, the league stages only
+    for stage in 0..(this.current_stage() as i32).max(0) {
+        let zone = League(read_usize(this.stages() + (stage as usize).wrapping_mul(4)));
+        if zone.is_null() || zone.comp_type() != comp_type::LEAGUE {
+            fixed!("0x409e24", "Argentine Second stage {} is not a league stage: not added to the averages", stage);
+            continue;
+        }
         let mut k: i16 = 0;
         while k < zone.club_count() {
             let row = LeagueTableRow(zone.table() + k as usize * league_table_row::SIZE);
-            let id = read_i32(row.club() as usize);
-            let n = this_average_count(this);
-            let found = find_average_row(this, id);
-            if found >= 0 {
-                let a = read_usize(this.addr() + ARG_AVERAGES) + found as usize * ARG_AVERAGE_ROW_SIZE;
-                write_i16(a + AVERAGE_ROW_SEASONS + 6, read_i16(a + AVERAGE_ROW_SEASONS + 6).wrapping_add(read_i16(row.addr() + league_table_row::POINTS)));
-                write_u8(a + AVERAGE_ROW_SEASONS + 8, read_u8(a + AVERAGE_ROW_SEASONS + 8).wrapping_add(read_u8(row.addr() + league_table_row::PLAYED)));
-                stage = found;
-            } else {
-                let free = find_average_row(this, -1);
-                if free >= 0 {
-                    let a = read_usize(this.addr() + ARG_AVERAGES) + free as usize * ARG_AVERAGE_ROW_SIZE;
-                    write_i32(a, id);
-                    write_i16(a + AVERAGE_ROW_SEASONS + 6, read_i16(row.addr() + league_table_row::POINTS));
-                    write_u8(a + AVERAGE_ROW_SEASONS + 8, read_u8(row.addr() + league_table_row::PLAYED));
-                    stage = free;
-                } else {
-                    stage = n.max(0);
-                }
-            }
             k += 1;
-        }
-        stage += 1;
-        if (stage as i16 as i32) >= this.current_stage() as i32 {
-            break;
+            if row.club() == 0 {
+                fixed!("0x409d7e", "Argentine Second zone row without a club skipped");
+                continue;
+            }
+            let id = read_i32(row.club() as usize);
+            let mut found = find_average_row(this, id);
+            if found < 0 {
+                found = find_average_row(this, -1);
+                if found < 0 {
+                    continue;
+                }
+                write_i32(read_usize(this.addr() + ARG_AVERAGES) + found as usize * ARG_AVERAGE_ROW_SIZE, id);
+                let a = read_usize(this.addr() + ARG_AVERAGES) + found as usize * ARG_AVERAGE_ROW_SIZE;
+                write_i16(a + AVERAGE_ROW_SEASONS + 6, 0);
+                write_u8(a + AVERAGE_ROW_SEASONS + 8, 0);
+            }
+            let a = read_usize(this.addr() + ARG_AVERAGES) + found as usize * ARG_AVERAGE_ROW_SIZE;
+            write_i16(a + AVERAGE_ROW_SEASONS + 6, read_i16(a + AVERAGE_ROW_SEASONS + 6).wrapping_add(read_i16(row.addr() + league_table_row::POINTS)));
+            write_u8(a + AVERAGE_ROW_SEASONS + 8, read_u8(a + AVERAGE_ROW_SEASONS + 8).wrapping_add(read_u8(row.addr() + league_table_row::PLAYED)));
         }
     }
 }

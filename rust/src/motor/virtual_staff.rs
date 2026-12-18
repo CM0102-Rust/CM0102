@@ -711,7 +711,7 @@ pub(crate) unsafe extern "thiscall" fn remove_virtual_players(this: usize, club:
     // club there kept its virtual players without a slot, and their ids went to the next club viewed
     if read_usize(viewed) == club {
         write_u32(viewed, 0); // sx21b_3: the slot is freed
-    } else {
+    } else if read_usize(viewed) != 0 {
         fixed!("0x90d893", "viewed slot keeps club {:#x} (freeing club {:#x})", read_usize(viewed), club);
     }
     covered!("sx21b_3 virtual players removed");

@@ -170,6 +170,12 @@ pub(crate) unsafe extern "thiscall" fn all_stages_complete(this: usize) -> u8 {
     let mut i = this.lower_division_id() as i32;
     while i >= 0 {
         let c = read_usize(read_usize(G_COMP_OBJECT_TABLE) + i as usize * 4);
+        // fix (DEFEITOS_DO_ORIGINAL 0x48ce46, community Teebo78_ProtectionPatch): the original calls the method of a
+        // null entry (a competition not loaded); as the patch does, the chain counts as complete
+        if c == 0 {
+            fixed!("0x48ce46", "competition {} of the chain not loaded: chain complete", i);
+            return 1;
+        }
         if completa(c) == 0 {
             return 0;
         }

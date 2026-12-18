@@ -251,6 +251,12 @@ pub(crate) unsafe extern "thiscall" fn allocate_squad_number(this: usize, c: usi
     if !is_contracted_staff(p.addr()) || exe::squad_manager_get_squad_number(this, p, c) != 0 {
         return;
     }
+    // fix (DEFEITOS_DO_ORIGINAL 0x85a556, community danny_bhoy67 protection): the original reads the player sheet
+    // (+0x61) and its positions without checking it; no sheet, no number
+    if p.player().addr() == 0 {
+        fixed!("0x85a556", "person {:#x} without a player sheet: no squad number", p.addr());
+        return;
+    }
     let pref = preferred_squad_numbers((p.player().addr() as u32) as usize).unwrap_or([0xff; 5]);
     // the number with the club’s sign: positive with a human manager, negative without
     let sign = |k: u8| -> u32 {

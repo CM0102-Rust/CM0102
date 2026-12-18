@@ -14,11 +14,16 @@ pub(crate) unsafe extern "C" fn compare_os_get_total_physical_memory_mb() -> i32
     r
 }
 
-/// The free memory in MB for the game's checks: `dwAvailPhys` + `dwAvailPageFile` (32-bit sum) shifted by 20.
+/// The free memory in MB for the game's checks: `dwAvailPhys` / 2^20 + `dwAvailPageFile` / 2^20.
 /// Original: `os_get_free_memory_mb` (0x7a1710, os.cpp, cdecl).
 pub(crate) unsafe extern "C" fn os_get_free_memory_mb() -> u32 {
     let m = os_memory_status();
-    m[3].wrapping_add(m[5]) >> 20
+    // fix (DEFEITOS_DO_ORIGINAL 0x7a1737, community memorycheckfix): the original adds the two in 32 bits before
+    // dividing, which wraps with 4 GB or more; each part is divided first, as the patch does
+    if m[3].checked_add(m[5]).is_none() {
+        fixed!("0x7a1737", "free memory {} + {} MB (the 32-bit sum would wrap)", m[3] >> 20, m[5] >> 20);
+    }
+    (m[3] >> 20).wrapping_add(m[5] >> 20)
 }
 
 /// Comparer for `os_get_free_memory_mb` (the reading may move between the calls).
