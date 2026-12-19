@@ -223,6 +223,7 @@ pub(crate) unsafe fn check_game_cd(exigir: bool) {
 /// original's two-pass loop ([esp+0x24]; the 1st only sets the total 0x2d) runs the body once.
 /// Original: `load_game_data` (0x82a9c0, Setup.cpp, cdecl).
 pub(crate) unsafe extern "C" fn load_game_data(path: *const u8) -> u32 {
+    let _whole = ReportTimer(std::time::Instant::now(), "load: load_game_data (total)");
     let translate: unsafe extern "C" fn(*mut u8, usize, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF);
     covered!("save load game");
     let u = |a: usize| *(a as *const u32);
@@ -249,7 +250,7 @@ pub(crate) unsafe extern "C" fn load_game_data(path: *const u8) -> u32 {
     if u(G_NATION_TABLE) != 0 {
         exe::database_free_all_tables();
     }
-    exe::load_database_from_stream(path, 1);
+    crate::timed!("load: database", exe::load_database_from_stream(path, 1));
     // disk and memory between steps: sets the flag and returns 0
     let falta_espaco = |minimo_disco: i32| {
         if exe::os_get_free_disk_space_mb(0) < minimo_disco {
@@ -275,7 +276,7 @@ pub(crate) unsafe extern "C" fn load_game_data(path: *const u8) -> u32 {
         return 0;
     }
     exe::screenmanager_send_network_status_message(G_SCREEN_MANAGER, (text.as_ptr()) as usize, (2) as i32, 0x2d, -1);
-    if exe::zextract_matching_files(path, temporary.as_ptr(), 0xa813ac) == 0 {
+    if crate::timed!("load: extract the .tmp files", exe::zextract_matching_files(path, temporary.as_ptr(), 0xa813ac)) == 0 {
         save_error_box(0x2382, 0xa81758, 0x9c7774, 0x9c7680);
         return 0;
     }
@@ -406,6 +407,10 @@ pub(crate) unsafe extern "C" fn load_game_data(path: *const u8) -> u32 {
             return 0;
         }
         exe::screenmanager_send_network_status_message(G_SCREEN_MANAGER, (text.as_ptr()) as usize, (k) as i32, 0x2d, -1);
+        let _step = StepTimer(std::time::Instant::now(), match *step_towards {
+            LoadStep::Objeto(_, c, _, _, _) => format!("load: step {:#x} object {:#x}", k, c),
+            _ => format!("load: step {:#x}", k),
+        });
         match *step_towards {
             LoadStep::Rotina(f, row) => {
                 let f: unsafe extern "C" fn() -> i32 = core::mem::transmute(f);
@@ -926,6 +931,7 @@ pub(crate) const SAVE_STEPS: [SaveStep; 0x23] = [
 /// `general.dat`.
 /// Original: `save_game_data` (0x82e430, Setup.cpp, cdecl).
 pub(crate) unsafe extern "C" fn save_game_data(path: *const u8, a4: u32) -> u32 {
+    let _whole = ReportTimer(std::time::Instant::now(), "save: save_game_data (total)");
     let folder: unsafe extern "C" fn(usize, usize) -> *const u8 = core::mem::transmute(FN_UTILS_BUILD_FILE_PATH);
     let translate: unsafe extern "C" fn(*mut u8, usize, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF);
     let write: unsafe extern "C" fn(usize, u32, u32, usize) -> u32 = core::mem::transmute(FN_ZWRITE);
@@ -8295,6 +8301,16 @@ pub(crate) const CONFIG_SAVE_FOLDER: usize = 0xf; // the Config's save folder te
 
 /// Times a scope into a named perf slot when it ends (the create_game steps return from the middle).
 pub(crate) struct StepTimer(pub(crate) std::time::Instant, pub(crate) String);
+
+/// Times a whole load or save and writes the perf table right after it (a loaded game waits on its first screen).
+pub(crate) struct ReportTimer(pub(crate) std::time::Instant, pub(crate) &'static str);
+
+impl Drop for ReportTimer {
+    fn drop(&mut self) {
+        crate::perf::add_named(self.1.to_string(), self.0.elapsed().as_nanos() as u64);
+        crate::perf::report(&format!("after {}", self.1));
+    }
+}
 
 impl Drop for StepTimer {
     fn drop(&mut self) {
