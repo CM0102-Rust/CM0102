@@ -38,6 +38,12 @@ pub(crate) const STACK: usize = 1 << 20;
 pub(crate) const STACK_BASE: usize = 0x0ff0_0000;
 const ARG_DWORDS: u32 = 28; // dwords copied from the game's stack: langlib_sprintf (rx04_2) takes up to 26 (0x748782: add esp, 0x68); 31 is the most the stub's 8-bit push offset holds
 
+/// The game's thread (the one that installs the detours): the only one that runs on the private stack.
+pub fn game_thread_id() -> u32 {
+    static ID: std::sync::OnceLock<u32> = std::sync::OnceLock::new();
+    *ID.get_or_init(|| unsafe { win::GetCurrentThreadId() })
+}
+
 /// Switches on the private stack for detours installed from here on.
 pub static ISOLATE: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
@@ -114,7 +120,7 @@ unsafe fn isolate_with(target: usize, poison: bool) -> usize {
         let p = win::VirtualAlloc(STACK_BASE as *mut c_void, STACK, win::MEM_COMMIT | win::MEM_RESERVE, win::PAGE_READWRITE) as usize;
         if p == 0 { 0 } else { (p + STACK - 16) as u32 }
     });
-    let code = executable(256);
+    let code = executable(320);
     if top == 0 || code == 0 {
         linha("detours: WARNING no private stack");
         return target;
@@ -124,6 +130,13 @@ unsafe fn isolate_with(target: usize, poison: bool) -> usize {
     let (ret_slot, game_esp) = (&raw mut RETURN_TO as u32, &raw mut GAME_ESP as u32);
     let mut c: Vec<u8> = Vec::new();
     let rel = |c: &Vec<u8>, target: usize| ((target as isize - (code + c.len() + 4) as isize) as i32).to_le_bytes();
+    // performance (branch desempenho): another thread (a parallel region, crate::parallel) does not use the private
+    // stack, which is one for the game's thread: mov eax, fs:[0x24] (the thread id); cmp eax, the game's; jne target
+    c.extend([0x64, 0xa1, 0x24, 0x00, 0x00, 0x00, 0x3d]);
+    c.extend(le(game_thread_id()));
+    c.extend([0x0f, 0x85]);
+    let r = rel(&c, target);
+    c.extend(r);
     c.extend([0x8b, 0x04, 0x24, 0xa3]); // mov eax, [esp]; mov [RETORNO], eax
     c.extend(le(ret_slot));
     c.extend([0x81, 0xfc]); // cmp esp, base
@@ -181,7 +194,7 @@ unsafe fn isolate_with(target: usize, poison: bool) -> usize {
     c.extend([0x8b, 0x09, 0x89, 0x0c, 0x24, 0x8b, 0x0d]); // mov ecx, [ecx]; mov [esp], ecx; mov ecx, [GAME_ECX]
     c.extend(le(&raw mut GAME_ECX as u32));
     c.push(0xc3); // ret
-    assert!(c.len() <= 256);
+    assert!(c.len() <= 320);
     core::ptr::copy_nonoverlapping(c.as_ptr(), code as *mut u8, c.len());
     code
 }

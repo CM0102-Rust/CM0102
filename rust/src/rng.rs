@@ -62,8 +62,83 @@ unsafe fn count_draw(n: i32) {
     }
 }
 
+// ---------- a generator of its own for a parallel task (branch desempenho) ----------
+//
+// A match played on another thread cannot draw from the game's generator: the order of the draws between matches would
+// depend on the threads. Each task gets a stream of its own, the same generator (the table, the offset, the CRT rand of
+// the wrap as an LCG of its own) started from draws of the game's generator made in order before the parallel region:
+// the career is the same with 1 or N threads (not the same as drawing in sequence from the one generator).
+
+/// A task's generator: its pointer into the table, its offset, its CRT rand state, and how many draws it made.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct Stream {
+    pointer: u32,
+    offset: i32,
+    rand: u32,
+    pub draws: u64,
+}
+
+/// Whether any thread is drawing from a stream (a cheap test before the thread-local one in every draw).
+static STREAMS_ON: core::sync::atomic::AtomicU32 = core::sync::atomic::AtomicU32::new(0);
+
+thread_local! {
+    static STREAM: Cell<Option<Stream>> = const { Cell::new(None) };
+}
+
+impl Stream {
+    /// A new stream from three draws of the game's generator (in order, on the game's thread).
+    pub unsafe fn seeded() -> Stream {
+        let entries = ((*TABLE_END).wrapping_sub(TABLE_START) / 4 + 1) as i32;
+        let entry = aleatorio(entries) as u32;
+        let offset = aleatorio(0x10000);
+        let rand = (aleatorio(0x10000) as u32) << 16 | aleatorio(0x10000) as u32;
+        Stream { pointer: TABLE_START + 4 * entry, offset, rand, draws: 0 }
+    }
+
+    /// Runs `f` with this thread's draws taken from the stream.
+    pub fn run<R>(&mut self, f: impl FnOnce() -> R) -> R {
+        STREAMS_ON.fetch_add(1, core::sync::atomic::Ordering::Relaxed);
+        let before = STREAM.with(|c| c.replace(Some(*self)));
+        let r = f();
+        *self = STREAM.with(|c| c.replace(before)).unwrap_or_default();
+        STREAMS_ON.fetch_sub(1, core::sync::atomic::Ordering::Relaxed);
+        r
+    }
+}
+
+/// Whether this thread draws from a stream (a match played on another thread).
+pub fn in_stream() -> bool {
+    STREAMS_ON.load(core::sync::atomic::Ordering::Relaxed) != 0 && STREAM.with(|c| c.get()).is_some()
+}
+
+/// The draw from this thread's stream, if it has one.
+#[inline]
+unsafe fn stream_draw(n: i32) -> Option<i32> {
+    if STREAMS_ON.load(core::sync::atomic::Ordering::Relaxed) == 0 {
+        return None;
+    }
+    let mut s = STREAM.with(|c| c.get())?;
+    s.draws += 1;
+    let r = if n == 0 { 0 } else {
+        let mut p = s.pointer.wrapping_add(4);
+        if p > *TABLE_END {
+            p = TABLE_START;
+            s.rand = s.rand.wrapping_mul(214013).wrapping_add(2531011); // the CRT rand
+            s.offset = ((s.rand >> 16) & 0x7fff) as i32;
+        }
+        s.pointer = p;
+        STREAM.with(|c| c.set(Some(s)));
+        return Some(finish(n, s.offset, *(p as *const i32)));
+    };
+    STREAM.with(|c| c.set(Some(s)));
+    Some(r)
+}
+
 /// Rust version of { `exe::utils_random` }.
 pub unsafe extern "C" fn aleatorio(n: i32) -> i32 {
+    if let Some(r) = stream_draw(n) {
+        return r;
+    }
     count_draw(n);
     if n == 0 {
         return 0;
@@ -79,7 +154,12 @@ pub unsafe extern "C" fn aleatorio(n: i32) -> i32 {
     } else {
         *OFFSET
     };
-    let entry = *(p as *const i32);
+    finish(n, offset, *(p as *const i32))
+}
+
+/// The answer from the offset and the table entry (the recursion of a large n draws again).
+#[inline]
+unsafe fn finish(n: i32, offset: i32, entry: i32) -> i32 {
     if (-0xffff..=0xffff).contains(&n) {
         let r = offset.wrapping_add(entry).wrapping_rem(n);
         return if n > 0 { r } else { r.wrapping_neg() };
@@ -216,7 +296,15 @@ pub enum Mode {
     Observe,
 }
 
+static RUST_MODE: core::sync::atomic::AtomicBool = core::sync::atomic::AtomicBool::new(false);
+
+/// Whether the draw is the Rust one (not comparing with the original nor observing it).
+pub fn rust_mode() -> bool {
+    RUST_MODE.load(core::sync::atomic::Ordering::Relaxed)
+}
+
 pub unsafe fn install(mode: Mode) {
+    RUST_MODE.store(mode == Mode::Rust, core::sync::atomic::Ordering::Relaxed);
     let target = match mode {
         Mode::Rust => aleatorio as *const () as usize,
         Mode::Compare => compare as *const () as usize,

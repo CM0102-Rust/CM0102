@@ -192,6 +192,9 @@ pub unsafe extern "C" fn nh_malloc(size: usize, nh_flag: u32) -> usize {
 
 /// Original: `_heap_alloc` (0x944e84, cdecl), the system heap: the size rounded up to 16 bytes (0 counts as 1).
 pub unsafe extern "C" fn heap_alloc(size: usize) -> usize {
+    if crate::parallel::in_task() {
+        return crate::parallel::task_alloc(size);
+    }
     let n = (size.max(1) + 15) & !15;
     type HeapAlloc = unsafe extern "system" fn(usize, u32, usize) -> usize;
     iat::<HeapAlloc>(IAT_HEAP_ALLOC)(rd(CRTHEAP), 0, n)
@@ -208,6 +211,9 @@ pub unsafe extern "C" fn callnewh(size: usize) -> i32 {
 
 /// Original: `free` (0x9452ca, cdecl).
 pub unsafe extern "C" fn free(p: usize) {
+    if crate::parallel::task_free(p) {
+        return;
+    }
     if p != 0 {
         type HeapFree = unsafe extern "system" fn(usize, u32, usize) -> i32;
         iat::<HeapFree>(IAT_HEAP_FREE)(rd(CRTHEAP), 0, p);
@@ -217,6 +223,9 @@ pub unsafe extern "C" fn free(p: usize) {
 /// Original: `calloc` (0x945501, cdecl): `HEAP_ZERO_MEMORY`, the new handler as in `malloc`.
 pub unsafe extern "C" fn calloc(count: usize, size: usize) -> usize {
     let total = count.wrapping_mul(size);
+    if crate::parallel::in_task() {
+        return crate::parallel::task_alloc(total);
+    }
     let n = if total <= 0xffff_ffe0 { (total.max(1) + 15) & !15 } else { total };
     loop {
         if n <= 0xffff_ffe0 {
@@ -234,6 +243,14 @@ pub unsafe extern "C" fn calloc(count: usize, size: usize) -> usize {
 
 /// Original: `realloc` (0x945667, cdecl): null is `malloc`, size 0 is `free`; otherwise `HeapReAlloc` rounded to 16.
 pub unsafe extern "C" fn realloc(p: usize, size: usize) -> usize {
+    if p != 0 && size != 0 && (crate::parallel::in_task() || crate::parallel::task_size(p).is_some()) {
+        let q = malloc(size);
+        if q != 0 {
+            core::ptr::copy_nonoverlapping(p as *const u8, q as *mut u8, msize(p).min(size));
+        }
+        free(p);
+        return q;
+    }
     if p == 0 {
         return malloc(size);
     }
@@ -259,6 +276,9 @@ pub unsafe extern "C" fn realloc(p: usize, size: usize) -> usize {
 
 /// Original: `_msize` (0x94bef1, cdecl).
 pub unsafe extern "C" fn msize(p: usize) -> usize {
+    if let Some(n) = crate::parallel::task_size(p) {
+        return n;
+    }
     type HeapSize = unsafe extern "system" fn(usize, u32, usize) -> usize;
     iat::<HeapSize>(IAT_HEAP_SIZE)(rd(CRTHEAP), 0, p)
 }
@@ -3194,7 +3214,7 @@ extern "system" {
 
 /// Original: the read probe of the jump buffer's cookie (0x94e432, stdcall): 1 when the 4 bytes can be read, 0 when
 /// reading them raises an access violation (the original reads them under an SEH frame).
-unsafe extern "system" fn probe_read4(p: usize) -> u32 {
+pub(crate) unsafe extern "system" fn probe_read4(p: usize) -> u32 {
     (IsBadReadPtr(p, 4) == 0) as u32
 }
 
@@ -3281,6 +3301,12 @@ const fn lib(address: usize) -> Prologue {
 }
 
 static IN_DLL: AtomicBool = AtomicBool::new(false);
+static INSTALLED: AtomicBool = AtomicBool::new(false);
+
+/// Whether the game's heap goes through these routines (the exe, or the DLL with `crt_rust.txt`).
+pub fn heap_is_rust() -> bool {
+    INSTALLED.load(Relaxed)
+}
 
 /// The proof in the DLL: `crt_rust.txt` next to the exe.
 pub fn proof_requested() -> bool {
@@ -3299,6 +3325,7 @@ pub unsafe fn install() {
         return;
     }
     IN_DLL.store(!standalone, Relaxed);
+    INSTALLED.store(true, Relaxed);
     let mut n = 0;
     if standalone {
         for (address, f) in crate::vc6stdio::routines() {

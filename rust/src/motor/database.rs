@@ -316,8 +316,16 @@ pub(crate) unsafe fn dispatch_wrap_up_call(routine: usize, this: usize, a: [u32;
         }
         _ => {
             // 0x68d0d0: the block requested last (request_buffers) is the one that goes to the list
-            let p = REQUESTED_BUFFERS.lock().unwrap_or_else(|e| e.into_inner()).take().map_or(0, |v| v.0[0].0);
+            let p = requested_buffers().take().map_or(0, |v| v.0[0].0);
             let f: unsafe extern "thiscall" fn(usize, usize, u32) = core::mem::transmute(FN_LLIST_ADD_TAIL);
+            if crate::parallel::in_task() && this == read_usize(G_MATCH_DAY_PLAYER_INCIDENT_LIST) {
+                // performance (branch desempenho): the day's incident list is shared; a match played on another
+                // thread appends after all of them, in order
+                let bytes = core::slice::from_raw_parts(p as *const u8, a[1] as usize).to_vec();
+                let size = a[1];
+                crate::parallel::defer(Box::new(move || f(this, bytes.as_ptr() as usize, size)));
+                return 0;
+            }
             f(this, p, a[1]);
         }
     }
@@ -9430,9 +9438,15 @@ pub(crate) unsafe fn trim_resize_tables(size: u32, old_count: i32, kept: i32, pl
     write_i32(0xae2370, virtual_staff + prefs); // preferences count
     write_i32(G_NON_PLAYER_COUNT, non_players + 10);
     let count = |g: usize| read_i32(g) as u32;
+    // performance (branch desempenho): the rows of the matches played at once kept too, when the table had them (a
+    // shrink stays in place; a table that would grow is left as the original sizes it)
+    let rows = |table: usize, n: u32, size: u32| {
+        let with = (n + 0x52d + PARALLEL_VIRTUAL_ROWS as u32).wrapping_mul(size);
+        if with as usize <= crate::vc6crt::msize(read_usize(table)) { with } else { (n + 0x52d).wrapping_mul(size) }
+    };
     let moved = [
-        (G_STAFF_TABLE, exe::crt_realloc(read_usize(G_STAFF_TABLE), (count(G_STAFF_COUNT) + 0x52d).wrapping_mul(staff::SIZE as u32))),
-        (G_PLAYER_DATA_TABLE, exe::crt_realloc(read_usize(G_PLAYER_DATA_TABLE), (count(G_PLAYER_DATA_COUNT) + 0x52d).wrapping_mul(0x46))),
+        (G_STAFF_TABLE, exe::crt_realloc(read_usize(G_STAFF_TABLE), rows(G_STAFF_TABLE, count(G_STAFF_COUNT), staff::SIZE as u32))),
+        (G_PLAYER_DATA_TABLE, exe::crt_realloc(read_usize(G_PLAYER_DATA_TABLE), rows(G_PLAYER_DATA_TABLE, count(G_PLAYER_DATA_COUNT), 0x46))),
         (G_NON_PLAYER_TABLE, exe::crt_realloc(read_usize(G_NON_PLAYER_TABLE), count(G_NON_PLAYER_COUNT).wrapping_mul(0x44))),
         (G_PREFERENCES_TABLE, exe::crt_realloc(read_usize(G_PREFERENCES_TABLE), count(0xae2370).wrapping_mul(0x34))),
     ];
@@ -10971,7 +10985,8 @@ pub(crate) unsafe fn load_db_size_linked(text: &[u8], step: &mut i32, extension:
             6 => {
                 let rows = n.wrapping_add(spare).wrapping_add(if extension == 0 { 0x5f05 } else { LOAD_DB_STAFF_SLACK });
                 write_i32(G_STAFF_COUNT, rows);
-                b.staff = b.staff.wrapping_add(mul(rows, staff::SIZE));
+                // performance (branch desempenho): room for the virtual players of matches played at once
+                b.staff = b.staff.wrapping_add(mul(rows.wrapping_add(PARALLEL_VIRTUAL_ROWS), staff::SIZE));
                 if read_i32(e + db_index_entry::VERSION) == 1 {
                     covered!("r7_02_1 linked version 1 people");
                     write_i32(LOAD_DB_STAFF_V1_COUNT, n);
@@ -10987,7 +11002,7 @@ pub(crate) unsafe fn load_db_size_linked(text: &[u8], step: &mut i32, extension:
             10 => {
                 let rows = n.wrapping_add(LOAD_DB_STAFF_SLACK);
                 write_i32(G_PLAYER_DATA_COUNT, rows);
-                b.player_data = b.player_data.wrapping_add(mul(rows, 0x46));
+                b.player_data = b.player_data.wrapping_add(mul(rows.wrapping_add(PARALLEL_VIRTUAL_ROWS), 0x46)); // the same room
             }
             0xb => { load_db_add(LOAD_DB_STAFF_COMP_COUNT, n); b.shared = b.shared.wrapping_add(mul(n, 0x65)); }
             0xc => {

@@ -64,7 +64,7 @@ pub(crate) unsafe fn compare_com_fita<R>(reg: Vec<(usize, usize)>, original: imp
     // 0x6f5b80 runs inside 0x6f09f0 in the normal game); its calls count from zero
     let level = RECORDABLE_DEPTH.swap(0, std::sync::atomic::Ordering::Relaxed);
     TAPE_DETAIL.lock().unwrap_or_else(|e| e.into_inner()).clear();
-    *REQUESTED_BUFFERS.lock().unwrap_or_else(|e| e.into_inner()) = None;
+    *requested_buffers() = None;
     let gravadas = core::cell::RefCell::new(Vec::new());
     let sequencia = core::cell::Cell::new(true);
     let rastros = core::cell::RefCell::new((Vec::new(), Vec::new()));
@@ -91,7 +91,7 @@ pub(crate) unsafe fn compare_com_fita<R>(reg: Vec<(usize, usize)>, original: imp
                         }
                         depois.write_back();
                         if !vetores.0.is_empty() || !vetores.1.is_empty() {
-                            match REQUESTED_BUFFERS.lock().unwrap_or_else(|e| e.into_inner()).take() {
+                            match requested_buffers().take() {
                                 Some((ent, sai)) => {
                                     if read_buffers(&ent) != vetores.0 && sequencia.get() {
                                         *TAPE_DETAIL.lock().unwrap_or_else(|e| e.into_inner()) = format!("entries de {:#x} diferem", rotina);

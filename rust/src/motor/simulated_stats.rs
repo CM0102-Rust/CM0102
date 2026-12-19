@@ -50,15 +50,103 @@ pub(crate) unsafe extern "thiscall" fn simulated_stats_play_daily_matches(this: 
         simulated_stats_mix_groups(this);
     }
     let mut game = [0u8; fixture::SIZE + 1];
+    let parallel = crate::parallel::matches_on();
+    let mut pairs = Vec::new();
     let mut g = 0i32;
     while g < read_i32(this) {
         let today = read_i16(G_CURRENT_DATE) as i32;
         if today % 7 == g % 7 { // sx20_1: each group plays one day in seven
             if exe::date_get_month(G_CURRENT_DATE) as i8 <= 4 || exe::date_get_month(G_CURRENT_DATE) as i8 >= 7 {
-                simulated_stats_play_group(this, g as usize, game.as_mut_ptr() as usize);
+                if parallel {
+                    pairs.extend(simulated_stats_pair_group(this, g as usize));
+                } else {
+                    simulated_stats_play_group(this, g as usize, game.as_mut_ptr() as usize);
+                }
             }
         }
         g += 1;
+    }
+    if parallel {
+        simulated_stats_play_at_once(&pairs, game.as_mut_ptr() as usize);
+    }
+}
+
+/// performance (branch desempenho): the pairs of a group, as `simulated_stats_play_group` makes them, without playing.
+/// The groups' pairs are all made first and then played at once (`simulated_stats_play_at_once`): a group's free
+/// players do not depend on another group's matches (other clubs).
+pub(crate) unsafe fn simulated_stats_pair_group(this: usize, g: usize) -> Vec<(i32, i32)> {
+    let mut pairs = Vec::new();
+    simulated_stats_group_pairs(this, g, &mut |home, away| {
+        pairs.push((home, away));
+        true
+    });
+    pairs
+}
+
+/// performance (branch desempenho): plays the simulated matches of the day at once. In order, each match gets its
+/// fixture (as `simulated_stats_play_match`), its virtual players in a block of its own (slot `PARALLEL_SLOT_FIRST` −
+/// k), its engine, its stream of draws (`crate::rng::Stream::seeded`) and its `init_match` (the lineups read shared
+/// lists); then the engine runs on the threads, each with its own stream; then, in order again, the record and the recorders, the engine freed and the
+/// fixture released. A match whose engine could not be set up is played again the old way (as the original retries
+/// the same pair). As many at a time as there are virtual blocks.
+pub(crate) unsafe fn simulated_stats_play_at_once(pairs: &[(i32, i32)], game: usize) {
+    let blocks = parallel_fixture_blocks().max(1);
+    for chunk in pairs.chunks(blocks) {
+        let mut games = vec![[0u8; fixture::SIZE + 1]; chunk.len()];
+        let mut engines = vec![0usize; chunk.len()];
+        let mut streams = Vec::with_capacity(chunk.len());
+        let mut ready = Vec::with_capacity(chunk.len());
+        for (k, &(home, away)) in chunk.iter().enumerate() {
+            let f = games[k].as_mut_ptr() as usize;
+            simulated_stats_set_fixture(f, home, away);
+            exe::virtual_staff_fill_fixture_squads(read_usize(G_VIRTUAL_STAFF), f, (PARALLEL_SLOT_FIRST - k as i16) as i32, 0);
+            let mut engine = exe::crt_operator_new(0xf63b);
+            if engine != 0 {
+                engine = exe::new_cm3_match_engine(engine);
+            }
+            engines[k] = engine;
+            let mut stream = crate::rng::Stream::seeded();
+            // init_match picks the lineups, which read the game's shared lists (the fixture lists and their cursors,
+            // a year switch reading and writing files): in order here, with the match's own stream
+            let set_up = engine != 0 && stream.run(|| crate::timed!("sim: init_match", exe::cm3_match_engine_init_match(engine, f, 1, 0usize, 0)) != 0);
+            ready.push(set_up);
+            streams.push(stream);
+        }
+        let ok: Vec<core::sync::atomic::AtomicBool> = (0..chunk.len()).map(|_| core::sync::atomic::AtomicBool::new(false)).collect();
+        let shared = (games.as_ptr() as usize, engines.as_ptr() as usize, streams.as_mut_ptr() as usize);
+        crate::timed!("sim: at once (engine run)", crate::parallel::tasks(chunk.len(), crate::parallel::match_workers(), |k| {
+            let (games, engines, streams) = shared;
+            let f = games + k * (fixture::SIZE + 1);
+            let engine = read_usize(engines + 4 * k);
+            let stream = &mut *(streams as *mut crate::rng::Stream).add(k);
+            let _ = f;
+            if !ready[k] {
+                return;
+            }
+            stream.run(|| exe::cm3_match_engine_run_match_steps(engine, -1));
+            ok[k].store(true, core::sync::atomic::Ordering::Relaxed);
+        }));
+        for (k, &(home, away)) in chunk.iter().enumerate() {
+            let f = games[k].as_mut_ptr() as usize;
+            let engine = engines[k];
+            crate::simulation::add_draws(streams[k].draws);
+            if ok[k].load(core::sync::atomic::Ordering::Relaxed) {
+                covered!("sx20_1 simulated match");
+                exe::match_stats_fill_match_record(read_usize(G_MATCH_STATS), engine, SIMULATED_MATCH_RECORD, 0);
+                for (owner, routine) in SIMULATED_MATCH_RECORDERS { // sx20_1: the routines that take the match
+                    let record: unsafe extern "thiscall" fn(usize, usize, usize) = core::mem::transmute(routine);
+                    record(read_usize(owner), f, SIMULATED_MATCH_RECORD);
+                }
+            }
+            if engine != 0 {
+                exe::drop_cm3_match_engine(engine);
+                exe::crt_operator_delete(engine);
+            }
+            exe::virtual_staff_release_fixture(read_usize(G_VIRTUAL_STAFF), f);
+            if !ok[k].load(core::sync::atomic::Ordering::Relaxed) {
+                while !simulated_stats_play_match(game, home, away) {}
+            }
+        }
     }
 }
 
@@ -145,6 +233,11 @@ pub(crate) unsafe fn simulated_stats_mix_groups(this: usize) {
 /// then the clubs paired in order (first with second, third with fourth...) while the first of the pair has free
 /// players and the second is not busy.
 pub(crate) unsafe fn simulated_stats_play_group(this: usize, g: usize, game: usize) {
+    simulated_stats_group_pairs(this, g, &mut |home, away| crate::timed!("sim: play match", simulated_stats_play_match(game, home, away)));
+}
+
+/// The pairing of `simulated_stats_play_group`, each pair given to `play` (true: played, the next pair).
+pub(crate) unsafe fn simulated_stats_group_pairs(this: usize, g: usize, play: &mut dyn FnMut(i32, i32) -> bool) {
     let count = || read_i32(simulated_group(this, g));
     let mut clubs = [0i32; SIMULATED_GROUP_CLUBS];
     let mut free = [0i8; SIMULATED_GROUP_CLUBS];
@@ -181,7 +274,7 @@ pub(crate) unsafe fn simulated_stats_play_group(this: usize, g: usize, game: usi
         if free[k] <= 0 || free[k + 1] <= -1 { // sx20_1: a pair needs free players
             break;
         }
-        if crate::timed!("sim: play match", simulated_stats_play_match(game, clubs[k], clubs[k + 1])) {
+        if play(clubs[k], clubs[k + 1]) {
             k += 2;
         }
     }
@@ -355,24 +448,7 @@ pub(crate) unsafe fn simulated_stats_free_players(club_id: i32) -> i8 {
 /// extra time, shoot-out or aggregate. Returns false when the match engine could not be built (the error box) or
 /// set up; the original then retries the same pair.
 pub(crate) unsafe fn simulated_stats_play_match(game: usize, home: i32, away: i32) -> bool {
-    write_i32(game + fixture::HOME_CLUB_ID, home);
-    write_u8(game + fixture::SQUAD_RULES, 0);
-    write_i32(game + fixture::AWAY_CLUB_ID, away);
-    write_usize(game + fixture::HOME_CLUB, club_at(home as isize).addr());
-    write_usize(game + fixture::AWAY_CLUB, club_at(away as isize).addr());
-    write_i32(game + fixture::COMP_ID, -2);
-    write_usize(game + fixture::COMPETITION, 0);
-    write_u8(game + fixture::HOME_SIDE_MARK, 1);
-    write_u8(game + fixture::AWAY_SIDE_MARK, 1);
-    write_usize(game + fixture::STADIUM, 0);
-    write_i32(game + fixture::STADIUM_ID, -1);
-    write_u8(game + fixture::NEUTRAL_VENUE, 0);
-    write_u8(game + fixture::CATEGORY, 2); // sx20_1: the category of a simulated match
-    write_u8(game + fixture::HOME_GOALS, 0);
-    write_u8(game + fixture::AWAY_GOALS, 0);
-    for o in fixture::HOME_GOALS_HALF_TIME..=fixture::AWAY_AGGREGATE {
-        write_u8(game + o, 0xff);
-    }
+    simulated_stats_set_fixture(game, home, away);
     exe::virtual_staff_fill_fixture_squads(read_usize(G_VIRTUAL_STAFF), game, -2, 0);
     let mut engine = exe::crt_operator_new(0xf63b);
     if engine != 0 {
@@ -396,6 +472,29 @@ pub(crate) unsafe fn simulated_stats_play_match(game: usize, home: i32, away: i3
     exe::crt_operator_delete(engine);
     exe::virtual_staff_release_fixture(read_usize(G_VIRTUAL_STAFF), game);
     true
+}
+
+/// The fixture of a simulated match between the clubs `home` and `away`: competition -2, no stadium, category 2, both
+/// side marks 1, score 0-0 and no half-time, extra time, shoot-out or aggregate.
+pub(crate) unsafe fn simulated_stats_set_fixture(game: usize, home: i32, away: i32) {
+    write_i32(game + fixture::HOME_CLUB_ID, home);
+    write_u8(game + fixture::SQUAD_RULES, 0);
+    write_i32(game + fixture::AWAY_CLUB_ID, away);
+    write_usize(game + fixture::HOME_CLUB, club_at(home as isize).addr());
+    write_usize(game + fixture::AWAY_CLUB, club_at(away as isize).addr());
+    write_i32(game + fixture::COMP_ID, -2);
+    write_usize(game + fixture::COMPETITION, 0);
+    write_u8(game + fixture::HOME_SIDE_MARK, 1);
+    write_u8(game + fixture::AWAY_SIDE_MARK, 1);
+    write_usize(game + fixture::STADIUM, 0);
+    write_i32(game + fixture::STADIUM_ID, -1);
+    write_u8(game + fixture::NEUTRAL_VENUE, 0);
+    write_u8(game + fixture::CATEGORY, 2); // sx20_1: the category of a simulated match
+    write_u8(game + fixture::HOME_GOALS, 0);
+    write_u8(game + fixture::AWAY_GOALS, 0);
+    for o in fixture::HOME_GOALS_HALF_TIME..=fixture::AWAY_AGGREGATE {
+        write_u8(game + o, 0xff);
+    }
 }
 
 /// Whether a club's division or reserve division is a competition the game plays (its object in

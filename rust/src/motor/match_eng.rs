@@ -8041,11 +8041,26 @@ pub(crate) unsafe fn call_recording_buffers(routine: usize, this: usize, a: [u32
 
 /// Os vetores da proxima unidade pedida pela copia Rust: (entradas, saidas).
 #[allow(clippy::type_complexity)]
-pub(crate) static REQUESTED_BUFFERS: std::sync::Mutex<Option<(Vec<(usize, usize)>, Vec<(usize, usize)>)>> = std::sync::Mutex::new(None);
+#[allow(clippy::type_complexity)]
+static REQUESTED_BUFFERS: std::sync::Mutex<Option<(Vec<(usize, usize)>, Vec<(usize, usize)>)>> = std::sync::Mutex::new(None);
+
+thread_local! {
+    // performance (branch desempenho): a match played on another thread asks for its buffers on its own
+    #[allow(clippy::type_complexity)]
+    static TASK_REQUESTED_BUFFERS: &'static std::sync::Mutex<Option<(Vec<(usize, usize)>, Vec<(usize, usize)>)>> =
+        Box::leak(Box::new(std::sync::Mutex::new(None)));
+}
+
+/// The buffers the Rust copy asked for (REQUESTED_BUFFERS): this thread's on a thread playing a match of its own.
+#[allow(clippy::type_complexity)]
+pub(crate) fn requested_buffers() -> std::sync::MutexGuard<'static, Option<(Vec<(usize, usize)>, Vec<(usize, usize)>)>> {
+    let m: &'static std::sync::Mutex<_> = if crate::parallel::in_task() { TASK_REQUESTED_BUFFERS.with(|m| *m) } else { &REQUESTED_BUFFERS };
+    m.lock().unwrap_or_else(|e| e.into_inner())
+}
 
 /// Stores the input and output buffers the Rust copy asks for before its recorded call (REQUESTED_BUFFERS).
 pub(crate) fn request_buffers(entries: &[(usize, usize)], outs: &[(usize, usize)]) {
-    *REQUESTED_BUFFERS.lock().unwrap_or_else(|e| e.into_inner()) = Some((entries.to_vec(), outs.to_vec()));
+    *requested_buffers() = Some((entries.to_vec(), outs.to_vec()));
 }
 
 /// Runs the original routine recording the calls and the Rust copy replaying them (`reproduzir`).
@@ -8813,7 +8828,19 @@ pub(crate) unsafe extern "thiscall" fn player_order(m: usize) {
         }
     }
     write_usize(G_ACTION_ORDER_MATCH_ENGINE, m.addr());
+    if crate::rng::in_stream() {
+        // performance (branch desempenho): a match on another thread sorts with its own engine (the global is shared)
+        ACTION_ORDER_ENGINE.with(|e| e.set(m.addr()));
+        crate::vc6crt::qsort(m.addr() + engine::ACTIVE_LIST, *n as i32 as u32 as usize, 4, action_order as usize);
+        ACTION_ORDER_ENGINE.with(|e| e.set(0));
+        return;
+    }
     exe::crt_qsort(m.addr() + engine::ACTIVE_LIST, (*n as i32) as u32, (4) as u32, 0x6bd840);
+}
+
+thread_local! {
+    /// The engine `action_order` sorts for, on a thread playing a match of its own (0: the global).
+    static ACTION_ORDER_ENGINE: core::cell::Cell<usize> = const { core::cell::Cell::new(0) };
 }
 
 /// the order of the 11 takers of each side at `engine::PENALTY_TAKER_ORDER` + 11 × side (−1 first), marking those
@@ -10465,7 +10492,8 @@ pub(crate) unsafe extern "C" fn day_match_order(a: usize, b: usize) -> i32 {
 /// Original: `action_order` (0x6bd840, match_eng.cpp, cdecl).
 pub(crate) unsafe extern "C" fn action_order(a: *const usize, b: *const usize) -> i32 {
     let (pa, pb) = (*a, *b);
-    let m = Engine(read_usize(G_ACTION_ORDER_MATCH_ENGINE));
+    let local = ACTION_ORDER_ENGINE.with(|e| e.get());
+    let m = Engine(if local != 0 { local } else { read_usize(G_ACTION_ORDER_MATCH_ENGINE) });
     if (m.restart_type() as u8) != restart::OPEN_PLAY as u8 {
         let first = m.ball_holder();
         if pa == first.addr() {

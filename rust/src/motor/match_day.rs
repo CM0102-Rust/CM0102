@@ -617,7 +617,38 @@ pub(crate) unsafe extern "thiscall" fn play_the_day(day: usize) -> u32 {
 
         // the matches without a human, one by one
         *(G_MATCH_DAY_PLAYING_FLAG as *mut u32) = 1;
-        let mut placar_escrito = false;
+        let placar_escrito = core::cell::Cell::new(false);
+        // after a match is played: the summary, the record, the engine freed and the score on the bar
+        let mut finish = |p: usize, fast: bool| {
+            let summary = new_summary(p);
+            if summary == 0 {
+                show_error_at(0xa15708, 0x3b5);
+            } else {
+                crate::timed!("match: record stats", exe::match_stats_record_match(u(G_MATCH_STATS, 0), u(p, day_match::ENGINE), summary));
+                without_engine(p);
+                if !fast {
+                    covered!("score in the bar");
+                    // the scoreboard with the day’s percentage on the bar
+                    let n = read(match_day_fields::MATCH_COUNT);
+                    let pct = if n != 0 { read(match_day_fields::FINISHED_COUNT).wrapping_mul(100) / n } else { 0 } as i8 as i32;
+                    let (c, home, away) = (u(p, day_match::COMPETITION), u(p, day_match::HOME_CLUB), u(p, day_match::AWAY_CLUB));
+                    let (a52, b52) = (read_i8(home + club::SHORT_GENDER_NAME) as i32, read_i8(away + club::SHORT_GENDER_NAME) as i32);
+                    let (g1, g2) = if read_i8(p + day_match::HOME_AGGREGATE) > -1 { (read_i8(p + day_match::HOME_AGGREGATE), read_i8(p + day_match::AWAY_AGGREGATE)) } else { (read_i8(p + day_match::HOME_GOALS), read_i8(p + day_match::AWAY_GOALS)) };
+                    if c != 0 {
+                        covered!("score with competition");
+                        let c37 = read_i8(c + competition::GENDER_NAME) as i32;
+                        text(0xde1f64, 0xa157b4, c37, c37, a52, a52, b52, b52, c + 4, home + club::SHORT_NAME, g1 as i32, away + club::SHORT_NAME, g2 as i32, pct, 0xa15850usize);
+                    } else {
+                        text(0xde1f64, 0xa15734, a52, a52, b52, b52, home + club::SHORT_NAME, g1 as i32, away + club::SHORT_NAME, g2 as i32, pct, 0xa15850usize);
+                    }
+                    exe::screenmanager_send_network_status_message(G_SCREEN_MANAGER, 0xde1f64, -1, 0, -1);
+                    placar_escrito.set(true);
+                }
+            }
+        };
+        let at_once = crate::parallel::matches_on() && !rede();
+        let blocks = if at_once { parallel_fixture_blocks() } else { 0 };
+        let mut queue: Vec<(usize, u32, crate::rng::Stream)> = Vec::new();
         *(G_MOUSE_LEFT_BUTTON_DOWN as *mut u32) = 0;
         let hour = exe::get_cursor_mode();
         let mut k = 0i32;
@@ -653,6 +684,27 @@ pub(crate) unsafe extern "thiscall" fn play_the_day(day: usize) -> u32 {
                     covered!("networked human restarts");
                     continue 'reinicio;
                 }
+                if at_once && !with_human {
+                    // performance (branch desempenho): prepared now in order, played with the others at once
+                    let slot = PARALLEL_SLOT_FIRST - queue.len() as i16;
+                    crate::timed!("match: virtual squads", exe::virtual_staff_fill_fixture_squads(u(G_VIRTUAL_STAFF, 0), p + day_match::FIXTURE_COPY, slot as i32, 0));
+                    let m = crate::timed!("match: new engine", new_engine(p));
+                    if m == 0 {
+                        show_error_at(0xa15708, 0x39d);
+                    } else {
+                        covered!("match without human");
+                        let r = exe::match_day_can_quick_simulate(p + day_match::FIXTURE_COPY);
+                        let mut stream = crate::rng::Stream::seeded();
+                        // init_match picks the lineups, which read the game's shared lists: in order, with the stream
+                        stream.run(|| crate::timed!("match: init_match", exe::cm3_match_engine_init_match(m, p + day_match::FIXTURE_COPY, r, 0, 0)));
+                        queue.push((p, r, stream));
+                        if queue.len() >= blocks {
+                            play_queue(day, &mut queue, &mut finish);
+                        }
+                    }
+                    k += 1;
+                    continue;
+                }
                 crate::timed!("match: virtual squads", exe::virtual_staff_fill_fixture_squads(u(G_VIRTUAL_STAFF, 0), p + day_match::FIXTURE_COPY, -2, 0));
                 let m = crate::timed!("match: new engine", new_engine(p));
                 if m == 0 {
@@ -663,35 +715,12 @@ pub(crate) unsafe extern "thiscall" fn play_the_day(day: usize) -> u32 {
                     crate::timed!("match: init_match", exe::cm3_match_engine_init_match(m, p + day_match::FIXTURE_COPY, r, 0, 0));
                     let fast = *(u(p, day_match::ENGINE) as *const i8) != 0;
                     crate::timed!("match: engine run to the end", until_end(p));
-                    let summary = new_summary(p);
-                    if summary == 0 {
-                        show_error_at(0xa15708, 0x3b5);
-                    } else {
-                        crate::timed!("match: record stats", exe::match_stats_record_match(u(G_MATCH_STATS, 0), u(p, day_match::ENGINE), summary));
-                        without_engine(p);
-                        if !fast {
-                            covered!("score in the bar");
-                            // the scoreboard with the day’s percentage on the bar
-                            let n = read(match_day_fields::MATCH_COUNT);
-                            let pct = if n != 0 { read(match_day_fields::FINISHED_COUNT).wrapping_mul(100) / n } else { 0 } as i8 as i32;
-                            let (c, home, away) = (u(p, day_match::COMPETITION), u(p, day_match::HOME_CLUB), u(p, day_match::AWAY_CLUB));
-                            let (a52, b52) = (read_i8(home + club::SHORT_GENDER_NAME) as i32, read_i8(away + club::SHORT_GENDER_NAME) as i32);
-                            let (g1, g2) = if read_i8(p + day_match::HOME_AGGREGATE) > -1 { (read_i8(p + day_match::HOME_AGGREGATE), read_i8(p + day_match::AWAY_AGGREGATE)) } else { (read_i8(p + day_match::HOME_GOALS), read_i8(p + day_match::AWAY_GOALS)) };
-                            if c != 0 {
-                                covered!("score with competition");
-                                let c37 = read_i8(c + competition::GENDER_NAME) as i32;
-                                text(0xde1f64, 0xa157b4, c37, c37, a52, a52, b52, b52, c + 4, home + club::SHORT_NAME, g1 as i32, away + club::SHORT_NAME, g2 as i32, pct, 0xa15850usize);
-                            } else {
-                                text(0xde1f64, 0xa15734, a52, a52, b52, b52, home + club::SHORT_NAME, g1 as i32, away + club::SHORT_NAME, g2 as i32, pct, 0xa15850usize);
-                            }
-                            exe::screenmanager_send_network_status_message(G_SCREEN_MANAGER, 0xde1f64, -1, 0, -1);
-                            placar_escrito = true;
-                        }
-                    }
+                    finish(p, fast);
                 }
             }
             k += 1;
         }
+        play_queue(day, &mut queue, &mut finish);
 
         // the closing of each match
         exe::set_cursor_mode(hour);
@@ -724,12 +753,39 @@ pub(crate) unsafe extern "thiscall" fn play_the_day(day: usize) -> u32 {
             }
             k += 1;
         }
-        if placar_escrito {
+        if placar_escrito.get() {
             covered!("date in the bar");
             exe::date_get_long_date_string(G_CURRENT_DATE, 0xde1f64, 0x7d0, *(G_CURRENT_DAY_SLICE as *const u8) as u32);
             exe::screenmanager_send_network_status_message(G_SCREEN_MANAGER, 0xde1f64, -1, 0, -1);
         }
         return 1;
+    }
+}
+
+/// performance (branch desempenho): the queued matches of the day (fixture, quick flag, stream), already set up in
+/// order (`init_match`), played to the end at once on the threads, each with its own stream; then, in order, the finished count, the draws and
+/// `finish` (the summary, the record, the engine freed, the score on the bar).
+unsafe fn play_queue(day: usize, queue: &mut Vec<(usize, u32, crate::rng::Stream)>, finish: &mut dyn FnMut(usize, bool)) {
+    if queue.is_empty() {
+        return;
+    }
+    let engine_of = |p: usize| core::ptr::read_unaligned((p + day_match::ENGINE) as *const usize);
+    let base = queue.as_mut_ptr() as usize;
+    let fast: Vec<core::sync::atomic::AtomicBool> = (0..queue.len()).map(|_| core::sync::atomic::AtomicBool::new(false)).collect();
+    crate::timed!("match: at once (engine run)", crate::parallel::tasks(queue.len(), crate::parallel::match_workers(), |i| {
+        let (p, _, stream) = &mut *(base as *mut (usize, u32, crate::rng::Stream)).add(i);
+        let p = *p;
+        stream.run(|| {
+            fast[i].store(*(engine_of(p) as *const i8) != 0, core::sync::atomic::Ordering::Relaxed);
+            while !matches!(*((p + day_match::STATE) as *const u8), 2 | 8) {
+                *((p + day_match::STATE) as *mut u8) = exe::cm3_match_engine_run_match_steps(engine_of(p), -1) as u32 as u8;
+            }
+        });
+    }));
+    for (i, (p, _, stream)) in queue.drain(..).enumerate() {
+        crate::simulation::add_draws(stream.draws);
+        *((day + match_day_fields::FINISHED_COUNT) as *mut i32) += 1;
+        finish(p, fast[i].load(core::sync::atomic::Ordering::Relaxed));
     }
 }
 

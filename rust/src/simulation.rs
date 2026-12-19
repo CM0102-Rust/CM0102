@@ -253,6 +253,11 @@ unsafe fn hash_whole_game() -> String {
     format!(" heap={:016x} date={:016x}", if start == 0 { 0 } else { hash_range(start, top & !7) }, hash_range(0x987000, 0xde4638))
 }
 
+/// The draws of the streams of a day's matches played at once, counted in order after them (branch desempenho).
+pub fn add_draws(n: u64) {
+    DRAWS.fetch_add(n, Ordering::Relaxed);
+}
+
 pub unsafe fn record_draw(requested: i32, pointer: u32, offset: i32, rand: u32) {
     let n = DRAWS.fetch_add(1, Ordering::Relaxed);
     let Some((year, day)) = target_date() else { return };
@@ -561,6 +566,14 @@ pub unsafe extern "system" fn record_exception(info: *const [usize; 2]) -> i32 {
         let r = |o: usize| *((ctx + o) as *const u32);
         let esp = r(0xc4) as usize;
         let stack: Vec<String> = (0..12).map(|i| format!("{:x}", *((esp + 4 * i) as *const u32))).collect();
+        // the return addresses further down (code of the exe, 0x400000..0x3000000), the thread and its task
+        let deep: Vec<String> = (12..1500).filter_map(|i| {
+            let p = esp + 4 * i;
+            if crate::vc6crt::probe_read4(p) == 0 { return None; }
+            let v = *(p as *const u32);
+            ((0xde7000..0x3000000).contains(&v)).then(|| format!("{:x}", v))
+        }).take(40).collect();
+        linha(&format!("EXCEPTION thread {} task {:?} code below: {}", crate::win::GetCurrentThreadId(), crate::parallel::task_index(), deep.join(" ")));
         extern "C" {
             static __ImageBase: u8;
         }

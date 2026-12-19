@@ -746,6 +746,10 @@ pub(crate) unsafe extern "thiscall" fn get_id_block(_this: usize, slot: u32, is_
             if is_home != 0 { 0x320 } else { 0x339 }
         } else if slot == -3 {
             if is_home != 0 { 0x352 } else { 0x36b }
+        } else if slot <= PARALLEL_SLOT_FIRST && ((PARALLEL_SLOT_FIRST - slot) as usize) < parallel_fixture_blocks() {
+            // performance (branch desempenho): a match played on another thread gets a block of its own after the
+            // original's 0x52d virtual rows (see `parallel_fixture_blocks`)
+            0x52d + (PARALLEL_SLOT_FIRST - slot) as i32 * 50 + away
         } else {
             return;
         }
@@ -963,3 +967,22 @@ pub(crate) unsafe fn viewed_club_virtual_players(club: Club) -> Option<bool> {
     }
     Some(own)
 }
+
+/// The fixture slot of the first match played on another thread (branch desempenho); the next ones go down from it.
+pub(crate) const PARALLEL_SLOT_FIRST: i16 = -4;
+
+/// How many fixture blocks of 50 virtual rows fit after the original's 0x52d in both the staff and the player data
+/// tables (the rows the loading allocates beyond, `PARALLEL_VIRTUAL_ROWS`): how many matches can be played at once.
+pub(crate) unsafe fn parallel_fixture_blocks() -> usize {
+    let spare = |table: usize, count: usize, size: usize| {
+        let p = read_usize(table);
+        if p == 0 {
+            return 0;
+        }
+        (crate::vc6crt::msize(p) / size).saturating_sub(read_i32(count).max(0) as usize + 0x52d)
+    };
+    spare(G_STAFF_TABLE, G_STAFF_COUNT, staff::SIZE).min(spare(G_PLAYER_DATA_TABLE, G_PLAYER_DATA_COUNT, 0x46)) / 50
+}
+
+/// The rows allocated beyond the virtual ones for the matches played at once (64 blocks of 50).
+pub(crate) const PARALLEL_VIRTUAL_ROWS: i32 = 64 * 50;

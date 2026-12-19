@@ -15,6 +15,9 @@ pub(crate) fn is_recording_injury() -> bool {
 /// severity (+5, at most 100); another type keeps the more serious one. New player sheet: the record (id, type,
 /// severity) goes into the list. Returns in `tipo` and `chance` what remained.
 pub(crate) unsafe fn register_injury_with(this: usize, sheet: usize, kind: *mut u8, chance: *mut u8, call: &mut dyn FnMut(usize, usize, [u32; 5]) -> u32) {
+    if let Some(task) = crate::parallel::task_index() {
+        return register_injury_in_task(task, this, sheet, kind, chance);
+    }
     if read_usize(this + injury_fields::MATCH_HIT_LIST) == 0 {
         covered!("injury new list");
         let p = exe::crt_operator_new(0xe);
@@ -53,7 +56,7 @@ pub(crate) unsafe fn register_injury_with(this: usize, sheet: usize, kind: *mut 
 /// Replays a recorded list-insert call (0x68d0d0) with the last requested block as the item.
 pub(crate) unsafe fn dispatch_injury_list_call(routine: usize, this: usize, a: [u32; 5]) -> u32 {
     // 0x68d0d0: the block requested last (request_buffers) is the one that goes to the list
-    let p = REQUESTED_BUFFERS.lock().unwrap_or_else(|e| e.into_inner()).take().map_or(0, |v| v.0[0].0);
+    let p = requested_buffers().take().map_or(0, |v| v.0[0].0);
     let f: unsafe extern "thiscall" fn(usize, usize, u32) = core::mem::transmute(routine);
     f(this, p, a[1]);
     0
@@ -3577,3 +3580,69 @@ pub(crate) unsafe fn club_plays_soon(club: Club) -> bool {
     exe::drop_llist(l);
     found
 }
+
+thread_local! {
+    /// The injuries registered by the task this thread runs (task, player id, type, severity), not yet in the list.
+    static TASK_INJURIES: core::cell::RefCell<(usize, Vec<(u32, u8, u8)>)> = const { core::cell::RefCell::new((usize::MAX, Vec::new())) };
+}
+
+static INJURY_LIST_LOOKUP: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
+/// performance (branch desempenho): `register_injury` in a match played on another thread. The list is shared: it is
+/// looked up under a lock (its entries are of earlier days; a player plays one match a day) and a new injury is kept
+/// with the task, and appended (`register_injury`) after all the tasks, in task order.
+unsafe fn register_injury_in_task(task: usize, this: usize, sheet: usize, kind: *mut u8, chance: *mut u8) {
+    let id = read_u32(sheet);
+    let merge = |t: &mut u8, g: &mut u8| {
+        if *t == *kind {
+            *g = if *chance as i8 as i32 + *g as i8 as i32 > 0x64 { 0x64 } else { (*chance).wrapping_add(*g) };
+        } else if *chance as i8 > *g as i8 {
+            *g = *chance;
+            *t = *kind;
+        }
+        *kind = *t;
+        *chance = *g;
+    };
+    {
+        let _lock = INJURY_LIST_LOOKUP.lock().unwrap_or_else(|e| e.into_inner());
+        let list = read_usize(this + injury_fields::MATCH_HIT_LIST);
+        if list != 0 {
+            let l = Llist(list);
+            l.set_cursor(l.head());
+            let mut e = exe::llist_get_next(l);
+            while e != 0 && read_u32(e) != id {
+                e = exe::llist_get_next(l);
+            }
+            if e != 0 {
+                return merge(&mut *((e + 4) as *mut u8), &mut *((e + 5) as *mut u8));
+            }
+        }
+    }
+    let pending = TASK_INJURIES.with(|c| {
+        let mut c = c.borrow_mut();
+        if c.0 != task {
+            *c = (task, Vec::new());
+        }
+        if let Some(j) = c.1.iter().position(|x| x.0 == id) {
+            let x = &mut c.1[j];
+            merge(&mut x.1, &mut x.2);
+            TASK_INJURIES_FINAL.lock().unwrap_or_else(|e| e.into_inner()).insert((task, j), (x.1, x.2));
+            return true;
+        }
+        c.1.push((id, *kind, *chance));
+        false
+    });
+    if pending {
+        return;
+    }
+    let (sheet_addr, at) = (sheet, TASK_INJURIES.with(|c| c.borrow().1.len() - 1));
+    crate::parallel::defer(Box::new(move || {
+        let (mut k, mut g) = TASK_INJURIES_FINAL.lock().unwrap_or_else(|e| e.into_inner()).remove(&(task, at)).unwrap_or((0, 0));
+        register_injury(this, sheet_addr, &mut k, &mut g);
+    }));
+    // the values may still change in this task (a second injury of the same player): read when the append runs
+    TASK_INJURIES_FINAL.lock().unwrap_or_else(|e| e.into_inner()).insert((task, at), (*kind, *chance));
+}
+
+/// The final type and severity of each injury kept by a task, by (task, its index in the task).
+static TASK_INJURIES_FINAL: std::sync::Mutex<std::collections::BTreeMap<(usize, usize), (u8, u8)>> = std::sync::Mutex::new(std::collections::BTreeMap::new());
