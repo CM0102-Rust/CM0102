@@ -65,20 +65,44 @@ O Lucas: "jogo de férias tem que ser responsivo ao botão, mas pode voar, deve 
 
 **Testável:** a impressão das partidas deixou de lado o endereço da ficha da partida guardado no motor (+0x4792 e as cópias em +0x9069 e +0x9139, um endereço de pilha). Dois executáveis diferentes, um com 256 bytes a mais na pilha, dão a mesma impressão (`d22b62dd652caf35`), os mesmos sorteios, o mesmo jogo e o mesmo banco. A comparação entre builds volta a valer, e a de DLL × exe continua igual.
 
+### 3.2 As partidas em paralelo (18/12/2026)
+
+Os jogos simulados das ligas não escolhidas e as partidas do dia sem técnico humano jogam juntos, em várias threads. São três fases:
+
+1. **Em ordem, na thread do jogo:** cada partida ganha a ficha, os jogadores virtuais num bloco só dela e o motor. Ganha também o próprio gerador de sorteios (`rng::Stream`), semeado por três sorteios do gerador do jogo, e faz o `init_match`.
+2. **Nas threads (`parallel::tasks`):** o motor joga a partida até o fim, sorteando do gerador dela.
+3. **Em ordem de novo:** a súmula, os registros, as listas compartilhadas e a liberação.
+
+Por isso a carreira é a mesma com 1 ou N threads.
+
+| O que o motor mexia em comum | Como ficou |
+|---|---|
+| O gerador de sorteios do jogo | Um por partida, semeado em ordem; os sorteios entram na contagem do teste em ordem |
+| O bloco de jogadores virtuais (o original tem 1325 linhas depois das pessoas e um bloco para todos os jogos simulados) | Mais 64 blocos de 50 linhas alocados depois das 1325; a partida *k* usa o bloco −4 − *k* |
+| O heap do jogo (o CRT de uma thread só não trava o heap) | Dentro de uma tarefa, os blocos vêm de um alocador à parte (`task_alloc`); a liberação de um bloco do jogo fica para depois, em ordem |
+| A lista de lesões e a lista de incidentes do dia | A entrada vai para a lista depois de todas as partidas, na ordem delas |
+| Os buffers das chamadas gravadas (`request_buffers`) | Um por thread |
+| O motor do `qsort` da ordem dos lances (um global) | O de cada thread |
+| A pilha particular dos desvios nos testes | Outra thread passa direto |
+| As listas do calendário (o cursor fica dentro da lista; trocar de ano lê e grava arquivo) | O `init_match`, que as lê ao escolher a escalação, fica em ordem; só o motor joga em paralelo |
+
+**Prova:**
+- Com `CM_THREADS=1` e `CM_THREADS=8`, a carreira ENG até 2002-01-01 deu idêntica: sorteios, pessoas, partidas e banco.
+- A DLL, que joga em 1 thread porque o heap do CRT original não aguenta duas, e o exe com 24 threads também deram a mesma carreira. Só a impressão dos motores difere, porque guarda endereços dos blocos das tarefas.
+- Antes dessa prova, três quedas e um travamento mostraram o que era compartilhado: a lista de lesões, o buffer das chamadas gravadas e o cursor das listas do calendário.
+
+**Ganho, jogo normal com 600 s de férias:** até 2009-150, contra 2008-030 com as férias rápidas (cerca de 20% mais dias). Os jogos simulados caíram de 116 s para 69 s.
+
+**A carreira mudou de propósito:** cada partida sorteia do próprio gerador. Pelo critério dos testes (31/10/2026), vale a carreira Rust ×2 igual. A comparação com o original rotina a rotina (`CM_COMPARAR`) continua com o gerador único, porque o paralelismo só liga no modo Rust.
+
 ## 4. Os próximos passos
 
-1. **As partidas do dia em paralelo.** Cada partida já cria o próprio motor e os resultados são aplicados depois, num laço à parte. Falta:
-   - um gerador de sorteios por partida, semeado pelo dia e pelo jogo, para a carreira não depender das threads (também resolve o item 5 das perguntas: os jogos de fundo dependem da velocidade da máquina);
-   - um alocador por partida (o heap do jogo é de uma thread só e reproduzível pelos endereços);
-   - desvios que não usem a pilha particular fora da thread do jogo;
-   - o que o motor grava fora dele, recolhido e aplicado em ordem fixa.
-
-   A carreira passa a ser outra, mas igual entre execuções.
-2. **Os jogos simulados** (~7 mil partidas em 4 meses): os mesmos requisitos, por grupo.
+1. **O `init_match` em paralelo**: as listas do calendário guardam o cursor dentro delas (171 pontos no código leem ou escrevem esse cursor direto). Com um cursor por thread, a escolha da escalação também iria para as threads.
+2. **O turno do humano nas férias**: 12 ms por fatia (105 s de 600), quase tudo desenho de tela; dá para desenhar menos vezes sem perder a resposta ao botão.
 3. **A escalação** (`match_man_init`, `lineup_slot_score`): o mesmo jogador é avaliado para as mesmas posições várias vezes; guardar as notas.
 4. **Os lances da IA**: um clube por thread na avaliação, aplicando os lances em ordem.
 5. **O ritmo de tempo real fora das férias**: o que sobrou do `pick` e das telas quando o técnico joga.
-6. **64 bits**: depende da troca dos endereços fixos e dos ponteiros de 32 bits dos dados por símbolos e índices (opção B do `EXE_INDEPENDENTE.md`) e de como fazer as contas do x87 em 80 bits sem ele (§5); por partes, depois do paralelismo.
+6. **64 bits**: depende da troca dos endereços fixos e dos ponteiros de 32 bits dos dados por símbolos e índices (opção B do `EXE_INDEPENDENTE.md`) e de como fazer as contas do x87 em 80 bits sem ele (§5); por partes, depois do paralelismo. O Lucas pediu para não começar ainda (18/12/2026).
 
 ## 5. Marcos medidos antes (15/11/2026, com a DLL de trabalho)
 

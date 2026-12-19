@@ -65,20 +65,44 @@ Lucas: "a holiday game has to answer the button, but it may fly, must fly, must 
 
 **Testable:** the matches' fingerprint now leaves out the fixture's address kept in the engine (+0x4792 and its copies at +0x9069 and +0x9139, a stack address). Two different executables, one with 256 more bytes on the stack, give the same fingerprint (`d22b62dd652caf35`), the same draws, game and bank. Comparing builds works again, and the DLL × exe comparison stays equal.
 
+### 3.2 The matches in parallel (18/12/2026)
+
+The simulated matches of the leagues not chosen and the day's matches without a human manager play together, on several threads. There are three phases:
+
+1. **In order, on the game's thread:** each match gets its fixture, its virtual players in a block of its own and its engine. It also gets a draw generator of its own (`rng::Stream`), seeded by three draws of the game's generator, and runs `init_match`.
+2. **On the threads (`parallel::tasks`):** the engine plays the match to the end, drawing from the match's own generator.
+3. **In order again:** the summary, the records, the shared lists and the release.
+
+That is why the career is the same with 1 or N threads.
+
+| What the engine shared | What it became |
+|---|---|
+| The game's draw generator | One per match, seeded in order; the draws enter the test's count in order |
+| The virtual players' block (the original has 1325 rows after the people and one block for all the simulated matches) | 64 more blocks of 50 rows allocated after the 1325; match *k* uses block −4 − *k* |
+| The game's heap (the single-threaded CRT does not lock it) | Inside a task the blocks come from a separate allocator (`task_alloc`); freeing a game block is held and done afterwards, in order |
+| The injury list and the day's incident list | The entry goes into the list after all the matches, in their order |
+| The buffers of the recorded calls (`request_buffers`) | One per thread |
+| The engine of the action-order `qsort` (a global) | Each thread's own |
+| The detours' private stack in the tests | Another thread goes straight through |
+| The fixture lists (the cursor lives inside the list; a year switch reads and writes files) | `init_match`, which reads them when picking the lineups, stays in order; only the engine plays in parallel |
+
+**Proof:**
+- With `CM_THREADS=1` and `CM_THREADS=8`, the ENG career to 2002-01-01 came out identical: draws, people, matches and bank.
+- The DLL, which plays on 1 thread because the original CRT's heap cannot take two, and the exe on 24 threads also gave the same career. Only the engines' fingerprint differs, because it keeps the task blocks' addresses.
+- Before that proof, three crashes and a hang showed what was shared: the injury list, the recorded calls' buffer and the fixture lists' cursor.
+
+**Gain, normal game with 600 s of holiday:** to 2009-150, against 2008-030 with the fast holiday (about 20% more days). The simulated matches went from 116 s to 69 s.
+
+**The career changed on purpose:** each match draws from its own generator. By the tests' criterion (31/10/2026), what counts is the Rust career ×2 being equal. The routine-by-routine comparison with the original (`CM_COMPARAR`) keeps the one generator, because the parallelism only switches on in the Rust mode.
+
 ## 4. Next steps
 
-1. **The day's matches in parallel.** Each match already builds its own engine and the results are applied afterwards, in a separate loop. Still needed:
-   - a draw generator per match, seeded by the day and the fixture, so the career does not depend on the threads (it also settles question 5: the background matches depend on the machine's speed);
-   - an allocator per match (the game's heap is single-threaded and reproducible by its addresses);
-   - detours that do not use the private stack outside the game's thread;
-   - what the engine writes outside itself, collected and applied in a fixed order.
-
-   The career becomes another one, but the same from run to run.
-2. **The simulated matches** (~7 thousand matches in 4 months): the same requirements, per group.
+1. **`init_match` in parallel**: the fixture lists keep their cursor inside them (171 places in the code read or write that cursor directly). With a cursor per thread, the lineup choice would go to the threads too.
+2. **The human's turn on holiday**: 12 ms a slice (105 s of 600), nearly all screen drawing; it can draw less often without losing the answer to the button.
 3. **The line-up** (`match_man_init`, `lineup_slot_score`): the same player is rated for the same positions many times; keep the ratings.
 4. **The AI bids**: one club per thread in the evaluation, the bids applied in order.
 5. **The real-time pace outside the holiday**: what is left of the `pick` and the screens when the manager plays.
-6. **64 bits**: needs the fixed addresses and the data's 32-bit pointers replaced by symbols and indices (option B of `EXE_INDEPENDENTE.en.md`) and on doing the x87's 80-bit arithmetic without it (§5); in parts, after the parallelism.
+6. **64 bits**: needs the fixed addresses and the data's 32-bit pointers replaced by symbols and indices (option B of `EXE_INDEPENDENTE.en.md`) and on doing the x87's 80-bit arithmetic without it (§5); in parts, after the parallelism. Lucas asked not to start it yet (18/12/2026).
 
 ## 5. Milestones measured before (15/11/2026, with the working DLL)
 
