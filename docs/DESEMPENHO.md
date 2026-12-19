@@ -188,6 +188,8 @@ O Lucas: o exe novo tem de abrir os saves do 3.9.68 e a carreira tem de seguir; 
 
 **Tempo, todas as ligas até 2003-07-01** (com a carreira já mudada pela correção do terceiro lugar e outras sessões na máquina): 1.823 s, no mesmo patamar dos 1.727 s da manhã (main: 8.593 s). A criação do mundo levou 44 s. Jogo normal, 600 s de férias: até 2011-330, sem queda.
 
+**A pasta para jogar e as fotos de fundo** (19/12/2026, relatado pelo Lucas): na primeira abertura, em 800x600, o menu Preparar Jogo aparecia desenhado por cima dos restos das Definições. Não era defeito do jogo: a pasta tinha sido montada da instalação de trabalho em 1920x1080, com as fotos de fundo convertidas para 1920x1080 em `Pictures` (4.147.248 bytes cada; as originais de 800x600 têm 960.048). O `Display::draw_screen` não pinta uma foto maior que a tela, e o que estava na tela antes fica por baixo. Com as fotos de 800x600 em `Pictures`, a tela sai certa (`normal_exe.py --teste config`). Uma pasta para jogar em 800x600 leva as fotos originais.
+
 ## 4. Os próximos passos
 
 1. **O `init_match` em paralelo**: as listas do calendário guardam o cursor dentro delas (171 pontos no código leem ou escrevem esse cursor direto). Com um cursor por thread, a escolha da escalação também iria para as threads.

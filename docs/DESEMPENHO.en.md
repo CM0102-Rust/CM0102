@@ -188,6 +188,8 @@ Lucas: the new exe must open the 3.9.68's saves and the career must go on; the b
 
 **Time, every league to 2003-07-01** (with the career already changed by the third-place fix and other sessions on the machine): 1,823 s, in the same range as the morning's 1,727 s (main: 8,593 s). The world's creation took 44 s. Normal game, 600 s on holiday: to 2011-330, no crash.
 
+**The folder to play and the background pictures** (19/12/2026, reported by Lucas): on the first opening, at 800x600, the Setup Game menu showed drawn over what was left of Game Settings. It was not a defect of the game: the folder had been made from the 1920x1080 working installation, with the background pictures converted to 1920x1080 in `Pictures` (4,147,248 bytes each; the original 800x600 ones have 960,048). `Display::draw_screen` does not paint a picture larger than the screen, and what was on the screen before stays under it. With the 800x600 pictures in `Pictures`, the screen comes out right (`normal_exe.py --teste config`). A folder to play at 800x600 takes the original pictures.
+
 ## 4. Next steps
 
 1. **`init_match` in parallel**: the fixture lists keep their cursor inside them (171 places in the code read or write that cursor directly). With a cursor per thread, the lineup choice would go to the threads too.
