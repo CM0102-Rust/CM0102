@@ -101,7 +101,7 @@ Lucas answered: follow the suggestions, except 5 (postponed to the work on save 
 | 13 | Retirement age without a job (0x7a79c0) | the common limit | **fixed**: 61 + draw(5) with a club, else 55 + draw(10) |
 | 14 | Australian league (0x411ce0) | reset the competition; the 24/10 split stays | **fixed**: the stage goes back to −1 every season |
 | 15 | Third place after the final | schedule it before the final | **pending**: the Asian finals already put the final and the third place on the same day (26/5), as rounds 1 and 2; swapping the order changes what the cup reads as the final and needs proof in a career with Asia |
-| 16 | Qualifiers in edited databases (0x91df0e) | only if you use those databases | **pending**: tell me if you do |
+| 16 | Qualifiers in edited databases (0x91df0e) | only if you use those databases | **deferred to the new version** (Lucas, 19/12/2026): he uses databases that start before 2000; the fix goes in with the NickPatcher's incorporation, which already handles the case (`fixworldcuppre2000`), so the same defect is not fixed two ways |
 | 17 | Polish history (0x442e80), state league (0x444190) | fix the Polish one; investigate the Brazilian | **pending**: reading the routine, the Polish case (stage 1 only, with 14 games added) looks like deliberate handling of the Polish league's format, not a defect; the Brazilian one was not investigated |
 | 18 | The year ratings' filter (0x414b40) | leave | no change |
 | 19 | Comp_Stats in the save (0x4ab890, 0x4ac4e0) | yes, if the save keeps loading both ways | **fixed**: the load frees the old tables and the save writes only the live runs (capacity = count; the original reads it the same way). The tables' order stayed out of the save: it would change the format |

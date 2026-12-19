@@ -101,7 +101,7 @@ O Lucas respondeu: seguir as sugestões, menos o 5 (adiado para o trabalho sobre
 | 13 | Idade de aposentadoria sem cargo (0x7a79c0) | o limite comum | **corrigido**: 61 + sorteio(5) com clube, senão 55 + sorteio(10) |
 | 14 | Liga australiana (0x411ce0) | zerar a competição; a divisão 24/10 fica | **corrigido**: a fase volta a −1 a cada temporada |
 | 15 | Terceiro lugar depois da final | marcar antes da final | **pendente**: as finais asiáticas já põem final e terceiro lugar no mesmo dia (26/5), como rodadas 1 e 2; trocar a ordem muda quem a copa lê como final e precisa de prova numa carreira com a Ásia |
-| 16 | Eliminatórias em bancos editados (0x91df0e) | só se você usa esses bancos | **pendente**: me diga se usa |
+| 16 | Eliminatórias em bancos editados (0x91df0e) | só se você usa esses bancos | **adiado para a versão nova** (Lucas, 19/12/2026): ele usa bancos que começam antes de 2000; a correção entra junto com a incorporação do NickPatcher, que já trata o caso (`fixworldcuppre2000`), para não corrigir o mesmo defeito de dois jeitos |
 | 17 | Histórico polonês (0x442e80), liga estadual (0x444190) | corrigir o polonês; investigar o brasileiro | **pendente**: lida a rotina, o caso polonês (só a fase 1, com 14 jogos somados) parece tratamento deliberado do formato da liga polonesa, não defeito; o brasileiro não foi investigado |
 | 18 | Filtro das classificações do ano (0x414b40) | deixar | sem mudança |
 | 19 | Comp_Stats no save (0x4ab890, 0x4ac4e0) | sim, se o save continuar carregando nos dois sentidos | **corrigido**: a carga libera as tabelas antigas e o save grava só as sequências vivas (capacidade = contagem; o original lê igual). A ordem das tabelas ficou fora do save: mudaria o formato |
