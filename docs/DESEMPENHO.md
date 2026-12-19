@@ -57,7 +57,7 @@ O Lucas: "jogo de férias tem que ser responsivo ao botão, mas pode voar, deve 
 | Mudança | Onde |
 |---|---|
 | Com todos os técnicos humanos de férias, a tela de jogos do dia não abre; os jogos de fundo, que andavam um passo do motor por redesenho dessa tela, rodam direto no `play_the_day`. Um clique pendente abre a tela normalmente | `match_day.rs` `pick_day_match`, `game.rs` `all_humans_on_holiday` |
-| A tela de um técnico de férias segue 250 ms depois do carimbo, e não 2 s; um clique renova o carimbo e segura a tela | `menubar.rs` `HOLIDAY_SCREEN_MS` |
+| A tela de um técnico de férias segue 100 ms depois do carimbo, e não 2 s (250 ms no primeiro passo); um clique renova o carimbo e segura a tela | `menubar.rs` `HOLIDAY_SCREEN_MS` |
 | A espera de 1 ms do laço de telas (item 23) não vale no dia de jogos | `scrman.rs` |
 | O clube −1 dá um registro zerado (`club_at`): o exe caía na notícia de transferência concluída de um jogador sem clube, um defeito do porte que só apareceu porque o jogo agora chega mais longe | `mem.rs` |
 
@@ -91,7 +91,7 @@ Por isso a carreira é a mesma com 1 ou N threads.
 - A DLL, que joga em 1 thread porque o heap do CRT original não aguenta duas, e o exe com 24 threads também deram a mesma carreira. Só a impressão dos motores difere, porque guarda endereços dos blocos das tarefas.
 - Antes dessa prova, três quedas e um travamento mostraram o que era compartilhado: a lista de lesões, o buffer das chamadas gravadas e o cursor das listas do calendário.
 
-**Ganho, jogo normal com 600 s de férias:** até 2009-150, contra 2008-030 com as férias rápidas (cerca de 20% mais dias). Os jogos simulados caíram de 116 s para 69 s.
+**Ganho, jogo normal com 600 s de férias:** até 2009-150, contra 2008-030 com as férias rápidas (cerca de 20% mais dias). Os jogos simulados caíram de 116 s para 69 s. Com a tela de férias de 100 ms, chega a **2010-090**: o turno do humano caiu de 105 s para 47 s. Do início do ramo (2002-090) até aqui são 8 anos de jogo em 10 minutos, contra 9 meses.
 
 **A carreira mudou de propósito:** cada partida sorteia do próprio gerador. Pelo critério dos testes (31/10/2026), vale a carreira Rust ×2 igual. A comparação com o original rotina a rotina (`CM_COMPARAR`) continua com o gerador único, porque o paralelismo só liga no modo Rust.
 
@@ -125,7 +125,7 @@ Com mais ligas há mais partidas por dia e o paralelismo rende mais. Com ENG só
 ## 4. Os próximos passos
 
 1. **O `init_match` em paralelo**: as listas do calendário guardam o cursor dentro delas (171 pontos no código leem ou escrevem esse cursor direto). Com um cursor por thread, a escolha da escalação também iria para as threads.
-2. **O turno do humano nas férias**: 12 ms por fatia (105 s de 600), quase tudo desenho de tela; dá para desenhar menos vezes sem perder a resposta ao botão.
+2. **Os lances da IA e as listas dos clubes** (`computer bids`, `club shortlist update`): 120 s e 100 s de 600; as listas também têm o cursor dentro, como as do calendário.
 3. **A escalação** (`match_man_init`, `lineup_slot_score`): o mesmo jogador é avaliado para as mesmas posições várias vezes; guardar as notas.
 4. **Os lances da IA**: um clube por thread na avaliação, aplicando os lances em ordem.
 5. **O ritmo de tempo real fora das férias**: o que sobrou do `pick` e das telas quando o técnico joga.

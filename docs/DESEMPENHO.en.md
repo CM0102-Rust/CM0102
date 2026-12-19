@@ -57,7 +57,7 @@ Lucas: "a holiday game has to answer the button, but it may fly, must fly, must 
 | Change | Where |
 |---|---|
 | With every human manager on holiday the day's fixtures screen is not opened; the background matches, which moved one engine step per redraw of that screen, run straight in `play_the_day`. A pending click opens the screen as usual | `match_day.rs` `pick_day_match`, `game.rs` `all_humans_on_holiday` |
-| The screen of a manager on holiday goes on 250 ms after the stamp, not 2 s; a click renews the stamp and holds the screen | `menubar.rs` `HOLIDAY_SCREEN_MS` |
+| The screen of a manager on holiday goes on 100 ms after the stamp, not 2 s (250 ms in the first step); a click renews the stamp and holds the screen | `menubar.rs` `HOLIDAY_SCREEN_MS` |
 | The screen loop's 1 ms wait (question 23) does not apply on a match day | `scrman.rs` |
 | Club −1 gives a zeroed record (`club_at`): the exe crashed on the completed-transfer news of a player with no club, a porting defect that only showed up because the game now gets further | `mem.rs` |
 
@@ -91,7 +91,7 @@ That is why the career is the same with 1 or N threads.
 - The DLL, which plays on 1 thread because the original CRT's heap cannot take two, and the exe on 24 threads also gave the same career. Only the engines' fingerprint differs, because it keeps the task blocks' addresses.
 - Before that proof, three crashes and a hang showed what was shared: the injury list, the recorded calls' buffer and the fixture lists' cursor.
 
-**Gain, normal game with 600 s of holiday:** to 2009-150, against 2008-030 with the fast holiday (about 20% more days). The simulated matches went from 116 s to 69 s.
+**Gain, normal game with 600 s of holiday:** to 2009-150, against 2008-030 with the fast holiday (about 20% more days). The simulated matches went from 116 s to 69 s. With the 100 ms holiday screen it reaches **2010-090**: the human's turn fell from 105 s to 47 s. From the branch's start (2002-090) to here, 8 game years in 10 minutes instead of 9 months.
 
 **The career changed on purpose:** each match draws from its own generator. By the tests' criterion (31/10/2026), what counts is the Rust career ×2 being equal. The routine-by-routine comparison with the original (`CM_COMPARAR`) keeps the one generator, because the parallelism only switches on in the Rust mode.
 
@@ -125,7 +125,7 @@ With more leagues there are more matches a day and the parallelism yields more. 
 ## 4. Next steps
 
 1. **`init_match` in parallel**: the fixture lists keep their cursor inside them (171 places in the code read or write that cursor directly). With a cursor per thread, the lineup choice would go to the threads too.
-2. **The human's turn on holiday**: 12 ms a slice (105 s of 600), nearly all screen drawing; it can draw less often without losing the answer to the button.
+2. **The AI bids and the clubs' lists** (`computer bids`, `club shortlist update`): 120 s and 100 s of 600; those lists keep their cursor inside too, like the fixture lists.
 3. **The line-up** (`match_man_init`, `lineup_slot_score`): the same player is rated for the same positions many times; keep the ratings.
 4. **The AI bids**: one club per thread in the evaluation, the bids applied in order.
 5. **The real-time pace outside the holiday**: what is left of the `pick` and the screens when the manager plays.
