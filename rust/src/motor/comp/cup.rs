@@ -3481,6 +3481,18 @@ pub(crate) unsafe fn cup_advance_tie_winner(cup: Cup, f: Fixture, a2: u32, slot:
         covered!("gra_25 semi-final loser to the third-place match");
         write_i16(round_tie(cup, third, feeder_tie) + side, l);
         cup_announce_team(cup, l, u32::MAX, f.addr(), a2);
+        // fix (DEFEITOS_DO_ORIGINAL 0x51a150): a semi-final played after the third-place match's date (postponed: the
+        // Asian finals put the semi-final two days before it) left that match due with no teams, and the original only
+        // creates the late match of the winners' tie: the third place was never played, the cup never finished and no
+        // new edition was ever drawn (the Asian Cup Winners' Cup from 2005 on in a long career). Now the third-place
+        // match is created the same way, before the final's.
+        // (drawing the third-place round does not move next_draw_round: its tie's state tells it was drawn and is due)
+        let t = round_tie(cup, third, feeder_tie);
+        if read_u8(t + cup_tie::FIXTURE_STATE) == 3 && read_i16(t + cup_tie::HOME_TEAM) != -1 && read_i16(t + cup_tie::AWAY_TEAM) != -1 {
+            fixed!("0x51a150", "cup {} third-place match created late (the original would leave it unplayed and the cup unfinished)", read_i32(read_usize(cup.addr() + 4)));
+            exe::cup_set_home_teams_for_round(cup, third as u32, feeder_tie as u32);
+            cup_create_next_round_fixture(cup, f, third, feeder_tie, comp_id);
+        }
     } else {
         write_u8(team_entry(cup, l as i32) + cup_team_entry::STATUS, cup_team_status::OUT);
         cup_announce_team(cup, l, status(l) as u32, f.addr(), a2);
