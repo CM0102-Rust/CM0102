@@ -165,6 +165,29 @@ ENG to 2002-01-01: the exe went from 31 s to 23 s and the DLL from 39 s to 32 s.
 
 **Normal game, 600 s on holiday:** to **2012-000**, against 2010-090 yesterday, no crash. The AI bids took 120 s of the 600, and `init_match` 76 s.
 
+### 3.5 Proofs for the release, two races and the world's creation (19/12/2026, afternoon)
+
+Lucas: the new exe must open the 3.9.68's saves and the career must go on; the behaviour may change by our choice, the save's opening may not.
+
+**The saves:**
+- The holiday save written by the original game loaded in the reference (the original exe with our DLL) and in the new exe, and both careers went to 2001-10-01 the same (1,672,902,002 draws, the same fingerprint and bank; `prova_save_exe.py --sav`).
+- Twelve real saves opened in the normal game (`normal_exe.py --teste carga`, 120 s each), Lucas's `Inter.sav`, the 2.5 GB one and Pau's two saves with missing files included. `besiktas_cinco_defeitos.sav`, broken on purpose in the save corrector's corpus, crashes after 6 s; the 3.9.68 crashes the same way, and opens `Inter.sav`.
+- The save written by the new exe is equal, item by item, to the reference's (`prova_save_exe.py`).
+- The routine-by-routine comparison with the original (ENG to 2001-09-01) diverged only in the three fixes of yesterday that change the result on purpose (0x544859, 0x539750, 0x60ba80).
+
+**Two races between threads** (the result changed from one run to the next; the save item by item caught them, the career's fingerprint did not):
+- The pending injuries of a match played at once were kept per thread under the task's number, which starts again in every batch. With today's thread pool, a thread found another batch's injuries. The key now carries the batch too (`parallel::task_key`).
+- The referee's grade was recorded from inside the match, in the order the threads finished (two matches of a batch may share the referee). It is now recorded after the batch, in task order, like the injuries and the incidents.
+- Proof: two ENG careers to 2001-12-30 wrote byte-identical 87 MB saves, and two with every league to 2001-09-29, byte-identical 199 MB saves.
+
+**The world's creation:** everybody's language table was sorted whole (`qsort`) at every new language. Now, with the table strictly sorted and no language 0xff, the record goes to its place, which is the order `qsort` would give. With records the comparison finds equal (the original makes some: the same person and language twice), `qsort` runs as before, because only it gives the order of those pairs. Creation step 0xd with every league went from 30 s to 6 s, with the same career.
+
+**Load and save:** they are timed now (`load: ...`, `save: ...`, and the table goes to `ddraw.log` right after each). `Inter.sav` loads in 0.5 s, the 2.5 GB one in 0.36 s, and an 87 MB save writes in 0.1 s: not a bottleneck.
+
+**The long career** (every league, 2001-07 to 2008-07, seven seasons, 7,592 s): no crash, 159 to 170 competitions and about 41 thousand matches a year. The ones missing in a year are the biennial or four-yearly ones (World Cup, Euro, qualifiers, Copa América, pre-season friendlies), with one exception: both Asian club cups stopped in 2005 for good. The cause is a defect of the original (`DEFEITOS_DO_ORIGINAL`, 0x51a150). The Asian finals put the semi-final on 24/5 and the third place and the final on 26/5. When the semi-final is postponed past that date, the cup creates the final's late match at once, but not the third place's: the cup never finishes and no new edition is drawn. The fix creates the late third place like the final; with Japan alone, the Cup Winners' Cup goes on with 60 matches a year from 2005 to 2007. The long career run again with the fix (7,330 s) had no crash, and both Asian cups played every year up to 2008; apart from the biennial or four-yearly tournaments, no competition had a gap.
+
+**Time, every league to 2003-07-01** (with the career already changed by the third-place fix and other sessions on the machine): 1,823 s, in the same range as the morning's 1,727 s (main: 8,593 s). The world's creation took 44 s. Normal game, 600 s on holiday: to 2011-330, no crash.
+
 ## 4. Next steps
 
 1. **`init_match` in parallel**: the fixture lists keep their cursor inside them (171 places in the code read or write that cursor directly). With a cursor per thread, the lineup choice would go to the threads too.

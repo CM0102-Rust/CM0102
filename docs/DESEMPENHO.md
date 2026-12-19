@@ -165,6 +165,29 @@ ENG até 2002-01-01: o exe foi de 31 s para 23 s e a DLL de 39 s para 32 s.
 
 **Jogo normal, 600 s de férias:** até **2012-000**, contra 2010-090 ontem, sem queda. Os lances da IA levaram 120 s dos 600, e o `init_match` 76 s.
 
+### 3.5 Provas para o release, duas corridas e a criação do mundo (19/12/2026, tarde)
+
+O Lucas: o exe novo tem de abrir os saves do 3.9.68 e a carreira tem de seguir; o comportamento pode mudar por escolha nossa, a abertura do save não.
+
+**Os saves:**
+- O save de férias gravado pelo jogo original carregou na referência (o exe original com a nossa DLL) e no exe novo, e as duas carreiras foram até 2001-10-01 iguais (1.672.902.002 sorteios, a mesma impressão e o mesmo banco; `prova_save_exe.py --sav`).
+- Doze saves reais abriram no jogo normal (`normal_exe.py --teste carga`, 120 s cada), inclusive o `Inter.sav` do Lucas, o de 2,5 GB e os dois saves do Pau com arquivos faltando. O `besiktas_cinco_defeitos.sav`, estragado de propósito no corpus do corretor, cai aos 6 s; o 3.9.68 cai do mesmo jeito, e o `Inter.sav` abre nele.
+- O save gravado pelo exe novo é igual, item por item, ao gravado pela referência (`prova_save_exe.py`).
+- A comparação rotina a rotina com o original (ENG até 2001-09-01) só divergiu nas três correções de ontem que mudam o resultado de propósito (0x544859, 0x539750, 0x60ba80).
+
+**Duas corridas entre threads** (o resultado mudava de uma execução para outra; o save item a item as pegou, a impressão da carreira não):
+- As lesões pendentes de uma partida jogada em paralelo eram guardadas por thread com o número da tarefa, que recomeça a cada lote. Com o pool de threads de hoje, uma thread achava as lesões de outro lote. Agora a chave leva também o lote (`parallel::task_key`).
+- A nota do árbitro era gravada de dentro da partida, na ordem em que as threads terminavam (duas partidas do lote podem ter o mesmo árbitro). Agora é gravada depois do lote, na ordem das tarefas, como as lesões e os incidentes.
+- Prova: duas carreiras ENG até 2001-12-30 gravaram saves de 87 MB idênticos byte a byte, e duas com todas as ligas até 2001-09-29, saves de 199 MB idênticos.
+
+**A criação do mundo:** a tabela de idiomas de todas as pessoas era reordenada por inteiro (`qsort`) a cada idioma novo. Agora, com a tabela estritamente ordenada e sem idioma 0xff, o registro entra no lugar, que é a ordem que o `qsort` daria. Com registros que o comparador acha iguais (o original cria alguns: a mesma pessoa e o mesmo idioma duas vezes), o `qsort` roda como antes, porque só ele dá a ordem desses pares. O passo 0xd da criação com todas as ligas caiu de 30 s para 6 s, com a mesma carreira.
+
+**Carga e gravação:** passaram a ter cronômetro (`load: ...`, `save: ...`, e a tabela vai para o `ddraw.log` logo depois de cada uma). O `Inter.sav` carrega em 0,5 s, o de 2,5 GB em 0,36 s, e um save de 87 MB grava em 0,1 s: não são gargalo.
+
+**A carreira longa** (todas as ligas, 2001-07 a 2008-07, sete temporadas, 7.592 s): nenhuma queda, de 159 a 170 competições e cerca de 41 mil partidas por ano. As que faltam num ano são as de dois ou quatro anos (Copa, Eurocopa, eliminatórias, Copa América, amistosos de pré-temporada), com uma exceção: as duas copas de clubes da Ásia paravam em 2005 e não voltavam mais. A causa é um defeito do original (`DEFEITOS_DO_ORIGINAL`, 0x51a150). As finais asiáticas marcam a semifinal para 24/5 e o terceiro lugar e a final para 26/5. Quando a semifinal é adiada para depois dessa data, a copa cria na hora a partida atrasada da final, mas não a do terceiro lugar: a copa nunca termina e nenhuma edição nova é sorteada. A correção cria o terceiro lugar atrasado como a final; só com o Japão, a Taça das Taças segue com 60 jogos por ano de 2005 a 2007. A carreira longa rodada de novo com a correção (7.330 s) não teve queda, e as duas copas asiáticas jogaram todos os anos até 2008; fora os torneios de dois ou quatro anos, nenhuma competição teve buraco.
+
+**Tempo, todas as ligas até 2003-07-01** (com a carreira já mudada pela correção do terceiro lugar e outras sessões na máquina): 1.823 s, no mesmo patamar dos 1.727 s da manhã (main: 8.593 s). A criação do mundo levou 44 s. Jogo normal, 600 s de férias: até 2011-330, sem queda.
+
 ## 4. Os próximos passos
 
 1. **O `init_match` em paralelo**: as listas do calendário guardam o cursor dentro delas (171 pontos no código leem ou escrevem esse cursor direto). Com um cursor por thread, a escolha da escalação também iria para as threads.
