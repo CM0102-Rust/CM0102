@@ -122,14 +122,56 @@ With more leagues there are more matches a day and the parallelism yields more. 
 - The goals per match are the same (2.26 in 2003).
 - The original's fixes show up the same in both (`fix ...` in the log).
 
+### 3.4 The AI bids and the line-up (19/12/2026)
+
+Lucas asked for the next two steps at once: the AI bids with the clubs' shortlists, and the line-up.
+
+**Where the time was.** In the career with every league, the AI bids were 57% of the time (1,748 s of 3,055). The sampling profile showed why: for each slot of a club's list (`fill_shortlist_slot`), the AI walks the whole list of the world's players for that position, or the whole staff for a staff slot. In 10 days of play that was 389 million candidates visited (201 million players and 188 million staff); only 1.25 million got as far as a score.
+
+**The candidates turned away at once** (`shortlist_manager.rs`: `fill_slot_verdict`, `fill_shortlist_slot_body`). Before the walk in order, the threads go through a slot's candidates with the original's tests, in the same order, reading only. Each candidate gets a verdict:
+
+| Verdict | What the walk in order does |
+|---|---|
+| away (turned away before any draw or write) | skips him |
+| known (the club knows him with no draw) | goes straight to the score, the price and the interest |
+| draw (a foreigner: his reputation as the manager sees it against random(2000) + base) | draws in the same order, with the reputation already worked out |
+| in order (a test that writes or may draw: the work permit's grant, a loan, a future transfer flagged) | runs the whole candidate as before |
+
+A staff member's score (`score_staff_for_job`, which only reads) comes from the threads too. The walk in order changes nothing the tests read, with one exception: a manager without a non-player sheet gets a drawn one in `value_player_for_club`. Such a club, a club with a human manager and the DLL (which runs on one thread) take the old path, whole.
+
+**The threads stay alive** (`parallel.rs`): the parallel regions now use a fixed set of threads that spin 100 µs before sleeping. The calling thread works too and waits only for the threads that joined the work. Starting or waking 24 threads cost 0.165 ms, more than many searches take, and there are thousands of searches a day. The parallel search went from 0.205 to 0.107 ms per slot.
+
+**The line-up** (`match_man.rs`, `pick`): placing the players in the positions asks for the same player's rating in the same position many times (in the conflicts and in up to 100 rounds of swaps). The rating draws nothing and reads nothing `pick` writes, so it is kept for the call, with a simple hash: the standard library's SipHash cost more than it saved (12% of the profile).
+
+**Proof:**
+- ENG to 2002-01-01: the DLL (without the fast path) and the exe (with it) gave the career from before, with the same draws (249,824,858), fingerprint (`b34a766f6f890eed`), bank (`7f1e3b9ecf4300db`) and even the same match prints. With `CM_THREADS=1` (fast path off) and `CM_THREADS=8` it was identical, and the same as yesterday (248,472,379, `f923559580ee2e66`, `dffbb645…`, `dabfcc1c…`).
+- Every league to 2002-11-04: `par9` (the branch before today) and the new build gave the same career (4,906,712,586 draws, `85dac5f255027988`, bank `301be50eb31acb00`), in 2,087 s and 1,184 s. A variant that recomputes every kept rating and logs when the kept one differs logged none.
+- Yesterday's career (§3.3) leaves this one from 2002-306 on. It ran before the holiday screen went from 250 to 100 ms, and that change alters one day's play. `par9` shows that today's changes change nothing.
+
+**Gain, every league to 2003-07-01** (log in `clz_testes\fixes_notas\mundo_fast6.log`, comparison in `mundo_fast6_comparacao.md`):
+
+| | main | yesterday (§3.3) | today |
+|---|---|---|---|
+| 2001, July to December | 2,047 s | 831 s | 359 s |
+| 2002, the whole year | 4,088 s | 1,422 s | 832 s |
+| 2003, January to June | 2,413 s | 759 s | 491 s |
+| **All of it** | **8,593 s (2 h 23 min)** | **3,055 s (51 min)** | **1,727 s (29 min)** |
+| AI bids | | 1,748 s | 684 s |
+| line-up (`init_match` of the day's and the simulated matches) | | 240 s | 107 s |
+
+The 2001 competitions match yesterday's, with the same 150 competitions and 27,924 matches; the differences start in November 2002, from the divergence above. No crash.
+
+ENG to 2002-01-01: the exe went from 31 s to 23 s and the DLL from 39 s to 32 s.
+
+**Normal game, 600 s on holiday:** to **2012-000**, against 2010-090 yesterday, no crash. The AI bids took 120 s of the 600, and `init_match` 76 s.
+
 ## 4. Next steps
 
 1. **`init_match` in parallel**: the fixture lists keep their cursor inside them (171 places in the code read or write that cursor directly). With a cursor per thread, the lineup choice would go to the threads too.
-2. **The AI bids and the clubs' lists** (`computer bids`, `club shortlist update`): 120 s and 100 s of 600; those lists keep their cursor inside too, like the fixture lists.
-3. **The line-up** (`match_man_init`, `lineup_slot_score`): the same player is rated for the same positions many times; keep the ratings.
-4. **The AI bids**: one club per thread in the evaluation, the bids applied in order.
-5. **The real-time pace outside the holiday**: what is left of the `pick` and the screens when the manager plays.
-6. **64 bits**: needs the fixed addresses and the data's 32-bit pointers replaced by symbols and indices (option B of `EXE_INDEPENDENTE.en.md`) and on doing the x87's 80-bit arithmetic without it (§5); in parts, after the parallelism. Lucas asked not to start it yet (18/12/2026).
+2. **The rest of the AI bids** (684 s of 1,727 with every league): the parallel search still goes through every candidate of each slot (0.58 ms per slot with every league). The tests that do not depend on the club (job, sheet, retirement) could be remembered between the slots of the same day, if what changes them were tracked.
+3. **The contracts' day and every person's day** (272 s and 228 s with every league): still in order.
+4. **The real-time pace outside the holiday**: what is left of the `pick` and the screens when the manager plays.
+5. **64 bits**: needs the fixed addresses and the data's 32-bit pointers replaced by symbols and indices (option B of `EXE_INDEPENDENTE.en.md`) and on doing the x87's 80-bit arithmetic without it (§5); in parts, after the parallelism. Lucas asked not to start it yet (18/12/2026).
 
 ## 5. Milestones measured before (15/11/2026, with the working DLL)
 

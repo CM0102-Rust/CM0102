@@ -1,13 +1,14 @@
 //! Parallel work for the performance branch (`desempenho`): independent items spread over the machine's threads.
 //!
-//! The rule of every parallel region: the items share nothing they write, and the code inside calls Rust functions
-//! directly, never a game routine through its address (in the tests' simulation those detours run on one private
-//! stack, `detours::isolate`). The result must not depend on the number of threads: `CM_THREADS=1` runs the same work
-//! in order on the calling thread, which is the check.
+//! The rule of every parallel region: the items share nothing they write. A game routine called through its address
+//! from a worker runs its Rust copy directly (the tests' private-stack stub lets threads other than the game's through,
+//! `detours::isolate`); in the DLL, where a routine may still be the original's, the regions run on one thread
+//! (`match_workers`). The result must not depend on the number of threads: `CM_THREADS=1` runs the same work in order on
+//! the calling thread, which is the check.
 
 use std::cell::Cell;
 use std::collections::BTreeMap;
-use std::sync::atomic::{AtomicUsize, Ordering::Relaxed};
+use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering::{Acquire, Relaxed, Release}};
 use std::sync::{Mutex, OnceLock};
 
 /// Threads used by the parallel regions: `CM_THREADS` when set (1 = no parallelism), else the machine's.
@@ -50,22 +51,7 @@ pub fn tasks(n: usize, workers: usize, f: impl Fn(usize) + Sync) {
     if workers == 1 {
         (0..n).for_each(run);
     } else {
-        let next = AtomicUsize::new(0);
-        std::thread::scope(|s| {
-            for _ in 0..workers {
-                let (run, next) = (&run, &next);
-                s.spawn(move || {
-                    set_control_words(fcw, mxcsr);
-                    loop {
-                        let i = next.fetch_add(1, Relaxed);
-                        if i >= n {
-                            break;
-                        }
-                        run(i);
-                    }
-                });
-            }
-        });
+        pool_run(n, &run, fcw, mxcsr);
     }
     let mut held = HELD.lock().unwrap_or_else(|e| e.into_inner());
     let mut list = core::mem::take(&mut *held);
@@ -149,6 +135,107 @@ pub unsafe fn task_free(p: usize) -> bool {
         return true;
     }
     false
+}
+
+/// The worker threads, started on the first parallel region and kept between regions (starting 24 threads costs about
+/// a millisecond, more than many regions take: the AI's shortlist search runs thousands a day). A worker that finishes
+/// spins for `SPIN` before it sleeps, and the caller works too: waking sleeping threads costs about 0.15 ms, so a
+/// worker joins a job only while it is open (`active` counts those that joined), and the caller closes it when its
+/// items run out, waiting only for those still on one.
+struct Pool {
+    state: Mutex<Option<Job>>,
+    start: std::sync::Condvar,
+    generation: AtomicU64,
+    active: AtomicUsize,
+    next: AtomicUsize,
+}
+
+#[derive(Clone, Copy)]
+struct Job {
+    n: usize,
+    f: &'static (dyn Fn(usize) + Sync),
+    fcw: u16,
+    mxcsr: u32,
+}
+
+const SPIN: std::time::Duration = std::time::Duration::from_micros(100);
+
+static POOL: OnceLock<&'static Pool> = OnceLock::new();
+
+fn pool() -> &'static Pool {
+    POOL.get_or_init(|| {
+        let pool: &'static Pool = Box::leak(Box::new(Pool {
+            state: Mutex::new(None),
+            start: std::sync::Condvar::new(),
+            generation: AtomicU64::new(0),
+            active: AtomicUsize::new(0),
+            next: AtomicUsize::new(0),
+        }));
+        for _ in 1..threads() {
+            std::thread::spawn(move || {
+                let mut seen = 0u64;
+                loop {
+                    let t0 = std::time::Instant::now();
+                    let mut k = 0u32;
+                    while pool.generation.load(Acquire) == seen {
+                        core::hint::spin_loop();
+                        k += 1;
+                        if k % 256 == 0 && t0.elapsed() > SPIN {
+                            let mut st = pool.state.lock().unwrap_or_else(|e| e.into_inner());
+                            while pool.generation.load(Acquire) == seen {
+                                st = pool.start.wait(st).unwrap_or_else(|e| e.into_inner());
+                            }
+                            break;
+                        }
+                    }
+                    let job = {
+                        let st = pool.state.lock().unwrap_or_else(|e| e.into_inner());
+                        seen = pool.generation.load(Acquire);
+                        if st.is_some() {
+                            pool.active.fetch_add(1, Relaxed);
+                        }
+                        *st
+                    };
+                    if let Some(job) = job {
+                        work(pool, job);
+                        pool.active.fetch_sub(1, Release);
+                    }
+                }
+            });
+        }
+        pool
+    })
+}
+
+fn work(pool: &Pool, job: Job) {
+    set_control_words(job.fcw, job.mxcsr);
+    loop {
+        let i = pool.next.fetch_add(1, Relaxed);
+        if i >= job.n {
+            break;
+        }
+        (job.f)(i);
+    }
+}
+
+/// Runs f(0..n) on the pool's threads and on this one, and returns when all are done.
+fn pool_run(n: usize, f: &(dyn Fn(usize) + Sync), fcw: u16, mxcsr: u32) {
+    let pool = pool();
+    // SAFETY: the job is closed and every worker that joined it is done before this returns
+    let f: &'static (dyn Fn(usize) + Sync) = unsafe { core::mem::transmute(f) };
+    let job = Job { n, f, fcw, mxcsr };
+    {
+        let mut st = pool.state.lock().unwrap_or_else(|e| e.into_inner());
+        pool.next.store(0, Relaxed);
+        *st = Some(job);
+        pool.generation.fetch_add(1, Release);
+        pool.start.notify_all();
+    }
+    work(pool, job);
+    *pool.state.lock().unwrap_or_else(|e| e.into_inner()) = None;
+    while pool.active.load(Acquire) != 0 {
+        core::hint::spin_loop();
+    }
 }
 
 fn control_words() -> (u16, u32) {

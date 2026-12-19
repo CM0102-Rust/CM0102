@@ -122,14 +122,56 @@ Com mais ligas há mais partidas por dia e o paralelismo rende mais. Com ENG só
 - Os gols por partida são os mesmos (2,26 em 2003).
 - As correções do original aparecem igual nas duas (`fix ...` no log).
 
+### 3.4 Os lances da IA e a escalação (19/12/2026)
+
+O Lucas pediu os dois próximos passos de uma vez: os lances da IA com as listas de observação dos clubes, e a escalação.
+
+**Onde estava o tempo.** Na carreira com todas as ligas, os lances da IA eram 57% do tempo (1.748 s de 3.055). O perfil por amostragem mostrou o motivo: para cada vaga da lista de um clube (`fill_shortlist_slot`), a IA percorre a lista inteira de jogadores daquela posição no mundo, ou de toda a comissão técnica numa vaga de técnico. Em 10 dias de jogo foram 389 milhões de candidatos visitados (201 milhões de jogadores e 188 milhões de membros de comissão técnica); só 1,25 milhão chegou a receber nota.
+
+**Os candidatos recusados de uma vez** (`shortlist_manager.rs`: `fill_slot_verdict`, `fill_shortlist_slot_body`). Antes da busca em ordem, as threads repassam os candidatos de uma vaga com os mesmos testes do original, na mesma ordem, só lendo. Cada candidato recebe um veredito:
+
+| Veredito | O que a busca em ordem faz |
+|---|---|
+| fora (recusado antes de qualquer sorteio ou escrita) | pula |
+| conhecido (o clube o conhece sem sorteio) | vai direto à nota, ao preço e ao interesse |
+| sorteio (estrangeiro: a reputação vista pelo técnico contra random(2000) + base) | sorteia na mesma ordem, com a reputação já calculada |
+| em ordem (um teste que escreve ou pode sortear: a concessão de visto, o empréstimo, uma transferência futura marcada) | roda o candidato inteiro como antes |
+
+A nota de um membro de comissão técnica (`score_staff_for_job`, que só lê) também sai das threads. A busca em ordem não mexe no que os testes leem, com uma exceção: o técnico sem ficha de não jogador ganha uma ficha sorteada em `value_player_for_club`. Um clube assim, um clube com técnico humano e a DLL (que roda numa thread só) seguem o caminho antigo, inteiro.
+
+**As threads ficam vivas** (`parallel.rs`): as regiões paralelas passam a usar um conjunto fixo de threads, que gira 100 µs antes de dormir. A thread que chama também trabalha, e espera só as threads que entraram no trabalho. Criar ou acordar 24 threads custava 0,165 ms, mais do que muitas buscas levam, e são milhares de buscas por dia. O tempo da busca em paralelo caiu de 0,205 para 0,107 ms por vaga.
+
+**A escalação** (`match_man.rs`, `pick`): a distribuição dos jogadores nas posições pede a nota do mesmo jogador na mesma posição várias vezes (nos conflitos e em até 100 voltas de trocas). A nota não sorteia e não lê nada que o `pick` escreve. Por isso ela é guardada na chamada, com um hash simples: o SipHash da biblioteca padrão custava mais do que economizava (12% do perfil).
+
+**Prova:**
+- ENG até 2002-01-01: a DLL (sem o caminho rápido) e o exe (com ele) deram a carreira de antes, com os mesmos sorteios (249.824.858), a mesma impressão (`b34a766f6f890eed`), o mesmo banco (`7f1e3b9ecf4300db`) e até as mesmas impressões das partidas. Com `CM_THREADS=1` (caminho rápido desligado) e `CM_THREADS=8` deu idêntico, e igual a ontem (248.472.379, `f923559580ee2e66`, `dffbb645…`, `dabfcc1c…`).
+- Todas as ligas até 2002-11-04: o `par9` (o ramo antes de hoje) e o novo deram a mesma carreira (4.906.712.586 sorteios, `85dac5f255027988`, banco `301be50eb31acb00`), em 2.087 s e 1.184 s. Uma variante que recalcula cada nota guardada e anota quando a guardada difere não anotou nenhuma.
+- A carreira de ontem (§3.3) diverge desta a partir de 2002-306. Ela foi rodada antes da tela de férias passar de 250 para 100 ms, e essa troca muda o jogo de um dia. O `par9` mostra que as mudanças de hoje não mudam nada.
+
+**Ganho, todas as ligas até 2003-07-01** (log em `clz_testes\fixes_notas\mundo_fast6.log`, comparação em `mundo_fast6_comparacao.md`):
+
+| | main | ontem (§3.3) | hoje |
+|---|---|---|---|
+| 2001, de julho a dezembro | 2.047 s | 831 s | 359 s |
+| 2002, o ano inteiro | 4.088 s | 1.422 s | 832 s |
+| 2003, de janeiro a junho | 2.413 s | 759 s | 491 s |
+| **Tudo** | **8.593 s (2 h 23 min)** | **3.055 s (51 min)** | **1.727 s (29 min)** |
+| lances da IA | | 1.748 s | 684 s |
+| escalação (`init_match` do dia e dos jogos simulados) | | 240 s | 107 s |
+
+As competições de 2001 batem com as de ontem, com as mesmas 150 competições e 27.924 partidas; as diferenças começam em novembro de 2002, pela divergência acima. Nenhuma queda.
+
+ENG até 2002-01-01: o exe foi de 31 s para 23 s e a DLL de 39 s para 32 s.
+
+**Jogo normal, 600 s de férias:** até **2012-000**, contra 2010-090 ontem, sem queda. Os lances da IA levaram 120 s dos 600, e o `init_match` 76 s.
+
 ## 4. Os próximos passos
 
 1. **O `init_match` em paralelo**: as listas do calendário guardam o cursor dentro delas (171 pontos no código leem ou escrevem esse cursor direto). Com um cursor por thread, a escolha da escalação também iria para as threads.
-2. **Os lances da IA e as listas dos clubes** (`computer bids`, `club shortlist update`): 120 s e 100 s de 600; as listas também têm o cursor dentro, como as do calendário.
-3. **A escalação** (`match_man_init`, `lineup_slot_score`): o mesmo jogador é avaliado para as mesmas posições várias vezes; guardar as notas.
-4. **Os lances da IA**: um clube por thread na avaliação, aplicando os lances em ordem.
-5. **O ritmo de tempo real fora das férias**: o que sobrou do `pick` e das telas quando o técnico joga.
-6. **64 bits**: depende da troca dos endereços fixos e dos ponteiros de 32 bits dos dados por símbolos e índices (opção B do `EXE_INDEPENDENTE.md`) e de como fazer as contas do x87 em 80 bits sem ele (§5); por partes, depois do paralelismo. O Lucas pediu para não começar ainda (18/12/2026).
+2. **O resto dos lances da IA** (684 s de 1.727 com todas as ligas): a busca em paralelo ainda passa por todos os candidatos de cada vaga (0,58 ms por vaga com todas as ligas). Os testes que não dependem do clube (cargo, ficha, aposentadoria) poderiam ser lembrados entre as vagas do mesmo dia, se o que os muda for rastreado.
+3. **O dia dos contratos e o dia de cada pessoa** (272 s e 228 s com todas as ligas): ainda em ordem.
+4. **O ritmo de tempo real fora das férias**: o que sobrou do `pick` e das telas quando o técnico joga.
+5. **64 bits**: depende da troca dos endereços fixos e dos ponteiros de 32 bits dos dados por símbolos e índices (opção B do `EXE_INDEPENDENTE.md`) e de como fazer as contas do x87 em 80 bits sem ele (§5); por partes, depois do paralelismo. O Lucas pediu para não começar ainda (18/12/2026).
 
 ## 5. Marcos medidos antes (15/11/2026, com a DLL de trabalho)
 

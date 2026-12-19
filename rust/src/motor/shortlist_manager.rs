@@ -6119,13 +6119,22 @@ pub(crate) unsafe fn fill_slot_candidate(s: &mut FillSlotState, entry: usize) {
     if !fill_slot_club_knows(s, p) {
         return;
     }
+    fill_slot_candidate_tail(s, p, contract_cache, None);
+}
+
+/// The candidate the club knows (0x840... after `fill_slot_club_knows`): scored, priced and maybe the best so far.
+/// `staff_score`: the non-player's `score_staff_for_job`, when already known (it only reads).
+pub(crate) unsafe fn fill_slot_candidate_tail(s: &mut FillSlotState, p: Staff, mut contract_cache: usize, staff_score: Option<i32>) {
+    let club = s.club;
+    let cm = read_usize(G_CONTRACT_MANAGER);
+    let tm = read_usize(G_TRANSFER_MANAGER);
     let mut value: i64;
     if s.is_player {
         let mut score = s.score;
         value = exe::shortlist_manager_value_player_for_club(s.this, club, p, s.slot, &mut score, s.best_score, 1) as i64;
         s.score = score;
     } else {
-        s.score = exe::score_staff_for_job(read_usize(G_MANAGER_MANAGER), p, club, club.manager().addr() as u32, read_u8(s.slot) as u32);
+        s.score = staff_score.unwrap_or_else(|| exe::score_staff_for_job(read_usize(G_MANAGER_MANAGER), p, club, club.manager().addr() as u32, read_u8(s.slot) as u32));
         value = p.value() as i32 as i64;
     }
     if s.score < s.valuation || s.score < s.best_score.wrapping_sub(10000) {
@@ -6310,6 +6319,226 @@ pub(crate) unsafe fn fill_slot_candidate(s: &mut FillSlotState, entry: usize) {
     }
 }
 
+/// What the parallel check of the candidates reads (branch desempenho): the slot search's fixed part, at an AI club.
+pub(crate) struct FillSlotFast<'a> {
+    this: usize,
+    club: Club,
+    excluded: Staff,
+    is_player: bool,
+    flags: u8,
+    max_price: i32,
+    k: i16,
+    job: u8,
+    vacancies: &'a [i32],
+    before: [u8; 8],
+}
+
+/// What `fill_slot_candidate` would now do with the candidate up to its first draw or write, found by reading only:
+/// the same tests in the same order. `Away`: turned away; `Known`: the club knows him with no draw (he goes to
+/// `fill_slot_candidate_tail`); `Draw`: the club knows him when his reputation as the manager sees it (`seen`) beats
+/// random(2000) + `base`; `InOrder`: a test that writes, draws or calls something that might (the work permit's grant,
+/// a loan, a future transfer flag), and the whole of `fill_slot_candidate` runs in order. A non-player known or drawn
+/// gets his `score_staff_for_job` too (it only reads). Nothing read here changes with the candidates before him (see
+/// `fill_slot_fast_ok`).
+pub(crate) unsafe fn fill_slot_verdict(f: &FillSlotFast, entry: usize) -> Verdict {
+    let v = fill_slot_verdict_kind(f, entry);
+    let p = staff_at(read_i32(entry) as isize);
+    match v {
+        Verdict::Known(_) if !f.is_player => Verdict::Known(fill_slot_staff_score(f, p)),
+        Verdict::Draw { seen, base, .. } if !f.is_player => Verdict::Draw { seen, base, score: fill_slot_staff_score(f, p) },
+        v => v,
+    }
+}
+
+/// The non-player's score for the slot's job (`score_staff_for_job` with the club's manager).
+unsafe fn fill_slot_staff_score(f: &FillSlotFast, p: Staff) -> i32 {
+    exe::score_staff_for_job(read_usize(G_MANAGER_MANAGER), p, f.club, f.club.manager().addr() as u32, f.job as u32)
+}
+
+/// A candidate's verdict (`fill_slot_verdict`); the score is the non-player's, 0 for a player.
+#[derive(Clone, Copy)]
+pub(crate) enum Verdict {
+    InOrder,
+    Away,
+    Known(i32),
+    Draw { seen: i32, base: i32, score: i32 },
+}
+
+unsafe fn fill_slot_verdict_kind(f: &FillSlotFast, entry: usize) -> Verdict {
+    let p = staff_at(read_i32(entry) as isize);
+    let club = f.club;
+    let cm = read_usize(G_CONTRACT_MANAGER);
+    if p == f.excluded || read_i32(p.addr()) >= read_i32(G_STAFF_COUNT).wrapping_sub(16) || p.job_for_club() == 5 || p.job_for_nation() == 5 {
+        return Verdict::Away;
+    }
+    if !p.non_player().is_null() && read_usize(G_MANAGER_MANAGER) != 0 && f.vacancies.binary_search(&read_i32(p.addr())).is_ok() {
+        return Verdict::Away;
+    }
+    let price = read_i32(entry + 8);
+    // the contract as `club_of_staff_contract` and the listings find it, without the lookup's global
+    let contract = Contract(exe::contract_manager_get_contract(cm, p));
+    let contract_club = if contract.is_null() { Club(0) } else { transfer_manager_club_by_id(contract.club()) };
+    let listed = |bits: u8| -> bool {
+        if contract.is_null() || contract_club.is_null() {
+            return false;
+        }
+        let v = Contract(exe::contract_manager_get_contract_for_club(cm, p, contract_club));
+        !v.is_null() && v.transfer_status() & bits != 0
+    };
+    if f.is_player {
+        if p.job_for_club() != 0xb || (!p.national_job().is_null() && p.job_for_nation() == 5) {
+            return Verdict::Away;
+        }
+        if p.player().is_null() || staff_state_byte_0b(p) & 0x30 == 0x10 {
+            return Verdict::Away;
+        }
+        if !p.nation().is_null() && read_u32(p.nation().addr()) == read_u32(KEY_NATION_SAUDI_ARABIA) {
+            return Verdict::Away;
+        }
+        if f.flags & 0x1e == 0xa && p.age() as i8 > 23 {
+            return Verdict::Away;
+        }
+        if f.flags & 1 == 0 {
+            if (f.max_price as f64) < price as f64 * read_f64(rdata::F64_1_3) {
+                return Verdict::Away;
+            }
+        } else if !(!p.club_job().is_null() && price <= 0) && !listed(2) {
+            return Verdict::Away;
+        }
+    } else {
+        if p.non_player().is_null() {
+            return Verdict::Away;
+        }
+        let left = if !contract.is_null() && contract.contract_type() & 0x3f == 2 {
+            (exe::staff_contract_days_to_end_date(contract) as i32).wrapping_mul(contract.wage()) / 7
+        } else {
+            0
+        };
+        if left >= f.max_price || left > (club.reputation() as i32 + 500) * 10 {
+            return Verdict::Away;
+        }
+    }
+    if p.club_job() == club || contract_club == club || staff_state_byte_0b(p) & 0xf >= 10 {
+        return Verdict::Away;
+    }
+    if f.is_player && !p.club_job().is_null() && fill_slot_date_before(f.before.as_ptr() as usize, p.addr() + staff::DATE_JOINED_CLUB)
+        && !contract.is_null() && contract.squad_status() & 0xf0 != 0x70 && contract.grievances() == 0 && !listed(9)
+    {
+        return Verdict::Away;
+    }
+    if staff_state_byte_0b(p) & 0xf != 0 && read_usize(f.this) != 0 && fill_slot_pair_listed(f.this, p, club) {
+        return Verdict::Away;
+    }
+    // the work permit (`passes_work_permit_check`) up to its grant, which may draw and write
+    let nation = p.nation();
+    if nation.is_null() {
+        return Verdict::Away;
+    }
+    let target = club.nation();
+    let free = target.actual_region() != world_region::UK_AND_IRELAND || nation == target || p.second_nation() == target
+        || exe::database_is_staff_eu_national(p, target) != 0;
+    if !free {
+        if p.national_job().is_null() && p.int_apps() == 0 {
+            return Verdict::Away;
+        }
+        return Verdict::InOrder;
+    }
+    if exe::transfer_manager_player_needs_work_permit(read_usize(G_TRANSFER_MANAGER), p, club, 1) != 0 {
+        let st = f.flags & 0x1e;
+        if st != 2 && st != 4 && st != 6 {
+            return Verdict::Away;
+        }
+    }
+    if f.flags & 1 != 0 {
+        return if p.club_job().is_null() { Verdict::Away } else { Verdict::InOrder };
+    }
+    if *staff_flags_byte(TransferManagerFields(read_usize(G_TRANSFER_MANAGER)), read_usize(p.addr())) & 0x10 != 0 {
+        return Verdict::InOrder;
+    }
+    // `fill_slot_club_knows` up to its draw (the scout list is empty at an AI club)
+    let sum = read_i32(p.addr()).wrapping_add(read_i32(club.addr()));
+    if sum.wrapping_rem(f.k as i32) == 0 {
+        return Verdict::Known(0);
+    }
+    let cn = club.nation();
+    let same = cn == p.nation() || p.int_apps() != 0 || (!p.club_job().is_null() && p.club_job().nation() == cn);
+    if !same {
+        if (p.age() as i8) < 23 && exe::database_is_staff_foreign(p, cn, 1) != 0 {
+            let sheet = p.player();
+            if !sheet.is_null() && sheet.world_reputation() < 3250 {
+                return Verdict::Away;
+            }
+        }
+        if !cn.is_null() && !p.nation().is_null() && cn.region() != p.nation().region() {
+            if club.reputation() < 2750 {
+                return Verdict::Away;
+            }
+            let job = p.club_job();
+            let near = !job.is_null() && (job.nation().is_null() || job.nation().region() == cn.region());
+            if !near && club.reputation() < 4250 && (cn.league_standard() as i8) < 12 {
+                return Verdict::Away;
+            }
+        }
+        let st = f.flags & 0x1e;
+        let (floor, base) = if st == 0xa || st == 0xc { (1750, 2750) } else { (2750, 3250) };
+        if f.is_player && p.player().world_reputation() < floor {
+            return Verdict::Away;
+        }
+        let seen = exe::database_get_staff_reputation_for_viewer(p, club.manager(), (!f.is_player) as u32) as i32;
+        return Verdict::Draw { seen, base, score: 0 };
+    }
+    if !f.is_player || f.flags & 1 != 0 {
+        return Verdict::Known(0);
+    }
+    let sheet = p.player();
+    if sheet.is_null() || sheet.home_reputation() >= 3250 {
+        return Verdict::Known(0);
+    }
+    let job = p.club_job();
+    if !job.is_null() && job.reputation() >= 3250 {
+        return Verdict::Known(0);
+    }
+    if p.age() as i8 >= 20 {
+        return Verdict::Known(0);
+    }
+    let manager = club.manager();
+    let divisor = if !manager.is_null() && !manager.non_player().is_null() { 25 - manager.non_player().youngsters() as i32 } else { 15 };
+    if sum.wrapping_rem(divisor) == 0 { Verdict::Known(0) } else { Verdict::Away }
+}
+
+/// The ids on the manager manager's vacancy list (`person_in_list`'s list, read without its cursor), sorted; None when
+/// the list breaks before its count (the original's error box, left to it).
+pub(crate) unsafe fn fill_slot_vacancies() -> Option<Vec<i32>> {
+    let mm = read_usize(G_MANAGER_MANAGER);
+    let mut ids = Vec::new();
+    if mm == 0 {
+        return Some(ids);
+    }
+    let list = Llist(read_usize(mm + 8));
+    let mut node = list.head();
+    for _ in 0..read_i16(list.addr()).max(0) {
+        if node == 0 || read_usize(node) == 0 {
+            return None;
+        }
+        ids.push(read_i32(read_usize(node) + 6));
+        node = read_usize(node + 6);
+    }
+    ids.sort_unstable();
+    Some(ids)
+}
+
+/// The slot search's candidates turned away at once, in parallel (branch desempenho), before the walk in order: at an
+/// AI club, in the Rust draws, with more than one thread. The rest of the walk only reads and writes what the checks do
+/// not read (the club's manager gets a non-player sheet in `value_player_for_club` when he has none: such a club walks
+/// in order).
+pub(crate) unsafe fn fill_slot_fast_ok(club: Club, human: bool) -> bool {
+    if human || !crate::rng::rust_mode() || crate::parallel::match_workers() < 2 || crate::detours::exe_is_patched() {
+        return false;
+    }
+    let manager = club.manager();
+    manager.is_null() || !manager.non_player().is_null()
+}
+
 /// The body of `fill_shortlist_slot` after the local STAFF_CONTRACT is built.
 pub(crate) unsafe fn fill_shortlist_slot_body(this: usize, slot: usize, club: Club, excluded: Staff, wanted: usize) {
     let nation = club.nation();
@@ -6459,6 +6688,8 @@ pub(crate) unsafe fn fill_shortlist_slot_body(this: usize, slot: usize, club: Cl
         comp: false,
         comp_fee: 0,
     };
+    let vacancies = if fill_slot_fast_ok(club, stand_in != 0 || exe::human_manager_is_human_club(club, 1, 1, 0, 0) != 0) { fill_slot_vacancies() } else { None };
+    let mut entries: Vec<usize> = Vec::new();
     let mut pos = first;
     while pos <= last {
         let index = (pos as isize as usize).wrapping_add(if loan_lists { 16 } else { 0 });
@@ -6467,12 +6698,47 @@ pub(crate) unsafe fn fill_shortlist_slot_body(this: usize, slot: usize, club: Cl
             break;
         }
         let count = read_i32(this + shortlist_manager_fields::POSITION_LIST_COUNTS + (pos as isize as usize) * 4);
-        let mut i = 0;
-        while i < count {
-            fill_slot_candidate(&mut s, list + (i as usize) * 12);
-            i += 1;
+        if vacancies.is_some() {
+            entries.extend((0..count.max(0) as usize).map(|i| list + i * 12));
+        } else {
+            let mut i = 0;
+            while i < count {
+                fill_slot_candidate(&mut s, list + (i as usize) * 12);
+                i += 1;
+            }
         }
         pos += 1;
+    }
+    if let Some(vacancies) = vacancies.as_deref() {
+        // branch desempenho: the candidates the walk would turn away before any draw or write are found at once
+        let mut before = [0u8; 8];
+        let q = exe::date_sub_days(G_CURRENT_DATE, before.as_mut_ptr() as usize, 200);
+        let mut b = [0u8; 8];
+        core::ptr::copy_nonoverlapping(q as *const u8, b.as_mut_ptr(), 8);
+        let f = FillSlotFast { this, club, excluded, is_player, flags: read_u8(slot + shortlist_slot::FLAGS), max_price: read_i32(slot + shortlist_slot::MAX_PRICE), k, job, vacancies, before: b };
+        let mut verdicts = vec![Verdict::InOrder; entries.len()];
+        const CHUNK: usize = 512;
+        let out = verdicts.as_mut_ptr() as usize;
+        let list = &entries;
+        crate::timed!("shortlists: candidates checked at once", crate::parallel::tasks(entries.len().div_ceil(CHUNK), crate::parallel::match_workers(), |t| {
+            for i in t * CHUNK..((t + 1) * CHUNK).min(list.len()) {
+                // SAFETY: each task writes its own indices
+                unsafe { *(out as *mut Verdict).add(i) = fill_slot_verdict(&f, list[i]) };
+            }
+        }));
+        for (i, &e) in entries.iter().enumerate() {
+            let p = staff_at(read_i32(e) as isize);
+            match verdicts[i] {
+                Verdict::Away => {}
+                Verdict::InOrder => fill_slot_candidate(&mut s, e),
+                Verdict::Known(score) => fill_slot_candidate_tail(&mut s, p, 0, (!is_player).then_some(score)),
+                Verdict::Draw { seen, base, score } => {
+                    if seen >= exe::utils_random(2000) + base {
+                        fill_slot_candidate_tail(&mut s, p, 0, (!is_player).then_some(score));
+                    }
+                }
+            }
+        }
     }
     let cm = read_usize(G_CONTRACT_MANAGER);
     if !s.best.is_null() {

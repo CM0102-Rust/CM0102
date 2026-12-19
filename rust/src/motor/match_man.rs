@@ -13,6 +13,27 @@ impl MatchManager {
     }
 }
 
+/// A multiply-rotate hash for small integer keys (the std SipHash cost more than the ratings it saved).
+#[derive(Default)]
+pub(crate) struct FastHash(u64);
+
+impl core::hash::Hasher for FastHash {
+    fn write(&mut self, bytes: &[u8]) {
+        for &b in bytes {
+            self.write_usize(b as usize);
+        }
+    }
+    fn write_usize(&mut self, n: usize) {
+        self.0 = (self.0.rotate_left(5) ^ n as u64).wrapping_mul(0x517c_c1b7_2722_0a95);
+    }
+    fn write_i32(&mut self, n: i32) {
+        self.write_usize(n as u32 as usize);
+    }
+    fn finish(&self) -> u64 {
+        self.0
+    }
+}
+
 pub(crate) unsafe extern "C" fn pick(
     persons: usize, a2: u32, codes: usize, a4: u32, a5: u32, out: usize, mode: u32, club: usize, staff: usize,
     a10: u32, _a11: u32, mut marks: usize, mut bytes: usize, a14: u32, mut curtos: usize,
@@ -95,14 +116,21 @@ pub(crate) unsafe extern "C" fn pick(
         free(jog);
         return 0;
     }
-    // the rating of `pessoa` (with player `j`) in slot `i`
+    // the rating of `pessoa` (with player `j`) in slot `i`; kept for the call (branch desempenho: the swaps and the
+    // conflicts ask for the same pair again and again; the rating draws nothing and reads nothing this routine writes)
+    let ratings = core::cell::RefCell::new(std::collections::HashMap::<(usize, usize, i32), i32, core::hash::BuildHasherDefault<FastHash>>::default());
     let rating = |person: Staff, j: usize, i: i32| -> i32 {
-        let i = i as usize;
-        rating_fn(
-            person.addr(), person.player().addr(), j, read_u16(codes + 2 * i) as u32, mode, club.addr(), staff.addr(), a10, u32::MAX,
-            read_u32(marks + 8 * i), read_u32(marks + 8 * i + 4), read_u8(bytes + i) as u32, a14,
-            read_u16(curtos + 2 * i) as u32, lc,
-        )
+        if let Some(&r) = ratings.borrow().get(&(person.addr(), j, i)) {
+            return r;
+        }
+        let k = i as usize;
+        let r = rating_fn(
+            person.addr(), person.player().addr(), j, read_u16(codes + 2 * k) as u32, mode, club.addr(), staff.addr(), a10, u32::MAX,
+            read_u32(marks + 8 * k), read_u32(marks + 8 * k + 4), read_u8(bytes + k) as u32, a14,
+            read_u16(curtos + 2 * k) as u32, lc,
+        );
+        ratings.borrow_mut().insert((person.addr(), j, i), r);
+        r
     };
     let soltar = |target: usize| {
         for kk in 0..n {
