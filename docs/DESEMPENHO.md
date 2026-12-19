@@ -50,6 +50,21 @@ O pedido do Lucas (18/12/2026): multithread com medição do ganho de tempo (cri
 
 A impressão das partidas mudou (`1c2b60d8…` → `5637003a…`) com o mesmo jogo, os mesmos sorteios e o mesmo banco: são bytes não iniciados dentro do motor da partida (sobras de pilha), que mudam com o código. A DLL e o exe continuam iguais entre si.
 
+### 3.1 As férias voam (18/12/2026)
+
+O Lucas: "jogo de férias tem que ser responsivo ao botão, mas pode voar, deve voar, deve simular muito mais rápido, na realidade e nos testes".
+
+| Mudança | Onde |
+|---|---|
+| Com todos os técnicos humanos de férias, a tela de jogos do dia não abre; os jogos de fundo, que andavam um passo do motor por redesenho dessa tela, rodam direto no `play_the_day`. Um clique pendente abre a tela normalmente | `match_day.rs` `pick_day_match`, `game.rs` `all_humans_on_holiday` |
+| A tela de um técnico de férias segue 250 ms depois do carimbo, e não 2 s; um clique renova o carimbo e segura a tela | `menubar.rs` `HOLIDAY_SCREEN_MS` |
+| A espera de 1 ms do laço de telas (item 23) não vale no dia de jogos | `scrman.rs` |
+| O clube −1 dá um registro zerado (`club_at`): o exe caía na notícia de transferência concluída de um jogador sem clube, um defeito do porte que só apareceu porque o jogo agora chega mais longe | `mem.rs` |
+
+**Jogo normal, 600 s de férias** (`normal_exe.py --teste novo --segundos 600`): antes até 2002-090; sem a tela de jogos do dia, até 2004-330; com a tela de férias de 250 ms, até **2008-030**. São cerca de 4 dias de jogo por segundo, 9 vezes o início. O turno do humano caiu de 352 s para 87 s. Não testado: o clique durante as férias (o teste não clica). Falta o Lucas conferir na mão.
+
+**Testável:** a impressão das partidas deixou de lado o endereço da ficha da partida guardado no motor (+0x4792 e as cópias em +0x9069 e +0x9139, um endereço de pilha). Dois executáveis diferentes, um com 256 bytes a mais na pilha, dão a mesma impressão (`d22b62dd652caf35`), os mesmos sorteios, o mesmo jogo e o mesmo banco. A comparação entre builds volta a valer, e a de DLL × exe continua igual.
+
 ## 4. Os próximos passos
 
 1. **As partidas do dia em paralelo.** Cada partida já cria o próprio motor e os resultados são aplicados depois, num laço à parte. Falta:
@@ -62,7 +77,7 @@ A impressão das partidas mudou (`1c2b60d8…` → `5637003a…`) com o mesmo jo
 2. **Os jogos simulados** (~7 mil partidas em 4 meses): os mesmos requisitos, por grupo.
 3. **A escalação** (`match_man_init`, `lineup_slot_score`): o mesmo jogador é avaliado para as mesmas posições várias vezes; guardar as notas.
 4. **Os lances da IA**: um clube por thread na avaliação, aplicando os lances em ordem.
-5. **O ritmo de tempo real do jogo normal** (o `pick` de 198 s): decisão de jogo, a combinar com o item 5.
+5. **O ritmo de tempo real fora das férias**: o que sobrou do `pick` e das telas quando o técnico joga.
 6. **64 bits**: depende da troca dos endereços fixos e dos ponteiros de 32 bits dos dados por símbolos e índices (opção B do `EXE_INDEPENDENTE.md`) e de como fazer as contas do x87 em 80 bits sem ele (§5); por partes, depois do paralelismo.
 
 ## 5. Marcos medidos antes (15/11/2026, com a DLL de trabalho)

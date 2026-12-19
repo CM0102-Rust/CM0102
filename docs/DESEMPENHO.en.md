@@ -50,6 +50,21 @@ Lucas's request (18/12/2026): multithreading with a measured time gain (game cre
 
 The matches' fingerprint changed (`1c2b60d8…` → `5637003a…`) with the same game, the same draws and the same bank: those are uninitialised bytes inside the match engine (stack leftovers), which change with the code. The DLL and the exe stay equal to each other.
 
+### 3.1 The holiday flies (18/12/2026)
+
+Lucas: "a holiday game has to answer the button, but it may fly, must fly, must simulate much faster, in reality and in the tests".
+
+| Change | Where |
+|---|---|
+| With every human manager on holiday the day's fixtures screen is not opened; the background matches, which moved one engine step per redraw of that screen, run straight in `play_the_day`. A pending click opens the screen as usual | `match_day.rs` `pick_day_match`, `game.rs` `all_humans_on_holiday` |
+| The screen of a manager on holiday goes on 250 ms after the stamp, not 2 s; a click renews the stamp and holds the screen | `menubar.rs` `HOLIDAY_SCREEN_MS` |
+| The screen loop's 1 ms wait (question 23) does not apply on a match day | `scrman.rs` |
+| Club −1 gives a zeroed record (`club_at`): the exe crashed on the completed-transfer news of a player with no club, a porting defect that only showed up because the game now gets further | `mem.rs` |
+
+**Normal game, 600 s of holiday** (`normal_exe.py --teste novo --segundos 600`): before, to 2002-090; without the fixtures screen, to 2004-330; with the 250 ms holiday screen, to **2008-030**. That is about 4 game days per second, 9 times the start. The human's turn fell from 352 s to 87 s. Not tested: a click during the holiday (the test does not click). Lucas still has to check it by hand.
+
+**Testable:** the matches' fingerprint now leaves out the fixture's address kept in the engine (+0x4792 and its copies at +0x9069 and +0x9139, a stack address). Two different executables, one with 256 more bytes on the stack, give the same fingerprint (`d22b62dd652caf35`), the same draws, game and bank. Comparing builds works again, and the DLL × exe comparison stays equal.
+
 ## 4. Next steps
 
 1. **The day's matches in parallel.** Each match already builds its own engine and the results are applied afterwards, in a separate loop. Still needed:
@@ -62,7 +77,7 @@ The matches' fingerprint changed (`1c2b60d8…` → `5637003a…`) with the same
 2. **The simulated matches** (~7 thousand matches in 4 months): the same requirements, per group.
 3. **The line-up** (`match_man_init`, `lineup_slot_score`): the same player is rated for the same positions many times; keep the ratings.
 4. **The AI bids**: one club per thread in the evaluation, the bids applied in order.
-5. **The normal game's real-time pace** (the 198 s `pick`): a game decision, to settle with question 5.
+5. **The real-time pace outside the holiday**: what is left of the `pick` and the screens when the manager plays.
 6. **64 bits**: needs the fixed addresses and the data's 32-bit pointers replaced by symbols and indices (option B of `EXE_INDEPENDENTE.en.md`) and on doing the x87's 80-bit arithmetic without it (§5); in parts, after the parallelism.
 
 ## 5. Milestones measured before (15/11/2026, with the working DLL)
