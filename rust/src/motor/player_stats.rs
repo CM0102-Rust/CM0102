@@ -893,6 +893,7 @@ pub(crate) unsafe extern "thiscall" fn add_language(this: usize, person: usize, 
         }
         write_u32(this + player_stats_fields::LANGUAGE_CAPACITY, 0x64);
     }
+    let before = read_usize(this + player_stats_fields::LANGUAGES); // realloc keeps the order
     let cap = read_usize(this + player_stats_fields::LANGUAGE_CAPACITY);
     if cap == read_usize(this + player_stats_fields::LANGUAGE_COUNT) {
         let p = exe::crt_realloc(read_usize(this + player_stats_fields::LANGUAGES), (cap as u32).wrapping_mul(3).wrapping_add(0x12c).wrapping_mul(2));
@@ -905,16 +906,69 @@ pub(crate) unsafe extern "thiscall" fn add_language(this: usize, person: usize, 
     }
     covered!("cpo_12 new language");
     let n = read_usize(this + player_stats_fields::LANGUAGE_COUNT);
-    let r = read_usize(this + player_stats_fields::LANGUAGES).wrapping_add(n.wrapping_mul(6));
-    write_u32(r, read_usize(person) as u32);
-    write_u8(r + language_entry::LANGUAGE, language as u8);
+    let table = read_usize(this + player_stats_fields::LANGUAGES);
     let f = fluencia as u8;
-    write_u8(r + language_entry::FLUENCY, if (f as i8) > 10 { 10 } else { f });
+    let mut record = [0u8; 6];
+    record[..4].copy_from_slice(&(read_usize(person) as u32).to_le_bytes());
+    record[4] = language as u8;
+    record[5] = if (f as i8) > 10 { 10 } else { f };
+    // branch desempenho: a table known to be strictly sorted, with no language 0xff (which the comparison finds equal
+    // to any), takes the record at its place: the order qsort would give, without sorting the whole table at every new
+    // language (with every league, hundreds of thousands of records at the game's creation)
+    let key = record.as_ptr() as usize;
+    let mut place = None;
+    if sort != 0 && language as u8 != 0xff && languages_sorted(this) == Some((before, n)) {
+        let (mut lo, mut hi) = (0usize, n);
+        while lo < hi {
+            let mid = (lo + hi) / 2;
+            if player_stats_compare_language_entries(table + mid * 6, key) <= 0 {
+                lo = mid + 1;
+            } else {
+                hi = mid;
+            }
+        }
+        // an equal record already there: the order of the two is qsort's business
+        if lo == 0 || player_stats_compare_language_entries(table + (lo - 1) * 6, key) != 0 {
+            place = Some(lo);
+        }
+    }
+    let sorted = place.is_some();
+    if let Some(lo) = place {
+        core::ptr::copy((table + lo * 6) as *const u8, (table + lo * 6 + 6) as *mut u8, (n - lo) * 6);
+        core::ptr::copy_nonoverlapping(record.as_ptr(), (table + lo * 6) as *mut u8, 6);
+    } else {
+        core::ptr::copy_nonoverlapping(record.as_ptr(), table.wrapping_add(n.wrapping_mul(6)) as *mut u8, 6);
+    }
     write_u32(this + player_stats_fields::LANGUAGE_COUNT, (n as u32).wrapping_add(1));
     if sort != 0 {
         covered!("cpo_12 languages sorted");
-        exe::crt_qsort(read_usize(this + player_stats_fields::LANGUAGES), read_usize(this + player_stats_fields::LANGUAGE_COUNT) as u32, 6, 0x7c6d40);
+        if !sorted {
+            exe::crt_qsort(table, (n + 1) as u32, 6, 0x7c6d40);
+        }
+        // strictly increasing, with no language 0xff: two records the comparison finds equal (the original makes some,
+        // the same person and language twice) take the order of qsort's partitions, which only qsort gives
+        let clean = sorted
+            || ((0..=n).all(|k| read_u8(table + k * 6 + language_entry::LANGUAGE) != 0xff)
+                && (0..n).all(|k| player_stats_compare_language_entries(table + k * 6, table + k * 6 + 6) < 0));
+        set_languages_sorted(this, if clean { Some((table, n + 1)) } else { None });
+    } else {
+        set_languages_sorted(this, None);
     }
+}
+
+/// The language table last left strictly sorted by `add_language`, with no language 0xff: (object, table, count). Anything else
+/// that changes the table (the removal, the load) changes its count or its address, or clears this.
+static LANGUAGES_SORTED: std::sync::Mutex<Option<(usize, usize, usize)>> = std::sync::Mutex::new(None);
+
+fn languages_sorted(this: usize) -> Option<(usize, usize)> {
+    match *LANGUAGES_SORTED.lock().unwrap_or_else(|e| e.into_inner()) {
+        Some((o, t, n)) if o == this => Some((t, n)),
+        _ => None,
+    }
+}
+
+pub(crate) fn set_languages_sorted(this: usize, v: Option<(usize, usize)>) {
+    *LANGUAGES_SORTED.lock().unwrap_or_else(|e| e.into_inner()) = v.map(|(t, n)| (this, t, n));
 }
 
 /// finds the person's entry for the language (bsearch) and adds the increase to the fluency, up to 10; without one,
@@ -2567,6 +2621,7 @@ pub(crate) unsafe extern "thiscall" fn player_stats_load(this: usize, save: usiz
         }
     }
     let capacity = read_u32(this + f::LANGUAGE_CAPACITY);
+    set_languages_sorted(this, None);
     write_usize(this + f::LANGUAGES, exe::crt_malloc(capacity.wrapping_mul(s::LANGUAGE_SIZE)));
     if capacity == 0 {
         fatal_error_at(s::PLAYER_STATS_CPP, 0xdaf);

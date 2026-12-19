@@ -42,8 +42,10 @@ pub fn each<T: Sync>(items: &[T], f: impl Fn(&T) + Sync) {
 /// with any number of threads). The x87 and SSE control words of the calling thread are copied to the workers.
 pub fn tasks(n: usize, workers: usize, f: impl Fn(usize) + Sync) {
     let (fcw, mxcsr) = control_words();
+    let call = CALLS.fetch_add(1, Relaxed) + 1;
     let run = |i: usize| {
         TASK.with(|t| t.set(Some(i)));
+        CALL.with(|c| c.set(call));
         f(i);
         TASK.with(|t| t.set(None));
     };
@@ -79,10 +81,21 @@ pub fn task_index() -> Option<usize> {
     TASK.with(|t| t.get())
 }
 
+/// The task this thread is running and its call of `tasks` (the task numbers start again at every call, and the pool's
+/// threads keep their thread-locals from one call to the next).
+pub fn task_key() -> Option<(u64, usize)> {
+    TASK.with(|t| t.get()).map(|i| (CALL.with(|c| c.get()), i))
+}
+
+/// The calls of `tasks` so far.
+static CALLS: AtomicU64 = AtomicU64::new(0);
+
 thread_local! {
     /// The task this thread is running (`tasks`), if any.
     static TASK: Cell<Option<usize>> = const { Cell::new(None) };
     static SEQ: Cell<usize> = const { Cell::new(0) };
+    /// The call of `tasks` the task this thread runs belongs to.
+    static CALL: Cell<u64> = const { Cell::new(0) };
 }
 
 /// Whether this thread is running a task.

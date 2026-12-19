@@ -3583,7 +3583,9 @@ pub(crate) unsafe fn club_plays_soon(club: Club) -> bool {
 
 thread_local! {
     /// The injuries registered by the task this thread runs (task, player id, type, severity), not yet in the list.
-    static TASK_INJURIES: core::cell::RefCell<(usize, Vec<(u32, u8, u8)>)> = const { core::cell::RefCell::new((usize::MAX, Vec::new())) };
+    /// Keyed by the call of `parallel::tasks` too: the pool's threads keep this from one call to the next, and the task
+    /// numbers start again at every call.
+    static TASK_INJURIES: core::cell::RefCell<((u64, usize), Vec<(u32, u8, u8)>)> = const { core::cell::RefCell::new(((u64::MAX, usize::MAX), Vec::new())) };
 }
 
 static INJURY_LIST_LOOKUP: std::sync::Mutex<()> = std::sync::Mutex::new(());
@@ -3618,10 +3620,11 @@ unsafe fn register_injury_in_task(task: usize, this: usize, sheet: usize, kind: 
             }
         }
     }
+    let key = crate::parallel::task_key().unwrap_or((u64::MAX, task));
     let pending = TASK_INJURIES.with(|c| {
         let mut c = c.borrow_mut();
-        if c.0 != task {
-            *c = (task, Vec::new());
+        if c.0 != key {
+            *c = (key, Vec::new());
         }
         if let Some(j) = c.1.iter().position(|x| x.0 == id) {
             let x = &mut c.1[j];
