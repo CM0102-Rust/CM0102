@@ -306,6 +306,7 @@ pub unsafe fn record_draw(requested: i32, pointer: u32, offset: i32, rand: u32) 
         "SIMULATION stopped at {}-{:03} draws={} pointer={:#x} offset={:#x} rand={:#x}",
         a, d, n, pointer, offset, rand
     ));
+    crate::competition_log::at_the_stop();
     crate::perf::report(&format!("at the stop, {}-{:03}", a, d));
     crate::perf::report_samples();
     linha(&format!("matches: {} engines, fingerprint {:016x}", MATCH_COUNT.load(Ordering::Relaxed), MATCHES.load(Ordering::Relaxed)));

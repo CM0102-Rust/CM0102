@@ -734,6 +734,8 @@ pub(crate) unsafe extern "thiscall" fn play_the_day(day: usize) -> u32 {
                     show_error_at(0xa15708, 0x3fb);
                 } else {
                     crate::timed!("match: apply result", exe::match_day_apply_match_result(day, p));
+                    crate::competition_log::record(u(p, day_match::COMPETITION), u(p, day_match::HOME_CLUB), u(p, day_match::AWAY_CLUB),
+                        (read_i8(p + day_match::FIXTURE_COPY + fixture::HOME_GOALS), read_i8(p + day_match::FIXTURE_COPY + fixture::AWAY_GOALS)));
                     covered!("match_wrap_up");
                     for (oc, ob) in [(0x20usize, 0x44usize), (0x24, 0x45)] {
                         if human(u(p, oc), 0, 1, 0, 0) != 0 && exe::database_get_club_manager(u(p, oc)) != 0 {
