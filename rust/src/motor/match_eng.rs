@@ -10766,7 +10766,9 @@ pub(crate) unsafe extern "thiscall" fn referee_grade(m: usize) {
     r[4] = reds as u8;
     r[5] = yellows as u8;
     r[6] = rating as u8;
-    exe::officialsmanager_record_match_stats(read_usize(G_OFFICIALS_MANAGER), r.as_ptr());
+    // branch desempenho: a match played at once records after all of them, in task order (two matches of a batch may
+    // share the referee: the last grade, and the record's other fields, were left to the threads' timing)
+    crate::parallel::defer(Box::new(move || unsafe { exe::officialsmanager_record_match_stats(read_usize(G_OFFICIALS_MANAGER), r.as_ptr()) }));
 }
 
 /// the match without moves, in periods of two rounds. Per period, the team strength (0x6c0c60) with four pairs clamped
