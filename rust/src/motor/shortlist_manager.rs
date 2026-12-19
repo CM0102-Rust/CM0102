@@ -6355,6 +6355,9 @@ unsafe fn fill_slot_staff_score(f: &FillSlotFast, p: Staff) -> i32 {
     exe::score_staff_for_job(read_usize(G_MANAGER_MANAGER), p, f.club, f.club.manager().addr() as u32, f.job as u32)
 }
 
+/// The slot search's candidate and verdict buffers, kept between searches.
+static FILL_BUFFERS: std::sync::Mutex<(Vec<usize>, Vec<Verdict>)> = std::sync::Mutex::new((Vec::new(), Vec::new()));
+
 /// A candidate's verdict (`fill_slot_verdict`); the score is the non-player's, 0 for a player.
 #[derive(Clone, Copy)]
 pub(crate) enum Verdict {
@@ -6689,7 +6692,9 @@ pub(crate) unsafe fn fill_shortlist_slot_body(this: usize, slot: usize, club: Cl
         comp_fee: 0,
     };
     let vacancies = if fill_slot_fast_ok(club, stand_in != 0 || exe::human_manager_is_human_club(club, 1, 1, 0, 0) != 0) { fill_slot_vacancies() } else { None };
-    let mut entries: Vec<usize> = Vec::new();
+    // the buffers are kept between the searches (taken out: a search may start another)
+    let (mut entries, mut verdicts) = core::mem::take(&mut *FILL_BUFFERS.lock().unwrap_or_else(|e| e.into_inner()));
+    entries.clear();
     let mut pos = first;
     while pos <= last {
         let index = (pos as isize as usize).wrapping_add(if loan_lists { 16 } else { 0 });
@@ -6716,8 +6721,9 @@ pub(crate) unsafe fn fill_shortlist_slot_body(this: usize, slot: usize, club: Cl
         let mut b = [0u8; 8];
         core::ptr::copy_nonoverlapping(q as *const u8, b.as_mut_ptr(), 8);
         let f = FillSlotFast { this, club, excluded, is_player, flags: read_u8(slot + shortlist_slot::FLAGS), max_price: read_i32(slot + shortlist_slot::MAX_PRICE), k, job, vacancies, before: b };
-        let mut verdicts = vec![Verdict::InOrder; entries.len()];
-        const CHUNK: usize = 512;
+        verdicts.clear();
+        verdicts.resize(entries.len(), Verdict::InOrder);
+        const CHUNK: usize = 256;
         let out = verdicts.as_mut_ptr() as usize;
         let list = &entries;
         crate::timed!("shortlists: candidates checked at once", crate::parallel::tasks(entries.len().div_ceil(CHUNK), crate::parallel::match_workers(), |t| {
@@ -6740,6 +6746,7 @@ pub(crate) unsafe fn fill_shortlist_slot_body(this: usize, slot: usize, club: Cl
             }
         }
     }
+    *FILL_BUFFERS.lock().unwrap_or_else(|e| e.into_inner()) = (entries, verdicts);
     let cm = read_usize(G_CONTRACT_MANAGER);
     if !s.best.is_null() {
         let best = s.best;
