@@ -1594,7 +1594,7 @@ pub(crate) unsafe fn transfer_manager_staff_by_id(id: usize) -> Staff {
 
 /// Club id -> club record (0x245 bytes each in G_CLUB_TABLE).
 pub(crate) unsafe fn transfer_manager_club_by_id(id: usize) -> Club {
-    Club(read_usize(G_CLUB_TABLE).wrapping_add(id.wrapping_mul(club::SIZE)))
+    club_at(id as isize) // −1 gives the zeroed record (see `club_at`)
 }
 
 /// Person -> main contract (CONTRACT_MANAGER::get_contract), also written to G_CONTRACT_LOOKUP_RESULT.
@@ -9813,7 +9813,11 @@ pub(crate) unsafe extern "thiscall" fn write_transfer_completed_news_text(_this:
     exe::database_format_name_from_ids(s1, s2, s3, name.as_mut_ptr(), 0x12c, 1, s0);
     let c4 = club_at(buyer as i32 as isize).addr();
     let c5 = club_at(seller as i32 as isize).addr();
-    let (g4, g5) = (read_i8(c4 + club::SHORT_GENDER_NAME) as i32, read_i8(c5 + club::SHORT_GENDER_NAME) as i32);
+    // a porting defect, as in `write_offer_made_news_text`: with no selling club (-1) the gender was read 0x245 bytes
+    // before the club table, which in the standalone exe is unmapped (the crash of 18/12/2026, a free transfer's
+    // completed news); it is read only when there is a seller, the only case that uses it
+    let g4 = read_i8(c4 + club::SHORT_GENDER_NAME) as i32;
+    let g5 = if seller as i32 > -1 { read_i8(c5 + club::SHORT_GENDER_NAME) as i32 } else { 0 };
     let (sn4, sn5) = (c4 + club::SHORT_NAME, c5 + club::SHORT_NAME);
     let n = type_gender as i8 as i32;
     let kt = kind_text.as_ptr() as usize;

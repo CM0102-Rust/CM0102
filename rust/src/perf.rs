@@ -140,7 +140,7 @@ pub fn report_samples() {
     v.sort_unstable_by(|a, b| b.cmp(a));
     let total: u32 = v.iter().map(|x| x.0).sum();
     crate::registro::linha(&format!("perfil total {}", total));
-    for (n, e) in v.into_iter().take(4000) {
+    for (n, e) in v.into_iter().take(1500) {
         crate::registro::linha(&format!("perfil {} {:#x}", n, e));
     }
 }

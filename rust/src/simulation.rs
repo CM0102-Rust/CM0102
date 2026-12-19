@@ -176,7 +176,21 @@ static MATCHES: AtomicU64 = AtomicU64::new(0);
 static MATCH_COUNT: AtomicU64 = AtomicU64::new(0);
 
 pub unsafe fn match_finished(engine: usize) {
+    // the engine keeps the address of the fixture it plays (+0x4792), which for the simulated matches is a local of the
+    // caller: a stack address that moves whenever the code changes. It is left out of the hash (zeroed while hashing),
+    // so the matches' fingerprint compares builds and not stack layouts (branch desempenho, 18/12/2026)
+    // (and its copies, unaligned at +0x9069 and +0x9139 seen: every place holding the same address is zeroed)
+    let kept = core::ptr::read_unaligned((engine + 0x4792) as *const u32);
+    let places: Vec<usize> = if kept == 0 { Vec::new() } else {
+        (engine..engine + 0xf63b - 3).filter(|&a| core::ptr::read_unaligned(a as *const u32) == kept).collect()
+    };
+    for &a in &places {
+        core::ptr::write_unaligned(a as *mut u32, 0);
+    }
     let h = hash_range(engine, engine + (0xf63b & !7));
+    for &a in &places {
+        core::ptr::write_unaligned(a as *mut u32, kept);
+    }
     // diagnosis: with dump_engine.txt in the game folder, each match's hash goes to engines.txt, and the memory of the
     // match whose number the file holds (if any) to engine.bin
     if let Ok(t) = std::fs::read_to_string("dump_engine.txt") {

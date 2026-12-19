@@ -2494,7 +2494,7 @@ pub(crate) unsafe extern "thiscall" fn add_planned_friendly(this: usize, host: u
 
 /// Club record with the given id in the club table (0x245 bytes each).
 pub(crate) unsafe fn friendly_club_by_id(id: usize) -> Club {
-    Club(read_usize(G_CLUB_TABLE).wrapping_add(id.wrapping_mul(club::SIZE)))
+    club_at(id as isize) // −1 gives the zeroed record (see `club_at`)
 }
 
 /// True if candidate c already has the club (by id) in its opponents list (+0xa); rewinds and walks the list.

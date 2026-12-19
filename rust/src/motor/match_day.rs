@@ -143,6 +143,17 @@ pub(crate) unsafe extern "thiscall" fn pick_day_match(day: usize) -> u32 {
         }
         k += 1;
     }
+    // performance (branch desempenho, Lucas 18/12/2026: "o jogo de férias tem que ser responsivo ao botão, mas deve
+    // voar"): with every human manager on holiday the day's fixtures screen is not shown, and the background matches
+    // that its screen loop stepped one engine step per redraw are played by `play_the_day` at full speed. A pending
+    // click (the window procedure sets G_MOUSE_LEFT_BUTTON_DOWN) shows the screen, so the holiday stays answerable
+    if crate::motor::all_humans_on_holiday() {
+        exe::pump_messages();
+        if read_u32(G_MOUSE_LEFT_BUTTON_DOWN) == 0 {
+            crate::timed!("holiday: day screen skipped", ());
+            return found;
+        }
+    }
     write_u32(G_MATCH_DAY_SCREEN_SHOWING_FLAG, 1);
     exe::open_day_fixtures_screen(0, chosen);
     exe::screenmanager_monitor(G_SCREEN_MANAGER);

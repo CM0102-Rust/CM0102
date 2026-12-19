@@ -1238,7 +1238,8 @@ pub(crate) unsafe fn menubar_command_periodic(t: &mut MenubarCommandTick) -> Opt
 /// The holiday countdown (the record's `HOLIDAY_PENDING`): after 5 s (time() − the slot's `MENUBAR_SLOT_CONTINUE_TIME`)
 /// it stops (the time −1, the flag 0) and continues (`menubar_command_continue`); before, the seconds left go to the
 /// Continue item when they change (`COUNTDOWN`). Then, while the manager is not done: a manager on holiday
-/// (`HUMAN_MANAGER::is_on_holiday`) goes on (`menubar_command_go_on`) 2 s after his holiday stamp; with no manager, in
+/// (`HUMAN_MANAGER::is_on_holiday`) goes on (`menubar_command_go_on`) `HOLIDAY_SCREEN_MS` after his holiday stamp (2 s
+/// in the original); with no manager, in
 /// interactive mode (`G_INTERACTIVE_MODE_FLAG`) outside a network game (or one with more than one screen record and a
 /// local slot), 5 s after the menu bar was built (`MENUBAR_BUILD_TIME`, renewed while the mouse button is down). With a
 /// widget, a manager on holiday gets his holiday stamp renewed.
@@ -1281,8 +1282,11 @@ pub(crate) unsafe fn menubar_command_idle(t: &mut MenubarCommandTick, item: i16)
     }
     if manager != 0 {
         if exe::human_manager_is_on_holiday(human_manager, 0usize) != 0 {
+            // performance (branch desempenho, Lucas 18/12/2026: the holiday "must fly", answering the button): the
+            // original goes on 2000 ms after the holiday stamp, about 2 s per game week; 250 ms still shows the screen
+            // and a click (which renews the stamp) still holds it
             let stamp = core::mem::transmute::<usize, unsafe extern "thiscall" fn(usize, u32) -> i32>(0x5fdc30)(read_usize(G_HUMAN_MANAGER), 0)
-                .wrapping_add(2000);
+                .wrapping_add(HOLIDAY_SCREEN_MS);
             t.mark_ms(stamp);
             if t.now_ms() >= stamp {
                 covered!("tel35_7 holiday goes on");
@@ -2902,3 +2906,6 @@ impl MenubarCommandTick {
 pub(crate) const MENUBAR_TEXT: usize = 0xde1f64;
 
 pub(crate) const MENUBAR_CONFIG_AUTOSAVE_DAYS: usize = 0xd;
+
+/// How long a screen of a manager on holiday stays before the game goes on (the original: 2000 ms).
+pub(crate) const HOLIDAY_SCREEN_MS: i32 = 250;

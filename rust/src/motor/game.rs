@@ -5086,6 +5086,26 @@ pub(crate) unsafe fn command_line_switches_memory_check_off(line: usize) -> bool
 }
 
 /// The human manager in the k-th of the last 16 rows of the person table (k = 0 the last), as the original walks them.
+/// Whether there is a human manager and every one is on holiday (`exe::human_manager_is_on_holiday`).
+pub(crate) unsafe fn all_humans_on_holiday() -> bool {
+    let manager = read_usize(G_HUMAN_MANAGER);
+    if manager == 0 {
+        return false;
+    }
+    let mut any = false;
+    for k in 0..16 {
+        let p = human_turn_person(k);
+        if p.classification() == 0 {
+            continue;
+        }
+        if exe::human_manager_is_on_holiday(manager, p) == 0 {
+            return false;
+        }
+        any = true;
+    }
+    any
+}
+
 pub(crate) unsafe fn human_turn_person(k: usize) -> Staff {
     staff_at(read_usize(G_STAFF_COUNT) as isize - k as isize - 1)
 }
@@ -5761,6 +5781,9 @@ pub(crate) unsafe extern "C" fn game_main_day_loop() {
         // the perf table every 30 game days, in the normal game as in the tests' simulation
         if read_u8(G_CURRENT_DAY_SLICE) == 0 && read_i16(G_CURRENT_DATE) % 30 == 0 {
             crate::perf::report(&format!("to {}-{:03} ({} s since the start)", read_u16(G_CURRENT_DATE_YEAR), read_i16(G_CURRENT_DATE), crate::perf::since_start()));
+            if read_i16(G_CURRENT_DATE) % 90 == 0 {
+                crate::perf::report_samples();
+            }
         }
         if read_u32(G_COMPUTER_BIDS_ENABLED) != 0 && read_u8(G_CURRENT_DAY_SLICE) == 0 {
             crate::timed!("slice: computer bids (total)", game_day_computer_bids());

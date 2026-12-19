@@ -118,9 +118,23 @@ pub unsafe fn write_u64(a: usize, v: u64) {
 
 /// The club at index `i` of the game's club table (`G_CLUB_TABLE`, `club::SIZE` bytes each). No bounds check and
 /// 32-bit wrapping, like the original's inline arithmetic.
+///
+/// Index −1 ("no club" in the news slots and offers) gives `NO_CLUB`, a zeroed record, instead of the 0x245 bytes
+/// before the table: in the original that memory is the heap block before it and reads as harmless values, while in
+/// the standalone exe the table can start a memory region and the page before it is unmapped (the crashes of the offer
+/// and completed-transfer news, 18/12/2026).
 #[inline(always)]
 pub unsafe fn club_at(i: isize) -> Club {
+    if i == -1 {
+        return Club(no_club());
+    }
     Club(read_usize(G_CLUB_TABLE).wrapping_add((i as usize).wrapping_mul(club::SIZE)))
+}
+
+/// The zeroed club record behind index −1 (see `club_at`).
+pub fn no_club() -> usize {
+    static mut NO_CLUB: [u8; 0x248] = [0; 0x248];
+    unsafe { core::ptr::addr_of_mut!(NO_CLUB) as usize }
 }
 
 /// The person with id `id` in the game's person table (`G_STAFF_TABLE`, `staff::SIZE` bytes each). No bounds check

@@ -196,6 +196,9 @@ def rodar(pasta, exe, extra, segundos, rotulo, cliques=(), cdb=None, variaveis=N
                 'TMP': os.environ['TEMP'], 'USERPROFILE': os.environ.get('USERPROFILE', ''),
                 'SystemDrive': os.environ.get('SystemDrive', 'C:')}
     ambiente.update(variaveis or {})
+    # the sampling profile (branch desempenho): passed on only when asked
+    if os.environ.get('CM_PERFIL'):
+        ambiente['CM_PERFIL'] = os.environ['CM_PERFIL']
     log = os.path.join(pasta, 'ddraw.log')
     # the standalone exe opens in a window by default (no -windowed: that is the proof); the original exes need it
     linha = '"%s"%s %s' % (os.path.join(pasta, exe), '' if 'rust' in exe else ' -windowed', extra)

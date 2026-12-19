@@ -2008,7 +2008,8 @@ pub(crate) unsafe extern "thiscall" fn screen_manager_monitor(sm: usize) -> u32 
                 // fix (DEFEITOS_DO_ORIGINAL idle CPU, community idlesensitivity; approved): with no input the original
                 // spins the screen loop at 100% CPU; a pass with no click and nothing done yields the CPU for 1 ms
                 // (not in the test careers' simulation, whose clock counts the passes)
-                if click as i16 == -1 && code == 0 && finished == 0 && !crate::simulation::clock_on() {
+                // not on a match day: there the display's idle callback steps the background matches on every pass
+                if click as i16 == -1 && code == 0 && finished == 0 && !crate::simulation::clock_on() && read_usize(G_MATCH_DAY) == 0 {
                     std::thread::sleep(std::time::Duration::from_millis(1));
                 }
             }
