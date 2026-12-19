@@ -13,7 +13,7 @@ import re
 
 def read(path):
     comps, years, start = {}, {}, None
-    for line in open(path, encoding='utf-8', errors='replace'):
+    for line in open(path, encoding='latin-1'):
         m = re.match(r'competition (\d+) (-?\d+) \| (.*) \| matches (\d+) clubs (\d+) goals (\d+)', line)
         if m:
             y, i, name, n, c, g = m.groups()
@@ -67,6 +67,25 @@ def main():
         mb = sum(v[1] for k, v in cb.items() if k[0] == y)
         mn = sum(v[1] for k, v in cn.items() if k[0] == y)
         out.append('- %d: goals per match %.2f (base) and %.2f (new)' % (y, gb / mb if mb else 0, gn / mn if mn else 0))
+    # the whole run by competition: a league's matches over complete seasons are fixed by its structure
+    def total(c):
+        t = {}
+        for (y, i), (name, m, k, g) in c.items():
+            e = t.setdefault(i, [name, 0])
+            e[1] += m
+        return t
+    tb, tn = total(cb), total(cn)
+    ids = sorted(set(tb) | set(tn))
+    same = [i for i in ids if i in tb and i in tn and tb[i][1] == tn[i][1]]
+    out.append('')
+    out.append('The whole run by competition: %d competitions, %d with the same number of matches; the others:' % (len(ids), len(same)))
+    out.append('')
+    out.append('| id | competition | base | new |')
+    out.append('|---|---|---|---|')
+    for i in ids:
+        if i in same:
+            continue
+        out.append('| %d | %s | %s | %s |' % (i, (tb.get(i) or tn.get(i))[0], tb[i][1] if i in tb else 'missing', tn[i][1] if i in tn else 'missing'))
     text = '\n'.join(out)
     print(text)
     if a.saida:

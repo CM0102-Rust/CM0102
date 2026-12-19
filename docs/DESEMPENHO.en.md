@@ -95,6 +95,33 @@ That is why the career is the same with 1 or N threads.
 
 **The career changed on purpose:** each match draws from its own generator. By the tests' criterion (31/10/2026), what counts is the Rust career ×2 being equal. The routine-by-routine comparison with the original (`CM_COMPARAR`) keeps the one generator, because the parallelism only switches on in the Rust mode.
 
+### 3.3 All the leagues loaded (19/12/2026, Lucas's request)
+
+The test career with every nation of `nation.dat` as a chosen league (`--ligas MUNDO`, MINIMUM database, holiday, seed 12345), from 2001-07 to 2003-07-01, was run twice, each alone on the machine:
+- **Reference:** main, before this branch.
+- **New:** the `desempenho` branch with the matches in parallel, on 24 threads.
+
+Both versions have the same competition record (`competition_log.rs`). The logs stay outside git, in `clz_testes\fixes_notas\mundo_*.log`, and the comparison in `mundo_comparacao.md` (`competicoes_log.py`).
+
+| | Reference | New | |
+|---|---|---|---|
+| Process start to the first match closed (the game's creation) | 45.8 s | 43.3 s | step 0xd (object 0x7bfd50) takes 29.6 s |
+| 2001, July to December | 2,047 s | 831 s | 2.5× |
+| 2002, the whole year (one season) | 4,088 s (68 min) | 1,422 s (24 min) | 2.9× |
+| 2003, January to June | 2,413 s | 759 s | 3.2× |
+| **Everything, to 2003-07-01** | **8,593 s (2 h 23 min)** | **3,055 s (51 min)** | **2.8×** |
+| Competition matches | 87,445 | 87,389 | |
+| Crashes (`EXCEPTION`) | 0 | 0 | |
+
+With more leagues there are more matches a day and the parallelism yields more. With ENG alone the gain is around 10%.
+
+**The competitions:**
+- All 166 competitions appear in both careers, and 136 have exactly the same total of matches over the period.
+- The other 30 vary with the results: cups with replays and deciders (England, Scotland, Portugal, Copa do Brasil), friendlies and reserves, friendly tournaments created on the fly (ids 452 to 458), leagues that end in the calendar year (Sweden, Norway, Finland) and postponed matches still pending at the stop date, plus promotions and relegations between groups (Croatia A and B, French CFA).
+- No competition was left without matches. The number of clubs per competition and year only varies where qualification, promotion or relegation change who plays (Asian and national cups, leagues whose calendar year spans two seasons).
+- The goals per match are the same (2.26 in 2003).
+- The original's fixes show up the same in both (`fix ...` in the log).
+
 ## 4. Next steps
 
 1. **`init_match` in parallel**: the fixture lists keep their cursor inside them (171 places in the code read or write that cursor directly). With a cursor per thread, the lineup choice would go to the threads too.

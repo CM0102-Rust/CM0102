@@ -95,6 +95,33 @@ Por isso a carreira é a mesma com 1 ou N threads.
 
 **A carreira mudou de propósito:** cada partida sorteia do próprio gerador. Pelo critério dos testes (31/10/2026), vale a carreira Rust ×2 igual. A comparação com o original rotina a rotina (`CM_COMPARAR`) continua com o gerador único, porque o paralelismo só liga no modo Rust.
 
+### 3.3 Todas as ligas carregadas (19/12/2026, pedido do Lucas)
+
+A carreira de teste com todas as nações do `nation.dat` como ligas escolhidas (`--ligas MUNDO`, base MINIMUM, férias, semente 12345), de 2001-07 até 2003-07-01, foi rodada duas vezes, cada uma sozinha na máquina:
+- **Referência:** o main, antes deste ramo.
+- **Nova:** o ramo `desempenho` com as partidas em paralelo, em 24 threads.
+
+As duas versões têm o mesmo registro de competições (`competition_log.rs`). Os logs ficam fora do git, em `clz_testes\fixes_notas\mundo_*.log`, e a comparação em `mundo_comparacao.md` (`competicoes_log.py`).
+
+| | Referência | Nova | |
+|---|---|---|---|
+| Início do processo até a primeira partida fechada (a criação do jogo) | 45,8 s | 43,3 s | o passo 0xd (objeto 0x7bfd50) leva 29,6 s |
+| 2001, de julho a dezembro | 2.047 s | 831 s | 2,5× |
+| 2002, o ano inteiro (uma temporada) | 4.088 s (68 min) | 1.422 s (24 min) | 2,9× |
+| 2003, de janeiro a junho | 2.413 s | 759 s | 3,2× |
+| **Tudo, até 2003-07-01** | **8.593 s (2 h 23 min)** | **3.055 s (51 min)** | **2,8×** |
+| Partidas de competição | 87.445 | 87.389 | |
+| Quedas (`EXCEPTION`) | 0 | 0 | |
+
+Com mais ligas há mais partidas por dia e o paralelismo rende mais. Com ENG só, o ganho fica em torno de 10%.
+
+**As competições:**
+- As 166 competições aparecem nas duas carreiras, e 136 têm exatamente o mesmo total de partidas no período.
+- As outras 30 variam com os resultados: copas com replays e desempates (Inglaterra, Escócia, Portugal, Copa do Brasil), amistosos e reservas, torneios amistosos criados na hora (ids 452 a 458), ligas que terminam no ano (Suécia, Noruega, Finlândia) e jogos adiados ainda pendentes na data de parada, além de acessos e quedas entre os grupos (Croácia A e B, CFA francesa).
+- Nenhuma competição ficou sem jogos. O número de clubes por competição e ano só varia onde classificação, acesso ou queda mudam quem joga (copas asiáticas e nacionais, ligas cujo ano civil pega duas temporadas).
+- Os gols por partida são os mesmos (2,26 em 2003).
+- As correções do original aparecem igual nas duas (`fix ...` no log).
+
 ## 4. Os próximos passos
 
 1. **O `init_match` em paralelo**: as listas do calendário guardam o cursor dentro delas (171 pontos no código leem ou escrevem esse cursor direto). Com um cursor por thread, a escolha da escalação também iria para as threads.

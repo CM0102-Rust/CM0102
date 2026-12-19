@@ -1283,7 +1283,7 @@ pub(crate) unsafe fn menubar_command_idle(t: &mut MenubarCommandTick, item: i16)
     if manager != 0 {
         if exe::human_manager_is_on_holiday(human_manager, 0usize) != 0 {
             // performance (branch desempenho, Lucas 18/12/2026: the holiday "must fly", answering the button): the
-            // original goes on 2000 ms after the holiday stamp, about 2 s per game week; 250 ms still shows the screen
+            // original goes on 2000 ms after the holiday stamp, about 2 s per game week; 100 ms still shows the screen
             // and a click (which renews the stamp) still holds it
             let stamp = core::mem::transmute::<usize, unsafe extern "thiscall" fn(usize, u32) -> i32>(0x5fdc30)(read_usize(G_HUMAN_MANAGER), 0)
                 .wrapping_add(HOLIDAY_SCREEN_MS);
@@ -2908,4 +2908,4 @@ pub(crate) const MENUBAR_TEXT: usize = 0xde1f64;
 pub(crate) const MENUBAR_CONFIG_AUTOSAVE_DAYS: usize = 0xd;
 
 /// How long a screen of a manager on holiday stays before the game goes on (the original: 2000 ms).
-pub(crate) const HOLIDAY_SCREEN_MS: i32 = 250;
+pub(crate) const HOLIDAY_SCREEN_MS: i32 = 100;
