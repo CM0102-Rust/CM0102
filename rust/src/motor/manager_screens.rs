@@ -1012,7 +1012,9 @@ pub(crate) unsafe extern "C" fn holiday_screen_build() {
         let on = if value == -1 { current != 0 } else { current as i32 == value };
         let colour = if on { pale } else { tel35_colour(G_GUI_COLOUR_GREY) };
         tel35_text_draw_wrapped(t, area, 0x96, 0x2f8, &mut line, 3, colour, 2, 0);
-        tel35_this1(0x4afa40, t, 0);
+        // Text::clear takes no stack argument (plain ret): an extra one shifted esp each row, and the
+        // standalone exe read the next label from the wrong slot (crash on the holiday screen)
+        exe::text_clear(t as *mut usize);
     }
     manager_no_yes(&weights);
     exe::drop_text(tx.as_mut_ptr() as *mut usize);
