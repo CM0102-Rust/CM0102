@@ -2395,6 +2395,9 @@ pub(crate) unsafe extern "C" fn compare_match_staff_comp_key_id(name: usize, row
 pub(crate) unsafe extern "C" fn report_missing_key_id(name: usize) {
     let sprintf: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF);
     sprintf(0xde1f64, 0x9d93f4, name); // "Unable to find the %s index"
+    // the box shows only the file and line: the key's name goes to the log, so a database that renamed it can be told
+    let text = std::ffi::CStr::from_ptr(0xde1f64 as *const std::os::raw::c_char).to_string_lossy();
+    crate::registro::linha(&format!("index.cpp 5809: {}", text));
     show_error_at(0x9d93cc, 0x16b1); // "...\index.cpp"
 }
 
