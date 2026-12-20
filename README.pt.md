@@ -56,7 +56,7 @@ Os arquivos do jogo não entram no git: o jogo é gratuito para baixar, mas o c�
 
 ## O exe independente
 
-O jogo inteiro em Rust, sem o `cm0102.exe` na execução. Ele ainda precisa dos dados, das fotos e dos sons de um jogo 3.9.68 instalado. Pronto para usar: release [v1.0](https://github.com/CM0102-Rust/CM0102/releases/tag/v1.0) (descompactar ao lado da `Data`). Abre em janela (`-fullscreen` para tela cheia) e é portátil: sem CD, sem registro, a pasta do jogo para os saves, uma instância por pasta. Para compilar você mesmo, com o Rust instalado (alvo `i686-pc-windows-msvc`) e o Python 3:
+O jogo inteiro em Rust, sem o `cm0102.exe` na execução. Ele ainda precisa dos dados, das fotos e dos sons de um jogo 3.9.68 instalado. Pronto para usar: release [v2.0](https://github.com/CM0102-Rust/CM0102/releases/tag/v2.0), ramo `v2` (os defeitos do original corrigidos, a simulação em vários núcleos: [`docs/CORRECOES.md`](docs/CORRECOES.md), [`docs/DESEMPENHO.md`](docs/DESEMPENHO.md)); o release [v1.0](https://github.com/CM0102-Rust/CM0102/releases/tag/v1.0) joga como o original, com os defeitos dele. Descompactar ao lado da `Data`. Abre em janela (`-fullscreen` para tela cheia) e é portátil: sem CD, sem registro, a pasta do jogo para os saves, uma instância por pasta. Para compilar você mesmo, com o Rust instalado (alvo `i686-pc-windows-msvc`) e o Python 3:
 ```
 python engenharia-reversa\montar_exe.py
 ```
