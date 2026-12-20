@@ -84,6 +84,8 @@ pub(crate) const KOR_SUPER_CUP_PARAMS: NationCup = NationCup {
     bench: Some((5, 3)), // mwf21: the Korean Super Cup bench
     discipline: discipline_rule::KOREA,
     entrants: 0x66dc10,
+    prize_fund: None,
+    late_bench: None,
     zero_fails: false,
     predicted: false,
     source_file: KOR_SUPER_CUP_FILE,

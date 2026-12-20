@@ -23826,12 +23826,19 @@ pub(crate) struct EastNationCup {
 pub(crate) struct NationCup {
     /// The vtable of the derived class.
     pub(crate) vtable: usize,
-    /// The bench, when the constructor writes it: substitutes named and substitutions allowed.
+    /// The bench, when the constructor writes it with the other fields (before loading the saved state): substitutes
+    /// named and substitutions allowed.
     pub(crate) bench: Option<(u8, u8)>,
     /// The discipline rule (`cup::DISCIPLINE_INDEX`), the line of the Discipline table.
     pub(crate) discipline: u8,
     /// The entrants routine (collect_entrants or select_teams; thiscall, ret 0).
     pub(crate) entrants: usize,
+    /// The prize fund (`cup::PRIZE_FUND`) a new cup gets after its entrants, before the round table (Belgian Cup
+    /// 800,000, Danish Cup 800,000, German Cup 1,000,000, German League Cup 500,000).
+    pub(crate) prize_fund: Option<u32>,
+    /// The bench a new cup gets after its entrants (named, allowed, and whether after the round table): the German League
+    /// Cup 6/3 before it, the Danish Cup 4/3 after it.
+    pub(crate) late_bench: Option<(u8, u8, bool)>,
     /// How the entrants and the tie tree fail: `true` when the original tests the return for 0 (test; jne), `false`
     /// when for a negative value (test; jge).
     pub(crate) zero_fails: bool,

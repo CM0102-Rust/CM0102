@@ -166,8 +166,9 @@ pub(crate) unsafe fn compare_entrants_with_seeds(name: &str, this: Cup, o: impl 
 /// `cup::RUN_BY_STAGES` = 0; then it tries to load the saved state (Cup::load_from_disk `0x51fc00`: push 1; mov ecx ->
 /// thiscall, ret 4). Loaded: done.
 ///
-/// Otherwise the new cup: the entrants (direct call), the round table (virtual +0x3c with stage -1, &`+0x3c`, &`+0x3a`
-/// and 0; into `cup::ROUND_TABLE`, unchecked), the tie tree (Cup::map_fixture_tree `0x518790`, thiscall, ret 0), the
+/// Otherwise the new cup: the entrants (direct call), the prize fund and the late bench when the cup writes them
+/// (`prize_fund`, `late_bench`), the round table (virtual +0x3c with stage -1, &`+0x3c`, &`+0x3a` and 0; into
+/// `cup::ROUND_TABLE`, unchecked; the Danish Cup's bench comes after it), the tie tree (Cup::map_fixture_tree `0x518790`, thiscall, ret 0), the
 /// statistics (operator new of 0x5ce: push; add esp, 4 -> cdecl; Comp_Stats::Comp_Stats `exe::new_comp_stats`: push
 /// cup; mov ecx, new -> thiscall, ret 4) into `+8` and, in the cups that have them, the predicted positions
 /// (Cup::rank_teams `0x5223a0`, thiscall, ret 0). The entrants and the tree that fail (0 or negative, as `zero_fails`)
@@ -199,9 +200,21 @@ pub(crate) unsafe fn construct_nation_cup(this: Cup, year: u32, record: usize, p
         show_error_at(p.source_file, p.box_lines[0]);
         return this.addr();
     }
+    // the fields a new cup gets between the entrants and the round table (the German League Cup's bench, the funds)
+    if let Some((named, allowed, false)) = p.late_bench {
+        this.set_substitutes_named(named);
+        this.set_substitutions_allowed(allowed);
+    }
+    if let Some(fund) = p.prize_fund {
+        this.set_prize_fund(fund as i32);
+    }
     let rounds: unsafe extern "thiscall" fn(usize, u32, usize, usize, u32) -> usize = core::mem::transmute(read_usize(read_usize(this.addr()) + comp_vtable::CREATE_SCHEDULE));
     let t = rounds(this.addr(), 0xffff_ffff, this.addr() + cup::ROUND_COUNT, this.addr() + cup::STAGE_LABEL, 0);
     this.set_round_table(t);
+    if let Some((named, allowed, true)) = p.late_bench {
+        this.set_substitutes_named(named); // the Danish Cup's bench, after the round table
+        this.set_substitutions_allowed(allowed);
+    }
     if failed(tree(this.addr())) {
         show_error_at(p.source_file, p.box_lines[1]);
         return this.addr();
@@ -220,20 +233,21 @@ pub(crate) unsafe fn construct_nation_cup(this: Cup, year: u32, record: usize, p
 }
 
 /// The comparer of these cup constructors: the original builds the cup (it allocates, loads files and draws), so only
-/// it runs. Checks the return value, vtable, year, record, discipline rule and, for a new cup, the bench, the club
-/// sides and the statistics.
+/// it runs. Checks the return value, vtable, year, record, discipline rule and, for a new cup, the bench and the prize
+/// fund always (the cup's own values, or Comp::Comp's 5/3 and 0 when it writes none), the club sides and the statistics.
 pub(crate) unsafe fn compare_nation_cup_ctor(name: &str, this: Cup, year: u32, record: usize, p: &NationCup, original: impl FnOnce() -> usize) -> usize {
     let loaded = league_will_load_saved_state(record);
     let r = original();
     let mut ok = r == this.addr() && read_usize(this.addr()) == p.vtable && built_year_ok(this.year() as u16, year as u16)
         && read_usize(this.addr() + league::COMPETITION) == record && this.discipline_index() == p.discipline && this.stage_index() == stage_index::MAIN;
+    let (named, allowed) = p.late_bench.map(|(n, a, _)| (n, a)).or(p.bench).unwrap_or((5, 3));
+    let fund = p.prize_fund.unwrap_or(0) as i32;
     if !loaded {
-        ok = ok && this.club_sides() == 1 && read_usize(this.addr() + 8) != 0;
-        if let Some((named, allowed)) = p.bench {
-            ok = ok && this.substitutes_named() == named && this.substitutions_allowed() == allowed;
-        }
+        // the fund is checked before any round is played: the constructor ends before the first draw
+        ok = ok && this.club_sides() == 1 && read_usize(this.addr() + 8) != 0 && this.substitutes_named() == named
+            && this.substitutions_allowed() == allowed && this.prize_fund() == fund;
     }
-    SCOREBOARD.record(ok, || format!("{}({:#x}) [year {} arg {}, record {:#x} arg {:#x}, discipline {}, bench {}/{}]: returned {:#x}, vtable {:#x}, +8 = {:#x}", name, this.addr(), this.year(), year as u16, read_usize(this.addr() + league::COMPETITION), record, this.discipline_index(), this.substitutes_named(), this.substitutions_allowed(), r, read_usize(this.addr()), read_usize(this.addr() + 8)));
+    SCOREBOARD.record(ok, || format!("{}({:#x}) [year {} arg {}, record {:#x} arg {:#x}, discipline {}, bench {}/{} expected {}/{}, prize fund {} expected {}]: returned {:#x}, vtable {:#x}, +8 = {:#x}", name, this.addr(), this.year(), year as u16, read_usize(this.addr() + league::COMPETITION), record, this.discipline_index(), this.substitutes_named(), this.substitutions_allowed(), named, allowed, this.prize_fund(), fund, r, read_usize(this.addr()), read_usize(this.addr() + 8)));
     r
 }
 
@@ -242,6 +256,8 @@ pub(crate) const BEL_FA_CUP_CUP_PARAMS: NationCup = NationCup {
     bench: Some((5, 3)),
     discipline: discipline_rule::BELGIUM_CUP, // mwc16: the Belgian Cup discipline rule
     entrants: 0x41d8d0,
+    prize_fund: Some(800_000),  // the original writes it after the entrants (0x41d122)
+    late_bench: None,
     zero_fails: false,
     predicted: true,
     source_file: 0x989ae0,

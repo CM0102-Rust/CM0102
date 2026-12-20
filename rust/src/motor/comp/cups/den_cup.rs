@@ -128,6 +128,8 @@ pub(crate) const DEN_CUP_CUP_PARAMS: NationCup = NationCup {
     bench: None,
     discipline: discipline_rule::DENMARK, // mwc16: the Danish Cup discipline rule
     entrants: 0x551240,
+    prize_fund: Some(800_000),  // the original writes it after the entrants (0x550a7a, bench 0x550a8c)
+    late_bench: Some((4, 3, true)),
     zero_fails: true,
     predicted: true,
     source_file: 0x9b8dfc,

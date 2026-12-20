@@ -71,6 +71,8 @@ pub(crate) const HOL_SUPER_CUP_PARAMS: NationCup = NationCup {
     bench: None,
     discipline: discipline_rule::HOLLAND, // mwc17: the Dutch Super Cup discipline rule
     entrants: 0x5f8c10,
+    prize_fund: None,
+    late_bench: None,
     zero_fails: false,
     predicted: false,
     source_file: 0x9cefdc,
