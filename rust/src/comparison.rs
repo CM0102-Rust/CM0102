@@ -5,6 +5,22 @@ use std::sync::atomic::{AtomicU64, Ordering};
 
 use crate::registro::linha;
 
+/// How many times an approved fix of the original (`fixed!`) acted. A comparer whose routine carries a fix reads it
+/// around the Rust run: a difference from the original while the fix acted is the fix, not a divergence.
+static FIXES_ACTED: AtomicU64 = AtomicU64::new(0);
+
+/// One more fix acted (`fixed!`).
+pub(crate) fn note_fix() {
+    FIXES_ACTED.fetch_add(1, Ordering::Relaxed);
+}
+
+/// Runs `f` (the Rust side of a comparison) and says whether an approved fix acted inside it.
+pub(crate) fn with_fix_check<T>(f: impl FnOnce() -> T) -> (T, bool) {
+    let before = FIXES_ACTED.load(Ordering::Relaxed);
+    let v = f();
+    (v, FIXES_ACTED.load(Ordering::Relaxed) != before)
+}
+
 /// How many times each marked branch of a ported routine ran (mutacoes.py reads it from the base and skips the
 /// mutation of a branch that did not run). In the log at each power of 2: "ramo <name>: N".
 static BRANCHES: std::sync::Mutex<Vec<(&'static str, u64)>> = std::sync::Mutex::new(Vec::new());

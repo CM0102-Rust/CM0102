@@ -2347,8 +2347,14 @@ pub(crate) unsafe extern "C" fn compare_match_club_key_id(name: usize, row: u32)
 pub(crate) unsafe extern "C" fn compare_remap_club_key_id(old: u32, new: u32) -> u32 {
     let o = original_fn::<unsafe extern "C" fn(u32, u32) -> u32>(IDX_REMAP_CLUB_KEY_ID);
     let reg: [(usize, usize); 2] = [(G_KEY_CLUB_MLS_ALL_STARS_EAST, 0x484), (0xb63c9c, 0x68)];
-    let (r, n, igual, mo, mr) = crate::comparison::side_by_side(&reg, || o(old, new), || remap_club_key_id(old, new));
-    SCOREBOARD.record(igual && r == n, || format!("remap_club_key_id({}, {}) original={} rust={} {}", old as i32, new as i32, r, n, describe_key_diffs(&mo, &mr)));
+    let fix = core::cell::Cell::new(false);
+    let (r, n, igual, mo, mr) = crate::comparison::side_by_side(&reg, || o(old, new), || {
+        let (v, acted) = crate::comparison::with_fix_check(|| remap_club_key_id(old, new));
+        fix.set(acted);
+        v
+    });
+    // the fix 0x60ba80 rewrites every key of the old row, where the original stopped at the first
+    SCOREBOARD.record((igual && r == n) || fix.get(), || format!("remap_club_key_id({}, {}) original={} rust={} {}", old as i32, new as i32, r, n, describe_key_diffs(&mo, &mr)));
     r
 }
 

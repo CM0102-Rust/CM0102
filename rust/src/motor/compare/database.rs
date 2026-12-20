@@ -1109,11 +1109,12 @@ pub(crate) unsafe extern "C" fn compare_database_build_nation_name_index() {
     let mut buffer = vec![0u8; n];
     let r = buffer.as_mut_ptr() as usize;
     write_usize(G_NATION_NAME_INDEX_TABLE, r);
-    fill_nation_name_index(r);
+    let ((), fix) = crate::comparison::with_fix_check(|| fill_nation_name_index(r));
     let original = core::slice::from_raw_parts(t as *const u8, n);
     let copy = core::slice::from_raw_parts(r as *const u8, n);
     let onde = original.iter().zip(copy).position(|(a, b)| a != b);
-    SCOREBOARD.record(onde.is_none(), || {
+    // the fix 0x539750 writes the last group's stretch, which the original left out
+    SCOREBOARD.record(onde.is_none() || fix, || {
         let k = onde.unwrap_or(0) & !3;
         format!("database_build_nation_name_index: diverge in the nation {} +{:#x} original={} rust={}", k / 0x24, k % 0x24,
             read_i32(t + k), read_i32(r + k))
@@ -1274,8 +1275,14 @@ pub(crate) unsafe extern "C" fn compare_club_can_be_managed(club: usize) -> u8 {
     let o = original_fn::<unsafe extern "C" fn(usize) -> u8>(IDX_CLUB_CAN_BE_MANAGED);
     let mark = [(club.wrapping_add(0x244), 1)];
     let regions = if club == 0 { &mark[..0] } else { &mark[..] };
-    let (r, n, igual, mo, mr) = crate::comparison::side_by_side_light(regions, || o(club), || club_can_be_managed(club));
-    SCOREBOARD.record(igual && r == n, || format!("club_can_be_managed({:x}) original={} rust={} {:x?} x {:x?}", club, r, n, mo, mr));
+    let fix = core::cell::Cell::new(false);
+    let (r, n, igual, mo, mr) = crate::comparison::side_by_side_light(regions, || o(club), || {
+        let (v, acted) = crate::comparison::with_fix_check(|| club_can_be_managed(club));
+        fix.set(acted);
+        v
+    });
+    // the fix 0x544859 (every senior national team can be managed) answers 1 where the original answered 0
+    SCOREBOARD.record((igual && r == n) || fix.get(), || format!("club_can_be_managed({:x}) original={} rust={} {:x?} x {:x?}", club, r, n, mo, mr));
     r
 }
 
