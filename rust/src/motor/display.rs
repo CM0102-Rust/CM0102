@@ -123,8 +123,19 @@ pub(crate) unsafe extern "thiscall" fn display_draw_screen(d: usize, x1: u32, y1
                 let old = read_usize(d + display_list::BACKGROUND_IMAGE);
                 image = exe::gui_load_rgn_picture(exe::utils_build_file_path(0x9c3718usize, 0x9c3720usize), old);
             }
+            if image == 0 {
+                // fixed: the 1080 exe falls back to bkg1280_800.rgn, which only a folder prepared by resolucao.py has;
+                // without it the old background stayed under the new screen. The original default picture is
+                // stretched to the screen below
+                let old = read_usize(d + display_list::BACKGROUND_IMAGE);
+                image = exe::gui_load_rgn_picture(exe::utils_build_file_path(0x9c3718usize, b"default_pic.rgn\0".as_ptr() as usize), old);
+            }
             let old = read_usize(d + display_list::BACKGROUND_IMAGE);
             if image != 0 && image != old {
+                // fixed: a picture of another size than the screen (800x600 pictures in the 1080 exe, 1920x1080 ones
+                // in the 800x600 exe) covered only part of the screen, or was not painted at all; it is stretched
+                // to the screen, as resolucao.py does to the picture files
+                crate::allocator::aside(|| fit_image_to_screen(image)).unwrap_or_else(|| fit_image_to_screen(image));
                 if old != 0 {
                     exe::gui_free_image(old);
                 }
@@ -1285,6 +1296,51 @@ pub(crate) unsafe fn display_method(f: usize, this: usize) {
 pub(crate) unsafe fn display_method1(f: usize, this: usize, a: u32) {
     let g: unsafe extern "thiscall" fn(usize, u32) = core::mem::transmute(f);
     g(this, a)
+}
+
+/// Stretches a loaded 16-bit picture to the screen size (bilinear, per colour channel, 565 or 555 as the screen):
+/// a new pixel buffer replaces the old one and the header takes the new width, height and byte count. A picture
+/// already of the screen's size, or with no memory for the new buffer, is left as it is.
+pub(crate) unsafe fn fit_image_to_screen(image: usize) {
+    let (sw, sh) = (exe_immediate(0x55f393 as *const i32) + 1, exe_immediate(0x55f38e as *const i32) + 1);
+    let (w, h) = (read_i32(image), read_i32(image + 4));
+    let src = read_usize(image + gui_image::PIXELS);
+    if w <= 0 || h <= 0 || src == 0 || (w == sw && h == sh) {
+        return;
+    }
+    let dst = exe::crt_calloc(1, (sw * sh * 2) as u32);
+    if dst == 0 {
+        return;
+    }
+    covered!("bkg fit the background picture to the screen");
+    let g6 = read_u32(SCREEN_PIXEL_FORMAT + dd_pixel_format::GREEN_MASK) == 0x7e0;
+    let (rs, gm) = if g6 { (11, 0x3f) } else { (10, 0x1f) };
+    let split = |p: u16| [(p >> rs) as u32 & 0x1f, (p >> 5) as u32 & gm, p as u32 & 0x1f];
+    let px = |x: i32, y: i32| read_u16(src + (y * w + x) as usize * 2);
+    for y in 0..sh {
+        // the source position of the pixel's centre, in 1/256ths
+        let fy = (((2 * y + 1) * h * 128) / sh - 128).clamp(0, (h - 1) * 256);
+        let (y0, ty) = (fy >> 8, (fy & 0xff) as u32);
+        let y1 = (y0 + 1).min(h - 1);
+        for x in 0..sw {
+            let fx = (((2 * x + 1) * w * 128) / sw - 128).clamp(0, (w - 1) * 256);
+            let (x0, tx) = (fx >> 8, (fx & 0xff) as u32);
+            let x1 = (x0 + 1).min(w - 1);
+            let (a, b, c, e) = (split(px(x0, y0)), split(px(x1, y0)), split(px(x0, y1)), split(px(x1, y1)));
+            let mut out = [0u32; 3];
+            for k in 0..3 {
+                let top = a[k] * (256 - tx) + b[k] * tx;
+                let bottom = c[k] * (256 - tx) + e[k] * tx;
+                out[k] = (top * (256 - ty) + bottom * ty + (1 << 15)) >> 16;
+            }
+            write_u16(dst + (y * sw + x) as usize * 2, ((out[0] << rs) | (out[1] << 5) | out[2]) as u16);
+        }
+    }
+    exe::crt_free(src);
+    write_usize(image + gui_image::PIXELS, dst);
+    write_i32(image, sw);
+    write_i32(image + 4, sh);
+    write_u32(image + 8, (sw * sh * 2) as u32);
 }
 
 /// `gui_restore_screen_image(x, y, image)` (0x5e3fd0).
