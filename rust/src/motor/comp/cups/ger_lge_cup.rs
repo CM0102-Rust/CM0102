@@ -151,6 +151,8 @@ pub(crate) const GER_LGE_CUP_CUP_PARAMS: NationCup = NationCup {
     bench: None,
     discipline: discipline_rule::GERMANY_LEAGUE, // mwc17: the German League Cup discipline rule
     entrants: 0x5dc700,
+    prize_fund: Some(500_000),  // the original writes it after the entrants (bench 0x5dc1aa, 0x5dc1b2)
+    late_bench: Some((6, 3, false)),
     zero_fails: false,
     predicted: true,
     source_file: 0x9cd450,

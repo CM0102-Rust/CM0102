@@ -191,6 +191,8 @@ pub(crate) const POR_SUPER_CUP_PARAMS: NationCup = NationCup {
     bench: None,
     discipline: discipline_rule::PORTUGAL, // mwe21: the Portuguese Super Cup discipline rule
     entrants: 0x7d3260,
+    prize_fund: None,
+    late_bench: None,
     zero_fails: false,
     predicted: false,
     source_file: 0xa787d4,

@@ -120,6 +120,8 @@ pub(crate) const BEL_SUPER_CUP_PARAMS: NationCup = NationCup {
     bench: Some((7, 7)),
     discipline: discipline_rule::BELGIUM_CUP, // mwc17: the Belgian Super Cup discipline rule
     entrants: 0x4212f0,
+    prize_fund: None,
+    late_bench: None,
     zero_fails: false,
     predicted: true,
     source_file: 0x989ccc,
