@@ -363,14 +363,15 @@ pub(crate) unsafe extern "thiscall" fn compare_update_appearance_clauses_after_m
     let regions = [(v, n as usize * 0xe)];
     let before = crate::comparison::MemorySnapshot::read(&regions);
     APPEARANCE_CLAUSES_DRY_RUN.store(true, Relaxed);
-    crate::rng::pause_trace(|| crate::rng::without_counting(|| update_appearance_clauses_after_match(this.addr(), game.addr(), fixture)));
+    let (_, fix) = crate::comparison::with_fix_check(|| crate::rng::pause_trace(|| crate::rng::without_counting(|| update_appearance_clauses_after_match(this.addr(), game.addr(), fixture))));
     APPEARANCE_CLAUSES_DRY_RUN.store(false, Relaxed);
     let mr = crate::comparison::MemorySnapshot::read(&regions);
     before.write_back();
     o(this.addr(), game.addr(), fixture);
     // the original does not reallocate the vector (the awards touch other vectors)
     let mo = crate::comparison::MemorySnapshot::read(&regions);
-    SCOREBOARD.record(mo == mr, || {
+    // the approved fix 0x8c3ba6 (a loaned player's match counts for his work permit) is not a divergence
+    SCOREBOARD.record(mo == mr || fix, || {
         let (a, b) = (&mo.0[0].1, &mr.0[0].1);
         let dif: Vec<usize> = (0..a.len()).filter(|&i| a[i] != b[i]).take(16).collect();
         format!("update_appearance_clauses_after_match(game {:x}) permissions diferentes nos bytes {:x?}", game.addr(), dif)

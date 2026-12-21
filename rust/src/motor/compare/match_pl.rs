@@ -302,8 +302,11 @@ pub(crate) unsafe extern "thiscall" fn compare_update_attributes(this: usize) {
     let mut reg: Vec<(usize, usize)> = crate::rng::STATE_REGIONS.to_vec();
     reg.push((this.addr() + match_player::EFFECTIVE_ABILITY, 2));
     reg.push((this.addr() + match_player::ACCELERATION, 0x88));
-    let (_, _, igual, mo, mr) = crate::comparison::side_by_side(&reg, || o(this.addr()), || crate::rng::without_counting(|| update_attributes(this.addr())));
-    SCOREBOARD.record(igual, || format!("update_attributes original={:x?} rust={:x?}", mo, mr));
+    let fix = core::cell::Cell::new(false);
+    let (_, _, igual, mo, mr) = crate::comparison::side_by_side(&reg, || o(this.addr()),
+        || fix.set(crate::comparison::with_fix_check(|| crate::rng::without_counting(|| update_attributes(this.addr()))).1));
+    // the approved fix 0x6ec010 (creativity from CA 125) is not a divergence
+    SCOREBOARD.record(igual || fix.get(), || format!("update_attributes original={:x?} rust={:x?}", mo, mr));
 }
 
 /// Comparer for `match_performance`.
@@ -318,8 +321,11 @@ pub(crate) unsafe extern "thiscall" fn compare_match_performance(this: usize, ma
     if !engine.is_null() {
         reg.push(((engine.addr() as isize + (engine::SIDE_OUT_OF_POSITION as isize) + this.side() as isize) as usize, 1));
     }
-    let (_, _, igual, mo, mr) = crate::comparison::side_by_side(&reg, || o(this.addr(), mark), || crate::rng::without_counting(|| match_performance(this.addr(), mark)));
-    SCOREBOARD.record(igual, || format!("match_performance({}) original={:x?} rust={:x?}", mark, mo, mr));
+    let fix = core::cell::Cell::new(false);
+    let (_, _, igual, mo, mr) = crate::comparison::side_by_side(&reg, || o(this.addr(), mark),
+        || fix.set(crate::comparison::with_fix_check(|| crate::rng::without_counting(|| match_performance(this.addr(), mark))).1));
+    // the approved fixes 0x6ef644 (a byte kept at 127) and 0x6ec010 (creativity from CA 125) are not divergences
+    SCOREBOARD.record(igual || fix.get(), || format!("match_performance({}) original={:x?} rust={:x?}", mark, mo, mr));
 }
 
 /// Comparer for `evolve_moment`.

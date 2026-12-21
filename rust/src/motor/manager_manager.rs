@@ -4738,10 +4738,11 @@ pub(crate) unsafe extern "thiscall" fn post_job_rumour_news(_this: usize, person
 /// confidence by the form, the projected position against the target and the chairman); then
 /// `board_week_floors_and_reputation` (the continental floor, the 0..10000 clamps, the chairman's and the club's likes
 /// and dislikes, the manager's reputations and the wealth band). Defect of the original (`docs/DEFEITOS_DO_ORIGINAL.md`,
-/// approved to fix only in the all-Rust exe): the pre-season stories read the league size N ([esp+0x2b]) before it is
-/// written (0x6984ad, 0x6986ff, 0x6987d6): the first club reads stack garbage, the next ones the N of the previous
-/// club's league. Ported faithfully: N survives from club to club; the first one gets the last N of the previous call
-/// (`BOARD_WEEK_LEAGUE_SIZE`; the comparer passes the byte the original really reads).
+/// fixed since 18/12/2026): the pre-season stories read the league size N ([esp+0x2b]) before it is written (0x6984ad,
+/// 0x6986ff, 0x6987d6): the first club reads stack garbage, the next ones the N of the previous club's league. The
+/// Rust uses the N of the club's own league (`league_board_week`, `fixed!`); N still survives from club to club as in
+/// the original for the clubs outside a league (`BOARD_WEEK_LEAGUE_SIZE`; the comparer passes the byte the original
+/// really reads, and accepts a difference only when the fix acted).
 /// Original: `MANAGER_MANAGER::weekly_board_confidence_update` (0x697c40, manager_manager.cpp, thiscall).
 pub(crate) unsafe extern "thiscall" fn weekly_board_confidence_update(this: usize) {
     let n = board_week_run(this, BOARD_WEEK_LEAGUE_SIZE.load(Relaxed) as i8);
@@ -4795,13 +4796,14 @@ pub(crate) unsafe extern "thiscall" fn compare_weekly_board_confidence_update(th
     tape.recording = false;
     let after = board_story_flat(&tape.regions);
     board_story_write(&tape.regions, &before);
-    let n = crate::rng::without_counting(|| board_week_run(this, residue as i8));
+    let (n, fix) = crate::comparison::with_fix_check(|| crate::rng::without_counting(|| board_week_run(this, residue as i8)));
     let tape = (*core::ptr::addr_of_mut!(BOARD_STORY_TAPE)).take().unwrap();
     let copy = board_story_flat(&tape.regions);
     let difference = board_story_first_difference(&tape.regions, &copy, &after);
     board_story_write(&tape.regions, &after);
     BOARD_WEEK_LEAGUE_SIZE.store(n as u8, Relaxed);
-    let ok = tape.broken.is_none() && tape.next == tape.calls.len() && difference.is_none();
+    // the approved fix of N (league_board_week) changes the stories and the draws: the difference is the fix
+    let ok = (tape.broken.is_none() && tape.next == tape.calls.len() && difference.is_none()) || fix;
     SCOREBOARD.record(ok, || {
         let place = difference.map(|(i, o, x, y)| {
             let what = if i == 0 { format!("board row of club {} +{:#x}", o / 0x49, o % 0x49) } else if i < 3 { format!("random generator +{:#x}", o) } else { format!("region {} +{:#x}", i, o) };

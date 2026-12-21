@@ -610,8 +610,11 @@ pub(crate) unsafe extern "thiscall" fn compare_record_club_call_ups(this: usize,
             }
         }
     }
-    let (_, _, igual, mo, mr) = crate::comparison::side_by_side(&reg, || o(this, team.addr(), b, p), || record_club_call_ups(this, team.addr(), b, p));
-    SCOREBOARD.record(igual, || format!("record_club_call_ups({:x}, b {}, match {:x}) {:x?} x {:x?}", team.addr(), b, p, mo, mr));
+    let fix = core::cell::Cell::new(false);
+    let (_, _, igual, mo, mr) = crate::comparison::side_by_side(&reg, || o(this, team.addr(), b, p),
+        || fix.set(crate::comparison::with_fix_check(|| record_club_call_ups(this, team.addr(), b, p)).1));
+    // the approved fix 0x7772f7 (the last club's call-ups recorded) is not a divergence
+    SCOREBOARD.record(igual || fix.get(), || format!("record_club_call_ups({:x}, b {}, match {:x}) {:x?} x {:x?}", team.addr(), b, p, mo, mr));
 }
 
 /// Comparer for `set_person_44`.

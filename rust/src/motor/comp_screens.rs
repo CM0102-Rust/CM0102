@@ -732,8 +732,14 @@ pub(crate) unsafe extern "thiscall" fn compare_comp_stats_update_season_end_reco
         (read_usize(G_CLUB_COMP_HISTORY_TABLE), read_u32(G_CLUB_COMP_HISTORY_COUNT) as usize * COMP_HISTORY_ROW_SIZE),
         (G_COMP_STATS_SORT_CONTEXT, 4),
     ];
-    let (ro, rr, equal, mo, mr) = crate::comparison::side_by_side(&regions, || o(stats), || comp_stats_update_season_end_records(stats));
-    SCOREBOARD.record(equal && ro == rr, || format!("Comp_Stats::update_season_end_records({:#x}): differences in {:?}", stats, first_differences(&mo, &mr)));
+    let fix = core::cell::Cell::new(false);
+    let (ro, rr, equal, mo, mr) = crate::comparison::side_by_side(&regions, || o(stats), || {
+        let (v, acted) = crate::comparison::with_fix_check(|| comp_stats_update_season_end_records(stats));
+        fix.set(acted);
+        v
+    });
+    // the approved fix 0x4a19f0 (no rating record for 3 games or fewer) is not a divergence
+    SCOREBOARD.record((equal || fix.get()) && ro == rr,|| format!("Comp_Stats::update_season_end_records({:#x}): differences in {:?}", stats, first_differences(&mo, &mr)));
     ro
 }
 
