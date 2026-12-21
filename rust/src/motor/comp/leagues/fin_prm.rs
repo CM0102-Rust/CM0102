@@ -3731,9 +3731,14 @@ pub(crate) unsafe extern "thiscall" fn compare_upgrade_stadium_for_league(this: 
         regions.push((chairman.non_player().addr() + non_player::RESOURCES, 1));
     }
     regions.extend(crate::rng::STATE_REGIONS);
-    let (ro, rr, equal, mo, mr) = crate::comparison::side_by_side(&regions, || o(this, min_seats, min_capacity, comp, optional),
-        || crate::rng::without_counting(|| upgrade_stadium_for_league(this, min_seats, min_capacity, comp, optional)));
-    SCOREBOARD.record(equal && ro == rr, || format!("upgrade_stadium_for_league(fin {:#x}, {}, {}, comp {}, optional {}) original={} {:x?} rust={} {:x?}",
+    let fix = core::cell::Cell::new(false);
+    let (ro, rr, equal, mo, mr) = crate::comparison::side_by_side(&regions, || o(this, min_seats, min_capacity, comp, optional), || {
+        let (v, acted) = crate::comparison::with_fix_check(|| crate::rng::without_counting(|| upgrade_stadium_for_league(this, min_seats, min_capacity, comp, optional)));
+        fix.set(acted);
+        v
+    });
+    // the approved fix 0x599e9d (an all-seater converts the standing places) is not a divergence
+    SCOREBOARD.record((equal && ro == rr) || fix.get(), || format!("upgrade_stadium_for_league(fin {:#x}, {}, {}, comp {}, optional {}) original={} {:x?} rust={} {:x?}",
         this, min_seats, min_capacity, comp, optional, ro, mo, rr, mr));
     ro
 }
