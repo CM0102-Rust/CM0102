@@ -74,9 +74,14 @@ pub(crate) unsafe extern "thiscall" fn compare_renew_officials(this: usize, comp
     }
     let mut reg = crate::rng::STATE_REGIONS.to_vec();
     reg.extend([(read_usize(G_OFFICIAL_TABLE), total * 0x2b), (read_usize(this), total * 0x11), (G_MOUSE_LEFT_BUTTON_DOWN, 4)]);
-    let (r, n, igual, mo, mr) = crate::comparison::side_by_side(&reg, || o(this, comp),
-        || crate::rng::without_counting(|| renew_officials(this, comp)));
-    SCOREBOARD.record(igual && r == n, || {
+    let fix = core::cell::Cell::new(false);
+    let (r, n, igual, mo, mr) = crate::comparison::side_by_side(&reg, || o(this, comp), || {
+        let (v, acted) = crate::comparison::with_fix_check(|| crate::rng::without_counting(|| renew_officials(this, comp)));
+        fix.set(acted);
+        v
+    });
+    // the approved fix 0x79cee0 (the referee's second name from the second-name table) is not a divergence
+    SCOREBOARD.record((igual || fix.get()) && r == n, || {
         let (a, b) = (&mo.0, &mr.0);
         let dif: Vec<usize> = (0..a.len()).flat_map(|q| (0..a[q].1.len()).filter(move |&i| a[q].1[i] != b[q].1[i]).map(move |i| a[q].0 + i)).take(16).collect();
         format!("renew_officials(comp {:#x}) original={} rust={}, differences em {:x?}", comp, r, n, dif)
