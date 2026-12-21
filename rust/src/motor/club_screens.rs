@@ -11255,7 +11255,7 @@ pub(crate) unsafe fn status_code(p: usize, club: usize, fixture: usize, interest
     let club = Club(club);
     let injury = exe::injury_get_player_injury_status(read_usize(G_INJURY), p);
     let condition = exe::injury_get_condition(read_usize(G_INJURY), p, 1);
-    let mut restrictions = [0u8; 0x20];
+    let mut restrictions = [0u8; 0x2c]; // the table is 42 bytes, all of them cleared to 0xff (`clear_restriction_table`)
     let tm = read_usize(G_TRANSFER_MANAGER);
     if !fixture.is_null() {
         exe::transfer_manager_fill_squad_restrictions(tm, fixture, restrictions.as_mut_ptr(), 1);
