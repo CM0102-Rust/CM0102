@@ -30,6 +30,7 @@ macro_rules! fixed {
     ($item:expr, $($arg:tt)*) => {{
         static HITS: core::sync::atomic::AtomicU32 = core::sync::atomic::AtomicU32::new(0);
         let n = HITS.fetch_add(1, core::sync::atomic::Ordering::Relaxed) + 1;
+        crate::comparison::note_fix();
         if n <= 3 || (n % 10 == 0 && 10u32.pow(n.ilog10()) == n) {
             crate::registro::linha(&format!("fix {} (#{}): {}", $item, n, format!($($arg)*)));
         }
