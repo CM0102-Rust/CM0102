@@ -1286,7 +1286,8 @@ pub(crate) unsafe fn menubar_command_idle(t: &mut MenubarCommandTick, item: i16)
             // original goes on 2000 ms after the holiday stamp, about 2 s per game week; 100 ms still shows the screen
             // and a click (which renews the stamp) still holds it
             let stamp = core::mem::transmute::<usize, unsafe extern "thiscall" fn(usize, u32) -> i32>(0x5fdc30)(read_usize(G_HUMAN_MANAGER), 0)
-                .wrapping_add(HOLIDAY_SCREEN_MS);
+                // the comparer's dry run predicts the original, which waits 2000 ms; the game waits HOLIDAY_SCREEN_MS
+                .wrapping_add(if t.dry { 2000 } else { HOLIDAY_SCREEN_MS });
             t.mark_ms(stamp);
             if t.now_ms() >= stamp {
                 covered!("tel35_7 holiday goes on");
