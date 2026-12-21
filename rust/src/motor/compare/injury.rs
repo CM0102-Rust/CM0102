@@ -327,8 +327,9 @@ pub(crate) unsafe extern "thiscall" fn compare_spread_illness_outbreaks(this: us
 /// Comparer for `injury_player_in_close_season`.
 pub(crate) unsafe extern "stdcall" fn compare_injury_player_in_close_season(person: usize) -> u32 {
     let r = original_fn::<unsafe extern "stdcall" fn(usize) -> u32>(IDX_INJURY_PLAYER_IN_CLOSE_SEASON)(person);
-    let n = injury_player_in_close_season(person);
-    SCOREBOARD.record(r == n, || format!("injury_player_in_close_season({:x}) original={} rust={}", person, r, n));
+    let (n, fix) = crate::comparison::with_fix_check(|| injury_player_in_close_season(person));
+    // the approved fix 0x62cf1e (a club with a match to come is not in its close season) is not a divergence
+    SCOREBOARD.record(r == n || fix,|| format!("injury_player_in_close_season({:x}) original={} rust={}", person, r, n));
     r
 }
 
@@ -472,11 +473,13 @@ pub(crate) unsafe extern "thiscall" fn compare_update_player_fitness(this: usize
     let e = crate::rng::STATE_REGIONS;
     let reg = [(rec, 31), (general + staff_state::UNREST_LEVEL, 1), (G_FITNESS_UPDATE_CACHE_DATE, 0x2c), e[0], e[1]];
     END_INJURY_REACHED.store(false, Relaxed);
+    let fix = core::cell::Cell::new(false);
     let (_, _, igual, mo, mr) = crate::comparison::side_by_side_light(&reg, || o(this, person.addr()), || {
         END_INJURY_DRY_RUN.store(true, Relaxed);
-        crate::rng::without_counting(|| update_player_fitness(this, person.addr()));
+        fix.set(crate::comparison::with_fix_check(|| crate::rng::without_counting(|| update_player_fitness(this, person.addr()))).1);
         END_INJURY_DRY_RUN.store(false, Relaxed);
     });
+    let igual = igual || fix.get(); // the approved fix 0x62c976 (in season with a match to come) is not a divergence
     if END_INJURY_REACHED.load(Relaxed) {
         covered!("cpw_8 end of injury only in the original");
         return;

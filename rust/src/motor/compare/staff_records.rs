@@ -59,8 +59,11 @@ pub(crate) unsafe extern "thiscall" fn compare_record_match_result(this: usize, 
             reg.push((r.addr(), 0xd2));
         }
     }
-    let (_, _, igual, mo, mr) = crate::comparison::side_by_side(&reg, || o(this, p.addr(), m), || record_match_result(this, p.addr(), m));
-    SCOREBOARD.record(igual, || format!("record_match_result(game {:#x}) original={:x?} rust={:x?}", p.addr(), mo, mr));
+    let fix = core::cell::Cell::new(false);
+    let (_, _, igual, mo, mr) = crate::comparison::side_by_side(&reg, || o(this, p.addr(), m),
+        || fix.set(crate::comparison::with_fix_check(|| record_match_result(this, p.addr(), m)).1));
+    // the approved fix 0x868830 (the away manager's own rating in his season points) is not a divergence
+    SCOREBOARD.record(igual || fix.get(),|| format!("record_match_result(game {:#x}) original={:x?} rust={:x?}", p.addr(), mo, mr));
 }
 
 /// Comparer for `add_league_finish_records`.
