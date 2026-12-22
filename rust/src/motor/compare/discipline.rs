@@ -112,7 +112,7 @@ pub(crate) unsafe extern "thiscall" fn compare_clear_bans_invalid_for_club(this:
     core::ptr::copy_nonoverlapping(r as *const u8, before.as_mut_ptr(), 29);
     let mut plan: [Option<usize>; 4] = [None; 4];
     let mut doubt = [false; 4];
-    for k in 0..4usize {
+    let (_, fix) = crate::comparison::with_fix_check(|| for k in 0..4usize {
         let rule = before[k * 5];
         if rule == 0xff {
             continue;
@@ -125,7 +125,7 @@ pub(crate) unsafe extern "thiscall" fn compare_clear_bans_invalid_for_club(this:
                 plan[k] = Some(e);
             }
         }
-    }
+    });
     original_fn::<unsafe extern "thiscall" fn(usize, usize, u32, usize)>(IDX_CLEAR_BANS_INVALID_FOR_CLUB)(this, person, nada, club);
     let mut after = [0u8; 29];
     core::ptr::copy_nonoverlapping(r as *const u8, after.as_mut_ptr(), 29);
@@ -140,7 +140,9 @@ pub(crate) unsafe extern "thiscall" fn compare_clear_bans_invalid_for_club(this:
             None => *v == before[k * 5..k * 5 + 5],
         };
     }
-    SCOREBOARD.record(ok, || format!("clear_bans_invalid_for_club({}) plan {:x?} before {:02x?} after {:02x?}", id, plan, before, after));
+    // the approved fix 0x7e833c (a nation's body covers the clubs of its divisions) is not a divergence, here and in the
+    // two below
+    SCOREBOARD.record(ok || fix, || format!("clear_bans_invalid_for_club({}) plan {:x?} before {:02x?} after {:02x?}", id, plan, before, after));
 }
 
 /// Comparer for `restore_held_bans`.
@@ -153,7 +155,7 @@ pub(crate) unsafe extern "thiscall" fn compare_clear_bans_invalid_for_club(this:
 pub(crate) unsafe extern "thiscall" fn compare_restore_held_bans(this: usize, person: usize) {
     let id = read_usize(person) as u32;
     let r = discipline_record(this, id);
-    let p = return_bans_plan(this, person);
+    let (p, fix) = crate::comparison::with_fix_check(|| return_bans_plan(this, person));
     let mut before = [0u8; 29];
     core::ptr::copy_nonoverlapping(r as *const u8, before.as_mut_ptr(), 29);
     original_fn::<unsafe extern "thiscall" fn(usize, usize)>(IDX_RESTORE_HELD_BANS)(this, person);
@@ -170,7 +172,7 @@ pub(crate) unsafe extern "thiscall" fn compare_restore_held_bans(this: usize, pe
     }
     expected[0x1c] = p.rest;
     ok &= after == expected;
-    SCOREBOARD.record(ok, || format!("restore_held_bans({}) club {:x} expected {:02x?} after {:02x?}", id, p.club, expected, after));
+    SCOREBOARD.record(ok || fix, || format!("restore_held_bans({}) club {:x} expected {:02x?} after {:02x?}", id, p.club, expected, after));
 }
 
 /// Comparer for `update_ban_progress`.
@@ -295,7 +297,7 @@ pub(crate) unsafe extern "thiscall" fn compare_hold_bans_for_loan(this: usize, p
     if sheet == 0 {
         return original_fn::<unsafe extern "thiscall" fn(usize, usize)>(IDX_HOLD_BANS_FOR_LOAN)(this, player);
     }
-    let (reg, vagas) = suspensions_to_store(this, sheet, player);
+    let ((reg, vagas), fix) = crate::comparison::with_fix_check(|| suspensions_to_store(this, sheet, player));
     let mut expected = core::slice::from_raw_parts(reg as *const u8, 29).to_vec();
     for &k in &vagas {
         expected[5 * k as usize..5 * k as usize + 5].fill(0xff);
@@ -303,7 +305,7 @@ pub(crate) unsafe extern "thiscall" fn compare_hold_bans_for_loan(this: usize, p
     expected[0x1c] = expected[0x1c].wrapping_add(vagas.len() as u8);
     original_fn::<unsafe extern "thiscall" fn(usize, usize)>(IDX_HOLD_BANS_FOR_LOAN)(this, player);
     let after = core::slice::from_raw_parts(reg as *const u8, 29).to_vec();
-    SCOREBOARD.record(after == expected, || format!("hold_bans_for_loan({:x}) slots {:?} {:x?} x {:x?}", player, vagas, after, expected));
+    SCOREBOARD.record(after == expected || fix, || format!("hold_bans_for_loan({:x}) slots {:?} {:x?} x {:x?}", player, vagas, after, expected));
 }
 
 /// Comparer for `is_one_booking_from_ban`.

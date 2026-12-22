@@ -346,11 +346,11 @@ pub(crate) const PENDING_BAN_FIXTURE: usize = 0x20;
 /// Returns the player's disciplinary entry in this ruling body, adding one when he has none and `create` is set.
 ///
 /// The index comes from the player's discipline record (`ruling_body_entry_index`). Without one and without `create`:
-/// 0. With `create`: a held ban of the body's rule set in the record slot (`Discipline::find_held_ban`) is the error
-/// box of line 0x295 (and goes on); a full array grows by 100 entries (`realloc`, or `malloc` the first time; failing,
-/// the error box of line 0x2b0 and 0); the new entry at the end is zeroed with the player's id and no ban (−1), and its
-/// index goes into the player's record (`Discipline::set_slot`). An index outside the array clears the record's slot
-/// (−1) and gives 0; otherwise the entry's address.
+/// 0. With `create`: a held ban of the body's rule set in the record slot (`Discipline::find_held_ban`) comes back to
+/// the slot (the original shows the error box of line 0x295 and goes on); a full array grows by 100 entries (`realloc`,
+/// or `malloc` the first time; failing, the error box of line 0x2b0 and 0); the new entry at the end is zeroed with the
+/// player's id and no ban (−1), and its index goes into the player's record (`Discipline::set_slot`). An index outside
+/// the array clears the record's slot (−1) and gives 0; otherwise the entry's address.
 /// Original: `RulingBody::find_or_add_discipline_entry` (0x7e82e0, ruling_body.cpp, thiscall, ret 8).
 pub(crate) unsafe extern "thiscall" fn find_or_add_discipline_entry(this: usize, id: u32, create: u32) -> usize {
     let d = read_usize(G_DISCIPLINE);
@@ -362,9 +362,16 @@ pub(crate) unsafe extern "thiscall" fn find_or_add_discipline_entry(this: usize,
         }
         covered!("sx19_17 entry added");
         let held = exe::discipline_find_held_ban(d, id as i32, slot);
-        if held != 0 && read_u8(held + 5) == rule { // the held ban's rule set
-            show_error_at(RULING_BODY_CPP, 0x295);
+        if held != 0 && read_u8(held + held_ban::SLOT_DATA) == rule { // the held ban's rule set
+            // fix (DEFEITOS_DO_ORIGINAL 0x7e833c): his entry in this body is the held one (a loan to the Mexican club that
+            // plays the Libertadores, or one of before the fix of `ruling_body_covers_club`, in a save); a second one
+            // would be thrown away with its ban at the loan's end
+            fixed!("0x7e833c", "player {}: the held entry of rule set {} is back in its slot (the original would show its box and open another)", id, rule);
+            put_held_ban_back(d, id, held);
+            k = ruling_body_entry_index(this, id);
         }
+    }
+    if k == -1 {
         let count = read_i32(this + ruling_body::ENTRY_COUNT);
         if count == read_i32(this + ruling_body::ENTRY_CAPACITY) {
             let capacity = count + 100;
