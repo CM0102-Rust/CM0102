@@ -7276,24 +7276,27 @@ pub(crate) static LLIST_ADD_TAIL_TRAMPOLINE: AtomicUsize = AtomicUsize::new(0);
 pub(crate) const PROLOGUE_68D0D0: Prologue = Prologue { address: 0x68d0d0, bytes: &[0x6a, 0xff, 0x68, 0x56, 0xcb, 0x95, 0x00] };
 
 /// Gate for LLIST::add_tail (0x68d0d0): when recording, records it (by content for stack blocks in wrap-up, injury,
-/// movement and pass comparisons), else just calls it.
-pub(crate) unsafe extern "thiscall" fn gate_llist_add_tail(l: usize, p: usize, n: u32) {
-    let o: unsafe extern "thiscall" fn(usize, usize, u32) = core::mem::transmute(LLIST_ADD_TAIL_TRAMPOLINE.load(Relaxed));
+/// movement and pass comparisons), else just calls it. The copy's address goes back to who asked: a 0 is "no memory", and
+/// `find_fixtures` shows a box for it.
+pub(crate) unsafe extern "thiscall" fn gate_llist_add_tail(l: usize, p: usize, n: u32) -> usize {
+    let o: unsafe extern "thiscall" fn(usize, usize, u32) -> usize = core::mem::transmute(LLIST_ADD_TAIL_TRAMPOLINE.load(Relaxed));
     if !is_recording() {
         return o(l, p, n);
     }
+    let mut made = 0;
     if is_recording_wrap_up_calls() || is_recording_injury() || is_recording_move() || is_recording_pass() {
         // at close (and on injury) the block comes from the stack (different address in the Rust copy): checks the content
         call_recording_buffers(0x68d0d0, l, [0, n, 0, 0, 0], &[(p, n as usize)], &[], || {
-            o(l, p, n);
+            made = o(l, p, n);
             0
         });
-        return;
+        return made;
     }
     call_recording(FN_LLIST_ADD_TAIL, taped_pressure_list_addr(l, n), [p as u32, n, 0, 0, 0], || {
-        o(l, p, n);
+        made = o(l, p, n);
         0
     });
+    made
 }
 
 /// `0x6bd930` (match_eng.cpp, `CM3_MATCH_ENGINE::period_completed`) with the calls that change the game injected
