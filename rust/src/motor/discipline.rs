@@ -177,7 +177,8 @@ pub(crate) unsafe fn discipline_record(this: usize, id: u32) -> usize {
     read_usize(this + discipline_fields::PERSON_RECORDS).wrapping_add((id as usize).wrapping_mul(29))
 }
 
-/// Does the ruling body apply to the club (by nation +0x17, else continent +0x1b, else always)?
+/// Does the ruling body apply to the club (by nation +0x17, else continent +0x1b, else always)? A nation's body also
+/// covers the clubs of another nation that play in its divisions (a Canadian one in the MLS).
 pub(crate) unsafe fn ruling_body_covers_club(body: usize, club: Club) -> bool {
     let nation = read_usize(body + ruling_body::NATION_ID) as u32;
     if nation == 0xffff_ffff {
@@ -191,7 +192,72 @@ pub(crate) unsafe fn ruling_body_covers_club(body: usize, club: Club) -> bool {
         let c = club.nation().continent();
         return c != 0 && read_usize(c) as u32 == continent;
     }
-    !club.is_null() && club.nation().addr() != 0 && read_usize(club.nation().addr()) as u32 == nation
+    if club.is_null() {
+        return false;
+    }
+    let is = |of: usize| of != 0 && read_u32(of) == nation;
+    if is(club.nation().addr()) {
+        return true;
+    }
+    // fix (DEFEITOS_DO_ORIGINAL 0x7e833c): the original asks the club's own nation alone, so the league that judges the
+    // club's matches "does not cover" it: a ban of a player lent to it is put away, he is booked in that same league, and
+    // the new entry meets the held one (the box "ruling_body..cpp 661"); of a player sold to it, the ban is lost
+    let division = club.division();
+    let plays_there = !division.is_null() && is(division.nation().addr());
+    if plays_there {
+        fixed!("0x7e833c", "the ruling body of nation {} covers club {:#x}, which plays in its division (the original would say no)", nation, club.addr());
+    }
+    plays_there
+}
+
+#[cfg(test)]
+mod ruling_body_coverage_tests {
+    use super::*;
+
+    /// DEFEITOS_DO_ORIGINAL 0x7e833c: the body of nation 1 over clubs of nations 1 and 2, each in a division of nation 1,
+    /// of nation 2 or in none. The original looks at the club's own nation alone.
+    #[test]
+    fn a_nations_body_covers_the_clubs_of_its_divisions() {
+        let mut nations = [[0u8; nation::SIZE]; 2];
+        let mut divisions = [[0u8; 0x6b]; 2];
+        let mut body = [0u8; ruling_body::CONTINENT_ID + 4];
+        let mut team = [0u8; club::SIZE];
+        let at = |b: &mut [u8]| b.as_mut_ptr() as usize;
+        unsafe {
+            let countries = [at(&mut nations[0]), at(&mut nations[1])];
+            let leagues = [at(&mut divisions[0]), at(&mut divisions[1])];
+            for k in 0..2 {
+                write_u32(countries[k], k as u32 + 1);
+                write_usize(leagues[k] + competition::NATION, countries[k]);
+            }
+            let (b, c) = (at(&mut body), at(&mut team));
+            write_u32(b + ruling_body::NATION_ID, 1);
+            write_u32(b + ruling_body::CONTINENT_ID, u32::MAX);
+            let covers = |of: usize, league: usize| {
+                write_usize(c + club::NATION, of);
+                write_usize(c + club::DIVISION, league);
+                ruling_body_covers_club(b, Club(c))
+            };
+            assert!(covers(countries[0], leagues[0]) && covers(countries[0], leagues[1]) && covers(countries[0], 0));
+            assert!(covers(countries[1], leagues[0]), "a club of another nation in the body's league");
+            assert!(covers(0, leagues[0]), "a B team without a nation");
+            assert!(!covers(countries[1], leagues[1]) && !covers(countries[1], 0) && !covers(0, 0));
+            assert!(!ruling_body_covers_club(b, Club(0)));
+            write_u32(b + ruling_body::NATION_ID, u32::MAX);
+            assert!(ruling_body_covers_club(b, Club(c)), "FIFA's covers everyone");
+        }
+    }
+}
+
+/// Puts a held ban (an item of `discipline_fields::HELD_BANS`) back into its slot of the person's record; the item
+/// leaves the list, which frees it, and the count of held bans drops.
+pub(crate) unsafe fn put_held_ban_back(this: usize, id: u32, item: usize) {
+    let r = discipline_record(this, id);
+    let slot = r.wrapping_add((read_i8(item + held_ban::SLOT) as isize as usize).wrapping_mul(5));
+    write_u32(slot, read_u32(item + held_ban::SLOT_DATA));
+    write_u8(slot + 4, read_u8(item + held_ban::SLOT_DATA + 4));
+    exe::llist_remove(Llist(this + discipline_fields::HELD_BANS), item);
+    write_u8(r + discipline_record::HELD_BAN_COUNT, read_u8(r + discipline_record::HELD_BAN_COUNT).wrapping_sub(1));
 }
 
 /// Releases the entry's ban (if +6 > -1) via release_ban with the original's dirty high bits.
@@ -443,11 +509,7 @@ pub(crate) unsafe extern "thiscall" fn restore_held_bans(this: usize, person: us
             }
             covered!("cpo_11 stored one returned");
             marks[k & 3] = 1;
-            let v = r.wrapping_add(k.wrapping_mul(5));
-            write_u32(v, read_usize(item + held_ban::SLOT_DATA) as u32);
-            write_u8(v + 4, read_u8(item + 9));
-            exe::llist_remove(list, item); // libera o item
-            write_u8(r + discipline_record::HELD_BAN_COUNT, read_u8(r + discipline_record::HELD_BAN_COUNT).wrapping_sub(1));
+            put_held_ban_back(this, id, item);
         }
         item = exe::llist_get_next(list);
     }

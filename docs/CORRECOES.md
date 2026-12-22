@@ -112,6 +112,7 @@ O Lucas respondeu: seguir as sugestões, menos o 5 (adiado para o trabalho sobre
 | 24 | Convocado preso na seleção (GoHome) | investigar | **pendente**: não investigado nesta rodada |
 | 25 | Pessoa sem nome na carga | investigar | **sem defeito visível**: no banco de 2001 nenhuma pessoa tem id de nome negativo |
 | 26 | Linhas LOAN do `player_setup.cfg` (0x7a50f0) | corrigir | **corrigido**: a pessoa com ficha de jogador vem primeiro; o empréstimo recusa quem não é jogador ou já é do destino |
+| 27 | Suspenso emprestado a um clube de outro país da mesma liga (0x7e833c) | corrigir (Lucas, 22/12/2026) | **corrigido**: o órgão de um país também cobre os clubes que jogam nas divisões dele. Com três bases editadas (clubes ingleses postos na Escócia e na Irlanda, clubes escoceses na Inglaterra), a carreira parava na caixa em 08/03/2002, 19/03/2002 e 19/04/2003; com a correção, chega a 15/07/2004 nas três. No banco original a carreira da Inglaterra é a mesma, sorteio a sorteio |
 
 ## 5. Os defeitos achados ao corrigir (corrigidos, 18/12/2026)
 

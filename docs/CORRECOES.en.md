@@ -112,6 +112,7 @@ Lucas answered: follow the suggestions, except 5 (postponed to the work on save 
 | 24 | Called-up player stuck (GoHome) | investigate | **pending**: not investigated in this round |
 | 25 | Person without a name at load | investigate | **no visible defect**: in the 2001 database no person has a negative name id |
 | 26 | LOAN lines of `player_setup.cfg` (0x7a50f0) | fix | **fixed**: the person with a player sheet comes first; the loan refuses a non-player or someone already at the destination |
+| 27 | A banned player lent to a club of another country in the same league (0x7e833c) | fix (Lucas, 22/12/2026) | **fixed**: a country's body also covers the clubs that play in its divisions. With three edited databases (English clubs put in Scotland and in Ireland, Scottish ones in England) the career stopped at the box on 08/03/2002, 19/03/2002 and 19/04/2003; with the fix it reaches 15/07/2004 in all three. On the original database the career of England is the same, draw by draw |
 
 ## 5. The defects found while fixing (fixed, 18/12/2026)
 

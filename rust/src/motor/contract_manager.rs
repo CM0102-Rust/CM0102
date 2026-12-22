@@ -2895,25 +2895,8 @@ pub(crate) unsafe extern "thiscall" fn remove_held_offers(this: usize, person: u
 }
 
 /// Whether a suspension of type `t` (type vector [this], 4 bytes each) applies at the loan club.
-///
-/// By the type's competition (`+0x17`, −1 = none) being equal to the club's nation (`+0x53`, id at `+0`); with no
-/// competition, by `+0x1b` (−1: applies) being equal to [`+0x71`] of the nation. Club with no nation: does not apply.
 pub(crate) unsafe fn suspension_valid_at_club(this: usize, t: i8, club: Club) -> bool {
-    let kind = read_usize(read_usize(this).wrapping_add((t as isize as usize).wrapping_mul(4)));
-    let nation = club.nation();
-    let comp = read_usize(kind + ruling_body::NATION_ID) as i32;
-    if comp != -1 {
-        return !nation.is_null() && read_usize(nation.addr()) as i32 == comp;
-    }
-    let x = read_usize(kind + ruling_body::CONTINENT_ID) as i32;
-    if x == -1 {
-        return true;
-    }
-    if nation.is_null() {
-        return false;
-    }
-    let m = nation.continent();
-    m != 0 && read_usize(m) as i32 == x // the nation’s +0x71
+    ruling_body_covers_club(ruling_body_of_rule(this, t as u8), club)
 }
 
 /// Loan club and the 5-byte suspension slots of the player's discipline record that do not apply there (skipping the
