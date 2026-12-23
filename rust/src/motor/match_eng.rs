@@ -10514,7 +10514,54 @@ pub(crate) unsafe extern "C" fn action_order(a: *const usize, b: *const usize) -
         let w = p.effective_ability() as f64;
         ftol(s as f64 * (w * read_f64(rdata::F64_0_005) + read_f64(rdata::F64_0_5)) * p.stamina() as f64)
     };
-    strength(MatchPlayer(pb)).wrapping_sub(strength(MatchPlayer(pa)))
+    stronger_first(strength(MatchPlayer(pa)), strength(MatchPlayer(pb)))
+}
+
+/// The order of two strengths: below 0 when `a` goes first.
+/// fix (DEFEITOS_DO_ORIGINAL 0x6bd840): the original subtracts. The difference of two strengths that are garbage may not fit
+/// in 32 bits, and with the sign turned the sort walks out of the list.
+fn stronger_first(a: i32, b: i32) -> i32 {
+    b.checked_sub(a).unwrap_or_else(|| {
+        fixed!("0x6bd840", "strengths {} and {} compared, not subtracted", b, a);
+        b.cmp(&a) as i32
+    })
+}
+
+#[cfg(test)]
+mod set_piece_tests {
+    use super::*;
+
+    /// DEFEITOS_DO_ORIGINAL 0x6ceb90: a corner of side 1 with nobody on the pitch and with its goalkeeper alone there (he may
+    /// not take corners), and the taker of side −1.
+    #[test]
+    fn a_side_without_a_taker_gives_who_is_there_or_nobody() {
+        let engine = vec![0u8; 0xf600];
+        let m = Engine(engine.as_ptr() as usize);
+        unsafe {
+            for k in 0..40 {
+                m.player(k / 20, k as usize % 20).set_position(-1);
+            }
+            assert_eq!(choose_taker(m.addr(), 1, 3, 0), 0);
+            let keeper = m.player(1, 4);
+            keeper.set_position(0);
+            write_usize(m.addr() + engine::GOALKEEPER_SIDE1, keeper.addr());
+            assert_eq!(choose_taker(m.addr(), 1, 3, 0), keeper.addr());
+            assert_eq!(choose_taker(m.addr(), 0, 3, 0), 0);
+            assert_eq!(choose_taker(m.addr(), -1, 3, 0), 0);
+        }
+    }
+
+    /// DEFEITOS_DO_ORIGINAL 0x6bd840: the order of any two strengths is the same whichever comes first.
+    #[test]
+    fn the_order_of_action_never_turns() {
+        let strengths = [i32::MIN, -2_000_000_000, -5, 0, 7, 2_000_000_000, i32::MAX];
+        for (i, &a) in strengths.iter().enumerate() {
+            for (j, &b) in strengths.iter().enumerate() {
+                assert_eq!(stronger_first(a, b).signum(), (j.cmp(&i) as i32), "{a} {b}");
+            }
+        }
+        assert_eq!(stronger_first(3, 10), 7, "what fits is the original's difference");
+    }
 }
 
 /// Decides whether a context commentary (league race, club news) may play now. Ret 0xc: may context commentary `event`
