@@ -8911,14 +8911,7 @@ pub(crate) fn widget_field(display: usize, widget: i16, field: usize) -> usize {
 /// Shows the club_screens.cpp "Error" box at the given line (the game continues) and clears the left mouse flag: the
 /// original's `_splitpath` of the source path, `utils_get_version_string`, "v%s %s.%s %d" and the message box.
 pub(crate) unsafe fn club_history_error_box(line: u32) {
-    let format: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF);
-    let join: unsafe extern "C" fn(*mut u8, *mut u8, u32) -> usize = core::mem::transmute(FN_UTILS_GET_VERSION_STRING);
-    let (mut name, mut ext) = ([0u8; 256], [0u8; 256]);
-    exe::crt_strtok(CLUB_SCREENS_SOURCE, 0, 0, name.as_mut_ptr(), ext.as_mut_ptr());
-    let s = join(name.as_mut_ptr(), ext.as_mut_ptr(), line);
-    format(0xae24d0, 0x9870e8, s); // "v%s %s.%s %d"
-    exe::gui_show_message_box(0x9870e0, 0xae24d0, 0); // "Error"
-    write_u32(G_MOUSE_LEFT_BUTTON_DOWN, 0);
+    show_error_at(CLUB_SCREENS_SOURCE, line);
 }
 
 /// The 36 parameters of the club history screen as `open_club_history_screen` leaves them (`prev` = the previous
@@ -9671,14 +9664,7 @@ pub(crate) unsafe fn club_fixtures_long_date(date: usize, out: &mut [u8; 0xc8]) 
 
 /// Shows the club_screens.cpp "Error" box at the given line (the game continues) and clears the left mouse flag.
 pub(crate) unsafe fn club_tabs_error_box(line: u32) {
-    let format: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF);
-    let join: unsafe extern "C" fn(*mut u8, *mut u8, u32) -> usize = core::mem::transmute(FN_UTILS_GET_VERSION_STRING);
-    let (mut name, mut ext) = ([0u8; 256], [0u8; 256]);
-    exe::crt_strtok(0x98e598, 0, 0, name.as_mut_ptr(), ext.as_mut_ptr());
-    let s = join(name.as_mut_ptr(), ext.as_mut_ptr(), line);
-    format(0xae24d0, 0x9870e8, s); // "v%s %s.%s %d"
-    exe::gui_show_message_box(0x9870e0, 0xae24d0, 0); // "Error"
-    write_u32(G_MOUSE_LEFT_BUTTON_DOWN, 0);
+    show_error_at(0x98e598, line);
 }
 
 /// The club_screens.cpp "Error" box at `line` (the game goes on).

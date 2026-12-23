@@ -5923,7 +5923,7 @@ pub(crate) unsafe fn prepare_match_with(m: usize, game: usize, fast: u8, comment
         format(0xde1f64, text, n as i32, read_usize(j + fixture::HOME_CLUB) + club::SHORT_NAME, read_usize(j + fixture::AWAY_CLUB) + club::SHORT_NAME, comp, quando.as_ptr());
         exe::crt_strtok(0xa15884, 0, 0, nome.as_mut_ptr(), ext.as_mut_ptr());
         let s = join(nome.as_mut_ptr(), ext.as_mut_ptr(), row);
-        format(0xae24d0, 0x9870e8, s);
+        format(0xae24d0, 0x9870e8, s, nome.as_ptr(), ext.as_ptr(), row);
         exe::gui_show_message_box(0x9870e0, 0xae24d0, 0);
         write_u32(G_MOUSE_LEFT_BUTTON_DOWN, 0);
     };

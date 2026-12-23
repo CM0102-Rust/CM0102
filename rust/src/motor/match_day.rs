@@ -43,15 +43,8 @@ pub(crate) unsafe extern "C" fn won_the_match(game: usize, club: u32) -> u8 {
 
 /// Shows the "v%s %s.%s %d" error box for match_man.cpp at a line and exits the game, as the original.
 pub(crate) unsafe fn match_man_fatal_error(row: u32) -> ! {
-    let format: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF);
-    let join: unsafe extern "C" fn(*mut u8, *mut u8, u32) -> usize = core::mem::transmute(FN_UTILS_GET_VERSION_STRING);
     let exit: unsafe extern "C" fn(i32) -> ! = core::mem::transmute(FN_CRT_EXIT);
-    let (mut nome, mut ext) = ([0u8; 256], [0u8; 256]);
-    exe::crt_strtok(0xa15da4, 0, 0, nome.as_mut_ptr(), ext.as_mut_ptr());
-    let s = join(nome.as_mut_ptr(), ext.as_mut_ptr(), row);
-    format(0xae24d0, 0x9870e8, s);
-    exe::gui_show_message_box(0x9870e0, 0xae24d0, 0);
-    write_u32(G_MOUSE_LEFT_BUTTON_DOWN, 0);
+    show_error_at(0xa15da4, row);
     exe::game_fatal_cleanup();
     exe::shared_noop_ret0_5a8f60();
     exit(-1)
