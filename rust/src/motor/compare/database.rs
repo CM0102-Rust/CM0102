@@ -882,7 +882,7 @@ pub(crate) unsafe extern "thiscall" fn compare_eng_lng_free_tables(t: usize) {
 /// fewer.
 pub(crate) unsafe extern "C" fn compare_database_generate_extra_non_playing_staff() -> u32 {
     let o = original_fn::<unsafe extern "C" fn() -> u32>(IDX_DATABASE_GENERATE_EXTRA_NON_PLAYING_STAFF);
-    if any_coach_missing_from_club() {
+    if coaches_missing_from_club().next().is_some() {
         return o();
     }
     let mut regions = crate::rng::STATE_REGIONS.to_vec();
