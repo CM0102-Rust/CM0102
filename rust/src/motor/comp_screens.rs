@@ -4795,15 +4795,15 @@ pub(crate) unsafe extern "thiscall" fn comp_stats_accumulate_match_player_totals
 
 /// The name of team statistic `code` (1 "Games" .. 17 "Red Cards", `COMP_STATS_TEAM_LABELS`) into `out` (at least
 /// 0x33 bytes; else the box of line 0x7b5); an unknown code gives the box of line 0x838 and 0.
-/// Original: `comp_stats_get_team_stat_label` (0x4a2810, comp_screens.cpp, cdecl).
-pub(crate) unsafe extern "C" fn comp_stats_get_team_stat_label(code: i8, out: usize, size: i32) -> u32 {
+/// Original: `comp_stats_get_team_stat_label` (0x4a2810, comp_screens.cpp, thiscall that leaves ecx alone, ret 0xc).
+pub(crate) unsafe extern "stdcall" fn comp_stats_get_team_stat_label(code: i8, out: usize, size: i32) -> u32 {
     comp_stats_label(code, out, size, 0x33, &COMP_STATS_TEAM_LABELS, 0x7b5, 0x838)
 }
 
 /// The name of player statistic `code` (1 "Appearances" .. 17 "Average Rating", `COMP_STATS_PLAYER_LABELS`) into
 /// `out` (at least 0x33 bytes; else the box of line 0x84b); an unknown code gives the box of line 0x8ce and 0.
-/// Original: `comp_stats_get_player_stat_label` (0x4a2b10, comp_screens.cpp, cdecl).
-pub(crate) unsafe extern "C" fn comp_stats_get_player_stat_label(code: i8, out: usize, size: i32) -> u32 {
+/// Original: `comp_stats_get_player_stat_label` (0x4a2b10, comp_screens.cpp, thiscall that leaves ecx alone, ret 0xc).
+pub(crate) unsafe extern "stdcall" fn comp_stats_get_player_stat_label(code: i8, out: usize, size: i32) -> u32 {
     comp_stats_label(code, out, size, 0x33, &COMP_STATS_PLAYER_LABELS, 0x84b, 0x8ce)
 }
 
@@ -4920,8 +4920,8 @@ pub(crate) unsafe extern "thiscall" fn comp_stats_get_player_entry_value(this: u
 
 /// The name of record period `code` (1 "All Time", 2 "Current") into `out` (at least 0x32 bytes; else the box of line
 /// 0xdf0); another code gives the box of line 0xe0a and 0.
-/// Original: `comp_stats_get_record_period_label` (0x4a5010, comp_screens.cpp, cdecl).
-pub(crate) unsafe extern "C" fn comp_stats_get_record_period_label(code: i8, out: usize, size: i32) -> u32 {
+/// Original: `comp_stats_get_record_period_label` (0x4a5010, comp_screens.cpp, thiscall that leaves ecx alone, ret 0xc).
+pub(crate) unsafe extern "stdcall" fn comp_stats_get_record_period_label(code: i8, out: usize, size: i32) -> u32 {
     comp_stats_label(code, out, size, 0x32, &[0x99ccd0, 0x99ccdc], 0xdf0, 0xe0a)
 }
 
@@ -4987,12 +4987,12 @@ pub(crate) unsafe extern "thiscall" fn compare_comp_stats_accumulate_match_playe
 }
 
 /// Comparer for `comp_stats_get_team_stat_label`.
-pub(crate) unsafe extern "C" fn compare_comp_stats_get_team_stat_label(code: i8, out: usize, size: i32) -> u32 {
+pub(crate) unsafe extern "stdcall" fn compare_comp_stats_get_team_stat_label(code: i8, out: usize, size: i32) -> u32 {
     comp_stats_compare_label("comp_stats_get_team_stat_label", code, out, size, 0x33, 17, original_fn(IDX_COMP_STATS_GET_TEAM_STAT_LABEL), comp_stats_get_team_stat_label)
 }
 
 /// Comparer for `comp_stats_get_player_stat_label`.
-pub(crate) unsafe extern "C" fn compare_comp_stats_get_player_stat_label(code: i8, out: usize, size: i32) -> u32 {
+pub(crate) unsafe extern "stdcall" fn compare_comp_stats_get_player_stat_label(code: i8, out: usize, size: i32) -> u32 {
     comp_stats_compare_label("comp_stats_get_player_stat_label", code, out, size, 0x33, 17, original_fn(IDX_COMP_STATS_GET_PLAYER_STAT_LABEL), comp_stats_get_player_stat_label)
 }
 
@@ -5019,7 +5019,7 @@ pub(crate) unsafe extern "thiscall" fn compare_comp_stats_get_player_entry_value
 }
 
 /// Comparer for `comp_stats_get_record_period_label`.
-pub(crate) unsafe extern "C" fn compare_comp_stats_get_record_period_label(code: i8, out: usize, size: i32) -> u32 {
+pub(crate) unsafe extern "stdcall" fn compare_comp_stats_get_record_period_label(code: i8, out: usize, size: i32) -> u32 {
     comp_stats_compare_label("comp_stats_get_record_period_label", code, out, size, 0x32, 2, original_fn(IDX_COMP_STATS_GET_RECORD_PERIOD_LABEL), comp_stats_get_record_period_label)
 }
 
@@ -7466,7 +7466,7 @@ pub(crate) unsafe fn comp_stats_club_games(this: usize, entry: usize) -> f64 {
 
 /// A label routine side by side over its buffer and its answer; the error cases (the box) the original only.
 pub(crate) unsafe fn comp_stats_compare_label(name: &str, code: i8, out: usize, size: i32, min: i32, known: i8,
-    original: unsafe extern "C" fn(i8, usize, i32) -> u32, copy: unsafe extern "C" fn(i8, usize, i32) -> u32) -> u32 {
+    original: unsafe extern "stdcall" fn(i8, usize, i32) -> u32, copy: unsafe extern "stdcall" fn(i8, usize, i32) -> u32) -> u32 {
     if out == 0 || size < min || code < 1 || code > known {
         return original(code, out, size);
     }
