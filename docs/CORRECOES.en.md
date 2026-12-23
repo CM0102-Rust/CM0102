@@ -126,3 +126,41 @@ Lucas answered: follow the suggestions, except 5 (postponed to the work on save 
 - `SweSecond::create_section_stage` (0x892670): a club beyond the count keeps its division.
 - `match_pl.cpp`: the ten bytes +0x10e..+0x117 stop at 127 (before, only marking and positioning).
 - `cash_format_money` (0x441c10): a one-digit amount comes out with its digit (the original wrote "0").
+
+## 6. Match, rules and screens (23/12/2026)
+
+Seventeen defects of the original, fixed in v2.0.5. The defect and the effect of each are in the section "Match, rules and screens" of [DEFEITOS_DO_ORIGINAL.en.md](DEFEITOS_DO_ORIGINAL.en.md).
+
+| Group | Items | Does it change a career in which nothing goes wrong? |
+|---|---|---|
+| The match | nobody to take a set piece (0x6ceb90); the squares of the pitch: the 12th on one square (0x6f484d, 0x6f3a60, 0x6cdd00), who is not on the square he says (0x6f472d, 0x6cdd50), the empty place (0x6cd35c and five more) and the square off the pitch (0x6f46b0); the person who is twice in the squad at the computer's substitution (0x6e1090); the order of action (0x6bd840) | no: they only act where the original closes or writes out of place |
+| Rare crashes | the club that is not in the statistics (0x850880 and the other `set_club_progress`); the club without a country in the reserves (0x7e6c07); the ban of who has no club (0x669bd0) | no |
+| Rule | the second team in the relegation play-off (0x68527e) | **yes**: it changes who goes down. Of the game's leagues only Sweden's Second Division has second teams that may not go up and the relegation play-off |
+| Screens and texts | the news "No league fate yet" (0x48c6d0); 127 clubs in the Team Stats (0x495976); the menu higher than the screen in columns (0x40344c) | no |
+| Edited databases | rows 29, 30 and 31 of section 4 | no |
+| No effect in the plain game | Select Team with one league (0x822696, in an exe with NickPatcher's "Manage any team"); the hall of fame in a country without a table (0x5ef330); the mark past the 32nd league (0x5ed461, 0x81ea7e) | no |
+
+**The proofs:**
+
+- **Unit tests** with synthetic memory: the squares of the pitch (`grid_tests`), who takes a set piece and the order of action (`set_piece_tests`), the substitution (`substitution_tests`), the progress without the club (`progress_tests`), the menu in columns (`popup_tests`) and the mark (`menu_button_tests`).
+- **The forced faults:** a test DLL, at the extension point `botao.dll` ([EXTENSAO.en.md](EXTENSAO.en.md)), puts the matches of a career of England, with the match engine on, in each state, to 01/09/2001. Before is v2.0.4:
+
+| Forced fault | Before | Now |
+|---|---|---|
+| an empty place in the list of a square | the game closes | reaches the date |
+| the count of a square above its players | the game closes | reaches the date |
+| a player who says he is in another place | reaches the date | reaches the date |
+| a player sent off the pitch | the game closes | reaches the date |
+| a 12th on the pitch and the twelve on one square | the game closes | reaches the date |
+| a substitute who is the same person as one who plays | the game closes | reaches the date |
+| only the goalkeeper on the pitch | the game closes | reaches the date |
+| nobody of a side on the pitch | the game closes | reaches the date: the quick simulation decides the rest |
+| the season of who has no club | the game closes | reaches the date |
+| the reserve match of a club without a country | the game closes | reaches the date |
+| the season's end in each country | the box hall_of_fame.cpp 315 | reaches the date, with the 213 countries asked |
+| the news of who goes through or is out | "ERROR: No league fate yet for ..." | the game's own line ("... qualified ...", "... failed to qualify ..."), and nothing when there is nothing to say |
+
+- **The career does not change** when nothing goes wrong. England to 01/07/2002 is v2.0.4's: 465,303,994 draws, `768dbc45e24a1ace`, 19,519 matches and the same bank. With the match engine on, to 20/06/2002, too: 2,333,078,796 draws, `a91557abb3425161`, and none of the repairs acted. The eight leagues (ENG SCO IRL ITA ESP FRA GER POR) to 01/07/2002, too: 1,499,741,256 draws, `3ef798df043d6f7c`. In Sweden to 01/01/2004 the play-off rule never had to act.
+- **The standalone exe** equals the DLL in England and in the eight leagues. The normal game, at 800 × 600 and at 1920 × 1080: the settings, a new game and the load of a save, without a crash.
+- **Against the original's machine code:** `conferir_assinaturas.py` (2,477 functions) and `convencoes.py` (6,589 routines), without an error.
+- **In the game:** the Team Stats of the FA Cup with 127 clubs, down to the last one of the list. The menu in columns is proven only in the unit test: in a new game of six seasons, with the original database, no menu needed it.
