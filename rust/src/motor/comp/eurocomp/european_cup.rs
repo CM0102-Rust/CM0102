@@ -2861,7 +2861,8 @@ pub(crate) unsafe extern "C" fn compare_news_post_insurance_payout(club: usize, 
 /// style 1) and, by the wording, 0 the template 0x9c4b04, 1 0x9c4b9c, others 0x9c4c50, each with the club's short name
 /// and its gender (`FN_LANGLIB_SPRINTF` into the shared buffer 0xde1f64, with 100 among the arguments as the original
 /// passes it); then the name's link to the player (0x7d7, when the names still match, `exe::database_staff_matches_names`)
-/// and the club's (0x7d5). Headline: "<player> watched" (0x9c4ad4) with the short name (style 5) and the player's link.
+/// and the club's (0x7d5). Headline: "<player> watched" (0x9c4ad4) with the short name (style 5), linked to the player's
+/// contract (0x7da).
 /// Original: `news_write_scout_watching_text` (0x587370, european_cup.cpp, cdecl).
 pub(crate) unsafe extern "C" fn news_write_scout_watching_text(news: usize, body: u32, text: usize) {
     let slot = |k: i8| exe::newsitem_get_slot(news, k as u32);
@@ -2883,13 +2884,13 @@ pub(crate) unsafe extern "C" fn news_write_scout_watching_text(news: usize, body
         covered!("cx04_12 scout watching text body");
         story_lang!(PRAISE_TEXT_BUFFER, format, g, g, 0x64, club.addr() + club::SHORT_NAME, nm);
         exe::text_set_string(text, PRAISE_TEXT_BUFFER as *const u8);
-        link_story_person(text, nm, id, names);
+        link_story_person(text, nm, id, names, 0x7d7);
         exe::text_add_link(text, (club.addr() + club::SHORT_NAME) as *const u8, 0x7d5, club);
     } else {
         exe::database_format_name_from_ids(names[0], names[1], names[2], name.as_mut_ptr(), 0x190, 5, id);
         story_lang!(PRAISE_TEXT_BUFFER, 0x9c4ad4, nm); // "<player> watched"
         exe::text_set_string(text, PRAISE_TEXT_BUFFER as *const u8);
-        link_story_person(text, nm, id, names);
+        link_story_person(text, nm, id, names, 0x7da);
     }
 }
 
@@ -2937,7 +2938,7 @@ pub(crate) unsafe extern "C" fn news_insurance_payout_text(news: usize, body: u3
         exe::database_format_name_from_ids(names[0], names[1], names[2], name.as_mut_ptr(), 0x190, 1, id);
         story_lang!(o, 0x9c7334, g, g, 0x64, club.addr() + club::SHORT_NAME, money.as_ptr() as usize, nm);
         exe::text_set_string(text, out.as_ptr());
-        link_story_person(text, nm, id, names);
+        link_story_person(text, nm, id, names, 0x7d7);
         if club_id > -1 {
             exe::text_add_link(text, (club.addr() + club::NAME) as *const u8, 0x7d5, club);
         }
@@ -2945,7 +2946,7 @@ pub(crate) unsafe extern "C" fn news_insurance_payout_text(news: usize, body: u3
         exe::database_format_name_from_ids(names[0], names[1], names[2], name.as_mut_ptr(), 0x190, 5, id);
         story_lang!(o, 0x9c72cc, g, g, club.addr() + club::SHORT_NAME, nm);
         exe::text_set_string(text, out.as_ptr());
-        link_story_person(text, nm, id, names);
+        link_story_person(text, nm, id, names, 0x7d7);
     }
 }
 
@@ -2984,12 +2985,12 @@ pub(crate) unsafe fn club_player_story(item: &mut [u32; LOCAL_NEWS_WORDS], kind:
     n
 }
 
-/// Links a formatted name to the person of the given id (`exe::text_add_link`, 0x7d7) when he still bears the names
+/// Links a formatted name to the person of the given id (`exe::text_add_link`, `link`) when he still bears the names
 /// (`exe::database_staff_matches_names`); as `news_text_link_person`, for a name buffer of any size.
-pub(crate) unsafe fn link_story_person(text: usize, name: usize, id: u32, names: [u32; 3]) {
+pub(crate) unsafe fn link_story_person(text: usize, name: usize, id: u32, names: [u32; 3], link: u32) {
     let person = staff_at(id as i32 as isize);
     if exe::database_staff_matches_names(person, names[0], names[1], names[2], 0usize) != 0 {
-        exe::text_add_link(text, name as *const u8, 0x7d7, person);
+        exe::text_add_link(text, name as *const u8, link, person);
     }
 }
 
