@@ -11362,7 +11362,10 @@ pub(crate) unsafe extern "thiscall" fn collect_offer_news_recipients(this: usize
             && (buyer.is_null() || Contract(exe::contract_manager_get_loan_contract(read_usize(G_CONTRACT_MANAGER), target)).club() != read_usize(buyer.addr()))
     };
     if flags & 4 != 0 {
-        if loan_elsewhere() {
+        if target.club_job().is_null() && loan_elsewhere() {
+            // fix (CORRECOES 30): the original asks for the second team of no club, and shows the box "Database..cpp 17353" at each bid
+            fixed!("0x8d1130", "player {} has a loan and no club: nobody there to be told of the bid", read_i32(target.addr()));
+        } else if loan_elsewhere() {
             let mut flag = 0u32;
             let linked = exe::club_get_linked_b_team(target.club_job(), &mut flag, 1);
             *out.add(n as usize) = if linked != 0 && flag == 0 { linked } else { target.club_job().addr() };
