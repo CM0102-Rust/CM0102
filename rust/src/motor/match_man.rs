@@ -2026,6 +2026,36 @@ pub(crate) unsafe extern "thiscall" fn select_automatically(t: usize, other: usi
 // simplification: allocates the list and the rotation arrays and calls 24 routines still original; no comparison
 // own, validated by the career (Rust x original), like those of the 145th, 148th and 149th.
 
+/// The place the person won in the new line-up, for the match player whose turn it is; marked as taken.
+/// fix (DEFEITOS_DO_ORIGINAL 0x6e1090, 0x6e182d): the original looks for the person among the 20 and, with him there twice,
+/// both keep his place: one more comes on than goes off, the side has 12 on the pitch, and the commentary reads the
+/// one who went off from a slot nobody wrote. A place goes to one match player: they never come on more than they go off.
+pub(crate) fn place_won(place: &[usize], taken: &mut [bool; 20], person: usize) -> Option<usize> {
+    let won = (0..place.len()).find(|&k| place[k] == person && !taken[k]);
+    match won {
+        Some(k) => taken[k] = true,
+        None if place.contains(&person) => fixed!("0x6e1090", "person {:#x} is twice in the match squad: his place is already taken (the original would leave 12 on the pitch)", person),
+        None => {}
+    }
+    won
+}
+
+#[cfg(test)]
+mod substitution_tests {
+    use super::*;
+
+    /// DEFEITOS_DO_ORIGINAL 0x6e1090: eleven places won by eleven people, one of them twice among the match players.
+    #[test]
+    fn a_person_twice_in_the_squad_takes_one_place() {
+        let place: Vec<usize> = (101..112).collect();
+        let squad = [101, 102, 103, 104, 104, 105, 106, 107, 108, 109, 110, 111, 200];
+        let mut taken = [false; 20];
+        let on: Vec<Option<usize>> = squad.iter().map(|&s| place_won(&place, &mut taken, s)).collect();
+        assert_eq!(on.iter().flatten().count(), 11);
+        assert_eq!((on[3], on[4], on[12]), (Some(3), None, None));
+    }
+}
+
 /// Match clock minute (`engine::CLOCK` / 11) capped at the end of the current period (`engine::PERIOD_END`: 45, 90, 105, 120).
 pub(crate) unsafe fn minute_in_period(m: Engine) -> i8 {
     let min = (m.clock() as i32 / 11) as i8;
@@ -2178,21 +2208,10 @@ pub(crate) unsafe fn substitute_with(c: MatchManager, goalkeeper: u8, call: &mut
     let mut entraram = [0usize; 20];
     let mut sairam = [0usize; 20];
     let (mut ne, mut ns) = (0usize, 0usize);
+    let mut taken = [false; 20];
     for i in 0..n1 {
-        let mut j = c.players();
-        let mut found = false;
-        for _ in 0..20 {
-            if read_usize(j + match_player::STAFF) == sheets[i] {
-                found = true;
-                break;
-            }
-            j += 0x1be;
-        }
-        if !found || j == 0 {
-            write_u32(G_MOUSE_LEFT_BUTTON_DOWN, 0);
-            continue;
-        }
-        let slot = (0..slots).find(|&k| place[k] == read_usize(j + match_player::STAFF));
+        let j = list[i];
+        let slot = place_won(&place[..slots], &mut taken, sheets[i]);
         match slot {
             Some(k) => {
                 if read_i8(j + match_player::POSITION) == -1 {
