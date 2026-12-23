@@ -1278,11 +1278,18 @@ pub(crate) unsafe extern "thiscall" fn compare_reset_official_stats(this: usize,
 }
 
 /// Copies the statistics rows of the officials who referee a league competition (`comp_officials_range`) into `out`
-/// (17 bytes each) and returns how many (a word; 0 for no competition or a non-positive count).
+/// (17 bytes each), at most 100 of them (as many as `get_comp_official_count` says and its caller makes room for), and
+/// returns how many (a word; 0 for no competition or a non-positive count).
 /// Original: `OfficialsManager::copy_comp_official_stats` (0x79d1f0, officials_manager.cpp, thiscall, ret 8).
 pub(crate) unsafe extern "thiscall" fn copy_comp_official_stats(this: usize, comp: usize, out: usize) -> i16 {
     let Some((first, count)) = comp_officials_range(this, comp) else { return 0 };
     covered!("sx16_5 copy the officials' rows");
+    // fix (DEFEITOS_DO_ORIGINAL 0x79d1f0): the original copies them all, and a nation with more than 100 closes the game at the
+    // Referee Stats of a competition with no officials of its own
+    if count > 0x64 {
+        fixed!("0x79d1f0", "{} officials, with room for 100", count);
+    }
+    let count = count.min(0x64);
     let rows = read_usize(this + officials_manager_fields::GRADE_ROWS);
     for k in 0..count.max(0) as usize {
         let from = rows + (first as usize + k) * OFFICIAL_STATS_SIZE;
@@ -1299,6 +1306,9 @@ pub(crate) unsafe extern "thiscall" fn compare_copy_comp_official_stats(this: us
     let rng = crate::comparison::MemorySnapshot::read(&crate::rng::STATE_REGIONS);
     let n = crate::rng::without_counting(|| comp_officials_range(this, comp)).map(|(_, c)| c.max(0) as usize).unwrap_or(0);
     rng.write_back();
+    if n > 0x64 {
+        return copy_comp_official_stats(this, comp, out); // (the original writes past the room there is: 0x79d1f0)
+    }
     let mut regions = crate::rng::STATE_REGIONS.to_vec();
     regions.push((out, n.max(1) * OFFICIAL_STATS_SIZE));
     let (r, c, same, mo, mr) = crate::comparison::side_by_side(&regions, || o(this, comp, out), || copy_comp_official_stats(this, comp, out));

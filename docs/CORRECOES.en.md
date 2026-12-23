@@ -113,6 +113,7 @@ Lucas answered: follow the suggestions, except 5 (postponed to the work on save 
 | 25 | Person without a name at load | investigate | **no visible defect**: in the 2001 database no person has a negative name id |
 | 26 | LOAN lines of `player_setup.cfg` (0x7a50f0) | fix | **fixed**: the person with a player sheet comes first; the loan refuses a non-player or someone already at the destination |
 | 27 | A banned player lent to a club of another country in the same league (0x7e833c) | fix (Lucas, 22/12/2026) | **fixed**: a country's body also covers the clubs that play in its divisions. With three edited databases (English clubs put in Scotland and in Ireland, Scottish ones in England) the career stopped at the box on 08/03/2002, 19/03/2002 and 19/04/2003; with the fix it reaches 15/07/2004 in all three. On the original database the career of England is the same, draw by draw |
+| 28 | Referee Stats in a country with more than 100 officials (0x79d1f0) | fix (Lucas, 23/12/2026) | **fixed**: the screen has room for 100, the original copies all those of the country when the competition has none of its own, and the game closes. Now the first 100 are copied. Only the screen changes: no career uses this copy |
 
 ## 5. The defects found while fixing (fixed, 18/12/2026)
 
