@@ -672,6 +672,12 @@ pub(crate) unsafe extern "C" fn compare_read_date_span_record_from_news(news: us
 pub(crate) unsafe extern "thiscall" fn can_clubs_field_reserve_sides(_this: usize, fixture: usize, check_date: u32) -> u32 {
     let fixture = Fixture(fixture);
     let f = fixture;
+    // fix (DEFEITOS_DO_ORIGINAL 0x7e6c07): a club of no country (one that a database closed) has no reserve match; the original
+    // reads its nation and closes
+    if [f.home_club(), f.away_club()].iter().any(|c| !c.is_null() && c.nation().is_null()) {
+        fixed!("0x7e6c07", "no reserve match for a club of no country");
+        return 0;
+    }
     let nation_is_turkey = |club: usize| read_i32(read_usize(club + club::NATION)) == read_i32(KEY_NATION_TURKEY);
     if check_date != 0 {
         let home = f.home_club().addr();
