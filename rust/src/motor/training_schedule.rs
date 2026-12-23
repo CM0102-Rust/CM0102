@@ -4,11 +4,11 @@ use super::*;
 /// this schedule: those on its slot, all of them for the Overview (type 0xff) and the injured ones (`Injury` status 2)
 /// for No Training (type 0).
 ///
-/// `TRAINING_SCHEDULE::count_players(list, out, compare)`: with `compare`, the list is sorted first (`qsort`, 50 of 5
+/// `TRAINING_SCHEDULE::count_players(out, list, compare)`: with `compare`, the list is sorted first (`qsort`, 50 of 5
 /// bytes); `out`, when given, is emptied (`exe::llist_clear`) and gets each counted entry (5 bytes). Returns the count
 /// (a byte).
 /// Original: `TRAINING_SCHEDULE::count_players` (0x8b5000, training_schedule.cpp, thiscall, ret 0xc).
-pub(crate) unsafe extern "thiscall" fn count_players(this: usize, list: usize, out: usize, compare: usize) -> u8 {
+pub(crate) unsafe extern "thiscall" fn count_players(this: usize, out: usize, list: usize, compare: usize) -> u8 {
     if compare != 0 {
         exe::crt_qsort(list, 0x32, 5, compare);
     }
@@ -40,15 +40,15 @@ pub(crate) unsafe extern "thiscall" fn count_players(this: usize, list: usize, o
 
 /// Comparer for `count_players`: without `out`, the count and the (sorted) list side by side; with `out`, the list
 /// gets new nodes, so only the original, and its count must match the list's.
-pub(crate) unsafe extern "thiscall" fn compare_count_players(this: usize, list: usize, out: usize, compare: usize) -> u8 {
+pub(crate) unsafe extern "thiscall" fn compare_count_players(this: usize, out: usize, list: usize, compare: usize) -> u8 {
     let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, usize, usize) -> u8>(IDX_COUNT_PLAYERS);
     if out != 0 {
-        let r = o(this, list, out, compare);
+        let r = o(this, out, list, compare);
         let listed = Llist(out).count();
         SCOREBOARD.record(listed as u8 == r, || format!("count_players (training screen): {} counted, {} listed", r, listed));
         return r;
     }
-    let (r, c, equal, mo, mr) = crate::comparison::side_by_side(&[(list, 250usize)], || o(this, list, out, compare), || count_players(this, list, out, compare));
+    let (r, c, equal, mo, mr) = crate::comparison::side_by_side(&[(list, 250usize)], || o(this, out, list, compare), || count_players(this, out, list, compare));
     SCOREBOARD.record(equal && r == c, || format!("count_players (training screen): original {} rust {}, differences in {:?}", r, c, first_differences(&mo, &mr)));
     r
 }
