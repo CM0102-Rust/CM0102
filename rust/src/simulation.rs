@@ -179,11 +179,10 @@ pub unsafe fn match_finished(engine: usize) {
     // the engine keeps the address of the fixture it plays (+0x4792), which for the simulated matches is a local of the
     // caller: a stack address that moves whenever the code changes. It is left out of the hash (zeroed while hashing),
     // so the matches' fingerprint compares builds and not stack layouts (branch desempenho, 18/12/2026)
-    // (and its copies, unaligned at +0x9069 and +0x9139 seen: every place holding the same address is zeroed)
+    // (and its two copies, unaligned at +0x9069 and +0x9139; nowhere else: in the exe the address is 0x0b000b00, and the
+    // same four bytes are also data of some matches)
     let kept = core::ptr::read_unaligned((engine + 0x4792) as *const u32);
-    let places: Vec<usize> = if kept == 0 { Vec::new() } else {
-        (engine..engine + 0xf63b - 3).filter(|&a| core::ptr::read_unaligned(a as *const u32) == kept).collect()
-    };
+    let places: Vec<usize> = [0x4792, 0x9069, 0x9139].into_iter().map(|at| engine + at).filter(|&a| core::ptr::read_unaligned(a as *const u32) == kept).collect();
     for &a in &places {
         core::ptr::write_unaligned(a as *mut u32, 0);
     }
