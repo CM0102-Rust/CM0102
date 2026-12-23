@@ -3019,7 +3019,7 @@ Mutações: `mutacoes/leva256.py` (39, pela carreira até 2002-06-01, confirmand
 | `linha_da_nacao()` | 0x669340 | cdecl | key_nation.cpp: a primeira linha da tabela das 35 nações-chave com a nação dada, ou 4 |
 | `linha_da_nacao_do_clube()` | 0x669360 | cdecl | key_nation.cpp: a linha da nação escolhida do clube; seleção, 1; nação não escolhida, a linha do continente dela, ou 3 |
 | `ano_da_temporada_do_clube()` | 0x669950 | cdecl | key_nation.cpp: o ano da temporada do clube: o ano anterior antes do dia de início da temporada da linha dele |
-| `clube_na_temporada()` | 0x669bd0 | cdecl | key_nation.cpp: pelos dias de início e fim da linha da nação do clube e o dia de hoje: se está na temporada e as datas de início e fim com o ano certo |
+| `clube_na_temporada()` | 0x669bd0 | cdecl | key_nation.cpp: pelos dias de início e fim da linha da nação do clube e o dia de hoje: se está na temporada e as datas de início e fim com o ano certo; sem clube, vale a linha de um clube sem nação (correção de 23/12/2026) |
 | `continente_principal()` | 0x6695c0 | cdecl | key_nation.cpp: o continente da nação do humano, ou o da primeira nação principal da tabela |
 | `nacao_principal()` | 0x669600 | cdecl | key_nation.cpp: a nação do humano, ou a primeira nação principal da tabela |
 | `estatistica_da_categoria()` | 0x7c1e30 | thiscall | player_stats.cpp: a estatística pedida do registro da categoria (sem registro, o padrão para a nota e a média), ou as notas combinadas das categorias 2 a 5 |

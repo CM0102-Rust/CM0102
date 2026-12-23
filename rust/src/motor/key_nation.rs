@@ -111,12 +111,20 @@ pub(crate) unsafe fn write_date(dst: usize, day: i16, year: u16) {
 ///
 /// Called by the club in season `0x547770`, the fitness `0x62a920`, `0x62c680` and `0x62ce30`, the month of the season
 /// end `0x4d45f0` and the transfer date `0x8cee70`. TapeCall for every player: no counter.
+///
+/// fix (DEFEITOS_DO_ORIGINAL 0x669bd0): without a club (the ban of a player who lost his, 0x55e3ff) the original reads the
+/// nation of nobody. He gets the row of a club without a nation.
 /// Original: `key_nation_club_in_season` (0x669bd0, key_nation.cpp, cdecl).
 pub(crate) unsafe extern "C" fn key_nation_club_in_season(club: usize, start: usize, end: usize) -> u32 {
     let club = Club(club);
     let mut row = G_LEAGUE_EUROPE_NATION;
     let mut c: i16 = 0x28;
-    let nation = club.nation().addr();
+    let nation = if club.is_null() {
+        fixed!("0x669bd0", "the season of a player without a club (the original would crash)");
+        0
+    } else {
+        club.nation().addr()
+    };
     if nation != 0 {
         if let Some(k) = (0..0x23usize).find(|&k| read_usize(G_LEAGUE_TABLE + 72 * k) == nation) {
             row = G_LEAGUE_TABLE + 72 * k;

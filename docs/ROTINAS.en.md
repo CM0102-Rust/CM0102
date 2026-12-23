@@ -3021,7 +3021,7 @@ Mutations: `mutacoes/leva256.py` (39, by the career to 2002-06-01, confirming th
 | `linha_da_nacao()` | 0x669340 | cdecl | key_nation.cpp: the first row of the 35 key nation table holding the given nation, or 4 |
 | `linha_da_nacao_do_clube()` | 0x669360 | cdecl | key_nation.cpp: the row of the club's chosen nation; national side, 1; nation not chosen, the row of its continent, or 3 |
 | `ano_da_temporada_do_clube()` | 0x669950 | cdecl | key_nation.cpp: the club's season year: the previous year before the season start day of its row |
-| `clube_na_temporada()` | 0x669bd0 | cdecl | key_nation.cpp: by the start and end days of the club nation row and today: whether it is in season and the start and end dates with the right year |
+| `clube_na_temporada()` | 0x669bd0 | cdecl | key_nation.cpp: by the start and end days of the club nation row and today: whether it is in season and the start and end dates with the right year; without a club, the row of a club without a nation counts (fix of 23/12/2026) |
 | `continente_principal()` | 0x6695c0 | cdecl | key_nation.cpp: the continent of the human's nation, or that of the first main nation of the table |
 | `nacao_principal()` | 0x669600 | cdecl | key_nation.cpp: the human's nation, or the first main nation of the table |
 | `estatistica_da_categoria()` | 0x7c1e30 | thiscall | player_stats.cpp: the requested statistic of the category record (without a record, the default for the rating and the average), or the combined ratings of categories 2 to 5 |
