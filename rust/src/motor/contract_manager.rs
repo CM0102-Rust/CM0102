@@ -6309,8 +6309,7 @@ pub(crate) unsafe extern "thiscall" fn compare_contract_manager_post_offer_respo
 /// "Error" box and writes nothing. The body: agreed (state 2) `offer_text_accepted_body`, rejected (state 1)
 /// `offer_text_rejected_body`, state 3 0x9a841c (willing to negotiate, with the club's short name); another state
 /// leaves the shared text buffer as it was. Then the text (`exe::text_set_string`) and the links (`offer_text_links`).
-/// Defect of the original: the manager's name is formatted with slot 17 (the contract end code) as the person id and
-/// only when that is not negative; the body of another state shows whatever the shared buffer had.
+/// Defect of the original: the body of another state shows whatever the shared buffer had.
 /// Original: `contract_manager_write_offer_response_news_text` (0x4d4fb0, contract_manager.cpp, thiscall, ret 0xc).
 pub(crate) unsafe extern "thiscall" fn contract_manager_write_offer_response_news_text(_this: usize, news: usize, full: u32, out: usize) {
     covered!("sx07_2 offer response text");
@@ -6434,8 +6433,8 @@ pub(crate) unsafe fn human_inbox_positions() -> Vec<(usize, i32, i32)> {
 /// start, 26 the veteran, 27 the contract rebel. The days from the start to the end (365 per year, the days of the year
 /// apart) give the value (whole weeks × the wage + slot 23; from 3,000,000 down to the million, above 1,000,000 down to
 /// the half million, as money with `exe::cash_format_money`) and the years (days ÷ 365, rounded). "At home": the club
-/// is the human manager's on screen. The names: the person's in modes 1 and 5, the manager's in mode 1 when slot 17 is
-/// not negative (with slot 17 as the id, as the original passes it), the end date as a long date.
+/// is the human manager's on screen. The names: the person's in modes 1 and 5, the manager's in mode 1 when there is one
+/// (slot 13 not negative), the end date as a long date.
 pub(crate) unsafe fn offer_text_read(news: usize) -> OfferText {
     let slot = |k: u32| exe::newsitem_get_slot(news, k);
     let person = slot(0);
@@ -6507,9 +6506,9 @@ pub(crate) unsafe fn offer_text_read(news: usize) -> OfferText {
     let [n1, n2, n3] = t.names;
     exe::database_format_name_from_ids(n1, n2, n3, t.name.as_mut_ptr(), 0x190, 1, person);
     exe::database_format_name_from_ids(n1, n2, n3, t.surname.as_mut_ptr(), 0x190, 5, person);
-    if end_code as i32 > -1 {
+    if manager > -1 {
         let [m1, m2, m3] = t.manager_names;
-        exe::database_format_name_from_ids(m1, m2, m3, t.manager_name.as_mut_ptr(), 0x190, 1, end_code);
+        exe::database_format_name_from_ids(m1, m2, m3, t.manager_name.as_mut_ptr(), 0x190, 1, manager as u32);
     }
     exe::date_get_long_date_string(end.as_mut_ptr() as usize, t.end_date.as_mut_ptr() as usize, 0x12c, 0xff);
     t
