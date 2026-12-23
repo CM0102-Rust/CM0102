@@ -49,6 +49,12 @@ The list of the defects (bugs) of CM 01/02 3.9.68 that we found while porting, o
 | — | — | Community: a called-up player gets stuck with the national team and never returns to the club. | The player disappears from the club. | in the original | `CM0102Patcher` (GoHome tool) |
 | 0x79d1f0 (the room: 0x79d300) | `OfficialsManager::copy_comp_official_stats`, officials_manager.cpp | The screen makes room for 100 officials at most, and the copy writes all those of the nation when the competition has none of its own. | In a base with more than 100 officials in a country, the Referee Stats tab of a division without officials of its own closes the game. There is such a division only in a country with more than 15 (0x79bf60), with more competitions than the original's. | **fixed in the copy** (23/12/2026): the first 100 are copied | a fall seen in a bigger base, `officials_manager.rs` |
 
+## Match, rules and screens (23/12/2026)
+
+| Address (VA) | Routine/file | The defect | Effect in the game | Status | Source |
+|---|---|---|---|---|---|
+| 0x6ceb90 (boxes at lines 16009 and 15988) | `CM3_MATCH_ENGINE::pick_restart_taker`, match_eng.cpp | Chooses who takes a set piece among those of the side on the pitch. When nobody may take it (only the goalkeeper is left and he takes no corners; nobody of the side on the pitch; a kind outside 1 to 8), it shows a box and ends the program. For side −1 it reads before the list of players. | The game closes in the middle of a match of a club with too few people (the reserve matches). | **fixed** (Fixes, 23/12/2026): the first of the side on the pitch takes it, the goalkeeper too; with nobody there, the quick simulation decides the rest of the match | `match_eng.rs` `choose_taker`, `leave_to_quick_simulation` |
+
 ## Stack garbage / variable read before written
 
 | Address (VA) | Routine/file | The defect | Effect in the game | Status | Source |

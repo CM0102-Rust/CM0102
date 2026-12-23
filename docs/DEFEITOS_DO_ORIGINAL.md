@@ -49,6 +49,12 @@ A lista dos defeitos (bugs) do CM 01/02 3.9.68 que achamos ao portar, ou que a c
 | — | — | Comunidade: o convocado fica preso na seleção e não volta ao clube. | O jogador some do clube. | na original | `CM0102Patcher` (ferramenta GoHome) |
 | 0x79d1f0 (o espaço: 0x79d300) | `OfficialsManager::copy_comp_official_stats`, officials_manager.cpp | A tela reserva espaço para no máximo 100 árbitros, e a cópia grava todos os da nação quando a competição não tem os seus. | Numa base com mais de 100 árbitros num país, a aba Estatísticas Árbitros de uma divisão sem árbitros próprios fecha o jogo. Só há divisão assim num país com mais de 15 (0x79bf60), com mais competições que as do original. | **corrigido na cópia** (23/12/2026): copia os 100 primeiros | queda vista numa base maior, `officials_manager.rs` |
 
+## Partida, regras e telas (23/12/2026)
+
+| Endereço (VA) | Rotina/arquivo | O defeito | Efeito no jogo | Situação | Fonte |
+|---|---|---|---|---|---|
+| 0x6ceb90 (caixas nas linhas 16009 e 15988) | `CM3_MATCH_ENGINE::pick_restart_taker`, match_eng.cpp | Escolhe quem bate a bola parada entre os do lado em campo. Quando ninguém pode bater (só sobrou o goleiro, que não bate escanteio; ninguém do lado em campo; tipo de cobrança fora de 1 a 8), mostra a caixa e encerra o programa. Com o lado −1 lê antes da lista de jogadores. | O jogo fecha no meio de uma partida de um clube com gente de menos (os jogos de reservas). | **corrigido** (Fixes, 23/12/2026): bate o primeiro do lado que está em campo, mesmo o goleiro; sem ninguém em campo, a simulação rápida decide o resto da partida | `match_eng.rs` `choose_taker`, `leave_to_quick_simulation` |
+
 ## Lixo de pilha / variável lida antes de escrita
 
 | Endereço (VA) | Rotina/arquivo | O defeito | Efeito no jogo | Situação | Fonte |
