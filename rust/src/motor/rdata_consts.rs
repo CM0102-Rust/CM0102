@@ -447,7 +447,6 @@ pub(crate) mod rdata {
     pub(crate) const F64_5_56: usize = 0x96d798; // f64 = 5.56
     pub(crate) const F64_5_714285714: usize = 0x970400; // f64 = 5.714285714285714
     pub(crate) const F64_5_75: usize = 0x96d680; // f64 = 5.75
-    pub(crate) const F64_5_811479333ENEG_315: usize = 0x96d1b0; // f64 = 5.811479333e-315
     pub(crate) const F64_6: usize = 0x969000; // f64 = 6.0
     pub(crate) const F64_60: usize = 0x96d5f0; // f64 = 60.0
     pub(crate) const F64_600: usize = 0x96a690; // f64 = 600.0
