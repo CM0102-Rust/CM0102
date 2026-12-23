@@ -66,6 +66,7 @@ A lista dos defeitos (bugs) do CM 01/02 3.9.68 que achamos ao portar, ou que a c
 | 0x7e6c07 | `ReserveComp::can_clubs_field_reserve_sides`, record_utils.cpp | Lê a nação do clube do jogo de reservas sem conferir se ele tem uma. | Um clube sem país (extinto na base) num jogo de reservas fecha o jogo. | **corrigido** (Fixes, 23/12/2026): não há jogo de reservas para ele | `record_utils.rs` |
 | 0x669bd0 (chamada em 0x55e3ff) | `key_nation_club_in_season`, key_nation.cpp | Lê a nação do clube sem conferir se há clube. A suspensão por agredir o árbitro pergunta a temporada do clube do jogador, que pode ter ficado sem clube. | Queda ao suspender um jogador sem clube. | **corrigido** (Fixes, 23/12/2026): vale a temporada de um clube sem nação | `key_nation.rs` |
 | 0x5ef330 (a caixa hall_of_fame.cpp 315, em 0x5ef93b) | `HallOfFame::add_league_entry`, hall_of_fame.cpp | O salão da fama tem uma tabela para cada um dos 27 países jogáveis. Para um técnico de outro país segue com a tabela −1, que a rotina seguinte recusa com a caixa. | A caixa a cada fim de temporada, para quem treina num país que a base ou um módulo acrescentou. | **corrigido** (Fixes, 23/12/2026): sem tabela, nada a guardar e nenhuma caixa | `hall_of_fame.rs` |
+| 0x495976 | `comp_screens_draw_team_stats_tab`, comp_screens.cpp | As Estatísticas de Equipe pedem no máximo 75 clubes. | Numa competição maior os últimos da lista não aparecem. | **corrigido** (Fixes, 23/12/2026): até 127 | `comp_screens.rs` |
 
 ## Lixo de pilha / variável lida antes de escrita
 

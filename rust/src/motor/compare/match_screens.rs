@@ -280,8 +280,10 @@ pub(crate) unsafe fn compare_by_display_list_with(name: &str, extra: &[(usize, u
     reg.extend_from_slice(&crate::rng::STATE_REGIONS);
     // a week's training rolled by the original cannot roll again in the copy (`training_rolled_by`): not compared
     let mut rolled = false;
-    let (_, _, igual, mo, mr) = crate::comparison::side_by_side(&reg, || rolled = training_rolled_by(original), || crate::rng::without_counting(rust));
-    SCOREBOARD.record(igual || rolled, || format!("{}: differences em {:?}", name, first_differences(&mo, &mr)));
+    let (_, (_, fix), igual, mo, mr) = crate::comparison::side_by_side(&reg, || { rolled = training_rolled_by(original); ((), false) },
+        || crate::comparison::with_fix_check(|| crate::rng::without_counting(rust)));
+    // what an approved fix shows differently (0x822696) is not a divergence
+    SCOREBOARD.record(igual || rolled || fix, || format!("{}: differences em {:?}", name, first_differences(&mo, &mr)));
 }
 
 /// Comparer for `draw_action_zones_panel`.

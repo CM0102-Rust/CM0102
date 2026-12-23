@@ -2316,8 +2316,11 @@ pub(crate) unsafe extern "C" fn comp_screens_draw_average_points_tab(comp: usize
 /// The statistic comes from parameter 0x23, the sorted table from 0x24 and its count from 0x25. The View button
 /// (0x6e..0xeb) opens a popup with the 17 statistics (`comp_stats_get_team_stat_label`, items with id 0x16 and the
 /// statistic as value; the chosen one ticked, and its label, without the leading space, is the heading). A four-column
-/// list (weights 2 12 10 3) below the heading. With no table yet: `comp_stats_get_sorted_team_table` (at most 0x4b) into
-/// parameters 0x24/0x25; none: no rows. Each entry (0x76 bytes; club −1 skipped): the position (`utils_format_ordinal`),
+/// list (weights 2 12 10 3) below the heading. With no table yet: `comp_stats_get_sorted_team_table` into parameters
+/// 0x24/0x25; none: no rows.
+/// fix (DEFEITOS_DO_ORIGINAL 0x495976): at most 127 clubs, not the original's 75 (0x4b): a competition with more lost the
+/// last ones of the list.
+/// Each entry (0x76 bytes; club −1 skipped): the position (`utils_format_ordinal`),
 /// the club (a link, yellow for a human's club), in a national team competition (`comp + 0x42` = 2) the club's nation (a
 /// link to its national team), and the value (`comp_stats_format_team_stat`). The scroll row comes back from parameter
 /// 0x26 and the area goes to 0x27.
@@ -2357,7 +2360,10 @@ pub(crate) unsafe extern "C" fn comp_screens_draw_team_stats_tab(comp: usize, to
     if table == 0 {
         covered!("tel22_3 team stats table built");
         // simplification: the original passes the statistic's dword slot (its other bytes stack residue); the callee reads the byte
-        table = exe::comp_stats_get_sorted_team_table(read_usize(comp.addr() + 8), stat as u32, &mut count, 0x4b);
+        table = exe::comp_stats_get_sorted_team_table(read_usize(comp.addr() + 8), stat as u32, &mut count, 0x7f);
+        if count > 0x4b {
+            fixed!("0x495976", "{} clubs in the team statistics (the original would stop at 75)", count);
+        }
         set_screen_param(0x24, table);
         set_screen_param(0x25, count as usize);
         if table == 0 {
