@@ -2884,6 +2884,9 @@ pub(crate) unsafe extern "C" fn setup_handle_select_leagues_input(item: u32) -> 
 /// none, the original shifts by stack garbage; here the first item). The menu (0x6e, 0x91 to 0x30c, 0x217, font 3,
 /// sorted, `G_SELECTED_NATION_COUNT` items) has 3 columns and 7 rows above 12 leagues, otherwise 2 and 6; then the back
 /// (while the screen manager can go back) and next buttons.
+///
+/// fix (DEFEITOS_DO_ORIGINAL 0x81ea7e): the chosen league goes to the menu as a bit of a 32-bit mask: past the 32nd league
+/// another one was marked. From there on it takes the first place, before the menu sorts them.
 /// Original: `setup_build_select_start_season_screen` (0x81e8d0, Setup.cpp, cdecl).
 pub(crate) unsafe extern "C" fn setup_build_select_start_season_screen() {
     covered!("tel11_1 build start season");
@@ -2919,7 +2922,12 @@ pub(crate) unsafe extern "C" fn setup_build_select_start_season_screen() {
         count += 1;
     }
     let selected = read_i32(G_SELECTED_NATION_COUNT);
-    let mask = 1u32.wrapping_shl(bold);
+    if bold >= 32 {
+        fixed!("0x81ea7e", "the chosen league, the {}th, marked in Select Start Season", bold + 1);
+        core::ptr::swap_nonoverlapping(base as *mut [u8; 0xd4], (base + bold as usize * 0xd4) as *mut [u8; 0xd4], 1);
+        bold = 0;
+    }
+    let mask = 1u32 << bold;
     if selected > 0xc {
         menu(0x6e, 0x91, 0x30c, 0x217, 3, 7, 3, selected, base, mask, 1);
     } else {

@@ -58,6 +58,9 @@ pub(crate) unsafe extern "C" fn gui_add_text_area_from_text(x1: i32, y1: i32, x2
 /// in its column and row of the area with `G_GUI_COLOUR_DARK_BLUE`, size 12, the text, the group and the id; with
 /// the centred x the next button moves width + 2 to the right. The array is destroyed. The original also opens an
 /// exception frame for the array; the copy does not.
+///
+/// fix (DEFEITOS_DO_ORIGINAL 0x5ed461): the original moves the marks in a 32-bit mask, where the position 32 is the 0 again:
+/// with more than 32 buttons the exchanges took the mark to a neighbour. Here the mask has 64.
 /// Original: `gui_add_menu_buttons` (0x5ed300, gui_utils.cpp, cdecl).
 #[allow(clippy::too_many_arguments)]
 pub(crate) unsafe extern "C" fn gui_add_menu_buttons(x1: i32, y1: i32, x2: i32, y2: i32, columns: u32, rows: u32, font: u32, n: i32,
@@ -67,7 +70,10 @@ pub(crate) unsafe extern "C" fn gui_add_menu_buttons(x1: i32, y1: i32, x2: i32, 
         return 0;
     }
     covered!("tel37_4 menu buttons");
-    let mut selected = selected;
+    let mut marks = selected as u64;
+    if n > 32 && marks != 0 {
+        fixed!("0x5ed461", "{} menu buttons: the mark stays with its button (the original's mask ends at 32)", n);
+    }
     let list = gui_blocks_new_buttons(n);
     for k in 0..n as usize {
         gui_blocks_copy_button(list + k * gui_blocks_button::SIZE, buttons + k * gui_blocks_button::SIZE);
@@ -83,12 +89,7 @@ pub(crate) unsafe extern "C" fn gui_add_menu_buttons(x1: i32, y1: i32, x2: i32, 
                 let b = list + j as usize * gui_blocks_button::SIZE;
                 if gui_blocks_text_after(a + gui_blocks_button::TEXT, b + gui_blocks_button::TEXT) {
                     exe::utils_swap_bytes((a) as usize as *mut i32, (b) as usize as *mut i32, gui_blocks_button::SIZE as u32);
-                    let (bi, bj) = (1u32.wrapping_shl(i as u32), 1u32.wrapping_shl(j as u32));
-                    if selected & bi != 0 && selected & bj == 0 {
-                        selected = selected.wrapping_add(bj.wrapping_sub(bi));
-                    } else if selected & bi == 0 && selected & bj != 0 {
-                        selected = selected.wrapping_add(bi.wrapping_sub(bj));
-                    }
+                    marks = exchange_marks(marks, i as u32, j as u32);
                 }
                 j += 1;
             }
@@ -96,6 +97,7 @@ pub(crate) unsafe extern "C" fn gui_add_menu_buttons(x1: i32, y1: i32, x2: i32, 
         }
         colour_word = (list + n as usize * gui_blocks_button::SIZE) as u32;
     }
+    let selected = marks as u32; // the high words the original leaves in the colours and the font
     let area = gui_blocks_add_area([x1 as u32, y1 as u32, x2 as u32, y2 as u32, columns, 0, rows, 0, 1, 0, u32::MAX]);
     let per_row = (columns & 0xff) as i32;
     let (mut column, mut row) = (0u32, 0u32);
@@ -109,7 +111,7 @@ pub(crate) unsafe extern "C" fn gui_add_menu_buttons(x1: i32, y1: i32, x2: i32, 
             right_x = width + left_x - 1;
         }
         let colour = read_u16(rec + gui_blocks_button::COLOUR);
-        let flags = if selected & 1u32.wrapping_shl(k as u32) != 0 {
+        let flags = if marks & 1u64.wrapping_shl(k as u32) != 0 {
             colour_word = if colour != 0 { gui_blocks_low_word(selected, colour) } else { gui_blocks_low_word(colour_word, read_u16(G_GUI_COLOUR_YELLOW)) };
             0x822
         } else {
@@ -135,6 +137,33 @@ pub(crate) unsafe extern "C" fn gui_add_menu_buttons(x1: i32, y1: i32, x2: i32, 
     }
     gui_blocks_delete_buttons(list);
     1
+}
+
+/// The marks after the buttons at positions `i` and `j` changed places.
+fn exchange_marks(marks: u64, i: u32, j: u32) -> u64 {
+    let (bi, bj) = (1u64.wrapping_shl(i), 1u64.wrapping_shl(j));
+    if (marks & bi != 0) == (marks & bj != 0) { marks } else { marks ^ bi ^ bj }
+}
+
+#[cfg(test)]
+mod menu_button_tests {
+    use super::*;
+
+    /// DEFEITOS_DO_ORIGINAL 0x5ed461: 40 buttons sorted backwards by exchanges; the mark of the first goes with it.
+    #[test]
+    fn the_mark_follows_its_button_past_the_32nd() {
+        let mut buttons: Vec<u32> = (0..40).rev().collect();
+        let mut marks = 1u64 << 35; // the button 4
+        for i in 0..40 {
+            for j in i + 1..40 {
+                if buttons[i] > buttons[j] {
+                    buttons.swap(i, j);
+                    marks = exchange_marks(marks, i as u32, j as u32);
+                }
+            }
+        }
+        assert_eq!((marks, buttons[4]), (1 << 4, 4));
+    }
 }
 
 /// Adds a tab bar: up to 12 tabs on one or two rows of a strip 0x64..0x316 wide, the selected tab and its group
@@ -456,8 +485,9 @@ pub(crate) unsafe fn compare_gui_blocks(items: usize, areas: usize, extra: &[(us
         return original();
     };
     reg.extend_from_slice(extra);
-    let (r, n, same, mo, mr) = crate::comparison::side_by_side(&reg, original, rust);
-    SCOREBOARD.record(same && r == n, || format!("{}: original={} rust={} differences {:?}", what(), r, n, first_differences(&mo, &mr)));
+    let (r, (n, fix), same, mo, mr) = crate::comparison::side_by_side(&reg, || (original(), false), || crate::comparison::with_fix_check(rust));
+    let r = r.0;
+    SCOREBOARD.record(same && r == n || fix, || format!("{}: original={} rust={} differences {:?}", what(), r, n, first_differences(&mo, &mr)));
     r
 }
 
