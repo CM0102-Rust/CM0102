@@ -570,9 +570,7 @@ pub(crate) unsafe extern "thiscall" fn arg_prm_set_club_progress(this: usize, cl
         covered!("cx08_5 argentine progress capped");
         (c, b, w) = (c.min(0x12), b.min(0x12), w.min(0x12));
     }
-    write_u8(e + comp_stats_club::BEST_POSITION, b);
-    write_u8(e + comp_stats_club::CURRENT_POSITION, c);
-    write_u8(e + comp_stats_club::WORST_POSITION, w);
+    write_progress_codes(e, c, b, w);
 }
 
 /// Comparer for `arg_prm_init_relegation_averages`: only the original runs (it allocates the rows); afterwards the

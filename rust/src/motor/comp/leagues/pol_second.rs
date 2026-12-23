@@ -132,7 +132,7 @@ pub(crate) unsafe extern "thiscall" fn compare_pol_second_build_fate_news_text(t
 /// Original: `PolSecond::set_club_progress` (0x7cc800, pol_second.cpp, thiscall, ret 0x14).
 pub(crate) unsafe extern "thiscall" fn pol_second_set_club_progress(this: usize, club: usize, stage: u32, current: u32, best: u32, worst: u32) {
     let club = Club(club);
-    let mut e = CompStatsClub(exe::comp_stats_find_club_entry(League(this).comp_stats(), club));
+    let mut e = exe::comp_stats_find_club_entry(League(this).comp_stats(), club);
     let (mut c, mut b, mut w) = (current as u8, best as u8, worst as u8);
     match stage as u8 {
         0xff => {
@@ -147,7 +147,7 @@ pub(crate) unsafe extern "thiscall" fn pol_second_set_club_progress(this: usize,
         0 => {
             covered!("cx13_6 polish play-off progress");
             if read_usize(club.division().addr()) == read_usize(KEY_CLUB_COMP_POLISH_FIRST_DIVISION) {
-                e = CompStatsClub(exe::comp_stats_find_club_entry(League(comp_by_global(KEY_CLUB_COMP_POLISH_FIRST_DIVISION)).comp_stats(), club));
+                e = exe::comp_stats_find_club_entry(League(comp_by_global(KEY_CLUB_COMP_POLISH_FIRST_DIVISION)).comp_stats(), club);
                 b = polish_play_off_code(b);
                 w = polish_play_off_code(w);
                 c = polish_play_off_code(c);
@@ -159,9 +159,7 @@ pub(crate) unsafe extern "thiscall" fn pol_second_set_club_progress(this: usize,
         }
         _ => {}
     }
-    e.set_best_position(b);
-    e.set_current_position(c);
-    e.set_worst_position(w);
+    write_progress_codes(e, c, b, w);
 }
 
 /// Comparer for `pol_second_set_club_progress`: side by side on the three codes of the entry written (the First

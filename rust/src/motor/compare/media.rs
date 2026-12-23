@@ -447,7 +447,8 @@ pub(crate) unsafe fn compare_text_writer_tolerant(out: usize, original: impl FnO
     unset_gender: impl FnOnce() -> bool) {
     let mut local = [0usize; 2];
     let lp = local.as_mut_ptr() as usize;
-    let (_, _, same_rng, _, _) = crate::comparison::side_by_side(&crate::rng::STATE_REGIONS, original, || crate::rng::without_counting(|| rust(lp)));
+    let (_, (_, fix), same_rng, _, _) = crate::comparison::side_by_side(&crate::rng::STATE_REGIONS, || { original(); ((), false) },
+        || crate::comparison::with_fix_check(|| crate::rng::without_counting(|| rust(lp))));
     let (mo, mr) = (text_contents(out), text_contents(lp));
     exe::drop_text(local.as_mut_ptr());
     let show = |t: &(Vec<u8>, Vec<(Vec<u8>, u32, u32)>)| {
@@ -455,7 +456,8 @@ pub(crate) unsafe fn compare_text_writer_tolerant(out: usize, original: impl FnO
     };
     let links = same_links_but_match_text(&mo.1, &mr.1);
     let same = (mo.0 == mr.0 && links) || (links && unset_gender() && same_but_job_gender(&mo.0, &mr.0));
-    SCOREBOARD.record(same_rng && same, || format!("{}: original {} rust {}", what(), show(&mo), show(&mr)));
+    // a text an approved fix changed (0x48c6d0) is not a divergence
+    SCOREBOARD.record((same_rng && same) || fix, || format!("{}: original {} rust {}", what(), show(&mo), show(&mr)));
 }
 
 /// Equal link lists, but a match link (0x7d3) may differ when one side's text is a leftover (empty, or with a control byte): the

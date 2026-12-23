@@ -607,10 +607,8 @@ pub(crate) unsafe fn compare_group_cup_fate_news(name: &'static str, knockout: i
 /// Stores a club's three progress codes in its statistics entry (`exe::comp_stats_find_club_entry` on `league::COMP_STATS`,
 /// thiscall, ret 4, the entry not checked): `comp_stats_club::CURRENT_POSITION`, `BEST_POSITION` and `WORST_POSITION`.
 pub(crate) unsafe fn store_club_progress(this: usize, club: usize, current: u8, best: u8, worst: u8) {
-    let entry = CompStatsClub(exe::comp_stats_find_club_entry(League(this).comp_stats(), club));
-    entry.set_best_position(best);
-    entry.set_current_position(current);
-    entry.set_worst_position(worst);
+    let entry = exe::comp_stats_find_club_entry(League(this).comp_stats(), club);
+    write_progress_codes(entry, current, best, worst);
 }
 
 /// The text "{club} through to ..." of a club going through a group: the text (`langlib_sprintf`(0xde1f64, `format`, the

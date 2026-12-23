@@ -816,7 +816,7 @@ pub(crate) unsafe fn compare_group_cup_fate_news_text(name: &str, original: Fate
 /// the best code to `comp_stats_club::BEST_POSITION`, the current to `CURRENT_POSITION`, the worst to
 /// `WORST_POSITION`.
 pub(crate) unsafe fn set_group_cup_club_progress(this: usize, club: usize, stage: u32, current: u32, best: u32, worst: u32, progress: &GroupCupProgress) {
-    let entry = CompStatsClub(exe::comp_stats_find_club_entry(League(this).comp_stats(), club));
+    let entry = exe::comp_stats_find_club_entry(League(this).comp_stats(), club);
     let (mut current, mut best, mut worst) = (current as u8, best as u8, worst as u8);
     if (stage as u8 as i8) < progress.knockout {
         covered!("cx02_11 group cup progress in the groups");
@@ -824,9 +824,7 @@ pub(crate) unsafe fn set_group_cup_club_progress(this: usize, club: usize, stage
         worst = group_progress_code(worst, progress.worst);
         current = group_progress_code(current, progress.current);
     }
-    entry.set_best_position(best);
-    entry.set_current_position(current);
-    entry.set_worst_position(worst);
+    write_progress_codes(entry, current, best, worst);
 }
 
 /// Code `code` through `table` (1-based); outside it, unchanged.

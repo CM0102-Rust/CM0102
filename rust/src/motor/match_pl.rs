@@ -1187,52 +1187,182 @@ impl Engine {
     }
 }
 
+impl GridCell {
+    /// Address of place `k` in side `side`'s list.
+    pub(crate) fn place(self, side: i8, k: i8) -> *mut usize {
+        (self.0 as isize + 4 * (CELL_PLACES as isize * side as isize + k as isize)) as *mut usize
+    }
+
+    /// Address of the count of side `side`'s players on the cell.
+    pub(crate) fn count(self, side: i8) -> *mut i8 {
+        (self.0 as isize + grid_cell::OCCUPANT_COUNT as isize + side as isize) as *mut i8
+    }
+
+    /// The player in place `k` of side `side`'s list, for the loops up to `count`; None when the place is empty.
+    /// fix (DEFEITOS_DO_ORIGINAL 0x6cd35c, 0x6cd3fe, 0x6bcc55, 0x6bd2b7, 0x6bc778, 0x6c8949): the original does not look
+    /// and reads the fields of nobody, or closes the game (0x6c8949).
+    #[inline(always)]
+    pub(crate) unsafe fn occupant(self, side: i8, k: i8) -> Option<MatchPlayer> {
+        let p = MatchPlayer(*self.place(side, k));
+        if p.is_null() {
+            fixed!("0x6cd35c", "place {} of {} of a square's side {} is empty: skipped (the original would crash)", k, *self.count(side), side);
+            return None;
+        }
+        Some(p)
+    }
+}
+
+/// Places in each side's list of a grid cell.
+pub(crate) const CELL_PLACES: i8 = 11;
+
+/// Puts the player at the end of his side's list of the cell.
+/// fix (DEFEITOS_DO_ORIGINAL 0x6f484d, 0x6f3a60, 0x6cdd00): with 11 of the side there the original closes the game
+/// (0x6f484d, who comes from no cell) or writes the 12th over the other side's first player or over the two counts. Here
+/// he stands on no cell (`match_player::CELL_SLOT` −1) until his next move.
+pub(crate) unsafe fn enter_cell(p: MatchPlayer, cell: GridCell) {
+    let side = side_of_player(p);
+    let n = *cell.count(side);
+    if n >= CELL_PLACES {
+        fixed!("0x6f484d", "a 12th player of side {} on one square: he stays out of its list (the original would close the game or write over the others)", side);
+        p.set_cell_slot(-1);
+        return;
+    }
+    *cell.place(side, n) = p.addr();
+    // read again, as the original: with a side outside 0 and 1 the place may be the count itself
+    p.set_cell_slot(*cell.count(side));
+    *cell.count(side) = (*cell.count(side)).wrapping_add(1);
+}
+
+/// Takes the player out of his side's list of the cell he stands on: the last of the list takes his place.
+/// fix (DEFEITOS_DO_ORIGINAL 0x6f472d, 0x6cdd50): when he is not in the list (nobody of his side there, or another
+/// player in his place) the original gives up the move with an error box (0x6f472d), or takes out somebody else and may
+/// leave a negative count. Here nobody leaves.
+pub(crate) unsafe fn leave_cell(p: MatchPlayer, cell: GridCell) {
+    let (side, slot) = (side_of_player(p), p.cell_slot());
+    if slot < 0 {
+        return;
+    }
+    let n = *cell.count(side);
+    if slot >= n || *cell.place(side, slot) != p.addr() {
+        fixed!("0x6f472d", "a player of side {} is not on the square he says (place {} of {}): nobody leaves it", side, slot, n);
+        return;
+    }
+    *cell.place(side, slot) = *cell.place(side, n - 1);
+    *cell.count(side) = n - 1;
+    let moved = MatchPlayer(*cell.place(side, slot));
+    if !moved.is_null() {
+        moved.set_cell_slot(slot);
+    }
+}
+
+/// The square of the pitch nearest to (x, y).
+/// fix (DEFEITOS_DO_ORIGINAL 0x6f46b0, 0x6f3a60): the original makes a cell of any (x, y); off the pitch it is other data of
+/// the engine, and the player is written over it.
+pub(crate) fn on_the_pitch(x: i8, y: i8) -> (i8, i8) {
+    let inside = (x.clamp(0, 8), y.clamp(0, 11));
+    if inside != (x, y) {
+        fixed!("0x6f46b0", "square ({}, {}) off the pitch: ({}, {}) (the original would write over other data of the match)", x, y, inside.0, inside.1);
+    }
+    inside
+}
+
 /// Moves the match player to grid cell (x, y): removes him from his side's list in the old cell (the last one takes his
 /// slot +0x28), appends him to the new cell's list, updates his position (+0x102/+0x103) and, if he has the ball, the
 /// ball's position. Nothing happens when already there.
 pub(crate) unsafe extern "thiscall" fn move_to(this: usize, x: i8, y: i8) {
     let this = MatchPlayer(this);
+    let (x, y) = on_the_pitch(x, y);
     if x == this.cell_x() && y == this.cell_y() {
         return;
     }
     let engine = this.engine();
-    let list = |home: isize, l: i8, i: isize| (home + 4 * (11 * l as isize + i)) as *mut usize;
-    let how_many = |home: isize, l: i8| (home + (grid_cell::OCCUPANT_COUNT as isize) + l as isize) as *mut i8;
-    let slot = (this.addr() + match_player::CELL_SLOT) as *mut i8;
-    let new = engine.cell(x, y).addr() as isize;
-    if *slot > -1 {
-        let old = engine.cell(this.cell_x(), this.cell_y()).addr() as isize;
-        let l = side_of_player(this);
-        let n = *how_many(old, l);
-        if n == 0 {
-            return;
-        }
-        *list(old, l, *slot as isize) = *list(old, l, n as isize - 1);
-        *how_many(old, l) = n.wrapping_sub(1);
-        let v = *slot;
-        let moved = MatchPlayer(*list(old, l, v as isize));
-        if !moved.is_null() {
-            moved.set_cell_slot(v);
-        }
-        let l = side_of_player(this);
-        *slot = *how_many(new, l);
-        *how_many(new, l) = (*how_many(new, l)).wrapping_add(1);
-        *list(new, side_of_player(this), *slot as isize) = this.addr();
-    } else {
-        let l = side_of_player(this);
-        *slot = *how_many(new, l);
-        *how_many(new, l) = (*how_many(new, l)).wrapping_add(1);
-        if *how_many(new, side_of_player(this)) > 11 {
-            exe::crt_exit(-1);
-        }
-        *list(new, l, *slot as isize) = this.addr();
-    }
+    leave_cell(this, engine.cell(this.cell_x(), this.cell_y()));
+    enter_cell(this, engine.cell(x, y));
     this.set_cell_x(x);
     this.set_cell_y(y);
     let engine = this.engine();
     if this == engine.ball_holder() {
         engine.set_ball_x(x);
         this.engine().set_ball_y(this.cell_y());
+    }
+}
+
+#[cfg(test)]
+mod grid_tests {
+    use super::*;
+
+    /// A match engine and `n` players of side 0 who stand on no square yet.
+    fn pitch(n: usize) -> (Vec<u8>, Vec<[u8; 0x1be]>) {
+        let engine = vec![0u8; 0xf600];
+        let players = vec![[0u8; 0x1be]; n];
+        for p in &players {
+            let p = MatchPlayer(p.as_ptr() as usize);
+            unsafe {
+                write_usize(p.addr() + match_player::ENGINE, engine.as_ptr() as usize);
+                p.set_cell_slot(-1);
+            }
+        }
+        (engine, players)
+    }
+
+    /// DEFEITOS_DO_ORIGINAL 0x6f484d, 0x6f3a60: twelve of a side on one square, and then two of them leave it.
+    #[test]
+    fn a_square_holds_eleven_of_a_side() {
+        let (engine, players) = pitch(12);
+        let m = Engine(engine.as_ptr() as usize);
+        let p = |k: usize| MatchPlayer(players[k].as_ptr() as usize);
+        unsafe {
+            for k in 0..12 {
+                move_to(p(k).addr(), 3, 4);
+            }
+            let (cell, other) = (m.cell(3, 4), m.cell(3, 5));
+            assert_eq!((*cell.count(0), *cell.count(1), *cell.place(1, 0)), (11, 0, 0));
+            assert_eq!((p(10).cell_slot(), p(11).cell_slot(), p(11).cell_x(), p(11).cell_y()), (10, -1, 3, 4));
+            move_to(p(11).addr(), 3, 5);
+            assert_eq!((*cell.count(0), *other.count(0), p(11).cell_slot()), (11, 1, 0));
+            move_to(p(2).addr(), 3, 5);
+            assert_eq!((*cell.count(0), *cell.place(0, 2), p(10).cell_slot()), (10, p(10).addr(), 2));
+            assert_eq!((*other.count(0), p(2).cell_slot()), (2, 1));
+        }
+    }
+
+    /// DEFEITOS_DO_ORIGINAL 0x6f472d: a player who says he is in another's place, or on an empty square, leaves.
+    #[test]
+    fn who_is_not_on_the_square_takes_nobody_out() {
+        let (engine, players) = pitch(2);
+        let m = Engine(engine.as_ptr() as usize);
+        let (there, stray) = (MatchPlayer(players[0].as_ptr() as usize), MatchPlayer(players[1].as_ptr() as usize));
+        unsafe {
+            move_to(there.addr(), 3, 4);
+            for (x, y, slot) in [(3, 4, 0), (7, 7, 3)] {
+                stray.set_cell_x(x);
+                stray.set_cell_y(y);
+                stray.set_cell_slot(slot);
+                move_to(stray.addr(), 5, 5);
+                assert_eq!((*m.cell(3, 4).count(0), *m.cell(3, 4).place(0, 0), there.cell_slot()), (1, there.addr(), 0));
+                assert_eq!((*m.cell(7, 7).count(0), *m.cell(5, 5).count(0), stray.cell_slot()), (0, 1, 0));
+                move_to(stray.addr(), 5, 6);
+                assert_eq!(*m.cell(5, 5).count(0), 0);
+            }
+        }
+    }
+
+    /// DEFEITOS_DO_ORIGINAL 0x6f46b0 and 0x6cd35c: a square off the pitch, and a count above the players of the list.
+    #[test]
+    fn the_pitch_ends_and_an_empty_place_is_nobody() {
+        let (engine, players) = pitch(1);
+        let m = Engine(engine.as_ptr() as usize);
+        let p = MatchPlayer(players[0].as_ptr() as usize);
+        unsafe {
+            for (to, at) in [((9, 12), (8, 11)), ((-1, 5), (0, 5)), ((4, -3), (4, 0)), ((8, 11), (8, 11))] {
+                move_to(p.addr(), to.0, to.1);
+                assert_eq!((p.cell_x(), p.cell_y(), *m.cell(at.0, at.1).count(0)), (at.0, at.1, 1));
+            }
+            let cell = m.cell(8, 11);
+            *cell.count(0) = 2;
+            assert_eq!(cell.occupant(0, 0), Some(p));
+            assert_eq!(cell.occupant(0, 1), None);
+        }
     }
 }
 
@@ -4336,27 +4466,12 @@ pub(crate) unsafe fn grid_step_injected(m: Engine, p: MatchPlayer, ox: i8, oy: i
         call(FN_MATCH_EVENTS_ADD_EVENT, m.commentator(), [code, m.addr() as u32, a3, a4, u32::MAX]);
     };
     let side = p.side();
-    let home = |x: i8, y: i8| m.cell(x, y).addr();
-    let slot = |c: usize, k: i8| (c as isize + (side as isize * 0xb + k as isize) * 4) as *mut usize;
-    let count = |c: usize| (c as isize + side as isize + (grid_cell::OCCUPANT_COUNT as isize)) as *mut i8;
+    // off the pitch with the ball: the ball is out below, and he stays on the edge's square
+    let step = (nx, ny);
+    let (nx, ny) = on_the_pitch(nx, ny);
     if p.cell_x() != nx || p.cell_y() != ny {
-        let new = home(nx, ny);
-        if p.cell_slot() < 0 {
-            p.set_cell_slot((*count(new) as u8) as i8);
-            *count(new) = (*count(new)).wrapping_add(1);
-            *slot(new, p.cell_slot()) = p.addr();
-        } else {
-            let old = home(p.cell_x(), p.cell_y());
-            *slot(old, p.cell_slot()) = *slot(old, (*count(old)).wrapping_sub(1));
-            *count(old) = (*count(old)).wrapping_sub(1);
-            let q = *slot(old, p.cell_slot());
-            if q != 0 {
-                write_u8(q + match_player::CELL_SLOT, p.cell_slot() as u8);
-            }
-            p.set_cell_slot((*count(new) as u8) as i8);
-            *count(new) = (*count(new)).wrapping_add(1);
-            *slot(new, p.cell_slot()) = p.addr();
-        }
+        leave_cell(p, m.cell(p.cell_x(), p.cell_y()));
+        enter_cell(p, m.cell(nx, ny));
     }
     p.set_cell_x((nx as u8) as i8);
     p.set_cell_y((ny as u8) as i8);
@@ -4434,8 +4549,8 @@ pub(crate) unsafe fn grid_step_injected(m: Engine, p: MatchPlayer, ox: i8, oy: i
         tire_fatigue(p.addr(), k, -1);
     }
     if p == m.ball_holder() || lost {
-        m.set_ball_x(((p.cell_x() as u8)) as i8);
-        m.set_ball_y(((p.cell_y() as u8)) as i8);
+        m.set_ball_x(step.0);
+        m.set_ball_y(step.1);
         let (bx, by) = (m.ball_x(), m.ball_y());
         if !(bx >= 0 && by >= 0 && by < 0xc && bx < 9) {
             covered!("movement ball out");
@@ -4534,8 +4649,9 @@ pub(crate) unsafe fn compare_player_move(p: MatchPlayer, a1: u32, a2: u32, a3: u
     let write = RECORD_716.swap(true, Relaxed);
     let a7 = RECORD_A7.swap(true, Relaxed);
     let mov = RECORD_MOVE.swap(true, Relaxed);
+    let mut fix = false;
     let (r, _, igual, sequencia, k) = compare_com_fita(reg, || o(p.addr(), a1, a2, a3, a4, a5), |chamar| {
-        player_move_injected(p, a1 as u8 as i8, a2 as u8 as i8, a3 as u16 as i16, a4 as u8, a5 as u8, &mut |rotina, this, args| {
+        fix = crate::comparison::with_fix_check(|| player_move_injected(p, a1 as u8 as i8, a2 as u8 as i8, a3 as u16 as i16, a4 as u8, a5 as u8, &mut |rotina, this, args| {
             let mask = match rotina {
                 0x6d6f70 => [0xff_ffff, u32::MAX, 0xff, 0xff, 0xff],
                 0x6cd770 => [0xff, 0xff, 0xffff, 0xff, u32::MAX],
@@ -4548,13 +4664,14 @@ pub(crate) unsafe fn compare_player_move(p: MatchPlayer, a1: u32, a2: u32, a3: u
                 _ => [0xff, 0, 0, 0, 0],
             };
             chamar(rotina, this, args, mask)
-        });
+        })).1;
         0
     });
     RECORD_MOVE.store(mov, Relaxed);
     RECORD_A7.store(a7, Relaxed);
     RECORD_716.store(write, Relaxed);
-    SCOREBOARD.record(igual && sequencia, || format!("move_to_cell(action {:#x}) {} chamadas: {}", a3 as u16, k, tape_detail()));
+    // the fixes of the squares (0x6f3a60, 0x6f46b0, 0x6f472d) are not a divergence
+    SCOREBOARD.record((igual && sequencia) || fix, || format!("move_to_cell(action {:#x}) {} chamadas: {}", a3 as u16, k, tape_detail()));
     r
 }
 
@@ -5119,12 +5236,11 @@ pub(crate) unsafe fn dribble_injected(p: MatchPlayer, mode: u8, call: &mut dyn F
             let e = random(ftol_x87(p.moment_decisions() as f64 * read_f64(rdata::F64_30)));
             if e > random(200) {
                 // the opponents on the same square
-                let home = m.cell(x0() as i8, y0() as i8).addr();
-                let other = (side == 0) as usize;
+                let cell = m.cell(x0() as i8, y0() as i8);
+                let other = (side == 0) as i8;
                 let mut i = 0i8;
-                while i < read_i8(home + other + grid_cell::OCCUPANT_COUNT) {
-                    let q = read_usize(home + other * 44 + i as usize * 4);
-                    if read_i8(q + match_player::YELLOW_CARDS) != 0 {
+                while i < *cell.count(other) {
+                    if cell.occupant(other, i).is_some_and(|q| read_i8(q.addr() + match_player::YELLOW_CARDS) != 0) {
                         l14 = l14.wrapping_add(random(ftol_x87((p.match_form() as i32 * 100) as f64 + fl(match_player::DRIBBLING) * read_f32(rdata::F32_125) as f64)));
                     }
                     i += 1;

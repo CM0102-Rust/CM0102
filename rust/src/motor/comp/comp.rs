@@ -754,8 +754,8 @@ pub(crate) unsafe extern "thiscall" fn compare_comp_set_fixture_substitutes(this
 
 /// Writes the news text of a club's fate in a competition into Text `text`.
 ///
-/// `Comp::build_fate_news_text(club, outcome, _, _, fixture, next_stage, _, verdict, body, text)` (thiscall, ret 0x28;
-/// the third, fourth and seventh arguments are not read). With a fixture (a cup tie) the text is the shared cup line:
+/// `Comp::build_fate_news_text(club, outcome, _, stage_name, fixture, next_stage, _, verdict, body, text)` (thiscall, ret
+/// 0x28; the third and seventh arguments are not read). With a fixture (a cup tie) the text is the shared cup line:
 /// with `body`, `comp_util_write_cup_tie_result_news(club, fixture, verdict, outcome, next_stage, text)`, otherwise
 /// `comp_util_write_cup_win_or_defeat_news(club, fixture, outcome, text)`. Without one, by the `outcome` byte: 5 the
 /// club wins the competition, 0 promotion, 1 reaches the play-offs, 2 drops into the play-offs, 3 relegated. The line
@@ -763,10 +763,12 @@ pub(crate) unsafe extern "thiscall" fn compare_comp_set_fixture_substitutes(this
 /// index `club`) and, in the body, the competition's long name and gender (in the headline of a title, its short name
 /// and gender; the other headlines carry only the club); then `exe::text_set_string` and the links: the club (0x7d5)
 /// and the competition name (0x7d0), except in the other headlines and, for the body of a title, when the competition
-/// is a friendly one (`exe::friendly_is_friendly_competition`). Any other outcome writes "ERROR: No league fate yet for
-/// <short name>" (crt sprintf) as the text.
+/// is a friendly one (`exe::friendly_is_friendly_competition`).
+/// fix (DEFEITOS_DO_ORIGINAL 0x48c6d0): for any other outcome the original writes "ERROR: No league fate yet for <short
+/// name>". Who goes through to another stage (6, 7) or is out (−2) gets the game's own line for it
+/// (`comp_util_write_group_qualify_news`), with the stage's name when it has one; the rest have nothing to say.
 /// Original: `Comp::build_fate_news_text` (0x48c6d0, comp.cpp, thiscall, ret 0x28).
-pub(crate) unsafe extern "thiscall" fn comp_build_fate_news_text(this: usize, club: i32, outcome: u32, _a3: u32, _a4: u32, fixture: usize, next_stage: u32,
+pub(crate) unsafe extern "thiscall" fn comp_build_fate_news_text(this: usize, club: i32, outcome: u32, _a3: u32, stage_name: u32, fixture: usize, next_stage: u32,
     _a7: u32, verdict: u32, body: u32, text: usize) {
     if fixture != 0 {
         if body != 0 {
@@ -793,9 +795,9 @@ pub(crate) unsafe extern "thiscall" fn comp_build_fate_news_text(this: usize, cl
         3 => (0x99b540, 0x99b510), // relegated
         _ => {
             covered!("cx01_2 fate: no fate");
-            let sprintf: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF);
-            sprintf(0xde1f64, 0x99b4ec, comp.short_name_addr()); // "ERROR: No league fate yet for %s"
-            exe::text_set_string(text, 0xde1f64 as *const u8);
+            fixed!("0x48c6d0", "competition {}, club {}: the news of outcome {} (the original would write \"No league fate yet\")", read_i32(comp.addr()), club, outcome as u8 as i8);
+            let named = body != 0 && (1..0x800).contains(&(stage_name as u16 as i16));
+            exe::comp_util_write_group_qualify_news(club as u32, stage_name, comp, outcome as u8 as i8 as i32, named as u32, text);
             return;
         }
     };
@@ -1071,10 +1073,8 @@ pub(crate) unsafe extern "thiscall" fn comp_set_club_progress(this: usize, club:
         return;
     }
     covered!("cx01_3 progress in the statistics");
-    let entry = CompStatsClub(exe::comp_stats_find_club_entry(comp.comp_stats(), club));
-    entry.set_current_position(current as u8);
-    entry.set_best_position(best as u8);
-    entry.set_worst_position(worst as u8);
+    let entry = exe::comp_stats_find_club_entry(comp.comp_stats(), club);
+    write_progress_codes(entry, current as u8, best as u8, worst as u8);
 }
 
 /// Comparer for `comp_send_promotion_relegation_override_news`: it delivers the news (cannot run twice); only the

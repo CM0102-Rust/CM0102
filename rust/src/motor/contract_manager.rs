@@ -2004,7 +2004,7 @@ pub(crate) unsafe extern "thiscall" fn sign_loan_contract(this: usize, contract:
 /// `CONTRACT_MANAGER::end_loan(person)`: takes the person out of the loan club, frees the loan contract, recalculates
 /// the wage bills and returns her to the parent club with the squad mark. The loan club (`.club_job()`; null: the box
 /// of line 0x1729), or its A team when it is the B team (`contract_manager_linked_b_team`). With the main contract in
-/// the array itself (without it: the box of line 0x1735): the record `G_CONTRACT_LOOKUP_RESULT` gives the owning club;
+/// the array itself (without it he is free; the original shows the box of line 0x1735): the record `G_CONTRACT_LOOKUP_RESULT` gives the owning club;
 /// takes the person off the lists (`contract_manager_archive_player_stats` with the owner), the disputes
 /// (`exe::discipline_restore_held_bans`), the loan club's tactics (`remove_from_tactics_selection` with 0 and 1); frees
 /// the loan contract (−1 in the entry and in slot +4); removes her from the loan club's squad
@@ -2032,7 +2032,16 @@ pub(crate) unsafe extern "thiscall" fn end_loan(this: usize, person: usize) {
         0
     });
     if main.is_null() {
-        show_contract_error_box(0x1735);
+        // fix (CORRECOES 31): the original shows the box and leaves the loan as it is, to be ended again the next day. With no
+        // contract to go back to, he leaves the club he is lent to and is free
+        let lent = person.club_job();
+        fixed!("0x4d07e0", "the loan of player {} at club {} ends and he has no contract of his own: he is free", read_i32(person.addr()), read_i32(lent.addr()));
+        remove_from_tactics_selection(lent.addr(), person, 0, 1);
+        remove_from_tactics_selection(lent.addr(), person, 1, 1);
+        contract_manager_remove_staff_from_club(lent.addr(), person, 0, 1, 0);
+        remove_loan_contract(this, person.addr() as *const i32);
+        person.set_club_job(Club(0));
+        update_club_wage_bill(club);
         return;
     }
     covered!("cpp_2 end loan");

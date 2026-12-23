@@ -954,8 +954,9 @@ pub(crate) unsafe extern "thiscall" fn compare_who_to_mark(m: usize, j: usize) -
 pub(crate) unsafe extern "thiscall" fn compare_take_off_pitch(this: usize, j: usize, mode: i8) {
     let o = original_fn::<unsafe extern "thiscall" fn(usize, usize, i8)>(IDX_TAKE_OFF_PITCH);
     let reg = [(this, ENGINE_SIZE), (G_MOUSE_LEFT_BUTTON_DOWN, 4)];
-    let (_, _, igual, mo, mr) = crate::comparison::side_by_side(&reg, || o(this, j, mode), || take_off_pitch(this, j, mode));
-    SCOREBOARD.record(igual, || {
+    let (_, (_, fix), igual, mo, mr) = crate::comparison::side_by_side(&reg, || { o(this, j, mode); ((), false) }, || crate::comparison::with_fix_check(|| take_off_pitch(this, j, mode)));
+    // the fix of a player who is not on the square he says (0x6f472d, 0x6cdd50) is not a divergence
+    SCOREBOARD.record(igual || fix, || {
         let (a, b) = (&mo.0, &mr.0);
         let dif: Vec<usize> = (0..a.len()).flat_map(|r| (0..a[r].1.len()).filter(move |&i| a[r].1[i] != b[r].1[i]).map(move |i| a[r].0 + i)).take(16).collect();
         format!("take_off_pitch({}) differences em {:x?}", mode, dif)

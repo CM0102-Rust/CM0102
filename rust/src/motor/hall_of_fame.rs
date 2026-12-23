@@ -27,8 +27,9 @@ pub(crate) unsafe extern "thiscall" fn compare_add_calendar_year_entry(this: usi
 ///
 /// `HallOfFame::add_league_entry(staff, nation_id, score)`. Without a person or with a nation id outside the nation
 /// table (`G_NATION_COUNT`), the game's error box (line 0x11b) and 0; a person who is not one of the 16 human managers
-/// gives 0. The table is the position (1..27) of the nation in `LEAGUE_NATIONS`, −1 for any other nation (which
-/// `try_add_entry` refuses with its error box).
+/// gives 0. The table is the position (1..27) of the nation in `LEAGUE_NATIONS`.
+/// fix (DEFEITOS_DO_ORIGINAL 0x5ef330, 0x5ef93b): for any other nation the original goes on with table −1, which
+/// `try_add_entry` refuses with its error box (line 0x13b) at every season's end of a manager there. No table, no entry.
 /// Original: `HallOfFame::add_league_entry` (0x5ef330, hall_of_fame.cpp, thiscall, ret 0xc).
 pub(crate) unsafe extern "thiscall" fn add_league_entry(this: usize, staff: usize, nation_id: i32, score: u32) -> u32 {
     if staff == 0 || nation_id < 0 || nation_id > read_i32(G_NATION_COUNT) - 1 {
@@ -41,9 +42,12 @@ pub(crate) unsafe extern "thiscall" fn add_league_entry(this: usize, staff: usiz
     covered!("mwg_7 league entry");
     let table = hall_of_fame_consts::LEAGUE_NATIONS
         .iter()
-        .position(|&k| nation_id == read_i32(k))
-        .map_or(0xffff_ffff, |i| i as u32 + 1); // mwg7: the league's table
-    hall_of_fame_try_add(this, table, staff, score)
+        .position(|&k| nation_id == read_i32(k)); // mwg7: the league's table
+    let Some(table) = table else {
+        fixed!("0x5ef330", "nation {} has no hall of fame table: no entry (the original would show an error box)", nation_id);
+        return 0;
+    };
+    hall_of_fame_try_add(this, table as u32 + 1, staff, score)
 }
 
 /// Comparer for `add_league_entry`.

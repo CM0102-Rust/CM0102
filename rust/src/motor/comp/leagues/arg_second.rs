@@ -558,9 +558,7 @@ pub(crate) unsafe extern "thiscall" fn arg_second_set_club_progress(this: usize,
         }
         _ => {}
     }
-    write_u8(e + comp_stats_club::CURRENT_POSITION, c);
-    write_u8(e + comp_stats_club::BEST_POSITION, b);
-    write_u8(e + comp_stats_club::WORST_POSITION, w);
+    write_progress_codes(e, c, b, w);
 }
 
 /// Comparer for `arg_second_set_club_progress`: side by side on the 3 bytes (`compare_group_championship_progress`).

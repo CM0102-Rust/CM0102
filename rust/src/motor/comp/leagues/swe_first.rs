@@ -516,22 +516,7 @@ pub(crate) unsafe extern "thiscall" fn swe_first_set_club_progress(this: usize, 
         0 if read_usize(club.division().addr()) == read_usize(KEY_CLUB_COMP_SWEDISH_PREMIER_DIVISION) => {
             covered!("cx14_8 superettan play-off progress of an allsvenskan club");
             let premier = League(comp_by_global(KEY_CLUB_COMP_SWEDISH_PREMIER_DIVISION));
-            let e = CompStatsClub(exe::comp_stats_find_club_entry(premier.comp_stats(), club));
-            let map = |v: u8| match v {
-                1 => Some(0xa),
-                2 => Some(0xd),
-                _ => None,
-            };
-            if let Some(v) = map(b) {
-                e.set_best_position(v);
-            }
-            if let Some(v) = map(w) {
-                e.set_worst_position(v);
-            }
-            if let Some(v) = map(c) {
-                e.set_current_position(v);
-            }
-            write_progress_codes(e.addr(), c, b, w);
+            write_progress_codes(exe::comp_stats_find_club_entry(premier.comp_stats(), club), c, b, w);
         }
         0 => {
             covered!("cx14_8 superettan play-off progress");

@@ -486,9 +486,7 @@ pub(crate) unsafe extern "thiscall" fn jap_j1_set_club_progress(this: usize, clu
             w = 5;
         }
     }
-    write_u8(e + comp_stats_club::CURRENT_POSITION, c);
-    write_u8(e + comp_stats_club::BEST_POSITION, b);
-    write_u8(e + comp_stats_club::WORST_POSITION, w);
+    write_progress_codes(e, c, b, w);
 }
 
 /// Comparer for `jap_j1_update_staff_records_for_status`: only the original (it adds the records); the copy's plan,

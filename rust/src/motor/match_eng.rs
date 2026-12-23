@@ -14,11 +14,14 @@ pub(crate) unsafe fn search_cell_side_with(
     this: Engine, side: i8, group: usize, a3: u32, a4: u32, a5: u32, a6: u32, mode: i8,
     f: &mut dyn FnMut(usize, u32, u32, u32, u32) -> u8,
 ) -> u8 {
-    let list = (group as isize + side as isize * 44) as *const usize;
+    let cell = GridCell(group);
     let mut count = 0u8;
     let mut i = 0;
-    while i < read_i8((group as isize + side as isize) as usize + grid_cell::OCCUPANT_COUNT) as i32 {
-        let p = MatchPlayer(*list.add(i as usize));
+    while i < *cell.count(side) {
+        let Some(p) = cell.occupant(side, i) else {
+            i += 1;
+            continue;
+        };
         if p.busy() <= 1 && p.position() >= 0 {
             if mode == 2 {
                 count = count.wrapping_add(1);
@@ -735,16 +738,11 @@ pub(crate) unsafe extern "thiscall" fn remove_from_list(this: usize, target: usi
 /// at `engine::ON_PITCH_COUNT` + side), storing his order in +0x28; returns the new count.
 pub(crate) unsafe extern "thiscall" fn take_the_field(this: usize, player: usize) -> u8 {
     let player = MatchPlayer(player);
-    let l = side_of_player(player) as isize;
     player.set_cell_x(8);
     player.set_cell_y(6);
-    let count = (this as isize + (engine::ON_PITCH_COUNT as isize) + l) as *mut i8;
-    *((this as isize + (engine::ON_PITCH_PLAYERS as isize) + 4 * (*count as isize + 11 * l)) as *mut usize) = player.addr();
-    // reread after writing: the slot may land on the count itself (side outside 0/1)
-    player.set_cell_slot(*count);
-    let n = (*count).wrapping_add(1);
-    *count = n;
-    n as u8
+    let entry = Engine(this).cell(8, 6);
+    enter_cell(player, entry);
+    *entry.count(side_of_player(player)) as u8
 }
 
 /// 12 × 9 float table (0xa15e44) ≤ 1.0, otherwise `exe::cm3_match_engine_is_behind_own_back_line`
@@ -1458,10 +1456,9 @@ pub(crate) unsafe fn score_cell_for_player(engine: Engine, j: MatchPlayer, x: i8
             base = (base as f64 - j.weak_foot_deficit() as f64 * read_f64(rdata::F64_0_125)) as f32;
         }
     } else {
-        let n = *((home + (grid_cell::OCCUPANT_COUNT as isize) + opp) as *const i8);
-        for i in 0..n.max(0) as isize {
-            let p = *((home + 4 * (11 * opp + i)) as *const usize);
-            if read_i8(p + match_player::POSITION) >= 0 && read_i8(p + match_player::BUSY) < 2 {
+        let cell = engine.cell(x, y);
+        for i in 0..*cell.count(opp as i8) {
+            if cell.occupant(opp as i8, i).is_some_and(|p| p.position() >= 0 && p.busy() < 2) {
                 bl = bl.wrapping_add(1);
             }
         }
@@ -3363,6 +3360,9 @@ pub(crate) unsafe extern "thiscall" fn engine_loop(m: usize, n_in: u32) -> u32 {
     }
     'instante: while n != 0 {
         crate::extension::instant(m);
+        if left_to_quick_simulation(Engine(m)) {
+            return 1; // it decides the rest, on the next call
+        }
         if read_i8(m + engine::PUNISHMENT_STATE) == 1 {
             call_thiscall1(FN_CM3_MATCH_ENGINE_PROCESS_QUEUED_FOULS, m, 0);
             n = n.wrapping_sub(1);
@@ -3456,6 +3456,10 @@ pub(crate) unsafe extern "thiscall" fn engine_loop(m: usize, n_in: u32) -> u32 {
             if read_i8(m + engine::GOLDEN_GOAL_SCORED) == 0 && read_i8(m + engine::RESTART_TYPE) != 0 && (d == 0 || read_i8(d + match_player::POSITION) < 0) {
                 covered!("loop set piece pick_restart_taker");
                 let c = call_thiscall3(FN_CM3_MATCH_ENGINE_PICK_RESTART_TAKER, m, read_i8(m + engine::POSSESSION_SIDE) as u8 as u32, read_i8(m + engine::RESTART_TYPE) as u8 as u32, 0) as usize;
+                if c == 0 {
+                    leave_to_quick_simulation(Engine(m), read_i8(m + engine::POSSESSION_SIDE));
+                    continue;
+                }
                 write_usize(m + engine::BALL_HOLDER, c);
                 call_thiscall2(FN_MATCH_PLAYER_MOVE_TO_GRID_CELL, c, read_i8(m + engine::BALL_X) as u8 as u32, read_i8(m + engine::BALL_Y) as u8 as u32);
                 write_i16(read_usize(m + engine::BALL_HOLDER) + match_player::BALL_CONTROL, 200);
@@ -3463,6 +3467,9 @@ pub(crate) unsafe extern "thiscall" fn engine_loop(m: usize, n_in: u32) -> u32 {
                 let d = if read_i8(m + engine::POSSESSION_SIDE) != 0 { 1 } else { 0xa };
                 call_thiscall4(FN_MATCH_PLAYER_SET_FACING_DIRECTION, read_usize(m + engine::BALL_HOLDER), read_i8(m + engine::BALL_X) as u8 as u32, read_i8(m + engine::BALL_Y) as u8 as u32, 4, d);
             }
+        }
+        if left_to_quick_simulation(Engine(m)) {
+            return 1; // the last player of a side went off at the stoppage: what follows reads its goalkeeper
         }
         write_i16(m + engine::SUB_TICK, read_i16(m + engine::SUB_TICK).wrapping_add(1));
         if read_i16(m + engine::SUB_TICK) >= 1 || read_i8(m + engine::GOLDEN_GOAL_SCORED) != 0 {
@@ -6870,16 +6877,13 @@ pub(crate) unsafe extern "thiscall" fn opposition_challenge(m: usize, atacante: 
     let mut counted = false;
     let mut more_near_r = 0i8;
     let mut colegas_a_frente = 1i8;
-    let home = m.cell(bx as i8, by as i8).addr();
-    let n = || read_i8(home + flag as usize + grid_cell::OCCUPANT_COUNT) as i32;
+    let cell = m.cell(bx as i8, by as i8);
+    let n = || *cell.count(flag as i8) as i32;
     let mut i = 0;
     while i < n() {
-        let p = MatchPlayer(read_usize(home + (flag as usize * 11 + i as usize) * 4));
+        let q = cell.occupant(flag as i8, i as i8);
         i += 1;
-        if p.is_null() {
-            // the original logs the error and ends the game
-            exe::crt_exit(-1);
-        }
+        let Some(p) = q else { continue };
         if p.position() < 0 || p.busy() >= 2 {
             continue;
         }
@@ -7214,13 +7218,12 @@ pub(crate) unsafe fn pressure_on_player_with(m: Engine, j: MatchPlayer, out: *mu
     let mut count = 0u8;
     let (mut melhor, mut v_melhor) = (0usize, -1000i32);
     let (mut segundo, mut v_segundo) = (0usize, -1000i32);
-    let home = m.cell(j.cell_x(), j.cell_y()).addr();
-    let side = (j.side() == 0) as usize;
-    let n = read_i8(home + side + grid_cell::OCCUPANT_COUNT) as i32;
+    let cell = m.cell(j.cell_x(), j.cell_y());
+    let side = (j.side() == 0) as i8;
     let base = || j.moment_movement() as i32 + j.ball_control() as i32 / 20;
     let k = read_f64(rdata::F64_1_7);
-    for i in 0..n.max(0) as usize {
-        let p = MatchPlayer(read_usize(home + side * 44 + i * 4));
+    for i in 0..*cell.count(side) {
+        let Some(p) = cell.occupant(side, i) else { continue };
         if p.position() < 0 {
             continue;
         }
@@ -7648,8 +7651,8 @@ pub(crate) unsafe fn is_past_defensive_line(engine: Engine, j: MatchPlayer) -> b
 /// base column 4 − draw + draw, base row 3/4 from the spot; near, everyone from the set-piece table (12 rows × 9
 /// columns per position and kicking side); far, by role (`attacking_role` in attack: 1 deep, 2 middle; `defending_role`
 /// in defence: 4 deep, 3 middle). Finally the taker (`exe::cm3_match_engine_pick_restart_taker`, type
-/// `engine::RESTART_TYPE`) goes to the spot, takes the ball and aims (`exe::match_player_set_facing_direction`). Cell
-/// off the grid: fatal error, as in the original. Details: counter `engine::SET_PIECES` + 54 × side goes up;
+/// `engine::RESTART_TYPE`) goes to the spot, takes the ball and aims (`exe::match_player_set_facing_direction`).
+/// Details: counter `engine::SET_PIECES` + 54 × side goes up;
 /// `engine::POSSESSION_SIDE` = -1; the ball is released (`release_ball`). Ball in the side's own area (row < 3 on side
 /// 0, > 8 on side 1): each player goes to his formation cell (as `line_up_kickoff`), and whoever of the other side
 /// lands on the ball's spot moves one row; on the kicking side, whoever passed the line goes back one
@@ -7659,8 +7662,8 @@ pub(crate) unsafe fn is_past_defensive_line(engine: Engine, j: MatchPlayer) -> b
 /// per column, 9 columns per position and kicking side). Far: by role: in attack (`attacking_role`) 1 goes deep and 2
 /// to the middle, in defence (`defending_role`) 4 deep and 3 to the middle, the others from the table. Middle: x 4 ±
 /// random, row 6 (side 1) or 5. Deep: x of the base column ± random and row 0..1 or 10..11 next to the attacked or
-/// defended goal. Whoever passed the line goes back one (`exe::match_player_drop_back_one_row`). Cell off the grid: the
-/// original ends the game (fatal error). At the end the taker (`exe::cm3_match_engine_pick_restart_taker` with type
+/// defended goal. Whoever passed the line goes back one (`exe::match_player_drop_back_one_row`). At the end the taker
+/// (`exe::cm3_match_engine_pick_restart_taker` with type
 /// `engine::RESTART_TYPE`) goes to the spot, takes the ball (`take_ball`) and aims
 /// (`exe::match_player_set_facing_direction`, 4, 1 on side 1 or 10), with `set_ball_control(200)`. Everyone zeroes
 /// +0x2b (`exe::match_player_set_action_delay`).
@@ -7754,12 +7757,7 @@ pub(crate) unsafe extern "thiscall" fn line_up_set_piece(this: usize) {
                         of_table()
                     }
                 };
-                if !(0..=8).contains(&x) || !(0..=11).contains(&y) {
-                    // the original shows the error box and quits the game (0x5cc7d0, 0x5a8f60, exit(-1))
-                    exe::game_fatal_cleanup();
-                    exe::shared_noop_ret0_5a8f60();
-                    exe::crt_exit(-1);
-                }
+                // off the pitch the original closes the game; `move_to` takes the nearest square (`on_the_pitch`)
                 move_to_cell(MatchPlayer(j), x, y);
                 exe::cm3_match_engine_update_offside_lines(this);
                 if is_past_defensive_line(this, MatchPlayer(j)) {
@@ -7770,6 +7768,9 @@ pub(crate) unsafe extern "thiscall" fn line_up_set_piece(this: usize) {
         }
     }
     let who = MatchPlayer(exe::cm3_match_engine_pick_restart_taker(this, side_b, this.restart_type(), 0));
+    if who.is_null() {
+        return leave_to_quick_simulation(this, side_b);
+    }
     this.set_ball_height(ball_height::ON_GROUND);
     move_to_cell(who, this.ball_x(), this.ball_y());
     exe::match_player_take_possession(who);
@@ -7910,12 +7911,14 @@ pub(crate) unsafe extern "thiscall" fn intercept(this: usize, x: i8, y: i8, a3: 
 /// else each able player tries; on 1 or 2 stores him in engine `engine::SHOT_BLOCKER` and returns the code.
 #[allow(clippy::too_many_arguments)]
 pub(crate) unsafe fn try_side_block_with(this: Engine, side: i8, group: usize, a3: u32, a4: u32, mode: u8, a6: u32, a7: u32, play: &mut dyn FnMut(usize, [u32; 4]) -> u8) -> u8 {
-    let list = (group as isize + side as isize * 44) as *const usize;
-    let how_many = || read_i8((group as isize + side as isize) as usize + grid_cell::OCCUPANT_COUNT) as i32;
+    let cell = GridCell(group);
     let mut n = 0u8;
     let mut k = 0;
-    while k < how_many() {
-        let p = MatchPlayer(*list.add(k as usize));
+    while k < *cell.count(side) {
+        let Some(p) = cell.occupant(side, k) else {
+            k += 1;
+            continue;
+        };
         if p.busy() <= 1 && p.position() >= 0 {
             if mode == 2 {
                 n = n.wrapping_add(1);
@@ -9063,9 +9066,8 @@ pub(crate) unsafe extern "thiscall" fn who_to_mark(m: usize, j: usize) -> usize 
                 col = col.wrapping_add(1);
                 continue;
             }
-            let home = m.cell(col as i8, r as i8).addr();
-            let how_many = |home: usize| read_i8(home + (0x58 + s));
-            if how_many(home) == 0 {
+            let cell = m.cell(col, r);
+            if *cell.count(s as i8) == 0 {
                 col = col.wrapping_add(1);
                 continue;
             }
@@ -9073,9 +9075,10 @@ pub(crate) unsafe extern "thiscall" fn who_to_mark(m: usize, j: usize) -> usize 
             let n14 = surround_count(m, s, col, r);
             let f18 = match_eng_distance_to_goal(j, col as i32, r as i32);
             let mut k = 0i8;
-            while k < how_many(home) {
-                let q = read_usize(home + 4 * (k as isize + 11 * s as isize) as usize);
+            while k < *cell.count(s as i8) {
+                let q = cell.occupant(s as i8, k);
                 k = k.wrapping_add(1);
+                let Some(q) = q.map(|q| q.addr()) else { continue };
                 let ponta = m.ball_holder();
                 if q == ponta.addr() {
                     continue;
@@ -9207,8 +9210,7 @@ pub(crate) unsafe extern "thiscall" fn throw_in(this: usize) {
 /// counts (`engine::CORNER_KICKS` + 54 × side), marks the play (`set_piece_kind` = 3, `possession_side` = −1) and
 /// arranges the 40: by the attacking role (`attacking_role`, side taking) or defending role (`defending_role`), some go
 /// to drawn squares in the box (column 4 ± 1; row 5/6, or drawn 0..1/10..11), the others by the formation table (+0x3b
-/// or +0x30). Off the pitch: fatal error. Taker (type 3) at the flag (column 0 or 8 by a draw against `ball_x()`; row 0
-/// or 11)
+/// or +0x30). Taker (type 3) at the flag (column 0 or 8 by a draw against `ball_x()`; row 0 or 11)
 /// Original: `corner` (0x6c4470, match_eng.cpp, thiscall).
 pub(crate) unsafe extern "thiscall" fn corner(this: usize) {
     let this = Engine(this);
@@ -9253,14 +9255,15 @@ pub(crate) unsafe extern "thiscall" fn corner(this: usize) {
                     ((home & 0xf) as i8, (home >> 4) as i8)
                 }
             };
-            if !(0..9).contains(&x) || !(0..12).contains(&y) {
-                fatal_exit();
-            }
+            // off the pitch the original closes the game; `move_to` takes the nearest square (`on_the_pitch`)
             move_to_cell(j, x, y);
             clear_action_delay(j);
         }
     }
     let c = MatchPlayer((pick_restart_taker(this, t, 3)).addr());
+    if c.is_null() {
+        return leave_to_quick_simulation(this, t);
+    }
     let r = exe::utils_random(2);
     let x = if this.ball_x() as i32 > 4 - r { 0 } else { 8 };
     move_to_cell(c, x, if t != 0 { 0 } else { 11 });
@@ -9278,6 +9281,9 @@ pub(crate) unsafe extern "thiscall" fn penalty(this: usize) {
     let this = Engine(this);
     let t = this.possession_side();
     let c = pick_restart_taker(this, t, 5);
+    if c.is_null() {
+        return leave_to_quick_simulation(this, t);
+    }
     take_possession(c);
     let row: i8 = if t != 0 { 1 } else { 10 };
     this.set_ball_x(4);
@@ -9312,6 +9318,25 @@ pub(crate) unsafe fn fatal_exit() -> ! {
     exit(-1)
 }
 
+/// Nobody of side `side` is on the pitch: byte +0 of the engine hands the rest of the match to the quick simulation, as
+/// the original's kick-off (0x6c51e0) and throw-in (0x6c4290) do.
+/// fix (DEFEITOS_DO_ORIGINAL 0x6ceb90, 0x6cdd50): the original closes the game in the other set pieces and when the last
+/// player goes off, and otherwise reads the fields of nobody (the goalkeeper of an empty side).
+pub(crate) unsafe fn leave_to_quick_simulation(m: Engine, side: i8) {
+    fixed!("0x6ceb90", "side {} has nobody on the pitch: the quick simulation decides the rest of the match (the original would close the game)", side);
+    write_u8(m.addr(), 1);
+}
+
+/// Whether the quick simulation decides the rest of the match: it was said so, or nobody of a side is on the pitch any more.
+pub(crate) unsafe fn left_to_quick_simulation(m: Engine) -> bool {
+    for side in 0..2 {
+        if read_i8(m.addr()) == 0 && (0..20).all(|k| m.player(side, k).position() < 0) {
+            leave_to_quick_simulation(m, side);
+        }
+    }
+    read_i8(m.addr()) != 0
+}
+
 /// `0x6ceb90` (match_eng.cpp): chooses the side's taker for set piece `tipo` (1..=8; 3 corner, 5 penalty, 6/7 free
 /// kick) as the highest-scoring of the 20 players in the block (the first tie stays).
 ///
@@ -9324,8 +9349,15 @@ pub(crate) unsafe fn fatal_exit() -> ! {
 /// `exe::human_manager_get_squad_number_player`) or 0xc9 by age, random draw of the person's +0x5a and +0xb; 6/7 (free kick): near the goal, the designated
 /// taker or the person's set-piece ability (+0x29) and 0x109; far away, 0xa1 − distances; 8: 100 − distance.
 ///
-/// Returns the match player; with nobody: 0 with `excluidos` (penalty shoot-out list), otherwise a fatal error.
+/// Returns the match player; with nobody: 0 with `excluidos` (penalty shoot-out list), otherwise the first of the side
+/// on the pitch, or 0 with nobody there.
+/// fix (DEFEITOS_DO_ORIGINAL 0x6ceb90): without `excluidos` the original shows an error box and closes the game when
+/// nobody may take it (only the goalkeeper is left) and for a type outside 1..=8; and it reads before the block of players
+/// for side −1 (a kick-off with nobody).
 pub(crate) unsafe extern "thiscall" fn choose_taker(this: usize, side: i8, kind: i8, excluidos: usize) -> usize {
+    if !(0..2).contains(&side) {
+        return 0;
+    }
     let this = Engine(this);
     let f = |p: usize, o: usize| read_f32(p + o) as f64;
     let fixture = this.r#match();
@@ -9475,7 +9507,7 @@ pub(crate) unsafe extern "thiscall" fn choose_taker(this: usize, side: i8, kind:
                 }
             }
             8 => ftol(read_f32(rdata::F32_100) as f64 - exe::match_player_distance_to_cell(j, a7, a8) as f64) as i16,
-            _ => fatal_exit(),
+            _ => 0,
         };
         if melhor == 0 || v > melhor_v {
             melhor_v = v;
@@ -9483,7 +9515,10 @@ pub(crate) unsafe extern "thiscall" fn choose_taker(this: usize, side: i8, kind:
         }
     }
     if melhor == 0 && excluidos == 0 {
-        fatal_exit();
+        melhor = (0..20).map(|k| this.player(side, k)).find(|j| j.position() >= 0).map_or(0, |j| j.addr());
+        if melhor != 0 {
+            fixed!("0x6ceb90", "side {}: only who may not take set piece {} is on the pitch, and he takes it (the original would close the game)", side, kind);
+        }
     }
     melhor
 }
@@ -9705,24 +9740,14 @@ pub(crate) unsafe extern "thiscall" fn individual_marking(this: usize) {
 /// undoes his marking links. Unless `modo` = -1, if `modo` = -3 or he is his side's goalkeeper, and he is not a
 /// forward, it chooses who takes over his position by score (forwards 70,000, attacking midfielders 50,000, ...; a
 /// removed goalkeeper's replacement becomes the side's goalkeeper); a human manager's team only does this automatically
-/// under certain settings. No candidate: the game exits with an error, like the original.
+/// under certain settings. No candidate (he was the last on the pitch): `leave_to_quick_simulation`.
 pub(crate) unsafe extern "thiscall" fn take_off_pitch(this: usize, j: usize, mode: i8) {
     let j = MatchPlayer(j);
     let position = j.position();
     if position < 0 {
         return;
     }
-    let home = Engine(this).cell(j.cell_x(), j.cell_y()).addr();
-    let l = j.side() as isize;
-    let list = |i: isize| (home as isize + 4 * (11 * l + i)) as *mut usize;
-    let n = (home as isize + (grid_cell::OCCUPANT_COUNT as isize) + l) as *mut i8;
-    *list(j.cell_slot() as isize) = *list(*n as isize - 1);
-    *n = (*n).wrapping_sub(1);
-    let idx = j.cell_slot();
-    let moved = MatchPlayer(*list(idx as isize));
-    if !moved.is_null() {
-        moved.set_cell_slot(idx);
-    }
+    leave_cell(j, Engine(this).cell(j.cell_x(), j.cell_y()));
     let marked = (j.addr() + match_player::MARKING_TARGET) as *mut usize;
     if *marked != 0 {
         if exe::match_player_is_marked_by(*marked, j) != 0 {
@@ -9800,11 +9825,7 @@ pub(crate) unsafe extern "thiscall" fn take_off_pitch(this: usize, j: usize, mod
         }
     }
     if chosen == 0 {
-        // the original shows the error box and exits (0x5cc7d0, 0x5a8f60, exit(-1))
-        *(G_MOUSE_LEFT_BUTTON_DOWN as *mut u32) = 0;
-        exe::game_fatal_cleanup();
-        exe::shared_noop_ret0_5a8f60();
-        exe::crt_exit(-1);
+        return leave_to_quick_simulation(Engine(this), side_j);
     }
     *((chosen + match_player::POSITION) as *mut i8) = position;
     if match_player_position(j) == 1 {
@@ -9922,13 +9943,16 @@ pub(crate) unsafe extern "thiscall" fn fine_positions(this: usize, out: *mut u8)
     for x in 0..9i8 {
         for y in 0..12i8 {
             let (bx, by) = (3 * x + 1, 3 * y + 1);
-            let home = this.cell(x, y).addr();
+            let cell = this.cell(x, y);
             let mut occupied = [0i8; 9];
             let first = random(2) as i8;
             for side in [first, (first == 0) as i8] {
                 let mut k: i8 = 0;
-                while k < read_i8(home + (0x58 + side as usize)) {
-                    let p = MatchPlayer(*((home as isize + 4 * (k as isize + 11 * side as isize)) as *const usize));
+                while k < *cell.count(side) {
+                    let Some(p) = cell.occupant(side, k) else {
+                        k += 1;
+                        continue;
+                    };
                     let pos = p.position();
                     if pos < 0 {
                         *(G_MOUSE_LEFT_BUTTON_DOWN as *mut u32) = 0;
@@ -10518,7 +10542,54 @@ pub(crate) unsafe extern "C" fn action_order(a: *const usize, b: *const usize) -
         let w = p.effective_ability() as f64;
         ftol(s as f64 * (w * read_f64(rdata::F64_0_005) + read_f64(rdata::F64_0_5)) * p.stamina() as f64)
     };
-    strength(MatchPlayer(pb)).wrapping_sub(strength(MatchPlayer(pa)))
+    stronger_first(strength(MatchPlayer(pa)), strength(MatchPlayer(pb)))
+}
+
+/// The order of two strengths: below 0 when `a` goes first.
+/// fix (DEFEITOS_DO_ORIGINAL 0x6bd840): the original subtracts. The difference of two strengths that are garbage may not fit
+/// in 32 bits, and with the sign turned the sort walks out of the list.
+fn stronger_first(a: i32, b: i32) -> i32 {
+    b.checked_sub(a).unwrap_or_else(|| {
+        fixed!("0x6bd840", "strengths {} and {} compared, not subtracted", b, a);
+        b.cmp(&a) as i32
+    })
+}
+
+#[cfg(test)]
+mod set_piece_tests {
+    use super::*;
+
+    /// DEFEITOS_DO_ORIGINAL 0x6ceb90: a corner of side 1 with nobody on the pitch and with its goalkeeper alone there (he may
+    /// not take corners), and the taker of side −1.
+    #[test]
+    fn a_side_without_a_taker_gives_who_is_there_or_nobody() {
+        let engine = vec![0u8; 0xf600];
+        let m = Engine(engine.as_ptr() as usize);
+        unsafe {
+            for k in 0..40 {
+                m.player(k / 20, k as usize % 20).set_position(-1);
+            }
+            assert_eq!(choose_taker(m.addr(), 1, 3, 0), 0);
+            let keeper = m.player(1, 4);
+            keeper.set_position(0);
+            write_usize(m.addr() + engine::GOALKEEPER_SIDE1, keeper.addr());
+            assert_eq!(choose_taker(m.addr(), 1, 3, 0), keeper.addr());
+            assert_eq!(choose_taker(m.addr(), 0, 3, 0), 0);
+            assert_eq!(choose_taker(m.addr(), -1, 3, 0), 0);
+        }
+    }
+
+    /// DEFEITOS_DO_ORIGINAL 0x6bd840: the order of any two strengths is the same whichever comes first.
+    #[test]
+    fn the_order_of_action_never_turns() {
+        let strengths = [i32::MIN, -2_000_000_000, -5, 0, 7, 2_000_000_000, i32::MAX];
+        for (i, &a) in strengths.iter().enumerate() {
+            for (j, &b) in strengths.iter().enumerate() {
+                assert_eq!(stronger_first(a, b).signum(), (j.cmp(&i) as i32), "{a} {b}");
+            }
+        }
+        assert_eq!(stronger_first(3, 10), 7, "what fits is the original's difference");
+    }
 }
 
 /// Decides whether a context commentary (league race, club news) may play now. Ret 0xc: may context commentary `event`
@@ -10909,8 +10980,9 @@ pub(crate) unsafe extern "thiscall" fn compare_take_the_field(this: usize, j: us
     let l = side_of_player(j) as isize;
     let n = *((this as isize + (engine::ON_PITCH_COUNT as isize) + l) as *const i8) as isize;
     let reg = [(j.addr() + match_player::CELL_SLOT, 1), (j.addr() + match_player::CELL_X, 2), ((this as isize + (engine::ON_PITCH_COUNT as isize) + l) as usize, 1), ((this as isize + (engine::ON_PITCH_PLAYERS as isize) + 4 * (n + 11 * l)) as usize, 4)];
-    let (r, x, igual, mo, mr) = crate::comparison::side_by_side(&reg, || f(this, j.addr()), || take_the_field(this, j.addr()));
-    SCOREBOARD.record(igual && r == x, || format!("take_the_field(side {}, n {}) original={} {:x?} rust={} {:x?}", l, n, r, mo, x, mr));
+    let ((r, _), (x, fix), igual, mo, mr) = crate::comparison::side_by_side(&reg, || (f(this, j.addr()), false), || crate::comparison::with_fix_check(|| take_the_field(this, j.addr())));
+    // the fix of the 12th player on the square (0x6cdd00) is not a divergence
+    SCOREBOARD.record((igual && r == x) || fix, || format!("take_the_field(side {}, n {}) original={} {:x?} rust={} {:x?}", l, n, r, mo, x, mr));
     r
 }
 

@@ -5161,19 +5161,13 @@ pub(crate) unsafe fn is_weak_english_club(c: Club) -> bool {
     nation != 0 && read_i32(nation) == read_i32(KEY_NATION_ENGLAND) && c.reputation() <= 500
 }
 
-/// Initial check of `database_generate_extra_non_playing_staff`: some person with job 8 (+0x3d) and a club (+0x39) that is not in that club's 5 coach
+/// Initial check of `database_generate_extra_non_playing_staff`: the people with job 8 (+0x3d) and a club (+0x39) that are not in that club's 5 coach
 /// slots (+0x19f) [inference: job 8 = coach].
-pub(crate) unsafe fn any_coach_missing_from_club() -> bool {
-    let mut i = 0i32;
-    while i < read_i32(G_STAFF_COUNT) {
-        let s = Staff(read_usize(G_STAFF_TABLE) + i as usize * staff::SIZE);
+pub(crate) unsafe fn coaches_missing_from_club() -> impl Iterator<Item = Staff> {
+    (0..read_i32(G_STAFF_COUNT) as isize).map(|i| staff_at(i)).filter(|s| {
         let c = s.club_job();
-        if s.job_for_club() == job_kind::COACH && !c.is_null() && !(0..5).any(|j| c.coaches(j) == s.addr()) {
-            return true;
-        }
-        i += 1;
-    }
-    false
+        s.job_for_club() == job_kind::COACH && !c.is_null() && !(0..5).any(|j| c.coaches(j) == s.addr())
+    })
 }
 
 /// Fills an extra staff person (row staff_count - generated - 17): first and second names for the nation and a common
@@ -5213,8 +5207,8 @@ pub(crate) unsafe fn set_extra_staff_birth_date(s: Staff) {
 /// reputation and creates unattached managers for clubs without one. Called once at creation (by 0x524d70 at the start
 /// of the trims).
 ///
-/// Checks the people with job 8 (`any_coach_missing_from_club`; box 0x62f on the first one outside the club's slots,
-/// and carries on). Then, in each club that is not a national team (id < [`G_CLUB_COUNT`] − 2 × [`G_NATION_COUNT`]), is
+/// Checks the people with job 8 (`coaches_missing_from_club`; the original shows box 0x62f on the first one outside the
+/// club's slots, without saying who, and carries on; here the log names each one and no box stops the player). Then, in each club that is not a national team (id < [`G_CLUB_COUNT`] − 2 × [`G_NATION_COUNT`]), is
 /// not a weak club of key `KEY_NATION_ENGLAND` (`is_weak_english_club`), has a chosen nation
 /// (`nation::LEAGUE_SELECTED`) and is not the A team of a pair (`exe::club_get_linked_b_team` with 1): tops up coaches
 /// (+0x19f, 5, job 8), scouts (+0x1b3, 7, job 9) and physios (+0x1cf, 3, job 10) up to (reputation + 500) × slots /
@@ -5236,8 +5230,10 @@ pub(crate) unsafe extern "C" fn database_generate_extra_non_playing_staff() -> u
     let rd = |a: usize| read_usize(a);
     let rep = |c: Club| c.reputation() as i32;
     let _byte = |a: usize| read_u8(a);
-    if any_coach_missing_from_club() {
-        database_error_box(0x62f);
+    for s in coaches_missing_from_club() {
+        let text = |a: usize| if a == 0 { String::new() } else { c_string_bytes(a).iter().map(|&b| b as char).collect() };
+        fixed!("0x527240", "coach {} ({} {}) is in none of the five places of his club, {}: the career goes on (the original shows an error box)",
+            read_i32(s.addr()), text(s.first_name()), text(s.second_name()), text(s.club_job().addr() + club::NAME));
     }
     let national_team = |c: usize| gi(c) >= gi(G_CLUB_COUNT) - 2 * gi(G_NATION_COUNT);
     let mut gerados = 0i32;

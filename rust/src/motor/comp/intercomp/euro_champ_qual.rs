@@ -1454,9 +1454,7 @@ pub(crate) unsafe extern "thiscall" fn euro_champ_qual_set_club_progress(this: u
     } else {
         (best as u8, current as u8, worst as u8)
     };
-    write_u8(e + comp_stats_club::BEST_POSITION, best);
-    write_u8(e + comp_stats_club::CURRENT_POSITION, current);
-    write_u8(e + comp_stats_club::WORST_POSITION, worst);
+    write_progress_codes(e, current, best, worst);
 }
 
 /// Comparer for `euro_champ_qual_add_result`: the league result cannot be applied twice, so only the original runs; the

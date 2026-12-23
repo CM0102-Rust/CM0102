@@ -605,9 +605,7 @@ pub(crate) unsafe extern "thiscall" fn aus_nsl_set_club_progress(this: usize, cl
     } else {
         (current as u8, best as u8, worst as u8)
     };
-    write_u8(e + comp_stats_club::BEST_POSITION, b);
-    write_u8(e + comp_stats_club::CURRENT_POSITION, c);
-    write_u8(e + comp_stats_club::WORST_POSITION, w);
+    write_progress_codes(e, c, b, w);
 }
 
 /// Comparer for `aus_nsl_set_club_progress`: side by side on the 3 bytes (`compare_group_championship_progress`).

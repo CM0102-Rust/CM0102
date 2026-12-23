@@ -142,11 +142,34 @@ pub(crate) unsafe fn bra_reg_minas_gerais_comp_stats_club_entry(this: usize, clu
 }
 
 /// Writes the club's current, lowest and highest progress codes (+0x73, +0x74, +0x75).
+///
+/// fix (DEFEITOS_DO_ORIGINAL 0x850880): the search of the club's row returns 0 for a club that is not in the statistics of
+/// the competition, and the original writes through it.
 pub(crate) unsafe fn write_progress_codes(e: usize, current: u8, minimum: u8, maxima: u8) {
+    if e == 0 {
+        fixed!("0x850880", "a club without a row in the statistics: its progress ({}, {}, {}) is not written (the original would crash)", current, minimum, maxima);
+        return;
+    }
     let e = CompStatsClub(e);
     e.set_current_position(current);
     e.set_best_position(minimum);
     e.set_worst_position(maxima);
+}
+
+#[cfg(test)]
+mod progress_tests {
+    use super::*;
+
+    /// DEFEITOS_DO_ORIGINAL 0x850880: a club that is not in the statistics of the competition, and one that is.
+    #[test]
+    fn a_club_without_a_row_has_no_progress_to_write() {
+        let row = [0u8; 0x76];
+        unsafe {
+            write_progress_codes(0, 1, 2, 3);
+            write_progress_codes(row.as_ptr() as usize, 1, 2, 3);
+        }
+        assert_eq!(row[0x73..], [1, 2, 3]);
+    }
 }
 
 /// Minas Gerais, Parana and Rio: writes the club progress codes (current, lowest and highest position); in the round

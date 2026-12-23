@@ -1184,7 +1184,7 @@ pub(crate) unsafe fn max_points(league: League, l: LeagueTableRow) -> i32 {
 /// for those in 0xff or 1; band 1, play-offs (1) for those in 0xff; band 3 at the best, the relegation clauses
 /// (CONTRACT_MANAGER::trigger_relegation_clauses `exe::contract_manager_trigger_relegation_clauses`,
 /// thiscall(`G_CONTRACT_MANAGER`, club, `competition()`), ret 8) and relegation (3) for those in 0xff, 2 or 0xfc; band
-/// 2 at the best, 2 for those in 0xff or 0xfe. Each new status is announced (`set_row_status`,
+/// 2 at the best, 2 for those in 0xff, 0xfe or 0xfc. Each new status is announced (`set_row_status`,
 /// `comp_vtable::ANNOUNCE_TEAM_STATUS`). With `league_flags()` bit 0x20, those between the bands with no band in the
 /// middle and in 0xff become 0xfe (announced with −2). Best = worst below 9, top league (`stage_index()` =
 /// `stage_index::MAIN`) that counts (`exe::comp_util_is_league_division`, cdecl(id)), without an upper division
@@ -1378,7 +1378,12 @@ pub(crate) unsafe extern "thiscall" fn update_positions_and_status(this: usize) 
                         set_row_status(this, ii, 3, high);
                     }
                 } else if g == 2 {
-                    if s == 0xff || s == 0xfe {
+                    // fix (DEFEITOS_DO_ORIGINAL 0x68527e): the original leaves a second team that may not go up (0xfc) out of
+                    // the relegation play-off, and it stays up; straight relegation (above) already takes it
+                    if s == 0xff || s == 0xfe || s == 0xfc {
+                        if s == 0xfc {
+                            fixed!("0x68527e", "club {:#x} may not go up and still plays the relegation play-off", read_usize(li));
+                        }
                         set_row_status(this, ii, 2, high_row);
                     }
                 }

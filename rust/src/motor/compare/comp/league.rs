@@ -127,11 +127,12 @@ pub(crate) unsafe extern "thiscall" fn compare_update_positions_and_status(this:
     let mo = crate::comparison::MemorySnapshot::read(&regions);
     before.write_back();
     POSITIONS_STATUS_DRY_RUN.store(true, Relaxed);
-    crate::rng::pause_trace(|| update_positions_and_status(this.addr()));
+    let (_, fix) = crate::comparison::with_fix_check(|| crate::rng::pause_trace(|| update_positions_and_status(this.addr())));
     POSITIONS_STATUS_DRY_RUN.store(false, Relaxed);
     let mr = crate::comparison::MemorySnapshot::read(&regions);
     mo.write_back();
-    SCOREBOARD.record(mo == mr, || format!("update_positions_and_status({:#x}) original={:x?} rust={:x?}", this.addr(), mo, mr));
+    // the fix 0x68527e (a second team plays the relegation play-off) is not a divergence
+    SCOREBOARD.record(mo == mr || fix, || format!("update_positions_and_status({:#x}) original={:x?} rust={:x?}", this.addr(), mo, mr));
 }
 
 /// Comparer for `pay_prize_money`.

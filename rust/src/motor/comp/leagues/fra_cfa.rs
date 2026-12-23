@@ -557,7 +557,7 @@ pub(crate) unsafe fn compare_french_table(name: &str, this: League, clubs: usize
 /// In the play-off (stage 0): all three + 1. In the play-out (stage 1): best 1 becomes 14 and 2 becomes 16. In any
 /// other stage, as they came.
 pub(crate) unsafe fn set_c1_club_progress(this: usize, club: usize, stage: u8, current: u8, best: u8, worst: u8) {
-    let e = CompStatsClub(exe::comp_stats_find_club_entry(read_usize(this + 8), club));
+    let e = exe::comp_stats_find_club_entry(read_usize(this + 8), club);
     let (mut a, mut m, mut p) = (current, best, worst);
     if stage == 0xff {
         m = match m {
@@ -584,9 +584,7 @@ pub(crate) unsafe fn set_c1_club_progress(this: usize, club: usize, stage: u8, c
             v => v,
         };
     }
-    e.set_current_position(a);
-    e.set_best_position(m);
-    e.set_worst_position(p);
+    write_progress_codes(e, a, m, p);
 }
 
 /// Comparer of set_club_progress: finds the stats entry first and runs both side by side on its 3 bytes; without entry,

@@ -4445,6 +4445,11 @@ pub(crate) unsafe fn decode_setup_loan(t: &mut SetupTokens, tail: usize, report:
     if club.is_null() {
         return if report == 0 { SetupAction::Nothing } else { SetupAction::Report(CLUB_MISSING_LOAN, [t.club(), 0, 0, 0]) };
     }
+    if club.nation().is_null() {
+        // fix (CORRECOES 30): the game drops a club without a country, and the player would be left with a loan and no club
+        fixed!("0x7a3a10", "player {} is lent to a club that closed ({}): he stays at his own", read_i32(person.addr()), read_i32(club.addr()));
+        return SetupAction::Nothing;
+    }
     let scan: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_946FD8);
     let mut v = [0i16; 6]; // day, month, year of the start, then of the end
     let p = v.as_mut_ptr();

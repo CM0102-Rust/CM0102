@@ -425,9 +425,7 @@ pub(crate) unsafe fn first_division_set_club_progress(this: usize, club: usize, 
         }
         _ => {}
     }
-    write_u8(e + comp_stats_club::CURRENT_POSITION, c);
-    write_u8(e + comp_stats_club::BEST_POSITION, b);
-    write_u8(e + comp_stats_club::WORST_POSITION, w);
+    write_progress_codes(e, c, b, w);
 }
 
 /// The comparer of the First Division club progress: side by side on the 3 bytes of the entry written (the Premier

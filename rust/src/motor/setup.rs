@@ -2890,6 +2890,9 @@ pub(crate) unsafe extern "C" fn setup_handle_select_leagues_input(item: u32) -> 
 /// none, the original shifts by stack garbage; here the first item). The menu (0x6e, 0x91 to 0x30c, 0x217, font 3,
 /// sorted, `G_SELECTED_NATION_COUNT` items) has 3 columns and 7 rows above 12 leagues, otherwise 2 and 6; then the back
 /// (while the screen manager can go back) and next buttons.
+///
+/// fix (DEFEITOS_DO_ORIGINAL 0x81ea7e): the chosen league goes to the menu as a bit of a 32-bit mask: past the 32nd league
+/// another one was marked. From there on it takes the first place, before the menu sorts them.
 /// Original: `setup_build_select_start_season_screen` (0x81e8d0, Setup.cpp, cdecl).
 pub(crate) unsafe extern "C" fn setup_build_select_start_season_screen() {
     covered!("tel11_1 build start season");
@@ -2925,7 +2928,12 @@ pub(crate) unsafe extern "C" fn setup_build_select_start_season_screen() {
         count += 1;
     }
     let selected = read_i32(G_SELECTED_NATION_COUNT);
-    let mask = 1u32.wrapping_shl(bold);
+    if bold >= 32 {
+        fixed!("0x81ea7e", "the chosen league, the {}th, marked in Select Start Season", bold + 1);
+        core::ptr::swap_nonoverlapping(base as *mut [u8; 0xd4], (base + bold as usize * 0xd4) as *mut [u8; 0xd4], 1);
+        bold = 0;
+    }
+    let mask = 1u32 << bold;
     if selected > 0xc {
         menu(0x6e, 0x91, 0x30c, 0x217, 3, 7, 3, selected, base, mask, 1);
     } else {
@@ -4006,6 +4014,22 @@ pub(crate) unsafe extern "C" fn setup_handle_select_nationality_input(item: u32)
     }
 }
 
+/// Whether the Select Team screen lists the club, one that can be managed, under nation `shown`.
+/// fix (DEFEITOS_DO_ORIGINAL 0x822696): with one league playable the original does not look at the nation. Only its clubs
+/// can be managed (`club_can_be_managed`), but in an exe with NickPatcher's "Manage any team" those of every league in the
+/// background were listed too, and there is no chooser to leave them out. The one league's clubs are those of its nation and those
+/// of others that play in its divisions (the Welsh ones in England).
+unsafe fn listed_in_select_team(club: Club, shown: usize, one_league: bool) -> bool {
+    if club.nation().addr() == shown {
+        return true;
+    }
+    let plays_there = one_league && !club.division().is_null() && club.division().nation().addr() == shown;
+    if one_league && !plays_there {
+        fixed!("0x822696", "club {:#x} of a league in the background not listed in Select Team", club.addr());
+    }
+    plays_there
+}
+
 /// Builds the Select Team screen: the nation chooser (with more than one league) and the list of the clubs the new
 /// manager can take.
 ///
@@ -4016,7 +4040,7 @@ pub(crate) unsafe extern "C" fn setup_handle_select_nationality_input(item: u32)
 /// the list then starts at 0xaa instead of 0x91. The list area (0x6e, top to 0x30c, 0x217; columns 5, 1, 1, 5, 1, 1, or in
 /// the 1080 exe 5, 1, 1 three times;
 /// as many rows as font 3 lines fit up to 0x207). The clubs (`G_CLUB_TABLE`; a vector of `G_CLUB_COUNT` pointers from
-/// `malloc`, box 0x1187 when it fails) of that nation (any nation with one league) that can be managed
+/// `malloc`, box 0x1187 when it fails) of that nation (`listed_in_select_team`) that can be managed
 /// (`club_can_be_managed`) and are not national sides (`exe::database_is_national_team`), sorted (`qsort` with
 /// 0x540080); two per row: the name ("  %s", `exe::club_get_national_team_name`) as a button id 0x7d5 (yellow when a
 /// human runs it, `exe::human_manager_is_human_club`), then for a national side the continent's name, otherwise the
@@ -4106,9 +4130,9 @@ pub(crate) unsafe extern "C" fn setup_build_select_team_screen() {
     let mut k = 0;
     while k < read_i32(G_CLUB_COUNT) {
         let c = read_usize(G_CLUB_TABLE) + k as usize * club::SIZE;
-        if (read_i32(G_SELECTED_NATION_COUNT) <= 1 || read_usize(c + club::NATION) == shown)
-            && exe::club_can_be_managed(c) != 0
+        if exe::club_can_be_managed(c) != 0
             && exe::database_is_national_team(c) == 0
+            && listed_in_select_team(Club(c), shown, read_i32(G_SELECTED_NATION_COUNT) <= 1)
         {
             write_usize(clubs + count * 4, c);
             count += 1;

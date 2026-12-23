@@ -749,7 +749,7 @@ pub(crate) const LEAGUE_TROPHY_FIELDS: [(usize, u8, u32); 13] = [(0x1c, 4, 0xfff
 /// `comp_stats_club::CURRENT_POSITION`, the best to `BEST_POSITION`, the worst to `WORST_POSITION`.
 /// Original: `EngAutoCup::set_club_progress` (0x56c240, eng_auto_cup.cpp, thiscall, ret 0x14).
 pub(crate) unsafe extern "thiscall" fn eng_auto_cup_set_club_progress(this: usize, club: usize, stage: u32, current: u32, best: u32, worst: u32) {
-    let entry = CompStatsClub(exe::comp_stats_find_club_entry(League(this).comp_stats(), club));
+    let entry = exe::comp_stats_find_club_entry(League(this).comp_stats(), club);
     let (mut current, mut best, mut worst) = (current as u8, best as u8, worst as u8);
     if (stage as u8 as i8) < 1 {
         covered!("cx02_4 auto windscreens section progress");
@@ -757,9 +757,7 @@ pub(crate) unsafe extern "thiscall" fn eng_auto_cup_set_club_progress(this: usiz
         best = (best << 1).wrapping_sub(1);
         worst = (worst << 1).wrapping_sub(1);
     }
-    entry.set_best_position(best);
-    entry.set_current_position(current);
-    entry.set_worst_position(worst);
+    write_progress_codes(entry, current, best, worst);
 }
 
 pub(crate) unsafe extern "thiscall" fn compare_eng_auto_cup_set_club_progress(this: usize, club: usize, stage: u32, current: u32, best: u32, worst: u32) {

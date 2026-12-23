@@ -277,8 +277,9 @@ pub(crate) unsafe extern "thiscall" fn compare_substitute(c: usize, goalkeeper: 
     let m = c.engine();
     let mut reg = crate::rng::STATE_REGIONS.to_vec();
     reg.extend([(m.addr(), ENGINE_SIZE), (G_MOUSE_LEFT_BUTTON_DOWN, 4)]);
+    let mut fix = false;
     let (_, _, igual, sequencia, k) = compare_com_fita(reg, || o(c.addr(), goalkeeper), |chamar| {
-        substitute_with(c, goalkeeper as u8, &mut |rotina, this, args| {
+        fix = crate::comparison::with_fix_check(|| substitute_with(c, goalkeeper as u8, &mut |rotina, this, args| {
             let mask = match rotina {
                 0x6d6f70 => [0xffff, u32::MAX, 0xff, 0xff, 0xff],
                 0x897760 => [u32::MAX, 0xff, u32::MAX, 0, 0],
@@ -286,9 +287,10 @@ pub(crate) unsafe extern "thiscall" fn compare_substitute(c: usize, goalkeeper: 
                 _ => [0, 0xff, u32::MAX, u32::MAX, u32::MAX],
             };
             chamar(rotina, this, args, mask)
-        })
+        })).1;
     });
-    SCOREBOARD.record(igual && sequencia, || format!("substitute(goalkeeper {}) {} chamadas: {}", goalkeeper as u8, k, tape_detail()));
+    // the fix 0x6e1090 (a person who is twice in the squad takes one place) is not a divergence
+    SCOREBOARD.record((igual && sequencia) || fix, || format!("substitute(goalkeeper {}) {} chamadas: {}", goalkeeper as u8, k, tape_detail()));
 }
 
 /// Comparer for `redo_team`.
