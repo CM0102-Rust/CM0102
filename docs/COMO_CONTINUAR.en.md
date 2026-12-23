@@ -57,7 +57,12 @@ shows the queue items' exe calls that do not match the original (fix them in the
    `exe::name(..)`, with the checked signature from `levas/reorganizacao/assinaturas_conferidas.json`; a function that
    does not compile goes back to its previous text);
 9. the checks against the original: `conferir_assinaturas.py` (0 bugs; a return that only defines `al`/`ax` is
-   narrowed by `estreitar_retorno.py`; a harmless case goes in the json as `accepted_sites`) and
+   narrowed by `estreitar_retorno.py`; a harmless case goes in the json as `accepted_sites`), `convencoes.py` (0
+   wrong: what each routine of ours takes off the stack when it returns is the original's `ret`),
+   `emular_rotinas.py --only ROUTINE,...` after the build (each routine of ours beside the original's machine code in an
+   emulator, its calls written down: no `SWAP` and no `CALL`, and each `other` read against the original, the harmless
+   ones with the reason in `levas/reorganizacao/emulacao_lida.json`; the only one that sees a routine no career and no
+   click runs, like those of the screens, and those whose comparer runs only the original) and
    `larguras_campos.py --original` (0 differences, or each one classified in `larguras_conferidas.json`);
 10. the English that needs reading: `rotulos_em_ingles.py` (branch-counter labels), `cabecalhos_completos.py` and
     `docs_em_ingles.py` (headers and docs only in Portuguese), `docs_sem_enderecos.py --gravar` (addresses become names
