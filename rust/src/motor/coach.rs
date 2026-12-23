@@ -366,10 +366,11 @@ pub(crate) unsafe extern "thiscall" fn coach_get_assessment_days(_this: usize, c
 /// against the days since the player joined (`exe::date_days_since` from `G_CURRENT_DATE`): fewer, verdict | 0x10 and
 /// potential | 0x20. The coach's club (`staff::CLUB_JOB`); none: the coach.cpp box of line 0x8bd. The player's contract
 /// with his club (`database_club_of_contract`, `exe::contract_manager_get_contract_for_club`); none: nothing more. The
-/// target: `player_search_get_club_target_rating` of the coach's club, at least 1750. The original then works out an
-/// ambition-weighted expectation it never reads; its two calls stay (`update_club_target_reputation` on the shortlist
-/// manager and the target rating forced to it). The current score: two draws of 500 apart plus `lineup_slot_score` in
-/// `COACH_ROLE_NOW`; the potential (`coach_potential_score`, under 24; 0 otherwise); `coach_squad_status_bars`;
+/// target lies between `player_search_get_club_target_rating` of the coach's club, at least 1750, and the same with the
+/// club's target reputation (`update_club_target_reputation` on the shortlist manager), the nearer to the second the more
+/// ambitious the coach (ambition / 40 + 0.25 of it; truncated). The current score: two draws of 500 apart plus
+/// `lineup_slot_score` in `COACH_ROLE_NOW`; the potential (`coach_potential_score`, under 24; 0 otherwise);
+/// `coach_squad_status_bars`;
 /// `coach_standing_cuts`. Verdict: `coach_band` with 0x200, else 2 above 0.8 × target and 1 below. Potential: past 24
 /// the word is 0x10 (it drops the 0x20); otherwise `coach_band` with 0x100, else above 0.8 × target 2 when he has been
 /// 710 days or more at the club or is 20 or older and 0x100 otherwise, and below it 2 for under 1050 days under 20 or
@@ -402,10 +403,12 @@ pub(crate) unsafe extern "thiscall" fn coach_assess_player(this: usize, coach: u
     let build = [player_sheet::WORK_RATE, player_sheet::TEAMWORK, player_sheet::STRENGTH, player_sheet::STAMINA, player_sheet::JUMPING]
         .iter().fold(0u8, |s, &k| s.wrapping_add(byte(k))) as i8;
     let pace = byte(player_sheet::PLAYER_PACE).wrapping_add(byte(player_sheet::ACCELERATION)) as i8;
-    let target = player_search_get_club_target_rating(club, core::ptr::null_mut(), core::ptr::null()).max(0x6d6);
+    let least = player_search_get_club_target_rating(club, core::ptr::null_mut(), core::ptr::null()).max(0x6d6);
     let shortlists = read_usize(read_usize(G_TRANSFER_MANAGER) + transfer_manager_fields::SHORTLIST_MANAGER);
     let forced = update_club_target_reputation(shortlists, club);
-    player_search_get_club_target_rating(club, core::ptr::null_mut(), &forced as *const i32 as *const i16);
+    let hoped = player_search_get_club_target_rating(club, core::ptr::null_mut(), &forced as *const i32 as *const i16);
+    let share = coach.ambition() as f64 * read_f64(rdata::F64_0_025) + read_f64(rdata::F64_0_25);
+    let target = ftol(hoped as f64 * share + (read_f64(rdata::F64_1) - share) * least as f64);
     let draw = random(500) - random(500);
     let mut now = draw + lineup_slot_score(player.addr(), sheet, 0, 0, COACH_ROLE_NOW, 0, 0, coach.addr(), -1, 0, 0, 0, 0, 0, 0);
     let mut potential_score = if age < 0x18 { coach_potential_score(coach, player, sheet, now, (age, pace, build)) } else { 0 };
