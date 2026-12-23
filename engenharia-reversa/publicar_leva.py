@@ -88,6 +88,8 @@ def main():
     rodar(sys.executable, os.path.join('engenharia-reversa', 'assinaturas.py'))
     # every exe function the copies call, checked against the original machine code (stack, ecx, return width)
     rodar(sys.executable, os.path.join('engenharia-reversa', 'conferir_assinaturas.py'))
+    # and every routine of ours, what it takes off the stack against the `ret` of the one it replaces
+    rodar(sys.executable, os.path.join('engenharia-reversa', 'convencoes.py'))
     rodar('cargo', 'build', '--release', cwd=os.path.join(RAIZ, 'rust'))
     shutil.copy2(os.path.join(RAIZ, 'rust', 'target', 'i686-pc-windows-msvc', 'release', 'ddraw.dll'), os.path.join(RAIZ, 'jogo_testes', 'ddraw.dll'))
     from fila import texto_do_motor

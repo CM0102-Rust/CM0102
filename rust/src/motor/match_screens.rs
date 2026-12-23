@@ -406,14 +406,7 @@ pub(crate) unsafe fn set_match_background(photo: usize, competition: usize, club
 
 /// Shows the match_screens.cpp "Error" box at the given line (game continues) and clears the left mouse flag.
 pub(crate) unsafe fn match_screens_error_box(row: u32) {
-    let format: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF);
-    let join: unsafe extern "C" fn(*mut u8, *mut u8, u32) -> usize = core::mem::transmute(FN_UTILS_GET_VERSION_STRING);
-    let (mut nome, mut ext) = ([0u8; 256], [0u8; 256]);
-    exe::crt_strtok(0xa161d4, 0, 0, nome.as_mut_ptr(), ext.as_mut_ptr());
-    let s = join(nome.as_mut_ptr(), ext.as_mut_ptr(), row);
-    format(0xae24d0, 0x9870e8, s);
-    exe::gui_show_message_box(0x9870e0, 0xae24d0, 0);
-    write_u32(G_MOUSE_LEFT_BUTTON_DOWN, 0);
+    show_error_at(0xa161d4, row);
 }
 
 /// Formats the team name into 0xde1f64 for the match header: name only, or with B-team / reserves suffix.

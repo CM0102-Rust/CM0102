@@ -1600,9 +1600,10 @@ pub(crate) const WEEK_CANDIDATES_ENOUGH: usize = 20;
 /// The qsort order of the candidates: the higher match grade first (`nation_awards_compare_byte_8_descending`).
 pub(crate) const FN_WEEK_CANDIDATES_ORDER: usize = 0x76a460;
 
-/// A match record as `Match_Stats::read_match_record` fills it: 0x11f bytes, then the two team blocks
-/// (`match_record::SIDE_SIZE` each), built and destroyed by the game's team block constructor and destructor.
-pub(crate) const MATCH_RECORD_BYTES: usize = match_record::HOME_TEAM + 2 * match_record::SIDE_SIZE;
+/// A match record as `Match_Stats::read_match_record` fills it: 0x11f bytes, the two team blocks
+/// (`match_record::SIDE_SIZE` each), built and destroyed by the game's team block constructor and destructor, and the
+/// saved events (`match_record::EVENT_LOG`), 0x11 bytes to the end.
+pub(crate) const MATCH_RECORD_BYTES: usize = match_record::EVENT_LOG + 0x11;
 
 pub(crate) const MATCH_TEAM_BLOCK_CONSTRUCTOR: usize = 0x453c30;
 

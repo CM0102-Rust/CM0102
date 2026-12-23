@@ -150,5 +150,5 @@ As cópias que ficam no código mas não rodam (`DESLIGADAS` em `rust/src/motor.
 | 0x4cd9c0 | decidir_as_datas_vencidas | 252ª | desvio | não mapeado |
 | 0x842c00 | por_jogador_nas_listas_dos_clubes | 252ª | desvio | não mapeado |
 | 0x776fc0 | pode_marcar_jogo_do_clube | 252ª | desvio | não mapeado |
-| 0x694c80 | diretoria_do_tecnico_novo | 252ª | só Rust | não isolado |
+| 0x694c80 | diretoria_do_tecnico_novo | 252ª | só Rust | erro nosso, achado em 23/12/2026 pelo `emular_rotinas.py`: o teto de 10000 da confiança era lido com a largura errada |
 | 0x8bed60 | fazer_oferta_de_emprestimo | 253ª | local sem valor | os bytes da oferta (0x8e5680) e do contrato (0x85e410) locais que os construtores não preenchem vão para a oferta guardada; quem lê: não mapeado |

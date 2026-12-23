@@ -3361,11 +3361,6 @@ pub(crate) unsafe fn roll_mood(q: f32) -> i16 {
 /// and draws the board confidence and moods from the reputation; clears the changes and flags, records the manager and
 /// stores the wealth band.
 ///
-/// turned off (DESLIGADAS) from 2026-10-30 to 2026-10-31, when the test criterion changed and the list was emptied:
-/// with the detour, the career in Rust mode left the reference be54a138 (bisection of the 39 routines of batch 252);
-/// the cause (stack residue or a difference in the copy) is not isolated yet; since then the routine is hooked
-/// again.
-///
 /// `MANAGER_MANAGER::reset_board_for_new_manager(club)`: sets bit `board_record_flags::NEW_MANAGER` of
 /// `board_record::FLAGS` of the board row, recalculates the season expectations
 /// (`exe::manager_manager_set_season_expectations` with the news) and sets it again; the club list of the
@@ -3375,8 +3370,7 @@ pub(crate) unsafe fn roll_mood(q: f32) -> i16 {
 /// (`.reputation()`); otherwise the current moves 10% starting from the other-nation one
 /// (`non_player::WORLD_REPUTATION`). The base: the current reputation (zero: half the club's, or 5000 without; below
 /// 500: 500 + a random draw of 1000) over the club's (zero: itself; below 500: 250 + a random draw of 750) × 7500, as a
-/// float; above the double at `rdata::F64_5_811479333ENEG_315` (read as a double: a positive denormal) it becomes
-/// 10000, below 6500, 6500. The confidence (`board_record::CONFIDENCE`) and the moods
+/// float, between 6500 and 10000. The confidence (`board_record::CONFIDENCE`) and the moods
 /// `board_record::SUPPORTERS_CONFIDENCE`/`board_record::STAFF_CONFIDENCE`/`board_record::CONFIDENCE_4` come from the
 /// base with two random draws of 500 each (`roll_mood`; limits 6250..9500, 6250..10000, 5250..10000, 5750..10000, with
 /// random draws on the lower ones); clears the changes +0x10..`board_record::FAVOURITES_MOOD`, the doubles
@@ -3431,7 +3425,7 @@ pub(crate) unsafe extern "thiscall" fn reset_board_for_new_manager(this: usize, 
         d as f64
     };
     let mut q = ((current as f64 / divisor) * read_f32(rdata::F32_7500) as f64) as f32; // fstp dword;
-    if q as f64 > read_f64(rdata::F64_5_811479333ENEG_315) {
+    if q > read_f32(rdata::F32_10000) {
         covered!("cpp_3 base at the ceiling");
         q = 10000.0;
     } else if !(q as f64 >= read_f32(rdata::F32_6500) as f64) {

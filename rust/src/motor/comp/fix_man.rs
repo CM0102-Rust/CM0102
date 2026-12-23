@@ -2511,9 +2511,10 @@ pub(crate) unsafe extern "thiscall" fn compare_save_fixtures(this: usize, save_a
 ///
 /// The lists read are those of the scan's key nations (`scan_fixtures_nations`) for each day and slice
 /// (`FIXTURE_MANAGER::get_fixture_list`). With a maximum (`max`, word) the scan stops when it is reached, writing the
-/// day, year and slice where it stopped; with -2 it stops after the first day with something copied (slice 0 forwards,
-/// 2 backwards); with -1 it stops after one more year, otherwise after 5, writing the first (forwards) or last
-/// (backwards) day of the year it reached, the year and the slice it had. Forwards the days run to 365 and the year
+/// day, year and slice where it stopped; with -1 it stops at the first one copied; with -2 after the first day with
+/// something copied (slice 0 forwards, 2 backwards). With nothing to stop it, it gives up after one more year with -1,
+/// otherwise after 5, writing the first (forwards) or last (backwards) day of the year it reached, the year and the
+/// slice it had. Forwards the days run to 365 and the year
 /// grows; backwards they run down to 0 and the year shrinks. A failed copy shows the error box (0xa54 forwards, 0xaf5
 /// backwards) and returns the count without writing the position.
 /// Original: `FIXTURE_MANAGER::scan_fixtures` (0x5acee0, fix_man.cpp, thiscall, ret 0x48).
@@ -2551,7 +2552,7 @@ pub(crate) unsafe extern "thiscall" fn scan_fixtures(this: usize, year_at: *mut 
                         return Err(());
                     }
                     *count = count.wrapping_add(1);
-                    if max != -1 && *count as i32 == max as i32 {
+                    if max == -1 || *count as i32 == max as i32 {
                         return Ok(true);
                     }
                 }

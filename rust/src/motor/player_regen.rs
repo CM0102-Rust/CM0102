@@ -3452,9 +3452,10 @@ pub(crate) const PLAYER_REGEN_CPP_PATH: usize = 0xa6bf9c;
 /// (`NON_PLAYER_FORMATION_BANDS`). With a club and a sheet, the new contract (`regen_non_player_contract`). Last, the
 /// attributes normalised (`staff_normalise_non_player_attributes`).
 ///
-/// Defects of the original: without a club job or a national job the job byte is the argument slot's low byte, which
-/// the language loops left at 0x41, so every jobless person gets the default band (manager's 39..53); the sheet
-/// (`NON_PLAYER`) is written without a null test (only the chairman and the contract test it).
+/// Defects of the original: without a club job or a national job the job byte is the low byte of the ability drawn, left
+/// in the same place of the stack, so a jobless person with an ability of 1 to 10 gets the ages of that job, the others
+/// the default band (manager's 39..53); the sheet (`NON_PLAYER`) is written without a null test (only the chairman and the
+/// contract test it).
 /// Original: `player_regen_regenerate_as_non_player` (0x7ab340, player_regen.cpp, thiscall, ret 4; `this` unused).
 pub(crate) unsafe extern "thiscall" fn regenerate_as_non_player(_this: usize, person: usize) {
     let p = Staff(person);
@@ -3484,7 +3485,8 @@ pub(crate) unsafe extern "thiscall" fn regenerate_as_non_player(_this: usize, pe
     let potential = np.potential_ability() as i16 as f64;
     np.set_current_ability((friendly_random(ftol(potential * read_f64(rdata::F64_0_75))) + 1) as i16);
     let half = potential * read_f32(rdata::F32_0_5) as f64;
-    if (np.current_ability() as f64) < half {
+    let drawn = np.current_ability();
+    if (drawn as f64) < half {
         np.set_current_ability(ftol(half) as i16);
     }
     let r = friendly_random(0x2ee) as i16;
@@ -3505,7 +3507,7 @@ pub(crate) unsafe extern "thiscall" fn regenerate_as_non_player(_this: usize, pe
         p.job_for_nation()
     } else {
         covered!("sx16_1 jobless");
-        0x41 // the original reads the argument slot the language loops left at 0x41
+        drawn as u8 // the original reads the slot where it left the ability drawn, its low byte
     };
     let (range, base) = NON_PLAYER_AGE_BANDS.get((job as i8 as i32 - 1) as usize).copied().unwrap_or((0xf, 0x27));
     let age = (friendly_random(range) as i8).wrapping_add(base); // sx16_1: the age by the job

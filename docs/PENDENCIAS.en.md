@@ -150,5 +150,5 @@ The copies that stay in the code but do not run (`DESLIGADAS` in `rust/src/motor
 | 0x4cd9c0 | decidir_as_datas_vencidas | batch 252 | detour | not mapped |
 | 0x842c00 | por_jogador_nas_listas_dos_clubes | batch 252 | detour | not mapped |
 | 0x776fc0 | pode_marcar_jogo_do_clube | batch 252 | detour | not mapped |
-| 0x694c80 | diretoria_do_tecnico_novo | batch 252 | Rust only | not isolated |
+| 0x694c80 | diretoria_do_tecnico_novo | batch 252 | Rust only | a mistake of ours, found on 23/12/2026 by `emular_rotinas.py`: the ceiling of 10000 of the confidence was read with the wrong width |
 | 0x8bed60 | fazer_oferta_de_emprestimo | batch 253 | unset local | the bytes of the local offer (0x8e5680) and contract (0x85e410) that the constructors leave unset go into the stored offer; reader: not mapped |

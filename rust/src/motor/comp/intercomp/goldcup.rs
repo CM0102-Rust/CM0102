@@ -2977,8 +2977,8 @@ pub(crate) unsafe fn panel_frame_colour(colour: u32) -> u32 {
 /// The outline of the panel: with flag 0x20 an ellipse (0x10000: `gui_draw_circle` in `extra`'s colour), a rectangle
 /// (0x200: `graphics_draw_rect`), each dashed with 0x2000, or the bevel (`draw_panel_bevel`, 4 thick when the panel is
 /// at least 50 × 50, its bottom above y 100 and flag 0x10 is set, otherwise 2); without 0x20, flag 0x80 underlines it
-/// (a dashed line two pixels in from each side on y2, at 90 % of `panel_frame_colour`) and 0x400 draws a line across
-/// it, at y1 with 0x4000 or halfway down, dashed with 0x2000.
+/// (a dashed line two pixels in from each side on y2, at 90 % of `panel_frame_colour`) and 0x400 draws a line from
+/// (x1, y1) to (x2, y2) or, with 0x4000, across the panel, at y1 with 0x8000 or halfway down; dashed with 0x2000.
 pub(crate) unsafe fn draw_panel_outline(x1: i32, y1: i32, x2: i32, y2: i32, flags: u32, colour: u32, extra: u32) {
     let style = if flags & 0x2000 != 0 { 1 } else { 2 };
     if flags & 0x20 != 0 {
@@ -2993,8 +2993,9 @@ pub(crate) unsafe fn draw_panel_outline(x1: i32, y1: i32, x2: i32, y2: i32, flag
     } else if flags & 0x80 != 0 {
         exe::graphics_draw_line(x1 + 2, y2, x2 - 2, y2, 1, gui_scale_colour(panel_frame_colour(colour), 90, 0) as u32);
     } else if flags & 0x400 != 0 {
-        let y = if flags & 0x4000 != 0 { y1 } else { (y2 - y1) / 2 + y1 };
-        exe::graphics_draw_line(x1, y, x2, y, style, colour);
+        let across = if flags & 0x8000 != 0 { y1 } else { (y2 - y1) / 2 + y1 };
+        let (from, to) = if flags & 0x4000 != 0 { (across, across) } else { (y1, y2) };
+        exe::graphics_draw_line(x1, from, x2, to, style, colour);
     }
 }
 

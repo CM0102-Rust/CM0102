@@ -7777,8 +7777,8 @@ pub(crate) unsafe fn club_screen_draw_transfers_tab(top: i32, bottom: i32) {
 /// 0x800. In the positions view, "Sort By" (link 0xc, the ticked one's text, without the first space, as the title):
 /// Name 4, Position(s) 8, Squad Number 0x20, Form 0x80, Morale 0x100, Condition 0x200, Nationality (Club for a national
 /// or all-star team) 0x2000, Age 0x4000, Int. Caps 0x8000, Int. Goals 0x10000, Basic Wage 0x20000, Contract Expiry
-/// 0x40000, Contract Protected 0x20000000 (only with [0xae233c] = 1), Value 0x80000, Goals 0x100000, Conceded 0x200000,
-/// Assists 0x400000, Av. Rating 0x800000. With Stats or More Stats, "Competitions" (link 9): the six categories
+/// 0x40000, Contract Protected 0x20000000 (only with [0xae233c] = 1), Value 0x80000, a separator, Goals 0x100000,
+/// Conceded 0x200000, Assists 0x400000, Av. Rating 0x800000. With Stats or More Stats, "Competitions" (link 9): the six categories
 /// (`player_stats_get_category_name`), the one of param 9 ticked with "<category> Stats" as the title. With
 /// Attributes, "Attributes" (link 7): Physical 0x40, Mental 0x80, Goalkeeping 0x100, Defensive 0x200, Attacking 0x400,
 /// each ticked with its "... Attributes" title. Then the filter area (0x212..0x30c): for a club the human runs, "Undo
@@ -7826,6 +7826,9 @@ pub(crate) unsafe fn club_screen_squad_tab_menus(t: &mut SquadTab) {
         for (label, bit) in items {
             if label == 0 {
                 continue;
+            }
+            if bit == 0x100000 {
+                t.separator(sort_menu);
             }
             squad_text(0xde1f64, label);
             let ticked = t.sort & bit != 0;
@@ -8908,14 +8911,7 @@ pub(crate) fn widget_field(display: usize, widget: i16, field: usize) -> usize {
 /// Shows the club_screens.cpp "Error" box at the given line (the game continues) and clears the left mouse flag: the
 /// original's `_splitpath` of the source path, `utils_get_version_string`, "v%s %s.%s %d" and the message box.
 pub(crate) unsafe fn club_history_error_box(line: u32) {
-    let format: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF);
-    let join: unsafe extern "C" fn(*mut u8, *mut u8, u32) -> usize = core::mem::transmute(FN_UTILS_GET_VERSION_STRING);
-    let (mut name, mut ext) = ([0u8; 256], [0u8; 256]);
-    exe::crt_strtok(CLUB_SCREENS_SOURCE, 0, 0, name.as_mut_ptr(), ext.as_mut_ptr());
-    let s = join(name.as_mut_ptr(), ext.as_mut_ptr(), line);
-    format(0xae24d0, 0x9870e8, s); // "v%s %s.%s %d"
-    exe::gui_show_message_box(0x9870e0, 0xae24d0, 0); // "Error"
-    write_u32(G_MOUSE_LEFT_BUTTON_DOWN, 0);
+    show_error_at(CLUB_SCREENS_SOURCE, line);
 }
 
 /// The 36 parameters of the club history screen as `open_club_history_screen` leaves them (`prev` = the previous
@@ -9668,14 +9664,7 @@ pub(crate) unsafe fn club_fixtures_long_date(date: usize, out: &mut [u8; 0xc8]) 
 
 /// Shows the club_screens.cpp "Error" box at the given line (the game continues) and clears the left mouse flag.
 pub(crate) unsafe fn club_tabs_error_box(line: u32) {
-    let format: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF);
-    let join: unsafe extern "C" fn(*mut u8, *mut u8, u32) -> usize = core::mem::transmute(FN_UTILS_GET_VERSION_STRING);
-    let (mut name, mut ext) = ([0u8; 256], [0u8; 256]);
-    exe::crt_strtok(0x98e598, 0, 0, name.as_mut_ptr(), ext.as_mut_ptr());
-    let s = join(name.as_mut_ptr(), ext.as_mut_ptr(), line);
-    format(0xae24d0, 0x9870e8, s); // "v%s %s.%s %d"
-    exe::gui_show_message_box(0x9870e0, 0xae24d0, 0); // "Error"
-    write_u32(G_MOUSE_LEFT_BUTTON_DOWN, 0);
+    show_error_at(0x98e598, line);
 }
 
 /// The club_screens.cpp "Error" box at `line` (the game goes on).

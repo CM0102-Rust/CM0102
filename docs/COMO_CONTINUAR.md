@@ -55,8 +55,13 @@ as chamadas ao exe dos itens da fila que não batem com o original (corrija no i
    `exe::nome(..)`, com a assinatura conferida de `levas/reorganizacao/assinaturas_conferidas.json`; a função que não
    compila volta ao texto de antes);
 9. as conferências contra o original: `conferir_assinaturas.py` (0 erros; um retorno que só define `al`/`ax` se
-   estreita pelo `estreitar_retorno.py`; um caso inofensivo vai como `accepted_sites` no json) e
-   `larguras_campos.py --original` (0 diferenças, ou cada uma classificada em `larguras_conferidas.json`);
+   estreita pelo `estreitar_retorno.py`; um caso inofensivo vai como `accepted_sites` no json), `convencoes.py` (0
+   erros: o que cada rotina nossa tira da pilha ao voltar é o `ret` da original), `emular_rotinas.py --only ROTINA,...`
+   depois de compilar (cada rotina nossa ao lado do código de máquina da original num emulador, com as chamadas
+   anotadas: nenhuma `SWAP` nem `CALL`, e cada `other` lida contra a original, a inofensiva com o motivo em
+   `levas/reorganizacao/emulacao_lida.json`; é a única que vê a rotina que nenhuma carreira e nenhum clique roda, como as
+   das telas, e as que o comparador só roda na original) e `larguras_campos.py --original` (0 diferenças, ou cada uma
+   classificada em `larguras_conferidas.json`);
 10. o inglês que pede leitura: `rotulos_em_ingles.py` (os rótulos dos contadores de ramo), `cabecalhos_completos.py` e
     `docs_em_ingles.py` (cabeçalhos e docs só em português), `docs_sem_enderecos.py --gravar` (endereços viram nomes nos
     docs em inglês);
