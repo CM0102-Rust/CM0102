@@ -1932,7 +1932,7 @@ Mutações: `mutacoes/leva207.py` (0, pela carreira até 2002-06-01, confirmando
 
 | Rotina | Original | Convenção | Observação |
 |---|---|---|---|
-| `organizar_area()` | 0x403350 | thiscall | Area.cpp: reparte a largura e a altura da área pelos pesos das colunas e linhas (até 30 de cada; mais dá a caixa Area.cpp 497/507) e liga a barra de rolagem |
+| `organizar_area()` | 0x403350 | thiscall | Area.cpp: reparte a largura e a altura da área pelos pesos das colunas e linhas (até 30 de cada; mais dá a caixa Area.cpp 497/507) e liga a barra de rolagem; um menu com mais linhas do que cabem na tela vem em colunas (correção de 23/12/2026) |
 | `iniciar_area()` | 0x402ac0 | thiscall | Area.cpp: inicia a área: retângulo limitado à tela, campos, barra de rolagem zerada e os pesos das colunas e linhas; as linhas à mostra travadas em 30 (o tamanho da grade), o resto vai para a barra de rolagem |
 | `desenhar_area()` | 0x402e70 | thiscall | Area.cpp: desenha a área: o painel, as linhas da grade ou cada item à mostra na sua célula, e a barra de rolagem |
 
@@ -5897,7 +5897,7 @@ Mutações: `mutacoes/leva317.py` (14, pela carreira até 2002-06-01, confirmand
 | `network_buffer_get_ushort()` | 0x567e90 | thiscall, ret 4 | display.cpp: tira uma palavra sem sinal da posição do buffer para a saída e avança 2; sem espaço a caixa de erro de network.h 149 e a saída fica como estava |
 | `network_buffer_get_ulong()` | 0x567f40 | thiscall, ret 4 | display.cpp: tira uma palavra dupla sem sinal da posição do buffer para a saída e avança 4; sem espaço a caixa de erro de network.h 151 e a saída fica como estava |
 | `network_buffer_get_sized_block()` | 0x567ff0 | thiscall, ret 4 | display.cpp: tira um bloco: o tamanho (palavra com sinal) e depois os bytes, copiados para a saída; a posição avança 2 mais o tamanho. Defeito do original: depois da caixa de erro (sem espaço para o tamanho) copia com um tamanho não iniciado da pilha (a cópia usa 0) |
-| `area_open_popup()` | 0x402d10 | thiscall | Area.cpp: abre uma área suspensa: leva-a à sua posição (get_popup_position; move_to se mudou), marca aberta, desenha (draw com 0) e vira o retângulo |
+| `area_open_popup()` | 0x402d10 | thiscall | Area.cpp: abre uma área suspensa: leva-a à sua posição (get_popup_position; move_to se mudou), marca aberta, desenha (draw com 0) e vira o retângulo; um menu em colunas fica dentro da tela (correção de 23/12/2026) |
 | `area_close_popup()` | 0x402d80 | thiscall | Area.cpp: fecha uma área suspensa aberta: apaga o destaque dos itens do primeiro visível ao fim (fechando as suspensas que eles abrem), marca fechada e, com imagem guardada, devolve a tela de baixo, libera a imagem e vira o retângulo |
 | `area_scroll_rows()` | 0x403ee0 | thiscall, ret 4 | Area.cpp: rola a área N linhas: para baixo, o primeiro item pelo menos N linhas depois do atual (ou o último); para cima, o último até N linhas antes (ou o 0), recuando ao primeiro da mesma linha; reposiciona e desenha os itens que cabem nas linhas, vira o retângulo menos a barra (22 pixels) e avisa o gerenciador de telas a nova linha |
 | `area_convert_colour_to_pixel_format()` | 0x4041d0 | thiscall, ret 4 | Area.cpp: converte a cor da área do outro formato de pixel (5-5-5 ou 5-6-5) para o da tela: separa vermelho, verde e azul pelas máscaras e junta com graphics_rgb_to_pixel |

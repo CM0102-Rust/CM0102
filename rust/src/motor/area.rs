@@ -45,8 +45,15 @@ pub(crate) unsafe fn write_i32_at(area: usize, desl: isize, v: i32) {
 ///
 /// More than 30 columns or rows: after the owner and first-row writes, the error box (`Area.cpp 497` for the
 /// columns, `507` for the rows) and nothing else.
+///
+/// fix (DEFEITOS_DO_ORIGINAL 0x40344c): a popup menu of more than 30 items (the countries of the search filters) got that
+/// box and stayed without a place on the screen, and one of 29 or 30 is higher than the 800 × 600 screen and does not
+/// open. It is laid out in columns (`popup_into_columns`).
 /// Original: `Area::layout` (0x403350, Area.cpp, thiscall).
 pub(crate) unsafe extern "thiscall" fn area_layout(area: usize) {
+    if too_long_a_popup(area) {
+        popup_into_columns(area);
+    }
     let marks = *((area + area_fields::FLAGS) as *const u32);
     let columns = *((area + area_fields::COLUMN_COUNT) as *const u8);
     let rows = *((area + area_fields::ROW_COUNT) as *const u8);
@@ -124,6 +131,89 @@ pub(crate) unsafe extern "thiscall" fn area_layout(area: usize) {
         l += 1;
         if l > *((area + area_fields::ROW_COUNT) as *const u8) as i32 - 1 {
             break;
+        }
+    }
+}
+
+/// How many rows of a popup menu, a row per item, have a place: the grid's 30, or as many as the screen is high (`Area::move_to`
+/// refuses what passes its last line, read from the exe, which the 1080 one rewrites; the unit tests have no exe).
+unsafe fn popup_room(area: usize) -> i32 {
+    let last_line = if cfg!(test) { 599 } else { exe_immediate(0x403bde as *const i32) };
+    let height = read_i32(area + area_fields::Y2) - read_i32(area + 4);
+    (last_line * read_u8(area + area_fields::ROW_COUNT) as i32 / height.max(1)).clamp(1, 30)
+}
+
+/// Whether an area is a popup menu, a row per item, with more rows than have a place.
+pub(crate) unsafe fn too_long_a_popup(area: usize) -> bool {
+    read_i16(area + area_fields::OWNER_ITEM) != -1 && read_u8(area + area_fields::COLUMN_COUNT) == 1 && read_u8(area + area_fields::ROW_COUNT) as i32 > popup_room(area)
+}
+
+/// Lays out a popup menu of one column, a row per item, in as many columns as its items need at `popup_room` rows each:
+/// the items keep their order, down one column and then the next.
+unsafe fn popup_into_columns(area: usize) {
+    let (count, room) = (read_u8(area + area_fields::ROW_COUNT) as i32, popup_room(area));
+    let columns = (count + room - 1) / room;
+    let rows = (count + columns - 1) / columns;
+    fixed!("0x40344c", "a menu of {} items in {} columns (the original would not open it)", count, columns);
+    for k in 0..read_i16(area + area_fields::ITEM_COUNT) {
+        let item = area_list_item(area, k);
+        let row = read_i32(item + display_item::ROW);
+        write_i32(item + guio_more::COLUMN, row / rows);
+        write_i32(item + display_item::ROW, row % rows);
+        write_u32(item + guio_more::ODD_ROW, (row % rows & 1) as u32);
+    }
+    let (x1, y1) = (read_i32(area), read_i32(area + 4));
+    write_i32(area + 8, x1 + (read_i32(area + 8) - x1) * columns);
+    write_i32(area + area_fields::Y2, y1 + (read_i32(area + area_fields::Y2) - y1) * rows / count);
+    write_i32(area + area_scroll::LAST_ROW, rows - 1);
+    write_u8(area + area_fields::COLUMN_COUNT, columns as u8);
+    write_u8(area + area_fields::ROW_COUNT, rows as u8);
+}
+
+#[cfg(test)]
+mod popup_tests {
+    use super::*;
+
+    /// DEFEITOS_DO_ORIGINAL 0x40344c: a menu of 64 items, a row each, goes to three columns of 22 rows and all are inside it.
+    #[test]
+    fn a_long_menu_goes_to_columns() {
+        const COUNT: i32 = 64;
+        let area = vec![0u8; area_scroll::AREA_SIZE];
+        let items = vec![0u8; display_list::ITEM_SIZE * (COUNT as usize + 1)];
+        let (a, t) = (area.as_ptr() as usize, items.as_ptr() as usize);
+        unsafe {
+            write_usize(a + area_fields::ITEMS, t);
+            write_i16(a + area_fields::OWNER_ITEM, COUNT as i16);
+            write_u8(a + area_fields::COLUMN_COUNT, 1);
+            write_u8(a + area_fields::ROW_COUNT, COUNT as u8);
+            write_i32(a + area_scroll::LAST_ROW, COUNT - 1);
+            write_i32(a + 8, 150);
+            write_i32(a + area_fields::Y2, COUNT * 18);
+            write_i16(a + area_fields::ITEM_COUNT, COUNT as i16);
+            core::ptr::write_bytes((a + area_fields::COLUMN_WEIGHTS) as *mut u8, 1, 60);
+            for k in 0..COUNT {
+                write_i16(a + area_fields::ITEM_LIST + 2 * k as usize, k as i16);
+                write_i32(area_list_item(a, k as i16) + display_item::ROW, k);
+            }
+            for (rows, too_long) in [(28, false), (29, true)] {
+                write_u8(a + area_fields::ROW_COUNT, rows);
+                write_i32(a + area_fields::Y2, rows as i32 * 21);
+                assert_eq!(too_long_a_popup(a), too_long, "a row of the game is 21 lines high, and the screen 600");
+            }
+            write_u8(a + area_fields::ROW_COUNT, COUNT as u8);
+            write_i32(a + area_fields::Y2, COUNT * 18);
+            area_layout(a);
+            assert_eq!((read_u8(a + area_fields::COLUMN_COUNT), read_u8(a + area_fields::ROW_COUNT)), (3, 22));
+            assert_eq!((read_i32(a + 8), read_i32(a + area_fields::Y2)), (450, 22 * 18));
+            let mut seen = std::collections::HashSet::new();
+            for k in 0..COUNT {
+                let item = area_list_item(a, k as i16);
+                position_area_item(a, item, read_i32(item + display_item::ROW));
+                let r = [display_item::X1, display_item::Y1, display_item::X2, display_item::Y2].map(|o| read_i32(item + o));
+                assert!(r[0] >= 0 && r[1] >= 0 && r[0] < r[2] && r[1] < r[3] && r[2] <= 450 && r[3] <= 22 * 18, "item {k}: {r:?}");
+                assert!(seen.insert((r[0], r[1])), "item {k} over another");
+            }
+            assert_eq!(read_i32(area_list_item(a, 21) + display_item::X1), read_i32(area_list_item(a, 0) + display_item::X1), "down the column first");
         }
     }
 }
@@ -670,6 +760,10 @@ pub(crate) unsafe extern "thiscall" fn area_open_popup(area: usize) {
     covered!("tel37_2 open a popup");
     let (mut x, mut y) = (0i32, 0i32);
     exe::area_get_popup_position(area, &mut x, &mut y);
+    if read_u8(area + area_fields::COLUMN_COUNT) > 1 {
+        // a menu in columns (0x40344c) may be wider than what is left beside its owner: kept inside the screen
+        x = x.min(exe_immediate(0x403b02 as *const i32) - (read_i32(area + 8) - read_i32(area))).max(0);
+    }
     if read_i32(area) != x || read_i32(area + 4) != y {
         exe::area_move_to(area, x, y);
     }

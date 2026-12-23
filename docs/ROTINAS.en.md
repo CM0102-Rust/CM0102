@@ -1934,7 +1934,7 @@ Mutations: `mutacoes/leva207.py` (0, by the career to 2002-06-01, confirming the
 
 | Routine | Original | Convention | Notes |
 |---|---|---|---|
-| `organizar_area()` | 0x403350 | thiscall | Area.cpp: splits the area width and height by the column and row weights (up to 30 each; more raises the Area.cpp 497/507 box) and sets up the scrollbar |
+| `organizar_area()` | 0x403350 | thiscall | Area.cpp: splits the area width and height by the column and row weights (up to 30 each; more raises the Area.cpp 497/507 box) and sets up the scrollbar; a menu with more rows than fit in the screen comes in columns (fix of 23/12/2026) |
 | `iniciar_area()` | 0x402ac0 | thiscall | Area.cpp: initialises the area: rectangle clamped to the screen, fields, cleared scrollbar and the column and row weights; the visible rows clamped at 30 (the grid size), the rest goes to the scroll bar |
 | `desenhar_area()` | 0x402e70 | thiscall | Area.cpp: draws the area: the panel, the grid lines or each visible widget in its cell, and the scrollbar |
 
@@ -5899,7 +5899,7 @@ Mutations: `mutacoes/leva317.py` (14, by the career to 2002-06-01, confirming th
 | `network_buffer_get_ushort()` | 0x567e90 | thiscall, ret 4 | display.cpp: gets an unsigned word from the buffer position into the output and advances by 2; without room the network.h 149 error box and the output is left as it was |
 | `network_buffer_get_ulong()` | 0x567f40 | thiscall, ret 4 | display.cpp: gets an unsigned dword from the buffer position into the output and advances by 4; without room the network.h 151 error box and the output is left as it was |
 | `network_buffer_get_sized_block()` | 0x567ff0 | thiscall, ret 4 | display.cpp: gets a block: the length (signed word) and then the bytes, copied to the output; the position advances by 2 plus the length. Defect of the original: after the error box (no room for the length) it copies with an uninitialised length from the stack (the copy uses 0) |
-| `area_open_popup()` | 0x402d10 | thiscall | Area.cpp: opens a popup area: moves it to its popup position (get_popup_position; move_to when it changed), marks it open, draws it (draw with 0) and flips its rectangle |
+| `area_open_popup()` | 0x402d10 | thiscall | Area.cpp: opens a popup area: moves it to its popup position (get_popup_position; move_to when it changed), marks it open, draws it (draw with 0) and flips its rectangle; a menu in columns is kept inside the screen (fix of 23/12/2026) |
 | `area_close_popup()` | 0x402d80 | thiscall | Area.cpp: closes an open popup area: unhighlights the widgets from the first visible one to the end (closing the popups they own), marks it closed and, with a saved image, puts the screen under it back, frees the image and flips the rectangle |
 | `area_scroll_rows()` | 0x403ee0 | thiscall, ret 4 | Area.cpp: scrolls the area N rows: down, the first widget at least N rows past the current one (or the last); up, the last one within N rows back (or 0), back to the first of that row; places and draws the widgets that fit the rows, flips the rectangle minus the bar (22 pixels) and tells the screen manager the new row |
 | `area_convert_colour_to_pixel_format()` | 0x4041d0 | thiscall, ret 4 | Area.cpp: converts the area colour from the other pixel format (5-5-5 or 5-6-5) to the screen's: splits red, green and blue by the masks and joins them with graphics_rgb_to_pixel |

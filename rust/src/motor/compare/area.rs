@@ -8,7 +8,7 @@ pub(crate) unsafe extern "thiscall" fn compare_area_layout(area: usize) {
     let marks = read_u32(area + area_fields::FLAGS);
     let columns = read_u8(area + area_fields::COLUMN_COUNT);
     let rows = read_u8(area + area_fields::ROW_COUNT);
-    if marks & area_fields_flags::GRID_ONLY == 0 && columns != 0 && (columns > 30 || (rows != 0 && rows > 30)) {
+    if marks & area_fields_flags::GRID_ONLY == 0 && columns != 0 && (columns > 30 || (rows != 0 && rows > 30)) || too_long_a_popup(area) {
         return o(area);
     }
     let mut reg = vec![(area, 0xbf1), (G_ACTIVE_AREA_SCROLLBAR, 4)];
