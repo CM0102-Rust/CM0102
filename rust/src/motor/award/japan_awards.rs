@@ -10,15 +10,15 @@ pub(crate) unsafe extern "thiscall" fn japan_awards_construct(this: usize, file:
 /// Builds the eight Japanese awards (`nation_awards_build`, the error box at line 0x66), kind 0 and no competition for
 /// the year awards: the manager (national and world reputations 5000/0, not for players), the player (5500/1500), the
 /// top goalscorer (5000/500) and the young player of the year (3000/100); then the J1 League team of the week (2000/0,
-/// mode 1) and team of the year (3000/100) and the J2 League team of the week (1000/0, mode 1) and team of the year
-/// (1500/50), span 0.
+/// span 1) and team of the year (3000/100) and the J2 League team of the week (1000/0, span 1) and team of the year
+/// (1500/50), mode 0.
 /// Original: `JapanAwards::init_awards` (0x666720, japan_awards.cpp, thiscall, ret 4).
 pub(crate) unsafe extern "thiscall" fn japan_awards_init(this: usize, file: usize) {
     let n = read_u32(this + nation_awards_fields::NATION_ID);
     let f = file as u32;
     let k = |key: usize| read_u32(key);
     let year = |i: u32, key: usize, national: u32, world: u32, players: u32| AwardSpec::Year([n, i, k(key), national, world, u32::MAX, 0, 0, 0, f, players]);
-    let team = |i: u32, key: usize, national: u32, world: u32, comp: usize, mode: u32| AwardSpec::Team([n, i, k(key), national, world, k(comp), 0, mode, f, 1]);
+    let team = |i: u32, key: usize, national: u32, world: u32, comp: usize, span: u32| AwardSpec::Team([n, i, k(key), national, world, k(comp), span, 0, f, 1]);
     let (j1, j2) = (KEY_CLUB_COMP_JAPANESE_J_LEAGUE_1, KEY_CLUB_COMP_JAPANESE_J_LEAGUE_2);
     let specs = [
         year(0, KEY_STAFF_COMP_JAPANESE_MANAGER_OF_THE_YEAR, 5000, 0, 0),
