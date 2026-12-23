@@ -126,3 +126,41 @@ O Lucas respondeu: seguir as sugestões, menos o 5 (adiado para o trabalho sobre
 - `SweSecond::create_section_stage` (0x892670): o clube além da contagem mantém a divisão.
 - `match_pl.cpp`: os dez bytes +0x10e..+0x117 param em 127 (antes só marcação e posicionamento).
 - `cash_format_money` (0x441c10): um valor de um dígito sai com o dígito (o original escrevia "0").
+
+## 6. Partida, regras e telas (23/12/2026)
+
+Dezessete defeitos do original, corrigidos na v2.0.5. O defeito e o efeito de cada um estão na seção "Partida, regras e telas" do [DEFEITOS_DO_ORIGINAL.md](DEFEITOS_DO_ORIGINAL.md).
+
+| Grupo | Itens | Muda uma carreira em que nada dá errado? |
+|---|---|---|
+| A partida | ninguém para bater a bola parada (0x6ceb90); as casas do campo: o 12º na mesma casa (0x6f484d, 0x6f3a60, 0x6cdd00), quem não está na casa que diz (0x6f472d, 0x6cdd50), o lugar vazio (0x6cd35c e mais cinco) e a casa fora do campo (0x6f46b0); a pessoa repetida na troca do computador (0x6e1090); a ordem de ação (0x6bd840) | não: só agem onde o original fecha ou escreve fora do lugar |
+| Quedas raras | o clube fora das estatísticas (0x850880 e as outras `set_club_progress`); o clube sem país nas reservas (0x7e6c07); a suspensão de quem está sem clube (0x669bd0) | não |
+| Regra | o segundo time no play-off do rebaixamento (0x68527e) | **sim**: muda quem cai. Das ligas do jogo, só a Segunda Divisão sueca tem segundos times que não podem subir e o play-off do rebaixamento |
+| Telas e textos | a notícia "No league fate yet" (0x48c6d0); 127 clubes nas Estatísticas de Equipe (0x495976); o menu mais alto que a tela em colunas (0x40344c) | não |
+| Bases editadas | as linhas 29, 30 e 31 da seção 4 | não |
+| Sem efeito no jogo puro | a Escolha Equipe com uma liga só (0x822696, num exe do NickPatcher com "Manage any team"); o salão da fama num país sem tabela (0x5ef330); o destaque depois da 32ª liga (0x5ed461, 0x81ea7e) | não |
+
+**As provas:**
+
+- **Testes unitários** com memória sintética: as casas do campo (`grid_tests`), quem bate a bola parada e a ordem de ação (`set_piece_tests`), a troca (`substitution_tests`), o progresso sem o clube (`progress_tests`), o menu em colunas (`popup_tests`) e o destaque (`menu_button_tests`).
+- **As faltas forçadas:** uma DLL de teste, no ponto de extensão `botao.dll` ([EXTENSAO.md](EXTENSAO.md)), põe as partidas de uma carreira da Inglaterra, com o motor de partida ligado, em cada estado, até 01/09/2001. Antes é a v2.0.4:
+
+| Falta forçada | Antes | Agora |
+|---|---|---|
+| um lugar vazio na lista da casa | o jogo fecha | chega à data |
+| a contagem da casa acima dos jogadores | o jogo fecha | chega à data |
+| o jogador que diz estar noutro lugar | chega à data | chega à data |
+| o jogador mandado para fora do campo | o jogo fecha | chega à data |
+| o 12º em campo e os doze na mesma casa | o jogo fecha | chega à data |
+| o reserva que é a mesma pessoa de quem joga | o jogo fecha | chega à data |
+| só o goleiro em campo | o jogo fecha | chega à data |
+| ninguém do lado em campo | o jogo fecha | chega à data: a simulação rápida decide o resto |
+| a temporada de quem está sem clube | o jogo fecha | chega à data |
+| o jogo de reservas de um clube sem país | o jogo fecha | chega à data |
+| o fim de temporada em cada país | a caixa hall_of_fame.cpp 315 | chega à data, com os 213 países perguntados |
+| a notícia de quem passa ou é eliminado | "ERROR: No league fate yet for ..." | a frase do jogo ("... qualificou-se na ...", "... falhou a qualificação ..."), e nada quando não há o que dizer |
+
+- **A carreira não muda** quando nada dá errado. A Inglaterra até 01/07/2002 é a da v2.0.4: 465.303.994 sorteios, `768dbc45e24a1ace`, 19.519 partidas e o mesmo banco. Com o motor de partida ligado, até 20/06/2002, também: 2.333.078.796 sorteios, `a91557abb3425161`, e nenhum dos consertos agiu. As oito ligas (ENG SCO IRL ITA ESP FRA GER POR) até 01/07/2002, também: 1.499.741.256 sorteios, `3ef798df043d6f7c`. Na Suécia até 01/01/2004 a regra do play-off não chegou a agir.
+- **O exe independente** é igual à DLL na Inglaterra e nas oito ligas. O jogo normal, em 800 × 600 e em 1920 × 1080: as configurações, um jogo novo e a carga de um save, sem queda.
+- **Contra o código de máquina do original:** `conferir_assinaturas.py` (2.477 funções) e `convencoes.py` (6.589 rotinas), sem erro.
+- **No jogo:** as Estatísticas de Equipe da Taça da Inglaterra com 127 clubes, até o último da lista. O menu em colunas foi provado só no teste unitário: num jogo novo de seis temporadas, com o banco original, nenhum menu precisou dele.
