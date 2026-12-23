@@ -266,8 +266,10 @@ pub(crate) unsafe extern "thiscall" fn compare_move_to(this: usize, x: i8, y: i8
             reg.push((moved.addr() + match_player::CELL_SLOT, 1));
         }
     }
-    let (_, _, igual, mo, mr) = crate::comparison::side_by_side(&reg, || o(this.addr(), x, y), || move_to(this.addr(), x, y));
-    SCOREBOARD.record(igual, || format!("move_to({}, {}) original={:x?} rust={:x?}", x, y, mo, mr));
+    reg.push((engine.cell(x.clamp(0, 8), y.clamp(0, 11)).addr(), 90)); // where the fix 0x6f46b0 puts him when (x, y) is off the pitch
+    let (_, (_, fix), igual, mo, mr) = crate::comparison::side_by_side(&reg, || { o(this.addr(), x, y); ((), false) }, || crate::comparison::with_fix_check(|| move_to(this.addr(), x, y)));
+    // the fixes of a square off the pitch, full, or without him (0x6f46b0, 0x6f484d, 0x6f472d) are not a divergence
+    SCOREBOARD.record(igual || fix, || format!("move_to({}, {}) original={:x?} rust={:x?}", x, y, mo, mr));
 }
 
 /// Comparer for `commentary_a`.

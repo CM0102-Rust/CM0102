@@ -232,7 +232,7 @@ Self-test: 1,524,875,300 cases, 0 divergences; 9 mutations caught. Real game: >1
 | `repartir_d/e/f(lado, delta)` | 0x6c0890 / 0x6c0980 / 0x6c0b70 | thiscall, ret 8 | three more factor tables; in `f`, role 1 receives double (`fadd st0, st0`) |
 | `registrar_lance(...)` | 0x6bb9a0 | thiscall, ret 0x24 | 9 arguments, only if 0x4761 is empty |
 | `remover_da_lista(p)` | 0x714ca0 | thiscall, ret 4, `al` | swaps with the last one; returns the new count |
-| `entrar_em_campo(j)` | 0x6cdd00 | thiscall, ret 4, `al` | puts at (8, 6) and in the side's list (0x453a, 11 per side) |
+| `entrar_em_campo(j)` | 0x6cdd00 | thiscall, ret 4, `al` | puts at (8, 6) and in the side's list (0x453a, 11 per side); with 11 on the square, the 12th stays out of the list (fix of 23/12/2026) |
 | `em_perigo()` | 0x70d630 | thiscall, `al` | 12 × 9 float table (0xa15e44) ≤ 1.0, otherwise `atras_do_extremo` |
 | `conferir_lance()` | 0x6bba80 | thiscall, `al` | 1/2 according to the move's side and area; draw(200) decides whether to clear |
 | `caminho_livre_ate(lado, x, y)` | 0x6c41b0 | thiscall, ret 0xc, `al` | opponent on the square or in the column between the point and the goal |
@@ -339,7 +339,7 @@ Mutations: 14/16 (the two remaining ones, equivalent). Real game: 10 billion com
 
 | Routine | Original | Convention | Note |
 |---|---|---|---|
-| `mover_para(x, y)` | 0x6f46b0 | thiscall, ret 8 | moves the player on the grid (90 bytes per square starting at 0x215e; per side, a list of 11 pointers and the count at 0x58 + side): the last one in the list takes his slot (0x28), he enters at the end of the new square's list; updates the ball if he is the owner |
+| `mover_para(x, y)` | 0x6f46b0 | thiscall, ret 8 | moves the player on the grid (90 bytes per square starting at 0x215e; per side, a list of 11 pointers and the count at 0x58 + side): the last one in the list takes his slot (0x28), he enters at the end of the new square's list; updates the ball if he is the owner. Off the pitch the nearest square counts; with 11 of the side on the square the 12th stays out of its list; who is not on the square he says takes nobody out of it (fix of 23/12/2026) |
 
 Impossible states of the original: empty list when removing (the original shows an error box and returns; in Rust, it just returns) and more than 11 when adding (the original shows the error and terminates the game; in Rust, it terminates the same way). The self-test builds consistent grids so it never falls into them.
 
@@ -549,7 +549,7 @@ Mutations: 13/13.
 | Routine | Original | Convention | Notes |
 |---|---|---|---|
 | `lateral()` | 0x6c4290 | thiscall | match_eng.cpp: throw-in for side 0x8eae. Counts (0xf5c8 + 54 × side), puts the ball (0x8ea7, 0x8ea8) inside the pitch, picks the taker (type 2), arranges the 40 players by the formation table (0xf56e/0xf572 by the player's side; index: of the side taking?, position, ball column and row; byte = column + 16 × row) and puts the taker on the ball, facing inwards (90 or 270). With no taker the original shows an error box (no box here) and marks the engine (+0 = 1) |
-| `escanteio()` | 0x6c4470 | thiscall | match_eng.cpp: counts (0xf5c7 + 54 × side), marks the play (0x8eb1 = 3, 0x8eae = −1) and arranges the 40: by the attacking role (0x716270, side taking) or defending role (0x716310), some go to drawn squares in the box (column 4 ± 1; row 5/6, or drawn 0..1/10..11), the others by the formation table (+0x3b or +0x30). Off the pitch: fatal error. Taker (type 3) at the flag (column 0 or 8 by a draw against 0x8ea7; row 0 or 11) |
+| `escanteio()` | 0x6c4470 | thiscall | match_eng.cpp: counts (0xf5c7 + 54 × side), marks the play (0x8eb1 = 3, 0x8eae = −1) and arranges the 40: by the attacking role (0x716270, side taking) or defending role (0x716310), some go to drawn squares in the box (column 4 ± 1; row 5/6, or drawn 0..1/10..11), the others by the formation table (+0x3b or +0x30). Off the pitch: the nearest square (fix of 23/12/2026: the original ends the program). Taker (type 3) at the flag (column 0 or 8 by a draw against 0x8ea7; row 0 or 11) |
 | `penalti()` | 0x6c50d0 | thiscall | match_eng.cpp: taker (type 5) with the ball on the spot (column 4; row 1 or 10, also in 0x8ea7/0x8ea8); the stored goalkeepers go to goal, those on rows 0..1 go to row 2 and those on 10..11 to row 9 |
 
 No synthetic self-test: the three arrange the 40 players on the grid (a synthetic generator would have to keep the grid consistent) and the corner looks up the club's tactics. Proof by the real game: mutations 8/8 with `--jogo 2001-08-15`; real game 10 billion comparisons, 0 divergences; career until 2002-06-01: Rust ×2 = original (c76ad0ff6ce3daa6).
@@ -894,7 +894,7 @@ Mutations: 6/6 in the real game up to 2001-08-20.
 
 | Routine | Original | Convention | Notes |
 |---|---|---|---|
-| `arrumar_bola_parada()` | 0x6c4820 | thiscall | match_eng.cpp: counter +0xf5c6 + 54 × side; releases the ball. Ball in the side's own area: formation (as 0x6c4ec0) and whoever of the other side lands on the spot moves one row. Otherwise: spot clamped to the grid, far (+0x8eb1 = 7) or near (−1), base column 4 − draw + draw, base row 3/4 from the spot; near, everyone from the set-piece table (12 rows × 9 columns per position and kicking side); far, by role (0x716270 in attack: 1 deep, 2 middle; 0x716310 in defence: 4 deep, 3 middle). Finally the taker (0x6ceb90, type +0x8eb2) goes to the spot, takes the ball and aims (0x6f4920). Cell off the grid: fatal error, as the original |
+| `arrumar_bola_parada()` | 0x6c4820 | thiscall | match_eng.cpp: counter +0xf5c6 + 54 × side; releases the ball. Ball in the side's own area: formation (as 0x6c4ec0) and whoever of the other side lands on the spot moves one row. Otherwise: spot clamped to the grid, far (+0x8eb1 = 7) or near (−1), base column 4 − draw + draw, base row 3/4 from the spot; near, everyone from the set-piece table (12 rows × 9 columns per position and kicking side); far, by role (0x716270 in attack: 1 deep, 2 middle; 0x716310 in defence: 4 deep, 3 middle). Finally the taker (0x6ceb90, type +0x8eb2) goes to the spot, takes the ball and aims (0x6f4920). Cell off the grid: the nearest one (fix of 23/12/2026: the original ends the program) |
 
 Mutations: 8/8 in the real game up to 2001-08-20.
 
