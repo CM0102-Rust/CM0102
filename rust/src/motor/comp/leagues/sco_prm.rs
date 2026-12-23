@@ -691,15 +691,13 @@ pub(crate) unsafe extern "thiscall" fn compare_sco_prm_build_fate_news_text(this
 /// Original: `ScoPrm::set_club_progress` (0x7f31c0, sco_prm.cpp, thiscall, ret 0x14).
 pub(crate) unsafe extern "thiscall" fn sco_prm_set_club_progress(this: usize, club: usize, _stage: u32, current: u32, best: u32, worst: u32) {
     let l = League(this);
-    let e = CompStatsClub(exe::comp_stats_find_club_entry(l.comp_stats(), club));
+    let e = exe::comp_stats_find_club_entry(l.comp_stats(), club);
     covered!("cx13_8 scottish progress");
     let mut b = best as u8;
     if l.year() == 0x7cf && b == 0xa {
         b = 9;
     }
-    e.set_current_position(current as u8); // cx13_8: the current code
-    e.set_best_position(b);
-    e.set_worst_position(worst as u8);
+    write_progress_codes(e, current as u8, b, worst as u8); // cx13_8: the current code
 }
 
 /// Comparer for `sco_prm_set_club_progress`: side by side on the three codes (`compare_club_stage_status`).

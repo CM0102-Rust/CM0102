@@ -467,7 +467,7 @@ pub(crate) unsafe extern "thiscall" fn spa_first_create_table(this: usize) -> u3
 /// [inference: positions 17 to 18 join the neighbouring band above for the best and the one below for the worst].
 /// Original: `SpaFirst::set_club_progress` (0x850880, spa_first.cpp, thiscall, ret 0x14).
 pub(crate) unsafe extern "thiscall" fn spa_first_set_club_progress(this: usize, club: usize, _stage: u32, current: u32, best: u32, worst: u32) {
-    let e = CompStatsClub(exe::comp_stats_find_club_entry(read_usize(this + 8), club));
+    let e = exe::comp_stats_find_club_entry(read_usize(this + 8), club);
     let m = match best as u8 {
         0x11 | 0x12 => 0x10,
         v => v,
@@ -476,9 +476,7 @@ pub(crate) unsafe extern "thiscall" fn spa_first_set_club_progress(this: usize, 
         0x11 | 0x12 => 0x13,
         v => v,
     };
-    e.set_current_position(current as u8);
-    e.set_best_position(m);
-    e.set_worst_position(p);
+    write_progress_codes(e, current as u8, m, p);
 }
 
 /// the Primera: discipline 0x1a, only the league; finally, if the nation lacks bit 4 of +0x11c [inference: the lower

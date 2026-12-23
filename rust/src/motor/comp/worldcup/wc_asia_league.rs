@@ -910,11 +910,9 @@ pub(crate) unsafe extern "thiscall" fn compare_wc_asia_league_build_fate_news_te
 /// Original: `WcAsiaLeague::set_club_progress` (0x914730, wc_asia_league.cpp, thiscall, ret 0x14).
 pub(crate) unsafe extern "thiscall" fn wc_asia_league_set_club_progress(this: usize, club: usize, stage: u32, current: u32, best: u32, worst: u32) {
     covered!("rx09_19 asian progress");
-    let entry = CompStatsClub(exe::comp_stats_find_club_entry(League(this).comp_stats(), club));
+    let entry = exe::comp_stats_find_club_entry(League(this).comp_stats(), club);
     let (c, b, w) = wc_asia_progress(stage as u8 as i8, read_u8(this + WC_ASIA_EXEMPT), current as u8, best as u8, worst as u8);
-    entry.set_best_position(b);
-    entry.set_current_position(c);
-    entry.set_worst_position(w);
+    write_progress_codes(entry, c, b, w);
 }
 
 /// Comparer for `wc_asia_league_set_club_progress`: the three position bytes of the nation's entry side by side.

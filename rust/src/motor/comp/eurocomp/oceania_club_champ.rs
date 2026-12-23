@@ -915,9 +915,7 @@ pub(crate) unsafe fn group_championship_progress(this: usize, club: usize, stage
         let p = p as u8;
         if (stage as u8 as i8) < groups && (1..=4).contains(&p) { t[p as usize - 1] } else { p }
     };
-    write_u8(e + comp_stats_club::BEST_POSITION, code(best, &tables[1]));
-    write_u8(e + comp_stats_club::CURRENT_POSITION, code(current, &tables[0]));
-    write_u8(e + comp_stats_club::WORST_POSITION, code(worst, &tables[2]));
+    write_progress_codes(e, code(current, &tables[0]), code(best, &tables[1]), code(worst, &tables[2]));
 }
 
 /// The final-stage fate text shared by the Oceania Club Championship and the Club World Championship: the template of

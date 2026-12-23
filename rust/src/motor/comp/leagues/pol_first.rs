@@ -238,18 +238,14 @@ pub(crate) unsafe extern "thiscall" fn compare_pol_first_build_fate_news_text(th
 /// they go as they came.
 /// Original: `PolFirst::set_club_progress` (0x7ca3f0, pol_first.cpp, thiscall, ret 0x14).
 pub(crate) unsafe extern "thiscall" fn pol_first_set_club_progress(this: usize, club: usize, stage: u32, current: u32, best: u32, worst: u32) {
-    let e = CompStatsClub(exe::comp_stats_find_club_entry(League(this).comp_stats(), club));
+    let e = exe::comp_stats_find_club_entry(League(this).comp_stats(), club);
     let (c, b, w) = (current as u8, best as u8, worst as u8);
     if (stage as u8 as i8) < 1 {
         covered!("cx13_4 polish group progress");
-        e.set_best_position(if b < 5 { 1 } else { 9 }); // cx13_4: the championship group band
-        e.set_current_position(c.wrapping_shl(1));
-        e.set_worst_position(if w < 5 { 8 } else { 0x10 });
+        write_progress_codes(e, c.wrapping_shl(1), if b < 5 { 1 } else { 9 }, if w < 5 { 8 } else { 0x10 }); // cx13_4: the championship group band
         return;
     }
-    e.set_current_position(c);
-    e.set_best_position(b);
-    e.set_worst_position(w);
+    write_progress_codes(e, c, b, w);
 }
 
 /// Comparer for `pol_first_set_club_progress`: side by side on the three codes of the club's entry

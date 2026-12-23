@@ -264,11 +264,9 @@ pub(crate) unsafe extern "thiscall" fn compare_swe_second_set_predicted_position
 /// Original: `SweSecond::set_club_progress` (0x8935e0, swe_second.cpp, thiscall, ret 0x14).
 pub(crate) unsafe extern "thiscall" fn swe_second_set_club_progress(this: usize, club: usize, stage: u32, current: u32, best: u32, worst: u32) {
     covered!("rx09_11 swedish second progress");
-    let entry = CompStatsClub(exe::comp_stats_find_club_entry(League(this).comp_stats(), club));
+    let entry = exe::comp_stats_find_club_entry(League(this).comp_stats(), club);
     let (c, b, w) = swedish_second_progress(stage as u8 as i8, current as u8, best as u8, worst as u8);
-    entry.set_best_position(b);
-    entry.set_current_position(c);
-    entry.set_worst_position(w);
+    write_progress_codes(entry, c, b, w);
 }
 
 /// Comparer for `swe_second_set_club_progress`: the three position bytes of the club's entry side by side.

@@ -1235,7 +1235,7 @@ pub(crate) unsafe fn nation_coefficient_word(club: Club) -> usize {
 /// and 2 → 1 (p3: 7), 3 → 9, 4 → 0xd; the other codes and the stages from 12 on pass through unchanged.
 /// Original: `EuropeanCup::set_club_progress` (0x586c00, european_cup.cpp, thiscall, ret 0x14).
 pub(crate) unsafe extern "thiscall" fn european_cup_set_club_progress(this: usize, club: usize, stage: u32, p1: u32, p2: u32, p3: u32) {
-    let e = CompStatsClub(exe::comp_stats_find_club_entry(read_usize(this + 8), club));
+    let e = exe::comp_stats_find_club_entry(read_usize(this + 8), club);
     let (stage, p1, p2, p3) = (stage as u8 as i8, p1 as u8, p2 as u8, p3 as u8);
     let (c73, c74, c75) = if stage == -1 {
         let m = |p: u8, um: u8| match p {
@@ -1265,9 +1265,7 @@ pub(crate) unsafe extern "thiscall" fn european_cup_set_club_progress(this: usiz
     } else {
         (p1, p2, p3)
     };
-    e.set_best_position(c74);
-    e.set_current_position(c73);
-    e.set_worst_position(c75);
+    write_progress_codes(e, c73, c74, c75);
 }
 
 /// Builds the round table: in the group stages, the 6-round schedule (phase 1 dates in September and October and phase

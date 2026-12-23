@@ -372,7 +372,7 @@ pub(crate) unsafe fn eng_second_comp_stats_club_entry(this: usize, club: usize) 
 /// with the worst in that range the worst becomes `alto`; in the knockout (stage 0), 1, 2 and 3 become `baixo`, `baixo`
 /// + 1 and `baixo` + 2 (the best, the worst and the stage); in any other stage, as they came.
 pub(crate) unsafe fn set_club_stage_status(this: usize, club: usize, stage: u8, current: u8, best: u8, worst: u8, low: u8, high: u8) {
-    let e = CompStatsClub(eng_second_comp_stats_club_entry(this, club));
+    let e = eng_second_comp_stats_club_entry(this, club);
     let (mut m, mut p, mut a) = (best, worst, current);
     if stage == 0xff {
         if m >= low && m <= high {
@@ -392,9 +392,7 @@ pub(crate) unsafe fn set_club_stage_status(this: usize, club: usize, stage: u8, 
         p = map(p);
         a = map(a);
     }
-    e.set_current_position(a);
-    e.set_best_position(m);
-    e.set_worst_position(p);
+    write_progress_codes(e, a, m, p);
 }
 
 /// Comparer of the stage status: side by side on the entry's 3 bytes; only the original without an entry.

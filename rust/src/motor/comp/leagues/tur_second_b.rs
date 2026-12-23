@@ -164,11 +164,9 @@ pub(crate) unsafe extern "thiscall" fn compare_tur_second_b_set_predicted_positi
 /// Original: `TurSecondB::set_club_progress` (0x901ac0, tur_second_b.cpp, thiscall, ret 0x14).
 pub(crate) unsafe extern "thiscall" fn tur_second_b_set_club_progress(this: usize, club: usize, stage: u32, current: u32, best: u32, worst: u32) {
     covered!("cx14_3 turkish category b progress");
-    let entry = CompStatsClub(exe::comp_stats_find_club_entry(League(this).comp_stats(), club));
+    let entry = exe::comp_stats_find_club_entry(League(this).comp_stats(), club);
     let (c, b, w) = turkish_category_b_progress(stage as u8 as i8, current as u8, best as u8, worst as u8);
-    entry.set_best_position(b);
-    entry.set_worst_position(w);
-    entry.set_current_position(c);
+    write_progress_codes(entry, c, b, w);
 }
 
 /// Comparer for `tur_second_b_set_club_progress`: the three position bytes of the club's entry side by side.

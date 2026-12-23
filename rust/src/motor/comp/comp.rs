@@ -1071,10 +1071,8 @@ pub(crate) unsafe extern "thiscall" fn comp_set_club_progress(this: usize, club:
         return;
     }
     covered!("cx01_3 progress in the statistics");
-    let entry = CompStatsClub(exe::comp_stats_find_club_entry(comp.comp_stats(), club));
-    entry.set_current_position(current as u8);
-    entry.set_best_position(best as u8);
-    entry.set_worst_position(worst as u8);
+    let entry = exe::comp_stats_find_club_entry(comp.comp_stats(), club);
+    write_progress_codes(entry, current as u8, best as u8, worst as u8);
 }
 
 /// Comparer for `comp_send_promotion_relegation_override_news`: it delivers the news (cannot run twice); only the

@@ -220,9 +220,7 @@ pub(crate) unsafe extern "thiscall" fn fin_first_set_club_progress(this: usize, 
         b = finnish_progress_code(2, b);
         w = finnish_progress_code(2, w);
     }
-    write_u8(e + comp_stats_club::BEST_POSITION, b);
-    write_u8(e + comp_stats_club::CURRENT_POSITION, c);
-    write_u8(e + comp_stats_club::WORST_POSITION, w);
+    write_progress_codes(e, c, b, w);
 }
 
 /// Comparer for `fin_first_advance_stage`: only the original runs (it builds stages); the current stage stays (at the

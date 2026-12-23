@@ -667,7 +667,7 @@ pub(crate) unsafe extern "thiscall" fn bra_champ_cup_update_staff_records_for_st
 /// stage 2 on the codes are stored as they are.
 /// Original: `BraChampCup::set_club_progress` (0x426c20, bra_champ_cup.cpp, thiscall, ret 0x14).
 pub(crate) unsafe extern "thiscall" fn bra_champ_cup_set_club_progress(this: usize, club: usize, stage: u32, current: u32, best: u32, worst: u32) {
-    let entry = CompStatsClub(exe::comp_stats_find_club_entry(League(this).comp_stats(), club));
+    let entry = exe::comp_stats_find_club_entry(League(this).comp_stats(), club);
     let stage = stage as u8;
     let (current, best, worst) = (current as u8, best as u8, worst as u8);
     let codes = if stage == 0xff {
@@ -679,9 +679,7 @@ pub(crate) unsafe extern "thiscall" fn bra_champ_cup_set_club_progress(this: usi
     } else {
         (current, best, worst)
     };
-    entry.set_best_position(codes.1);
-    entry.set_current_position(codes.0);
-    entry.set_worst_position(codes.2);
+    write_progress_codes(entry, codes.0, codes.1, codes.2);
 }
 
 /// Writes the news text of a club's fate in the Champions Cup into Text `text`.

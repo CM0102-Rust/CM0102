@@ -133,10 +133,7 @@ pub(crate) unsafe extern "thiscall" fn sco_first_set_club_progress(this: usize, 
         }
         _ => {}
     }
-    let e = CompStatsClub(e);
-    e.set_best_position(m);
-    e.set_current_position(a);
-    e.set_worst_position(p);
+    write_progress_codes(e, a, m, p);
 }
 
 /// Comparer for `sco_first_set_club_progress`: side by side on the three codes of the club's statistics entry (only the

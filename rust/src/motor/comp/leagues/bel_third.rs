@@ -326,9 +326,7 @@ pub(crate) unsafe extern "thiscall" fn bel_third_set_club_progress(this: usize, 
         covered!("cx09_9 belgian third division league progress");
         (c, b, w) = (c.wrapping_mul(3).wrapping_sub(2), b.wrapping_mul(3).wrapping_sub(2), w.wrapping_mul(3).wrapping_sub(2));
     }
-    write_u8(e + comp_stats_club::CURRENT_POSITION, c);
-    write_u8(e + comp_stats_club::BEST_POSITION, b);
-    write_u8(e + comp_stats_club::WORST_POSITION, w);
+    write_progress_codes(e, c, b, w);
 }
 
 /// Comparer for `bel_third_update_positions_and_status`: only the original (it updates the tables and sends news).
