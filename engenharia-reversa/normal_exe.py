@@ -226,7 +226,7 @@ def rodar(pasta, exe, extra, segundos, rotulo, cliques=(), cdb=None, variaveis=N
                 erro = 'the exe left after %.0f s (code %d)' % (time.time() - t0, codigo.value)
                 break
             texto = open(log, encoding='utf-8', errors='replace').read() if os.path.exists(log) else ''
-            m = re.search(r'^(exe: (?:STOP|FATAL) .*|msgbox .*)$', texto, re.M)
+            m = re.search(r'^(exe: (?:STOP|FATAL) .*|msgbox .*|message box: .*|x64 fault .*)$', texto, re.M)
             if m:
                 erro = m.group(1)
                 break
@@ -248,7 +248,7 @@ def rodar(pasta, exe, extra, segundos, rotulo, cliques=(), cdb=None, variaveis=N
         u32.CloseDesktop(mesa)
     texto = open(log, encoding='utf-8', errors='replace').read() if os.path.exists(log) else ''
     if not erro:
-        m = re.search(r'^(exe: (?:STOP|FATAL) .*|msgbox .*)$', texto, re.M)
+        m = re.search(r'^(exe: (?:STOP|FATAL) .*|msgbox .*|message box: .*|x64 fault .*)$', texto, re.M)
         erro = m and m.group(1)
     shutil.copy2(log, os.path.join(pasta, 'ddraw_%s_%s.txt' % (exe, rotulo))) if os.path.exists(log) else None
     resumo = '; window %s; written: %d .tmp, %s' % ('photographed' if tirou else 'NOT FOUND', sum(f.endswith('.tmp') for f in criados),

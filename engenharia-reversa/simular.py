@@ -143,14 +143,28 @@ def bancada(dono, arquivos, sem_trava=False):
             trava.__exit__(None, None, None)
 
 
+# Minutos de relogio sem um dia novo no diario: o jogo parou sem dizer nada (26/12/2026, Lucas: o vigia e o padrao de
+# todos os testes). A criacao do mundo e o dia mais pesado com todas as ligas levam bem menos. CM_PARADO muda.
+PARADO = 60 * float(os.environ.get('CM_PARADO', '10'))
+
+
 def caixa_do_jogo(log):
-    """'caixa do jogo: titulo | texto' da primeira linha `msgbox AAAA-DDD titulo | texto` do ddraw.log (a DLL registra
-    toda caixa de mensagem do jogo antes de ela aparecer), ou None."""
+    """O que parou o jogo, pelo ddraw.log, ou None: uma caixa de mensagem (oculto, ele espera um OK que ninguem da), da
+    DLL (`msgbox`) ou do exe independente (`message box:`), uma queda ou a falta de memoria."""
     if not os.path.exists(log):
         return None
     with open(log, encoding='utf-8', errors='replace') as f:
-        m = re.search(r'^msgbox \S+ (.*)$', f.read(), re.M)
-    return m and 'caixa do jogo: ' + m.group(1)
+        m = re.search(r'^(msgbox .*|message box: .*|EXCEPTION 0xc0000005 .*|x64 fault .*|allocator: region exhausted asking .*)$', f.read(), re.M)
+    return m and 'o jogo parou: ' + m.group(1)[:400]
+
+
+def ultimo_dia(log):
+    """A ultima linha `day` completa do diario."""
+    if not os.path.exists(log):
+        return None
+    with open(log, encoding='utf-8', errors='replace') as f:
+        d = re.findall(r'^(?:day|dia) (\S+) .*\n', f.read(), re.M)
+    return d[-1] if d else None
 
 
 def rodar(args, semente, extra=()):
@@ -193,6 +207,7 @@ def rodar(args, semente, extra=()):
             referencia = [l.rstrip('\n') for l in f if l.startswith(('dia ', 'day '))]
     t0 = time.time()
     p = subprocess.Popen([os.path.join(JOGO, args.exe), '-windowed', '-seed', str(semente), *extra], cwd=JOGO, env=ambiente)
+    dia, desde = None, time.time()
     while True:
         try:
             p.wait(timeout=5)
@@ -205,6 +220,12 @@ def rodar(args, semente, extra=()):
             p.kill()
             p.wait()
             return None, time.time() - t0, caixa
+        if ultimo_dia(log) != dia:
+            dia, desde = ultimo_dia(log), time.time()
+        elif time.time() - desde > PARADO:
+            p.kill()
+            p.wait()
+            return None, time.time() - t0, 'o jogo ficou %d min parado no dia %s' % (PARADO // 60, dia)
         if time.time() - t0 > args.limite:
             p.kill()
             p.wait()

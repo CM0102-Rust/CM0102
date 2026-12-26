@@ -32,12 +32,13 @@ const REGION: u32 = 0x4000_0000; // 1 GB reserved and committed
 /// never touch it, so they do not change.
 /// The free gaps of a 32-bit game process between the system DLLs (mapped on 09/12/2026: 0x5ea2a000..0x65cb0000,
 /// 0x674ea000..0x6cf50000, 0x6cfd4000..0x74ea0000, 0x775f4000..0x7fea0000); each one reserved if free, used in order.
-/// 26/12/2026: the upper half of the 4 GB (1.75 GB), which the standalone exes reach and the original exe (the DLL) does
-/// not: there the reservation fails and nothing changes. A career with every league and the MAXIMUM database filled the
-/// 1 GB in its first year.
-/// The gaps, off since 10/12/2026: reserving them at load took address space the game itself needed (batch 380: out of memory in
+/// Off since 10/12/2026: reserving them at load took address space the game itself needed (batch 380: out of memory in
 /// PLAYER_STATS::create_stats in February 2003, earlier than without them). Kept for a later, measured attempt.
-const OVERFLOW: [(u32, u32); 1] = [(0x8000_0000, 0x7000_0000)];
+const OVERFLOW: [(u32, u32); 0] = [];
+/// The game's region of a big career (`alto.txt` next to the exe): the upper half of the 4 GB, 1.75 GB in one piece, which
+/// the standalone exes reach and the original exe (the DLL) does not. Every league with the MAXIMUM database fills the
+/// 1 GB in its first year. Also the proof of addresses above 2 GB. (As an overflow region it was used up without reuse.)
+const HIGH: (u32, u32) = (0x8000_0000, 0x7000_0000);
 const BASES: [u32; 1] = [0x1800_0000];
 
 const HEAP_ZERO_MEMORY: u32 = 0x08;
@@ -693,10 +694,9 @@ unsafe extern "system" fn global_free(p: u32) -> u32 {
 
 /// Reserves the fixed region and swaps the exe's Heap* functions. Called when the DLL loads, before the game's CRT.
 pub unsafe fn instalar() {
-    // the proof of addresses above 2 GB (`alto.txt` next to the exe): the whole game in the upper half
     let high = std::env::current_exe().map(|p| p.with_file_name("alto.txt").exists()).unwrap_or(false);
-    let start = if high { reserve(&[OVERFLOW[0].0], REGION) } else { reserve(&BASES, REGION) };
-    let size = REGION;
+    let size = if high { HIGH.1 } else { REGION };
+    let start = if high { reserve(&[HIGH.0], size) } else { reserve(&BASES, size) };
     if start == 0 {
         linha("allocator: WARNING no free fixed region; Windows heap (simulation not reproducible)");
         return;
@@ -731,7 +731,7 @@ pub unsafe fn instalar() {
             linha(&format!("allocator: watching {:#x}..{:#x}", w[0], w[1]));
         }
     }
-    for (k, &(b, n)) in OVERFLOW.iter().enumerate().filter(|_| !high) {
+    for (k, &(b, n)) in OVERFLOW.iter().enumerate() {
         let o = crate::win::VirtualAlloc(b as *mut _, n as usize, crate::win::MEM_RESERVE | crate::win::MEM_COMMIT, crate::win::PAGE_READWRITE) as u32;
         if o == b {
             HEAP.lock().unwrap_or_else(|e| e.into_inner()).overflow[k] = (o, o + n);
@@ -759,7 +759,7 @@ pub unsafe fn instalar() {
             None => linha(&format!("allocator: {} not replaced", name)),
         }
     }
-    linha(&format!("alocador: regiao fixa {:#x}..{:#x}", start, start + REGION));
+    linha(&format!("alocador: regiao fixa {:#x}..{:#x}", start, start + size));
 }
 
 #[cfg(test)]
