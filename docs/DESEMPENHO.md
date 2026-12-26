@@ -196,7 +196,7 @@ O Lucas: o exe novo tem de abrir os saves do 3.9.68 e a carreira tem de seguir; 
 2. **O resto dos lances da IA** (684 s de 1.727 com todas as ligas): a busca em paralelo ainda passa por todos os candidatos de cada vaga (0,58 ms por vaga com todas as ligas). Os testes que não dependem do clube (cargo, ficha, aposentadoria) poderiam ser lembrados entre as vagas do mesmo dia, se o que os muda for rastreado.
 3. **O dia dos contratos e o dia de cada pessoa** (272 s e 228 s com todas as ligas): ainda em ordem.
 4. **O ritmo de tempo real fora das férias**: o que sobrou do `pick` e das telas quando o técnico joga.
-5. **64 bits**: depende da troca dos endereços fixos e dos ponteiros de 32 bits dos dados por símbolos e índices (opção B do `EXE_INDEPENDENTE.md`) e de como fazer as contas do x87 em 80 bits sem ele (§5); por partes, depois do paralelismo. O Lucas pediu para não começar ainda (18/12/2026).
+5. **64 bits**: feito em 26/12/2026 (v2.1.0), sem trocar os ponteiros por índices: ver `EXE_64_BITS.md`.
 
 ## 5. Marcos medidos antes (15/11/2026, com a DLL de trabalho)
 

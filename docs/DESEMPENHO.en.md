@@ -196,7 +196,7 @@ Lucas: the new exe must open the 3.9.68's saves and the career must go on; the b
 2. **The rest of the AI bids** (684 s of 1,727 with every league): the parallel search still goes through every candidate of each slot (0.58 ms per slot with every league). The tests that do not depend on the club (job, sheet, retirement) could be remembered between the slots of the same day, if what changes them were tracked.
 3. **The contracts' day and every person's day** (272 s and 228 s with every league): still in order.
 4. **The real-time pace outside the holiday**: what is left of the `pick` and the screens when the manager plays.
-5. **64 bits**: needs the fixed addresses and the data's 32-bit pointers replaced by symbols and indices (option B of `EXE_INDEPENDENTE.en.md`) and on doing the x87's 80-bit arithmetic without it (§5); in parts, after the parallelism. Lucas asked not to start it yet (18/12/2026).
+5. **64 bits**: done on 26/12/2026 (v2.1.0), without replacing the pointers by indices: see `EXE_64_BITS.en.md`.
 
 ## 5. Milestones measured before (15/11/2026, with the working DLL)
 
