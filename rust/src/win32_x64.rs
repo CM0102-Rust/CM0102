@@ -1,13 +1,14 @@
 //! The Windows functions of the original's import table in the 64-bit build.
 //!
 //! The game's code keeps every address, handle and size in 4 bytes and lays Windows' structures out as 32-bit Windows
-//! has them. The whole process stays below 2 GB (linked without /LARGEADDRESSAWARE), so 4 bytes hold any address; what
-//! is left to do is here: each import gets a stub that sign-extends its arguments to 8 bytes (as Windows itself does
-//! with a 32-bit program's handles), and the functions whose structures have another layout get a version of ours that
+//! has them. What the game sees stays below 4 GB (exe/build.rs), so 4 bytes hold any of its addresses, and memory that
+//! Windows would give above that is refused as if there were no more. What is left to do is here: each import gets a stub
+//! that widens its arguments to 8 bytes (zeros above an address; the sign for the handles just below 4 GB, as -1), and the functions whose structures have another layout get a version of ours that
 //! translates it.
 
 use core::ffi::c_void;
 use std::sync::atomic::{AtomicU32, Ordering::Relaxed};
+use std::sync::Mutex;
 
 use crate::registro::linha;
 
@@ -58,7 +59,21 @@ const SOCKETS: &[(u32, &str)] = &[
 
 #[link(name = "kernel32")]
 extern "system" {
-    fn GetProcAddress(module: isize, name: isize) -> usize;
+    fn GetProcAddress(module: usize, name: usize) -> usize;
+    fn LoadLibraryA(name: usize) -> usize;
+    fn FreeLibrary(module: usize) -> i32;
+    fn GetModuleHandleA(name: usize) -> usize;
+    fn HeapAlloc(heap: usize, flags: u32, n: usize) -> usize;
+    fn HeapReAlloc(heap: usize, flags: u32, p: usize, n: usize) -> usize;
+    fn HeapSize(heap: usize, flags: u32, p: usize) -> usize;
+    fn HeapFree(heap: usize, flags: u32, p: usize) -> i32;
+    fn GlobalAlloc(flags: u32, n: usize) -> usize;
+    fn GlobalFree(p: usize) -> usize;
+    fn VirtualAlloc(at: usize, n: usize, kind: u32, protection: u32) -> usize;
+    fn VirtualFree(at: usize, n: usize, kind: u32) -> i32;
+    fn GetCommandLineA() -> usize;
+    fn GetEnvironmentStringsA() -> usize;
+    fn GetEnvironmentStringsW() -> usize;
     fn CreateProcessA(app: isize, line: isize, pa: isize, ta: isize, inherit: i32, flags: u32, env: isize, dir: isize, si: *mut c_void, pi: *mut c_void) -> i32;
     fn GetStartupInfoA(si: *mut c_void);
     fn GetSystemInfo(si: *mut c_void);
@@ -78,6 +93,7 @@ extern "system" {
     fn DispatchMessageA(msg: *const Msg) -> isize;
     fn BeginPaint(hwnd: isize, ps: *mut c_void) -> isize;
     fn EndPaint(hwnd: isize, ps: *const c_void) -> i32;
+    fn DefWindowProcA(hwnd: isize, msg: u32, wparam: isize, lparam: isize) -> isize;
     fn SetWindowLongPtrA(hwnd: isize, index: i32, value: isize) -> isize;
 }
 #[link(name = "gdi32")]
@@ -147,7 +163,26 @@ static WINDOW_PROC: AtomicU32 = AtomicU32::new(0);
 
 unsafe extern "system" fn window_proc(hwnd: isize, msg: u32, wparam: isize, lparam: isize) -> isize {
     let f: unsafe extern "system" fn(u32, u32, u32, u32) -> i32 = core::mem::transmute(WINDOW_PROC.load(Relaxed) as usize);
-    f(hwnd as u32, msg, wparam as u32, lparam as u32) as isize
+    // Windows may send addresses above 4 GB: the message is kept whole for the `DefWindowProcA` the game passes it on to
+    let before = MESSAGE.replace(Some((hwnd, msg, wparam, lparam, None)));
+    let r = f(hwnd as u32, msg, wparam as u32, lparam as u32) as isize;
+    let whole = MESSAGE.replace(before);
+    whole.and_then(|m| m.4).unwrap_or(r)
+}
+
+/// A message to the game's window: window, number, the two parameters, and what `DefWindowProcA` answered it.
+type Message = (isize, u32, isize, isize, Option<isize>);
+thread_local!(static MESSAGE: core::cell::Cell<Option<Message>> = const { core::cell::Cell::new(None) });
+
+unsafe extern "system" fn def_window_proc(hwnd: i32, msg: u32, wparam: u32, lparam: u32) -> i32 {
+    match MESSAGE.get() {
+        Some((h, m, w, l, _)) if m == msg && w as u32 == wparam && l as u32 == lparam && h as i32 == hwnd => {
+            let r = DefWindowProcA(h, m, w, l);
+            MESSAGE.set(Some((h, m, w, l, Some(r))));
+            r as i32
+        }
+        _ => DefWindowProcA(hwnd as isize, msg, wparam as i32 as isize, lparam as i32 as isize) as i32,
+    }
 }
 
 /// WNDCLASSA: style, procedure, two extra sizes, instance, icon, cursor, brush, menu, name.
@@ -155,7 +190,7 @@ unsafe extern "system" fn register_class(class: u32) -> u16 {
     let w = |k: u32| rd(class + 4 * k);
     WINDOW_PROC.store(w(1), Relaxed);
     let wide = |k: u32| w(k) as i32 as i64 as u64;
-    let c: [u64; 9] = [w(0) as u64, window_proc as *const () as u64, w(2) as u64 | (w(3) as u64) << 32, wide(4), wide(5), wide(6), wide(7), wide(8), wide(9)];
+    let c: [u64; 9] = [w(0) as u64, window_proc as *const () as u64, w(2) as u64 | (w(3) as u64) << 32, wide(4), wide(5), wide(6), wide(7), w(8) as u64, w(9) as u64];
     RegisterClassA(c.as_ptr() as *const c_void)
 }
 
@@ -290,12 +325,116 @@ unsafe extern "system" fn global_memory_status(ms: u32) {
 }
 
 /// A function asked for by name may be above 4 GB (kernel32 forwards many to ntdll): the game gets a stub.
-unsafe extern "system" fn get_proc_address(module: i32, name: u32) -> u32 {
-    let f = GetProcAddress(module as isize, name as isize);
-    if f >> 31 == 0 {
+unsafe extern "system" fn get_proc_address(module: u32, name: u32) -> u32 {
+    let f = GetProcAddress(module_of(module), name as usize);
+    if f >> 32 == 0 {
         return f as u32;
     }
     stub(4, f)
+}
+
+/// The libraries above 4 GB the game asked for: it gets a number of ours instead (`MODULE` + the place here).
+static MODULES: Mutex<Vec<usize>> = Mutex::new(Vec::new());
+const MODULE: u32 = 0xffee_0000; // above any memory of the game, below the handles read as negative
+
+fn number_of(module: usize) -> u32 {
+    if module >> 32 == 0 {
+        return module as u32;
+    }
+    let mut m = MODULES.lock().unwrap_or_else(|e| e.into_inner());
+    let k = m.iter().position(|&x| x == module).unwrap_or_else(|| { m.push(module); m.len() - 1 });
+    MODULE + k as u32
+}
+
+fn module_of(number: u32) -> usize {
+    let m = MODULES.lock().unwrap_or_else(|e| e.into_inner());
+    number.checked_sub(MODULE).and_then(|k| m.get(k as usize).copied()).unwrap_or(number as usize)
+}
+
+unsafe extern "system" fn load_library(name: u32) -> u32 {
+    number_of(LoadLibraryA(name as usize))
+}
+
+unsafe extern "system" fn free_library(module: u32) -> i32 {
+    FreeLibrary(module_of(module))
+}
+
+unsafe extern "system" fn get_module_handle(name: u32) -> u32 {
+    number_of(GetModuleHandleA(name as usize))
+}
+
+/// Memory the game can address, or 0 (given back) when Windows answers above 4 GB: the low 4 GB are full.
+fn low(p: usize, n: usize, give_back: impl FnOnce()) -> u32 {
+    if (p + n) >> 32 == 0 {
+        return p as u32;
+    }
+    give_back();
+    static SAID: AtomicU32 = AtomicU32::new(0);
+    if SAID.fetch_add(1, Relaxed) == 0 {
+        linha(&format!("x64: the 4 GB the game can address are full (asking for {} bytes)", n));
+    }
+    0
+}
+
+unsafe extern "system" fn heap_alloc(heap: u32, flags: u32, n: u32) -> u32 {
+    let p = HeapAlloc(heap as usize, flags, n as usize);
+    low(p, n as usize, || { HeapFree(heap as usize, 0, p); })
+}
+
+/// In place when it fits; otherwise a new block, so that a refused one leaves the old as it was.
+unsafe extern "system" fn heap_realloc(heap: u32, flags: u32, p: u32, n: u32) -> u32 {
+    const IN_PLACE_ONLY: u32 = 0x10;
+    if HeapReAlloc(heap as usize, flags | IN_PLACE_ONLY, p as usize, n as usize) != 0 {
+        return p;
+    }
+    if flags & IN_PLACE_ONLY != 0 {
+        return 0;
+    }
+    let q = heap_alloc(heap, flags, n);
+    if q != 0 {
+        core::ptr::copy_nonoverlapping(p as *const u8, q as *mut u8, HeapSize(heap as usize, 0, p as usize).min(n as usize));
+        HeapFree(heap as usize, 0, p as usize);
+    }
+    q
+}
+
+unsafe extern "system" fn global_alloc(flags: u32, n: u32) -> u32 {
+    let p = GlobalAlloc(flags, n as usize);
+    low(p, n as usize, || { GlobalFree(p); })
+}
+
+unsafe extern "system" fn virtual_alloc(at: u32, n: u32, kind: u32, protection: u32) -> u32 {
+    let p = VirtualAlloc(at as usize, n as usize, kind, protection);
+    low(p, n as usize, || { VirtualFree(p, 0, 0x8000); })
+}
+
+/// A text of Windows' (it lives as long as the process), copied below 4 GB if it is above.
+unsafe fn low_text<T: Copy + Default + PartialEq>(p: usize, ends: usize) -> u32 {
+    if p >> 32 == 0 {
+        return p as u32;
+    }
+    let (p, mut n) = (p as *const T, 0);
+    while (0..ends).any(|k| *p.add(n + k) != T::default()) {
+        n += 1;
+    }
+    core::slice::from_raw_parts(p, n + ends).to_vec().leak().as_ptr() as u32
+}
+
+unsafe extern "system" fn get_command_line() -> u32 {
+    low_text::<u8>(GetCommandLineA(), 1)
+}
+
+unsafe extern "system" fn get_environment_strings() -> u32 {
+    low_text::<u8>(GetEnvironmentStringsA(), 2)
+}
+
+unsafe extern "system" fn get_environment_strings_w() -> u32 {
+    low_text::<u16>(GetEnvironmentStringsW(), 2)
+}
+
+/// A copy of `low_text` is not Windows' to free.
+unsafe extern "system" fn free_environment_strings(_p: u32) -> i32 {
+    1
 }
 
 /// DOCINFOA: size, three texts, flags.
@@ -336,6 +475,18 @@ fn ours(name: &str) -> Option<usize> {
         "gethostbyaddr" => get_host_by_addr as *const () as usize,
         "GetSystemInfo" => get_system_info as *const () as usize,
         "GlobalMemoryStatus" => global_memory_status as *const () as usize,
+        "LoadLibraryA" => load_library as *const () as usize,
+        "FreeLibrary" => free_library as *const () as usize,
+        "GetModuleHandleA" => get_module_handle as *const () as usize,
+        "HeapAlloc" => heap_alloc as *const () as usize,
+        "HeapReAlloc" => heap_realloc as *const () as usize,
+        "GlobalAlloc" => global_alloc as *const () as usize,
+        "VirtualAlloc" => virtual_alloc as *const () as usize,
+        "GetCommandLineA" => get_command_line as *const () as usize,
+        "GetEnvironmentStrings" => get_environment_strings as *const () as usize,
+        "GetEnvironmentStringsW" => get_environment_strings_w as *const () as usize,
+        "FreeEnvironmentStringsA" | "FreeEnvironmentStringsW" => free_environment_strings as *const () as usize,
+        "DefWindowProcA" => def_window_proc as *const () as usize,
         "GetProcAddress" => get_proc_address as *const () as usize,
         "StartDocA" => start_doc as *const () as usize,
         "PrintDlgA" => print_dialog as *const () as usize,
@@ -344,18 +495,28 @@ fn ours(name: &str) -> Option<usize> {
     })
 }
 
-/// A stub that sign-extends the `n` dword arguments of a call and jumps to `target`.
+/// A stub that widens the `n` dword arguments of a call and jumps to `target`: zeros above, or the sign for a value in the
+/// last 64 KB below 4 GB, where no memory is (a handle as INVALID_HANDLE_VALUE, a negative coordinate).
 unsafe fn stub(n: u8, target: usize) -> u32 {
     let mut c: Vec<u8> = Vec::new();
-    for (k, code) in [[0x48, 0x63, 0xc9], [0x48, 0x63, 0xd2], [0x4d, 0x63, 0xc0], [0x4d, 0x63, 0xc9]].iter().enumerate() {
+    // mov ecx, ecx; cmp ecx, 0xffff0000; jb +3; movsxd rcx, ecx (then edx, r8d, r9d)
+    for (k, (mov, cmp, sign)) in [(&[0x89u8, 0xc9][..], &[0x81u8, 0xf9][..], [0x48u8, 0x63, 0xc9]), (&[0x89, 0xd2], &[0x81, 0xfa], [0x48, 0x63, 0xd2]),
+        (&[0x45, 0x89, 0xc0], &[0x41, 0x81, 0xf8], [0x4d, 0x63, 0xc0]), (&[0x45, 0x89, 0xc9], &[0x41, 0x81, 0xf9], [0x4d, 0x63, 0xc9])].iter().enumerate() {
         if k < n as usize {
-            c.extend(code); // movsxd rcx, ecx; rdx, edx; r8, r8d; r9, r9d
+            c.extend(*mov);
+            c.extend(*cmp);
+            c.extend(0xffff_0000u32.to_le_bytes());
+            c.extend([0x72, 3]);
+            c.extend(sign);
         }
     }
     for k in 4..n as u32 {
         let at = (8 + 8 * k).to_le_bytes();
-        c.extend([0x48, 0x63, 0x84, 0x24]); // movsxd rax, dword ptr [rsp + at]
+        c.extend([0x8b, 0x84, 0x24]); // mov eax, dword ptr [rsp + at]
         c.extend(at);
+        c.push(0x3d); // cmp eax, 0xffff0000; jb +3; movsxd rax, eax
+        c.extend(0xffff_0000u32.to_le_bytes());
+        c.extend([0x72, 3, 0x48, 0x63, 0xc0]);
         c.extend([0x48, 0x89, 0x84, 0x24]); // mov qword ptr [rsp + at], rax
         c.extend(at);
     }
@@ -367,6 +528,7 @@ unsafe fn stub(n: u8, target: usize) -> u32 {
     p
 }
 
+/// (The registry's fixed keys, 0x80000001 and the next, are read as negative too, but the game no longer opens it.)
 fn arguments(name: &str) -> u8 {
     ARGUMENTS.iter().find(|a| a.0 == name).map_or(4, |a| a.1)
 }

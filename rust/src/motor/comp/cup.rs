@@ -1641,7 +1641,7 @@ pub(crate) unsafe extern "thiscall" fn set_up_round(this: u32, round: u32) -> u3
     let current = this.current_round() as i8 as i32;
     let base = this.round_table();
     let off = current * 0x68;
-    let n = *((base as i32 + off + (cup_round::TIES as i32)) as *const i16) as i32;
+    let n = *((base as i32 + off + (cup_round::TIES as i32)) as u32 as *const i16) as i32;
     let mut without_club = false;
     for i in 0..n.max(0) as u32 {
         let t = read_usize((this.tie_tables() as i32 + current * 4) as u32) + i * 0x35;
@@ -1684,7 +1684,7 @@ pub(crate) unsafe extern "thiscall" fn set_up_round(this: u32, round: u32) -> u3
         return 1;
     }
     let mut i = 0i32;
-    while n > 0 && i < *((this.round_table() as i32 + off + (cup_round::TIES as i32)) as *const i16) as i32 {
+    while n > 0 && i < *((this.round_table() as i32 + off + (cup_round::TIES as i32)) as u32 as *const i16) as i32 {
         let mark = |i: i32| read_u8(read_usize((this.tie_tables() as i32 + current * 4) as u32) + i as u32 * 0x35 + cup_tie::FIXTURE_STATE);
         if mark(i) == 1 {
             exe::cup_create_tie_fixtures(this, current as i32 as u32, i as u32, 1);
@@ -2408,7 +2408,7 @@ pub(crate) unsafe fn cup_cup_round(cup: Cup, r: i32) -> u32 {
 
 /// Address of bracket row k of round r: [[cup + 0xad] + 4r] + 53k.
 pub(crate) unsafe fn bracket_row(cup: Cup, r: i32, k: i32) -> u32 {
-    (*((cup.tie_tables() as i32 + r as i32 * 4) as *const u32) as i32 + k as i32 * 53) as u32
+    (*((cup.tie_tables() as i32 + r as i32 * 4) as u32 as *const u32) as i32 + k as i32 * 53) as u32
 }
 
 /// Address of the cup's 6-byte team slot v: [cup + 0xa7] + 6v.

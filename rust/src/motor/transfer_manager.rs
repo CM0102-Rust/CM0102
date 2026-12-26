@@ -8229,7 +8229,7 @@ pub(crate) unsafe extern "thiscall" fn get_exchange_offers_for_player(manager: u
     if player != 0 && *(player as *const i32) >= *(G_STAFF_COUNT as *const i32) {
         return 0;
     }
-    let limit = || *((manager.person_flags() as i32 + *(player as *const i32) as i32 * 8 + 2) as *const u8) as u32;
+    let limit = || *((manager.person_flags() as i32 + *(player as u32 as *const i32) as i32 * 8 + 2) as u32 as *const u8) as u32;
     if limit() == 0 {
         return 0; // no swaps marked
     }
@@ -8481,7 +8481,7 @@ pub(crate) unsafe fn shopping_list_entry(this: u32, club: u32) -> u32 {
 /// Clears bit `bit` of the player's flags (+0x86e) and removes their 13-byte record from the payment list at
 /// [manager+lista], shifting the rest down and decrementing the count.
 pub(crate) unsafe fn remove_from_payment_list(manager: TransferManagerFields, id: *const i32, bit: u8, list: u32, how_many: u32, key: u32) {
-    let marks = (manager.person_flags() as i32 + *id as i32 * 8) as *mut u8;
+    let marks = (manager.person_flags() as i32 + *id as i32 * 8) as u32 as *mut u8;
     if *marks & bit != 0 {
         *marks -= bit;
     }
@@ -8534,7 +8534,7 @@ pub(crate) unsafe fn payment_list_regions(manager: TransferManagerFields, id: *c
 /// `club()`) and returns 1; not found, clears the flag and returns 0.
 /// Original: `TRANSFER_MANAGER::get_agreed_contract_club` (0x8c5450, transfer_manager.cpp, thiscall).
 pub(crate) unsafe extern "thiscall" fn get_agreed_contract_club(manager: u32, id: *const i32, club: *mut u32) -> u32 {
-    let marks = |g: u32| (read_usize(g + transfer_manager_fields::PERSON_FLAGS) as i32 + *id as i32 * 8) as *mut u8;
+    let marks = |g: u32| (read_usize(g + transfer_manager_fields::PERSON_FLAGS) as i32 + *id as i32 * 8) as u32 as *mut u8;
     if *marks(manager) & 0x40 == 0 {
         return 0;
     }
@@ -8571,7 +8571,7 @@ pub(crate) unsafe extern "thiscall" fn record_international_appearance(manager: 
 
 /// Pointer to person *id's flags byte in the transfer manager (+0x86e, 8 bytes per person).
 pub(crate) unsafe fn staff_flags_ptr(manager: TransferManagerFields, id: *const i32) -> *mut u8 {
-    (manager.person_flags() as i32 + *id as i32 * 8) as *mut u8
+    (manager.person_flags() as i32 + *id as i32 * 8) as u32 as *mut u8
 }
 
 /// sets the person's agreed-contract flag (0x40) in the transfer manager
@@ -9260,7 +9260,7 @@ pub(crate) unsafe extern "thiscall" fn note_terms_offered_to_main_player(manager
     if k >= (manager.offer_capacity() as i32) {
         return show_error_at(TRANSFER_MANAGER_CPP, 0xd96);
     }
-    let offer = Offer(*((*(manager.addr() as *const u32) as i32 + k as i32 * 4) as *const u32));
+    let offer = Offer(*((*(manager.addr() as u32 as *const u32) as i32 + k as i32 * 4) as u32 as *const u32));
     if !offer.is_null() && offer.offer_type() != 1 {
         let state = (offer.addr() + offer::STATUS) as *mut u8;
         *state = (*state == 6) as u8 + 7;

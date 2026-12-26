@@ -20,18 +20,18 @@ pub(crate) fn area_item_at(base: u32, k: i16) -> u32 {
 
 /// Item at position i of the area's item list (+0x212).
 pub(crate) unsafe fn area_list_item(area: u32, i: i16) -> u32 {
-    let k = core::ptr::read_unaligned((area as i32 + i as i32 * 2 + (area_fields::ITEM_LIST as i32)) as *const i16);
+    let k = core::ptr::read_unaligned((area as i32 + i as i32 * 2 + (area_fields::ITEM_LIST as i32)) as u32 as *const i16);
     area_item_at(*((area + area_fields::ITEMS) as *const u32), k)
 }
 
 /// Reads an unaligned i32 at area + offset.
 pub(crate) unsafe fn read_i32_at(area: u32, desl: i32) -> i32 {
-    core::ptr::read_unaligned((area as i32).wrapping_add(desl) as *const i32)
+    core::ptr::read_unaligned((area as i32).wrapping_add(desl) as u32 as *const i32)
 }
 
 /// Writes an unaligned i32 at area + offset.
 pub(crate) unsafe fn write_i32_at(area: u32, desl: i32, v: i32) {
-    core::ptr::write_unaligned((area as i32).wrapping_add(desl) as *mut i32, v)
+    core::ptr::write_unaligned((area as i32).wrapping_add(desl) as u32 as *mut i32, v)
 }
 
 /// Lays out the area grid: splits the area width and height by the column and row weights and sets up the scrollbar.
@@ -94,7 +94,7 @@ pub(crate) unsafe extern "thiscall" fn area_layout(area: u32) {
     let mut accumulated = 0i32;
     let mut c = 0i32;
     while c <= n {
-        accumulated = accumulated.wrapping_add(*((area as i32 + c as i32 + (area_fields::COLUMN_WEIGHTS as i32)) as *const u8) as i32);
+        accumulated = accumulated.wrapping_add(*((area as i32 + c as i32 + (area_fields::COLUMN_WEIGHTS as i32)) as u32 as *const u8) as i32);
         if c == 0 {
             write_i32_at(area, 0x1c, side);
         } else {
@@ -116,7 +116,7 @@ pub(crate) unsafe extern "thiscall" fn area_layout(area: u32) {
     let mut accumulated = 0i32;
     let mut l = 0i32;
     while l <= n {
-        accumulated = accumulated.wrapping_add(*((area as i32 + l as i32 + (area_fields::ROW_WEIGHTS as i32)) as *const u8) as i32);
+        accumulated = accumulated.wrapping_add(*((area as i32 + l as i32 + (area_fields::ROW_WEIGHTS as i32)) as u32 as *const u8) as i32);
         if l == 0 {
             write_i32_at(area, 0x94, cima);
         } else {

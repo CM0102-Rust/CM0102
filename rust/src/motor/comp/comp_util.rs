@@ -101,7 +101,7 @@ pub(crate) unsafe extern "thiscall" fn contract_of(this: u32, person: u32) -> u3
         return 0;
     }
     let table = *(G_STAFF_STATE_TABLE as *const u32);
-    let i = *((table as i32 + 79 * id as i32) as *const i32);
+    let i = *((table as i32 + 79 * id as i32) as u32 as *const i32);
     if i < 0 {
         return 0;
     }

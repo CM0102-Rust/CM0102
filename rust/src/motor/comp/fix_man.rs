@@ -1311,7 +1311,7 @@ pub(crate) unsafe extern "thiscall" fn resolve_same_day_clash(this: u32, game: u
 /// bits).
 /// Original: `FIXTURE_MANAGER::get_club_first_fixture_year` (0x5aee40, fix_man.cpp, thiscall).
 pub(crate) unsafe extern "thiscall" fn get_club_first_fixture_year(_this: u32, id: u32) -> u16 {
-    let b = *((read_usize(G_CLUB_FIXTURE_YEAR_TABLE) as i32).wrapping_add((*(id as *const i32) as i32).wrapping_mul(2)) as *const u8);
+    let b = *((read_usize(G_CLUB_FIXTURE_YEAR_TABLE) as i32).wrapping_add((*(id as u32 as *const i32) as i32).wrapping_mul(2)) as u32 as *const u8);
     0x7d1 + (b & 1) as u16
 }
 
@@ -1323,7 +1323,7 @@ pub(crate) unsafe extern "thiscall" fn get_club_first_fixture_year(_this: u32, i
 /// `ax` (the screen caller keeps 16 bits).
 /// Original: `FIXTURE_MANAGER::get_club_last_fixture_year` (0x5aee60, fix_man.cpp, thiscall).
 pub(crate) unsafe extern "thiscall" fn get_club_last_fixture_year(_this: u32, id: u32) -> u16 {
-    let w = core::ptr::read_unaligned((read_usize(G_CLUB_FIXTURE_YEAR_TABLE) as i32).wrapping_add((*(id as *const i32) as i32).wrapping_mul(2)) as *const u16);
+    let w = core::ptr::read_unaligned((read_usize(G_CLUB_FIXTURE_YEAR_TABLE) as i32).wrapping_add((*(id as u32 as *const i32) as i32).wrapping_mul(2)) as u32 as *const u16);
     if w & 0xfffe != 0 { w >> 1 } else { *(G_CURRENT_DATE_YEAR as *const u16) }
 }
 

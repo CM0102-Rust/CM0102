@@ -611,7 +611,7 @@ pub(crate) unsafe extern "thiscall" fn training_manager_get_player_entry(trainin
 
 /// Pointer to the training load byte (+0x1e) of a player's 31-byte condition record.
 pub(crate) unsafe fn training_load_byte(injuries: u32, id: *const i32) -> *mut u8 {
-    (read_usize(injuries) as i32 + *id as i32 * 31 + (physical_record::PRONENESS as i32)) as *mut u8
+    (read_usize(injuries) as i32 + *id as i32 * 31 + (physical_record::PRONENESS as i32)) as u32 as *mut u8
 }
 
 /// the f64 average `player_stats_fields::FLAGGED_RATING_SUM`/`player_stats_fields::FLAGGED_RATED_COUNT` or

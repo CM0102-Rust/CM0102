@@ -8,7 +8,7 @@ pub(crate) unsafe fn call_thiscall_1(routine: u32, this: u32, a: Staff) {
 
 /// Pointer to byte k of the person's 79-byte state record ([0xae2d0c] + 0x4f x id).
 pub(crate) unsafe fn staff_state_byte(p: Staff, k: u32) -> *mut u8 {
-    (read_usize(G_STAFF_STATE_TABLE) as i32 + read_i32(p.addr()) as i32 * (staff_state::SIZE as i32) + k as i32) as *mut u8
+    (read_usize(G_STAFF_STATE_TABLE) as i32 + read_i32(p.addr()) as i32 * (staff_state::SIZE as i32) + k as i32) as u32 as *mut u8
 }
 
 /// Integer times an .rdata double constant, truncated (_ftol) to 16 bits.

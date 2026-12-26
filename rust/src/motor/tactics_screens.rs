@@ -353,7 +353,7 @@ pub(crate) unsafe extern "thiscall" fn tactics_screen_constructor(ts: u32, club:
         write_u8(ts + t::KIT, read_u8(m + engine::SIDE_KIT + if side == 0 { 0 } else { 1 }));
         write_usize(ts + s::ACTIVE_TACTIC, (m as i32 + engine::TACTICS as i32 + side as i32 * s::FORMATION_SIZE as i32) as u32);
         for k in 0..20 {
-            core::ptr::copy((m as i32 + engine::PLAYERS as i32 + (side as i32 * 20 + k) * 0x1be) as *const u8,
+            core::ptr::copy((m as i32 + engine::PLAYERS as i32 + (side as i32 * 20 + k) * 0x1be) as u32 as *const u8,
                             (ts + t::MATCH_PLAYERS + k as u32 * 0x1be) as *mut u8, 0x1be);
         }
     } else {

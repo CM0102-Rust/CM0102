@@ -2897,7 +2897,7 @@ pub(crate) unsafe extern "thiscall" fn national_teams_remove_player(this: u32, p
         }
         let size = field(0xd) as *mut u8;
         let end = start.wrapping_add(*size as i32);
-        let list = |i: i32| (read_usize(this + national_teams_fields::RESERVE_POOLS) as i32).wrapping_add(i as i32 * 4) as *mut u32;
+        let list = |i: i32| (read_usize(this + national_teams_fields::RESERVE_POOLS) as i32).wrapping_add(i as i32 * 4) as u32 as *mut u32;
         let mut i = start;
         while i < end {
             if core::ptr::read_unaligned(list(i)) == player.addr() {

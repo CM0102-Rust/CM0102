@@ -213,7 +213,7 @@ pub(crate) unsafe extern "thiscall" fn player_highlight(p: u32, code: u32) -> u3
         return 0;
     }
     let side = p.side() as i32;
-    if *((m.addr() as i32 + ((c + side * 1000) * 4) as i32 - 0x7ae2) as *const u32) != 0 {
+    if *((m.addr() as i32 + ((c + side * 1000) * 4) as i32 - 0x7ae2) as u32 as *const u32) != 0 {
         return 0;
     }
     let sheet = p.staff();
@@ -417,7 +417,7 @@ pub(crate) unsafe extern "thiscall" fn post_recovery_news(this: u32, p: u32, est
     let club = read_usize(p + staff::CLUB_JOB);
     let mut res: i8 = -1;
     let mut f1: i8 = 0;
-    if *((0x9e7ad9 + tp as i32 * 13) as *const u8) == 0xc {
+    if *((0x9e7ad9 + tp as i32 * 13) as u32 as *const u8) == 0xc {
         let s = friendly_random(32000) as i16;
         if tp == 0x51 {
             res = 0;
@@ -2750,8 +2750,8 @@ pub(crate) unsafe extern "thiscall" fn choose_injury_type(injuries: u32, categor
         }
     }
     let c = category as i32 * 3;
-    let mut bl = *((0x9e7f05 + c) as *const i8);
-    let last = (0x9e7f06 + c) as *const i8;
+    let mut bl = *((0x9e7f05 + c) as u32 as *const i8);
+    let last = (0x9e7f06 + c) as u32 as *const i8;
     if bl > *last {
         return chosen;
     }

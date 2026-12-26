@@ -261,7 +261,7 @@ pub(crate) unsafe extern "thiscall" fn compare_move_to(this: u32, x: i8, y: i8) 
     let (l, v) = (side_of_player(this), this.cell_slot());
     let n = read_i8(old + (0x58 + l as u32));
     if v >= 0 && n > 0 {
-        let moved = MatchPlayer(*((old as i32 + 4 * (11 * l as i32 + n as i32 - 1)) as *const u32));
+        let moved = MatchPlayer(*((old as i32 + 4 * (11 * l as i32 + n as i32 - 1)) as u32 as *const u32));
         if !moved.is_null() {
             reg.push((moved.addr() + match_player::CELL_SLOT, 1));
         }

@@ -434,7 +434,7 @@ pub(crate) unsafe extern "stdcall" fn event_text(ev: u32, ctx: u32, comp: i32, v
     if *which as i32 > n as i32 - 1 {
         *which = n.wrapping_sub(1);
     }
-    let mut s = core::ptr::read_unaligned((sons as i32 + *which as i32 * 0x110 + (event_variant::REPORT_TEXT as i32)) as *const u32);
+    let mut s = core::ptr::read_unaligned((sons as i32 + *which as i32 * 0x110 + (event_variant::REPORT_TEXT as i32)) as u32 as *const u32);
     if s == 0 {
         return 0;
     }
@@ -463,7 +463,7 @@ pub(crate) unsafe extern "stdcall" fn event_text(ev: u32, ctx: u32, comp: i32, v
         }
     }
     covered!("event text");
-    let t = |i: i16| *((s as i32 + i as i32) as *const u8);
+    let t = |i: i16| *((s as i32 + i as i32) as u32 as *const u8);
     let dest = |o: i16| (BUF as i32 + o as i32) as u32;
     let b = |o: u32| *((ev + o) as *const u8);
     let mut pos: i16 = 0;
@@ -507,8 +507,8 @@ pub(crate) unsafe extern "stdcall" fn event_text(ev: u32, ctx: u32, comp: i32, v
     };
     let em_maiusculas = |out: i16, r: u32| {
         let mut j: i16 = 0;
-        while *((r as i32 + j as i32) as *const u8) != 0 {
-            let c = exe::utils_char_to_upper(*((r as i32 + j as i32) as *const u8) as i32);
+        while *((r as i32 + j as i32) as u32 as *const u8) != 0 {
+            let c = exe::utils_char_to_upper(*((r as i32 + j as i32) as u32 as *const u8) as i32);
             *(dest(out + j) as *mut u8) = c;
             j += 1;
         }
@@ -710,7 +710,7 @@ pub(crate) unsafe extern "thiscall" fn commentate_on_panel(nar: u32, ev: u32, ct
         return 0;
     }
     let eu = || *(G_SCREEN_MANAGER_CURRENT_SLOT as *const i16) as i32;
-    let goal_crowd_reaction = |n: u32| ((n as i32) + eu() + (commentary_queue::LOOP_CHANNELS as i32)) as *mut u8;
+    let goal_crowd_reaction = |n: u32| ((n as i32) + eu() + (commentary_queue::LOOP_CHANNELS as i32)) as u32 as *mut u8;
     if *goal_crowd_reaction(nar) != 0xff && exe::screenmanager_is_sound_playing(SOM, *goal_crowd_reaction(nar) as u32) == 0 {
         exe::screenmanager_stop_sound(SOM, *goal_crowd_reaction(nar) as u32);
         *goal_crowd_reaction(nar) = 0xff;
@@ -733,15 +733,15 @@ pub(crate) unsafe extern "thiscall" fn commentate_on_panel(nar: u32, ev: u32, ct
         if sons() == 0 {
             return 0;
         }
-        if core::ptr::read_unaligned((sons() as i32 + which() * 0x110 + (event_variant::LIVE_TEXT as i32)) as *const u32) == 0 {
+        if core::ptr::read_unaligned((sons() as i32 + which() * 0x110 + (event_variant::LIVE_TEXT as i32)) as u32 as *const u32) == 0 {
             return 0;
         }
         // the colours of the move’s club (the side’s kit)
         let side = b(6);
         let mut club_id = if side != 0 { *((ctx.addr() + 4) as *const u32) } else { *(ctx.addr() as *const u32) };
-        let kit = *((ctx.addr() as i32 + side as i8 as i32 * (match_record::SIDE_SIZE as i32) + (match_record::HOME_KIT as i32)) as *const u8) as u32;
+        let kit = *((ctx.addr() as i32 + side as i8 as i32 * (match_record::SIDE_SIZE as i32) + (match_record::HOME_KIT as i32)) as u32 as *const u8) as u32;
         exe::database_get_club_kit_colours((*(G_CLUB_TABLE as *const u32)).wrapping_add(club_id.wrapping_mul(club::SIZE)), kit, (cor1.as_mut_ptr()) as *mut u32, (cor2.as_mut_ptr()) as *mut u32);
-        let mut s = core::ptr::read_unaligned((sons() as i32 + which() * 0x110 + (event_variant::LIVE_TEXT as i32)) as *const u32);
+        let mut s = core::ptr::read_unaligned((sons() as i32 + which() * 0x110 + (event_variant::LIVE_TEXT as i32)) as u32 as *const u32);
         let v = b(commentary_slot::CURRENT_PART) as i8;
         if v > 0 {
             let mut left = v;
@@ -766,7 +766,7 @@ pub(crate) unsafe extern "thiscall" fn commentate_on_panel(nar: u32, ev: u32, ct
                 return 0;
             }
         }
-        let t = |i: i16| *((s as i32 + i as i32) as *const u8);
+        let t = |i: i16| *((s as i32 + i as i32) as u32 as *const u8);
         let mut row = [0u8; 0x800];
         let l = row.as_mut_ptr() as u32;
         let dest = |o: i16| (l as i32 + o as i32) as u32;
@@ -809,8 +809,8 @@ pub(crate) unsafe extern "thiscall" fn commentate_on_panel(nar: u32, ev: u32, ct
         };
         let em_maiusculas = |out: i16, r: u32| {
             let mut j: i16 = 0;
-            while *((r as i32 + j as i32) as *const u8) != 0 {
-                let c = exe::utils_char_to_upper(*((r as i32 + j as i32) as *const u8) as i32);
+            while *((r as i32 + j as i32) as u32 as *const u8) != 0 {
+                let c = exe::utils_char_to_upper(*((r as i32 + j as i32) as u32 as *const u8) as i32);
                 *(dest(out + j) as *mut u8) = c;
                 j += 1;
             }
@@ -921,7 +921,7 @@ pub(crate) unsafe extern "thiscall" fn commentate_on_panel(nar: u32, ev: u32, ct
                             let side = b(6);
                             club_id = if side != 0 { *(ctx.addr() as *const u32) } else { *((ctx.addr() + 4) as *const u32) };
                             let a = (side == 0) as i32;
-                            let kit = *((ctx.addr() as i32 + a * (match_record::SIDE_SIZE as i32) + (match_record::HOME_KIT as i32)) as *const u8) as u32;
+                            let kit = *((ctx.addr() as i32 + a * (match_record::SIDE_SIZE as i32) + (match_record::HOME_KIT as i32)) as u32 as *const u8) as u32;
                             exe::database_get_club_kit_colours((*(G_CLUB_TABLE as *const u32)).wrapping_add(club_id.wrapping_mul(club::SIZE)), kit, (cor1.as_mut_ptr()) as *mut u32, (cor2.as_mut_ptr()) as *mut u32);
                             *(dest(out) as *mut u8) = 0;
                         }
@@ -1056,7 +1056,7 @@ pub(crate) unsafe extern "thiscall" fn commentate_on_panel(nar: u32, ev: u32, ct
     }
 
     // the event sound
-    *(((nar as i32) + eu() + (commentary_queue::SOUND_CHANNELS as i32)) as *mut u8) = 0xff;
+    *(((nar as i32) + eu() + (commentary_queue::SOUND_CHANNELS as i32)) as u32 as *mut u8) = 0xff;
     if b(commentary_slot::CURRENT_PART) as i8 <= 0 && *((nar + commentary_queue::COMMENTARY_SPEED) as *const u8) >= 0x65 {
         let sound = (sons() as i32 + which() * 0x110) as u32;
         if *((sound + 4) as *const u8) != 0 {
@@ -1075,8 +1075,8 @@ pub(crate) unsafe extern "thiscall" fn commentate_on_panel(nar: u32, ev: u32, ct
         }
     }
     let now = exe::utils_get_time_ms();
-    core::ptr::write_unaligned(((nar as i32) + eu() * 4 + (commentary_queue::SOUND_START_TIMES as i32)) as *mut u32, now);
-    let weight = *((sons() as i32 + which() * 0x110 + 2) as *const i16) as i32;
+    core::ptr::write_unaligned(((nar as i32) + eu() * 4 + (commentary_queue::SOUND_START_TIMES as i32)) as u32 as *mut u32, now);
+    let weight = *((sons() as i32 + which() * 0x110 + 2) as u32 as *const i16) as i32;
     let volume = *((nar + commentary_queue::COMMENTARY_SPEED) as *const u8) as i32;
     core::ptr::write_unaligned((nar + commentary_queue::SOUND_DURATION) as *mut i32, (weight.wrapping_mul(volume) / 100) as i16 as i32);
     0
@@ -1131,8 +1131,8 @@ pub(crate) unsafe extern "thiscall" fn next_event(t: u32, out: *mut u32) -> u32 
     }
     let event = (read_u16(p) & 0x7fff).wrapping_add(0xe0c0) as i16 as i32;
     let record = *(p as *const i16).add(1) as i32;
-    let table = *((0xb68790 + event * 0x12) as *const i32);
-    let mut text = (*((table + record * 0x110 + (event_variant::LIVE_TEXT as i32)) as *const u32) as *const u8);
+    let table = *((0xb68790 + event * 0x12) as u32 as *const i32);
+    let mut text = (*((table + record * 0x110 + (event_variant::LIVE_TEXT as i32)) as u32 as *const u32) as u32 as *const u8);
     if text.is_null() {
         fixed!("0x6d79a0", "match event {} has no text: an empty line (the original closes the game)", event);
         text = c"".as_ptr() as *const u8;

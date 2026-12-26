@@ -5,7 +5,7 @@ use super::*;
 /// Original: `ScreenManager::is_forward_unavailable` (0x7febb0, scrman.cpp, thiscall).
 pub(crate) unsafe extern "thiscall" fn is_forward_unavailable(manager: u32) -> u32 {
     let slot = *((manager + screen_manager::CURRENT_SLOT) as *const i16) as i32;
-    let block = core::ptr::read_unaligned((manager as i32 + (screen_manager::PARAM_BLOCK as i32) + slot * 0x300) as *const u32);
+    let block = core::ptr::read_unaligned((manager as i32 + (screen_manager::PARAM_BLOCK as i32) + slot * 0x300) as u32 as *const u32);
     if block == 0 {
         fatal_error_at(SCRMAN_CPP, 0x5ce);
     }

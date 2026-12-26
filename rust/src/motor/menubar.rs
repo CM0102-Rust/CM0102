@@ -505,7 +505,7 @@ pub(crate) unsafe extern "C" fn compare_continents_by_name(a: *const u32, b: *co
         return -1;
     }
     let table = read_usize(G_CONTINENT_TABLE) as i32;
-    let name = |p: *const u32| (table + read_u8(p as u32) as i8 as i32 * 0xc6 + 4) as *const u8;
+    let name = |p: *const u32| (table + read_u8(p as u32) as i8 as i32 * 0xc6 + 4) as u32 as *const u8;
     exe::utils_string_compare(name(a), name(b), 1, 0)
 }
 

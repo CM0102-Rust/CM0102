@@ -216,7 +216,7 @@ static MEMORY: AtomicU64 = AtomicU64::new(0);
 
 pub unsafe fn game_blocks() -> Vec<(u32, u32)> {
     let mut v = crate::allocator::database_blocks();
-    let mut pointers: Vec<u32> = (0xae2300..0xae2400).step_by(4).map(|g| *(g as *const u32)).collect();
+    let mut pointers: Vec<u32> = (0xae2300..0xae2400).step_by(4).map(|g| *(g as u32 as *const u32)).collect();
     if *(0xb67a44 as *const u32) != 0 {
         pointers.push(*(*(0xb67a44 as *const u32) as *const u32));
     }

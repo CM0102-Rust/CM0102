@@ -11,7 +11,7 @@ pub(crate) unsafe extern "thiscall" fn remove_dispute(this: u32, p: u32) {
     if p == 0 || read_usize(this + 4) == 0 {
         return;
     }
-    let m = (read_usize(this + 4) as i32 + read_i32(p) as i32) as *mut u8;
+    let m = (read_usize(this + 4) as i32 + read_i32(p) as i32) as u32 as *mut u8;
     if *m == 0 {
         return;
     }

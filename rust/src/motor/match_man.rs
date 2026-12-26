@@ -654,7 +654,7 @@ pub(crate) unsafe extern "thiscall" fn choose_formation(c: u32, sheets: u32, a2:
         exe::tactics_get_club_tactic(tat(), club, (human) as u32)
     };
     let side = c.side() as i32;
-    core::ptr::copy_nonoverlapping(tactic as *const u8, (m.addr() as i32 + (engine::TACTICS as i32) + (formation_fields::SIZE as i32) * side) as *mut u8, 0x18e3);
+    core::ptr::copy_nonoverlapping(tactic as u32 as *const u8, (m.addr() as i32 + (engine::TACTICS as i32) + (formation_fields::SIZE as i32) * side) as u32 as *mut u8, 0x18e3);
     // simplification: without tactics (or without +0x2b) the original stops the game with an error (match_man.cpp 0xc1d); here it just does not copy
     let copy = c.tactics();
     if tactic != 0 && copy != 0 {
@@ -1423,8 +1423,8 @@ pub(crate) unsafe extern "thiscall" fn select_automatically(t: u32, other: u32, 
     let game = Fixture(u(t.addr(), match_manager::FIXTURE));
     let m = u(t.addr(), match_manager::ENGINE);
     let side = t.side() as i32;
-    let weight_of_side = || *(((m as i32) + (engine::SIDE_PITCH_HANDICAP as i32) + side) as *const i8);
-    let competition = |id: i32| *((u(G_COMP_OBJECT_TABLE, 0) as i32 + 4 * id as i32) as *const u32);
+    let weight_of_side = || *(((m as i32) + (engine::SIDE_PITCH_HANDICAP as i32) + side) as u32 as *const i8);
+    let competition = |id: i32| *((u(G_COMP_OBJECT_TABLE, 0) as i32 + 4 * id as i32) as u32 as *const u32);
     let tactic = *(G_TACTICS as *const u32);
     let manager = *(G_HUMAN_MANAGER as *const u32);
     let mut mode = mode;
@@ -1988,7 +1988,7 @@ pub(crate) unsafe extern "thiscall" fn select_automatically(t: u32, other: u32, 
     };
     let sheet = u(t.addr(), match_manager::MANAGER_SHEET);
     let lim = |base: i32| if weight_of_side() > 0 { base + 3 } else { base };
-    let disposition = |i: i32| *(((m as i32) + (engine::STANCE_FACTOR as i32) + 4 * i) as *const f32) as f64;
+    let disposition = |i: i32| *(((m as i32) + (engine::STANCE_FACTOR as i32) + 4 * i) as u32 as *const f32) as f64;
     let e = |o: u32| read_i8(sheet + o) as i32;
     match exe::match_man_choose_mentality(t) as i8 {
         1 => {
@@ -2641,9 +2641,9 @@ pub(crate) unsafe extern "C" fn apply_squad_rule(
     };
     let (nt, nb) = (nt as u8 as i8, nb as u8 as i8);
     let mut nr = nr as u8 as i8;
-    let res = |k: i8| (reserve as i32 + 4 * k as i32) as *mut u32;
-    let sai = |k: i32| (out as i32 + 4 * k as i32) as *mut u32;
-    let w = |base: u32, k: i32| *((base as i32 + 2 * k as i32) as *const u16);
+    let res = |k: i8| (reserve as i32 + 4 * k as i32) as u32 as *mut u32;
+    let sai = |k: i32| (out as i32 + 4 * k as i32) as u32 as *mut u32;
+    let w = |base: u32, k: i32| *((base as i32 + 2 * k as i32) as u32 as *const u16);
     // removes `alvo` (or position `k`) from the reserves, putting the last one in its place
     let remove = |k: i8, nr: &mut i8| {
         if (k as i32) < *nr as i32 - 1 {
@@ -2921,7 +2921,7 @@ pub(crate) unsafe fn player_stat(f: PlayerSheet, k: u32, c: u32, x: f32) -> f64 
 /// cases.
 pub(crate) unsafe fn position_rating(f: PlayerSheet, m: u32, masc: u32, table: u32, main: bool) -> i32 {
     let fb = |k: u32| signed_byte_at(f.addr(), k);
-    let t = |k: i32| *((table as i32 + 4 * k as i32) as *const i32);
+    let t = |k: i32| *((table as i32 + 4 * k as i32) as u32 as *const i32);
     let m16 = m as u16;
     let without_ala = m & 0x800 == 0 && m & 0x80 == 0;
     if m & 1 != 0 {
@@ -3859,7 +3859,7 @@ pub(crate) unsafe extern "C" fn lineup_slot_score(
         l4c = injury_history_penalty_2c(p, l4c);
         let id = *(p.addr() as *const i32);
         let mut edi = l4c;
-        if *((*(G_STAFF_STATE_TABLE as *const u32) as i32 + id as i32 * (staff_state::SIZE as i32) + (staff_state::STATUS_FLAGS as i32)) as *const u8) & staff_state_status_flags::RETIREMENT_STATE != 0 {
+        if *((*(G_STAFF_STATE_TABLE as u32 as *const u32) as i32 + id as i32 * (staff_state::SIZE as i32) + (staff_state::STATUS_FLAGS as i32)) as u32 as *const u8) & staff_state_status_flags::RETIREMENT_STATE != 0 {
             if age > 0x28 {
                 return -1000000;
             }

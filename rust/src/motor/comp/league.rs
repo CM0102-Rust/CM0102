@@ -1211,7 +1211,7 @@ pub(crate) unsafe extern "thiscall" fn update_positions_and_status(this: u32) {
     }
     let n = this.club_count();
     core::ptr::write_bytes(map as *mut u8, 0xff, n as i32 as u32 as usize);
-    let m = |i: i32| (map as i32 + i as i32) as *mut u8;
+    let m = |i: i32| (map as i32 + i as i32) as u32 as *mut u8;
     let mut contas = [this.promoted_count(), this.promotion_playoff_count(), this.relegation_playoff_count(), this.relegated_count()];
     let mut first: i8 = -1;
     if (this.league_flags() as u8) & (league_flags::CHAMPION_STATUS as u8) != 0 {
@@ -3363,7 +3363,7 @@ pub(crate) unsafe extern "C" fn league_compare_h2h_rows(a: u32, b: u32) -> i32 {
 
 /// Returns the 14-byte head-to-head record of table row `row` against opponent (pointer at +5 of the 59-byte row).
 pub(crate) unsafe fn head_to_head_record(table: u32, row: i32, opponent: i32) -> u32 {
-    let confrontos = core::ptr::read_unaligned((table as i32 + row as i32 * 59 + 5) as *const u32);
+    let confrontos = core::ptr::read_unaligned((table as i32 + row as i32 * 59 + 5) as u32 as *const u32);
     (confrontos as i32 + opponent as i32 * 14) as u32
 }
 

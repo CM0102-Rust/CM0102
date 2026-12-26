@@ -12,6 +12,8 @@ use std::sync::OnceLock;
 struct Object {
     table: u32,
     real: *mut c_void,
+    /// a locked buffer above 4 GB: Windows' address and the copy the game fills
+    locked: Option<(*mut c_void, Vec<u8>)>,
 }
 
 /// DirectSoundCreate (dsound.dll's ordinal 1), kept by `create`'s installation.
@@ -23,7 +25,7 @@ pub fn wrap(real_create: usize) -> usize {
 }
 
 unsafe fn object(methods: u32, real: *mut c_void) -> u32 {
-    Box::into_raw(Box::new(Object { table: methods, real })) as u32
+    Box::into_raw(Box::new(Object { table: methods, real, locked: None })) as u32
 }
 
 unsafe fn real(this: u32) -> *mut c_void {
@@ -47,7 +49,6 @@ unsafe extern "system" fn create(guid: u32, out: u32, _outer: u32) -> i32 {
     let f: unsafe extern "system" fn(*const c_void, *mut *mut c_void, *mut c_void) -> i32 = core::mem::transmute(CREATE.load(Relaxed));
     let mut device = core::ptr::null_mut();
     let r = f(guid as *const c_void, &mut device, core::ptr::null_mut());
-    crate::registro::linha(&format!("x64: DirectSoundCreate {:#x}", r));
     *(out as *mut u32) = if r == 0 { object(tables().0, device) } else { 0 };
     r
 }
@@ -64,9 +65,7 @@ unsafe extern "system" fn release(this: u32) -> i32 {
 }
 
 unsafe extern "system" fn set_cooperative_level(this: u32, window: i32, level: u32) -> i32 {
-    let r = call!(this, 6, (isize, u32), (window as isize, level));
-    crate::registro::linha(&format!("x64: SetCooperativeLevel({:#x}, {}) {:#x}", window, level, r));
-    r
+    call!(this, 6, (isize, u32), (window as isize, level))
 }
 
 /// DSBUFFERDESC (its first version, 20 bytes): size, flags, bytes, reserved, the wave format.
@@ -88,7 +87,13 @@ unsafe extern "system" fn lock(this: u32, offset: u32, bytes: u32, data: u32, si
     let mut p: *mut c_void = core::ptr::null_mut();
     let r = call!(this, 11, (u32, u32, *mut *mut c_void, *mut u32, *mut c_void, *mut c_void, u32),
         (offset, bytes, &mut p, size as *mut u32, core::ptr::null_mut(), core::ptr::null_mut(), flags));
-    *(data as *mut u32) = p as u32;
+    if r == 0 && p as usize >> 32 != 0 {
+        let mut copy = vec![0u8; *(size as *const u32) as usize];
+        *(data as *mut u32) = copy.as_mut_ptr() as u32;
+        (*(this as *mut Object)).locked = Some((p, copy));
+    } else {
+        *(data as *mut u32) = p as u32;
+    }
     r
 }
 
@@ -113,7 +118,12 @@ unsafe extern "system" fn stop(this: u32) -> i32 {
 }
 
 unsafe extern "system" fn unlock(this: u32, data: u32, bytes: u32, _data2: u32, _bytes2: u32) -> i32 {
-    call!(this, 19, (*mut c_void, u32, *mut c_void, u32), (data as *mut c_void, bytes, core::ptr::null_mut(), 0))
+    let mut at = data as *mut c_void;
+    if let Some((p, copy)) = (*(this as *mut Object)).locked.take() {
+        core::ptr::copy_nonoverlapping(copy.as_ptr(), p as *mut u8, copy.len());
+        at = p;
+    }
+    call!(this, 19, (*mut c_void, u32, *mut c_void, u32), (at, bytes, core::ptr::null_mut(), 0))
 }
 
 /// The two method tables (the device's, a buffer's).

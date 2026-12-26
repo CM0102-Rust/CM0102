@@ -784,7 +784,7 @@ compare_value!(compare_get_match_condition, get_match_condition, IDX_GET_MATCH_C
 /// starts the new season of the competition's discipline rules (virtual method 0)
 /// Original: `discipline_new_season` (0x556210, discipline.cpp, thiscall).
 pub(crate) unsafe extern "thiscall" fn discipline_new_season(this: u32, id: *const i32) {
-    let competition = League(*((*(G_COMP_OBJECT_TABLE as *const u32) as i32 + 4 * *id as i32) as *const u32));
+    let competition = League(*((*(G_COMP_OBJECT_TABLE as u32 as *const u32) as i32 + 4 * *id as i32) as u32 as *const u32));
     if competition.is_null() {
         return;
     }
@@ -792,7 +792,7 @@ pub(crate) unsafe extern "thiscall" fn discipline_new_season(this: u32, id: *con
     if k == -1 {
         return;
     }
-    let rules = *((*(this as *const u32) as i32 + 4 * k as i32) as *const u32);
+    let rules = *((*(this as u32 as *const u32) as i32 + 4 * k as i32) as u32 as *const u32);
     if rules != 0 {
         let metodo: unsafe extern "thiscall" fn(u32) = core::mem::transmute((*(*(rules as *const u32) as *const u32)) as usize);
         metodo(rules);

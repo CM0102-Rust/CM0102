@@ -518,7 +518,7 @@ pub(crate) unsafe extern "thiscall" fn foul_in_engine(
 /// person, `1949` out of range) and 0.
 pub(crate) unsafe extern "thiscall" fn manager_9b23(this: u32, i: i8, person: u32) -> u8 {
     match human_manager_record_checked(this, person) {
-        Ok(r) => *((r as i32 + (human_manager_record::HOLIDAY_OPTIONS as i32) + i as i32) as *const u8),
+        Ok(r) => *((r as i32 + (human_manager_record::HOLIDAY_OPTIONS as i32) + i as i32) as u32 as *const u8),
         Err(no_person) => {
             show_error_at(HUMAN_MANAGER_CPP, if no_person { 0x791 } else { 0x79d });
             0
@@ -662,7 +662,7 @@ pub(crate) unsafe extern "C" fn dislikes(target: u32, person: u32) -> u32 {
 /// Formation: stores the value pointed to by `ficha` (or -1 with none) in the per-position table (+0x5bf + 4 x
 /// position) and clears the changed flag (+0x187f). Returns 1.
 pub(crate) unsafe extern "thiscall" fn mark_position(this: u32, position: i8, sheet: *const u32) -> u32 {
-    let target = (this as i32 + (formation_fields::DESIGNATED_PEOPLE as i32) + 4 * position as i32) as *mut u32;
+    let target = (this as i32 + (formation_fields::DESIGNATED_PEOPLE as i32) + 4 * position as i32) as u32 as *mut u32;
     *target = if sheet.is_null() { u32::MAX } else { *sheet };
     write_u32(this + formation_fields::CHANGED_FLAG, 0);
     1
@@ -3589,7 +3589,7 @@ pub(crate) unsafe extern "C" fn staff_get_disliked_staff(person: u32, out: u32, 
     for k in 0..3 {
         let p = read_usize(pref + preferences::STAFF_DISLIKED_STAFF1 + 4 * k); // the rejected ones
         if p != 0 {
-            *((out as i32 + 4 * *count as i32) as *mut u32) = p;
+            *((out as i32 + 4 * *count as i32) as u32 as *mut u32) = p;
             *count = (*count).wrapping_add(1);
         }
     }
@@ -4714,7 +4714,7 @@ pub(crate) unsafe extern "C" fn staff_get_favoured_staff(person: u32, array: u32
         let p = core::ptr::read_unaligned((pref(Staff(person)) + d) as *const u32);
         if p != 0 {
             let i = if k == 0 { 0 } else { *n as i32 };
-            core::ptr::write_unaligned((array as i32 + 4 * i) as *mut u32, p);
+            core::ptr::write_unaligned((array as i32 + 4 * i) as u32 as *mut u32, p);
             *n = (*n).wrapping_add(1);
         }
     }
@@ -7121,7 +7121,7 @@ pub(crate) unsafe extern "C" fn club_can_be_managed(club: u32) -> u8 {
         return 0;
     }
     let comp = *(club.division().addr() as *const i32);
-    if *((table as i32).wrapping_add((comp as i32).wrapping_mul(4)) as *const u32) == 0 {
+    if *((table as i32).wrapping_add((comp as i32).wrapping_mul(4)) as u32 as *const u32) == 0 {
         return 0;
     }
     (*((club.nation().addr() + nation::LEAGUE_SELECTED) as *const u8) & league_selected::PLAYABLE != 0) as u8

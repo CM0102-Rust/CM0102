@@ -502,7 +502,7 @@ pub(crate) unsafe extern "C" fn build_match_screen() {
     let espectadores = p.spectators();
     let st = MatchRecord(p.record());
     let h = read_i16(G_SCREEN_MANAGER_CURRENT_SLOT) as i32;
-    let mark = (espectadores as i32 + (match_spectators::HUMAN_MARKS as i32) + h * 4) as *mut i32;
+    let mark = (espectadores as i32 + (match_spectators::HUMAN_MARKS as i32) + h * 4) as u32 as *mut i32;
     if core::ptr::read_unaligned(mark) == -911 {
         core::ptr::write_unaligned(mark, 0);
         let n = (espectadores + match_spectators::COUNT) as *mut u8;
@@ -805,7 +805,7 @@ pub(crate) unsafe extern "C" fn handle_match_screen_input(item: u32) -> i32 {
     por(G_MATCH_SCREEN_LIVE_DATA_FLAG, 0);
     por(G_MATCH_SCREEN_VIEW_CHANGED_FLAG, 0);
     por(G_MATCH_SCREEN_PANEL_REFRESHED_FLAG, 0);
-    let espectador = || (m as i32 + (match_spectators::HUMAN_MARKS as i32) + h() as i32 * 4) as *mut i32;
+    let espectador = || (m as i32 + (match_spectators::HUMAN_MARKS as i32) + h() as i32 * 4) as u32 as *mut i32;
     let how_many = (m + match_spectators::COUNT) as *mut u8;
     let assistir = || {
         if core::ptr::read_unaligned(espectador()) == 0 {
@@ -2595,7 +2595,7 @@ pub(crate) unsafe fn screen_update_regions(assembly: bool) -> Option<Vec<(u32, u
         return Some(r);
     }
     let slot = *((SCREEN_MANAGER + screen_manager::CURRENT_SLOT) as *const i16) as i32;
-    if core::ptr::read_unaligned((SCREEN_MANAGER as i32 + (screen_manager::NETWORK_SLOT as i32) + slot * 0x300) as *const u16) != 0 {
+    if core::ptr::read_unaligned((SCREEN_MANAGER as i32 + (screen_manager::NETWORK_SLOT as i32) + slot * 0x300) as u32 as *const u16) != 0 {
         return None;
     }
     let local = SCREEN_MANAGER + screen_manager::LOCAL_DISPLAY;
@@ -3281,7 +3281,7 @@ pub(crate) unsafe extern "C" fn match_screens_handle_waiting_screen() -> i32 {
     let text: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF as usize);
     let sm = SCREEN_MANAGER;
     let h = || *(G_SCREEN_MANAGER_CURRENT_SLOT as *const i16);
-    let key_current = || core::ptr::read_unaligned((0xb74c26 + h() as i32 * 0x300) as *const u32);
+    let key_current = || core::ptr::read_unaligned((0xb74c26 + h() as i32 * 0x300) as u32 as *const u32);
     if exe::get_human_manager_record(0) == 0 {
         return -6;
     }
@@ -3701,10 +3701,10 @@ pub(crate) unsafe extern "C" fn build_day_fixtures_screen() {
                     }
                     3..=7 => {
                         let mut name = [0u8; 0x64];
-                        exe::get_continent_adjective(*((0xb63d64 + kind as i32 * 72) as *const u32), name.as_mut_ptr(), 0x64, 6);
+                        exe::get_continent_adjective(*((0xb63d64 + kind as i32 * 72) as u32 as *const u32), name.as_mut_ptr(), 0x64, 6);
                         copy_to_work_text(name.as_ptr() as u32);
                     }
-                    _ => copy_to_work_text(*((0xb63d60 + kind as i32 * 72) as *const u32) + 4),
+                    _ => copy_to_work_text(*((0xb63d60 + kind as i32 * 72) as u32 as *const u32) + 4),
                 }
                 if *((e + day_group::HAS_MARKED) as *const u32) != 0 {
                     let r = row(current_human_display(), 2, 0, 0, 0, 0, 0, 0, 0x10, colour_with_high_bits(raiz, 0xae31aa), colour_word(G_GUI_COLOUR_BLACK), 1, 1, colour_word(G_GUI_COLOUR_PALE_GREY), BUF, 0, 0, 0, raiz);
@@ -3807,7 +3807,7 @@ pub(crate) unsafe extern "C" fn build_day_fixtures_screen() {
         rolar(get_screen_param(2));
         set_screen_param(3, item as i32 as u32);
     }
-    *((group as i32 + (day_competition::FIXTURES_SEEN as i32) + *(G_SCREEN_MANAGER_CURRENT_SLOT as *const i16) as i32 * 4) as *mut u32) = 1;
+    *((group as i32 + (day_competition::FIXTURES_SEEN as i32) + *(G_SCREEN_MANAGER_CURRENT_SLOT as u32 as *const i16) as i32 * 4) as u32 as *mut u32) = 1;
 }
 
 /// Saves into `copia` (screen parameter 0x1d) the match state `estado` (0xd7a bytes), as the three values routines do
@@ -3962,7 +3962,7 @@ pub(crate) unsafe extern "C" fn refresh_action_zones_values() {
         }
     }
 
-    let s = |x: u32, k: i32| core::ptr::read_unaligned((x as i32 + side * 2 + k) as *const i16) as i32;
+    let s = |x: u32, k: i32| core::ptr::read_unaligned((x as i32 + side * 2 + k) as u32 as *const i16) as i32;
     if copy == 0 || s(e.addr(), 0xc) != s(copy, 0xc) || s(e.addr(), 0x16) != s(copy, 0x16) || s(e.addr(), 0x20) != s(copy, 0x20) {
         let total = || s(e.addr(), 0xc) + s(e.addr(), 0x16) + s(e.addr(), 0x20);
         let a = if total() == 0 { 0 } else { (s(e.addr(), 0xc) * 100 / total()) as i8 as i32 };
@@ -3991,8 +3991,8 @@ pub(crate) unsafe extern "C" fn refresh_action_zones_values() {
     exe::database_get_club_kit_colours(club(0), e.home_kit() as u32 , (cor1.as_mut_ptr()) as *mut u32, (resto1.as_mut_ptr()) as *mut u32);
     exe::database_get_club_kit_colours(club(4), e.away_kit() as u32 , (cor2.as_mut_ptr()) as *mut u32, (resto2.as_mut_ptr()) as *mut u32);
     let colour = |pct: u32| u16::from_le_bytes(if pct < 0x32 { cor2 } else { cor1 }) as u32;
-    let value = |field: i32| *((e.addr() as i32 + side + field) as *const u8);
-    let changed = |field: i32| copy == 0 || value(field) != *((copy as i32 + side + field) as *const u8);
+    let value = |field: i32| *((e.addr() as i32 + side + field) as u32 as *const u8);
+    let changed = |field: i32| copy == 0 || value(field) != *((copy as i32 + side + field) as u32 as *const u8);
     let pct = |field: i32, mark: i32| if value(field) == 0 || value(mark) == 0 { 0x32 } else { value(field) as u32 };
     let zona = |field: i32, mark: i32, start: i32, end: i32, d: u32| {
         let p = pct(field, mark);
@@ -4153,7 +4153,7 @@ pub(crate) type DisplayListFn = unsafe extern "thiscall" fn(u32, u32, u32, u32, 
 
 /// The current human's Display ([0xb74c4c + 0x300 x slot]).
 pub(crate) unsafe fn current_human_display() -> u32 {
-    *((0xb74c4c + *(0xb77c7a as *const i16) as i32 * 0x300) as *const u32)
+    *((0xb74c4c + *(0xb77c7a as u32 as *const i16) as i32 * 0x300) as u32 as *const u32)
 }
 
 /// 16-bit colour stored at a, zero-extended.
@@ -4391,7 +4391,7 @@ pub(crate) unsafe extern "C" fn draw_match_stats_panel(top: *mut i32, base: *mut
 
 /// Value at [0xb74c26 + 0x300 x current slot]: the current human's slot entry [inference: his person pointer].
 pub(crate) unsafe fn current_human_screen_person() -> u32 {
-    core::ptr::read_unaligned((0xb74c26 + *(0xb77c7a as *const i16) as i32 * 0x300) as *const u32)
+    core::ptr::read_unaligned((0xb74c26 + *(0xb77c7a as u32 as *const i16) as i32 * 0x300) as u32 as *const u32)
 }
 
 /// Id of display item (or the default [0xdd6bde] when item is -1).
@@ -4479,7 +4479,7 @@ pub(crate) unsafe extern "C" fn match_screens_handle_continue_command(item: u32)
                 loop {
                     let e = (base as i32 + i as i32 * 0x54) as u32;
                     if core::ptr::read_unaligned((e + field) as *const u32) != 0
-                        && core::ptr::read_unaligned((e as i32 + human() as i32 * 4 + (day_competition::FIXTURES_SEEN as i32)) as *const u32) == 0
+                        && core::ptr::read_unaligned((e as i32 + human() as i32 * 4 + (day_competition::FIXTURES_SEEN as i32)) as u32 as *const u32) == 0
                     {
                         exe::open_day_fixtures_screen((current_human_screen_person()) as u32, e);
                         return -4;
@@ -4803,15 +4803,15 @@ pub(crate) unsafe extern "C" fn handle_day_fixtures_input(item: u32) -> i32 {
         if i == -1 {
             return 0u32;
         }
-        let display = *((0xb74c4c + *(0xb77c7a as *const i16) as i32 * 0x300) as *const u32);
-        core::ptr::read_unaligned((display as i32 + i as i32 * 0x18c + (display::ITEM_VALUE as i32)) as *const u32)
+        let display = *((0xb74c4c + *(0xb77c7a as u32 as *const i16) as i32 * 0x300) as u32 as *const u32);
+        core::ptr::read_unaligned((display as i32 + i as i32 * 0x18c + (display::ITEM_VALUE as i32)) as u32 as *const u32)
     };
     if i != -1 {
         set_screen_param(2, exe::screenmanager_get_area_scroll_row(SCREEN_MANAGER, get_screen_param(3)));
     }
     match id(i) {
         1 => {
-            let slot = *((0xb74c26 + *(0xb77c7a as *const i16) as i32 * 0x300) as *const u32);
+            let slot = *((0xb74c26 + *(0xb77c7a as u32 as *const i16) as i32 * 0x300) as u32 as *const u32);
             exe::open_day_fixtures_screen(slot, given(i));
             -11
         }
@@ -4862,7 +4862,7 @@ pub(crate) unsafe extern "C" fn match_screens_find_best_rated_starter_slot(tacti
 /// Regions of the current screen's parameter block and the marks at 0xb6b7a8.
 pub(crate) unsafe fn screen_param_regions() -> Vec<(u32, u32)> {
     let slot = *((SCREEN_MANAGER + screen_manager::CURRENT_SLOT) as *const i16) as i32;
-    let block = core::ptr::read_unaligned((SCREEN_MANAGER as i32 + (screen_manager::PARAM_BLOCK as i32) + slot * 0x300) as *const u32);
+    let block = core::ptr::read_unaligned((SCREEN_MANAGER as i32 + (screen_manager::PARAM_BLOCK as i32) + slot * 0x300) as u32 as *const u32);
     let mut r = vec![(G_MATCH_SCREEN_PANEL_REFRESHED_FLAG, 12)];
     if block != 0 {
         r.push((block, 0x200));
@@ -4872,8 +4872,8 @@ pub(crate) unsafe fn screen_param_regions() -> Vec<(u32, u32)> {
 
 /// Id of item in the current human's display list (0 becomes the default [0xdd6bde]).
 pub(crate) unsafe fn display_item_id(item: i16) -> u16 {
-    let display = *((0xb74c4c + *(0xb77c7a as *const i16) as i32 * 0x300) as *const u32);
-    let w = core::ptr::read_unaligned((display as i32 + item as i32 * 0x18c + (display::ITEM_ID as i32)) as *const u16);
+    let display = *((0xb74c4c + *(0xb77c7a as u32 as *const i16) as i32 * 0x300) as u32 as *const u32);
+    let w = core::ptr::read_unaligned((display as i32 + item as i32 * 0x18c + (display::ITEM_ID as i32)) as u32 as *const u16);
     if w == 0 { *(G_CURRENT_COMMAND_ID as *const u16) } else { w }
 }
 
@@ -4907,7 +4907,7 @@ pub(crate) unsafe extern "C" fn open_match_screen(slot: u32, fixture: u32) {
         exe::screenmanager_set_screen_param_for_each_record(SCREEN_MANAGER, slot, k, v, 0);
     }
     let espectadores = fixture.spectators();
-    let mark = (espectadores as i32 + (match_spectators::HUMAN_MARKS as i32) + read_i16(G_SCREEN_MANAGER_CURRENT_SLOT) as i32 * 4) as *mut u32;
+    let mark = (espectadores as i32 + (match_spectators::HUMAN_MARKS as i32) + read_i16(G_SCREEN_MANAGER_CURRENT_SLOT) as i32 * 4) as u32 as *mut u32;
     if *mark == 0 {
         *mark = 1;
         let n = (espectadores + match_spectators::COUNT) as *mut u8;
@@ -4952,8 +4952,8 @@ pub(crate) unsafe extern "C" fn match_screens_handle_latest_scores_cycle(item: u
     }
     let b0 = G_MATCH_SCREEN_VIEW_CHANGED_FLAG as *mut u32;
     if display_item_id(item16) == 5 {
-        let display = *((0xb74c4c + *(0xb77c7a as *const i16) as i32 * 0x300) as *const u32);
-        let given = core::ptr::read_unaligned((display as i32 + item16 as i32 * 0x18c + (display::ITEM_VALUE as i32)) as *const u32);
+        let display = *((0xb74c4c + *(0xb77c7a as u32 as *const i16) as i32 * 0x300) as u32 as *const u32);
+        let given = core::ptr::read_unaligned((display as i32 + item16 as i32 * 0x18c + (display::ITEM_VALUE as i32)) as u32 as *const u32);
         set_screen_param(0xe, given);
         set_screen_param(0x11, 1);
         *b0 = 1;
@@ -5048,7 +5048,7 @@ pub(crate) unsafe extern "C" fn match_details_input(item: u32) -> i32 {
     covered!("screens respond details");
     let g = |a: u32| *(a as *const u32);
     let item16 = item as u16 as i16;
-    let current_human_display = || *((0xb74c4c + *(0xb77c7a as *const i16) as i32 * 0x300) as *const u32);
+    let current_human_display = || *((0xb74c4c + *(0xb77c7a as u32 as *const i16) as i32 * 0x300) as u32 as *const u32);
     let id_ou_default = |w: u16| if w == 0 { *(G_CURRENT_COMMAND_ID as *const u16) } else { w };
     if g(0xb77c84) == 0 {
         let aba = get_screen_param(2) as u8 as i8;
@@ -5266,7 +5266,7 @@ pub(crate) unsafe extern "C" fn latest_scores_input(item: u32) -> i32 {
         *(G_MATCH_SCREEN_PANEL_REFRESHED_FLAG as *mut u32) = 0;
         if *((*((m + match_day_fields::HUMAN_MATCH) as *const u32) + live_match::STATE) as *const u8) != 2 {
             let human = *(G_SCREEN_MANAGER_CURRENT_SLOT as *const i16) as i32;
-            if *((0xb74c26 + human * 0x300) as *const u32) != 0 {
+            if *((0xb74c26 + human * 0x300) as u32 as *const u32) != 0 {
                 let tecnicos = g(G_HUMAN_MANAGER) as u32;
                 if exe::human_manager_is_on_holiday(tecnicos, 0) != 0 {
                     exe::human_manager_set_holiday_stamp(tecnicos, exe::utils_get_time_ms(), 0);
@@ -5319,7 +5319,7 @@ pub(crate) unsafe extern "C" fn match_control_label(state: u8, m: u32, out: *mut
         2 => (0xa16d7c, false),
         3 => (0xa16d6c, false),
         4 => {
-            if core::ptr::read_unaligned((m as i32 + (match_spectators::HUMAN_MARKS as i32) + 4 * human) as *const u32) != 0 {
+            if core::ptr::read_unaligned((m as i32 + (match_spectators::HUMAN_MARKS as i32) + 4 * human) as u32 as *const u32) != 0 {
                 (0xa16d5c, false)
             } else if *((m + match_spectators::COUNT) as *const u8) != 0 {
                 (0xa16d54, true)
@@ -5328,7 +5328,7 @@ pub(crate) unsafe extern "C" fn match_control_label(state: u8, m: u32, out: *mut
             }
         }
         _ => {
-            let player = *((0xb74c26 + human * 0x300) as *const u32);
+            let player = *((0xb74c26 + human * 0x300) as u32 as *const u32);
             if exe::screenmanager_is_manager_done(G_SCREEN_MANAGER, player) != 0 { (0xa16d34, true) } else { (0xa16d24, false) }
         }
     };
@@ -5401,7 +5401,7 @@ pub(crate) unsafe extern "C" fn draw_latest_scores_panel(top: *mut i32, base: *m
     let list: T11 = core::mem::transmute(FN_DISPLAY_ADD_AREA as usize);
     let text: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF as usize);
     let colour = |a: u32| *(a as *const u16) as u32;
-    let display = || *((0xb74c4c + *(0xb77c7a as *const i16) as i32 * 0x300) as *const u32);
+    let display = || *((0xb74c4c + *(0xb77c7a as u32 as *const i16) as i32 * 0x300) as u32 as *const u32);
     let sm = SCREEN_MANAGER;
     const BUF: u32 = 0xde1f64;
     let sem_selo = |c: u32| {
@@ -5467,7 +5467,7 @@ pub(crate) unsafe extern "C" fn draw_latest_scores_panel(top: *mut i32, base: *m
                         text(BUF, 0xa16a90, 0xad9c64);
                     }
                     _ => {
-                        let nation = *((0xb63d60 + kind as i32 * 72) as *const u32);
+                        let nation = *((0xb63d60 + kind as i32 * 72) as u32 as *const u32);
                         if nation != 0 {
                             copy_to_work_text(nation + 4);
                         } else {

@@ -523,7 +523,7 @@ pub(crate) unsafe extern "thiscall" fn get_player_schedule(this: u32, p: u32) ->
 /// Original: `TRAINING_SCHEDULE::get_category_level` (0x8b4f50, training_manager.cpp, thiscall).
 pub(crate) unsafe extern "thiscall" fn get_category_level(this: u32, category: u32) -> u32 {
     let k = category as u8 as i8 as i32;
-    let v = *((this as i32 + k as i32 + 4) as *const u8);
+    let v = *((this as i32 + k as i32 + 4) as u32 as *const u8);
     (k as u32 & 0xffff_ff00) | v as u32
 }
 
@@ -809,7 +809,7 @@ pub(crate) unsafe extern "thiscall" fn get_coaching_factor(this: u32, club: u32,
         if read_i32(e) == -1 {
             continue;
         }
-        let rating = *((e as i32 + 4 + category as i32) as *const i8);
+        let rating = *((e as i32 + 4 + category as i32) as u32 as *const i8);
         if rating != 0 {
             n += 1;
             soma = soma.wrapping_add(rating as i16);

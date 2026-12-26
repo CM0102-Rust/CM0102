@@ -331,7 +331,7 @@ pub(crate) unsafe extern "thiscall" fn close_day_match(_day: u32, p: u32) -> u32
     core::ptr::copy((p + day_match::FIXTURE_COPY) as *const u8, game.addr() as *mut u8, 0x4f);
     let summary = u(p, day_match::SUMMARY);
     let mut round = [0u8; 4];
-    let competition = |id: i32| *((u(G_COMP_OBJECT_TABLE, 0) as i32 + 4 * id as i32) as *const u32);
+    let competition = |id: i32| *((u(G_COMP_OBJECT_TABLE, 0) as i32 + 4 * id as i32) as u32 as *const u32);
     if u(game.addr(), fixture::COMPETITION) != 0 {
         covered!("close with competition");
         for k in 0..2 {
@@ -548,9 +548,9 @@ pub(crate) unsafe extern "thiscall" fn play_the_day(day: u32) -> u32 {
                             }
                             let x = exe::screenmanager_find_manager_channel(G_SCREEN_MANAGER, h) as i16 as i32;
                             let scoreboard = u(p, day_match::SCOREBOARD);
-                            if core::ptr::read_unaligned((scoreboard as i32 + 5 + 4 * x) as *const u32) == 0 {
+                            if core::ptr::read_unaligned((scoreboard as i32 + 5 + 4 * x) as u32 as *const u32) == 0 {
                                 let x = exe::screenmanager_find_manager_channel(G_SCREEN_MANAGER, h) as i16 as i32;
-                                core::ptr::write_unaligned((u(p, day_match::SCOREBOARD) as i32 + 5 + 4 * x) as *mut u32, 1);
+                                core::ptr::write_unaligned((u(p, day_match::SCOREBOARD) as i32 + 5 + 4 * x) as u32 as *mut u32, 1);
                                 *((u(p, day_match::SCOREBOARD) + match_spectators::IN_MATCH_COUNT) as *mut u8) += 1;
                             }
                             // simplification: the index is 0 to 15 (the humans); outside that the original would write to the stack
@@ -1104,7 +1104,7 @@ pub(crate) unsafe extern "C" fn match_without_human(fixture: u32) -> u32 {
     if comp == read(KEY_CLUB_COMP_WELSH_PREMIER_CUP) {
         let base = g(G_NATION_TABLE);
         for k in [read(KEY_NATION_ENGLAND), read(KEY_NATION_WALES)] {
-            if *((base as i32 + k as i32 * 0x122 + (nation::LEAGUE_SELECTED as i32)) as *const u8) & 2 != 0 {
+            if *((base as i32 + k as i32 * 0x122 + (nation::LEAGUE_SELECTED as i32)) as u32 as *const u8) & 2 != 0 {
                 return 0;
             }
         }
@@ -1487,7 +1487,7 @@ pub(crate) unsafe extern "C" fn match_day_drop_viewer_and_finish_match() {
         return;
     }
     for (k, o) in [5i32, 0x45, 0x85, 0xc5].into_iter().enumerate() {
-        let c = (summary as i32 + team() * 4 + o) as *mut u32;
+        let c = (summary as i32 + team() * 4 + o) as u32 as *mut u32;
         if core::ptr::read_unaligned(c) != 0 {
             core::ptr::write_unaligned(c, 0);
             let n = (summary + match_spectators::IN_MATCH_COUNT + (k as u32)) as *mut u8;
@@ -1620,7 +1620,7 @@ pub(crate) unsafe extern "thiscall" fn network_step(day: u32, p: u32) -> u32 {
     let engine = Engine(u(p, day_match::ENGINE));
     let state = pl as *mut u8;
     let eu = read_i16(G_SCREEN_MANAGER_CURRENT_SLOT) as i32;
-    let visto = |i: i32| ((pl as i32) + (match_spectators::SEEN as i32) + 4 * i) as *mut u32;
+    let visto = |i: i32| ((pl as i32) + (match_spectators::SEEN as i32) + 4 * i) as u32 as *mut u32;
     // everyone turns again: only the current human marks and waits
     let rever = || {
         core::ptr::write_bytes((pl + match_spectators::SEEN) as *mut u8, 0, 0x40);
@@ -1758,7 +1758,7 @@ pub(crate) unsafe extern "thiscall" fn confirm_network_match(_day: u32, p: u32) 
     }
     let pl = u(p, day_match::SCOREBOARD);
     let eu = read_i16(G_SCREEN_MANAGER_CURRENT_SLOT) as i32;
-    let confirmou = (pl as i32 + eu * 4 + (match_spectators::CONFIRMED as i32)) as *mut u32;
+    let confirmou = (pl as i32 + eu * 4 + (match_spectators::CONFIRMED as i32)) as u32 as *mut u32;
     if core::ptr::read_unaligned(confirmou) == 0 {
         core::ptr::write_unaligned(confirmou, 1);
         write_u8(pl + match_spectators::CONFIRMED_COUNT, read_u8(pl + match_spectators::CONFIRMED_COUNT).wrapping_add(1));

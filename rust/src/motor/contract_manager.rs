@@ -3234,7 +3234,7 @@ pub(crate) unsafe extern "thiscall" fn remove_loan_contract(manager: u32, id: *c
     let e = loan_state_entry(id);
     let slot = core::ptr::read_unaligned((e + 4) as *const i32);
     if slot != -1 {
-        *((*(manager as *const u32) as i32 + slot as i32 * 80) as *mut i32) = -1;
+        *((*(manager as u32 as *const u32) as i32 + slot as i32 * 80) as u32 as *mut i32) = -1;
         core::ptr::write_unaligned((loan_state_entry(id) + 4) as *mut i32, -1);
     }
 }

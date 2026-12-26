@@ -2800,13 +2800,13 @@ pub(crate) unsafe extern "thiscall" fn schedule_assign_opponent(_this: u32, agen
 pub(crate) unsafe extern "thiscall" fn register_comp_objects(friendly: u32) {
     let friendly = Friendly(friendly);
     let table = || *(G_COMP_OBJECT_TABLE as *const u32) as i32;
-    *((table() + *(KEY_CLUB_COMP_FRIENDLY as *const i32) as i32 * 4) as *mut u32) = *(G_FRIENDLY as *const u32);
+    *((table() + *(KEY_CLUB_COMP_FRIENDLY as u32 as *const i32) as i32 * 4) as u32 as *mut u32) = *(G_FRIENDLY as u32 as *const u32);
     for i in 0..0x7fu32 {
         let p = friendly.addr() + friendly::TOURNAMENT_SLOTS + tournament_slot::COMPETITION + i * 0x69;
         let object = core::ptr::read_unaligned(p as *const u32);
         if core::ptr::read_unaligned((p - 0x65) as *const u32) != 0 && object != 0 {
             let key = friendly.first_tournament_comp_id() as i32 + i as i32;
-            *((table() + key * 4) as *mut u32) = object;
+            *((table() + key * 4) as u32 as *mut u32) = object;
         }
     }
 }

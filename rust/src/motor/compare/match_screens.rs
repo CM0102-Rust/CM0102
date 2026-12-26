@@ -47,7 +47,7 @@ pub(crate) unsafe fn compare_match_screen_build(name: &str, extra: &[(u32, u32)]
     let mut reg = screen_build_regions();
     reg.push((G_MATCH_SCREEN_PANEL_REFRESHED_FLAG, 12));
     let slot = *((SCREEN_MANAGER + screen_manager::CURRENT_SLOT) as *const i16) as i32;
-    let block = core::ptr::read_unaligned((SCREEN_MANAGER as i32 + (screen_manager::PARAM_BLOCK as i32) + slot * 0x300) as *const u32);
+    let block = core::ptr::read_unaligned((SCREEN_MANAGER as i32 + (screen_manager::PARAM_BLOCK as i32) + slot * 0x300) as u32 as *const u32);
     if block != 0 {
         reg.push((block, 0xb4));
         reg.push((block + 0xb8, 0x200 - 0xb8));
@@ -253,7 +253,7 @@ pub(crate) unsafe extern "C" fn compare_refresh_latest_scores_rows() {
     };
     reg.push((G_MATCH_SCREEN_PANEL_REFRESHED_FLAG, 12));
     let slot = *((SCREEN_MANAGER + screen_manager::CURRENT_SLOT) as *const i16) as i32;
-    let block = core::ptr::read_unaligned((SCREEN_MANAGER as i32 + (screen_manager::PARAM_BLOCK as i32) + slot * 0x300) as *const u32);
+    let block = core::ptr::read_unaligned((SCREEN_MANAGER as i32 + (screen_manager::PARAM_BLOCK as i32) + slot * 0x300) as u32 as *const u32);
     if block != 0 {
         reg.push((block, 0xb4));
         reg.push((block + 0xb8, 0x200 - 0xb8));
@@ -607,7 +607,7 @@ pub(crate) unsafe extern "C" fn compare_draw_latest_scores_panel(top: *mut i32, 
     let o = original_fn::<unsafe extern "C" fn(*mut i32, *mut i32)>(IDX_DRAW_LATEST_SCORES_PANEL as u32);
     let mut reg = screen_build_regions();
     let slot = *((SCREEN_MANAGER + screen_manager::CURRENT_SLOT) as *const i16) as i32;
-    let block = core::ptr::read_unaligned((SCREEN_MANAGER as i32 + (screen_manager::PARAM_BLOCK as i32) + slot * 0x300) as *const u32);
+    let block = core::ptr::read_unaligned((SCREEN_MANAGER as i32 + (screen_manager::PARAM_BLOCK as i32) + slot * 0x300) as u32 as *const u32);
     if block != 0 {
         reg.push((block, 0xb4));
         reg.push((block + 0xb8, 0x200 - 0xb8));

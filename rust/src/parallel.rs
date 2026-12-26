@@ -20,6 +20,16 @@ pub fn threads() -> usize {
     })
 }
 
+/// The engine keeps addresses of its local buffers in 4 bytes: a thread whose stack Windows put above 4 GB (the 64-bit
+/// build with the low 4 GB full) must not run it.
+fn low_stack() {
+    let here = 0u8;
+    if (&here as *const u8 as usize as u64) >> 32 != 0 {
+        crate::registro::linha("x64: a thread got its stack above 4 GB (no memory left below); the game stops");
+        std::process::exit(4);
+    }
+}
+
 /// Runs `f` on every item, the items split in contiguous chunks over `threads()` threads.
 pub fn each<T: Sync>(items: &[T], f: impl Fn(&T) + Sync) {
     let n = threads().min(items.len());
@@ -31,7 +41,10 @@ pub fn each<T: Sync>(items: &[T], f: impl Fn(&T) + Sync) {
     std::thread::scope(|s| {
         for part in items.chunks(chunk) {
             let f = &f;
-            s.spawn(move || part.iter().for_each(f));
+            s.spawn(move || {
+                low_stack();
+                part.iter().for_each(f)
+            });
         }
     });
 }
@@ -186,6 +199,7 @@ fn pool() -> &'static Pool {
         }));
         for _ in 1..threads() {
             std::thread::spawn(move || {
+                low_stack();
                 let mut seen = 0u64;
                 loop {
                     let t0 = std::time::Instant::now();

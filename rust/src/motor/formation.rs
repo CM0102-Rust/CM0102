@@ -124,7 +124,7 @@ pub(crate) unsafe extern "thiscall" fn formation_mask(this: u32) -> u32 {
 /// Formation: returns the person record designated for position `posicao` (index at +0x5bf + 4 x position into the
 /// person table at 0xae23bc, 110 bytes each), or 0 when the index is negative.
 pub(crate) unsafe extern "thiscall" fn designated_for_position(this: u32, position: i8) -> u32 {
-    let i = *((this as i32 + (formation_fields::DESIGNATED_PEOPLE as i32) + 4 * position as i32) as *const i32);
+    let i = *((this as i32 + (formation_fields::DESIGNATED_PEOPLE as i32) + 4 * position as i32) as u32 as *const i32);
     if i > -1 {
         (*(G_STAFF_TABLE as *const u32)).wrapping_add(staff::SIZE * i as u32)
     } else {
@@ -608,7 +608,7 @@ pub(crate) unsafe extern "thiscall" fn set_marking_type(this: u32, home: u32, ma
             return 0;
         }
     };
-    let b = (this as i32 + home as u8 as i8 as i32 + (formation_fields::MARKING_TYPES as i32)) as *mut u8;
+    let b = (this as i32 + home as u8 as i8 as i32 + (formation_fields::MARKING_TYPES as i32)) as u32 as *mut u8;
     *b = *b & limpa | m;
     write_u32(this + formation_fields::CHANGED_FLAG, 0);
     1
@@ -637,12 +637,12 @@ pub(crate) unsafe extern "thiscall" fn build_position_lookup(this: u32) -> u32 {
                     for x in 3 * a14..3 * a14 + 3 {
                         let column = read_i16(this + i * 4 + formation_fields::SLOT_COORDINATES) as i32;
                         let c = (column * 9 / 27) as u8;
-                        let p = (this as i32 + (formation_fields::POSITION_LOOKUP as i32) + ((9 * k + y) * 12 + x) as i32) as *mut u8;
+                        let p = (this as i32 + (formation_fields::POSITION_LOOKUP as i32) + ((9 * k + y) * 12 + x) as i32) as u32 as *mut u8;
                         *p = (*p & 0xf0) | (c & 0xf);
                         let row = read_i16(this + i * 4 + formation_fields::SLOT_COORDINATES + 2) as i32;
                         let d = ((row * 12 / 36) as u8) << 4;
                         *p = (c & 0xf) | d;
-                        let q = (this as i32 + (formation_fields::POSITION_LOOKUP as i32) + 0x9b3 + ((9 * k - y) * 12 - x) as i32) as *mut u8;
+                        let q = (this as i32 + (formation_fields::POSITION_LOOKUP as i32) + 0x9b3 + ((9 * k - y) * 12 - x) as i32) as u32 as *mut u8;
                         *q = 0xb0u8.wrapping_sub(d) ^ (0xf8u8.wrapping_sub(c) & 0xf); // espelho
                     }
                 }
@@ -658,7 +658,7 @@ pub(crate) unsafe fn formation_watched_match_record(this: u32, human: u32) -> Re
     let h = if human != 0 {
         human
     } else {
-        *((0xb74c26 + 0x300 * *(0xb77c7a as *const i16) as i32) as *const u32)
+        *((0xb74c26 + 0x300 * *(0xb77c7a as u32 as *const i16) as i32) as u32 as *const u32)
     };
     if h == 0 {
         return Ok(0);
@@ -992,7 +992,7 @@ pub(crate) unsafe extern "thiscall" fn set_slot_position(this: u32, home: u32, p
 /// flags of position `i`; bit 1 marks the goalkeeper].
 /// Original: `position_byte` (0x5b57c0, formation.cpp).
 pub(crate) unsafe extern "thiscall" fn position_byte(this: u32, i: i8) -> u8 {
-    *((this as i32 + (formation_fields::MARKING_TYPES as i32) + i as i32) as *const u8)
+    *((this as i32 + (formation_fields::MARKING_TYPES as i32) + i as i32) as u32 as *const u8)
 }
 
 /// Builds an empty formation: a 4-4-2 with the default instructions.

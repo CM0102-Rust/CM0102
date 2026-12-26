@@ -214,7 +214,7 @@ pub(crate) unsafe extern "thiscall" fn compare_procurar(this: u32, side: i8, gro
     // The Rust copy must see the state the original saw: 0x6f5c30 changes the receiving player
     // (0x2b, 0x19) and may remove it from the list, so the list, the count and these bytes of each player
     // go into the regions (the tape records them after each call).
-    let list = (group as i32 + side as i32 * 44) as *const u32;
+    let list = (group as i32 + side as i32 * 44) as u32 as *const u32;
     let mut regions = vec![(this.addr() + engine::SIDE_PLAYED_BALL, 2), ((group as i32 + side as i32) as u32 + grid_cell::OCCUPANT_COUNT, 1), (list as u32, 44)];
     for i in 0..read_i8((group as i32 + side as i32) as u32 + grid_cell::OCCUPANT_COUNT).clamp(0, 11) as u32 {
         let p = *list.add(i as usize);

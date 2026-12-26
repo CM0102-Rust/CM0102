@@ -508,7 +508,7 @@ pub(crate) unsafe extern "C" fn compare_staff_screens_build_profile_screen() {
     // back too: the copy picks a picture only while none is set, and the original's would stop it drawing (22/11/2026)
     {
         let slot = read_i16(SCREEN_MANAGER + screen_manager::CURRENT_SLOT) as i32;
-        let block = core::ptr::read_unaligned((SCREEN_MANAGER as i32 + (screen_manager::PARAM_BLOCK as i32) + slot * 0x300) as *const u32);
+        let block = core::ptr::read_unaligned((SCREEN_MANAGER as i32 + (screen_manager::PARAM_BLOCK as i32) + slot * 0x300) as u32 as *const u32);
         if block != 0 {
             screen.push((block + screen_node_fields::PICTURE, 4));
         }
@@ -548,7 +548,7 @@ pub(crate) unsafe extern "C" fn compare_staff_screens_build_profile_screen() {
     }
     let mut all = screen.clone();
     let slot = read_i16(SCREEN_MANAGER + screen_manager::CURRENT_SLOT) as i32;
-    let block = core::ptr::read_unaligned((SCREEN_MANAGER as i32 + (screen_manager::PARAM_BLOCK as i32) + slot * 0x300) as *const u32);
+    let block = core::ptr::read_unaligned((SCREEN_MANAGER as i32 + (screen_manager::PARAM_BLOCK as i32) + slot * 0x300) as u32 as *const u32);
     if block != 0 {
         all.push((block, 0xb4));
         all.push((block + 0xb8, 0x200 - 0xb8));

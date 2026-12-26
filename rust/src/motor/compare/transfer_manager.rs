@@ -1554,7 +1554,7 @@ pub(crate) unsafe extern "thiscall" fn compare_note_terms_offered_to_main_player
     if k < 0 || k >= (manager.offer_capacity() as i32) {
         return o(manager.addr(), k);
     }
-    let offer = Offer(*((*(manager.addr() as *const u32) as i32 + k as i32 * 4) as *const u32));
+    let offer = Offer(*((*(manager.addr() as u32 as *const u32) as i32 + k as i32 * 4) as u32 as *const u32));
     if offer.is_null() {
         return o(manager.addr(), k);
     }

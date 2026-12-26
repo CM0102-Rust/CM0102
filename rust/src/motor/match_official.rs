@@ -102,7 +102,7 @@ pub(crate) unsafe fn apply_card_penalty(engine: Engine, j: MatchPlayer) {
 
 /// Increments the side's foul counter in the engine (0xf5c9 + 54 × side).
 pub(crate) unsafe fn count_foul(engine: Engine, j: MatchPlayer) {
-    let c = (engine.addr() as i32 + (engine::SIDE_FOUL_TALLY as i32) + 54 * side_of_player(j) as i32) as *mut u8;
+    let c = (engine.addr() as i32 + (engine::SIDE_FOUL_TALLY as i32) + 54 * side_of_player(j) as i32) as u32 as *mut u8;
     *c = (*c).wrapping_add(1);
 }
 
@@ -409,7 +409,7 @@ pub(crate) unsafe extern "thiscall" fn foul_decision(
         let sev = read_i8(arb + official::DISCIPLINE);
         factor = if sev > 10 { sev as f64 * read_f64(rdata::F64_0_1) } else { (sev as i32 - 10) as f64 * read_f64(rdata::F64_0_05) + read_f64(rdata::F64_1) };
         let side_j = j.side();
-        let mode = *((m.addr() as i32 + side_j as i32 + (engine::SIDE_PITCH_HANDICAP as i32)) as *const i8) as f64;
+        let mode = *((m.addr() as i32 + side_j as i32 + (engine::SIDE_PITCH_HANDICAP as i32)) as u32 as *const i8) as f64;
         factor += mode / (read_i8(arb + official::PRESSURE) as f64 * read_f64(rdata::F64_0_5) + read_f64(rdata::F64_3));
         if j.yellow_cards() != 0 {
             let x = random(21 - sev as i32);

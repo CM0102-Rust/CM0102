@@ -102,7 +102,7 @@ pub(crate) unsafe fn human_manager_record_checked(this: u32, person: u32) -> Res
     let mut person = person;
     if person == 0 {
         let current = *(G_SCREEN_MANAGER_CURRENT_SLOT as *const i16) as i32;
-        person = *((0xb74c26 + 768 * current) as *const u32);
+        person = *((0xb74c26 + 768 * current) as u32 as *const u32);
         if person == 0 {
             return Err(true);
         }
@@ -324,7 +324,7 @@ pub(crate) unsafe fn human_index_for_nickname(this: u32, human: u32) -> Option<O
     let h = if human != 0 {
         human
     } else {
-        *((0xb74c26 + 0x300 * *(0xb77c7a as *const i16) as i32) as *const u32)
+        *((0xb74c26 + 0x300 * *(0xb77c7a as u32 as *const i16) as i32) as u32 as *const u32)
     };
     if h == 0 {
         return None;
@@ -369,7 +369,7 @@ pub(crate) unsafe extern "thiscall" fn has_nickname(this: u32, person: u32, huma
 /// With a null `pessoa`, it is the network player of the current human's slot, [0xb74c26 + 0x300 × slot]. The humans
 /// are the last 16 persons: index = id − ([0xae2364] − 16), valid from 0 to [manager+4] − 1.
 pub(crate) unsafe fn human_manager_record(manager: u32, person: u32) -> Option<u32> {
-    let person = if person != 0 { person } else { *((0xb74c26 + *(0xb77c7a as *const i16) as i32 * 0x300) as *const u32) };
+    let person = if person != 0 { person } else { *((0xb74c26 + *(0xb77c7a as u32 as *const i16) as i32 * 0x300) as u32 as *const u32) };
     if person == 0 {
         return None;
     }

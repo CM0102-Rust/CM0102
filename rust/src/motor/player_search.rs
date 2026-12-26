@@ -629,7 +629,7 @@ pub(crate) unsafe extern "thiscall" fn player_search_slot_sum_goals(this: u32) -
     let mut k = *((this + scouted_player_slot::HISTORY_START) as *const u8);
     let mut s: u16 = 0;
     for _ in 0..n.max(0) {
-        let g = *((this as i32 + (k as i8) as i32 * 0x29 + 0x16) as *const i8);
+        let g = *((this as i32 + (k as i8) as i32 * 0x29 + 0x16) as u32 as *const i8);
         s = s.wrapping_add(g as i16 as u16);
         k = k.wrapping_add(1);
         if k == 10 {

@@ -25606,7 +25606,7 @@ pub unsafe fn autoteste(casos: u64) {
             }
             compare_remove_from_list(j, ((h7 >> 24) % 6) as u32);
             *((j + match_player::SIDE) as *mut i8) = [0i8, 1, 2, -1][((h7 >> 28) % 4) as u32 as usize];
-            *((m as i32 + (engine::ON_PITCH_COUNT as i32) + read_i8(j + match_player::SIDE) as i32) as *mut i8) = ((h7 >> 30) % 14) as i8 - 2;
+            *((m as i32 + (engine::ON_PITCH_COUNT as i32) + read_i8(j + match_player::SIDE) as i32) as u32 as *mut i8) = ((h7 >> 30) % 14) as i8 - 2;
             compare_take_the_field(m, j);
             *((j + match_player::SIDE) as *mut i8) = [0i8, 1, 2, -1][((h7 >> 34) % 4) as u32 as usize];
             *((j + match_player::ENGINE) as *mut u32) = m;
@@ -25960,7 +25960,7 @@ pub unsafe fn autoteste(casos: u64) {
             }
             for k in 0..55i32 {
                 for b in [0xa, 0x41, 0x78, 0x8d51, 0x8d88, 0x8dbf, 0x8df6, 0x8e2d, 0x8e64] {
-                    *((m as i32 + b + k) as *mut u8) = [0u8, 1, 0, 0xff][(h33.rotate_left((k as u32 + b as u32) % 64) % 4) as u32 as usize];
+                    *((m as i32 + b + k) as u32 as *mut u8) = [0u8, 1, 0, 0xff][(h33.rotate_left((k as u32 + b as u32) % 64) % 4) as u32 as usize];
                 }
             }
             compare_possession_statistic(m, [0i8, 1, 2, -1, -2][((h33 >> 30) % 5) as u32 as usize], [0u8, 1, 0x80][((h33 >> 32) % 3) as u32 as usize]);
@@ -26030,7 +26030,7 @@ pub unsafe fn autoteste(casos: u64) {
             *((ca + grid_cell::OCCUPANT_COUNT + lj as u32) as *mut i8) = n_ant;
             for i in 0..11u32 {
                 let outro_j = Engine(m).player(lj, ((h38 >> (30 + i % 20)) % 20) as u32).addr();
-                *((ca as i32 + 4 * (11 * lj as i32 + i as i32)) as *mut u32) = if i % 5 == 4 { 0 } else { outro_j };
+                *((ca as i32 + 4 * (11 * lj as i32 + i as i32)) as u32 as *mut u32) = if i % 5 == 4 { 0 } else { outro_j };
             }
             *((jm + match_player::CELL_SLOT) as *mut i8) = if (h38 >> 40) % 4 == 0 { -1 } else { ((h38 >> 42) % n_ant as u64) as i8 };
             if cn != ca {
@@ -26274,7 +26274,7 @@ pub unsafe fn autoteste(casos: u64) {
                 *((p + match_player::CELL_Y) as *mut i8) = ry;
                 let home = Engine(m).cell(rx, ry).addr();
                 let n = read_i8(home + (0x58 + l));
-                *((home as i32 + 4 * (11 * l as i32 + n as i32)) as *mut u32) = p;
+                *((home as i32 + 4 * (11 * l as i32 + n as i32)) as u32 as *mut u32) = p;
                 *((home + grid_cell::OCCUPANT_COUNT + l) as *mut i8) = n + 1;
                 *((p + match_player::CELL_SLOT) as *mut i8) = n;
             }
