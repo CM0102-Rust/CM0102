@@ -164,3 +164,24 @@ Dezessete defeitos do original, corrigidos na v2.0.5. O defeito e o efeito de ca
 - **O exe independente** é igual à DLL na Inglaterra e nas oito ligas. O jogo normal, em 800 × 600 e em 1920 × 1080: as configurações, um jogo novo e a carga de um save, sem queda.
 - **Contra o código de máquina do original:** `conferir_assinaturas.py` (2.477 funções) e `convencoes.py` (6.589 rotinas), sem erro.
 - **No jogo:** as Estatísticas de Equipe da Taça da Inglaterra com 127 clubes, até o último da lista. O menu em colunas foi provado só no teste unitário: num jogo novo de seis temporadas, com o banco original, nenhum menu precisou dele.
+
+## 7. O que se achou lendo o porte (26/12/2026)
+
+Corrigido na v2.0.6. Os erros nossos estão em [ERROS_DO_PORTE.md](ERROS_DO_PORTE.md), e os do original na seção "Achados ao ler o porte e nas carreiras longas" do [DEFEITOS_DO_ORIGINAL.md](DEFEITOS_DO_ORIGINAL.md).
+
+| Grupo | Itens | Muda uma carreira em que nada dá errado? |
+|---|---|---|
+| Erros do porte | olheiros, som, pedido de cargo, lances velhos da narração, convocado perdido, seleção da temporada e outros menores | só a de quem usa: nenhuma carreira sem técnico mudou |
+| Regra | a troca por jogadores com um clube espanhol ou português (0x859a27, 0x7d42ec) | **sim**, quando há uma troca dessas |
+| Quedas e caixas | a lista dos olheiros, o apelido comprido, o contrato que falta, o save com a lista de classificados vazia, a ficha física de um jogo novo e as outras da tabela | não |
+| Bases editadas | a Escolha Equipe em páginas, a Conference de 24, o `euro.cfg`, "Netherlands" e "Timor-Leste", os nomes de outra base, a competição de um clube só | não |
+| Textos | a imprensa, as seleções, as línguas, o sinal do euro | não |
+
+**As provas:**
+
+- **Testes unitários:** os da biblioteca, todos certos, com os novos do salário comprido, do gráfico, do euro, do menu embaixo do botão, da barra lateral e do texto nulo.
+- **A carreira não muda** quando nada dá errado: a Inglaterra até 01/07/2002 sai igual no exe da v2.0.5 e no da v2.0.6, na mesma pasta (462.226.544 sorteios, `d1be5b85f776d0b4`, 19.369 partidas e o mesmo banco), e as oito ligas (ENG SCO IRL ITA ESP FRA GER POR) dão os números da v2.0.5: 1.499.741.256 sorteios, `3ef798df043d6f7c`.
+- **O exe independente** é igual à DLL nas duas. O jogo normal, em 800 × 600 e em 1920 × 1080: as configurações, um jogo novo e a carga de um save, sem queda.
+- **Contra o código de máquina do original:** `convencoes.py` (6.589 rotinas) sem erro.
+- **No jogo:** o olheiro que traz nomes, o som carregado e o sinal do euro, vistos na tela; a Escolha Equipe em páginas, com páginas de 40 clubes para o teste; dois jogos de 20 minutos com cliques ao acaso (6.856) sem queda; e o jogo novo em 1920 × 1080 foi sozinho até junho de 2010.
+- **Só lido no código, não visto no jogo:** a troca com clubes da Espanha e de Portugal, o pedido de adiar uma transferência, a tela de rede, a aba Contrato de um emprestado sem contrato, a reação da torcida, o relatório da multa, os registros de queda, a Taça do Leinster e os códigos da Suécia.

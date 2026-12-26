@@ -364,7 +364,8 @@ pub(crate) unsafe extern "thiscall" fn bel_third_update_staff_records_for_status
             exe::staff_records_add_promotion_record(records, club, comp, 0x64);
         }
         BelThirdRecord::Qualified => exe::staff_records_add_qualified_for_round_record(records, club, comp, 0, 0x458, 0x2d),
-        BelThirdRecord::Relegation => exe::staff_records_add_relegation_record(records, club, comp),
+        // (in the promotion play-off it is a Second Division club that goes down: the original names this league, 0x4231ea)
+        BelThirdRecord::Relegation => exe::staff_records_add_relegation_record(records, club, Club(club).division().addr()),
         BelThirdRecord::Champions => {
             covered!("cx09_10 belgian third division title decider");
             exe::staff_records_add_league_champions_record(records, club, comp);

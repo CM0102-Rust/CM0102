@@ -858,6 +858,9 @@ pub(crate) unsafe extern "C" fn comp_util_get_parent_stage_id(id: i32) -> i32 {
 /// name when there is one (2000). The next stage's buffer starts with the byte at 0xad9c64.
 /// Original: `comp_util_write_cup_tie_result_news` (0x4b0b80, comp_util.cpp, cdecl).
 pub(crate) unsafe extern "C" fn comp_util_write_cup_tie_result_news(club_index: i32, fixture: usize, verdict: u32, outcome: u32, next_stage: u32, text: usize) {
+    if fixture == 0 {
+        return news_without_a_match(club_index, text);
+    }
     covered!("gra_24 cup tie news");
     let f = Fixture(fixture);
     let club = club_at(club_index as isize);
@@ -1179,6 +1182,15 @@ pub(crate) unsafe extern "C" fn compare_comp_util_format_comp_stage_round_label(
     a
 }
 
+/// fix (DEFEITOS_DO_ORIGINAL 0x4b0b80): the news of who went on in a competition comes with no match, and the original reads it all the
+/// same, at the address 0: the news has the name of the club alone.
+unsafe fn news_without_a_match(club: i32, text: usize) {
+    fixed!("0x4b0b80", "news of a tie with no match, of club {}", club);
+    let name = club_at(club as isize).addr() + club::SHORT_NAME;
+    exe::text_set_string(text, name as *const u8);
+    exe::text_add_link(text, name as *const u8, 0x7d5, club_at(club as isize));
+}
+
 /// Writes the short news line "<club> win in <round>" or "<club> defeat in <round>" into Text `text`.
 ///
 /// `comp_util_write_cup_win_or_defeat_news(club, fixture, result, text)` (cdecl). The label of the fixture's
@@ -1193,6 +1205,9 @@ pub(crate) unsafe extern "C" fn compare_comp_util_format_comp_stage_round_label(
 /// competition).
 /// Original: `comp_util_write_cup_win_or_defeat_news` (0x4b4420, comp_util.cpp, cdecl).
 pub(crate) unsafe extern "C" fn comp_util_write_cup_win_or_defeat_news(club: i32, fixture: usize, result: u32, text: usize) {
+    if fixture == 0 {
+        return news_without_a_match(club, text);
+    }
     let fixture = Fixture(fixture);
     let lang_sprintf: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF);
     let f = fixture;

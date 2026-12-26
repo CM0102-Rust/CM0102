@@ -6477,7 +6477,7 @@ pub(crate) unsafe fn comp_screen_close_plan() -> [usize; 0x36] {
 pub(crate) unsafe fn league_tab_draw_date_sentence(date: usize, buf: *mut u8) {
     exe::date_get_long_date_string(date, buf as usize, 0x7d0, 0xff);
     let weekday = exe::date_get_weekday(date);
-    let gender = exe::date_get_weekday_gender(weekday as u32, exe::langlib_get_language() as u32);
+    let gender = exe::date_get_weekday_gender(exe::langlib_get_language() as u32, weekday as u32);
     comp_lang_format()(JOB_TEXT, 0x99c2e8, gender as i32, buf);
 }
 
@@ -8558,7 +8558,8 @@ pub(crate) unsafe fn comp_record_attendance_text(out: usize, r: usize, at: usize
 
 /// Kinds 9 and 10, a result: the record win (the score as it is, the template by the venue) and the highest scoring
 /// game (the higher count first, the winner named first, the template by the result). Round label form 0. The genders
-/// always follow the record's club and its opponent, also when the opponent is named first (as the original does).
+/// go with the names (the original's always follow the record's club and its opponent, also when the opponent is named
+/// first).
 pub(crate) unsafe fn comp_record_result_text(out: usize, r: usize, kind: i8, tp: usize) {
     let m = RecordMatch(r + if kind == 9 { 0x75 } else { 0x94 });
     if m.comp_index() <= -1 {
@@ -8574,9 +8575,11 @@ pub(crate) unsafe fn comp_record_result_text(out: usize, r: usize, kind: i8, tp:
         crt(score.as_mut_ptr(), 0x98c114, g1.max(g2) as i32, g1.min(g2) as i32);
     }
     let x = CompRecordMatch::at(m.0, 0);
-    let (hg, ag, lg) = (x.home.gender, x.away.gender, x.label_gender);
-    let (home, away, sp) = (x.home.name(), x.away.name(), score.as_ptr());
-    let (first, second) = if kind == 10 && g1 < g2 { (away, home) } else { (home, away) };
+    let (lg, sp) = (x.label_gender, score.as_ptr());
+    let ((first, hg), (second, ag)) = {
+        let (own, other) = ((x.home.name(), x.home.gender), (x.away.name(), x.away.gender));
+        if kind == 10 && g1 < g2 { (other, own) } else { (own, other) }
+    };
     if x.has_label() {
         let template = match kind {
             9 => comp_record_by_venue(m.0, [0x99e748, 0x99e6c8, 0x99e648]),

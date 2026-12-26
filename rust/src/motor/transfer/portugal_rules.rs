@@ -91,10 +91,10 @@ pub(crate) unsafe extern "thiscall" fn compare_portugal_rules_can_sign_player(th
 /// no window open: reason 9; a non-EU target: 1 less the exchange count, when positive, counted with the buyer's non-EU
 /// squad players against the buyer's limit (`portugal_non_eu_limit`): above it, reason 0x15. The seller without exchange
 /// players: the base answer. The seller with them: no window open: reason 9; the exchange count, less one when the
-/// target is a non-EU foreigner for his club's nation, when positive, counted against the buyer's limit with one more
-/// for each real player of the target's club squad while the target is a non-EU foreigner there: above it, reason
-/// 0x15. Otherwise the base answer (`transfer_rules_can_make_offer`).
-/// Defects of the original: for the seller, the squad loop tests the target instead of each squad player, and the
+/// target is a non-EU foreigner for his club's nation, when positive, counted against the seller's limit with one more
+/// for each non-EU foreigner of the target's club squad: above it, reason 0x15. Otherwise the base answer
+/// (`transfer_rules_can_make_offer`).
+/// Repaired: for the seller, the original's squad loop (0x7d42ec) tests the target instead of each squad player, and the
 /// limit is the buyer's division's.
 /// Original: `PORTUGAL_RULES::can_make_offer` (0x7d4040, portugal_rules.cpp, thiscall, ret 0x10).
 pub(crate) unsafe extern "thiscall" fn portugal_rules_can_make_offer(this: usize, offer: usize, club: usize, date: usize, reason: *mut u16) -> u32 {
@@ -144,8 +144,8 @@ pub(crate) unsafe extern "thiscall" fn portugal_rules_can_make_offer(this: usize
             start = start.wrapping_sub(1);
         }
         if start > 0 {
-            let limit = portugal_non_eu_limit(buyer);
-            if portugal_squad_passes(seller, start, limit, |_| portugal_non_eu(target, seller.nation().addr())) {
+            let limit = portugal_non_eu_limit(seller);
+            if portugal_squad_passes(seller, start, limit, |p| portugal_non_eu(p, seller.nation().addr())) {
                 covered!("sx21_28 portugal seller over the non-EU limit");
                 return refuse(0x15);
             }

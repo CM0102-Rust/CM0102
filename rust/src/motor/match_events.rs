@@ -125,17 +125,17 @@ pub(crate) unsafe fn fatal_error_at(file: usize, row: u32) -> ! {
     exit(-1)
 }
 
-/// Reads `events_<language>.cfg` (or `events_eng.cfg`) into the table of the 677 event codes at `[0xb68788]` (7 option
+/// Reads `events_<language>.cfg` (or `events_eng.cfg`) into the table of the 677 event codes at `[0xb68788]` (8 option
 /// bytes, the 0x110-byte sounds with weight, type, name and the two texts `G`/`R`); checks `<X` tokens, events without
 /// text and, with `-verifysounds`, the sound files; at the end converts the weights and gives the default sound to
 /// those without one.
 ///
 /// About 5.2 KB: reads `events_<language>.cfg` (CM3_DATA; without it, `events_eng.cfg`, and without that the game
-/// stops, error 0xcc4) into the table of the 677 event codes at `[0xb68788]` (0x12 bytes: 7 option bytes,
+/// stops, error 0xcc4) into the table of the 677 event codes at `[0xb68788]` (0x12 bytes: 8 option bytes, the last of them "No Rollback",
 /// `event_type::VARIANTS` the 0x110-byte sounds, `event_type::VARIANT_COUNT` count, `event_type::TOTAL_WEIGHT` the
 /// weight). With a different language (`G_MATCH_EVENTS_CONFIG_LANGUAGE`) since the last read,
 /// `exe::match_events_free_event_tables` clears first; already read (`G_MATCH_EVENT_CONFIG_LOADED_FLAG`), nothing.
-/// Lines: `=id,o0..o6` opens an event (o4 between 0 and 11; o2 without o0 warns 0xd40), `>weight,type,name` adds a
+/// Lines: `=id,o0..o7` opens an event (o4 between 0 and 11; o2 without o0 warns 0xd40), `>weight,type,name` adds a
 /// sound (with `-verifysounds` on the command line, checks the file in CM3_SOUNDS), `G`/`R` the two texts of the last
 /// sound (`event_variant::LIVE_TEXT`/`event_variant::REPORT_TEXT`, allocated; unknown `<X` tokens warn). At the end,
 /// the weights become (largest × 10) / weight and `event_type::TOTAL_WEIGHT` the sum; an event without a sound gets the
@@ -280,7 +280,7 @@ pub(crate) unsafe extern "C" fn read_events_cfg() {
                 }
                 let e = event(current);
                 let mut c = 0;
-                for o in 0..7usize {
+                for o in 0..8usize { // (without the last one no event ever blanked the older comments still queued: `add_event`)
                     c = field();
                     let v = (exe::at_94739c(BUF) as i32) as u8;
                     write_u8(e + o, v);
@@ -1132,7 +1132,11 @@ pub(crate) unsafe extern "thiscall" fn next_event(t: usize, out: *mut usize) -> 
     let event = (read_u16(p) & 0x7fff).wrapping_add(0xe0c0) as i16 as isize;
     let record = *(p as *const i16).add(1) as isize;
     let table = *((0xb68790 + event * 0x12) as *const isize);
-    let text = *((table + record * 0x110 + (event_variant::LIVE_TEXT as isize)) as *const *const u8);
+    let mut text = *((table + record * 0x110 + (event_variant::LIVE_TEXT as isize)) as *const *const u8);
+    if text.is_null() {
+        fixed!("0x6d79a0", "match event {} has no text: an empty line (the original closes the game)", event);
+        text = c"".as_ptr() as *const u8;
+    }
     let n = {
         let mut k = 0usize;
         while *text.add(k) != 0 {

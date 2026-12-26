@@ -194,7 +194,7 @@ def rodar(pasta, exe, extra, segundos, rotulo, cliques=(), cdb=None, variaveis=N
     raiz = os.environ.get('SystemRoot', r'C:\Windows')
     ambiente = {'SystemRoot': raiz, 'windir': raiz, 'PATH': raiz + r'\system32;' + raiz, 'TEMP': os.environ['TEMP'],
                 'TMP': os.environ['TEMP'], 'USERPROFILE': os.environ.get('USERPROFILE', ''),
-                'SystemDrive': os.environ.get('SystemDrive', 'C:')}
+                'SystemDrive': os.environ.get('SystemDrive', 'C:'), 'CM_SILENT': '1'}
     ambiente.update(variaveis or {})
     # the sampling profile (branch desempenho): passed on only when asked
     if os.environ.get('CM_PERFIL'):

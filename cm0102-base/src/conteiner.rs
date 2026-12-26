@@ -20,7 +20,7 @@ unsafe fn aviso_em(arquivo: usize, linha: u32) {
     let (mut nome, mut ext) = ([0u8; 256], [0u8; 256]);
     separar(arquivo, 0, 0, nome.as_mut_ptr(), ext.as_mut_ptr());
     let s = juntar(nome.as_mut_ptr(), ext.as_mut_ptr(), linha);
-    formatar(0xae24d0, 0x9870e8, s);
+    formatar(0xae24d0, 0x9870e8, s, nome.as_ptr(), ext.as_ptr(), linha); // "v%s %s.%s %d"
     caixa(0x9870e0, 0xae24d0, 0);
     *(0xb67a34 as *mut u32) = 0;
 }

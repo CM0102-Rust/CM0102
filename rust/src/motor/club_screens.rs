@@ -11581,7 +11581,7 @@ pub(crate) unsafe fn club_action_dialog_answer() -> Option<i32> {
 }
 
 /// The friendly dialogs (buttons 0x66 and 0x67): "Invite For Friendly"/"Offer Friendly" when the club is free on the
-/// date, otherwise the "unavailable" box (see `handle_club_screen_action`).
+/// date, otherwise the "unavailable" box (see `handle_club_screen_action`). `swapped`: the texts in the order of button 0x66.
 pub(crate) unsafe fn club_action_friendly_box(club: usize, date: usize, kit_club: usize, invite: bool, code: u32, swapped: bool) {
     let club = Club(club);
     let lang: unsafe extern "C" fn(usize, usize, ...) -> usize = core::mem::transmute(FN_LANGLIB_SPRINTF);
@@ -11589,8 +11589,7 @@ pub(crate) unsafe fn club_action_friendly_box(club: usize, date: usize, kit_club
     let (t, h, d) = (title.as_mut_ptr() as usize, heading.as_mut_ptr() as usize, when.as_mut_ptr() as usize);
     let gender = (club.short_gender_name() as i8) as i32;
     exe::date_get_long_date_string(date, d, 0xc8, 0xff);
-    let (fg, bg) = club_action_kit(kit_club);
-    let (text_colour, colour) = if swapped { (bg, fg) } else { (fg, bg) };
+    let (text_colour, colour) = club_action_kit(kit_club);
     if code != 0 {
         if swapped {
             // button 0x66: the title first, the text, the heading

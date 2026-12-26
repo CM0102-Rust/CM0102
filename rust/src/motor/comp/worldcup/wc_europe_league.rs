@@ -1871,14 +1871,18 @@ pub(crate) unsafe extern "thiscall" fn wc_europe_league_load_2002_campaign(this:
     covered!("r7_06_2 european 2002 campaign");
     let mut teams = [0usize; 6];
     for (group, nations) in WC_EUROPE_2002_GROUPS.iter().enumerate() {
-        for (k, &key) in nations.iter().enumerate() {
+        let mut size = 0usize;
+        for &key in nations.iter() {
             let id = read_usize(key);
-            teams[k] = national_team_of_id(id);
+            if id == usize::MAX {
+                continue; // 0x91ba86: a nation the database does not have is left out
+            }
+            teams[size] = national_team_of_id(id);
+            size += 1;
             let count = read_u32(this + 0xf2);
             write_usize(read_usize(this + 0xee) + count as usize * 4, national_team_of_id(id)); // the original asks again
             write_u32(this + 0xf2, count + 1);
         }
-        let size = nations.len();
         if group == 0 {
             league.set_club_count(size as i16); // r7_06_2: the own group's size
             let table = exe::crt_malloc((size * league_table_row::SIZE) as u32);

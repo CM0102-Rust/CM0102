@@ -5519,7 +5519,8 @@ pub(crate) unsafe extern "thiscall" fn build_board_expectation_text(_this: usize
             return;
         }
         let d = c.division();
-        let top = !d.is_null() && call_comp_virtual(read_usize(read_usize(G_COMP_OBJECT_TABLE) + read_u32(d.addr()) as usize * 4), 0x98) != 0;
+        let played = if d.is_null() { 0 } else { board_week_comp_object(d.addr()) }; // (an old news may be read after the club went down to one nobody plays)
+        let top = played != 0 && call_comp_virtual(played, 0x98) != 0;
         say(match (late, top) {
             (0, true) => 0xa044b0,
             (0, false) => 0xa04438,
@@ -5706,7 +5707,8 @@ pub(crate) unsafe extern "stdcall" fn news_manager_appointment_text(news: usize,
         format(buf, 0xa09e18, gn, gn, newn, nm);
     } else {
         let job_name = |gender: &mut i8| {
-            // 0x53ad00 writes the gender only in language 4: the original formats with a stack byte otherwise
+            // 0x53ad00 writes the gender only in language 4. Elsewhere the original's byte still holds the news code of
+            // slot 6, a gender that means nothing (0x6a3279): ours is 0, the masculine
             if exe::langlib_get_language() != 4 {
                 PRAISE_JOB_GENDER_UNSET.store(true, Relaxed);
             }
@@ -5771,7 +5773,7 @@ pub(crate) unsafe extern "stdcall" fn news_manager_appointment_text(news: usize,
 /// Comparer for `news_manager_appointment_text` (`compare_text_writer`).
 pub(crate) unsafe extern "stdcall" fn compare_news_manager_appointment_text(news: usize, body: u32, out: usize) {
     let o = original_fn::<unsafe extern "stdcall" fn(usize, u32, usize)>(IDX_NEWS_MANAGER_APPOINTMENT_TEXT);
-    // the old job's title gender is the original's unset stack byte outside language 4 (PRAISE_JOB_GENDER_UNSET)
+    // the old job's title gender is the news code in the original outside language 4 (PRAISE_JOB_GENDER_UNSET)
     PRAISE_JOB_GENDER_UNSET.store(false, Relaxed);
     compare_text_writer_tolerant(out, || o(news, body, out), |t| news_manager_appointment_text(news, body, t),
         || format!("news_manager_appointment_text(body {})", body), || PRAISE_JOB_GENDER_UNSET.load(Relaxed));
@@ -9432,6 +9434,12 @@ pub(crate) unsafe extern "stdcall" fn news_fa_expectations_text(news: usize, bod
             if comp_id == -1 {
                 let tpl = if exe::club_is_national_team(club) != 0 { 0xa0aa5c } else { 0xa0a9c8 };
                 story_lang!(tp, tpl, 0x64, 0x64, adj); // the friendlies
+                // fix (DEFEITOS_DO_ORIGINAL 0xa0a9c8): "the countries honour". The sentence is the key of the translations, so it is
+                // mended as it comes out
+                if let Some(at) = text.windows(16).position(|words| words == b"countries honour") {
+                    text[at + 6..at + 8].copy_from_slice(b"y'");
+                    fixed!("0xa0a9c8", "\"the country's honour\" in the news of the friendlies");
+                }
             } else {
                 comp_text(0xa0a400, comp); // "... hope the team will perform well in ..."
             }
@@ -11043,8 +11051,9 @@ pub(crate) unsafe extern "thiscall" fn compare_handle_manager_ultimatum(this: us
 /// Original: `MANAGER_MANAGER::handle_board_request` (0x6a8810, manager_manager.cpp, thiscall, ret 8).
 pub(crate) unsafe extern "thiscall" fn handle_board_request(this: usize, club: usize, request: u32) {
     let club = Club(club);
-    if club.is_null() || (club.division().addr() as u32) == 0 || club.manager().is_null() || club.manager().non_player().is_null()
-        || exe::database_is_national_team(club) != 0 {
+    // (a division nobody plays has no statistics: the original looks for them at the address 8)
+    if club.is_null() || (club.division().addr() as u32) == 0 || board_week_comp_object(club.division().addr()) == 0
+        || club.manager().is_null() || club.manager().non_player().is_null() || exe::database_is_national_team(club) != 0 {
         return;
     }
     covered!("rx08b_4 board request");
@@ -11111,18 +11120,19 @@ pub(crate) unsafe extern "thiscall" fn compare_handle_board_request(this: usize,
 /// rule: a manager applies for a job: his own board may find out (most of the time) and lose confidence in him, and
 /// tell him so; a human manager's reputation gets a floor; his score for the job is worked out, the club opens the
 /// vacancy if it had none, and he is told whether the club turned him down in the last six months; a better score than
-/// the best so far makes him the leading applicant
+/// the best so far makes him the one chosen
 ///
 /// `this.apply_for_job(club, applicant)`: `job_application_board`. A human manager (id among the last 16 of
 /// `G_STAFF_COUNT`): his non-player `HOME_REPUTATION`, `CURRENT_REPUTATION` and `WORLD_REPUTATION` at least 1500, 1250
 /// and 250. His score: `exe::score_staff_for_job(applicant, club, 0, 5)`, −250000 without a non-player sheet. The
 /// club's vacancy (`find_vacancy`, box 0x307e); none: `exe::manager_manager_add_job_vacancy(club, 0)` and again (box
-/// 0x3099), still none: the box of line 0x30a8. The vacancy is copied. Already the leading applicant: news 0x1773 with
-/// 1 when the club turned him down in the last 180 days (`recently_rejected`) and nothing more, otherwise with 0; not
-/// the leader: news with 0. Then, with a score above the copy's best: when the chosen candidate's id (+6) is not
-/// "the applicant's id is 0" (the original's test, DEFEITOS_DO_ORIGINAL), the vacancy is replaced by the copy with him
-/// and his score (`exe::llist_remove`, `exe::llist_add_tail`). The original also copies four uninitialised stack bytes
-/// inside the local copy before filling it (dead stores).
+/// 0x3099), still none: the box of line 0x30a8. The vacancy is copied. When he is the one who left the job (+0xa): news
+/// 0x1773 with 1 when the club turned him down in the last 180 days (`recently_rejected`) and nothing more, otherwise
+/// with 0; when he is not: news with 0. Then, with a score above the copy's best: when the chosen candidate's id (+6) is
+/// not "the applicant's id is 0" (the original's test, DEFEITOS_DO_ORIGINAL), the vacancy is replaced by the copy with
+/// him as the chosen one (+6: 0x69d020, with one dword more on the stack than at 0x69d030) and his score
+/// (`exe::llist_remove`, `exe::llist_add_tail`). The original also copies four uninitialised stack bytes inside the local
+/// copy before filling it (dead stores).
 /// Original: `MANAGER_MANAGER::apply_for_job` (0x69ca00, manager_manager.cpp, thiscall, ret 8).
 pub(crate) unsafe extern "thiscall" fn apply_for_job(this: usize, club: usize, applicant: usize) {
     let (club, applicant) = (Club(club), Staff(applicant));
@@ -11151,7 +11161,7 @@ pub(crate) unsafe extern "thiscall" fn apply_for_job(this: usize, club: usize, a
     };
     let mut copy = [0u8; VACANCY_SIZE];
     core::ptr::copy_nonoverlapping(item as *const u8, copy.as_mut_ptr(), VACANCY_SIZE);
-    if read_u32(item + VACANCY_APPLICANT) == read_u32(applicant.addr()) && recently_rejected(club, applicant) {
+    if read_u32(item + VACANCY_WHO_LEFT) == read_u32(applicant.addr()) && recently_rejected(club, applicant) {
         return job_application_news(club, applicant, 1);
     }
     job_application_news(club, applicant, 0);
@@ -11160,7 +11170,7 @@ pub(crate) unsafe extern "thiscall" fn apply_for_job(this: usize, club: usize, a
     if score > best && read_u32(item + VACANCY_CHOSEN) != (id == 0) as u32 {
         covered!("rx08b_4 leading applicant");
         exe::llist_remove(read_usize(this + manager_manager_fields::VACANCY_LIST), item);
-        copy[VACANCY_APPLICANT..VACANCY_APPLICANT + 4].copy_from_slice(&id.to_le_bytes());
+        copy[VACANCY_CHOSEN..VACANCY_CHOSEN + 4].copy_from_slice(&id.to_le_bytes());
         copy[VACANCY_SCORE..VACANCY_SCORE + 4].copy_from_slice(&score.to_le_bytes());
         exe::llist_add_tail(read_usize(this + manager_manager_fields::VACANCY_LIST), copy.as_ptr() as usize, VACANCY_SIZE as u32);
     }
@@ -12125,13 +12135,13 @@ pub(crate) const JOB_APPLICATION_NEWS: u32 = 0x1773;
 
 pub(crate) const HISTORY_REJECTED_APPLICATION: u8 = 0x96;
 
-/// The vacancy item (`manager_manager_fields::VACANCY_LIST`, 0x26 bytes): +6 the candidate chosen by the club, +0xa
-/// the best applicant's id, `job_vacancy::CLUB_ID`, +0x12 the best applicant's score.
+/// The vacancy item (`manager_manager_fields::VACANCY_LIST`, 0x26 bytes): +6 the candidate chosen by the club, +0xa who
+/// left the job, `job_vacancy::CLUB_ID`, +0x12 the score of the one chosen.
 pub(crate) const VACANCY_SIZE: usize = 0x26;
 
 pub(crate) const VACANCY_CHOSEN: usize = 6;
 
-pub(crate) const VACANCY_APPLICANT: usize = 0xa;
+pub(crate) const VACANCY_WHO_LEFT: usize = 0xa;
 
 pub(crate) const VACANCY_SCORE: usize = 0x12;
 

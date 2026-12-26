@@ -12,12 +12,17 @@ replace, really run. Then the calls, the memory changed and the value returned a
   other   the memory left, the value returned or the functions called are not the same: to be read against the original
   read    the same, of a routine that was read already: levas/reorganizacao/emulacao_lida.json says why it is harmless
   same    the same calls, memory and value in every run that came to its end
+  RECORD  only with --records: what is in a record of the routine's own, or in the memory it asked the game for, is not the same
+
+With --records the routines that get the address of a record on the stack really run too, with the original's code on both sides (as deep
+as three calls): a field that ours writes somewhere else in it shows. Most of what is accused there are bytes nobody sets nor reads
+(the texts of the news): read each against the original. The other kinds are not told in that mode.
 
 What it does not see: what depends on the work of a stub; the value returned after the game's own error box; a loop of more than
 20000 instructions.
 
 Usage: python emular_rotinas.py [--exe EXE] [--dll DLL] [--pdb FOLDER] [--only NAME,NAME | --only @FILE] [--but @FILE]
-                                [--workers N] [--turns N] [--sweep] [--out FILE.jsonl]
+                                [--workers N] [--turns N] [--sweep] [--records] [--out FILE.jsonl]
        (default: jogo\\cm0102.exe, the release build of rust/ and the .pdb beside it, 4 workers of some 300 MB; all of them take
        about an hour with --workers 6 --turns 5 --sweep, which tries each bit of every number). Needs unicorn, numpy, pefile and
        capstone. Exit code 1 when there is a SWAP or a CALL."""
@@ -59,7 +64,7 @@ def option(name, default):
 EXE = convencoes.EXE
 DLL = option('--dll', os.path.join(R, 'rust', 'target', 'i686-pc-windows-msvc', 'release', 'ddraw.dll'))
 PDB = option('--pdb', os.path.dirname(DLL))
-TURNS, SWEEP = int(option('--turns', '4')), '--sweep' in A
+TURNS, SWEEP, RECORDS = int(option('--turns', '4')), '--sweep' in A, '--records' in A
 VARIANTS = 4   # the memory: zeros, mostly pointers, mostly small numbers, half and half
 PIECE = 30     # the routines of a process: what the emulator translates stays in its memory until it ends
 
@@ -80,6 +85,9 @@ WINDOWS = {'GetEnvironmentVariableW': (12, 0), 'GetLastError': (0, 203), 'SetLas
            'CreateFileW': (28, 0xffffffff), 'GetFileAttributesW': (4, 0xffffffff), 'GetCurrentDirectoryW': (8, 0), 'GetFullPathNameW': (16, 0),
            'CloseHandle': (4, 1), 'FindFirstFileW': (8, 0xffffffff), 'FindFirstFileExW': (24, 0xffffffff)}
 md = capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_32)
+
+
+READ = {n for group in json.load(open(os.path.join(R, 'levas', 'reorganizacao', 'emulacao_lida.json'), encoding='utf-8')).values() for n in group}
 
 
 class Num(int):
@@ -201,6 +209,7 @@ class Bench:
     """The emulator with both programs in it."""
     def __init__(self, places, size, names):
         self.places, self.variant, self.turn, self.open = places, None, 0, set()
+        self.known = {a for a, p in places.items() if p[0] in READ}
         self.code, imports = image(EXE, 0x400000)
         self.dll, dll_imports = image(DLL, DLL_BASE)
         # (the original keeps its exception handlers at fs:[0], which here is the place of a null pointer: somewhere else)
@@ -240,7 +249,7 @@ class Bench:
         u.mem_write(0x8000, b'\xcc' * 0x8000)
         u.mem_write(END, b'\xf4' * 0x1000)
 
-        self.dirty, self.lazy, self.reads, self.stop = [], set(), set(), None
+        self.dirty, self.lazy, self.reads, self.stop, self.fresh, self.freshest = [], set(), set(), None, 0, 0
         u.hook_add(UC_HOOK_INTR, self.on_int)
         for lo, hi in ((0, STACK - 1), (ARGS, NEW - 1), (NEW + NEW_SIZE, 0xffffffff)):   # (not the stack, nor what was just allocated)
             u.hook_add(UC_HOOK_MEM_WRITE, self.on_write, None, lo, hi)
@@ -326,7 +335,7 @@ class Bench:
     def run(self, address, ours, args):
         """What one of the two does: the calls, the memory changed, the value returned, how it ended and what it read of its arguments."""
         u, (_name, abi, _types, ret) = self.u, self.places[address][:4]
-        start, *others = [self.ours.get(a, a) if ours else a for a in [address, *self.open]]
+        start, *others = [self.ours.get(a, a) if ours and (not RECORDS or a == address) else a for a in [address, *self.open]]
         for at in {start, *others}:
             self.entrance(at, True)
         regs = {'thiscall': 1, 'fastcall': 2}.get(abi, 0)
@@ -340,6 +349,9 @@ class Bench:
         for r, v in ((UC_X86_REG_ESP, esp), (UC_X86_REG_EFLAGS, 2), (UC_X86_REG_FPCW, 0x27f), (UC_X86_REG_FPSW, 0), (UC_X86_REG_FPTAG, 0xffff)):
             u.reg_write(r, v)   # (the run before may have been cut in the middle of a copy backwards, or of a sum)
         self.reads, calls, pc, end, new, times = set(), [], start, 'long', NEW, collections.Counter()
+        mine = NEW + NEW_SIZE // 2
+        u.mem_write(NEW, bytes(self.fresh))
+        u.mem_write(NEW + NEW_SIZE // 2, bytes(self.freshest))
         for _ in range(300):
             self.stop = None
             try:
@@ -364,7 +376,10 @@ class Bench:
                 end = 'int %d' % self.stop
                 break
             at, sp = pc - 1, u.reg_read(UC_X86_REG_ESP)
-            if ours and at in self.open and at in self.ours:   # (called by its place in the exe: ours is what runs in the game)
+            if RECORDS and ours and self.entry.get(at, 0) in self.open:
+                pc = self.entry[at]
+                continue
+            if not RECORDS and ours and at in self.open and at in self.ours:   # (called by its place in the exe: ours is what runs in the game)
                 pc = self.ours[at]
                 continue
             pc, *top = struct.unpack('<25I', bytes(u.mem_read(sp, 100)))
@@ -380,9 +395,13 @@ class Bench:
                     end = 'exit'
                     break
                 want = {'new': top[0], 'calloc': top[0] * top[1], 'realloc': top[1], 'HeapAlloc': top[2], 'HeapReAlloc': top[3], 'free': 0}[kind]
-                if kind != 'free':
+                if RECORDS and kind in ('HeapAlloc', 'HeapReAlloc'):
+                    answer, mine = mine, mine + min(want, 0x20000) + 15 & ~15
+                    if mine > NEW + NEW_SIZE - 0x40000:
+                        break
+                elif kind != 'free':
                     answer, new = new, new + min(want, 0x20000) + 15 & ~15
-                    if new > NEW + NEW_SIZE - 0x40000:
+                    if new > NEW + (NEW_SIZE // 2 if RECORDS else NEW_SIZE) - 0x40000:
                         break
                 pop = {'HeapAlloc': 12, 'HeapReAlloc': 16}.get(kind, 0)
             elif at in self.imports:
@@ -420,6 +439,8 @@ class Bench:
                 end = 'ret'
                 break
         eax, change = u.reg_read(UC_X86_REG_EAX), {}
+        self.fresh, self.freshest = min(new - NEW + 0x20000, NEW_SIZE // 2), min(mine - NEW - NEW_SIZE // 2 + 0x20000, NEW_SIZE // 2)
+        made = self.made(bytes(u.mem_read(NEW, new - NEW))) if RECORDS else b''
         for a, n in self.dirty:
             for base, b in ((DATA, self.now[DATA - 0x400000:] if DATA <= a < 0x400000 + len(self.now) else b''), (ARGS, self.args), (HEAP, self.heap)):
                 if base <= a < base + len(b):
@@ -434,14 +455,36 @@ class Bench:
         self.restore()
         for at in {start, *others}:
             self.entrance(at, False)
-        return dict(calls=calls, change=change, ret=self.value(eax & wide), end=end, reads=set(self.reads))
+        return dict(calls=calls, change=change, ret=self.value(eax & wide), end=end, reads=set(self.reads), made=made)
+
+    def made(self, b):
+        """What was written in the memory a run allocated, with the addresses of its own stack and program taken out."""
+        out = bytearray(b)
+        for k in range(0, len(b) - 3):
+            if b[k + 3] in (0x2f, 0x60, 0x61):
+                v = struct.unpack_from('<I', b, k)[0]
+                if STACK <= v < STACK + STACK_SIZE or DLL_BASE <= v < DLL_BASE + len(self.dll):
+                    out[k:k + 4] = b'\xee' * 4
+        return bytes(out)
 
     def both(self, address, args):
         """The two of them and the verdict."""
-        self.open = set()
+        self.open, self.depth = set(), 0
         while True:
             o, r = self.run(address, False, args), self.run(address, True, args)
             verdict = judge(o, r)
+            if RECORDS and verdict in ('same', 'order') and o['end'] in ('ret', 'exit'):
+                if o['made'] != r['made']:
+                    return o, r, 'record'
+                # the routines that get a record of the routine's own really run, so that what is in it is seen
+                deeper = {c[0] for e in (o, r) for c in e['calls'] if 'stack' in c[1]} & self.closed - self.open - self.known
+                if deeper and self.depth < 3:
+                    self.depth += 1
+                    self.open |= deeper
+                    continue
+                return o, r, verdict
+            if RECORDS and self.depth and verdict == 'other':
+                return o, r, 'record'
             x, y = (collections.Counter(c[0] for c in e['calls']) for e in (o, r))
             more = {a for a in x.keys() | y.keys() if x[a] != y[a]} & self.closed - self.open
             if verdict != 'other' or not more:
@@ -495,7 +538,12 @@ def try_one(b, address, given, out, swap):
     types, flat = b.places[address][2], [x for y in given for x in y]
     o, r, verdict = b.both(address, flat)
     out['runs'][verdict] += 1
-    if verdict != 'other':
+    if verdict not in ('other', 'record') or RECORDS and verdict == 'other':
+        return
+    if verdict == 'record':
+        k = next((k for k, (x, y) in enumerate(zip(o['made'], r['made'])) if x != y), None)
+        out['why'].append('RECORD memory %d turn %d (%s), really run %s: %s%s' % (b.variant, b.turn, ', '.join(map(hex, flat)), sorted(b.places[a][0] if a in b.places else hex(a) for a in b.open), tell(b, o, r),
+                          '' if k is None else '; allocated, first at %#x: %s ours %s' % (k, o['made'][k & ~3:(k & ~3) + 24].hex(' ', 4), r['made'][k & ~3:(k & ~3) + 24].hex(' ', 4))))
         return
     out['why'].append('memory %d turn %d (%s): %s' % (b.variant, b.turn, ', '.join(map(hex, flat)), tell(b, o, r)))
     for (ca, x), (cb, y) in zip(o['calls'], r['calls']):
@@ -560,11 +608,11 @@ def main():
     with multiprocessing.Pool(min(len(cut), int(option('--workers', '4'))), maxtasksperchild=1) as pool:
         for k, done in enumerate(pool.imap_unordered(piece, jobs)):
             for r in done:
-                kind = 'SWAP' if r['swap'] else 'CALL' if r['call'] else 'other' if r['runs']['other'] else 'same' if r['runs']['same'] + r['runs']['order'] else 'not judged'
+                kind = 'RECORD' if r['runs']['record'] else 'SWAP' if r['swap'] else 'CALL' if r['call'] else 'other' if r['runs']['other'] else 'same' if r['runs']['same'] + r['runs']['order'] else 'not judged'
                 kind = 'read' if kind in ('SWAP', 'CALL', 'other') and r['name'] in read else kind
                 tally[kind] += 1
                 accused += [(kind, r)] if kind in ('SWAP', 'CALL') else []
-                others += [r] if kind == 'other' else []
+                others += [r] if kind in ('other', 'RECORD') else []
                 out.write(json.dumps(dict(r, kind=kind)) + '\n')
             out.flush()
             print('%d of %d pieces, %.0f s' % (k + 1, len(cut), time.time() - t), flush=True)

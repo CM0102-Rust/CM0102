@@ -1555,6 +1555,16 @@ pub(crate) const SCOUT_DAY_REPORTS_DONE: usize = 0x1b5;
 /// The date the competition assignment watches next (TCMDate).
 pub(crate) const SCOUT_DAY_COMPETITION_DATE: usize = 0x1be;
 
+/// fix: a search read from a save or a file with more results than its capacity (one had 501 in 250) wrote them past the array it
+/// had just made, and the game stopped some time later; the array has room for them all.
+unsafe fn player_search_room_for_results(this: usize) {
+    let (room, count) = (read_i32(this + SCOUT_DAY_RESULT_CAPACITY), read_i32(this + player_search_fields::RESULT_COUNT));
+    if count > room && count <= 2_000_000 {
+        fixed!("saved search", "{} results in room for {}", count, room);
+        write_i32(this + SCOUT_DAY_RESULT_CAPACITY, count);
+    }
+}
+
 /// Capacity of the result array (`player_search_fields::RESULTS`).
 pub(crate) const SCOUT_DAY_RESULT_CAPACITY: usize = 0x1f2;
 
@@ -1777,6 +1787,7 @@ pub(crate) unsafe extern "thiscall" fn player_search_load(this: usize, save: usi
             return fail(line);
         }
     }
+    player_search_room_for_results(this);
     let results = this + player_search_fields::RESULTS;
     if read_usize(results) != 0 {
         exe::crt_free(read_usize(results));
@@ -3028,6 +3039,7 @@ pub(crate) unsafe extern "thiscall" fn player_search_load_from_file(this: usize,
         if !read(player_search_fields::RESULT_COUNT, 4, 1) {
             return player_search_file_failed(file, quiet, 0xa14);
         }
+        player_search_room_for_results(this);
         let results = read_usize(this + player_search_fields::RESULTS);
         if results != 0 {
             exe::crt_free(results);
@@ -3414,8 +3426,6 @@ pub(crate) unsafe extern "C" fn compare_player_search_collect_report_defenders(c
 /// array is freed. Returns 1.
 /// Original: `PLAYER_SEARCH::build_scout_targets` (0x7b0050, player_search.cpp, thiscall).
 pub(crate) unsafe extern "thiscall" fn player_search_build_scout_targets(this: usize) -> u32 {
-    let mut default_date = [0u8; 8];
-    exe::date_date_54a110(default_date.as_mut_ptr() as usize);
     let scout = Staff(get_scout(this));
     if scout.is_null() {
         show_error_at(0xa701b0, 0x4bc);
@@ -3450,7 +3460,7 @@ pub(crate) unsafe extern "thiscall" fn player_search_build_scout_targets(this: u
     while i < read_i32(G_STAFF_COUNT) {
         let person = staff_at(i as isize);
         if scout_target_candidate(person, scout_club, opponent) {
-            scout_target_add(this, person, scout, scout_club, opponent, target, default_date.as_ptr() as usize);
+            scout_target_add(this, person, scout, scout_club, opponent, target);
         }
         i += 1;
     }
@@ -3846,8 +3856,7 @@ pub(crate) unsafe extern "C" fn compare_write_search_update_news_text(news: usiz
 /// below band 2, `opposition_key_players` from band 2) are joined by blank lines (0xa6a4e0, 0x991948, 0x991944).
 /// Original: `player_search_write_opposition_report_text` (0x7be670, player_search.cpp, cdecl). Defects of the
 /// original: a manager without a staff sheet gets a formation from an uninitialised buffer; the winger sentence reads
-/// the second midfielder's flags with one midfielder; a weak-point paragraph without a strength one (a band below 0)
-/// prints whatever langlib left in edx; the key-player checks test the first best player's position, not the pick's;
+/// the second midfielder's flags with one midfielder; the key-player checks test the first best player's position, not the pick's;
 /// the "no obvious weakness" sentences overwrite the strength paragraph.
 #[allow(clippy::too_many_arguments)]
 pub(crate) unsafe extern "C" fn write_opposition_report_text(out: usize, own: Club, target: Club, band: u32, answers: usize, count: u32,
@@ -3891,10 +3900,7 @@ pub(crate) unsafe extern "C" fn write_opposition_report_text(out: usize, own: Cl
     match (strong, weak_written) {
         (true, true) => story_crt!(out, 0xa6a4e0, p1, p2, p3), // "%s\n\n%s\n\n%s"
         (true, false) => story_crt!(out, 0x991948, p1, p2),
-        (false, true) => {
-            OPPOSITION_REPORT_UNSET.store(true, Relaxed); // the original prints whatever langlib left in edx
-            story_crt!(out, 0x991944, p1);
-        }
+        (false, true) => story_crt!(out, 0x991948, p1, p3),
         (false, false) => story_crt!(out, 0x991944, p1), // "%s"
     }
 }
@@ -4641,10 +4647,10 @@ pub(crate) unsafe fn scout_target_candidate(person: Staff, scout_club: Club, opp
 
 /// Rates one person for the scout list and appends him when he is worth it: the two worths (`scout_target_worths`; both 0
 /// for a youth assignment over 24); without an opponent, only when one of them is above
-/// 0.6 × the target and the player's interest in joining the scout's club is at least 3.15. The result: his name ref,
-/// the default date, today, flag 1, the worths, their grades (the potential's 4 above 2 × reputation + 10500, the
+/// 0.6 × the target and the player's interest in joining the scout's club is at least 3.15. The result: his name ref
+/// (with his date of birth), today, flag 1, the worths, their grades (the potential's 4 above 2 × reputation + 10500, the
 /// current's above + 10750), the unset byte 0 and the owner's note rating.
-pub(crate) unsafe fn scout_target_add(this: usize, person: Staff, scout: Staff, scout_club: Club, opponent: Club, target: i32, default_date: usize) {
+pub(crate) unsafe fn scout_target_add(this: usize, person: Staff, scout: Staff, scout_club: Club, opponent: Club, target: i32) {
     let (mut current, mut potential) = scout_target_worths(this, person, scout);
     if read_u32(this + player_search_fields::ASSIGNED_BASE) != 0 && (person.age() as i8) > 24 {
         current = 0;
@@ -4662,9 +4668,8 @@ pub(crate) unsafe fn scout_target_add(this: usize, person: Staff, scout: Staff, 
     }
     let mut entry = [0u8; SCOUT_DAY_RESULT_SIZE];
     let e = entry.as_mut_ptr() as usize;
-    exe::fill_staff_name_ref(person, e);
+    exe::fill_staff_name_ref(person, e); // (his date of birth too: without it `purge_invalid_results` drops him from the list)
     let mut tmp = [0u32; 2];
-    exe::date_operator_3d(e + search_result::NAME_REF_DATE, tmp.as_mut_ptr() as usize, default_date);
     exe::date_operator_3d(e + search_result::LAST_UPDATE_DATE, tmp.as_mut_ptr() as usize, G_CURRENT_DATE);
     write_u8(e + search_result::FLAGS, 1);
     write_i32(e + RESULT_CURRENT_WORTH, current);
@@ -6065,7 +6070,7 @@ pub(crate) const FN_PLAYER_SEARCH_COLLECT_REPORT_STRIKERS: usize = 0x7bfc50;
 pub(crate) const FN_PLAYER_SEARCH_COLLECT_REPORT_DEFENDERS: usize = 0x7bfcd0;
 
 /// The copy met a value the original reads from its uninitialised frame (the formation of a manager without a staff
-/// sheet, the second midfielder's flags with one midfielder, the weak-point paragraph without the strength one): the
+/// sheet, the second midfielder's flags with one midfielder): the
 /// comparer then leaves the text alone (DEFEITOS_DO_ORIGINAL).
 pub(crate) static OPPOSITION_REPORT_UNSET: AtomicBool = AtomicBool::new(false);
 

@@ -8,6 +8,7 @@
 //! of `_fltout2`...), and the format state machine reads the original's tables (`__lookuptable`, 0x971434/0x971454).
 
 use crate::registro::linha;
+use core::sync::atomic::{AtomicU32, Ordering::Relaxed};
 
 unsafe fn rd(a: usize) -> usize {
     *(a as *const usize)
@@ -19,6 +20,27 @@ unsafe fn rd8(a: usize) -> u8 {
 
 unsafe fn wr8(a: usize, v: u8) {
     *(a as *mut u8) = v;
+}
+
+/// The text of a `%s`. Windows never maps the first 64 KB of a process, so a value there is a gender or a stray word that
+/// a call gives in a text's place, and the original closes the game reading it. Here it is written as a null text is,
+/// with a line in the log.
+unsafe fn text_or_null(p: usize, null: usize) -> usize {
+    static SEEN: AtomicU32 = AtomicU32::new(0);
+    if p >= 0x10000 {
+        return p;
+    }
+    if p != 0 && SEEN.fetch_add(1, Relaxed) < 10 {
+        linha(&format!("fix 0x947c67: a %s was given {p:#x}: written as a null text"));
+    }
+    rd(null)
+}
+
+#[test]
+fn a_gender_in_the_place_of_a_text_is_a_null_text() {
+    let null = 0x12345678usize;
+    let at = core::ptr::addr_of!(null) as usize;
+    unsafe { assert_eq!([text_or_null(0, at), text_or_null(1, at), text_or_null(at, at)], [null, null, at]) };
 }
 
 unsafe fn strlen(p: usize) -> usize {
@@ -841,7 +863,7 @@ pub unsafe extern "C" fn output(stream: usize, format: usize, ap: usize) -> i32 
                         let mut n = if precision == -1 { i32::MAX } else { precision };
                         let p = arg32() as usize;
                         if flags & (FL_LONG | FL_WIDECHAR) != 0 {
-                            text = if p == 0 { rd(NULL_WIDE_STRING) } else { p };
+                            text = text_or_null(p, NULL_WIDE_STRING);
                             bufferiswide = true;
                             let mut q = text;
                             while n != 0 && *(q as *const u16) != 0 {
@@ -850,7 +872,7 @@ pub unsafe extern "C" fn output(stream: usize, format: usize, ap: usize) -> i32 
                             }
                             textlen = ((q - text) >> 1) as i32;
                         } else {
-                            text = if p == 0 { rd(NULL_STRING) } else { p };
+                            text = text_or_null(p, NULL_STRING);
                             let mut q = text;
                             while n != 0 && rd8(q) != 0 {
                                 n -= 1;

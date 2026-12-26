@@ -501,9 +501,9 @@ pub(crate) unsafe extern "thiscall" fn compare_swe_first_build_fate_news_text(th
 /// - league (stage 0xff): a best code 3 becomes 1, the rest as they came;
 /// - play-off (stage 0), a Superettan club (its division's id is not the Allsvenskan's): 2 × code − 1 each (bytes);
 /// - play-off, an Allsvenskan club: its entry in the Allsvenskan's statistics (`G_COMP_OBJECT_TABLE` by the id of
-///   [`KEY_CLUB_COMP_SWEDISH_PREMIER_DIVISION`]) gets the best and worst codes 1 → 10 and 2 → 13 and the current code
-///   1 → 10 and 2 → 13, then all three codes as they came over them (a defect of the original: the mapped codes are
-///   overwritten at once); the Superettan entry is not written;
+///   [`KEY_CLUB_COMP_SWEDISH_PREMIER_DIVISION`]) gets the three codes 1 → 10 and 2 → 13 (the original writes the codes as
+///   they came over them at once, 0x88fabb, and the club stands 1st or 2nd in the statistics until the turnover); the
+///   Superettan entry is not written;
 /// - other stages: the codes as they came.
 /// The club's division is read without a null check (as the original).
 /// Original: `SweFirst::set_club_progress` (0x88fa10, swe_first.cpp, thiscall, ret 0x14).
@@ -516,7 +516,12 @@ pub(crate) unsafe extern "thiscall" fn swe_first_set_club_progress(this: usize, 
         0 if read_usize(club.division().addr()) == read_usize(KEY_CLUB_COMP_SWEDISH_PREMIER_DIVISION) => {
             covered!("cx14_8 superettan play-off progress of an allsvenskan club");
             let premier = League(comp_by_global(KEY_CLUB_COMP_SWEDISH_PREMIER_DIVISION));
-            write_progress_codes(exe::comp_stats_find_club_entry(premier.comp_stats(), club), c, b, w);
+            let place = |v: u8| match v {
+                1 => 10,
+                2 => 13,
+                _ => v,
+            };
+            write_progress_codes(exe::comp_stats_find_club_entry(premier.comp_stats(), club), place(c), place(b), place(w));
         }
         0 => {
             covered!("cx14_8 superettan play-off progress");

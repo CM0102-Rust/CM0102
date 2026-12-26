@@ -3495,7 +3495,7 @@ pub(crate) unsafe extern "thiscall" fn free_transfer_staff(this: usize, p: usize
         let mut comp = compensation;
         if comp == -1 {
             comp = if c != 0 && read_u8(c + contract::CONTRACT_TYPE) & 0x3f == 2 {
-                (((exe::staff_contract_days_to_end_date(c) as u32) as i16) as i32).wrapping_mul(read_usize(c + contract::WAGE) as i32) / 7
+                pay_of_days(((exe::staff_contract_days_to_end_date(c) as u32) as i16) as i32, read_i32(c + contract::WAGE), 7)
             } else {
                 0
             };
@@ -6569,7 +6569,7 @@ pub(crate) unsafe extern "stdcall" fn transfer_manager_calc_compensation_fee(per
     let value: unsafe extern "thiscall" fn(usize, usize, usize, u32, u32, u32) -> i32 = core::mem::transmute(FN_CONTRACT_MANAGER_CALC_PLAYER_VALUE);
     let manager = || read_usize(G_CONTRACT_MANAGER);
     // what is left of the contract: the days until the end × the weekly wage, divided by 7 (truncated division, like the original)
-    let rest = |c: Contract| exe::date_days_since(c.addr() + contract::CONTRACT_EXPIRES, read_usize(G_CURRENT_DATE) as u32, read_usize(G_CURRENT_DATE_LEAP) as u32).wrapping_mul((c.wage() as usize) as i32) / 7;
+    let rest = |c: Contract| pay_of_days(exe::date_days_since(c.addr() + contract::CONTRACT_EXPIRES, read_usize(G_CURRENT_DATE) as u32, read_usize(G_CURRENT_DATE_LEAP) as u32), c.wage(), 7);
     let mut data = [0u32; 2];
     let mut t = [0u32; 2];
     exe::date_date_54a110((&mut data) as *mut [u32; 2] as usize);
@@ -10027,7 +10027,7 @@ pub(crate) unsafe extern "thiscall" fn write_offer_made_news_text(_this: usize, 
     let contract_kind = slot(0xf) as u8;
     let flags = slot(0x10) as u8;
     let third = slot(0x11) as i32;
-    let _job_slot = slot(0x12) as u8;
+    let start_kind = slot(0x12) as u8; // 3 = when his contract expires, 5 = the next window
     let swaps = slot(0x17) as u8 as i8;
     let someone_else = if seller as i32 != -1 {
         let m = read_usize(club_at(seller as i32 as isize).addr() + club::MANAGER);
@@ -10102,7 +10102,7 @@ pub(crate) unsafe extern "thiscall" fn write_offer_made_news_text(_this: usize, 
                     fmt(NEWS_TEXT_BUFFER, 0xa91668, g4, g4, g5, g5, n4, sn5, np);
                 } else if year as u16 != 0 {
                     date_text(&mut when);
-                    match kind {
+                    match start_kind {
                         3 => { fmt(NEWS_TEXT_BUFFER, 0xa91980, g4, g4, g5, g5, 100, n4, sn5, np, wp); }
                         5 => { fmt(NEWS_TEXT_BUFFER, 0xa91870, g4, g4, g5, g5, 100, n4, sn5, np, wp); }
                         _ => { fmt(NEWS_TEXT_BUFFER, 0xa91794, g4, g4, g5, g5, n4, sn5, np); }
@@ -10114,7 +10114,7 @@ pub(crate) unsafe extern "thiscall" fn write_offer_made_news_text(_this: usize, 
                 fmt(NEWS_TEXT_BUFFER, 0xa91314, g4, g4, n4, np);
             } else if year as u16 != 0 {
                 date_text(&mut when);
-                match kind {
+                match start_kind {
                     3 => { fmt(NEWS_TEXT_BUFFER, 0xa91590, g4, g4, 100, n4, np, wp); }
                     5 => { fmt(NEWS_TEXT_BUFFER, 0xa914a8, g4, g4, 100, n4, np, wp); }
                     _ => { fmt(NEWS_TEXT_BUFFER, 0xa913f4, g4, g4, n4, np); }

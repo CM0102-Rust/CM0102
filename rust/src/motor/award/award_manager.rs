@@ -919,7 +919,7 @@ pub(crate) unsafe fn shortlist_vote_into_news(news: usize, shortlist: usize, day
     }
     let entry = read_usize(shortlist + award_shortlist_fields::ENTRIES) + k as usize * award_shortlist_fields::ENTRY_SIZE;
     let club = read_u32(entry + award_shortlist_fields::ENTRY_CLUB_ID);
-    let mut r = [0u32; 4]; // the name reference: the three name ids, then the id
+    let mut r = [0u32; 6]; // the name reference: the three name ids, the id, then the date of birth
     exe::fill_staff_name_ref(staff_at(read_i32(entry) as isize), r.as_mut_ptr() as usize);
     let manager = slot_manager();
     let id = read_u32(news + news_item::ID);

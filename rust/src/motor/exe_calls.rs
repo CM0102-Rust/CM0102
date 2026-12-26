@@ -2465,6 +2465,11 @@ pub(crate) mod exe {
         f(a0.addr(), a1.addr(), a2, a3.addr(), a4)
     }
     #[inline(always)]
+    pub(crate) unsafe fn discipline_drop_held_bans(a0: impl Addr, a1: impl Addr) {
+        let f: unsafe extern "thiscall" fn(usize, usize) = core::mem::transmute(FN_DISCIPLINE_DROP_HELD_BANS);
+        f(a0.addr(), a1.addr())
+    }
+    #[inline(always)]
     pub(crate) unsafe fn discipline_hold_bans_for_loan(a0: impl Addr, a1: impl Addr) {
         let f: unsafe extern "thiscall" fn(usize, usize) = core::mem::transmute(FN_DISCIPLINE_HOLD_BANS_FOR_LOAN);
         f(a0.addr(), a1.addr())

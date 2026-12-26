@@ -417,7 +417,11 @@ pub(crate) unsafe extern "thiscall" fn clear_bans_invalid_for_club(this: usize, 
         covered!("cpo_11 transferred frees the slot");
         release_entry_ban(this, id, e);
         if read_u8(r + discipline_record::HELD_BAN_COUNT) != 0 {
-            show_error_at(0x9b8f18, 0x239);
+            // fix (DEFEITOS_DO_ORIGINAL 0x556270): bans are held for a loan, and who moves here is on none: what is left of an old one
+            // goes, where the original shows the error box (line 0x239) and keeps it for ever
+            fixed!("0x556270", "person {} is on no loan and had {} bans held: they go", id, read_u8(r + discipline_record::HELD_BAN_COUNT));
+            exe::discipline_drop_held_bans(this, person);
+            write_u8(r + discipline_record::HELD_BAN_COUNT, 0);
         }
         clear_discipline_slot(this, id, k, e);
     }

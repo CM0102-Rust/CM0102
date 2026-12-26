@@ -722,7 +722,7 @@ pub(crate) unsafe extern "C" fn staff_screens_draw_contract_tab(top: i32, bottom
     }
 
     let loan = Contract(exe::contract_manager_get_loan_contract(read_usize(G_CONTRACT_MANAGER), p));
-    if !loan.is_null() {
+    if !loan.is_null() && !contract.is_null() { // (a loan with no contract behind it has no owner to name: the original closes the game)
         covered!("tel08_1 contract tab loan");
         // the loan contract's two bytes: may play in cup matches, may play against the parent club
         const LOAN_CUP_MATCHES: usize = 0x1c;
@@ -1211,8 +1211,8 @@ pub(crate) unsafe extern "C" fn compare_staff_screens_draw_history_tab(top: i32,
 /// 0xc into parameter 0xb for a player, another view the staff_screens.cpp 13210 box; then the menu bar's command and
 /// object link answers.
 ///
-/// Defects of the original (kept): 0x25 and 0x26 leak the name copy when the screen does not open, and copy the name
-/// into 26 bytes without a limit; the error box view path tests an uninitialised local (here 0, the menu bar goes on).
+/// Defects of the original (kept): 0x25 and 0x26 leak the name copy when the screen does not open; the error box view path
+/// tests an uninitialised local (here 0, the menu bar goes on).
 /// Original: `staff_screens_profile_input` (0x888260, staff_screens.cpp, cdecl).
 pub(crate) unsafe extern "C" fn staff_screens_profile_input(item: u32) -> i32 {
     let p = Staff(get_screen_param(0));
@@ -1555,7 +1555,7 @@ pub(crate) unsafe extern "C" fn staff_screens_profile_input(item: u32) -> i32 {
             return -4;
         }
         0x25 | 0x26 => {
-            let copy = exe::crt_malloc(0x1a);
+            let copy = exe::crt_malloc(NICKNAME_BUFFER);
             if exe::screenmanager_open_screen(G_SCREEN_MANAGER, 0x88bc70usize, 0x88bee0usize, 1, 0usize, 0) == 0 {
                 return -4;
             }
@@ -1900,7 +1900,7 @@ pub(crate) unsafe extern "C" fn staff_screens_handle_compare_action(raw: u32) ->
         0x1c => staff_action3(0x778f60, person.addr(), value(), 0),
         0x25 | 0x26 => {
             covered!("tel36_9 nickname dialog");
-            let buffer = exe::crt_malloc(0x1a);
+            let buffer = exe::crt_malloc(NICKNAME_BUFFER);
             if exe::screenmanager_open_screen(G_SCREEN_MANAGER, 0x88bc70usize, 0x88bee0usize, 1, 0usize, 0) != 0 {
                 set_screen_param(0, person.addr());
                 let manager = read_usize(G_HUMAN_MANAGER);
@@ -6983,6 +6983,10 @@ pub(crate) const STAFF_YES: usize = 0x98e8d0;
 
 /// The nickname dialog's ids: the text entry, Ok, Cancel and Remove; the scout request's No and Yes.
 pub(crate) const NICKNAME_ENTRY: u16 = 0x32;
+
+/// The dialog starts with the common name, of up to 50 letters: the original's 0x1a bytes are the nickname's, and a name
+/// of 32 letters ("Leandro Henrique Assunção dos Santos") ran over the next block of the heap.
+pub(crate) const NICKNAME_BUFFER: u32 = 0x34;
 
 pub(crate) const NICKNAME_OK: u16 = 0x33;
 

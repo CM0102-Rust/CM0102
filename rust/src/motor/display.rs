@@ -252,10 +252,12 @@ pub(crate) unsafe extern "thiscall" fn display_poll_input(d: usize) -> i16 {
 pub(crate) unsafe extern "thiscall" fn display_add_item(d: usize, f0: u32, f1: u32, f2: u32, f3: u32, f4: u32, f5: u32, f6: u32, f7: u32, f8: u32,
     f9: u32, f10: u32, f11: u32, f12: u32, f13: u32, f14: u32, f15: u32, f16: u32, f17: u32) -> i16 {
     let mut f = [f0, f1, f2, f3, f4, f5, f6, f7, f8, f9, f10, f11, f12, f13, f14, f15, f16, f17];
+    // fixed: with the game's own fonts (mode not -1) number 0 is the symbols': one up, the side bar's arrows were drawn as parentheses
+    let symbols = f11 == 0 && read_i32(G_FONT_MODE) != -1;
     if display_coords_scaled() {
         let r = scale_rect_1080([f1, f2, f3, f4]);
         f[1..5].copy_from_slice(&r);
-        if f0 as u8 & 2 != 0 && (f11 as i32) < 2 {
+        if f0 as u8 & 2 != 0 && (f11 as i32) < 2 && !symbols {
             f[11] = f11.wrapping_add(1);
         }
     }
@@ -1298,11 +1300,43 @@ pub(crate) unsafe fn display_method1(f: usize, this: usize, a: u32) {
     g(this, a)
 }
 
-/// Stretches a loaded 16-bit picture to the screen size (bilinear, per colour channel, 565 or 555 as the screen):
-/// a new pixel buffer replaces the old one and the header takes the new width, height and byte count. A picture
-/// already of the screen's size, or with no memory for the new buffer, is left as it is.
+/// The width of the side bar and the size of the screen: 90 in 800x600, 126 in the larger ones (the exe's own pictures of it).
+fn bar_width(screen_width: i32) -> i32 {
+    if screen_width > 800 { 126 } else { 90 }
+}
+
+/// Stretches the background picture to the screen (`fit_image`). One made for the 800x600 screen has the bar's own part on the
+/// left, and in a larger screen the bar is wider by less than the rest: each part goes to its own place.
 pub(crate) unsafe fn fit_image_to_screen(image: usize) {
     let (sw, sh) = (exe_immediate(0x55f393 as *const i32) + 1, exe_immediate(0x55f38e as *const i32) + 1);
+    let split = (read_i32(image) == 800 && sw > 800).then(|| (bar_width(800), bar_width(sw)));
+    fit_image(image, sw, sh, split);
+}
+
+/// Stretches the picture of the side bar (a `.mbr` file) to the height of the screen: one made for another screen (1280x720)
+/// covered only the top of the 1080 one, with its badge over the buttons.
+pub(crate) unsafe fn fit_bar_to_screen(image: usize) {
+    let (sw, sh) = (exe_immediate(0x55f393 as *const i32) + 1, exe_immediate(0x55f38e as *const i32) + 1);
+    if image != 0 && read_i32(image + 4) != sh {
+        fit_image(image, bar_width(sw), sh, None);
+    }
+}
+
+/// The place in the source of the centre of pixel `x`, in 1/256ths: from `w` pixels to `sw`, or in two parts when the source is
+/// split at `split.0` and the screen at `split.1`.
+fn source_of(x: i32, w: i32, sw: i32, split: Option<(i32, i32)>) -> i32 {
+    let ((a0, a1), (b0, b1)) = match split {
+        Some((a, b)) if x < b => ((0, a), (0, b)),
+        Some((a, b)) => ((a, w), (b, sw)),
+        None => ((0, w), (0, sw)),
+    };
+    (a0 * 256 + ((2 * (x - b0) + 1) * (a1 - a0) * 128) / (b1 - b0) - 128).clamp(a0 * 256, (a1 - 1) * 256)
+}
+
+/// Stretches a loaded 16-bit picture to `sw` x `sh` (bilinear, per colour channel, 565 or 555 as the screen): a new pixel
+/// buffer replaces the old one and the header takes the new width, height and byte count. A picture already of that size, or
+/// with no memory for the new buffer, is left as it is.
+unsafe fn fit_image(image: usize, sw: i32, sh: i32, split: Option<(i32, i32)>) {
     let (w, h) = (read_i32(image), read_i32(image + 4));
     let src = read_usize(image + gui_image::PIXELS);
     if w <= 0 || h <= 0 || src == 0 || (w == sw && h == sh) {
@@ -1315,18 +1349,17 @@ pub(crate) unsafe fn fit_image_to_screen(image: usize) {
     covered!("bkg fit the background picture to the screen");
     let g6 = read_u32(SCREEN_PIXEL_FORMAT + dd_pixel_format::GREEN_MASK) == 0x7e0;
     let (rs, gm) = if g6 { (11, 0x3f) } else { (10, 0x1f) };
-    let split = |p: u16| [(p >> rs) as u32 & 0x1f, (p >> 5) as u32 & gm, p as u32 & 0x1f];
+    let channels = |p: u16| [(p >> rs) as u32 & 0x1f, (p >> 5) as u32 & gm, p as u32 & 0x1f];
     let px = |x: i32, y: i32| read_u16(src + (y * w + x) as usize * 2);
+    let columns: Vec<i32> = (0..sw).map(|x| source_of(x, w, sw, split)).collect();
     for y in 0..sh {
-        // the source position of the pixel's centre, in 1/256ths
-        let fy = (((2 * y + 1) * h * 128) / sh - 128).clamp(0, (h - 1) * 256);
+        let fy = source_of(y, h, sh, None);
         let (y0, ty) = (fy >> 8, (fy & 0xff) as u32);
         let y1 = (y0 + 1).min(h - 1);
-        for x in 0..sw {
-            let fx = (((2 * x + 1) * w * 128) / sw - 128).clamp(0, (w - 1) * 256);
+        for (x, &fx) in (0..sw).zip(&columns) {
             let (x0, tx) = (fx >> 8, (fx & 0xff) as u32);
             let x1 = (x0 + 1).min(w - 1);
-            let (a, b, c, e) = (split(px(x0, y0)), split(px(x1, y0)), split(px(x0, y1)), split(px(x1, y1)));
+            let (a, b, c, e) = (channels(px(x0, y0)), channels(px(x1, y0)), channels(px(x0, y1)), channels(px(x1, y1)));
             let mut out = [0u32; 3];
             for k in 0..3 {
                 let top = a[k] * (256 - tx) + b[k] * tx;
@@ -2220,10 +2253,13 @@ pub(crate) unsafe extern "thiscall" fn compare_display_animate_widgets(d: usize)
         colours_due, &wrong[..wrong.len().min(8)]));
 }
 
-/// The marquee text turned: "head\x01rest" gives "rest\x01head" (with no marker, "\x01" before the whole text).
+/// The marquee text turned: "head\x01rest" gives "rest\x01head" (with no marker, "\x01" before the whole text); two equal halves stay.
 pub(crate) fn marquee_turned(text: &[u8]) -> Vec<u8> {
     let cut = text.iter().position(|&b| b == MARQUEE_MARK).unwrap_or(text.len());
     let rest = if cut < text.len() { &text[cut + 1..] } else { &[][..] };
+    if rest == &text[..cut] {
+        return text[..cut].to_vec();
+    }
     let mut out = rest.to_vec();
     out.push(MARQUEE_MARK);
     out.extend_from_slice(&text[..cut]);
@@ -2282,8 +2318,8 @@ pub(crate) unsafe fn animation_due(timer: usize, now: u32, period: u32) -> bool 
 }
 
 /// Turns a marquee widget's text: the marker (the first byte 1 before the terminator) becomes a terminator, the rest
-/// and the head are joined around a new marker (`crt_sprintf("%s%c%s", rest, 1, head)`) and, when that differs from the
-/// head, the widget takes it (`Guio::set_text_and_refresh`, no refresh) and its rectangle is redrawn
+/// and the head are joined around a new marker (`crt_sprintf("%s%c%s", rest, 1, head)`) and, when the two differ, the
+/// widget takes it (`Guio::set_text_and_refresh`, no refresh) and its rectangle is redrawn
 /// (`Display::draw_screen` on `d`).
 pub(crate) unsafe fn turn_marquee(d: usize, item: usize) {
     let text = item + display_item::TEXT;
@@ -2299,7 +2335,7 @@ pub(crate) unsafe fn turn_marquee(d: usize, item: usize) {
     let mut turned = [0u8; 0x210];
     let format: Tel28FormatFn = core::mem::transmute(FN_CRT_SPRINTF);
     format(turned.as_mut_ptr() as usize, FORMAT_MARQUEE, text + k, MARQUEE_MARK as u32, text);
-    if c_string_bytes(text) != c_string_bytes(turned.as_ptr() as usize) {
+    if c_string_bytes(text) != c_string_bytes(text + k) {
         exe::guio_set_text_and_refresh(item, turned.as_ptr(), 0);
         exe::display_draw_screen(d, read_u32(item + display_item::X1), read_u32(item + display_item::Y1), read_u32(item + display_item::X2),
             read_u32(item + display_item::Y2));
@@ -2418,4 +2454,22 @@ pub(crate) unsafe extern "thiscall" fn compare_display_send_screen_section(d: us
     SCOREBOARD.record(ok, || format!("Display::send_screen_section(section {}): returned {}, packet {:x?}, plan {:x?} ({} scroll rows)", s, r,
         &got[..got.len().min(48)], packet.as_ref().map(|p| &p[..p.len().min(48)]), rows));
     r
+}
+
+#[cfg(test)]
+mod picture_tests {
+    use super::*;
+
+    /// A background of 800x600 in 1920x1080: the bar's part stays in the bar (126 wide) and the rest fills the rest; without a split
+    /// the picture is stretched as a whole.
+    #[test]
+    fn each_part_of_a_background_in_its_place() {
+        assert_eq!((bar_width(800), bar_width(1920)), (90, 126));
+        let at = |x: i32, split| source_of(x, 800, 1920, split) >> 8;
+        let split = Some((90, 126));
+        assert_eq!([0, 125, 126, 1919].map(|x| at(x, split)), [0, 89, 90, 799]);
+        assert_eq!([0, 125, 126, 1919].map(|x| at(x, None)), [0, 51, 52, 799]);
+        assert!((1..1920).all(|x| source_of(x, 800, 1920, split) >= source_of(x - 1, 800, 1920, split)));
+        assert_eq!([0, 719, 1079].map(|y| source_of(y, 720, 1080, None) >> 8), [0, 479, 719]);
+    }
 }

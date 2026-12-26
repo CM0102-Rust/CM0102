@@ -2991,7 +2991,7 @@ pub(crate) unsafe extern "thiscall" fn friendly_international_date_resolve(this:
 /// when draw(2) = 0, else 1. Defects of the original: the counter is never initialised before the first tournament (a
 /// stack leftover in the original; the copy starts it at 0) and the bound is the low byte of a reputation, so a nation
 /// whose reputation has a low byte ≤ 0 (or ≤ 4 after the first tournament) never gets one; with no opponent after 50
-/// calls the null slot is added to the lists and the game crashes.
+/// calls the null slot is added to the lists and the game crashes (fixed: there is no tournament).
 ///
 /// Tours (every year): for each of the 35 entries that pass `preseason_league_open`, from the nation's first candidate
 /// up to the second-to-last pointer and while the club is of the nation: each club that is not human, not excluded by
@@ -3065,12 +3065,20 @@ pub(crate) unsafe extern "thiscall" fn plan_preseason_tournaments_and_tours(this
                 add_preseason_opponent(a, b);
                 add_preseason_opponent(b, a);
             };
+            // fix (DEFEITOS_DO_ORIGINAL 0x5c3319): the first two opponents are looked at before they are linked, as the third
+            // is; with none in the band (a country of today's database) the original writes through a null record and closes
             fill(&mut group, 1);
-            link(group[0], group[1]);
-            fill(&mut group, 2);
-            link(group[0], group[2]);
-            link(group[1], group[2]);
-            fill(&mut group, 3);
+            if group[1] != 0 {
+                link(group[0], group[1]);
+                fill(&mut group, 2);
+            }
+            if group[2] != 0 {
+                link(group[0], group[2]);
+                link(group[1], group[2]);
+                fill(&mut group, 3);
+            } else {
+                fixed!("0x5c3319", "no opponents for a pre-season tournament of {}: there is none", String::from_utf8_lossy(&c_string_bytes(friendly_club_by_id(read_usize(host)).addr() + club::NAME)));
+            }
             for a in 0..4 {
                 for b in 0..4 {
                     if a != b && group[a] == group[b] {

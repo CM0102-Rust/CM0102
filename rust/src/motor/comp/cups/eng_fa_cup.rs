@@ -357,7 +357,7 @@ pub(crate) unsafe fn fa_cup_collect_entrants(this: usize) -> i32 {
     // simplification: the original does not zero the lists (stack leftovers); it only reads past what it filled when
     // clubs are missing (fewer than 38 non-league), which the career never has; the copy uses 0, which the original
     // also skips
-    let mut v = [0usize; 322];
+    let mut v = [0usize; FA_CUP_NON_LEAGUE_START as usize + 300];
     let mut nconf = 0i32;
     let mut nout = 0i32;
     let england = read_usize(G_NATION_TABLE) + read_usize(KEY_NATION_ENGLAND).wrapping_mul(nation::SIZE);
@@ -367,8 +367,9 @@ pub(crate) unsafe fn fa_cup_collect_entrants(this: usize) -> i32 {
         let l = read_usize(c + club::DIVISION);
         if l != 0 {
             let id = read_usize(l);
-            if id == read_usize(KEY_CLUB_COMP_ENGLISH_CONFERENCE) {
-                // simplification: the original does not check the size of the Conference list (22 places; the Conference has 22)
+            // fix (DEFEITOS_DO_ORIGINAL 0x56fab0): the original's list has 22 places and no check, and a Conference of 24 went over the
+            // first non-league clubs
+            if id == read_usize(KEY_CLUB_COMP_ENGLISH_CONFERENCE) && nconf < FA_CUP_NON_LEAGUE_START {
                 v[nconf as i16 as usize] = c;
                 nconf += 1;
             } else if !fa_cup_is_league_division(id) && read_usize(c + club::NATION) == england && (nout as i16) < 0x12c {
@@ -407,10 +408,16 @@ pub(crate) unsafe fn fa_cup_collect_entrants(this: usize) -> i32 {
     }
     // 6) two drawn Conference clubs go to the end; the non-league clubs by reputation
     let n = nconf as i16 as i32;
-    let r1 = exe::utils_random(n - 2) as i8 as i32;
-    let r2 = exe::utils_random(n - 2) as i8 as i32;
-    v.swap(r1 as usize, (n - 1) as usize);
-    v.swap(r2 as usize, (n - 2) as usize);
+    // a Conference of fewer clubs leaves its places to the non-league ones
+    let short = (conf_places as i32 - n).max(0) as i8;
+    conf_places -= short;
+    non_league_places += short;
+    if n > 2 {
+        let r1 = exe::utils_random(n - 2) as i8 as i32;
+        let r2 = exe::utils_random(n - 2) as i8 as i32;
+        v.swap(r1 as usize, (n - 1) as usize);
+        v.swap(r2 as usize, (n - 2) as usize);
+    }
     // simplification: the original pushes the places in an edi with garbage in the high 16 bits; 0x4afbd0 reads the word
     exe::comp_util_sort_and_shuffle_top_clubs(v.as_mut_ptr() as usize + FA_CUP_NON_LEAGUE_START as usize * 4, nout as u32, non_league_places as i16 as u16 as u32); // cqv7: the non-league clubs by reputation
     // 7) the table
@@ -513,7 +520,7 @@ pub(crate) unsafe fn fa_cup_is_league_division(id: usize) -> bool {
 
 /// Removes club `c` from the list starting at `start` (`n` used): swaps it with the last one and decrements the count;
 /// returns whether it was found.
-pub(crate) fn fa_cup_remove_club(v: &mut [usize; 322], start: i32, n: &mut i32, c: usize) -> bool {
+pub(crate) fn fa_cup_remove_club(v: &mut [usize], start: i32, n: &mut i32, c: usize) -> bool {
     let mut found = false;
     let mut j = 0i32;
     while (j as i16) < *n as i16 {
@@ -558,9 +565,9 @@ pub(crate) unsafe fn fa_cup_add_division(cup: Cup, k: &mut i32, key: usize, skip
 pub(crate) const CLUB_COMP_RECORD_SIZE: usize = 0x6b;
 
 /// The original keeps its two lists side by side on the stack (the Conference one, 22 places, and right after it the
-/// non-league one, 300): the copy uses a single array, the second list from index 22, so it overflows as the original
-/// would (it never does).
-pub(crate) const FA_CUP_NON_LEAGUE_START: i32 = 22;
+/// non-league one, 300): the copy uses a single array, the second list from here on, with room for the larger Conference
+/// of a database of today.
+pub(crate) const FA_CUP_NON_LEAGUE_START: i32 = 60;
 
 /// The fixed fields `construct_eng_fa_cup` writes on a new cup, for the comparer: (offset, width, value).
 pub(crate) const FA_CUP_CONSTRUCTOR_FIELDS: [(usize, u8, u32); 13] = [(cup::PRIZE_FUND, 4, 0x1e8480), (cup::STAGE_COUNT, 4, 0x0), (cup::CURRENT_STAGE, 4, 0xffffffff), (cup::TEAM_COUNT, 2, 0x98), (cup::CLUB_SIDES, 1, 0x1), (cup::STAGE_INDEX, 1, 0xff), (cup::SEASON_SET_UP, 4, 0x0), (cup::DISCIPLINE_INDEX, 1, 0x9), (cup::CURRENT_ROUND, 1, 0x0), (cup::RUN_BY_STAGES, 1, 0x0), (eng_fa_cup::FIFTH_ROUND_QUESTION_ASKED, 1, 0x0), (eng_fa_cup::EXEMPTION_COUNT, 1, 0x0), (eng_fa_cup::FIFTH_ROUND_ENTRY, 1, 0x1)];

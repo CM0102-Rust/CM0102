@@ -3157,7 +3157,14 @@ pub(crate) unsafe fn transfer_button(news: usize, manager: usize, label: usize, 
         }
         0xfab => {
             if own != 0 && (read_u32(own) == slot(0) || read_u32(own) == slot(1)) && read_u8(s(7)) == 0 {
-                return respond_button(label, handler, 0x8f1a60);
+                // the dialog names the seller by the contract of the man the offer is for: with it ended since then, the
+                // original closes the game there, and nothing is left to answer
+                let os = offer_slot(9);
+                let o = Offer(if os == 0 { 0 } else { read_usize(os) });
+                if !o.is_null() && contract_club(o.target_staff_id() as u32) != 0 {
+                    return respond_button(label, handler, 0x8f1a60);
+                }
+                fixed!("0x783d4e", "a week's delay asked for an offer with no contract behind it any more: no reply");
             }
             0
         }

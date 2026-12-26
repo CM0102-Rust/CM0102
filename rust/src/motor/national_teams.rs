@@ -2630,7 +2630,7 @@ pub(crate) unsafe extern "thiscall" fn release_competitions_of_continent(this: u
 /// (`exe::discipline_is_player_banned`) and plays one of the positions of `saindo`
 /// (`exe::formation_get_position_mask`). Without a team he goes straight in; called up (`.job_for_nation()` =
 /// `job_kind::PLAYER`) for another type (2 with `exe::club_is_national_team`, otherwise bit 3 of `.playing_squad()`)
-/// only after the type's date (+0x3a; `exe::date_operator_3c`) and, for type 0, if the club allows
+/// only after the type's date (+0x3a; `exe::date_operator_3c`) and, for type 0, never from a human's team
 /// (`exe::human_manager_is_human_club`): he leaves there (`exe::nationalteams_remove_player_from_squad`). He joins
 /// (`exe::nationalteams_add_player_to_squad`), the type's slot (+0x45) goes down 1 and the news goes out
 /// (`exe::national_teams_post_player_called_up_news`). Nobody: zeroes +0x45. No SEH, no random draw; the local for the
@@ -2695,8 +2695,8 @@ pub(crate) unsafe extern "thiscall" fn call_up_replacement(this: usize, nation: 
             if exe::date_operator_3c(data, read_u32(G_CURRENT_DATE), read_u32(G_CURRENT_DATE_LEAP)) == 0 {
                 continue;
             }
-            if other == 0 && exe::human_manager_is_human_club(team, 0, 1, 0, 0) == 0 {
-                continue;
+            if other == 0 && exe::human_manager_is_human_club(team, 0, 1, 0, 0) != 0 {
+                continue; // (0x7761b0: a computer's senior side lets him go)
             }
             covered!("replacement leaves the other squad");
             exe::nationalteams_remove_player_from_squad(this, nation, other as u8 as u32, q);
@@ -4204,7 +4204,7 @@ pub(crate) unsafe fn write_call_up_opponents(clubs: &mut [Club; 3], count: i8, o
             }
         }
         3 if clubs[0] == clubs[2] => two(clubs[0], clubs[1], out),
-        3 if clubs[1] == clubs[2] => two(clubs[1], clubs[2], out),
+        3 if clubs[1] == clubs[2] => two(clubs[0], clubs[1], out), // (the original names the repeated one twice)
         3 => {
             covered!("sx15_4 three opponents");
             let (a, b, c) = (clubs[0], clubs[1], clubs[2]);
@@ -5083,9 +5083,6 @@ pub(crate) fn squad_link_kind(variant: u32) -> u32 {
 /// The opponents of a squad request, as in "against Holland and Belgium": one name; two different ones joined by
 /// "and" (0xa5c134); three: "a, b and c" (0xa5c0f8) when all differ, otherwise the two that differ, each club with its
 /// `.short_gender_name()` twice and its short name. Other counts leave `buf` as it was.
-///
-/// Defect of the original: with three opponents where the second and the third are the same club and the first is
-/// another, it writes "b and c" (the repeated club twice) and drops the first.
 pub(crate) unsafe fn squad_request_opponents_text(opponents: &[Club; 3], count: i16, buf: usize) {
     let fmt = news_text_format();
     let two = |a: Club, b: Club| {
@@ -5101,7 +5098,7 @@ pub(crate) unsafe fn squad_request_opponents_text(opponents: &[Club; 3], count: 
         3 if a == b && a != c => two(a, c),
         3 if a == b => one(a),
         3 if a == c => two(a, b),
-        3 if b == c => two(b, c), // the original's slip: the first opponent is dropped
+        3 if b == c => two(a, b), // (the original names the repeated one twice)
         3 => {
             let (ga, gb, gc) = (a.short_gender_name() as i8 as i32, b.short_gender_name() as i8 as i32, c.short_gender_name() as i8 as i32);
             fmt(buf, 0xa5c0f8, ga, ga, gb, gb, gc, gc, a.addr() + club::SHORT_NAME, b.addr() + club::SHORT_NAME, c.addr() + club::SHORT_NAME);

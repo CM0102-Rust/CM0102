@@ -4476,7 +4476,7 @@ pub(crate) unsafe extern "thiscall" fn write_stand_closed_news_text(_this: usize
                 }
             } else if !s.is_null() {
                 covered!("cx10_7 east terrace closed");
-                fmt(buf, 0x9c91cc, s.capacity().wrapping_sub(seats)); // the east terrace, capacity down to <n>
+                fmt(buf, 0x9c91cc, s.capacity()); // the east terrace, capacity down to <n> (already down: the original takes the seats off again)
             } else {
                 fmt(buf, 0x9c9158);
             }

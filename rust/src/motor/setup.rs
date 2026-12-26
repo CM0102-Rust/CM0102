@@ -3229,8 +3229,7 @@ pub(crate) unsafe extern "C" fn setup_handle_enter_network_game_name_input(item:
 /// 0xe7, columns 1, 3) with its label and the name entry (`Display::add_item` type 0x18 in that area, pale cyan,
 /// `G_NETWORK_GAME_NAME`, 0x32 characters, id 0x16); the list area (0xbe, 0xea to 0x2bc, 0x1fe, 6 rows). With a network
 /// object its 10 names (500 bytes) are copied into `G_NETWORK_GAME_LIST_COPY` and each found game is a button (style
-/// 0x22, dark blue, font 4, id 0x17, the name as value); without one the count is the word of the column weights
-/// (0x301: a defect of the original, it reads 769 names past the copy); param 0 = the count; the rows left up to 6 get an
+/// 0x22, dark blue, font 4, id 0x17, the name as value); without one there is none; param 0 = the count; the rows left up to 6 get an
 /// empty text; the back/next buttons (next with a name).
 /// Original: `setup_build_select_network_game_screen` (0x81f8d0, Setup.cpp, cdecl).
 pub(crate) unsafe extern "C" fn setup_build_select_network_game_screen() {
@@ -3265,8 +3264,7 @@ pub(crate) unsafe extern "C" fn setup_build_select_network_game_screen() {
         core::ptr::copy((net + NETWORK_GAME_LIST) as *const u8, G_NETWORK_GAME_LIST_COPY as *mut u8, 500);
         read_i16(net + NETWORK_GAME_COUNT) as i32
     } else {
-        // tel11_2 without a network the original takes the column weights' word as the count
-        i16::from_le_bytes(columns) as i32
+        0 // (the original takes the column weights' word, 769 games, and no button of the screen answers any more: 0x81fb0e)
     };
     let mut row = 0i32;
     while row < count {
@@ -4047,6 +4045,10 @@ unsafe fn listed_in_select_team(club: Club, shown: usize, one_league: bool) -> b
 /// nation's three letters (a button 0x7d5 to the national side, `exe::database_get_national_team`) and the division's
 /// abbreviation in orange (a button 0x7d0 to it). The vector is freed, the list scrolls to param 1 and its index goes to
 /// param 2; the back button.
+///
+/// fix (DEFEITOS_DO_ORIGINAL 0x822260): a country with more clubs than a screen takes (`TEAMS_ON_A_SCREEN`) has them in pages of
+/// `TEAMS_PER_PAGE` (param 3 the page, param 5 how many; the buttons of the game's other lists, `gui_add_page_buttons`). The
+/// original refuses the rest without a word, which cuts the list of a country of today's databases in the middle.
 /// Original: `setup_build_select_team_screen` (0x822260, Setup.cpp, cdecl).
 pub(crate) unsafe extern "C" fn setup_build_select_team_screen() {
     // the 1920x1080 exe rewrites this list's layout: its column weights come from a table at the address its code
@@ -4119,8 +4121,6 @@ pub(crate) unsafe extern "C" fn setup_build_select_team_screen() {
         }
         top = 0xaa;
     }
-    let rows = ((0x207 - top) / exe::font_get_height(3)) as u8;
-    let list = area(current_human_display(), 0x6e, top as usize, 0x30c, 0x217, column_count, columns.as_mut_ptr() as usize, rows as usize, 0, 2, 0, usize::MAX);
     let clubs = exe::crt_malloc((read_i32(G_CLUB_COUNT) as u32).wrapping_mul(4));
     if clubs == 0 {
         setup_warning(0x1187);
@@ -4140,8 +4140,22 @@ pub(crate) unsafe extern "C" fn setup_build_select_team_screen() {
         k += 1;
     }
     exe::crt_qsort(clubs, count as u32, 4, SETUP_CLUB_COMPARE);
+    let pages = if count > TEAMS_ON_A_SCREEN { count.div_ceil(TEAMS_PER_PAGE) } else { 1 };
+    let mut page = 0..count;
+    if pages > 1 {
+        fixed!("0x822260", "{} teams to choose from in {} pages", count, pages);
+        let at = exe::screenmanager_get_screen_param(sm, 3).min(pages - 1);
+        page = at * TEAMS_PER_PAGE..count.min((at + 1) * TEAMS_PER_PAGE);
+        exe::gui_add_page_buttons(0x30c, 0x91, at as u32 + 1, pages as u32, 1, 2, 3, 4);
+        top = 0xaa;
+    }
+    if pages != exe::screenmanager_get_screen_param(sm, 5).max(1) {
+        exe::screenmanager_set_screen_param(sm, 5, pages, 0);
+    }
+    let rows = ((0x207 - top) / exe::font_get_height(3)) as u8;
+    let list = area(current_human_display(), 0x6e, top as usize, 0x30c, 0x217, column_count, columns.as_mut_ptr() as usize, rows as usize, 0, 2, 0, usize::MAX);
     let (mut col, mut row) = (0usize, 0usize);
-    for j in 0..count {
+    for j in page {
         let c = read_usize(clubs + j * 4);
         let mut name = [0u8; 0xc8];
         exe::club_get_national_team_name(c, 0usize, name.as_mut_ptr() as usize, 0xc8, 1, 1);
@@ -4173,9 +4187,15 @@ pub(crate) unsafe extern "C" fn setup_build_select_team_screen() {
     exe::gui_add_back_next_buttons(back, 0); // tel11_3 no next on Select Team
 }
 
+/// How many clubs Select Team shows without pages: three items each, of the 1200 a screen takes.
+const TEAMS_ON_A_SCREEN: usize = 370;
+/// How many a page has.
+const TEAMS_PER_PAGE: usize = 250;
+
 /// The Select Team screen's answer to item `item`: a real item keeps the list's scroll row in param 1; a nation of the
 /// chooser (0x1f, its value; none without an item) different from the one shown becomes param 0 with the scroll zeroed
-/// (−11); Next (−3) returns 0; any other (a club: the take control box) goes to the menu bar.
+/// (−11); Next (−3) returns 0; any other (a club: the take control box) goes to the menu bar. With pages: the first, previous,
+/// next and last one (1 to 4) go to param 3, from the top of the list; another nation starts from its first page.
 /// Original: `select_team_screen_handle_input` (0x8228f0, Setup.cpp, cdecl).
 pub(crate) unsafe extern "C" fn select_team_screen_handle_input(item: u32) -> i32 {
     covered!("tel11_3 select team input");
@@ -4191,8 +4211,24 @@ pub(crate) unsafe extern "C" fn select_team_screen_handle_input(item: u32) -> i3
         if n != exe::screenmanager_get_screen_param(sm, 0) {
             exe::screenmanager_set_screen_param(sm, 0, n, 0);
             exe::screenmanager_set_screen_param(sm, 1, 0usize, 0);
+            if exe::screenmanager_get_screen_param(sm, 3) != 0 {
+                exe::screenmanager_set_screen_param(sm, 3, 0usize, 0);
+            }
             return -11;
         }
+    }
+    let pages = exe::screenmanager_get_screen_param(sm, 5);
+    if pages > 1 && matches!(id, 1..=4) {
+        let page = exe::screenmanager_get_screen_param(sm, 3);
+        let to = match id {
+            1 => 0,
+            2 => page.saturating_sub(1),
+            3 => page + 1,
+            _ => pages - 1,
+        };
+        exe::screenmanager_set_screen_param(sm, 3, to.min(pages - 1), 0);
+        exe::screenmanager_set_screen_param(sm, 1, 0usize, 0);
+        return -11;
     }
     if id == 0xfffd {
         return 0;
@@ -4720,7 +4756,7 @@ pub(crate) unsafe extern "C" fn hall_of_fame_screen_build() {
     }
     // the list of the best 100
     let list = add_area(current_human_display(), 0x6e, 0xaa, 0x30c, 0x217, 5, columns.as_mut_ptr() as usize, 0x14, 0, 2, 0, usize::MAX);
-    let mut entry = [0u8; 0x70];
+    let mut entry = [0u8; hall_of_fame_consts::ENTRY_SIZE];
     let e = entry.as_mut_ptr() as usize;
     let (dark_blue, orange, purple) = (setup_colour(G_GUI_COLOUR_DARK_BLUE), setup_colour(G_GUI_COLOUR_ORANGE), setup_colour(G_GUI_COLOUR_DARK_PURPLE));
     let mut row = 0u32;

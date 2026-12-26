@@ -164,3 +164,24 @@ Seventeen defects of the original, fixed in v2.0.5. The defect and the effect of
 - **The standalone exe** equals the DLL in England and in the eight leagues. The normal game, at 800 × 600 and at 1920 × 1080: the settings, a new game and the load of a save, without a crash.
 - **Against the original's machine code:** `conferir_assinaturas.py` (2,477 functions) and `convencoes.py` (6,589 routines), without an error.
 - **In the game:** the Team Stats of the FA Cup with 127 clubs, down to the last one of the list. The menu in columns is proven only in the unit test: in a new game of six seasons, with the original database, no menu needed it.
+
+## 7. What was found reading the port (26/12/2026)
+
+Fixed in v2.0.6. Our own errors are in [ERROS_DO_PORTE.en.md](ERROS_DO_PORTE.en.md), and the original's in the section "Found while reading the port and in the long careers" of [DEFEITOS_DO_ORIGINAL.en.md](DEFEITOS_DO_ORIGINAL.en.md).
+
+| Group | Items | Does it change a career in which nothing goes wrong? |
+|---|---|---|
+| Errors of the port | scouts, sound, job applications, old commentary lines, the lost international, the team of the season and smaller ones | only that of who uses them: no career without a manager changed |
+| Rule | the exchange of players with a Spanish or Portuguese club (0x859a27, 0x7d42ec) | **yes**, when there is such an exchange |
+| Crashes and boxes | the scouts' list, the long nickname, the missing contract, the save with an empty list of entrants, the physical record of a new game and the others of the table | no |
+| Edited databases | Select Team in pages, the Conference of 24, `euro.cfg`, "Netherlands" and "Timor-Leste", another database's names, the competition of one club | no |
+| Texts | the press, the national teams, the languages, the euro sign | no |
+
+**The proofs:**
+
+- **Unit tests:** the library's, all right, with the new ones of the long wage, the graph, the euro, the menu under its button, the side bar and the null text.
+- **The career does not change** when nothing goes wrong: England to 01/07/2002 comes out the same in the exe of v2.0.5 and in that of v2.0.6, in the same folder (462,226,544 draws, `d1be5b85f776d0b4`, 19,369 matches and the same bank), and the eight leagues (ENG SCO IRL ITA ESP FRA GER POR) give the numbers of v2.0.5: 1,499,741,256 draws, `3ef798df043d6f7c`.
+- **The standalone exe** equals the DLL in both. The normal game, at 800 × 600 and at 1920 × 1080: the settings, a new game and the load of a save, without a crash.
+- **Against the original's machine code:** `convencoes.py` (6,589 routines), without an error.
+- **In the game:** the scout who brings names, the sound loaded and the euro sign, seen on the screen; Select Team in pages, with pages of 40 clubs for the test; two games of 20 minutes with clicks at random (6,856) without a crash; and the new game at 1920 × 1080 went by itself to June 2010.
+- **Only read in the code, not seen in the game:** the exchange with clubs of Spain and Portugal, the request to delay a transfer, the network screen, the Contract tab of a loan with no contract, the fans' reaction, the report on a fine, the relegation records, the Leinster cup and the Swedish codes.

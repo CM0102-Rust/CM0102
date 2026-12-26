@@ -136,11 +136,23 @@ pub(crate) unsafe extern "thiscall" fn area_layout(area: usize) {
 }
 
 /// How many rows of a popup menu, a row per item, have a place: the grid's 30, or as many as the screen is high (`Area::move_to`
-/// refuses what passes its last line, read from the exe, which the 1080 one rewrites; the unit tests have no exe).
+/// refuses what passes its last line, read from the exe, which the 1080 one rewrites; the unit tests have no exe). One that opens
+/// under or over its button (`POPUP_BESIDE`): as many as fit on the side with more room.
 unsafe fn popup_room(area: usize) -> i32 {
     let last_line = if cfg!(test) { 599 } else { exe_immediate(0x403bde as *const i32) };
     let height = read_i32(area + area_fields::Y2) - read_i32(area + 4);
-    (last_line * read_u8(area + area_fields::ROW_COUNT) as i32 / height.max(1)).clamp(1, 30)
+    let count = read_u8(area + area_fields::ROW_COUNT) as i32;
+    let room = (last_line * count / height.max(1)).clamp(1, 30);
+    if count == 0 || read_u32(area + area_fields::FLAGS) & area_scroll::POPUP_BESIDE == 0 {
+        return room;
+    }
+    let button = area_widget(area, read_i16(area + area_fields::OWNER_ITEM));
+    room.min(rows_beside([read_i32(button + display_item::Y1), read_i32(button + display_item::Y2)], popup_screen_height(1), height / count))
+}
+
+/// How many rows so high fit under a button, or over it, with the gap `area_get_popup_position` leaves.
+fn rows_beside([y1, y2]: [i32; 2], screen: i32, row: i32) -> i32 {
+    ((y1 - 3).max(screen - y2 - 4) / row.max(1)).max(1)
 }
 
 /// Whether an area is a popup menu, a row per item, with more rows than have a place.
@@ -173,6 +185,11 @@ unsafe fn popup_into_columns(area: usize) {
 #[cfg(test)]
 mod popup_tests {
     use super::*;
+
+    #[test]
+    fn a_menu_under_a_button() {
+        assert_eq!((rows_beside([125, 145], 600, 21), rows_beside([500, 520], 600, 21)), (21, 23), "under it, and over it");
+    }
 
     /// DEFEITOS_DO_ORIGINAL 0x40344c: a menu of 64 items, a row each, goes to three columns of 22 rows and all are inside it.
     #[test]
