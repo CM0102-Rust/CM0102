@@ -61,7 +61,7 @@ The game files do not go into git: the game is free to download, but the code an
 
 ## The standalone exe
 
-The whole game in Rust, without `cm0102.exe` at run time. It still needs the data, pictures and sounds of an installed 3.9.68 game. Ready to use: the [latest release](https://github.com/CM0102-Rust/CM0102/releases/latest) (v2.0.5), branch `v2` (the original's defects fixed, the simulation on several cores: [`docs/CORRECOES.en.md`](docs/CORRECOES.en.md), [`docs/DESEMPENHO.en.md`](docs/DESEMPENHO.en.md)); release [v1.0](https://github.com/CM0102-Rust/CM0102/releases/tag/v1.0) plays as the original, defects included. Unzip next to `Data`. It opens in a window (`-fullscreen` for full screen) and is portable: no CD, no registry, the game folder for saves, one instance per folder. To build it yourself, with Rust installed (target `i686-pc-windows-msvc`) and Python 3:
+The whole game in Rust, without `cm0102.exe` at run time. It still needs the data, pictures and sounds of an installed 3.9.68 game. Ready to use: the [latest release](https://github.com/CM0102-Rust/CM0102/releases/latest) (v2.0.6), branch `v2` (the original's defects fixed, the simulation on several cores: [`docs/CORRECOES.en.md`](docs/CORRECOES.en.md), [`docs/DESEMPENHO.en.md`](docs/DESEMPENHO.en.md)); release [v1.0](https://github.com/CM0102-Rust/CM0102/releases/tag/v1.0) plays as the original, defects included. Unzip next to `Data`. It opens in a window (`-fullscreen` for full screen) and is portable: no CD, no registry, the game folder for saves, one instance per folder. To build it yourself, with Rust installed (target `i686-pc-windows-msvc`) and Python 3:
 ```
 python engenharia-reversa\montar_exe.py
 ```
