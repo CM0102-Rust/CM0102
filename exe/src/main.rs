@@ -176,7 +176,7 @@ unsafe fn fill_imports() -> (usize, usize) {
             }
             #[cfg(target_arch = "x86_64")]
             let address = if address == 0 { 0 } else {
-                ddraw::win32_x64::import(&if thunk & 0x8000_0000 != 0 { format!("#{}", thunk & 0xffff) } else { cstr(IMAGE_BASE + thunk + 2) }, address)
+                ddraw::win32_x64::import(&dll_name, &if thunk & 0x8000_0000 != 0 { format!("#{}", thunk & 0xffff) } else { cstr(IMAGE_BASE + thunk + 2) }, address)
             };
             core::ptr::write_unaligned((iat + i * 4) as *mut u32, address as u32);
             i += 1;
@@ -265,6 +265,10 @@ unsafe fn explore(address: usize, context: usize) -> bool {
 unsafe extern "system" fn on_exception(info: *mut [usize; 2]) -> i32 {
     let record = (*info)[0] as *const u32;
     let code = *record;
+    #[cfg(target_arch = "x86_64")]
+    if code == 0xc000_0005 {
+        ddraw::win32_x64::log_fault(record as usize);
+    }
     let address = *((record as usize + 8 + core::mem::size_of::<usize>()) as *const u32) as usize; // EXCEPTION_RECORD.ExceptionAddress
     if code == EXCEPTION_BREAKPOINT && (TEXT.0..TEXT.1).contains(&address) && explore(address, (*info)[1]) {
         return EXCEPTION_CONTINUE_EXECUTION;

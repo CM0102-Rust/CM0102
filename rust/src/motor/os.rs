@@ -42,6 +42,9 @@ pub(crate) unsafe extern "C" fn compare_os_get_free_memory_mb() -> u32 {
 /// Fixed defect of the original: `GetProcAddress` was not checked (a library without `cpuspeed` crashed the game).
 /// Original: `os_get_cpu_speed_class` (0x7a1750, os.cpp, cdecl, the answer in al).
 pub(crate) unsafe extern "C" fn os_get_cpu_speed_class() -> u8 {
+    if cfg!(target_arch = "x86_64") {
+        return 0; // cpuinf32.dll is a 32-bit library, and no 64-bit processor is below its 300 MHz
+    }
     let load: unsafe extern "system" fn(u32) -> u32 = core::mem::transmute(read_usize(os_imports::LOAD_LIBRARY_A) as usize);
     let proc_address: unsafe extern "system" fn(u32, u32) -> u32 = core::mem::transmute(read_usize(os_imports::GET_PROC_ADDRESS) as usize);
     let free: unsafe extern "system" fn(u32) -> u32 = core::mem::transmute(read_usize(os_imports::FREE_LIBRARY) as usize);

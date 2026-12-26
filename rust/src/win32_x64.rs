@@ -48,6 +48,14 @@ const ARGUMENTS: &[(&str, u8)] = &[
     ("#1", 3),
 ];
 
+/// The functions of WSOCK32.dll by number (the game imports them that way).
+const SOCKETS: &[(u32, &str)] = &[
+    (1, "accept"), (2, "bind"), (3, "closesocket"), (4, "connect"), (9, "htons"), (12, "ioctlsocket"),
+    (13, "listen"), (16, "recv"), (17, "recvfrom"), (19, "send"), (20, "sendto"), (21, "setsockopt"),
+    (23, "socket"), (51, "gethostbyaddr"), (57, "gethostname"), (111, "WSAGetLastError"), (115, "WSAStartup"),
+    (116, "WSACleanup"),
+];
+
 #[link(name = "kernel32")]
 extern "system" {
     fn GetProcAddress(module: isize, name: isize) -> usize;
@@ -263,6 +271,7 @@ unsafe extern "system" fn get_system_info(si: u32) {
     GetSystemInfo(s.as_mut_ptr() as *mut c_void);
     let out = [s[0] as u32, (s[0] >> 32) as u32, s[1] as u32, s[2] as u32, s[3] as u32, s[4] as u32, (s[4] >> 32) as u32, s[5] as u32, (s[5] >> 32) as u32];
     core::ptr::copy_nonoverlapping(out.as_ptr(), si as *mut u32, 9);
+    wr(si + 24, 586); // the processor as a 32-bit program sees it
 }
 
 /// MEMORYSTATUS with the sizes cut to 2 GB, as Windows answers a 32-bit program.
@@ -363,7 +372,12 @@ fn arguments(name: &str) -> u8 {
 }
 
 /// The import `name` (at `address` in this process) as the game calls it: what goes in the 4-byte slot.
-pub unsafe fn import(name: &str, address: usize) -> u32 {
+pub unsafe fn import(dll: &str, name: &str, address: usize) -> u32 {
+    let number = name.strip_prefix('#').and_then(|n| n.parse().ok()).unwrap_or(0);
+    let name = if dll.eq_ignore_ascii_case("WSOCK32.dll") { SOCKETS.iter().find(|s| s.0 == number).map_or(name, |s| s.1) } else { name };
+    if dll.eq_ignore_ascii_case("DSOUND.dll") {
+        return stub(3, crate::dsound_x64::wrap(address));
+    }
     stub(arguments(name), ours(name).unwrap_or(address))
 }
 
@@ -381,6 +395,16 @@ pub unsafe fn thunk(at: usize, slot: u32) {
     core::ptr::copy_nonoverlapping(c.as_ptr(), p as *mut u8, c.len());
     *(at as *mut u8) = 0xe9;
     core::ptr::write_unaligned((at + 1) as *mut i32, (p as i32).wrapping_sub(at as i32 + 5));
+}
+
+/// An access violation in the log: where, the address touched and the callers (the first three: Windows also probes
+/// memory this way).
+pub unsafe fn log_fault(record: usize) {
+    static SEEN: AtomicU32 = AtomicU32::new(0);
+    let r = record as *const u64;
+    if SEEN.fetch_add(1, Relaxed) < 3 {
+        linha(&format!("x64 fault at {:x}: {} {:x}; callers {}", *r.add(2), if *r.add(4) == 0 { "reads" } else { "writes" }, *r.add(5), callers()));
+    }
 }
 
 /// The callers of this point (addresses of the exe, for the log and the linker's map), from the unwind tables.

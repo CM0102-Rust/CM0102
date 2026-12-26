@@ -46,6 +46,8 @@ mod vc6math;
 #[cfg(target_arch = "x86_64")]
 mod abi_x64;
 #[cfg(target_arch = "x86_64")]
+mod dsound_x64;
+#[cfg(target_arch = "x86_64")]
 mod variadic_x64;
 #[cfg(target_arch = "x86_64")]
 pub mod win32_x64;
