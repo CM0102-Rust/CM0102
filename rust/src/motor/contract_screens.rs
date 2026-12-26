@@ -1585,9 +1585,9 @@ pub(crate) unsafe extern "C" fn contract_screens_build_basic_terms_tab(terms: u3
             lang(TS_TEXT, fmt, n);
         } else {
             covered!("tel24_4 basic terms refusal reasons");
-            let refusal: unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32, f64, u32) -> u8 = core::mem::transmute(CS_FN_REFUSAL_REASONS as usize);
+            let refusal: unsafe extern "stdcall" fn(u32, u32, u32, u32, u32, f64, u32) -> u8 = core::mem::transmute(CS_FN_REFUSAL_REASONS as usize);
             let (their_club, their_manager) = if current != 0 { (read_u32(current), cs_club_manager_id(current)) } else { (u32::MAX, u32::MAX) };
-            let refused = refusal(read_usize(G_TRANSFER_MANAGER), their_club, read_u32(club.addr()), their_manager, cs_club_manager_id(club.addr()), first,
+            let refused = refusal(their_club, read_u32(club.addr()), their_manager, cs_club_manager_id(club.addr()), first,
                 interest as f64, reasons.as_mut_ptr() as u32) != 0;
             let r = reasons.as_ptr() as u32;
             let asked_for = get_screen_param(0x16) as i32 as f64;

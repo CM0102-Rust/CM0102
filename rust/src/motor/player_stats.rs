@@ -620,8 +620,8 @@ pub(crate) unsafe extern "thiscall" fn get_stat(this: u32, player: u32, category
     if which as u8 != 0x13 && category as u8 as i8 <= 6 {
         let r = exe::playerstats_get_category_record(this, player, category);
         if r != 0 {
-            let value: unsafe extern "stdcall" fn(u32, u32, u32) -> f64 = core::mem::transmute(FN_PLAYER_STATS_GET_RECORD_VALUE as usize);
-            return value(r, which, default.to_bits()); // cpu3: the record value
+            let value: unsafe extern "stdcall" fn(u32, u32, f32) -> f64 = core::mem::transmute(FN_PLAYER_STATS_GET_RECORD_VALUE as usize);
+            return value(r, which, default); // cpu3: the record value
         }
         if which as u8 == 0x12 || which as u8 == 0x14 {
             return default as f64; // cpu3: without a record, the default

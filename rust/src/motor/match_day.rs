@@ -1288,7 +1288,8 @@ pub(crate) unsafe fn dispatch_post_match_call(routine: u32, this: u32, a: [u32; 
         0x4cf5f0 | 0x7c3a40 => core::mem::transmute::<usize, T2>(routine as usize)(this, a[0], a[1]),
         0x600a50 => core::mem::transmute::<usize, C5>(routine as usize)(a[0], a[1], a[2], a[3], a[4]),
         0x8676d0 | 0x8674e0 | 0x867560 => core::mem::transmute::<usize, T1>(routine as usize)(this, a[0]),
-        0x867700 | 0x733a60 | 0x5afe00 => core::mem::transmute::<usize, T2>(routine as usize)(this, a[0], a[1]),
+        0x867700 | 0x733a60 => core::mem::transmute::<usize, T2>(routine as usize)(this, a[0], a[1]),
+        0x5afe00 => core::mem::transmute::<usize, unsafe extern "stdcall" fn(u32, u32) -> u32>(routine as usize)(a[0], a[1]), // does not read this
         0x759610 => core::mem::transmute::<usize, T3>(routine as usize)(this, a[0], a[1], a[2]),
         0x744240 => core::mem::transmute::<usize, T4>(routine as usize)(this, a[0], a[1], a[2], a[3]),
         0x72c1f0 => core::mem::transmute::<usize, T5>(routine as usize)(this, a[0], a[1], a[2], a[3], a[4]),

@@ -6360,8 +6360,8 @@ pub(crate) unsafe fn is_story_squad_member(p: Staff) -> bool {
 
 /// `Media::apply_story_effect_flags(club, kind, flags, weight, response, 0, player)`: the effects of the story's outcome.
 pub(crate) unsafe fn player_story_effects(this: u32, club: Club, kind: u32, flags: u32, weight: f32, response: u32, player: Staff) {
-    let f: unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32, u32, u32) = core::mem::transmute(player_story_fns::APPLY_STORY_EFFECT_FLAGS as usize);
-    f(this, club.addr(), kind, flags, weight.to_bits(), response, 0, player.addr())
+    let f: unsafe extern "thiscall" fn(u32, u32, u32, u32, f32, u32, u32, u32) = core::mem::transmute(player_story_fns::APPLY_STORY_EFFECT_FLAGS as usize);
+    f(this, club.addr(), kind, flags, weight, response, 0, player.addr())
 }
 
 /// `Media::adjust_supporter_confidence(club, player, kind, target, response)`.
@@ -11377,8 +11377,8 @@ impl TeamStory {
 
     /// `Media::apply_story_effect_flags(club, kind, flags, stat, response, change, player)`.
     pub(crate) unsafe fn effects(&self, kind: u32, flags: u32, change: u32, player: u32) {
-        let f: unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32, u32, u32) = core::mem::transmute(player_story_fns::APPLY_STORY_EFFECT_FLAGS as usize);
-        f(self.this, self.club.addr(), kind, flags, self.stat.to_bits(), self.response, change, player)
+        let f: unsafe extern "thiscall" fn(u32, u32, u32, u32, f32, u32, u32, u32) = core::mem::transmute(player_story_fns::APPLY_STORY_EFFECT_FLAGS as usize);
+        f(self.this, self.club.addr(), kind, flags, self.stat, self.response, change, player)
     }
 
     /// Adds trunc(v) to the club's `board_record::STAFF_CONFIDENCE`, kept between 1 and 10000.

@@ -26,7 +26,7 @@ static mut TOP: u32 = 0;
 
 /// Probe target (0 = off), whether it poisons on entry (`dentro`) and, for a routine outside the prologue table, the
 /// size of the prologue to copy (`dentro:5ae380:7`: whole instructions, no relative jump; check with desmonta.py).
-pub fn target() -> (usize, bool, usize) {
+pub fn target() -> (u32, bool, u32) {
     let t = win::texto_ambiente("CM_SONDA_PILHA");
     let (inside, e) = match t.split_once(':') {
         Some(("dentro", e)) => (true, e),
@@ -34,7 +34,7 @@ pub fn target() -> (usize, bool, usize) {
         _ => return (0, false, 0),
     };
     let (e, n) = e.split_once(':').unwrap_or((e, "0"));
-    (usize::from_str_radix(e.trim_start_matches("0x"), 16).unwrap_or(0), inside, n.parse().unwrap_or(0))
+    (u32::from_str_radix(e.trim_start_matches("0x"), 16).unwrap_or(0), inside, n.parse().unwrap_or(0))
 }
 
 fn hex(t: &str) -> u32 {
@@ -60,7 +60,7 @@ unsafe extern "C" fn show_chain(entry: u32) {
 }
 
 /// Builds the stubs around the routine's trampoline `tramp`; returns the detour target.
-pub unsafe fn build_stub(tramp: usize, inside: bool) -> usize {
+pub unsafe fn build_stub(tramp: u32, inside: bool) -> u32 {
     // CM_SONDA_FAIXA=ini-fim[/from-to]: the calls go in the same variable (one extra variable shifts the heap and the career)
     let text = win::texto_ambiente("CM_SONDA_FAIXA");
     let (band, calls) = text.split_once('/').unwrap_or((&text, ""));
@@ -69,7 +69,7 @@ pub unsafe fn build_stub(tramp: usize, inside: bool) -> usize {
     let (first, last) = calls.split_once('-').map(|(a, b)| (a.parse().unwrap_or(1u32), b.parse().unwrap_or(u32::MAX))).unwrap_or((1, u32::MAX));
     let show = win::ambiente("CM_SONDA_MOSTRAR");
     let stack = win::VirtualAlloc(core::ptr::null_mut(), 1 << 16, win::MEM_COMMIT | win::MEM_RESERVE, win::PAGE_READWRITE) as u32 + (1 << 16) - 16;
-    let code = win::VirtualAlloc(core::ptr::null_mut(), 512, win::MEM_COMMIT | win::MEM_RESERVE, win::PAGE_EXECUTE_READWRITE) as usize;
+    let code = win::VirtualAlloc(core::ptr::null_mut(), 512, win::MEM_COMMIT | win::MEM_RESERVE, win::PAGE_EXECUTE_READWRITE) as u32;
     TOP = &raw mut RETURNS as u32;
     let a = |v: *mut u32| (v as u32).to_le_bytes();
     let (eax, ecx, edi, top) = (&raw mut TMP_EAX, &raw mut TMP_ECX, &raw mut TMP_EDI, &raw mut TOP);
@@ -91,7 +91,7 @@ pub unsafe fn build_stub(tramp: usize, inside: bool) -> usize {
             v.extend([0x89, 0x0d]); v.extend(a(&raw mut TMP_ENTRY)); // mov [TMP_ENTRY], ecx
             v.push(0xbc); v.extend(stack.to_le_bytes());
             v.push(0x51);
-            v.push(0xb8); v.extend((show_chain as *const () as usize as u32).to_le_bytes());
+            v.push(0xb8); v.extend((show_chain as *const () as u32 as u32).to_le_bytes());
             v.extend([0xff, 0xd0]); // call eax
             v.extend([0x8b, 0x25]); v.extend(a(&raw mut SAVED_ESP));
             v.extend([0x8b, 0x15]); v.extend(a(&raw mut TMP_EDX));
@@ -127,7 +127,7 @@ pub unsafe fn build_stub(tramp: usize, inside: bool) -> usize {
     c.extend([0x8b, 0x0d]); c.extend(a(ecx));
     c.push(0xa1); c.extend(a(eax));
     c.extend([0x83, 0xc4, 0x04, 0xe8]); // add esp, 4 (drops the game's return address); call trampoline (puts ours in the same place)
-    let rel = (tramp as isize - (code + c.len() + 4) as isize) as i32;
+    let rel = (tramp as i32 - (code + (c.len() as u32) + 4) as i32) as i32;
     c.extend(rel.to_le_bytes());
     // way back: pop; the game's return address goes back to its dword (the residue stays the one without a detour)
     c.push(0xa3); c.extend(a(eax));
@@ -160,7 +160,7 @@ pub unsafe fn install_list() {
         return;
     }
     let text = std::fs::read_to_string("sonda_lista.txt").unwrap_or_default();
-    let marked: Vec<(u32, usize, u32)> = text
+    let marked: Vec<(u32, u32, u32)> = text
         .lines()
         .filter_map(|l| {
             let c: Vec<&str> = l.split_whitespace().collect();
@@ -168,29 +168,29 @@ pub unsafe fn install_list() {
         })
         .filter(|&(a, n, q)| a != 0 && n >= 5 && q != 0)
         .collect();
-    let block = win::VirtualAlloc(core::ptr::null_mut(), 96 * marked.len() + 64, win::MEM_COMMIT | win::MEM_RESERVE, win::PAGE_EXECUTE_READWRITE) as usize;
+    let block = win::VirtualAlloc(core::ptr::null_mut(), 96 * marked.len() + 64, win::MEM_COMMIT | win::MEM_RESERVE, win::PAGE_EXECUTE_READWRITE) as u32;
     if block == 0 {
         linha("stack_probe: list without memory");
         return;
     }
     let mut pos = block;
     for &(end, n, frame) in &marked {
-        let original = core::slice::from_raw_parts(end as *const u8, n).to_vec();
+        let original = core::slice::from_raw_parts(end as *const u8, n as usize).to_vec();
         // trampoline: the prologue and the jmp back
         let tramp = pos;
         let mut c: Vec<u8> = original.clone();
         c.push(0xe9);
-        c.extend(((end as usize + n) as i32).wrapping_sub((tramp + c.len() + 4) as i32).to_le_bytes());
+        c.extend(((end as u32 + n) as i32).wrapping_sub((tramp + (c.len() as u32) + 4) as i32).to_le_bytes());
         // stub: push eax/ecx/edi (on its own stack: another thread may go through the same routine); lea edi, [esp - 4];
         // mov ecx, frame/4; mov eax, poison; std; rep stosd; cld (top to bottom: goes through the guard page in
         // order, like __chkstk); pop; jmp trampoline. The poisoned frame sits 12 bytes below the entry.
-        let stub = tramp + c.len();
+        let stub = tramp + (c.len() as u32);
         c.extend([0x50, 0x51, 0x57, 0x8d, 0x7c, 0x24, 0xfc]);
         c.push(0xb9); c.extend((frame / 4).to_le_bytes());
         c.push(0xb8); c.extend(0x5a5a_5a5au32.to_le_bytes());
         c.extend([0xfd, 0xf3, 0xab, 0xfc, 0x5f, 0x59, 0x58]);
         c.push(0xe9);
-        c.extend((tramp as i32).wrapping_sub((block + (c.len() + (tramp - block)) + 4) as i32).to_le_bytes());
+        c.extend((tramp as i32).wrapping_sub((block + ((c.len() + ((tramp - block) as usize)) as u32) + 4) as i32).to_le_bytes());
         assert!(c.len() <= 96);
         core::ptr::copy_nonoverlapping(c.as_ptr(), tramp as *mut u8, c.len());
         // the entry becomes jmp stub

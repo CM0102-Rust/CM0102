@@ -17,7 +17,7 @@ type InstantFn = unsafe extern "C" fn(motor: *const u8);
 static CALLBACK: OnceLock<Option<InstantFn>> = OnceLock::new();
 
 /// At the start of each instant of the engine loop.
-pub fn instant(m: usize) {
+pub fn instant(m: u32) {
     if let Some(f) = CALLBACK.get_or_init(|| unsafe { load() }) {
         unsafe { f(m as *const u8) }
     }
@@ -35,7 +35,7 @@ unsafe fn load() -> Option<InstantFn> {
     }
     let v = crate::win::GetProcAddress(h, b"cm_versao\0".as_ptr());
     if !v.is_null() {
-        let version: unsafe extern "C" fn() -> u32 = core::mem::transmute(v);
+        let version: unsafe extern "C" fn() -> u32 = core::mem::transmute(v as usize);
         if version() != VERSION {
             crate::registro::linha(&format!("extensao: botao.dll espera a versao {}, o nucleo e a {}", version(), VERSION));
             return None;

@@ -471,9 +471,9 @@ pub(crate) unsafe extern "C" fn training_screens_draw_coaches_panel() {
     comp_lang_format()(TRAINING_TEXT_BUFFER, 0x990f7c);
     tel26_area_button([buttons, 1, 0, 0x30, read_u16(G_GUI_COLOUR_GREY) as u32, 0xc, 3, read_u16(G_GUI_COLOUR_PALE_GREY) as u32, TRAINING_TEXT_BUFFER as u32, 2, 0]);
     let (mut x1, mut y1, mut x2, mut y2) = (0i32, 0i32, 0i32, 0i32);
-    type DrawPitch = unsafe extern "C" fn(u32, u32, u32, u32, *mut i32, *mut i32, *mut i32, *mut i32, u32, u32, u32);
+    type DrawPitch = unsafe extern "C" fn(u32, u32, u32, u32, *mut i32, *mut i32, *mut i32, *mut i32, u32, u32, f32);
     let draw_pitch: DrawPitch = core::mem::transmute(FN_DRAW_PITCH as usize);
-    draw_pitch(0x8c, 0xd7, 0x2ed, 0x18f, &mut x1, &mut y1, &mut x2, &mut y2, 1, buttons, 0x4000_0000);
+    draw_pitch(0x8c, 0xd7, 0x2ed, 0x18f, &mut x1, &mut y1, &mut x2, &mut y2, 1, buttons, 2.0);
     let grid = tel26_add_area(current_human_display(), [0x91, 0xdc, 0x2e8, 0x18a, 6, grid_weights.as_ptr() as u32, 6, 0, 1, 0, u32::MAX]);
     for k in 0..6u32 {
         let entry = coaches + k as u32 * TRAINING_COACH_ENTRY;
@@ -613,9 +613,9 @@ pub(crate) unsafe extern "C" fn training_screens_draw_schedule_editor() {
         tel26_area_button([buttons, 1, 0, 0x30, grey, 0xc, 3, pale_grey, TRAINING_TEXT_BUFFER as u32, 1, 0]);
     }
     let (mut x1, mut y1, mut x2, mut y2) = (0i32, 0i32, 0i32, 0i32);
-    type DrawPitch = unsafe extern "C" fn(u32, u32, u32, u32, *mut i32, *mut i32, *mut i32, *mut i32, u32, u32, u32);
+    type DrawPitch = unsafe extern "C" fn(u32, u32, u32, u32, *mut i32, *mut i32, *mut i32, *mut i32, u32, u32, f32);
     let draw_pitch: DrawPitch = core::mem::transmute(FN_DRAW_PITCH as usize);
-    draw_pitch(0xb4, 0xc8, 0x2c5, 0x19e, &mut x1, &mut y1, &mut x2, &mut y2, 1, buttons, 0x4040_0000);
+    draw_pitch(0xb4, 0xc8, 0x2c5, 0x19e, &mut x1, &mut y1, &mut x2, &mut y2, 1, buttons, 3.0);
     let name_area = tel26_add_area(current_human_display(), [0xb9, 0xcd, 0x2c0, 0x199, 4, name_weights.as_ptr() as u32, 8, 0, 1, 0, u32::MAX]);
     let levels = tel26_add_area(current_human_display(), [0xb9, 0xcd, 0x2c0, 0x199, 5, level_weights.as_ptr() as u32, 8, 0, 1, 0, u32::MAX]);
     let targets = tel26_add_area(current_human_display(), [0xb9, 0xcd, 0x2c0, 0x199, 5, target_weights.as_ptr() as u32, 8, 0, 1, 0, u32::MAX]);

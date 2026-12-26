@@ -2151,6 +2151,7 @@ pub(crate) unsafe extern "thiscall" fn is_stadium_in_use(this: u32, stadium: u32
 compare_value!(compare_is_stadium_in_use, is_stadium_in_use, IDX_IS_STADIUM_IN_USE as u32, (estadio: u32, dia: u32, ano: u32, fatia: u32) -> u32);
 
 /// Calls the original routine (ret 4) with eax = year and ecx = this, as its only caller does.
+#[cfg(target_arch = "x86")]
 pub(crate) unsafe fn call_original_with_year(o: u32, this: u32, year: u32) -> u32 {
     let r: u32;
     core::arch::asm!(
@@ -2753,4 +2754,10 @@ pub(crate) struct ScanFilter {
     pub(crate) stage: u8,
     pub(crate) side: u8,
     pub(crate) with_odd: u8,
+}
+
+/// The 64-bit build has no original code to call.
+#[cfg(target_arch = "x86_64")]
+pub(crate) unsafe fn call_original_with_year(_o: u32, _this: u32, _year: u32) -> u32 {
+    unreachable!()
 }

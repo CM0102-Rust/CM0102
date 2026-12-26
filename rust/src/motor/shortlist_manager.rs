@@ -97,7 +97,7 @@ pub(crate) unsafe fn staff_state_byte_0b(person: Staff) -> u8 {
 /// Original: `Shortlist_Manager::make_club_bids` (0x84a020, shortlist_manager.cpp, thiscall, ret 4).
 pub(crate) unsafe extern "thiscall" fn make_club_bids(this: u32, club: u32) {
     let club = Club(club);
-    let renovar: unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32, u32, u32) = core::mem::transmute(FN_CONTRACT_MANAGER_OFFER_CONTRACT as usize);
+    let renovar: unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, f64, u32) = core::mem::transmute(FN_CONTRACT_MANAGER_OFFER_CONTRACT as usize);
     let mut week = [0u32; 2];
     exe::date_add_days(G_CURRENT_DATE, (&mut week) as *mut [u32; 2] as u32, 7);
     let pdata = week.as_mut_ptr() as u32;
@@ -286,7 +286,7 @@ pub(crate) unsafe extern "thiscall" fn make_club_bids(this: u32, club: u32) {
                             };
                             if let Some(f) = factor {
                                 let b = f.to_bits();
-                                renovar(read_usize(G_CONTRACT_MANAGER), p.addr(), 0, 0, u32::MAX, b as u32, (b >> 32) as u32, 2);
+                                renovar(read_usize(G_CONTRACT_MANAGER), p.addr(), 0, 0, u32::MAX, f64::from_bits(b), 2);
                             }
                         }
                     }

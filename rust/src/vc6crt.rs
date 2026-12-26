@@ -108,7 +108,7 @@ const IAT_LCMAP_STRING_A: u32 = 0x9670a8;
 /// The address in the import slot, as a function of type F.
 pub(crate) unsafe fn iat<F: Copy>(slot: u32) -> F {
     let f = *(slot as *const u32);
-    core::mem::transmute_copy(&f)
+    core::mem::transmute_copy(&(f as usize))
 }
 
 unsafe fn rd(a: u32) -> u32 {
@@ -2097,6 +2097,7 @@ unsafe fn store(pointer: u32, v: i32, longone: i8) {
     }
 }
 
+#[cfg(target_arch = "x86")]
 core::arch::global_asm!(
     ".globl _vc6_sscanf_entry",
     "_vc6_sscanf_entry:",
@@ -2110,9 +2111,12 @@ core::arch::global_asm!(
     sscanf_v = sym sscanf_v,
 );
 
+#[cfg(target_arch = "x86")]
 extern "C" {
     fn vc6_sscanf_entry();
 }
+#[cfg(target_arch = "x86_64")]
+use crate::variadic_x64::sscanf as vc6_sscanf_entry;
 
 /// Original: `atol` (0x947311, cdecl): blanks, a sign, then decimal digits (wrapping as the original).
 pub unsafe extern "C" fn atol(s: u32) -> i32 {
@@ -3008,6 +3012,7 @@ pub unsafe extern "C" fn qsort(base: u32, num: u32, width: u32, compare: u32) {
 // longjmp calls: `_global_unwind2` (0x9451dc, RtlUnwind through the import table), `_local_unwind2` (0x94521e, the
 // __finally handlers of the frames between), its handler `_unwind_handler` (0x9451fc) and `_NLG_Notify` (0x9452b2, the
 // debugger's notice: three globals at 0xad6bfc). The read probe (`_ValidateEH3RN`'s probe, 0x94e432) is in Rust below.
+#[cfg(target_arch = "x86")]
 core::arch::global_asm!(
     ".globl _vc6_setjmp3",
     "_vc6_setjmp3:",
@@ -3198,6 +3203,7 @@ core::arch::global_asm!(
     probe = sym probe_read4,
 );
 
+#[cfg(target_arch = "x86")]
 extern "C" {
     pub(crate) fn vc6_setjmp3();
     pub(crate) fn vc6_longjmp();
@@ -3267,11 +3273,19 @@ fn routines() -> Vec<(Prologue, u32, bool)> {
         (lib(0x947299), clock as *const () as u32, false),
         (lib(0x946c40), localtime as *const () as u32, false),
         (lib(0x946ebb), time as *const () as u32, false),
+        #[cfg(target_arch = "x86")]
         (lib(0x947998), vc6_setjmp3 as *const () as u32, false),
+        #[cfg(target_arch = "x86")]
         (lib(0x94791c), vc6_longjmp as *const () as u32, false),
+        #[cfg(target_arch = "x86_64")] // its setjmp is `t2k_setjmp_guard` itself
+        (lib(0x94791c), crate::motor::t2k_longjmp as *const () as u32, false),
+        #[cfg(target_arch = "x86")]
         (lib(0x9451dc), vc6_global_unwind2 as *const () as u32, false),
+        #[cfg(target_arch = "x86")]
         (lib(0x9451fc), vc6_unwind_handler as *const () as u32, false),
+        #[cfg(target_arch = "x86")]
         (lib(0x94521e), vc6_local_unwind2 as *const () as u32, false),
+        #[cfg(target_arch = "x86")]
         (lib(0x9452b2), vc6_nlg_notify as *const () as u32, false),
         (lib(0x94e432), probe_read4 as *const () as u32, false),
         (lib(0x946fd8), vc6_sscanf_entry as *const () as u32, false),
@@ -3297,7 +3311,7 @@ fn routines() -> Vec<(Prologue, u32, bool)> {
 
 /// A routine hooked only in the standalone exe (its prologue bytes are not checked there).
 const fn lib(address: u32) -> Prologue {
-    Prologue { address: address as usize, bytes: &[] }
+    Prologue { address: (address as usize as u32), bytes: &[] }
 }
 
 static IN_DLL: AtomicBool = AtomicBool::new(false);
@@ -3329,20 +3343,20 @@ pub unsafe fn install() {
     let mut n = 0;
     if standalone {
         for (address, f) in crate::vc6stdio::routines() {
-            crate::detours::hook_plain(&format!("crt {:#x}", address), &lib(address), f as usize);
+            crate::detours::hook_plain(&format!("crt {:#x}", address), &lib(address), f as usize as u32);
             n += 1;
         }
         for (address, f) in crate::vc6spawn::routines() {
-            crate::detours::hook_plain(&format!("crt {:#x}", address), &lib(address), f as usize);
+            crate::detours::hook_plain(&format!("crt {:#x}", address), &lib(address), f as usize as u32);
             n += 1;
         }
         for (address, f) in crate::vc6math::routines() {
-            crate::detours::hook_plain(&format!("crt {:#x}", address), &lib(address), f as usize);
+            crate::detours::hook_plain(&format!("crt {:#x}", address), &lib(address), f as usize as u32);
             n += 1;
         }
     }
     for (p, f, dll) in routines() {
-        if (standalone || dll) && crate::detours::hook_plain(&format!("crt {:#x}", p.address), &p, f as usize).is_some() {
+        if (standalone || dll) && crate::detours::hook_plain(&format!("crt {:#x}", p.address), &p, f as usize as u32).is_some() {
             n += 1;
         }
     }
@@ -3357,6 +3371,7 @@ pub unsafe fn log_globals() {
         return;
     }
     if !crate::standalone::active() && std::env::current_exe().map(|p| p.with_file_name("crt_selftest.txt").exists()).unwrap_or(false) {
+        #[cfg(target_arch = "x86")]
         crate::vc6test::run();
     }
     let mut s = core::slice::from_raw_parts(0xde2f80 as *const u8, 0xde4740 - 0xde2f80).to_vec();

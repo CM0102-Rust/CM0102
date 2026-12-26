@@ -500,8 +500,8 @@ pub(crate) unsafe extern "C" fn create_save_file_summary_screen() {
     comp_lang_format()(JOB_TEXT, 0x990f7c);
     tel26_area_button([ok, 0, 0, 0x30, job_colour(JOB_COLOUR_317E), 0xc, 3, job_colour(JOB_COLOUR_3184), JOB_TEXT as u32, 1, 0]);
     let (mut left, mut top, mut right, mut bottom) = (0i32, 0i32, 0i32, 0i32);
-    let pitch: unsafe extern "C" fn(i32, i32, i32, i32, *mut i32, *mut i32, *mut i32, *mut i32, u32, i32, u32) -> u32 = core::mem::transmute(FN_DRAW_PITCH as usize);
-    pitch(0x8c, 0xaf, 0x2e8, 0x1b7, &mut left, &mut top, &mut right, &mut bottom, 1, ok as i32, 0x4080_0000);
+    let pitch: unsafe extern "C" fn(i32, i32, i32, i32, *mut i32, *mut i32, *mut i32, *mut i32, u32, i32, f32) -> u32 = core::mem::transmute(FN_DRAW_PITCH as usize);
+    pitch(0x8c, 0xaf, 0x2e8, 0x1b7, &mut left, &mut top, &mut right, &mut bottom, 1, ok as i32, 4.0);
     let area = tel26_add_area(current_human_display(), [0x91, 0xb9, 0x2e3, 0x1b2, 2, weights.as_ptr() as u32, 0xc, 0, 1, 0, u32::MAX]);
     let x = (594.0f64 / ((weights[0] as f64 + weights[1] as f64) / weights[0] as f64) + 146.0) as i32;
     let mut row: i32 = 0;

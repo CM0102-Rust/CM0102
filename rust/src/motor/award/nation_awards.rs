@@ -613,10 +613,10 @@ pub(crate) unsafe fn nation_awards_award_from_ratings_with(this: u32, today: u32
         covered!("sx04b_3 shortlist filled");
         let clear: unsafe extern "thiscall" fn(u32) = core::mem::transmute(FN_AWARD_SHORTLIST_CLEAR as usize);
         clear(shortlist);
-        let add: unsafe extern "thiscall" fn(u32, u32, u32, f32) -> u32 = core::mem::transmute(FN_AWARD_SHORTLIST_ADD_ENTRY as usize);
+        let add: unsafe extern "thiscall" fn(u32, u32, u32, u32) -> u32 = core::mem::transmute(FN_AWARD_SHORTLIST_ADD_ENTRY as usize);
         for k in 0..n.max(0) as u32 {
             let person = entry(k).person();
-            add(shortlist, person.addr(), person.club_job().addr(), ratings_shortlist_score(entry(k), mode as u8));
+            add(shortlist, person.addr(), person.club_job().addr(), ratings_shortlist_score(entry(k), mode as u8).to_bits());
         }
         if announce {
             let f: unsafe extern "thiscall" fn(u32, u32, u32, u32) = core::mem::transmute(FN_AWARD_SHORTLIST_ANNOUNCE as usize);

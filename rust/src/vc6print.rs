@@ -1096,6 +1096,7 @@ pub unsafe extern "C" fn vsprintf(out: u32, format: u32, ap: u32) -> i32 {
 }
 
 // `sprintf` (0x944c9f, cdecl, variadic): the address of its first variable argument is the `va_list` of `vsprintf`.
+#[cfg(target_arch = "x86")]
 core::arch::global_asm!(
     ".globl _vc6_sprintf_entry",
     "_vc6_sprintf_entry:",
@@ -1109,12 +1110,15 @@ core::arch::global_asm!(
     vsprintf = sym vsprintf,
 );
 
+#[cfg(target_arch = "x86")]
 extern "C" {
     fn vc6_sprintf_entry();
 }
 
 /// The address of the `sprintf` entry (the trampoline above).
 pub fn sprintf_entry() -> u32 {
+    #[cfg(target_arch = "x86_64")]
+    use crate::variadic_x64::sprintf as vc6_sprintf_entry;
     vc6_sprintf_entry as *const () as u32
 }
 

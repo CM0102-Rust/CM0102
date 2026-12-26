@@ -817,7 +817,7 @@ pub(crate) unsafe extern "thiscall" fn scout_record(t: u32, which: i8, manager: 
     let mut p = manager;
     if (0..=9).contains(&which) && p.is_null() {
         let team = read_i16(G_SCREEN_MANAGER_CURRENT_SLOT) as i32;
-        p = core::ptr::read_unaligned((0xb74c26 + team * 0x300) as u32 as *const *const i32);
+        p = (core::ptr::read_unaligned((0xb74c26 + team * 0x300) as u32 as *const u32) as *const i32);
     }
     if !(0..=9).contains(&which) || p.is_null() {
         show_error_at(SCOUT_MANAGER_CPP, if !(0..=9).contains(&which) { 0xff } else { 0x109 });

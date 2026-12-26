@@ -425,9 +425,9 @@ pub(crate) unsafe extern "thiscall" fn update_board_confidence_after_match(this:
     if marks & 0x2810 == 0 {
         let text: unsafe extern "thiscall" fn(u32, u32, u32, u32, i32, u32, i32, i32, u32, u32, u32, u32, u32, u32, u32, u32) -> u32 =
             core::mem::transmute(FN_MANAGER_MANAGER_BUILD_BOARD_MATCH_REACTION_TEXT as usize);
-        let human: unsafe extern "thiscall" fn(u32, u32) -> u32 = core::mem::transmute(FN_NEWS_CLUB_HAS_HUMAN_MANAGER as usize);
+        let human: unsafe extern "stdcall" fn(u32) -> u32 = core::mem::transmute(FN_NEWS_CLUB_HAS_HUMAN_MANAGER as usize);
         if text(this, club.addr(), other.addr(), fixture.competition().addr(), fl as i16 as i32, 0xad9c64, -1, -1, 0, 0, 0, 0, 0, 0, 0, 0) != 0
-            && human(read_usize(G_NEWS), club.addr()) != 0
+            && human(club.addr()) != 0
         {
             let c6 = conf6();
             if c6 > 0x1a5e {
@@ -6190,6 +6190,7 @@ pub(crate) unsafe extern "thiscall" fn board_story_recorder(this: u32, club: u32
 
 /// Calls the original as the game would and returns the byte it finds at its league size local ([esp+0x2b] of its
 /// frame: the aligned frame base − 0x2b1), read just before the call.
+#[cfg(target_arch = "x86")]
 pub(crate) unsafe fn board_week_call_original(f: u32, this: u32) -> u8 {
     let mut residue: u32 = 0;
     core::arch::asm!(
@@ -12217,3 +12218,9 @@ impl BanAppealItem {
 pub(crate) const BAN_APPEAL_REFUSED: u8 = 0;
 
 pub(crate) const BAN_APPEAL_UPHELD: u8 = 1;
+
+/// The 64-bit build has no original code to call.
+#[cfg(target_arch = "x86_64")]
+pub(crate) unsafe fn board_week_call_original(_f: u32, _this: u32) -> u8 {
+    unreachable!()
+}

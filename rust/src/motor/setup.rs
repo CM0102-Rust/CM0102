@@ -793,7 +793,7 @@ pub(crate) unsafe extern "C" fn create_game_from_setup_file(cfg: *const u8, qst:
         }
     }
     write_u32(slot(), p as u32);
-    *core::ptr::read_unaligned((p + staff::COMMON_NAME) as *const *mut u8) = 0;
+    *(core::ptr::read_unaligned((p + staff::COMMON_NAME) as *const u32) as *mut u8) = 0;
     exe::date_set(p + staff::DATE_OF_BIRTH, 1, 0, 0x7ae, -1);
     write_u16(p + staff::YEAR_OF_BIRTH, 0x7ae);
     write_u32(p + staff::NATIONAL_JOB, 0);
@@ -1382,7 +1382,7 @@ pub(crate) unsafe extern "C" fn free_game_data(tela: u32) -> u32 {
     let virtual_ = |g: u32| {
         let p = read_usize(g);
         if p != 0 {
-            let d: unsafe extern "thiscall" fn(u32, u32) = core::mem::transmute((**(p as *const *const u32)) as usize);
+            let d: unsafe extern "thiscall" fn(u32, u32) = core::mem::transmute((*(*(p as *const u32) as *const u32)) as usize);
             d(p, 1);
             write_usize(g, 0);
         }
@@ -6409,7 +6409,7 @@ pub(crate) unsafe extern "C" fn game_settings_box_build() {
     let text: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_LANGLIB_SPRINTF as usize);
     let format: unsafe extern "C" fn(u32, u32, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF as usize);
     let version: unsafe extern "C" fn(u32, u32) -> u32 = core::mem::transmute(FN_UTILS_GET_VERSION_STRING as usize);
-    let pitch: unsafe extern "C" fn(i32, i32, i32, i32, *mut i32, *mut i32, *mut i32, *mut i32, u32, u32, u32) -> u32 = core::mem::transmute(FN_DRAW_PITCH as usize);
+    let pitch: unsafe extern "C" fn(i32, i32, i32, i32, *mut i32, *mut i32, *mut i32, *mut i32, u32, u32, f32) -> u32 = core::mem::transmute(FN_DRAW_PITCH as usize);
     let currency_name: unsafe extern "C" fn(u32, u32, u32) -> u32 = core::mem::transmute(FN_CASH_GET_CURRENCY_NAME as usize);
     let font_index: unsafe extern "thiscall" fn(u32) -> u32 = core::mem::transmute(FN_CONFIG_GET_FONT_INDEX as usize);
     let font_name: unsafe extern "C" fn(u32, u32, u32) = core::mem::transmute(FN_FONT_GET_MODE_NAME as usize);
@@ -6464,7 +6464,7 @@ pub(crate) unsafe extern "C" fn game_settings_box_build() {
     text(SETUP_TEXT, 0x990f7c); // "Ok"
     exe::screenmanager_add_area_button(SCREEN_MANAGER, bottom_area, 1, 0, 0x30, grey, 0xc, 3, pale, SETUP_TEXT, 0x29, 0);
     let (mut left, mut upper, mut right, mut lower) = (0i32, 0i32, 0i32, 0i32);
-    pitch(0xa5, y + 0x1e, 0x2d4, low - 0x32, &mut left, &mut upper, &mut right, &mut lower, 1, bottom_area, 0x40800000);
+    pitch(0xa5, y + 0x1e, 0x2d4, low - 0x32, &mut left, &mut upper, &mut right, &mut lower, 1, bottom_area, 4.0);
     let (list_top, list_bottom) = ((y + 0x23) as u32, (low - 0x37) as u32);
     if languages == 1 {
         rows = 0xe;

@@ -15,7 +15,7 @@ use crate::registro::linha;
 use crate::{rng, date, win};
 
 pub struct Prologue {
-    pub address: usize,
+    pub address: u32,
     pub bytes: &'static [u8],
 }
 
@@ -34,8 +34,8 @@ static mut GAME_ESP: u32 = 0;
 /// calling a routine that preserves it (`exe::utils_random` does push ecx/pop ecx); the exit stub used ECX and the
 /// patch's 9-iteration loop at 0x602610 never reached 0 (CLZ, 25/10/2026).
 static mut GAME_ECX: u32 = 0;
-pub(crate) const STACK: usize = 1 << 20;
-pub(crate) const STACK_BASE: usize = 0x0ff0_0000;
+pub(crate) const STACK: u32 = 1 << 20;
+pub(crate) const STACK_BASE: u32 = 0x0ff0_0000;
 const ARG_DWORDS: u32 = 28; // dwords copied from the game's stack: langlib_sprintf (rx04_2) takes up to 26 (0x748782: add esp, 0x68); 31 is the most the stub's 8-bit push offset holds
 
 /// The game's thread (the one that installs the detours): the only one that runs on the private stack.
@@ -64,15 +64,15 @@ const POISON_SPAN: u32 = 64 << 10;
 // Trampolines and stubs (16 to 256 bytes each) come from blocks of BLOCK bytes reserved at once. Before, each one was
 // a VirtualAlloc(NULL), and Windows reserves 64 KB per call: with ~1,570 detours (2 per routine in the simulation) that was
 // ~200 MB of address space, from 0x03440000 up to near the private stack (01/11/2026).
-const BLOCK: usize = 2 << 20; // ~7,000 detours in the simulation (288 bytes each); when used up, reserve another
-static STUBS: std::sync::Mutex<(usize, usize, usize, usize)> = std::sync::Mutex::new((0, 0, 0, 0)); // (free, end, blocks, used)
+const BLOCK: u32 = 2 << 20; // ~7,000 detours in the simulation (288 bytes each); when used up, reserve another
+static STUBS: std::sync::Mutex<(u32, u32, u32, u32)> = std::sync::Mutex::new((0, 0, 0, 0)); // (free, end, blocks, used)
 
 /// `n` bytes of executable memory (aligned to 16; 0 if Windows refuses).
-unsafe fn executable(n: usize) -> usize {
+pub(crate) unsafe fn executable(n: u32) -> u32 {
     let n = (n + 15) & !15;
     let mut g = STUBS.lock().unwrap_or_else(|e| e.into_inner());
     if g.1 - g.0 < n {
-        let b = win::VirtualAlloc(core::ptr::null_mut(), BLOCK, win::MEM_COMMIT | win::MEM_RESERVE, win::PAGE_EXECUTE_READWRITE) as usize;
+        let b = win::VirtualAlloc(core::ptr::null_mut(), BLOCK as usize, win::MEM_COMMIT | win::MEM_RESERVE, win::PAGE_EXECUTE_READWRITE) as u32;
         if b == 0 {
             return 0;
         }
@@ -87,7 +87,7 @@ unsafe fn executable(n: usize) -> usize {
 /// The stubs line in ddraw.log: how many blocks, how much used and where the last one is.
 pub fn stub_summary() {
     let g = *STUBS.lock().unwrap_or_else(|e| e.into_inner());
-    if ISOLATE.load(std::sync::atomic::Ordering::Relaxed) {
+    if cfg!(target_arch = "x86") && ISOLATE.load(std::sync::atomic::Ordering::Relaxed) { // no private stack in 64 bits
         // the private stack starts zeroed: the lowest nonzero dword is the deepest ever written (with the detector,
         // the poisoned span); past POISON_SPAN, increase the span
         let mut p = STACK_BASE;
@@ -103,21 +103,24 @@ pub fn stub_summary() {
 /// Entry stub: writes the return address; if already on the private stack (nested call), it just
 /// jumps; otherwise switches stacks, copies the arguments, calls `target` and returns discounting the
 /// arguments the routine popped (works for cdecl, stdcall and thiscall; ecx = this is preserved).
-pub unsafe fn isolate(target: usize) -> usize {
+pub unsafe fn isolate(target: u32) -> u32 {
     isolate_with(target, true)
 }
 
 /// The same for Windows functions (IAT entries): the garbage detector does not fill the stack before them, because
 /// Windows code does not read the game's garbage and the next detoured routine coming from outside poisons again.
-pub unsafe fn isolate_import(target: usize) -> usize {
+pub unsafe fn isolate_import(target: u32) -> u32 {
     isolate_with(target, false)
 }
 
-unsafe fn isolate_with(target: usize, poison: bool) -> usize {
+unsafe fn isolate_with(target: u32, poison: bool) -> u32 {
+    if cfg!(target_arch = "x86_64") {
+        return target; // the private stack is for the original's uninitialized locals: there is no original code there
+    }
     static TOP: std::sync::OnceLock<u32> = std::sync::OnceLock::new();
     let top = *TOP.get_or_init(|| {
         // Fixed address, just below the allocator's regions: stack addresses must not vary.
-        let p = win::VirtualAlloc(STACK_BASE as *mut c_void, STACK, win::MEM_COMMIT | win::MEM_RESERVE, win::PAGE_READWRITE) as usize;
+        let p = win::VirtualAlloc(STACK_BASE as *mut c_void, STACK as usize, win::MEM_COMMIT | win::MEM_RESERVE, win::PAGE_READWRITE) as u32;
         if p == 0 { 0 } else { (p + STACK - 16) as u32 }
     });
     let code = executable(320);
@@ -129,7 +132,7 @@ unsafe fn isolate_with(target: usize, poison: bool) -> usize {
     let le = |v: u32| v.to_le_bytes();
     let (ret_slot, game_esp) = (&raw mut RETURN_TO as u32, &raw mut GAME_ESP as u32);
     let mut c: Vec<u8> = Vec::new();
-    let rel = |c: &Vec<u8>, target: usize| ((target as isize - (code + c.len() + 4) as isize) as i32).to_le_bytes();
+    let rel = |c: &Vec<u8>, target: u32| ((target as i32 - (code + (c.len() as u32) + 4) as i32) as i32).to_le_bytes();
     // performance (branch desempenho): another thread (a parallel region, crate::parallel) does not use the private
     // stack, which is one for the game's thread: mov eax, fs:[0x24] (the thread id); cmp eax, the game's; jne target
     c.extend([0x64, 0xa1, 0x24, 0x00, 0x00, 0x00, 0x3d]);
@@ -209,8 +212,8 @@ static mut SAVED_EAX: u32 = 0;
 /// do not preserve it; the game's compiled code does not rely on that, but the third-party patch does). Swaps the
 /// return address for ours, saves ECX and the return address on ECX_STACK and, on the way back, restores both; EAX (the
 /// result) passes untouched. The depth of the game's stack does not change.
-pub unsafe fn preserve_ecx(target: usize) -> usize {
-    let code = executable(96);
+pub unsafe fn preserve_ecx(target: u32) -> u32 {
+    let code = if cfg!(target_arch = "x86_64") { 0 } else { executable(96) };
     if code == 0 {
         return target;
     }
@@ -228,9 +231,9 @@ pub unsafe fn preserve_ecx(target: usize) -> usize {
     c.extend(le(0));
     c.extend([0x8b, 0x48, 0xf8]); // mov ecx, [eax-8] (the this of thiscalls)
     c.push(0xe9); // jmp target
-    let r = ((target as isize - (code + c.len() + 4) as isize) as i32).to_le_bytes();
+    let r = ((target as i32 - (code + (c.len() as u32) + 4) as i32) as i32).to_le_bytes();
     c.extend(r);
-    let after = code + c.len();
+    let after = code + (c.len() as u32);
     c[after_at..after_at + 4].copy_from_slice(&le(after as u32));
     c.push(0xa3); c.extend(le(saved)); // mov [SAVED_EAX], eax
     c.push(0xa1); c.extend(le(top)); // mov eax, [ECX_TOP]
@@ -247,8 +250,8 @@ pub unsafe fn preserve_ecx(target: usize) -> usize {
 /// arguments; call; add esp; pop ecx; ret. Keeps calls and returns matched (the return swap of
 /// `preservar_ecx` defeats the processor's return prediction and doubled the career's time, with the draw
 /// `exe::utils_random` called billions of times).
-pub unsafe fn preserve_ecx_cdecl(target: usize, n: u8) -> usize {
-    let code = executable(64);
+pub unsafe fn preserve_ecx_cdecl(target: u32, n: u8) -> u32 {
+    let code = if cfg!(target_arch = "x86_64") { 0 } else { executable(64) };
     if code == 0 {
         return target;
     }
@@ -257,7 +260,7 @@ pub unsafe fn preserve_ecx_cdecl(target: usize, n: u8) -> usize {
         c.extend([0xff, 0x74, 0x24, 4 * n + 4]); // push dword [esp + 4n + 4] (the last argument first)
     }
     c.push(0xe8); // call target
-    let r = ((target as isize - (code + c.len() + 4) as isize) as i32).to_le_bytes();
+    let r = ((target as i32 - (code + (c.len() as u32) + 4) as i32) as i32).to_le_bytes();
     c.extend(r);
     c.extend([0x83, 0xc4, 4 * n, 0x59, 0xc3]); // add esp, 4n; pop ecx; ret
     core::ptr::copy_nonoverlapping(c.as_ptr(), code as *mut u8, c.len());
@@ -266,10 +269,10 @@ pub unsafe fn preserve_ecx_cdecl(target: usize, n: u8) -> usize {
 
 /// Special `target`: the original routine itself (only makes sense with the private stack, so the
 /// original runs isolated like the rewritten ones and the simulation modes are comparable).
-pub const PASSTHROUGH: usize = 0;
+pub const PASSTHROUGH: u32 = 0;
 
 /// Detours `p.address` to `target`. Returns the trampoline (the original routine), or None if refused.
-pub unsafe fn hook(name: &str, p: &Prologue, target: usize) -> Option<usize> {
+pub unsafe fn hook(name: &str, p: &Prologue, target: u32) -> Option<u32> {
     hook_with(name, p, |tramp| {
         let target = if target == PASSTHROUGH { tramp } else { target };
         // only in the patched exe (third-party code relies on ECX; the game's does not, and the generic stub doubles the
@@ -282,12 +285,12 @@ pub unsafe fn hook(name: &str, p: &Prologue, target: usize) -> Option<usize> {
 
 /// A detour straight to `target`, on the game's stack (no private stack, no ECX wrapper): the C runtime's start-up
 /// and heap (`vc6crt.rs`), which run before and under everything else.
-pub unsafe fn hook_plain(name: &str, p: &Prologue, target: usize) -> Option<usize> {
+pub unsafe fn hook_plain(name: &str, p: &Prologue, target: u32) -> Option<u32> {
     hook_with(name, p, |_| target)
 }
 
 /// Stack probe detour (`CM_SONDA_PILHA`, diagnosis): the original runs on the game's stack between the probe stubs.
-pub unsafe fn hook_probe(name: &str, p: &Prologue, inside: bool) -> Option<usize> {
+pub unsafe fn hook_probe(name: &str, p: &Prologue, inside: bool) -> Option<u32> {
     hook_with(name, p, |tramp| crate::stack_probe::build_stub(tramp, inside))
 }
 
@@ -300,7 +303,7 @@ pub unsafe fn count_calls(name: &str, p: &Prologue, counter: *mut u32) -> bool {
         *c.add(1) = 0x05;
         core::ptr::write_unaligned(c.add(2) as *mut u32, counter as u32);
         write_jmp(c.add(6), tramp);
-        c as usize
+        c as u32
     })
     .is_some()
 }
@@ -323,22 +326,22 @@ static mut VERDICTS: Vec<bool> = Vec::new();
 /// The snapshot: the verdict of each ASSINATURAS line with the current bytes (call before detouring anything).
 pub unsafe fn check_signatures() {
     use crate::signatures::ASSINATURAS;
-    let v: Vec<bool> = ASSINATURAS.iter().map(|a| check_range(a.0)).collect();
+    let v: Vec<bool> = ASSINATURAS.iter().map(|a| check_range(a.0 as u32)).collect();
     VERDICTS = v;
 }
 
 /// false = the routine is in the table and the bytes match neither of the two versions.
-unsafe fn signature_matches(address: usize) -> bool {
+unsafe fn signature_matches(address: u32) -> bool {
     use crate::signatures::ASSINATURAS;
-    let Ok(k) = ASSINATURAS.binary_search_by_key(&address, |a| a.0) else { return true };
+    let Ok(k) = ASSINATURAS.binary_search_by_key(&address, |a| (a.0 as u32)) else { return true };
     let v = &*core::ptr::addr_of!(VERDICTS);
     if k < v.len() { v[k] } else { check_range(address) }
 }
 
-unsafe fn check_range(address: usize) -> bool {
+unsafe fn check_range(address: u32) -> bool {
     use crate::signatures::ASSINATURAS;
     use std::sync::atomic::Ordering::Relaxed;
-    let Ok(k) = ASSINATURAS.binary_search_by_key(&address, |a| a.0) else { return true };
+    let Ok(k) = ASSINATURAS.binary_search_by_key(&address, |a| (a.0 as u32)) else { return true };
     let t = std::time::Instant::now();
     let (_, n, original, r1080) = ASSINATURAS[k];
     let mut h: u64 = 0xcbf29ce484222325; // FNV-1a 64 (the same as assinaturas.py)
@@ -362,19 +365,22 @@ pub fn signature_summary() {
 }
 
 /// Core of the detours: checks the routine and the bytes, builds the trampoline and jumps to `target(trampoline)`.
-unsafe fn hook_with(name: &str, p: &Prologue, target: impl FnOnce(usize) -> usize) -> Option<usize> {
+unsafe fn hook_with(name: &str, p: &Prologue, target: impl FnOnce(u32) -> u32) -> Option<u32> {
     if crate::standalone::active() {
         // standalone exe: no original bytes to check nor to keep. The "original" is the Rust version already hooked
         // there (the C runtime's, under the simulation's hooks); otherwise a stub that stops with the address.
         let at = p.address as *const u8;
         let tramp = if *at == 0xe9 {
-            p.address + 5 + core::ptr::read_unaligned(at.add(1) as *const i32) as usize
+            p.address + 5 + core::ptr::read_unaligned(at.add(1) as *const i32) as u32
         } else {
             let t = executable(16) as *mut u8;
             crate::standalone::fallback_stub(p.address, t);
-            t as usize
+            t as u32
         };
-        write_jmp(p.address as *mut u8, target(tramp));
+        let target = target(tramp);
+        #[cfg(target_arch = "x86_64")]
+        let target = crate::abi_x64::adapt(p.address, target);
+        write_jmp(p.address as *mut u8, target);
         return Some(tramp);
     }
     if !signature_matches(p.address) {
@@ -393,8 +399,8 @@ unsafe fn hook_with(name: &str, p: &Prologue, target: impl FnOnce(usize) -> usiz
         return None;
     }
     let m = build_trampoline(p, tramp);
-    write_jmp(tramp.add(m), p.address + n);
-    let target = target(tramp as usize);
+    write_jmp(tramp.add(m as usize), p.address + (n as u32));
+    let target = target(tramp as u32);
 
     let mut old_protect = 0u32;
     win::VirtualProtect(p.address as *mut c_void, n, win::PAGE_EXECUTE_READWRITE, &mut old_protect);
@@ -404,49 +410,49 @@ unsafe fn hook_with(name: &str, p: &Prologue, target: impl FnOnce(usize) -> usiz
     }
     win::VirtualProtect(p.address as *mut c_void, n, old_protect, &mut old_protect);
     win::FlushInstructionCache(win::GetCurrentProcess(), p.address as *const c_void, n);
-    linha(&format!("desvio {}: {:#x} -> {:#x} (original em {:#x})", name, p.address, target, tramp as usize));
+    linha(&format!("desvio {}: {:#x} -> {:#x} (original em {:#x})", name, p.address, target, tramp as u32));
     record_installed(p);
-    Some(tramp as usize)
+    Some(tramp as u32)
 }
 
 /// Prologues that end in a relative instruction (`call rel32` or `jcc rel8`), with its position
 /// in the bytes: the trampoline redoes the instruction with the absolute target. `engenharia-reversa/prologos.py`
 /// reads this table and accepts the relative instruction only at that position.
-pub const RELATIVAS: &[(usize, usize)] = &[(0x714d00, 4), (0x6f55c0, 4), (0x482a40, 3), (0x513a20, 3), (0x77a870, 3), (0x567b00, 4),
+pub const RELATIVAS: &[(u32, u32)] = &[(0x714d00, 4), (0x6f55c0, 4), (0x482a40, 3), (0x513a20, 3), (0x77a870, 3), (0x567b00, 4),
     (0x497910, 3), (0x727fa0, 2), (0x54d130, 0), (0x91a7b0, 3), (0x48e380, 4), (0x48f2d0, 4), (0x518640, 3), (0x68d010, 3), (0x401200, 3), (0x404490, 3), (0x406e20, 3), (0x40ad50, 3), (0x40ce50, 3), (0x40ea20, 3), (0x410820, 3), (0x4110c0, 3), (0x41d220, 3), (0x41df60, 3), (0x41f260, 3), (0x4210c0, 3), (0x421920, 3), (0x425b30, 3), (0x427610, 3), (0x429a70, 3), (0x42c060, 3), (0x42d520, 3), (0x42f4f0, 3), (0x4306d0, 3), (0x4319e0, 3), (0x432d70, 3), (0x433f70, 3), (0x435560, 3), (0x436610, 3), (0x437620, 3), (0x438b10, 3), (0x439c60, 3), (0x43b350, 3), (0x43c4c0, 3), (0x4c0e10, 3), (0x4c1880, 3), (0x4c30e0, 3), (0x4c4850, 3), (0x514030, 3), (0x515530, 3), (0x516650, 3), (0x517650, 3), (0x518670, 3), (0x550b80, 3), (0x551900, 3), (0x552850, 3), (0x554090, 3), (0x56aca0, 3), (0x56c480, 3), (0x56d550, 3), (0x56dd80, 3), (0x56f230, 3), (0x570dd0, 3), (0x5718a0, 3), (0x5735b0, 3), (0x5756c0, 3), (0x577000, 3), (0x57a2d0, 3), (0x57aab0, 3), (0x57d080, 3), (0x5839e0, 3), (0x58b480, 3), (0x58e330, 4), (0x592420, 3), (0x5930e0, 3), (0x595400, 3), (0x59a5a0, 4), (0x5b0b40, 3), (0x5b9440, 3), (0x5ba300, 3), (0x5bb560, 3), (0x5bb590, 3), (0x5bb5c0, 3), (0x5bcb50, 3), (0x5bd850, 3), (0x5be540, 3), (0x5bf4e0, 3), (0x5bfd50, 3), (0x5c22a0, 3), (0x5cc7d0, 4), (0x5d7b70, 3), (0x5d7bc0, 4), (0x5d8df0, 3), (0x5d9bc0, 3), (0x5dc2b0, 3), (0x5dce10, 3), (0x5de4f0, 3), (0x5e0820, 3), (0x5e8af0, 3), (0x5ea620, 3), (0x5eb4c0, 3), (0x5ec200, 3), (0x5f35e0, 3), (0x5f56b0, 3), (0x5f7820, 3), (0x5f89e0, 3), (0x617780, 0), (0x632250, 3), (0x6331a0, 3), (0x634270, 3), (0x634e60, 3), (0x636670, 3), (0x637020, 3), (0x638970, 3), (0x639440, 3), (0x639de0, 3), (0x63ae80, 3), (0x63c7a0, 3), (0x63ce90, 3), (0x63eb50, 3), (0x640900, 3), (0x645a40, 3), (0x64aca0, 3), (0x64ee50, 3), (0x6530c0, 3), (0x657580, 3), (0x65b710, 3), (0x65f830, 3), (0x661f00, 3), (0x662d50, 3), (0x6646d0, 3), (0x665550, 3), (0x665f30, 3), (0x66a630, 3), (0x66b080, 3), (0x66c140, 3), (0x66d9e0, 3), (0x6822e0, 3), (0x68b4d0, 3), (0x68dbc0, 0), (0x765e10, 3), (0x7667e0, 3), (0x766f20, 3), (0x789fb0, 3), (0x78a780, 3), (0x78b230, 3), (0x78c9d0, 3), (0x78e280, 3), (0x78f1f0, 3), (0x78ff60, 3), (0x791710, 3), (0x797150, 3), (0x798a80, 3), (0x79f6f0, 3), (0x7c7f50, 3), (0x7c8d30, 3), (0x7ca6b0, 3), (0x7cb3f0, 3), (0x7ccae0, 3), (0x7cdb50, 3), (0x7ce930, 3), (0x7d0b60, 3), (0x7d1b60, 3), (0x7d3000, 3), (0x7e6130, 3), (0x7e6320, 3), (0x7e6350, 3), (0x7e9400, 3), (0x7ea140, 3), (0x7eaca0, 3), (0x7ecb50, 3), (0x7ed4e0, 3), (0x7ee200, 3), (0x7efbc0, 3), (0x7f0dd0, 3), (0x7f3460, 3), (0x7f4400, 3), (0x84d130, 3), (0x84e390, 3), (0x851190, 3), (0x853bb0, 3), (0x856180, 3), (0x858870, 3), (0x88c970, 3), (0x88ce00, 3), (0x88e800, 3), (0x88fe00, 3), (0x891980, 3), (0x8af630, 3), (0x8ba920, 3), (0x8fc580, 3), (0x8fd170, 3), (0x8fe900, 3), (0x8ff700, 3), (0x9024d0, 3), (0x9071f0, 3), (0x90a310, 3), (0x90b080, 3), (0x90f4d0, 3), (0x911df0, 3), (0x914ca0, 3), (0x9184a0, 3), (0x91e1e0, 3), (0x9204e0, 3), (0x9245f0, 3), (0x925040, 3), (0x9260e0, 3), (0x927a30, 3), (0x92b680, 3), (0x92c1b0, 3), (0x92ff60, 3), (0x645800, 3), (0x5230c0, 3), (0x5fb720, 3), (0x6306e0, 0), (0x532e00, 4), (0x580010, 3)];
 
 /// Copies the prologue to the trampoline, redoing the relative instruction from RELATIVAS. Returns the size
 /// written (the `jmp` back comes after).
-unsafe fn build_trampoline(p: &Prologue, tramp: *mut u8) -> usize {
+unsafe fn build_trampoline(p: &Prologue, tramp: *mut u8) -> u32 {
     let n = p.bytes.len();
     let Some(&(_, k)) = RELATIVAS.iter().find(|&&(a, _)| a == p.address) else {
         core::ptr::copy_nonoverlapping(p.bytes.as_ptr(), tramp, n);
-        return n;
+        return n as u32;
     };
-    core::ptr::copy_nonoverlapping(p.bytes.as_ptr(), tramp, k);
-    let op = p.bytes[k];
+    core::ptr::copy_nonoverlapping(p.bytes.as_ptr(), tramp, k as usize);
+    let op = p.bytes[k as usize];
     if op == 0xe8 {
-        let rel = i32::from_le_bytes([p.bytes[k + 1], p.bytes[k + 2], p.bytes[k + 3], p.bytes[k + 4]]);
-        let target = (p.address as isize + k as isize + 5 + rel as isize) as usize;
-        *tramp.add(k) = 0xe8;
-        core::ptr::write_unaligned(tramp.add(k + 1) as *mut i32, (target as isize - (tramp as isize + k as isize + 5)) as i32);
-        core::ptr::copy_nonoverlapping(p.bytes.as_ptr().add(k + 5), tramp.add(k + 5), n - k - 5);
-        n
+        let rel = i32::from_le_bytes([p.bytes[(k + 1) as usize], p.bytes[(k + 2) as usize], p.bytes[(k + 3) as usize], p.bytes[(k + 4) as usize]]);
+        let target = (p.address as i32 + k as i32 + 5 + rel as i32) as u32;
+        *tramp.add(k as usize) = 0xe8;
+        core::ptr::write_unaligned(tramp.add((k + 1) as usize) as *mut i32, (target as i32 - (tramp as i32 + k as i32 + 5)) as i32);
+        core::ptr::copy_nonoverlapping(p.bytes.as_ptr().add((k + 5) as usize), tramp.add((k + 5) as usize), n - (k as usize) - 5);
+        (n as u32)
     } else {
         // jcc rel8 becomes jcc rel32 (0f 8x): 4 more bytes
         assert!((0x70..0x80).contains(&op));
-        let target = (p.address as isize + k as isize + 2 + p.bytes[k + 1] as i8 as isize) as usize;
-        *tramp.add(k) = 0x0f;
-        *tramp.add(k + 1) = 0x80 + (op - 0x70);
-        core::ptr::write_unaligned(tramp.add(k + 2) as *mut i32, (target as isize - (tramp as isize + k as isize + 6)) as i32);
-        core::ptr::copy_nonoverlapping(p.bytes.as_ptr().add(k + 2), tramp.add(k + 6), n - k - 2);
-        n + 4
+        let target = (p.address as i32 + k as i32 + 2 + p.bytes[(k + 1) as usize] as i8 as i32) as u32;
+        *tramp.add(k as usize) = 0x0f;
+        *tramp.add((k + 1) as usize) = 0x80 + (op - 0x70);
+        core::ptr::write_unaligned(tramp.add((k + 2) as usize) as *mut i32, (target as i32 - (tramp as i32 + k as i32 + 6)) as i32);
+        core::ptr::copy_nonoverlapping(p.bytes.as_ptr().add((k + 2) as usize), tramp.add((k + 6) as usize), n - (k as usize) - 2);
+        ((n + 4) as u32)
     }
 }
 
-unsafe fn write_jmp(at: *mut u8, to: usize) {
+unsafe fn write_jmp(at: *mut u8, to: u32) {
     *at = 0xe9;
-    let rel = (to as isize - (at as isize + 5)) as i32;
+    let rel = (to as i32 - (at as i32 + 5)) as i32;
     core::ptr::write_unaligned(at.add(1) as *mut i32, rel);
 }
 
@@ -497,21 +503,21 @@ unsafe fn check_resolution() {
         linha("resolution: check without cm0102-1080.exe");
         return;
     };
-    let base = 0x400000usize;
-    let rd = |o: usize| core::ptr::read_unaligned((base + o) as *const u32) as usize;
+    let base = 0x400000u32;
+    let rd = |o: u32| core::ptr::read_unaligned((base + o) as *const u32) as u32;
     let pe = rd(0x3c);
-    let nsec = core::ptr::read_unaligned((base + pe + 6) as *const u16) as usize;
+    let nsec = core::ptr::read_unaligned((base + pe + 6) as *const u16) as u32;
     let opt = pe + 24;
     let (iat, iat_n) = (rd(opt + 96 + 12 * 8), rd(opt + 96 + 12 * 8 + 4));
-    let table = opt + core::ptr::read_unaligned((base + pe + 20) as *const u16) as usize;
+    let table = opt + core::ptr::read_unaligned((base + pe + 20) as *const u16) as u32;
     let mut total = 0;
     for k in 0..nsec {
         let s = table + 40 * k;
         let name = String::from_utf8_lossy(core::slice::from_raw_parts((base + s) as *const u8, 8)).trim_end_matches('\0').to_string();
         let (vsize, rva, rsize, raw) = (rd(s + 8), rd(s + 12), rd(s + 16), rd(s + 20));
-        let n = vsize.min(rsize).min(disk.len().saturating_sub(raw));
-        let mem = core::slice::from_raw_parts((base + rva) as *const u8, n);
-        let diffs: Vec<usize> = (0..n).filter(|&i| mem[i] != disk[raw + i] && !(iat..iat + iat_n).contains(&(rva + i))).collect();
+        let n = vsize.min(rsize).min(disk.len().saturating_sub(raw as usize) as u32);
+        let mem = core::slice::from_raw_parts((base + rva) as *const u8, n as usize);
+        let diffs: Vec<u32> = (0..n).filter(|&i| mem[i as usize] != disk[(raw + i) as usize] && !(iat..iat + iat_n).contains(&(rva + i))).collect();
         let examples: Vec<String> = diffs.iter().take(8).map(|&i| format!("{:#x}", base + rva + i)).collect();
         linha(&format!("resolution: check {} ({} bytes): {} differ {:?}", name, n, diffs.len(), examples));
         total += diffs.len();
@@ -529,7 +535,7 @@ unsafe fn check_resolution() {
 
 /// FNV-1a 64 of 0x401000..0x401000+TEXT_LEN in cm0102.exe, cm0102-portatil.exe and cm0102-1080.exe (the exes never
 /// change; CM_RESOLUCAO=1080 takes the first to the third before this check).
-const TEXT_LEN: usize = 0x5650e5;
+const TEXT_LEN: u32 = 0x5650e5;
 const OUR_TEXTS: [u64; 3] = [0x7af14da1f595ae30, 0x62afeb6b1b407585, 0xfd25058c59d683d5];
 const OUR_ENTRY: u32 = 0x547a13; // AddressOfEntryPoint (RVA; VA 0x947a13)
 
@@ -550,9 +556,9 @@ fn fnv(b: &[u8]) -> u64 {
 }
 
 unsafe fn our_exe() -> bool {
-    let pe = core::ptr::read_unaligned(0x40003c as *const u32) as usize;
+    let pe = core::ptr::read_unaligned(0x40003c as *const u32) as u32;
     let entry = core::ptr::read_unaligned((0x400000 + pe + 0x28) as *const u32);
-    let h = fnv(core::slice::from_raw_parts(0x401000 as *const u8, TEXT_LEN));
+    let h = fnv(core::slice::from_raw_parts(0x401000 as *const u8, TEXT_LEN as usize));
     let ours = entry == OUR_ENTRY && OUR_TEXTS.contains(&h);
     if !ours {
         linha(&format!("detours: patched exe (.text {:016x}, entry {:#x}): the signature snapshot and the engine detours wait for the 1st DirectDrawCreate", h, 0x400000 + entry));
@@ -571,7 +577,7 @@ unsafe fn our_exe() -> bool {
 // game's address, so they also go through here.
 
 /// The original box (or the jump of another DLL that detoured it before), through the trampoline.
-static mut ORIGINAL_BOX: usize = 0;
+static mut ORIGINAL_BOX: u32 = 0;
 
 #[link(name = "kernel32")]
 extern "system" {
@@ -592,7 +598,7 @@ unsafe extern "C" fn message_box(title: *const u8, text: *const u8, allow_exit: 
     };
     linha(&format!("msgbox {}-{:03} {} | {} [GetLastError {}]", *(0xae2c92 as *const u16), *(0xae2c90 as *const u16), read(title),
         read(text), last_error));
-    let original: unsafe extern "C" fn(*const u8, *const u8, u32) -> u32 = core::mem::transmute(ORIGINAL_BOX);
+    let original: unsafe extern "C" fn(*const u8, *const u8, u32) -> u32 = core::mem::transmute(ORIGINAL_BOX as usize);
     original(title, text, allow_exit)
 }
 
@@ -604,7 +610,7 @@ unsafe fn install_box() {
     if DONE.swap(true, std::sync::atomic::Ordering::Relaxed) {
         return;
     }
-    const E: usize = 0x5e8290;
+    const E: u32 = 0x5e8290;
     const ENTRY_BYTES: [u8; 9] = [0x83, 0xec, 0x6c, 0x8b, 0x0d, 0x30, 0x7a, 0xb6, 0x00];
     let current = *(E as *const [u8; 9]);
     if current != ENTRY_BYTES && current[0] != 0xe9 {
@@ -621,13 +627,13 @@ unsafe fn install_box() {
         write_jmp(t.add(9), E + 9); // the E9 at t+9 ends at t+14
         "a do exe"
     } else {
-        write_jmp(t, (E + 5).wrapping_add(core::ptr::read_unaligned((E + 1) as *const i32) as usize));
+        write_jmp(t, (E + 5).wrapping_add(core::ptr::read_unaligned((E + 1) as *const i32) as u32));
         "encadeada no salto de outra DLL"
     };
-    ORIGINAL_BOX = t as usize;
+    ORIGINAL_BOX = t as u32;
     let mut old_protect = 0u32;
     win::VirtualProtect(E as *mut c_void, 5, win::PAGE_EXECUTE_READWRITE, &mut old_protect);
-    write_jmp(E as *mut u8, message_box as *const () as usize);
+    write_jmp(E as *mut u8, message_box as *const () as u32);
     win::VirtualProtect(E as *mut c_void, 5, old_protect, &mut old_protect);
     win::FlushInstructionCache(win::GetCurrentProcess(), E as *const c_void, 5);
     linha(&format!("msgbox: the game's boxes go to the log ({})", how));
@@ -719,19 +725,19 @@ unsafe fn install_engine() {
 // simulation have no range).
 
 /// (start, original prologue, end of range, body hash, our jmp); hash 0 = no snapshot or already undone.
-static mut INSTALLED: Vec<(usize, &'static [u8], usize, u64, [u8; 5])> = Vec::new();
+static mut INSTALLED: Vec<(u32, &'static [u8], u32, u64, [u8; 5])> = Vec::new();
 static mut CHECKED_DAY: [u16; 2] = [0; 2];
 
 unsafe fn record_installed(p: &Prologue) {
     use crate::signatures::ASSINATURAS;
-    if let Ok(k) = ASSINATURAS.binary_search_by_key(&p.address, |a| a.0) {
-        (*core::ptr::addr_of_mut!(INSTALLED)).push((p.address, p.bytes, p.address + ASSINATURAS[k].1, 0, *(p.address as *const [u8; 5])));
+    if let Ok(k) = ASSINATURAS.binary_search_by_key(&p.address, |a| (a.0 as u32)) {
+        (*core::ptr::addr_of_mut!(INSTALLED)).push((p.address, p.bytes, p.address + (ASSINATURAS[k].1 as u32), 0, *(p.address as *const [u8; 5])));
     }
 }
 
-unsafe fn body_hash(e: &(usize, &'static [u8], usize, u64, [u8; 5])) -> u64 {
-    let start = e.0 + e.1.len();
-    if e.2 <= start { 1 } else { fnv(core::slice::from_raw_parts(start as *const u8, e.2 - start)) }
+unsafe fn body_hash(e: &(u32, &'static [u8], u32, u64, [u8; 5])) -> u64 {
+    let start = e.0 + (e.1.len() as u32);
+    if e.2 <= start { 1 } else { fnv(core::slice::from_raw_parts(start as *const u8, (e.2 - start) as usize)) }
 }
 
 unsafe fn snapshot_bodies() {

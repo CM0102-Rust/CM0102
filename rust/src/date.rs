@@ -309,7 +309,7 @@ static mut ORIGINALS: [u32; 10] = [0; 10];
 static SCOREBOARD: Scoreboard = Scoreboard::new("date");
 
 unsafe fn original_fn<F>(i: u32) -> F {
-    core::mem::transmute_copy(&ORIGINALS[i as usize])
+    core::mem::transmute_copy(&(ORIGINALS[i as usize] as usize))
 }
 
 /// The dates (8 bytes each, up to 3) and the statics, in a fixed array on the stack (no allocation: dates are
@@ -493,7 +493,7 @@ pub unsafe fn install(comparing: bool) {
     ];
     let names = ["data_padrao", "data_nova", "dia_da_semana", "data_copia", "data_mais", "data_menos", "data_mais_semanas", "data_ajustar_semana", "data_dma", "data_dias_ate"];
     for i in 0..10 {
-        if let Some(t) = detours::hook(names[i], &PROLOGUES[i], if comparing { comp[i] as usize } else { rust[i] as usize }) {
+        if let Some(t) = detours::hook(names[i], &PROLOGUES[i], if comparing { comp[i] as usize as u32 } else { rust[i] as usize as u32 }) {
             ORIGINALS[i] = t as u32;
         }
     }

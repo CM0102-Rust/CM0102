@@ -552,7 +552,7 @@ pub(crate) unsafe extern "C" fn compare_transfer_screens_build_bid_screen() {
 /// Original: `transfer_screens_handle_bid_screen_action` (0x8ec420, transfer_screens.cpp, cdecl).
 pub(crate) unsafe extern "C" fn transfer_screens_handle_bid_screen_action(item: u32) -> i32 {
     let bid_slot: unsafe extern "thiscall" fn(u32, u32) -> u32 = core::mem::transmute(TS_FN_BID_OFFER_SLOT as usize);
-    let must_accept: unsafe extern "thiscall" fn(u32, u32, u32, *mut u32) -> u32 = core::mem::transmute(TS_FN_SELLING_CLUB_MUST_ACCEPT as usize);
+    let must_accept: unsafe extern "stdcall" fn(u32, u32, *mut u32) -> u32 = core::mem::transmute(TS_FN_SELLING_CLUB_MUST_ACCEPT as usize);
     let status_reason: unsafe extern "thiscall" fn(u32, u32) -> i16 = core::mem::transmute(TS_FN_SQUAD_STATUS_REASON as usize);
     let negotiation_slot: unsafe extern "thiscall" fn(u32, i32) -> u32 = core::mem::transmute(TS_FN_GET_NEGOTIATION_SLOT as usize);
     let set_from_display: unsafe extern "thiscall" fn(*mut u32, i64) = core::mem::transmute(TS_FN_CASH_SET_FROM_DISPLAY as usize);
@@ -595,20 +595,20 @@ pub(crate) unsafe extern "C" fn transfer_screens_handle_bid_screen_action(item: 
     let mut why: u32 = item;
     match id {
         0x23 => {
-            if must_accept(tm, read_usize(live_slot), 0, &mut why) != 0 {
+            if must_accept(read_usize(live_slot), 0, &mut why) != 0 {
                 return ts_open_bid_dialog(must.0, must.1, slot, 0x23, why as i16 as i32 as u32);
             }
             return ts_open_bid_dialog(confirm.0, confirm.1, slot, 0x23, live_slot);
         }
         2 => {
-            if get_screen_param(6) == 0 && must_accept(tm, read_usize(live_slot), 0, &mut why) != 0 {
+            if get_screen_param(6) == 0 && must_accept(read_usize(live_slot), 0, &mut why) != 0 {
                 return ts_open_bid_dialog(must.0, must.1, slot, 0x1b, why as i16 as i32 as u32);
             }
             return ts_open_bid_dialog(confirm.0, confirm.1, slot, 2, live_slot);
         }
         1 => return ts_open_bid_dialog(confirm.0, confirm.1, slot, 1, 0),
         0x1b => {
-            if must_accept(tm, read_usize(live_slot), 0, &mut why) != 0 {
+            if must_accept(read_usize(live_slot), 0, &mut why) != 0 {
                 return ts_open_bid_dialog(must.0, must.1, slot, 0x1b, why as i16 as i32 as u32);
             }
             if exe::screenmanager_open_screen(G_SCREEN_MANAGER, 0x8efda0u32, 0x8f06f0u32, 1, 0u32, 0) != 0 {
@@ -623,7 +623,7 @@ pub(crate) unsafe extern "C" fn transfer_screens_handle_bid_screen_action(item: 
             if read_usize(live + offer::SERIAL) != get_screen_param(3) || !matches!(read_u8(live + offer::STATUS), 0 | 1) {
                 return ts_bid_overtaken(slot, read_usize(live_slot), get_screen_param(3));
             }
-            if id == 0x1c && must_accept(tm, live, read_usize(slot), &mut why) != 0 {
+            if id == 0x1c && must_accept(live, read_usize(slot), &mut why) != 0 {
                 return ts_open_bid_dialog(must.0, must.1, slot, 0x1c, why as i16 as i32 as u32);
             }
             return ts_open_bid_dialog(confirm.0, confirm.1, slot, id as u32, live_slot);
@@ -2394,7 +2394,7 @@ pub(crate) unsafe extern "C" fn compare_transfer_screens_build_confirm_transfer_
 /// Original: `transfer_screens_handle_confirm_transfer_action` (0x8f3c70, transfer_screens.cpp, cdecl).
 pub(crate) unsafe extern "C" fn transfer_screens_handle_confirm_transfer_action(item: u32) -> i32 {
     let confirm_slot: unsafe extern "thiscall" fn(u32, u32) -> u32 = core::mem::transmute(TS_FN_CONFIRM_OFFER_SLOT as usize);
-    let must_accept: unsafe extern "thiscall" fn(u32, u32, u32, *mut u32) -> u32 = core::mem::transmute(TS_FN_SELLING_CLUB_MUST_ACCEPT as usize);
+    let must_accept: unsafe extern "stdcall" fn(u32, u32, *mut u32) -> u32 = core::mem::transmute(TS_FN_SELLING_CLUB_MUST_ACCEPT as usize);
     let slot = confirm_slot(read_usize(G_HUMAN_MANAGER), 0);
     let club = ts_human_club();
     let live = get_screen_param(0);
@@ -2435,7 +2435,7 @@ pub(crate) unsafe extern "C" fn transfer_screens_handle_confirm_transfer_action(
             return drop_and_back();
         }
         let mut why: u32 = 0;
-        if must_accept(tm, o, 0, &mut why) != 0 {
+        if must_accept(o, 0, &mut why) != 0 {
             return ts_open_must_accept(live, 0x1b, why);
         }
         covered!("tel18_1 confirm transfer No: reject");
@@ -2451,7 +2451,7 @@ pub(crate) unsafe extern "C" fn transfer_screens_handle_confirm_transfer_action(
         } else {
             // the original passes its own argument slot as the reason: it starts as the item argument
             let mut why: u32 = item;
-            if must_accept(tm, o, 0, &mut why) != 0 {
+            if must_accept(o, 0, &mut why) != 0 {
                 return ts_open_must_accept(live, 0x23, why);
             }
             ts_news_slot(id_a, id_b, 9, 0x11)
@@ -3232,7 +3232,7 @@ pub(crate) unsafe extern "C" fn transfer_screens_build_transfer_status_screen() 
     let picture: unsafe extern "C" fn(u32, u32, u32) = core::mem::transmute(TS_FN_STAFF_PICTURE as usize);
     let draw: unsafe extern "thiscall" fn(u32, u32, i32, i32, *mut i32, u32, u32, u32, u32) -> i32 = core::mem::transmute(TS_FN_TEXT_DRAW_WRAPPED as usize);
     let status_text: unsafe extern "thiscall" fn(u32, u32, u32, u32) = core::mem::transmute(TS_FN_SQUAD_STATUS_TEXT as usize);
-    let allowed: unsafe extern "thiscall" fn(u32, u32, u32) -> u32 = core::mem::transmute(TS_FN_SQUAD_STATUS_ALLOWED as usize);
+    let allowed: unsafe extern "stdcall" fn(u32, u32) -> u32 = core::mem::transmute(TS_FN_SQUAD_STATUS_ALLOWED as usize);
     let from_table: unsafe extern "thiscall" fn(*mut u32, u32, *const u32, u32) = core::mem::transmute(TS_FN_CASH_FROM_TABLE as usize);
     let weights7: [u8; 7] = [2, 0x14, 2, 0xa, 2, 4, 3];
     let weights4: [u8; 4] = [3, 1, 2, 0x11];
@@ -3333,7 +3333,7 @@ pub(crate) unsafe extern "C" fn transfer_screens_build_transfer_status_screen() 
     let sm = ts_shortlist_manager();
     for k in 1..8u32 {
         status_text(ts_shortlist_manager(), k, TS_TEXT, 0x7d0);
-        if allowed(sm, player.addr(), k) == 0 {
+        if allowed(player.addr(), k) == 0 {
             tel26_area_text([statuses, 1, row as u32, 1, 0, 1, 3, grey, TS_TEXT as u32]);
         } else {
             let colour = if squad as i8 as i16 == k as i16 { yellow } else { pale };

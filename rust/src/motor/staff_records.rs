@@ -1064,8 +1064,8 @@ pub(crate) unsafe fn will_renew_contract(club: Club, p: u32, c: Contract) -> boo
 
 /// Offers a contract renewal (`contract_manager_offer_contract` on G_CONTRACT_MANAGER: player, no club or terms, slot −1, factor 1.0, mode 1).
 pub(crate) unsafe fn offer_renewal(p: u32) {
-    let f: unsafe extern "thiscall" fn(u32, u32, u32, u32, i32, u32, u32, u32) -> u32 = core::mem::transmute(FN_CONTRACT_MANAGER_OFFER_CONTRACT as usize);
-    f(read_usize(G_CONTRACT_MANAGER), p, 0, 0, -1, 0, 0x3ff0_0000, 1);
+    let f: unsafe extern "thiscall" fn(u32, u32, u32, u32, i32, f64, u32) -> u32 = core::mem::transmute(FN_CONTRACT_MANAGER_OFFER_CONTRACT as usize);
+    f(read_usize(G_CONTRACT_MANAGER), p, 0, 0, -1, 1.0, 1);
 }
 
 /// Adjusts the person's morale by delta (FN_STAFF_ADJUST_MORALE with 1).

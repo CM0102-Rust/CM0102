@@ -6614,7 +6614,7 @@ pub(crate) unsafe fn post_match_events_injected(fixture: Fixture, call: &mut dyn
     let c45 = |c: u32| read_u32(c + contract::GRIEVANCES);
     // the word +o of the club’s row in [[0xb67a44]] minus `menos`, between 1 and 10000
     let adjust = |club: u32, o: u32, minus: i16| {
-        let row = (**(G_MANAGER_MANAGER as *const *const u32) as i32 + read(club) as i32 * 0x49) as u32;
+        let row = (*(*(G_MANAGER_MANAGER as *const u32) as *const u32) as i32 + read(club) as i32 * 0x49) as u32;
         let w = (row + o) as *mut i16;
         let v = core::ptr::read_unaligned(w).wrapping_sub(minus);
         core::ptr::write_unaligned(w, v.clamp(1, 10000));
@@ -9147,11 +9147,11 @@ pub(crate) unsafe fn game_pow(base: f64, expoente: f64) -> f64 {
     core::arch::asm!(
         "fld qword ptr [edi]",
         "fld qword ptr [edi + 8]",
-        "call {f}",
+        "call eax",
         "fstp qword ptr [edi + 16]",
-        // edi: a chamada preserva (eax/ecx/edx nao)
+        // edi: the call keeps it (eax, ecx and edx it does not)
         in("edi") v.as_mut_ptr(),
-        f = in(reg) 0x945ff0u32,
+        in("eax") 0x945ff0usize,
         clobber_abi("C"),
     );
     v[2]

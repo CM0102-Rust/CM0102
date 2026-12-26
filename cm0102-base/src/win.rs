@@ -51,23 +51,38 @@ pub const PAGE_EXECUTE_READWRITE: u32 = 0x40;
 pub const MEM_COMMIT: u32 = 0x1000;
 pub const MEM_RESERVE: u32 = 0x2000;
 
+/// MSG: seven dwords in a 32-bit process, three of them wider in a 64-bit one.
+#[repr(C)]
+#[derive(Default)]
+pub struct MSG {
+    pub hwnd: usize,
+    pub message: u32,
+    pub wparam: usize,
+    pub lparam: isize,
+    pub time: u32,
+    pub x: i32,
+    pub y: i32,
+}
+
 #[link(name = "user32")]
 extern "system" {
     pub fn GetDC(hwnd: HWND) -> HDC;
     pub fn ReleaseDC(hwnd: HWND, hdc: HDC) -> i32;
     pub fn GetClientRect(hwnd: HWND, r: *mut RECT) -> i32;
     pub fn GetSystemMetrics(i: i32) -> i32;
+    #[cfg_attr(target_arch = "x86_64", link_name = "SetWindowLongPtrA")]
     pub fn SetWindowLongA(hwnd: HWND, i: i32, v: isize) -> isize;
     pub fn CallWindowProcA(anterior: isize, hwnd: HWND, msg: u32, wp: usize, lp: isize) -> isize;
     pub fn DefWindowProcA(hwnd: HWND, msg: u32, wp: usize, lp: isize) -> isize;
+    #[cfg_attr(target_arch = "x86_64", link_name = "GetWindowLongPtrA")]
     pub fn GetWindowLongA(hwnd: HWND, i: i32) -> isize;
     pub fn GetWindowRect(hwnd: HWND, r: *mut RECT) -> i32;
     pub fn AdjustWindowRectEx(r: *mut RECT, estilo: u32, menu: i32, estilo_ex: u32) -> i32;
     pub fn IsZoomed(hwnd: HWND) -> i32;
     pub fn ShowWindow(hwnd: HWND, modo: i32) -> i32;
-    pub fn PeekMessageA(msg: *mut [u32; 7], hwnd: HWND, min: u32, max: u32, remover: u32) -> i32;
-    pub fn TranslateMessage(msg: *const [u32; 7]) -> i32;
-    pub fn DispatchMessageA(msg: *const [u32; 7]) -> isize;
+    pub fn PeekMessageA(msg: *mut MSG, hwnd: HWND, min: u32, max: u32, remover: u32) -> i32;
+    pub fn TranslateMessage(msg: *const MSG) -> i32;
+    pub fn DispatchMessageA(msg: *const MSG) -> isize;
     pub fn SetWindowPos(hwnd: HWND, depois: HWND, x: i32, y: i32, w: i32, h: i32, flags: u32) -> i32;
 }
 

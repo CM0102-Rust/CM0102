@@ -490,7 +490,7 @@ pub(crate) unsafe extern "thiscall" fn behind_the_extreme(this: u32, j: u32) -> 
 /// Original: `no_match` (0x6d4280, thiscall, `al`).
 pub(crate) unsafe extern "thiscall" fn no_match(this: u32) -> u8 {
     let this = Engine(this);
-    (**((this.addr() + engine::MATCH) as *const *const i32) == -2) as u8
+    (*(*((this.addr() + engine::MATCH) as *const u32) as *const i32) == -2) as u8
 }
 
 /// Match engine: decides whether side `lado_b`'s penalty area is under pressure: sums the opponents in the six rows
@@ -870,7 +870,7 @@ pub(crate) unsafe extern "thiscall" fn choose_standout(this: u32) {
         }
     }
     if melhor != 0 {
-        this.set_adjusted_player_id(**((melhor + match_player::STAFF) as *const *const u32));
+        this.set_adjusted_player_id(*(*((melhor + match_player::STAFF) as *const u32) as *const u32));
     }
 }
 
@@ -3359,7 +3359,7 @@ pub(crate) unsafe extern "thiscall" fn engine_loop(m: u32, n_in: u32) -> u32 {
         }
     }
     'instante: while n != 0 {
-        crate::extension::instant(m as usize);
+        crate::extension::instant(m as usize as u32);
         if left_to_quick_simulation(Engine(m)) {
             return 1; // it decides the rest, on the next call
         }
@@ -4402,7 +4402,7 @@ pub(crate) unsafe fn shot_tackled_with(m: Engine, p: MatchPlayer, e: MatchPlayer
 /// True if the player's record name (+0x69 -> +8) is "Shearer" (his special goal celebration).
 pub(crate) unsafe fn is_shearer(p: MatchPlayer) -> bool {
     let sheet = p.staff();
-    let name = *((sheet.addr() + staff::SECOND_NAME) as *const *const u8);
+    let name = (*((sheet.addr() + staff::SECOND_NAME) as *const u32) as *const u8);
     std::ffi::CStr::from_ptr(name as *const std::ffi::c_char).to_bytes() == b"Shearer"
 }
 

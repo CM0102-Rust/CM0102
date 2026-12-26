@@ -3047,7 +3047,7 @@ pub(crate) unsafe extern "thiscall" fn cup_rank_teams(this: u32) {
 #[inline(always)]
 pub(crate) unsafe fn x86_idiv(a: i32, b: i32) -> (i32, i32) {
     let (q, r): (i32, i32);
-    core::arch::asm!("cdq", "idiv {b}", b = in(reg) b, inout("eax") a => q, out("edx") r, options(nomem, nostack));
+    core::arch::asm!("cdq", "idiv {b:e}", b = in(reg) b, inout("eax") a => q, out("edx") r, options(nomem, nostack));
     (q, r)
 }
 

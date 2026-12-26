@@ -8623,6 +8623,7 @@ compare_value!(compare_contract_get_status_flags, contract_get_status_flags, IDX
 
 /// The exe CRT's `_setjmp3` (VC6, cdecl (jump buffer, 0)): saves ebp, ebx, edi, esi, esp, the return address and the
 /// SEH registration. The T2K errors (`lib_ctx_longjmp_error`, `tt_raise`) come back through the CRT `longjmp`.
+#[cfg(target_arch = "x86")]
 const FN_CRT_SETJMP3: u32 = 0x947998;
 
 /// The setjmp guard of the T2K entry points, as each original sets it in its own frame: `_setjmp3(jump_buffer, 0)`,
@@ -8632,6 +8633,7 @@ const FN_CRT_SETJMP3: u32 = 0x947998;
 /// of assembly with no Rust state, so the second return skips nothing Rust keeps in registers; `body` is left mid-run,
 /// as the C frames it replaces (`panic = "abort"`: nothing to unwind). No SEH frame is registered on the way, so the
 /// CRT `longjmp` finds the registration it saved and unwinds nothing, as in the original.
+#[cfg(target_arch = "x86")]
 #[unsafe(naked)]
 unsafe extern "C" fn t2k_setjmp_guard(jump_buffer: u32, status: u32, body: unsafe extern "C" fn(u32), data: u32) -> i32 {
     core::arch::naked_asm!(
@@ -8657,6 +8659,67 @@ unsafe extern "C" fn t2k_setjmp_guard(jump_buffer: u32, status: u32, body: unsaf
         "pop ebp",
         "ret",
         setjmp = const FN_CRT_SETJMP3,
+    )
+}
+
+/// The guard in the 64-bit build: the registers a 64-bit caller expects back do not fit in the game's jump buffer, so
+/// they stay in this frame and the buffer keeps the frame's address.
+#[cfg(target_arch = "x86_64")]
+#[unsafe(naked)]
+unsafe extern "C" fn t2k_setjmp_guard(jump_buffer: u32, status: u32, body: unsafe extern "C" fn(u32), data: u32) -> i32 {
+    core::arch::naked_asm!(
+        "push rbx", "push rbp", "push rsi", "push rdi", "push r12", "push r13", "push r14", "push r15",
+        "sub rsp, 0xc8",
+        "movaps [rsp + 0x20], xmm6", "movaps [rsp + 0x30], xmm7", "movaps [rsp + 0x40], xmm8", "movaps [rsp + 0x50], xmm9",
+        "movaps [rsp + 0x60], xmm10", "movaps [rsp + 0x70], xmm11", "movaps [rsp + 0x80], xmm12", "movaps [rsp + 0x90], xmm13",
+        "movaps [rsp + 0xa0], xmm14", "movaps [rsp + 0xb0], xmm15",
+        "mov ecx, ecx",
+        "mov edx, edx",
+        "mov dword ptr [rcx], esp",
+        "mov qword ptr [rsp + 0xc0], rdx",
+        "test edx, edx",
+        "jz 2f",
+        "mov dword ptr [rdx], 0",
+        "2:",
+        "mov ecx, r9d",
+        "call r8",
+        "xor eax, eax",
+        "jmp {leave}",
+        leave = sym t2k_guard_leave,
+    )
+}
+
+/// The guard's way out, for its own return and for `t2k_longjmp`: rsp is the guard's frame, eax the result.
+#[cfg(target_arch = "x86_64")]
+#[unsafe(naked)]
+unsafe extern "C" fn t2k_guard_leave() {
+    core::arch::naked_asm!(
+        "movaps xmm6, [rsp + 0x20]", "movaps xmm7, [rsp + 0x30]", "movaps xmm8, [rsp + 0x40]", "movaps xmm9, [rsp + 0x50]",
+        "movaps xmm10, [rsp + 0x60]", "movaps xmm11, [rsp + 0x70]", "movaps xmm12, [rsp + 0x80]", "movaps xmm13, [rsp + 0x90]",
+        "movaps xmm14, [rsp + 0xa0]", "movaps xmm15, [rsp + 0xb0]",
+        "add rsp, 0xc8",
+        "pop r15", "pop r14", "pop r13", "pop r12", "pop rdi", "pop rsi", "pop rbp", "pop rbx",
+        "ret",
+    )
+}
+
+/// `longjmp` (0x94791c) in the 64-bit build: back to the guard that filled the buffer, which returns `value` (1 for 0).
+#[cfg(target_arch = "x86_64")]
+#[unsafe(naked)]
+pub(crate) unsafe extern "C" fn t2k_longjmp(jump_buffer: u32, value: i32) {
+    core::arch::naked_asm!(
+        "mov ecx, ecx",
+        "mov esp, dword ptr [rcx]",
+        "mov eax, edx",
+        "cmp eax, 1",
+        "adc eax, 0",
+        "mov rdx, qword ptr [rsp + 0xc0]",
+        "test edx, edx",
+        "jz 2f",
+        "mov dword ptr [rdx], eax",
+        "2:",
+        "jmp {leave}",
+        leave = sym t2k_guard_leave,
     )
 }
 
@@ -24923,35 +24986,35 @@ const SEM_ROTINAS: &[&str] = &[];
 pub unsafe fn instalar(comparando: bool) {
     if comparando {
         for (k, pr) in POS_PROLOGUES.iter().enumerate() {
-            if let Some(t) = detours::hook(&format!("gate_{:x} (after the match)", pr.address), pr, post_match_gates()[k] as usize) {
+            if let Some(t) = detours::hook(&format!("gate_{:x} (after the match)", pr.address), pr, post_match_gates()[k] as usize as u32) {
                 PORTAS_POS[k] = t as u32;
             }
         }
-        if let Some(t) = detours::hook("gate_6f5c30 (save)", &PROLOGUE_6F5C30, respond_hook as *const () as u32 as usize) {
+        if let Some(t) = detours::hook("gate_6f5c30 (save)", &PROLOGUE_6F5C30, respond_hook as *const () as u32 as usize as u32) {
             MATCH_PLAYER_RESPOND_TRAMPOLINE.store(t as u32, Relaxed);
         }
-        if let Some(t) = detours::hook("gate_6d6f70 (save)", &PROLOGUE_6D6F70, port_6d6f70 as *const () as u32 as usize) {
+        if let Some(t) = detours::hook("gate_6d6f70 (save)", &PROLOGUE_6D6F70, port_6d6f70 as *const () as u32 as usize as u32) {
             PORT_6D6F70.store(t as u32, Relaxed);
         }
-        if let Some(t) = detours::hook("gate_6eaea0 (save)", &PROLOGUE_6EAEA0, init_player_hook as *const () as u32 as usize) {
+        if let Some(t) = detours::hook("gate_6eaea0 (save)", &PROLOGUE_6EAEA0, init_player_hook as *const () as u32 as usize as u32) {
             INIT_MATCH_PLAYER_TRAMPOLINE.store(t as u32, Relaxed);
         }
-        if let Some(t) = detours::hook("gate_716630 (save)", &PROLOGUE_716630, gate_start_fight as *const () as u32 as usize) {
+        if let Some(t) = detours::hook("gate_716630 (save)", &PROLOGUE_716630, gate_start_fight as *const () as u32 as usize as u32) {
             START_FIGHT_TRAMPOLINE.store(t as u32, Relaxed);
         }
-        if let Some(t) = detours::hook("gate_716e10 (save)", &PROLOGUE_716E10, gate_react_to_foul_decision as *const () as u32 as usize) {
+        if let Some(t) = detours::hook("gate_716e10 (save)", &PROLOGUE_716E10, gate_react_to_foul_decision as *const () as u32 as usize as u32) {
             REACT_TO_FOUL_DECISION_TRAMPOLINE.store(t as u32, Relaxed);
         }
-        if let Some(t) = detours::hook("gate_716c90 (save)", &PROLOGUE_716C90, gate_handle_suspected_dive as *const () as u32 as usize) {
+        if let Some(t) = detours::hook("gate_716c90 (save)", &PROLOGUE_716C90, gate_handle_suspected_dive as *const () as u32 as usize as u32) {
             HANDLE_SUSPECTED_DIVE_TRAMPOLINE.store(t as u32, Relaxed);
         }
-        if let Some(t) = detours::hook("gate_70dfd0 (save)", &PROLOGUE_70DFD0, gate_try_block_shot as *const () as u32 as usize) {
+        if let Some(t) = detours::hook("gate_70dfd0 (save)", &PROLOGUE_70DFD0, gate_try_block_shot as *const () as u32 as usize as u32) {
             TRY_BLOCK_SHOT_TRAMPOLINE.store(t as u32, Relaxed);
         }
-        if let Some(t) = detours::hook("gate_68d0d0 (save)", &PROLOGUE_68D0D0, gate_llist_add_tail as *const () as u32 as usize) {
+        if let Some(t) = detours::hook("gate_68d0d0 (save)", &PROLOGUE_68D0D0, gate_llist_add_tail as *const () as u32 as usize as u32) {
             LLIST_ADD_TAIL_TRAMPOLINE.store(t as u32, Relaxed);
         }
-        if let Some(t) = detours::hook("gate_62ed70 (save)", &PROLOGUE_62ED70, gate_get_player_injury as *const () as u32 as usize) {
+        if let Some(t) = detours::hook("gate_62ed70 (save)", &PROLOGUE_62ED70, gate_get_player_injury as *const () as u32 as usize as u32) {
             GET_PLAYER_INJURY_TRAMPOLINE.store(t as u32, Relaxed);
         }
     }
@@ -24970,7 +25033,7 @@ pub unsafe fn instalar(comparando: bool) {
             continue;
         }
         let target = if comparando { comp[i as usize] } else { rust[i as usize] };
-        let done = detours::hook(nomes[i as usize], &PROLOGOS[i as usize], target as usize);
+        let done = detours::hook(nomes[i as usize], &PROLOGOS[i as usize], target as usize as u32);
         // refused (routine changed by another patch): orig(i) calls the exe itself, which runs without a detour
         ORIGINAIS[i as usize] = done.unwrap_or(PROLOGOS[i as usize].address) as u32;
     }
@@ -24981,7 +25044,7 @@ pub unsafe fn instalar(comparando: bool) {
         // with the contract fields before and after (the 0x4d8610 request of the human club has its own line)
         DIAG_PERSON.store(p, Relaxed);
         DIAG_CLUB.store(std::env::var("CM_DIAG_CLUBE").ok().and_then(|v| v.parse::<u32>().ok()).unwrap_or(u32::MAX), Relaxed);
-        DIAG_COMPLAINT.store(detours::hook("diag complaint 0x867700", &Prologue { address: 0x867700, bytes: &[0x53, 0x56, 0x8b, 0xf1, 0x8b, 0x15, 0xb4, 0x23, 0xae, 0x00] }, diag_complaint as *const () as u32 as usize).unwrap_or(0) as u32, Relaxed);
+        DIAG_COMPLAINT.store(detours::hook("diag complaint 0x867700", &Prologue { address: 0x867700, bytes: &[0x53, 0x56, 0x8b, 0xf1, 0x8b, 0x15, 0xb4, 0x23, 0xae, 0x00] }, diag_complaint as *const () as u32 as usize as u32).unwrap_or(0) as u32, Relaxed);
     }
 }
 
@@ -25061,7 +25124,7 @@ pub unsafe fn install_passthrough() {
     let (sonda, dentro, prologo) = crate::stack_probe::target();
     if sonda != 0 && prologo >= 5 && !PROLOGOS.iter().any(|p| p.address == sonda) {
         // routine outside the table: the prologue comes from the exe itself (the size, from the variable)
-        let bytes: &'static [u8] = Box::leak(core::slice::from_raw_parts(sonda as *const u8, prologo).to_vec().into_boxed_slice());
+        let bytes: &'static [u8] = Box::leak(core::slice::from_raw_parts(sonda as *const u8, prologo as usize).to_vec().into_boxed_slice());
         detours::hook_probe("stack probe", &Prologue { address: sonda, bytes }, dentro);
     }
     for (i, p) in PROLOGOS.iter().enumerate() {

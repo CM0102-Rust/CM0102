@@ -624,7 +624,7 @@ pub(crate) unsafe extern "thiscall" fn set_human_field(t: u32, value: u32, manag
     let mut p = manager;
     if p.is_null() {
         let team = read_i16(G_SCREEN_MANAGER_CURRENT_SLOT) as i32;
-        p = core::ptr::read_unaligned((0xb74c26 + team * 0x300) as u32 as *const *const i32);
+        p = (core::ptr::read_unaligned((0xb74c26 + team * 0x300) as u32 as *const u32) as *const i32);
     }
     if p.is_null() {
         show_error_at(HUMAN_MANAGER_CPP, 0x5a6);

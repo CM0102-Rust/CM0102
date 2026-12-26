@@ -3150,8 +3150,8 @@ pub(crate) unsafe extern "C" fn league_compare_table_rows(a: u32, b: u32) -> i32
 /// in a round that advances 2 at a time (at home for the first half); then each club k from n−1 down to 2 fills the
 /// empty slots with clubs 1..n, alternating home advantage starting from the parity of n−1−k. Returns 1.
 /// Original: `league_build_round_robin_grid` (0x6844b0, league.cpp, stdcall).
-pub(crate) unsafe extern "stdcall" fn league_build_round_robin_grid(grid: *const *mut i32, n: i32) -> u32 {
-    let cell = |i: i32, j: i32| (*grid.offset(i as i32 as isize)).offset(j as i32 as isize);
+pub(crate) unsafe extern "stdcall" fn league_build_round_robin_grid(grid: *const u32, n: i32) -> u32 {
+    let cell = |i: i32, j: i32| (*grid.offset(i as isize) as *mut i32).offset(j as isize);
     for i in 1..=n {
         for j in 1..n {
             *cell(i, j) = 0;

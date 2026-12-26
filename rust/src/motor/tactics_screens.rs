@@ -175,9 +175,9 @@ pub(crate) unsafe extern "C" fn tactics_screen_build() {
     }
     // the pitch
     let mut r = [0i32; 4];
-    let draw: unsafe extern "C" fn(i32, i32, i32, i32, *mut i32, *mut i32, *mut i32, *mut i32, u32, i32, u32) -> u32 = core::mem::transmute(FN_DRAW_PITCH as usize);
+    let draw: unsafe extern "C" fn(i32, i32, i32, i32, *mut i32, *mut i32, *mut i32, *mut i32, u32, i32, f32) -> u32 = core::mem::transmute(FN_DRAW_PITCH as usize);
     let (left, top, right, bottom) = (&mut r[0] as *mut i32, &mut r[1] as *mut i32, &mut r[2] as *mut i32, &mut r[3] as *mut i32);
-    draw(0x1c2, 0x91, 0x30c, 0x221, left, top, right, bottom, 0, -1, 0x40800000);
+    draw(0x1c2, 0x91, 0x30c, 0x221, left, top, right, bottom, 0, -1, 4.0);
     let club = read_usize(ts + t::CLUB);
     let white = |kit: u8, colour_at: u32| read_u8(ts + t::KIT) == kit && read_usize(club + colour_at) != 0
         && exe::database_get_colour_family(read_usize(club + colour_at)) == 5;
@@ -1114,7 +1114,7 @@ pub(crate) unsafe extern "thiscall" fn set_player_instruction(ts: u32, slot: u32
         return 0;
     }
     tactics_save_undo(ts);
-    if tactics_screen_calls::call3(tactics_screen_fns::FORMATION_SET_PLAYER_INSTRUCTION, ts + tactics_screen::FORMATION, slot, flag_lo, flag_hi) == 0 {
+    if core::mem::transmute::<usize, unsafe extern "thiscall" fn(u32, u32, u64) -> u32>(tactics_screen_fns::FORMATION_SET_PLAYER_INSTRUCTION as usize)(ts + tactics_screen::FORMATION, slot, (flag_hi as u64) << 32 | flag_lo as u64) == 0 {
         covered!("tel15_2 player instruction refused");
         tactics_restore_undo(ts);
         return 0;
@@ -2728,7 +2728,7 @@ pub(crate) unsafe extern "C" fn tactics_player_instructions_dialog_handle_event(
             covered!("tel15_6 a player instruction");
             tactics_save_undo(ts);
             let slot_arg = (item & 0xffff_ff00) | slot as u32;
-            if tactics_screen_calls::call3(tactics_screen_fns::FORMATION_SET_PLAYER_INSTRUCTION, ts + t::FORMATION, slot_arg, value, 0) == 0 {
+            if core::mem::transmute::<usize, unsafe extern "thiscall" fn(u32, u32, u64) -> u32>(tactics_screen_fns::FORMATION_SET_PLAYER_INSTRUCTION as usize)(ts + t::FORMATION, slot_arg, value as u64) == 0 {
                 tactics_restore_undo(ts);
             } else {
                 write_u32(ts + tactics_screen_state::TEAM_DATA_CHANGED, 1);
@@ -4274,13 +4274,13 @@ pub(crate) unsafe fn tactics_event_list(ts: u32, id: u16, item: i16) -> Option<i
         0x1a | 0x1b => {
             let slot = ((value as i32 >> 6) as u8) & 0x1f;
             let m = exe::bit_index_to_mask64(value & 0xffff_ff3f);
-            let (lo, hi) = (m as u32, (m >> 32) as u32);
             if id == 0x1a {
                 covered!("tel14_3 player instruction");
                 if read_u32(ts + t::READ_ONLY) == 0 {
                     tactics_event_save_undo(ts);
                     // Formation::set_player_instruction(slot, flag)
-                    if tactics_calls::thiscall3(0x5b5290, fm, slot as u32, lo, hi) == 0 {
+                    let set: unsafe extern "thiscall" fn(u32, u32, u64) -> u32 = core::mem::transmute(0x5b5290usize);
+                    if set(fm, slot as u32, m) == 0 {
                         tactics_event_restore_undo(ts);
                         write_u32(ts + t::CAN_UNDO, 0);
                     } else {
@@ -4292,7 +4292,7 @@ pub(crate) unsafe fn tactics_event_list(ts: u32, id: u16, item: i16) -> Option<i
                 if read_u32(ts + t::READ_ONLY) == 0 {
                     tactics_event_save_undo(ts);
                     // Formation::set_marking_type(slot, flag)
-                    tactics_calls::thiscall2(0x5b57d0, fm, slot as u32, lo);
+                    tactics_calls::thiscall2(0x5b57d0, fm, slot as u32, m as u32);
                     write_u32(ts + f::CHANGES_MADE, 1);
                 }
             } else {
@@ -5459,12 +5459,14 @@ pub(crate) unsafe fn tactics_arrow_heads(x1: i32, y1: i32, x2: i32, y2: i32) -> 
         "fmul qword ptr [edi + 64]",
         // fsubp st(1), st(0)
         ".byte 0xde, 0xe9",
-        "call dword ptr [edi + 72]",
+        "mov eax, dword ptr [edi + 72]",
+        "call eax",
         "mov dword ptr [edi + 16], eax",
         "fcos",
         "fmul qword ptr [edi + 64]",
         "fiadd dword ptr [edi + 12]",
-        "call dword ptr [edi + 72]",
+        "mov eax, dword ptr [edi + 72]",
+        "call eax",
         "mov dword ptr [edi + 20], eax",
         "fsub qword ptr [edi + 56]",
         "fstp qword ptr [edi + 32]",
@@ -5472,14 +5474,16 @@ pub(crate) unsafe fn tactics_arrow_heads(x1: i32, y1: i32, x2: i32, y2: i32) -> 
         "fsin",
         "fmul qword ptr [edi + 64]",
         "fiadd dword ptr [edi + 12]",
-        "call dword ptr [edi + 72]",
+        "mov eax, dword ptr [edi + 72]",
+        "call eax",
         "mov dword ptr [edi + 24], eax",
         "fild dword ptr [edi + 8]",
         "fld qword ptr [edi + 32]",
         "fcos",
         "fmul qword ptr [edi + 64]",
         ".byte 0xde, 0xe9",
-        "call dword ptr [edi + 72]",
+        "mov eax, dword ptr [edi + 72]",
+        "call eax",
         "mov dword ptr [edi + 28], eax",
         in("edi") m.as_mut_ptr(),
         clobber_abi("C"),
@@ -5493,7 +5497,8 @@ pub(crate) unsafe fn tactics_sqrt(n: i32) -> i32 {
     core::arch::asm!(
         "fild dword ptr [edi]",
         "fsqrt",
-        "call dword ptr [edi + 4]",
+        "mov eax, dword ptr [edi + 4]",
+        "call eax",
         "mov dword ptr [edi + 8], eax",
         in("edi") m.as_mut_ptr(),
         clobber_abi("C"),

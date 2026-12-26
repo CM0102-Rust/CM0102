@@ -473,7 +473,7 @@ pub(crate) static SCOREBOARD: Scoreboard = Scoreboard::new("engine");
 
 /// Returns original routine i (the bytes saved before the detour) as a function pointer of type F.
 pub(crate) unsafe fn original_fn<F: Copy>(i: u32) -> F {
-    core::mem::transmute_copy(&ORIGINAIS[i as usize])
+    core::mem::transmute_copy(&(ORIGINAIS[i as usize] as usize))
 }
 
 // --- record and replay: 0x6f5c30 (3.9 KB, draws and changes players) called by 0x6cd330 ---

@@ -58,7 +58,7 @@ def check():
     for l in r.stdout.splitlines():
         try: m = json.loads(l)
         except ValueError: continue
-        if m.get('reason') == 'compiler-message' and m['message']['level'] == 'error': out.append(m['message'])
+        if m.get('reason') == 'compiler-message' and m['message']['level'] == 'error': out.append(dict(m['message'], target=m['target']['name']))
     if not out and r.returncode: print(r.stderr.decode('utf-8', 'replace')[-1500:])
     return out
 
@@ -77,6 +77,7 @@ for n in range(rounds):
             elif code == 'E0277' and s['is_primary'] and 'cannot be indexed by' in m['message'] and '32' in m['message'].rsplit('by', 1)[1]: kind = 'index'
             if kind:
                 f = (CRATE / s['file_name']).resolve()
+                if not f.exists() or 'cm0102_base' in m.get('target', ''): f = (CRATE.parent / 'cm0102-base' / s['file_name']).resolve()
                 if X64: f = ROOT / f.relative_to(ROOT / 'x64')
                 key = (s['line_start'], s['column_start'], s['line_end'], s['column_end'])
                 edits[f][key] = kind; done = True

@@ -9,7 +9,10 @@ which do not move: no relocation, no address changes. Windows wants the sections
 so the alignment goes back to the page and each section's virtual size grows up to the next one (zero pages). The
 loader then commits that range for us, zeroed, and src/main.rs fills it.
 
-Usage: python montar_exe.py [--sem-compilar]
+`--x64` builds the 64-bit exe instead: the source of x64_tree.py, in x64/exe/target/x86_64-pc-windows-msvc/release
+(the same section; only the PE header's fields sit elsewhere).
+
+Usage: python montar_exe.py [--sem-compilar] [--x64]
 """
 import os
 import struct
@@ -17,8 +20,9 @@ import subprocess
 import sys
 
 R = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-EXE_DIR = os.path.join(R, 'exe')
-SAIDA = os.path.join(EXE_DIR, 'target', 'i686-pc-windows-msvc', 'release')
+X64 = '--x64' in sys.argv
+EXE_DIR = os.path.join(R, *(['x64'] if X64 else []), 'exe')
+SAIDA = os.path.join(EXE_DIR, 'target', 'x86_64-pc-windows-msvc' if X64 else 'i686-pc-windows-msvc', 'release')
 INICIO, FIM = 0x401000, 0xde7000  # the original's .text .. end of its image (exe/src/data/mod.rs IMAGE_END)
 RSRC, RSRC_TAM = 0xde5000, 0x1238  # the original's .rsrc (exe/src/data/mod.rs RESOURCE_DIRECTORY)
 CARACTERISTICAS = 0x00000080 | 0x20000000 | 0x40000000 | 0x80000000  # uninitialized data, execute, read, write
@@ -31,8 +35,9 @@ def secao_orig(b):
     n = struct.unpack_from('<H', b, pe + 6)[0]
     opt = pe + 0x18
     tam_opt = struct.unpack_from('<H', b, pe + 0x14)[0]
-    if struct.unpack_from('<H', b, opt)[0] != 0x10b or struct.unpack_from('<I', b, opt + 0x1c)[0] != 0x400000:
-        sys.exit('not a PE32 at 0x400000 (exe/build.rs links at /BASE:0x400000)')
+    base = struct.unpack_from('<Q', b, opt + 0x18)[0] if X64 else struct.unpack_from('<I', b, opt + 0x1c)[0]
+    if struct.unpack_from('<H', b, opt)[0] != (0x20b if X64 else 0x10b) or base != 0x400000:
+        sys.exit('not the expected PE at 0x400000 (exe/build.rs links at /BASE:0x400000)')
     tabela = opt + tam_opt
     nomes = [bytes(b[tabela + 40 * k:tabela + 40 * k + 8]).rstrip(b'\0') for k in range(n)]
     if b'.orig' in nomes:
@@ -63,9 +68,10 @@ def secao_orig(b):
     # the resources: the original's .rsrc, which src/main.rs copies to 0xde5000 at start-up (exe/src/data/rsrc.rs), is
     # what LoadIcon/LoadCursor read through this directory entry; at load time the range is still zero (an empty
     # directory, so no manifest is looked for)
-    if struct.unpack_from('<II', b, opt + 0x70) != (0, 0):
+    recursos = opt + (0x80 if X64 else 0x70)
+    if struct.unpack_from('<II', b, recursos) != (0, 0):
         sys.exit('the linked exe has resources of its own; the original\'s would replace them')
-    struct.pack_into('<II', b, opt + 0x70, RSRC - 0x400000, RSRC_TAM)
+    struct.pack_into('<II', b, recursos, RSRC - 0x400000, RSRC_TAM)
     # the original's operating system and subsystem version, 4.0 (the linker takes nothing below 5.01 for x86): from 6.0
     # on, Windows reports the window frame without its padded border, and the game, which sizes its window from
     # GetSystemMetrics, came out 10 pixels smaller than the original's (client 790 x 590 instead of 800 x 600)
@@ -76,6 +82,8 @@ def secao_orig(b):
 
 
 def main():
+    if X64:
+        subprocess.run([sys.executable, os.path.join(R, 'engenharia-reversa', 'x64_tree.py')], check=True)
     if '--sem-compilar' not in sys.argv:
         subprocess.run(['cargo', 'build', '--release'], cwd=EXE_DIR, check=True)
     origem = os.path.join(SAIDA, 'cm0102.exe')

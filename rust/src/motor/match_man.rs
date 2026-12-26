@@ -893,7 +893,7 @@ pub(crate) unsafe extern "thiscall" fn instructions(c: u32) {
     let c = MatchManager(c);
     let u = |p: u32, o: u32| read_usize(p + o);
     let w = |p: u32, o: u32| read_i16(p + o);
-    let average: unsafe extern "thiscall" fn(u32, u32, u32, u32, f32) -> f32 = core::mem::transmute(FN_PLAYERSTATS_GET_STAT as usize);
+    let average = |s: u32, player: u32, category: u32, which: u32, default: f32| exe::playerstats_get_stat(s, player, category, which, default) as f32;
     let (ca, cb) = (u(c.addr(), match_manager::CLUB), u(c.addr(), match_manager::OPPONENT));
     let mut acc = 0i8;
     let f40 = (w(ca, club::REPUTATION) as i32 as f64 + w(cb, club::REPUTATION) as i32 as f64) * 5.882352941176471e-05;

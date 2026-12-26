@@ -3781,8 +3781,8 @@ pub(crate) unsafe extern "C" fn configure_tournament_screen_build() {
     tel26_area_button([buttons, 1, 0, 0x30, grey, 0xc, 3, pale, JOB_TEXT as u32, 2, 0]);
     let mut pitch = [0i32; 4];
     let p = pitch.as_mut_ptr();
-    let draw_pitch: unsafe extern "C" fn(u32, u32, u32, u32, *mut i32, *mut i32, *mut i32, *mut i32, u32, u32, u32) -> u32 = core::mem::transmute(FN_DRAW_PITCH as usize);
-    draw_pitch(0xbe, 0xd4, 0x2bb, 0x191, p.add(3), p.add(2), p.add(1), p, 1, buttons, 0x4080_0000);
+    let draw_pitch: unsafe extern "C" fn(u32, u32, u32, u32, *mut i32, *mut i32, *mut i32, *mut i32, u32, u32, f32) -> u32 = core::mem::transmute(FN_DRAW_PITCH as usize);
+    draw_pitch(0xbe, 0xd4, 0x2bb, 0x191, p.add(3), p.add(2), p.add(1), p, 1, buttons, 4.0);
     let names = club_pages_area([0xc3, 0xd9, 0x2b6, 0x18c, 4, name_weights.as_ptr() as u32, 7, 0, 1, 0, u32::MAX]);
     lang(JOB_TEXT, 0x98ee04); // " Name"
     tel26_area_text([names, 0, 0, 1, 0, 1, 3, label, JOB_TEXT as u32]);
@@ -6389,9 +6389,9 @@ pub(crate) unsafe extern "C" fn compare_players_by_morale_then_name(pa: *const u
     if b == 0 {
         return -1;
     }
-    let morale: unsafe extern "thiscall" fn(u32, u32) -> i8 = core::mem::transmute(FN_CONTRACT_MANAGER_GET_PLAYER_MORALE as usize);
-    let mb = morale(read_usize(G_CONTRACT_MANAGER), b) as i32;
-    let ma = morale(read_usize(G_CONTRACT_MANAGER), a) as i32;
+    let morale: unsafe extern "stdcall" fn(u32) -> i8 = core::mem::transmute(FN_CONTRACT_MANAGER_GET_PLAYER_MORALE as usize);
+    let mb = morale(b) as i32;
+    let ma = morale(a) as i32;
     if mb - ma != 0 {
         return mb - ma;
     }
@@ -12992,8 +12992,8 @@ pub(crate) unsafe fn squad_recent_ratings(pdata: u32) {
 
 /// `contract_manager_write_morale_text` (0x4cc2e0, ret 0xc) into 0xde1f64 (called with ecx = [0xae1050]).
 pub(crate) unsafe fn squad_morale(player: u32) {
-    let f: unsafe extern "thiscall" fn(u32, u32, u32, u32) = core::mem::transmute(FN_CONTRACT_MANAGER_WRITE_MORALE_TEXT as usize);
-    f(read_usize(G_CONTRACT_MANAGER), player, 0xde1f64, 0x7d0);
+    let f: unsafe extern "stdcall" fn(u32, u32, u32) = core::mem::transmute(FN_CONTRACT_MANAGER_WRITE_MORALE_TEXT as usize);
+    f(player, 0xde1f64, 0x7d0);
 }
 
 /// `database_format_player_positions(pdata, out, size, style)` (0x53ee50, cdecl).
@@ -13071,8 +13071,8 @@ pub(crate) unsafe fn part_exchange_form(player: u32) {
 
 /// The player's morale text (`contract_manager_write_morale_text`, 0x4cc2e0, with ecx = [0xae1050]) into 0xde1f64.
 pub(crate) unsafe fn part_exchange_morale(player: u32) {
-    let f: unsafe extern "thiscall" fn(u32, u32, u32, u32) = core::mem::transmute(FN_CONTRACT_MANAGER_WRITE_MORALE_TEXT as usize);
-    f(read_usize(G_CONTRACT_MANAGER), player, 0xde1f64, 0x7d0);
+    let f: unsafe extern "stdcall" fn(u32, u32, u32) = core::mem::transmute(FN_CONTRACT_MANAGER_WRITE_MORALE_TEXT as usize);
+    f(player, 0xde1f64, 0x7d0);
 }
 
 /// The player's condition: "Inj" when injured (status 2), else "<condition>%" (`exe::injury_get_condition`, 1).

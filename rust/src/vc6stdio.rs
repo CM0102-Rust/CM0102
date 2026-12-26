@@ -1398,6 +1398,7 @@ pub unsafe extern "C" fn vfprintf(stream: u32, format: u32, ap: u32) -> i32 {
 }
 
 // `fprintf` (0x9464f0, cdecl, variadic): the address of its first variable argument is the `va_list`.
+#[cfg(target_arch = "x86")]
 core::arch::global_asm!(
     ".globl _vc6_fprintf_entry",
     "_vc6_fprintf_entry:",
@@ -1411,9 +1412,12 @@ core::arch::global_asm!(
     vfprintf = sym vfprintf,
 );
 
+#[cfg(target_arch = "x86")]
 extern "C" {
     fn vc6_fprintf_entry();
 }
+#[cfg(target_arch = "x86_64")]
+use crate::variadic_x64::fprintf as vc6_fprintf_entry;
 
 /// The routines hooked at their original addresses (standalone exe).
 pub fn routines() -> Vec<(u32, u32)> {

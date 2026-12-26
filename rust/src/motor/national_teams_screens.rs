@@ -1067,7 +1067,7 @@ pub(crate) unsafe fn national_squad_call_up_plan(manager: u32, id: u32) -> [u32;
 
 /// A TcpIp method by address (thiscall).
 pub(crate) unsafe fn tcpip_fn<F>(address: u32) -> F {
-    core::mem::transmute_copy(&address)
+    core::mem::transmute_copy(&(address as usize))
 }
 
 /// The length of a C string.

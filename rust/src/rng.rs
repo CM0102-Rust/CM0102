@@ -310,7 +310,7 @@ pub unsafe fn install(mode: Mode) {
         Mode::Compare => compare as *const () as u32,
         Mode::Observe => observe as *const () as u32,
     };
-    if let Some(t) = detours::hook("random", &PROLOGUE, target as usize) {
+    if let Some(t) = detours::hook("random", &PROLOGUE, target as usize as u32) {
         ORIGINAL = t as u32;
         match mode {
             Mode::Compare => linha("random: comparison mode (original x Rust)"),

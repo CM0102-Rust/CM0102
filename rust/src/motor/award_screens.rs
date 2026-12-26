@@ -368,8 +368,8 @@ pub(crate) unsafe extern "C" fn award_screen_draw_team_award(py: *mut i32, py2: 
         picked = 0;
     }
     let (mut left, mut top, mut right, mut bottom) = (0i32, 0i32, 0i32, 0i32);
-    let pitch: unsafe extern "C" fn(i32, i32, i32, i32, *mut i32, *mut i32, *mut i32, *mut i32, u32, i32, u32) -> u32 = core::mem::transmute(FN_DRAW_PITCH as usize);
-    pitch(0x1e0, *py, 0x30c, *py2, &mut left, &mut top, &mut right, &mut bottom, 0, -1, 0x4080_0000);
+    let pitch: unsafe extern "C" fn(i32, i32, i32, i32, *mut i32, *mut i32, *mut i32, *mut i32, u32, i32, f32) -> u32 = core::mem::transmute(FN_DRAW_PITCH as usize);
+    pitch(0x1e0, *py, 0x30c, *py2, &mut left, &mut top, &mut right, &mut bottom, 0, -1, 4.0);
     write_usize(list + llist::CURSOR, read_usize(list + 6));
     let mut k: i8 = 0;
     while (k as i32) < picked {

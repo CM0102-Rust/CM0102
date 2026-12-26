@@ -483,6 +483,7 @@ pub unsafe extern "C" fn system(command: u32) -> i32 {
 }
 
 // `_spawnlp` (0x9533ca, cdecl, variadic: mode, name, arg0, ..., null): the address of arg0 is the `argv`.
+#[cfg(target_arch = "x86")]
 core::arch::global_asm!(
     ".globl _vc6_spawnlp_entry",
     "_vc6_spawnlp_entry:",
@@ -496,12 +497,15 @@ core::arch::global_asm!(
     spawnvp = sym spawnvp,
 );
 
+#[cfg(target_arch = "x86")]
 extern "C" {
     fn vc6_spawnlp_entry();
 }
 
 /// The address of the Rust `_spawnlp` (for the self-test).
 pub fn spawnlp_entry() -> u32 {
+    #[cfg(target_arch = "x86_64")]
+    use crate::variadic_x64::spawnlp as vc6_spawnlp_entry;
     vc6_spawnlp_entry as *const () as u32
 }
 

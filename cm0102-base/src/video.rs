@@ -22,25 +22,25 @@ const E_NOINTERFACE: i32 = 0x8000_4002_u32 as i32;
 const DDERR_INVALIDPARAMS: i32 = 0x8007_0057_u32 as i32;
 const DDERR_NOTFOUND: i32 = 0x8876_00FF_u32 as i32;
 
-const DDSCL_FULLSCREEN: usize = 0x1;
+const DDSCL_FULLSCREEN: u32 = 0x1;
 const DDSD_HEIGHT: u32 = 0x2;
 const DDSD_WIDTH: u32 = 0x4;
 const DDSCAPS_PRIMARYSURFACE: u32 = 0x200;
-const DDBLT_COLORFILL: usize = 0x400;
+const DDBLT_COLORFILL: u32 = 0x400;
 
 // ---------- objetos ----------
 
 #[repr(C)]
 struct DirectDraw {
-    vtbl: *const usize,
+    vtbl: *const u32,
     refs: u32,
-    hwnd: usize,
+    hwnd: u32,
     tela_cheia: bool,
 }
 
 #[repr(C)]
 struct Superficie {
-    vtbl: *const usize,
+    vtbl: *const u32,
     refs: u32,
     primaria: bool,
     largura: i32,
@@ -50,9 +50,9 @@ struct Superficie {
 
 #[repr(C)]
 struct Clipper {
-    vtbl: *const usize,
+    vtbl: *const u32,
     refs: u32,
-    hwnd: usize,
+    hwnd: u32,
 }
 
 fn aviso_unico(nome: &'static str) {
@@ -65,7 +65,7 @@ fn aviso_unico(nome: &'static str) {
 
 macro_rules! nao_suportado {
     ($f:ident, $nome:literal $(, $a:ident)*) => {
-        unsafe extern "system" fn $f(_this: *mut c_void $(, $a: usize)*) -> i32 {
+        unsafe extern "system" fn $f(_this: *mut c_void $(, $a: u32)*) -> i32 {
             $( let _ = $a; )*
             aviso_unico($nome);
             DDERR_UNSUPPORTED
@@ -75,7 +75,7 @@ macro_rules! nao_suportado {
 
 macro_rules! aceita {
     ($f:ident $(, $a:ident)*) => {
-        unsafe extern "system" fn $f(_this: *mut c_void $(, $a: usize)*) -> i32 {
+        unsafe extern "system" fn $f(_this: *mut c_void $(, $a: u32)*) -> i32 {
             $( let _ = $a; )*
             DD_OK
         }
@@ -90,10 +90,10 @@ pub unsafe fn criar() -> *mut c_void {
 
 // ---------- IUnknown ----------
 
-unsafe extern "system" fn query_interface(_this: *mut c_void, _iid: usize, saida: *mut *mut c_void) -> i32 {
+unsafe extern "system" fn query_interface(_this: *mut c_void, _iid: u32, saida: *mut u32) -> i32 {
     aviso_unico("QueryInterface");
     if !saida.is_null() {
-        *saida = core::ptr::null_mut();
+        *saida = 0;
     }
     E_NOINTERFACE
 }
@@ -134,23 +134,23 @@ unsafe extern "system" fn c_release(this: *mut Clipper) -> u32 {
 
 // ---------- IDirectDraw ----------
 
-unsafe fn ler(p: usize, off: usize) -> u32 {
+unsafe fn ler(p: u32, off: u32) -> u32 {
     *((p + off) as *const u32)
 }
 
-unsafe fn escrever(p: usize, off: usize, v: u32) {
+unsafe fn escrever(p: u32, off: u32, v: u32) {
     *((p + off) as *mut u32) = v;
 }
 
-unsafe extern "system" fn dd_create_clipper(_this: *mut DirectDraw, _flags: usize, saida: *mut *mut c_void, _ext: usize) -> i32 {
+unsafe extern "system" fn dd_create_clipper(_this: *mut DirectDraw, _flags: u32, saida: *mut u32, _ext: u32) -> i32 {
     if saida.is_null() {
         return DDERR_INVALIDPARAMS;
     }
-    *saida = crate::ganchos::visivel(|| Box::into_raw(Box::new(Clipper { vtbl: vtable(2), refs: 1, hwnd: 0 }))) as *mut c_void;
+    *saida = crate::ganchos::visivel(|| Box::into_raw(Box::new(Clipper { vtbl: vtable(2), refs: 1, hwnd: 0 }))) as u32;
     DD_OK
 }
 
-unsafe extern "system" fn dd_create_surface(_this: *mut DirectDraw, desc: usize, saida: *mut *mut c_void, _ext: usize) -> i32 {
+unsafe extern "system" fn dd_create_surface(_this: *mut DirectDraw, desc: u32, saida: *mut u32, _ext: u32) -> i32 {
     if desc == 0 || saida.is_null() {
         return DDERR_INVALIDPARAMS;
     }
@@ -164,13 +164,13 @@ unsafe extern "system" fn dd_create_surface(_this: *mut DirectDraw, desc: usize,
     } else {
         return DDERR_INVALIDPARAMS;
     };
-    let pixels = crate::ganchos::visivel(|| if primaria { Vec::new() } else { vec![0u16; (largura * altura) as usize] });
+    let pixels = crate::ganchos::visivel(|| if primaria { Vec::new() } else { vec![0u16; (largura * altura) as u32 as usize] });
     linha(&format!("video: superficie {} {}x{}", if primaria { "primaria" } else { "quadro" }, largura, altura));
-    *saida = crate::ganchos::visivel(|| Box::into_raw(Box::new(Superficie { vtbl: vtable(1), refs: 1, primaria, largura, altura, pixels }))) as *mut c_void;
+    *saida = crate::ganchos::visivel(|| Box::into_raw(Box::new(Superficie { vtbl: vtable(1), refs: 1, primaria, largura, altura, pixels }))) as u32;
     DD_OK
 }
 
-unsafe extern "system" fn dd_set_cooperative_level(this: *mut DirectDraw, hwnd: usize, flags: usize) -> i32 {
+unsafe extern "system" fn dd_set_cooperative_level(this: *mut DirectDraw, hwnd: u32, flags: u32) -> i32 {
     (*this).hwnd = hwnd;
     (*this).tela_cheia = flags & DDSCL_FULLSCREEN != 0;
     linha(&format!("video: SetCooperativeLevel(hwnd={:#x}, flags={:#x}) tela cheia={}", hwnd, flags, (*this).tela_cheia));
@@ -178,7 +178,7 @@ unsafe extern "system" fn dd_set_cooperative_level(this: *mut DirectDraw, hwnd: 
     DD_OK
 }
 
-unsafe extern "system" fn dd_set_display_mode(_this: *mut DirectDraw, largura: usize, altura: usize, bpp: usize) -> i32 {
+unsafe extern "system" fn dd_set_display_mode(_this: *mut DirectDraw, largura: u32, altura: u32, bpp: u32) -> i32 {
     // O modo do Windows nunca muda: e isso que acaba com a "piscada".
     linha(&format!("video: SetDisplayMode({}x{}x{}) ignorado", largura, altura, bpp));
     DD_OK
@@ -204,7 +204,7 @@ aceita!(dd_wait_for_vertical_blank, a, b);
 // ---------- IDirectDrawSurface ----------
 
 /// Retangulo pedido (ou a superficie inteira), recortado aos limites.
-unsafe fn ret_ou_inteira(s: &Superficie, p: usize) -> RECT {
+unsafe fn ret_ou_inteira(s: &Superficie, p: u32) -> RECT {
     let r = if p == 0 { RECT { left: 0, top: 0, right: s.largura, bottom: s.altura } } else { *(p as *const RECT) };
     RECT {
         left: r.left.clamp(0, s.largura),
@@ -224,12 +224,12 @@ fn copiar(dest: &mut Superficie, rd: RECT, origem: &Superficie, ro: RECT) {
         let oy = ro.top + y * oh / dh;
         for x in 0..dw {
             let ox = ro.left + x * ow / dw;
-            dest.pixels[((rd.top + y) * dest.largura + rd.left + x) as usize] = origem.pixels[(oy * origem.largura + ox) as usize];
+            dest.pixels[((rd.top + y) * dest.largura + rd.left + x) as u32 as usize] = origem.pixels[(oy * origem.largura + ox) as u32 as usize];
         }
     }
 }
 
-unsafe extern "system" fn s_blt(this: *mut Superficie, ret_dest: usize, origem: *mut Superficie, ret_origem: usize, flags: usize, fx: usize) -> i32 {
+unsafe extern "system" fn s_blt(this: *mut Superficie, ret_dest: u32, origem: *mut Superficie, ret_origem: u32, flags: u32, fx: u32) -> i32 {
     let dest = &mut *this;
     if flags & DDBLT_COLORFILL != 0 {
         if fx == 0 {
@@ -239,8 +239,8 @@ unsafe extern "system" fn s_blt(this: *mut Superficie, ret_dest: usize, origem: 
             let cor = ler(fx, 0x50) as u16; // DDBLTFX.dwFillColor
             let r = ret_ou_inteira(dest, ret_dest);
             for y in r.top..r.bottom {
-                let ini = (y * dest.largura) as usize;
-                dest.pixels[ini + r.left as usize..ini + r.right as usize].fill(cor);
+                let ini = (y * dest.largura) as u32;
+                dest.pixels[(ini + r.left as u32) as usize..(ini + r.right as u32) as usize].fill(cor);
             }
         }
         return DD_OK;
@@ -265,7 +265,7 @@ unsafe extern "system" fn s_blt(this: *mut Superficie, ret_dest: usize, origem: 
     DD_OK
 }
 
-unsafe extern "system" fn s_blt_fast(this: *mut Superficie, x: usize, y: usize, origem: *mut Superficie, ret_origem: usize, _trans: usize) -> i32 {
+unsafe extern "system" fn s_blt_fast(this: *mut Superficie, x: u32, y: u32, origem: *mut Superficie, ret_origem: u32, _trans: u32) -> i32 {
     if origem.is_null() || (*origem).primaria {
         return DDERR_INVALIDPARAMS;
     }
@@ -282,7 +282,7 @@ unsafe extern "system" fn s_blt_fast(this: *mut Superficie, x: usize, y: usize, 
     DD_OK
 }
 
-unsafe fn preencher_desc(s: &Superficie, desc: usize, mem: usize) {
+unsafe fn preencher_desc(s: &Superficie, desc: u32, mem: u32) {
     escrever(desc, 4, 0x100f); // CAPS | HEIGHT | WIDTH | PITCH | PIXELFORMAT
     escrever(desc, 8, s.altura as u32);
     escrever(desc, 0xc, s.largura as u32);
@@ -299,7 +299,7 @@ unsafe fn preencher_desc(s: &Superficie, desc: usize, mem: usize) {
     escrever(desc, 0x68, if s.primaria { 0x1000_c200 } else { 0x840 }); // os mesmos caps que o DirectDraw devolvia
 }
 
-unsafe extern "system" fn s_get_surface_desc(this: *mut Superficie, desc: usize) -> i32 {
+unsafe extern "system" fn s_get_surface_desc(this: *mut Superficie, desc: u32) -> i32 {
     if desc == 0 {
         return DDERR_INVALIDPARAMS;
     }
@@ -307,7 +307,7 @@ unsafe extern "system" fn s_get_surface_desc(this: *mut Superficie, desc: usize)
     DD_OK
 }
 
-unsafe extern "system" fn s_lock(this: *mut Superficie, ret: usize, desc: usize, _flags: usize, _evento: usize) -> i32 {
+unsafe extern "system" fn s_lock(this: *mut Superficie, ret: u32, desc: u32, _flags: u32, _evento: u32) -> i32 {
     let s = &mut *this;
     if s.primaria || desc == 0 {
         aviso_unico("S.Lock na primaria");
@@ -315,19 +315,19 @@ unsafe extern "system" fn s_lock(this: *mut Superficie, ret: usize, desc: usize,
     }
     // Com retangulo, o ponteiro devolvido aponta para o canto dele (como no DirectDraw).
     let r = ret_ou_inteira(s, ret);
-    let mem = s.pixels.as_mut_ptr().add((r.top * s.largura + r.left) as usize) as usize;
+    let mem = s.pixels.as_mut_ptr().add((r.top * s.largura + r.left) as u32 as usize) as u32;
     preencher_desc(s, desc, mem);
     DD_OK
 }
 
-unsafe extern "system" fn s_get_attached_surface(_this: *mut c_void, _caps: usize, saida: *mut *mut c_void) -> i32 {
+unsafe extern "system" fn s_get_attached_surface(_this: *mut c_void, _caps: u32, saida: *mut u32) -> i32 {
     if !saida.is_null() {
-        *saida = core::ptr::null_mut();
+        *saida = 0;
     }
     DDERR_NOTFOUND
 }
 
-unsafe extern "system" fn s_set_clipper(_this: *mut c_void, _clipper: usize) -> i32 {
+unsafe extern "system" fn s_set_clipper(_this: *mut c_void, _clipper: u32) -> i32 {
     DD_OK
 }
 
@@ -361,12 +361,12 @@ nao_suportado!(s_update_overlay_z_order, "S.UpdateOverlayZOrder", a, b);
 
 // ---------- IDirectDrawClipper ----------
 
-unsafe extern "system" fn c_set_hwnd(this: *mut Clipper, _flags: usize, hwnd: usize) -> i32 {
+unsafe extern "system" fn c_set_hwnd(this: *mut Clipper, _flags: u32, hwnd: u32) -> i32 {
     (*this).hwnd = hwnd;
     DD_OK
 }
 
-unsafe extern "system" fn c_get_hwnd(this: *mut Clipper, saida: *mut usize) -> i32 {
+unsafe extern "system" fn c_get_hwnd(this: *mut Clipper, saida: *mut u32) -> i32 {
     if saida.is_null() {
         return DDERR_INVALIDPARAMS;
     }
@@ -380,11 +380,11 @@ nao_suportado!(c_is_clip_list_changed, "C.IsClipListChanged", a);
 nao_suportado!(c_set_clip_list, "C.SetClipList", a, b);
 
 macro_rules! tabela {
-    ($($f:ident),* $(,)?) => { vec![$($f as *const () as usize),*] };
+    ($($f:ident),* $(,)?) => { vec![$($f as *const () as u32),*] };
 }
 
-fn vtable(i: usize) -> *const usize {
-    static TABELAS: OnceLock<[Vec<usize>; 3]> = OnceLock::new();
+fn vtable(i: u32) -> *const u32 {
+    static TABELAS: OnceLock<[Vec<u32>; 3]> = OnceLock::new();
     let t = TABELAS.get_or_init(|| {
         let dd = tabela![
             query_interface, add_ref, dd_release, dd_compact, dd_create_clipper, dd_create_palette, dd_create_surface,
@@ -409,7 +409,7 @@ fn vtable(i: usize) -> *const usize {
         assert_eq!((dd.len(), s.len(), c.len()), (23, 36, 9));
         [dd, s, c]
     });
-    t[i].as_ptr()
+    t[i as usize].as_ptr()
 }
 
 #[cfg(test)]
@@ -417,7 +417,7 @@ mod testes {
     use super::*;
 
     fn quadro(l: i32, a: i32) -> Superficie {
-        Superficie { vtbl: core::ptr::null(), refs: 1, primaria: false, largura: l, altura: a, pixels: vec![0; (l * a) as usize] }
+        Superficie { vtbl: core::ptr::null(), refs: 1, primaria: false, largura: l, altura: a, pixels: vec![0; (l * a) as u32] }
     }
 
     #[test]
@@ -426,10 +426,10 @@ mod testes {
         let mut desc = [0u32; 27];
         let r = RECT { left: 140, top: 40, right: 660, bottom: 560 };
         unsafe {
-            assert_eq!(s_lock(&mut s, &r as *const RECT as usize, desc.as_mut_ptr() as usize, 0, 0), DD_OK);
+            assert_eq!(s_lock(&mut s, &r as *const RECT as u32, desc.as_mut_ptr() as u32, 0, 0), DD_OK);
         }
-        let base = s.pixels.as_ptr() as usize;
-        assert_eq!(desc[0x24 / 4] as usize - base, 40 * 1600 + 140 * 2); // como o DirectDraw devolvia
+        let base = s.pixels.as_ptr() as u32;
+        assert_eq!(desc[0x24 / 4] as u32 - base, 40 * 1600 + 140 * 2); // como o DirectDraw devolvia
         assert_eq!(desc[0x10 / 4], 1600);
         assert_eq!(desc[0x54 / 4], 16);
     }
@@ -441,12 +441,12 @@ mod testes {
         fx[0x50 / 4] = 0xabcd;
         let r = RECT { left: 1, top: 1, right: 3, bottom: 2 };
         unsafe {
-            s_blt(&mut a, &r as *const RECT as usize, core::ptr::null_mut(), 0, DDBLT_COLORFILL, fx.as_ptr() as usize);
+            s_blt(&mut a, &r as *const RECT as u32, core::ptr::null_mut(), 0, DDBLT_COLORFILL, fx.as_ptr() as u32);
         }
         assert_eq!(a.pixels, vec![0, 0, 0, 0, 0, 0xabcd, 0xabcd, 0, 0, 0, 0, 0]);
         let mut b = quadro(4, 3);
         unsafe {
-            s_blt_fast(&mut b, 0, 0, &mut a, &r as *const RECT as usize, 0);
+            s_blt_fast(&mut b, 0, 0, &mut a, &r as *const RECT as u32, 0);
         }
         assert_eq!(&b.pixels[..4], &[0xabcd, 0xabcd, 0, 0]);
     }

@@ -3539,6 +3539,10 @@ pub(crate) const FONT_GLYPH_SIZE: u32 = 0x14;
 /// Original: `gui_show_message_box` (0x5e8290, goldcup.cpp, cdecl; its width cap and screen width read from the exe's
 /// immediates).
 pub(crate) unsafe extern "C" fn gui_show_message_box(title: u32, text: u32, allow_exit: u32) -> u32 {
+    // the box in the log too: a run nobody watches (the tests) stops at it
+    crate::registro::linha(&format!("message box: {}: {}", String::from_utf8_lossy(core::ffi::CStr::from_ptr(title as *const _).to_bytes()), String::from_utf8_lossy(core::ffi::CStr::from_ptr(text as *const _).to_bytes())));
+    #[cfg(target_arch = "x86_64")]
+    crate::registro::linha(&format!("x64 callers: {}", crate::win32_x64::callers()));
     if read_u32(GAME_RUNNING) == 0 || read_u32(DISPLAY_OFF) != 0 {
         let message_box: unsafe extern "system" fn(u32, u32, u32, u32) -> i32 = core::mem::transmute(read_usize(0x9671d4) as usize); // MessageBoxA
         return message_box(read_usize(MAIN_WINDOW), text, title, 0) as u32;

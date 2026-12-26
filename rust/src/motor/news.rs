@@ -3625,7 +3625,7 @@ pub(crate) static TEXTS_SENDING: [AtomicU32; 8] = [const { AtomicU32::new(0) }; 
 pub(crate) static TEXTS_DEPTH: AtomicU32 = AtomicU32::new(0);
 pub(crate) static TEXTS_WRITING: AtomicBool = AtomicBool::new(false);
 /// The private stack below the writing, copied before and written back after.
-pub(crate) static mut TEXTS_STACK: [u32; crate::detours::STACK / 4] = [0; crate::detours::STACK / 4];
+pub(crate) static mut TEXTS_STACK: [u32; (crate::detours::STACK / 4) as usize] = [0; (crate::detours::STACK / 4) as usize];
 
 pub(crate) fn news_texts_on() -> bool {
     static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
@@ -3663,6 +3663,7 @@ pub(crate) unsafe fn news_texts_posting(news: u32) -> NewsTextsPosting {
 }
 
 /// Copies whole dwords from `src` up to `src_end` into `dst`, without touching the stack (the copy of the stack).
+#[cfg(target_arch = "x86")]
 #[inline(always)]
 pub(crate) unsafe fn news_texts_copy(src: u32, dst: u32, src_end: u32) {
     if src >= src_end {
@@ -3681,10 +3682,16 @@ pub(crate) unsafe fn news_texts_copy(src: u32, dst: u32, src_end: u32) {
     );
 }
 
+#[cfg(target_arch = "x86_64")]
+pub(crate) unsafe fn news_texts_copy(_src: u32, _dst: u32, _src_end: u32) {} // no private stack there (detours.rs)
+
 #[inline(always)]
 pub(crate) unsafe fn news_texts_esp() -> u32 {
     let esp: u32;
+    #[cfg(target_arch = "x86")]
     core::arch::asm!("mov {}, esp", out(reg) esp, options(nomem, nostack, preserves_flags));
+    #[cfg(target_arch = "x86_64")]
+    core::arch::asm!("mov {:e}, esp", out(reg) esp, options(nomem, nostack, preserves_flags));
     esp
 }
 
@@ -3694,7 +3701,7 @@ pub(crate) unsafe fn news_texts_write(news: u32) {
     let copy = (&raw mut TEXTS_STACK) as u32;
     // the private stack (the simulation) below here; on the game's stack nothing is reproducible anyway
     let top = news_texts_esp();
-    let private = (STACK_BASE..STACK_BASE + STACK).contains(&(top as usize));
+    let private = (STACK_BASE..STACK_BASE + STACK).contains(&top);
     if private {
         news_texts_copy(STACK_BASE as u32, copy, top);
     }

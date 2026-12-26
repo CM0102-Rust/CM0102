@@ -38,8 +38,19 @@ pub mod standalone;
 mod vc6crt;
 mod vc6print;
 mod vc6spawn;
+#[cfg(target_arch = "x86")]
 mod vc6math;
+#[cfg(target_arch = "x86_64")]
+#[path = "vc6math_x64.rs"]
+mod vc6math;
+#[cfg(target_arch = "x86_64")]
+mod abi_x64;
+#[cfg(target_arch = "x86_64")]
+mod variadic_x64;
+#[cfg(target_arch = "x86_64")]
+pub mod win32_x64;
 mod vc6stdio;
+#[cfg(target_arch = "x86")]
 mod vc6test;
 
 use core::ffi::c_void;
@@ -110,7 +121,7 @@ pub unsafe extern "system" fn DirectDrawCreate(guid: *mut c_void, out: *mut *mut
     vc6crt::log_globals(); // the C runtime's globals after its start-up (prova_crt.py compares them)
     detours::install_deferred(); // exe with third-party patch: after the whole game load
     iat_hooks::install();
-    *out = video::criar();
+    *(out as *mut u32) = video::criar() as u32; // the slot is the game's: 4 bytes
     detours::self_tests();
     0
 }

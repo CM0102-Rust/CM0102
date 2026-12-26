@@ -21,8 +21,8 @@ static DRAWS: AtomicU64 = AtomicU64::new(0);
 fn date_from_env(name: &str) -> Option<(u16, u16)> {
     let n: Vec<u16> = name.encode_utf16().chain([0]).collect();
     let mut buf = [0u16; 32];
-    let k = unsafe { crate::win::GetEnvironmentVariableW(n.as_ptr(), buf.as_mut_ptr(), buf.len() as u32) } as usize;
-    let s = String::from_utf16_lossy(&buf[..k.min(32)]);
+    let k = unsafe { crate::win::GetEnvironmentVariableW(n.as_ptr(), buf.as_mut_ptr(), buf.len() as u32) } as u32;
+    let s = String::from_utf16_lossy(&buf[..k.min(32) as usize]);
     let a = interpret(&s);
     if let Some((year, day)) = a {
         linha(&format!("simulation: {} = {} (year {}, day {})", name, s, year, day));
@@ -55,8 +55,8 @@ pub unsafe fn save_when_due() {
     DONE.store(true, Ordering::Relaxed);
     let n: Vec<u16> = "CM_GRAVAR_ARQ".encode_utf16().chain([0]).collect();
     let mut buf = [0u16; 260];
-    let k = crate::win::GetEnvironmentVariableW(n.as_ptr(), buf.as_mut_ptr(), buf.len() as u32) as usize;
-    let mut path: Vec<u8> = String::from_utf16_lossy(&buf[..k.min(260)]).into_bytes();
+    let k = crate::win::GetEnvironmentVariableW(n.as_ptr(), buf.as_mut_ptr(), buf.len() as u32) as u32;
+    let mut path: Vec<u8> = String::from_utf16_lossy(&buf[..k.min(260) as usize]).into_bytes();
     path.push(0);
     let r = crate::motor::exe::save_game_data(path.as_ptr(), 0x16);
     linha(&format!("simulation: saved at {}-{:03} into {} (save_game_data {}), draws {}", y, d, String::from_utf8_lossy(&path[..path.len() - 1]), r, DRAWS.load(Ordering::Relaxed)));
@@ -99,7 +99,7 @@ pub fn interpret(s: &str) -> Option<(u16, u16)> {
     }
     let cumulative = [0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334];
     let extra = (m > 2 && crate::date::is_leap_year(a as u16) == 1) as u32;
-    Some((a as u16, (cumulative[m as usize - 1] + extra + d - 1) as u16))
+    Some((a as u16, (cumulative[(m as u32 - 1) as usize] + extra + d - 1) as u16))
 }
 
 /// Called at the start of each draw (Rust version and comparison mode), with the generator state before the call.
@@ -125,11 +125,11 @@ unsafe fn check_thread(origin: &str) {
 
 /// FNV-1a of the people table (70-byte records at [0xae23c4], count at [0xae236c]).
 unsafe fn hash_people() -> u64 {
-    let (base, count) = (*(0xae23c4 as *const usize), *(0xae236c as *const i32));
+    let (base, count) = (*(0xae23c4 as *const u32), *(0xae236c as *const i32));
     if base == 0 || count <= 0 {
         return 0;
     }
-    core::slice::from_raw_parts(base as *const u8, count as usize * 70)
+    core::slice::from_raw_parts(base as *const u8, (count as u32 * 70) as usize)
         .iter()
         .fold(0xcbf29ce484222325u64, |h, &b| (h ^ b as u64).wrapping_mul(0x100000001b3))
 }
@@ -164,8 +164,8 @@ unsafe fn memory_map() {
 }
 
 /// Fast hash of a memory range (8-byte words).
-unsafe fn hash_range(start: usize, end: usize) -> u64 {
-    core::slice::from_raw_parts(start as *const u64, (end - start) / 8)
+unsafe fn hash_range(start: u32, end: u32) -> u64 {
+    core::slice::from_raw_parts(start as *const u64, ((end - start) / 8) as usize)
         .iter()
         .fold(0xcbf29ce484222325u64, |h, &w| (h ^ w).wrapping_mul(0x100000001b3).rotate_left(17))
 }
@@ -175,14 +175,14 @@ unsafe fn hash_range(start: usize, end: usize) -> u64 {
 static MATCHES: AtomicU64 = AtomicU64::new(0);
 static MATCH_COUNT: AtomicU64 = AtomicU64::new(0);
 
-pub unsafe fn match_finished(engine: usize) {
+pub unsafe fn match_finished(engine: u32) {
     // the engine keeps the address of the fixture it plays (+0x4792), which for the simulated matches is a local of the
     // caller: a stack address that moves whenever the code changes. It is left out of the hash (zeroed while hashing),
     // so the matches' fingerprint compares builds and not stack layouts (branch desempenho, 18/12/2026)
     // (and its two copies, unaligned at +0x9069 and +0x9139; nowhere else: in the exe the address is 0x0b000b00, and the
     // same four bytes are also data of some matches)
     let kept = core::ptr::read_unaligned((engine + 0x4792) as *const u32);
-    let places: Vec<usize> = [0x4792, 0x9069, 0x9139].into_iter().map(|at| engine + at).filter(|&a| core::ptr::read_unaligned(a as *const u32) == kept).collect();
+    let places: Vec<u32> = [0x4792, 0x9069, 0x9139].into_iter().map(|at| engine + at).filter(|&a| core::ptr::read_unaligned(a as *const u32) == kept).collect();
     for &a in &places {
         core::ptr::write_unaligned(a as *mut u32, 0);
     }
@@ -214,11 +214,11 @@ pub unsafe fn match_finished(engine: usize) {
 /// and the GlobalAlloc blocks.
 static MEMORY: AtomicU64 = AtomicU64::new(0);
 
-pub unsafe fn game_blocks() -> Vec<(usize, usize)> {
+pub unsafe fn game_blocks() -> Vec<(u32, u32)> {
     let mut v = crate::allocator::database_blocks();
-    let mut pointers: Vec<usize> = (0xae2300..0xae2400).step_by(4).map(|g| *(g as *const usize)).collect();
-    if *(0xb67a44 as *const usize) != 0 {
-        pointers.push(**(0xb67a44 as *const *const usize));
+    let mut pointers: Vec<u32> = (0xae2300..0xae2400).step_by(4).map(|g| *(g as *const u32)).collect();
+    if *(0xb67a44 as *const u32) != 0 {
+        pointers.push(*(*(0xb67a44 as *const u32) as *const u32));
     }
     for p in pointers {
         if let Some(n) = crate::allocator::block_at(p) {
@@ -271,7 +271,7 @@ pub unsafe fn record_draw(requested: i32, pointer: u32, offset: i32, rand: u32) 
             let (start, top) = crate::allocator::game_region();
             if start != 0 {
                 let heap = std::env::current_exe().map(|p| p.with_file_name("heap.bin")).unwrap_or_default();
-                let _ = std::fs::write(heap, core::slice::from_raw_parts(start as *const u8, top - start));
+                let _ = std::fs::write(heap, core::slice::from_raw_parts(start as *const u8, (top - start) as usize));
             }
         }
         // foto.txt in the game folder: only the snapshot, without the draw list (a busy day has tens of millions)
@@ -317,13 +317,13 @@ pub unsafe fn record_draw(requested: i32, pointer: u32, offset: i32, rand: u32) 
         let marker = std::env::current_exe().map(|p| p.with_file_name("heap_fim.txt")).unwrap_or_default();
         if let Ok(file) = std::fs::read_to_string(marker).map(|t| t.trim().to_string()) {
             if start != 0 {
-                let _ = std::fs::write(&file, core::slice::from_raw_parts(start as *const u8, top - start));
+                let _ = std::fs::write(&file, core::slice::from_raw_parts(start as *const u8, (top - start) as usize));
                 linha(&format!("memoria: heap em {:#x}", start));
             }
         }
         let _ = start;
         let blocks = game_blocks();
-        linha(&format!("memory: bank {:016x} ({} blocks, {} KB)", memory_of_day(), blocks.len(), blocks.iter().map(|b| b.1).sum::<usize>() >> 10));
+        linha(&format!("memory: bank {:016x} ({} blocks, {} KB)", memory_of_day(), blocks.len(), blocks.iter().map(|b| b.1).sum::<u32>() >> 10));
     }
     let (dll, live) = crate::allocator::dll_peak();
     linha(&format!("alocador: pico {} MB; regiao da DLL: pico {} KB, ate {} KB vivos", crate::allocator::pico() >> 20, dll >> 10, live >> 10));
@@ -355,12 +355,12 @@ unsafe extern "C" fn fixed_time(out: *mut u32) -> u32 {
 // 0x946a04: mov eax, dword ptr [0xad6c30]
 const PROLOGUE_RAND: crate::detours::Prologue =
     crate::detours::Prologue { address: 0x946a04, bytes: &[0xa1, 0x30, 0x6c, 0xad, 0x00] };
-static mut RAND_ORIGINAL: usize = 0;
+static mut RAND_ORIGINAL: u32 = 0;
 
 /// CRT rand() observed in the simulation: only checks which thread it comes from and calls the original.
 unsafe extern "C" fn observed_rand() -> i32 {
     check_thread("rand");
-    let f: unsafe extern "C" fn() -> i32 = core::mem::transmute(RAND_ORIGINAL);
+    let f: unsafe extern "C" fn() -> i32 = core::mem::transmute(RAND_ORIGINAL as usize);
     f()
 }
 
@@ -432,14 +432,14 @@ const PROLOGUE_RAM_FREE: crate::detours::Prologue =
 const PROLOGUE_DISK: crate::detours::Prologue =
     crate::detours::Prologue { address: 0x7a1820, bytes: &[0x81, 0xec, 0xbc, 0x02, 0x00, 0x00] };
 
-unsafe extern "C" fn fixed_disk(_drive: usize) -> i32 {
+unsafe extern "C" fn fixed_disk(_drive: u32) -> i32 {
     4096
 }
 
 /// Drives seen by the 33 CD checks: only C:\ (pen drives and the like change nothing).
 unsafe extern "system" fn fixed_drives(size: u32, buf: *mut u8) -> u32 {
     let s = b"C:\\\0\0";
-    if (size as usize) < s.len() {
+    if (size as u32) < (s.len() as u32) {
         return s.len() as u32;
     }
     core::ptr::copy_nonoverlapping(s.as_ptr(), buf, s.len());
@@ -455,15 +455,15 @@ unsafe extern "C" fn fixed_memory() -> i32 {
 
 const PROLOGUE_QSORT: crate::detours::Prologue =
     crate::detours::Prologue { address: 0x945333, bytes: &[0x55, 0x8b, 0xec, 0x81, 0xec, 0xf8, 0x00, 0x00, 0x00] };
-static mut QSORT_ORIGINAL: usize = 0;
+static mut QSORT_ORIGINAL: u32 = 0;
 
 /// Hash of the array with pointers into the people table replaced by the index (the table's address varies).
-unsafe fn hash_array(base: *const u8, bytes: usize) -> u64 {
+unsafe fn hash_array(base: *const u8, bytes: u32) -> u64 {
     let (people, count) = (*(0xae23c4 as *const u32), *(0xae236c as *const i32) as u32);
     let end = people.wrapping_add(count.wrapping_mul(70));
     let mut h = 0xcbf29ce484222325u64;
     for i in 0..bytes / 4 {
-        let mut v = *(base as *const u32).add(i);
+        let mut v = *(base as *const u32).add(i as usize);
         if v >= people && v < end {
             v = 0x8000_0000 | (v - people);
         }
@@ -472,8 +472,8 @@ unsafe fn hash_array(base: *const u8, bytes: usize) -> u64 {
     h
 }
 
-unsafe extern "C" fn traced_qsort(base: *mut u8, n: usize, width: usize, cmp: usize) {
-    let f: unsafe extern "C" fn(*mut u8, usize, usize, usize) = core::mem::transmute(QSORT_ORIGINAL);
+unsafe extern "C" fn traced_qsort(base: *mut u8, n: u32, width: u32, cmp: u32) {
+    let f: unsafe extern "C" fn(*mut u8, u32, u32, u32) = core::mem::transmute(QSORT_ORIGINAL as usize);
     let [d, a] = *CURRENT_DATE;
     let on_day = rastro() == Some((a, d));
     let before = if on_day { hash_array(base, n * width) } else { 0 };
@@ -486,7 +486,7 @@ unsafe extern "C" fn traced_qsort(base: *mut u8, n: usize, width: usize, cmp: us
 // ---------- coverage ----------
 
 /// (address, file, counter) of each counted function (`CM_COBERTURA=1`, list in cobertura.txt).
-static COVERAGE: std::sync::Mutex<Vec<(usize, String, &'static mut u32)>> = std::sync::Mutex::new(Vec::new());
+static COVERAGE: std::sync::Mutex<Vec<(u32, String, &'static mut u32)>> = std::sync::Mutex::new(Vec::new());
 
 /// Reads jogo\cobertura.txt (generated by engenharia-reversa\cobertura.py) and puts a counter on each function.
 unsafe fn install_coverage() {
@@ -499,7 +499,7 @@ unsafe fn install_coverage() {
     for l in text.lines() {
         let mut c = l.split_whitespace();
         let (Some(end), Some(hex), file) = (c.next(), c.next(), c.next().unwrap_or("")) else { continue };
-        let Ok(address) = usize::from_str_radix(end, 16) else { continue };
+        let Ok(address) = u32::from_str_radix(end, 16) else { continue };
         let bytes: Vec<u8> = (0..hex.len() / 2).filter_map(|i| u8::from_str_radix(&hex[2 * i..2 * i + 2], 16).ok()).collect();
         let p = crate::detours::Prologue { address: address, bytes: Box::leak(bytes.into_boxed_slice()) };
         let counter: &'static mut u32 = Box::leak(Box::new(0));
@@ -524,8 +524,8 @@ fn dump_coverage() {
 /// that handles the messages left garbage on the game's stack at moments that depend on the clock, and the
 /// game reads uninitialized variables (26/12/2001, training: the career changed in 1 of every 4-6
 /// runs with the generator identical up to the point of divergence).
-unsafe extern "system" fn isolated_peek(_msg: *mut [u32; 7], _hwnd: usize, _min: u32, _max: u32, _remove: u32) -> i32 {
-    let mut m = [0u32; 7];
+unsafe extern "system" fn isolated_peek(_msg: *mut [u32; 7], _hwnd: u32, _min: u32, _max: u32, _remove: u32) -> i32 {
+    let mut m = crate::win::MSG::default();
     while crate::win::PeekMessageA(&mut m, core::ptr::null_mut(), 0, 0, 1) != 0 {
         crate::win::TranslateMessage(&m);
         crate::win::DispatchMessageA(&m);
@@ -559,12 +559,17 @@ unsafe fn isolate_imports() {
 pub unsafe extern "system" fn record_exception(info: *const [usize; 2]) -> i32 {
     static SEEN: AtomicU64 = AtomicU64::new(0);
     if SEEN.fetch_add(1, Ordering::Relaxed) < 8 {
-        let (reg, ctx) = ((*info)[0], (*info)[1]);
+        let (reg, ctx) = ((*info)[0] as u32, (*info)[1] as u32);
+        const WORD: u32 = core::mem::size_of::<usize>() as u32;
+        const RECORD_ADDRESS: u32 = 8 + WORD; // EXCEPTION_RECORD: code, flags, record, address, count, data
         let code = *(reg as *const u32);
-        let address = *((reg + 12) as *const usize);
+        let address = *((reg + RECORD_ADDRESS) as *const u32);
         // CONTEXT x86: edi 0x9c, esi 0xa0, ebx 0xa4, edx 0xa8, ecx 0xac, eax 0xb0, ebp 0xb4, eip 0xb8, esp 0xc4
-        let r = |o: usize| *((ctx + o) as *const u32);
-        let esp = r(0xc4) as usize;
+        // CONTEXT x64, the same registers: rdi 0xb0, rsi 0xa8, rbx 0x90, rdx 0x88, rcx 0x80, rax 0x78, rbp 0xa0, rsp 0x98
+        let r = |o: u32| *((ctx + if cfg!(target_arch = "x86") { o } else {
+            [(0x9c, 0xb0), (0xa0, 0xa8), (0xa4, 0x90), (0xa8, 0x88), (0xac, 0x80), (0xb0, 0x78), (0xb4, 0xa0), (0xc4, 0x98)].iter().find(|x| x.0 == o).map_or(0, |x| x.1)
+        }) as *const u32);
+        let esp = r(0xc4) as u32;
         let stack: Vec<String> = (0..12).map(|i| format!("{:x}", *((esp + 4 * i) as *const u32))).collect();
         // the return addresses further down (code of the exe, 0x400000..0x3000000), the thread and its task
         let deep: Vec<String> = (12..1500).filter_map(|i| {
@@ -577,9 +582,9 @@ pub unsafe extern "system" fn record_exception(info: *const [usize; 2]) -> i32 {
         extern "C" {
             static __ImageBase: u8;
         }
-        let dll = core::ptr::addr_of!(__ImageBase) as usize;
+        let dll = core::ptr::addr_of!(__ImageBase) as u32;
         // access violation: the data address read (0) or written (1)
-        let data = if code == 0xc0000005 { format!(" data {}:{:#x}", *((reg + 0x14) as *const usize), *((reg + 0x18) as *const usize)) } else { String::new() };
+        let data = if code == 0xc0000005 { format!(" data {}:{:#x}", *((reg + RECORD_ADDRESS + 2 * WORD) as *const u32), *((reg + RECORD_ADDRESS + 3 * WORD) as *const u32)) } else { String::new() };
         let location = if address >= dll && address - dll < 0x0100_0000 { format!(" (ddraw.dll+{:#x})", address - dll) } else { String::new() };
         linha(&format!(
             "EXCEPTION {:#x} at {:#x}{}{} (date {:?}) eax={:x} ebx={:x} ecx={:x} edx={:x} esi={:x} edi={:x} ebp={:x} esp={:x} stack: {}",
@@ -591,7 +596,7 @@ pub unsafe extern "system" fn record_exception(info: *const [usize; 2]) -> i32 {
 
 const PROLOGUE_RESTORE_HUMANS: crate::detours::Prologue =
     crate::detours::Prologue { address: 0x8387e0, bytes: &[0x51, 0x53, 0x55, 0x33, 0xed] };
-static mut RESTORE_ORIGINAL: usize = 0;
+static mut RESTORE_ORIGINAL: u32 = 0;
 
 /// CM_FERIAS=1 (save proof, load step): the game does not allow saving with the manager on holiday, and a save
 /// loaded with -load waits for Continue. On entry to 0x8387e0 (Setup.cpp, the humans restored; only
@@ -601,12 +606,12 @@ static mut RESTORE_ORIGINAL: usize = 0;
 /// career: with the save's real-clock stamp, the simulation's fixed clock would never pass it + 2000 and the
 /// sidebar (`exe::menubar_handle_command`) would not move on its own. Same in both modes (it is not a ported routine).
 unsafe extern "C" fn restore_humans_on_holiday() -> i32 {
-    let hm = *(0xb63c98 as *const usize);
+    let hm = *(0xb63c98 as *const u32);
     if hm != 0 {
-        let set_on_holiday: unsafe extern "thiscall" fn(usize, u32, usize) = core::mem::transmute(0x5fd2f0usize);
-        let set_holiday_stamp: unsafe extern "thiscall" fn(usize, u32, usize) = core::mem::transmute(0x5fdd30usize);
-        let (base, count) = (*(0xae23bc as *const usize), *(0xae2364 as *const i32) as usize);
-        for i in 0..16usize.min(count) {
+        let set_on_holiday: unsafe extern "thiscall" fn(u32, u32, u32) = core::mem::transmute(0x5fd2f0u32 as usize);
+        let set_holiday_stamp: unsafe extern "thiscall" fn(u32, u32, u32) = core::mem::transmute(0x5fdd30u32 as usize);
+        let (base, count) = (*(0xae23bc as *const u32), *(0xae2364 as *const i32) as u32);
+        for i in 0..16u32.min(count) {
             let t = base + (count - 1 - i) * 0x6e;
             if *((t + 0x5f) as *const u8) == 1 {
                 set_on_holiday(hm, 1, t);
@@ -615,13 +620,13 @@ unsafe extern "C" fn restore_humans_on_holiday() -> i32 {
             }
         }
     }
-    let f: unsafe extern "C" fn() -> i32 = core::mem::transmute(RESTORE_ORIGINAL);
+    let f: unsafe extern "C" fn() -> i32 = core::mem::transmute(RESTORE_ORIGINAL as usize);
     f()
 }
 
 unsafe fn install_holiday_after_load() {
     if let Some(t) = crate::detours::hook("holiday after -load (CM_FERIAS)", &PROLOGUE_RESTORE_HUMANS,
-                                             restore_humans_on_holiday as *const () as usize) {
+                                             restore_humans_on_holiday as *const () as u32) {
         RESTORE_ORIGINAL = t;
     }
 }
@@ -640,7 +645,7 @@ pub unsafe fn install() {
         // Every routine detoured from here on runs on the private stack and records its caller.
         crate::detours::ISOLATE.store(true, Ordering::Relaxed);
         crate::win::AddVectoredExceptionHandler(1, record_exception);
-        crate::iat_hooks::replace_import("USER32.dll", "PeekMessageA", isolated_peek as *const () as usize);
+        crate::iat_hooks::replace_import("USER32.dll", "PeekMessageA", isolated_peek as *const () as u32);
         // garbage detector (simular.py --detector): jogo\veneno.txt with the poison in hex. A file, and not an environment
         // variable (it would shift the game's heap); read before the DLL region, and the line has the same length with and
         // without it, so the DLL's memory stays equal to that of the normal careers.
@@ -657,19 +662,19 @@ pub unsafe fn install() {
             install_coverage();
         }
         if rastro().is_some() {
-            if let Some(t) = crate::detours::hook("qsort (trace)", &PROLOGUE_QSORT, traced_qsort as *const () as usize) {
+            if let Some(t) = crate::detours::hook("qsort (trace)", &PROLOGUE_QSORT, traced_qsort as *const () as u32) {
                 QSORT_ORIGINAL = t;
             }
         }
-        crate::detours::hook("time (fixed clock of the simulation)", &PROLOGUE_TIME, fixed_time as *const () as usize);
-        if crate::detours::hook("clock (the simulation clock)", &PROLOGUE_CLOCK, fixed_clock as *const () as usize).is_some() {
+        crate::detours::hook("time (fixed clock of the simulation)", &PROLOGUE_TIME, fixed_time as *const () as u32);
+        if crate::detours::hook("clock (the simulation clock)", &PROLOGUE_CLOCK, fixed_clock as *const () as u32).is_some() {
             CLOCK_ON.store(true, Ordering::Relaxed);
         }
-        crate::detours::hook("free disk (fixed in the simulation)", &PROLOGUE_DISK, fixed_disk as *const () as usize);
-        crate::iat_hooks::replace_import("KERNEL32.dll", "GetLogicalDriveStringsA", fixed_drives as *const () as usize);
-        crate::detours::hook("total RAM (fixed in the simulation)", &PROLOGUE_RAM_TOTAL, fixed_memory as *const () as usize);
-        crate::detours::hook("free RAM (fixed in the simulation)", &PROLOGUE_RAM_FREE, fixed_memory as *const () as usize);
-        if let Some(t) = crate::detours::hook("rand (watched in the simulation)", &PROLOGUE_RAND, observed_rand as *const () as usize) {
+        crate::detours::hook("free disk (fixed in the simulation)", &PROLOGUE_DISK, fixed_disk as *const () as u32);
+        crate::iat_hooks::replace_import("KERNEL32.dll", "GetLogicalDriveStringsA", fixed_drives as *const () as u32);
+        crate::detours::hook("total RAM (fixed in the simulation)", &PROLOGUE_RAM_TOTAL, fixed_memory as *const () as u32);
+        crate::detours::hook("free RAM (fixed in the simulation)", &PROLOGUE_RAM_FREE, fixed_memory as *const () as u32);
+        if let Some(t) = crate::detours::hook("rand (watched in the simulation)", &PROLOGUE_RAND, observed_rand as *const () as u32) {
             RAND_ORIGINAL = t;
         }
         isolate_imports();

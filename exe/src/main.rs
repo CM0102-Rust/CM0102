@@ -24,16 +24,18 @@ use core::ffi::c_void;
 
 use cm0102_base::registro::linha;
 
-const IMAGE_BASE: usize = ddraw::standalone::IMAGE_BASE;
+const IMAGE_BASE: usize = ddraw::standalone::IMAGE_BASE as usize;
+/// Where a CONTEXT keeps the stack pointer (Esp, Rsp).
+const CONTEXT_STACK: usize = if cfg!(target_arch = "x86") { 0xc4 } else { 0x98 };
 /// The original `.text` (0x401000, 0x5650e5 bytes, rounded to the page).
 const TEXT: (usize, usize) = (0x40_1000, 0x96_7000);
 /// Exit code when the game reaches code that is not ported yet (the comparator tells it from a crash).
 pub const EXIT_NOT_PORTED: i32 = 3;
 
-const MEM_COMMIT: usize = 0x1000;
-const PAGE_EXECUTE_READWRITE: usize = 0x40;
+const MEM_COMMIT: u32 = 0x1000;
+const PAGE_EXECUTE_READWRITE: u32 = 0x40;
 /// What the loader gives an image's writable section.
-const PAGE_EXECUTE_WRITECOPY: usize = 0x80;
+const PAGE_EXECUTE_WRITECOPY: u32 = 0x80;
 const EXCEPTION_BREAKPOINT: u32 = 0x8000_0003;
 const EXCEPTION_CONTINUE_SEARCH: i32 = 0;
 const EXCEPTION_CONTINUE_EXECUTION: i32 = -1;
@@ -68,7 +70,7 @@ fn main() {
             fatal("this exe does not find the original's resources (icon 102, cursor 101): build it with engenharia-reversa/montar_exe.py");
         }
         explore_init();
-        ddraw::standalone::install(not_ported, data::IMPORT_DIRECTORY);
+        ddraw::standalone::install(not_ported, data::IMPORT_DIRECTORY as u32);
         fora::install();
         main_loop::install();
         explore_arm();
@@ -77,19 +79,32 @@ fn main() {
     }
 }
 
+/// MEMORY_BASIC_INFORMATION (the compiler puts the padding a 64-bit Windows has after `allocation_protect` and `kind`).
+#[repr(C)]
+#[derive(Default)]
+struct MemoryInformation {
+    base: usize,
+    allocation_base: usize,
+    allocation_protect: u32,
+    size: usize,
+    state: u32,
+    protect: u32,
+    kind: u32,
+}
+
 /// Steps 1 to 3: the original image's range (the `.orig` section montar_exe.py adds to our image), its data, and `int3`
 /// over the code.
 unsafe fn map_image() -> Result<(), String> {
     // the range may come in more than one region (the loader treats the resource directory's pages apart)
     let mut at = TEXT.0;
     while at < data::IMAGE_END {
-        let mut m = [0usize; 7]; // MEMORY_BASIC_INFORMATION: base, allocation base, protect, size, state, protect, type
-        VirtualQuery(at as *const c_void, m.as_mut_ptr() as *mut c_void, 28);
-        if m[4] != MEM_COMMIT || !matches!(m[5], PAGE_EXECUTE_READWRITE | PAGE_EXECUTE_WRITECOPY) {
+        let mut m = MemoryInformation::default();
+        VirtualQuery(at as *const c_void, &mut m as *mut MemoryInformation as *mut c_void, core::mem::size_of::<MemoryInformation>());
+        if m.state != MEM_COMMIT || !matches!(m.protect, PAGE_EXECUTE_READWRITE | PAGE_EXECUTE_WRITECOPY) {
             return Err(format!("this exe has no writable original range at {:#x}..{:#x} (at {:#x}: state {:#x}, protection {:#x}): \
-                build it with engenharia-reversa/montar_exe.py", TEXT.0, data::IMAGE_END, at, m[4], m[5]));
+                build it with engenharia-reversa/montar_exe.py", TEXT.0, data::IMAGE_END, at, m.state, m.protect));
         }
-        at = m[0] + m[3];
+        at = m.base + m.size;
     }
     core::ptr::write_bytes(TEXT.0 as *mut u8, 0xcc, TEXT.1 - TEXT.0);
     for part in data::parts() {
@@ -109,8 +124,13 @@ unsafe fn map_image() -> Result<(), String> {
     }
     // the import thunks: `jmp dword ptr [slot]`
     for &(at, slot) in data::IMPORT_THUNKS {
-        *(at as *mut [u8; 2]) = [0xff, 0x25];
-        core::ptr::write_unaligned((at + 2) as *mut u32, slot as u32);
+        #[cfg(target_arch = "x86_64")]
+        ddraw::win32_x64::thunk(at, slot as u32);
+        #[cfg(target_arch = "x86")]
+        {
+            *(at as *mut [u8; 2]) = [0xff, 0x25];
+            core::ptr::write_unaligned((at + 2) as *mut u32, slot as u32);
+        }
     }
     Ok(())
 }
@@ -154,6 +174,10 @@ unsafe fn fill_imports() -> (usize, usize) {
             if address == 0 {
                 linha(&format!("exe: import {}!{} not found", dll_name, if thunk & 0x8000_0000 != 0 { format!("#{}", thunk & 0xffff) } else { cstr(IMAGE_BASE + thunk + 2) }));
             }
+            #[cfg(target_arch = "x86_64")]
+            let address = if address == 0 { 0 } else {
+                ddraw::win32_x64::import(&if thunk & 0x8000_0000 != 0 { format!("#{}", thunk & 0xffff) } else { cstr(IMAGE_BASE + thunk + 2) }, address)
+            };
             core::ptr::write_unaligned((iat + i * 4) as *mut u32, address as u32);
             i += 1;
         }
@@ -232,7 +256,7 @@ unsafe fn explore(address: usize, context: usize) -> bool {
     let Some(e) = (*core::ptr::addr_of_mut!(EXPLORE)).as_mut() else { return false };
     let Some(b) = e.armed.remove(&address) else { return false };
     *(address as *mut u8) = b;
-    let esp = core::ptr::read_unaligned((context + 0xc4) as *const usize);
+    let esp = core::ptr::read_unaligned((context + CONTEXT_STACK) as *const usize);
     linha(&format!("exe: explore: original routine {:#x}, return address {:#x}", address, *(esp as *const usize)));
     true
 }
@@ -241,21 +265,21 @@ unsafe fn explore(address: usize, context: usize) -> bool {
 unsafe extern "system" fn on_exception(info: *mut [usize; 2]) -> i32 {
     let record = (*info)[0] as *const u32;
     let code = *record;
-    let address = *(record.add(3)) as usize; // EXCEPTION_RECORD.ExceptionAddress
+    let address = *((record as usize + 8 + core::mem::size_of::<usize>()) as *const u32) as usize; // EXCEPTION_RECORD.ExceptionAddress
     if code == EXCEPTION_BREAKPOINT && (TEXT.0..TEXT.1).contains(&address) && explore(address, (*info)[1]) {
         return EXCEPTION_CONTINUE_EXECUTION;
     }
     if code == EXCEPTION_BREAKPOINT && (TEXT.0..TEXT.1).contains(&address) {
         // the int3 is the routine's first byte, so the caller's return address is on top of the stack
         let context = (*info)[1] as *const u8;
-        let esp = core::ptr::read_unaligned(context.add(0xc4) as *const usize);
+        let esp = core::ptr::read_unaligned(context.add(CONTEXT_STACK) as *const usize);
         linha(&format!("exe: called from {:#x} (stack {:#x})", *(esp as *const usize), esp));
-        not_ported(address, false);
+        not_ported(address as u32, false);
     }
     EXCEPTION_CONTINUE_SEARCH
 }
 
-unsafe fn not_ported(address: usize, fallback: bool) -> ! {
+unsafe fn not_ported(address: u32, fallback: bool) -> ! {
     let text = if fallback {
         format!("The routine at {:#x} reached a branch that still runs the original code (original_fn), which does not exist in the standalone exe.", address)
     } else {

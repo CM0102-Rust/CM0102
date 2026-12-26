@@ -10,6 +10,10 @@ fn main() {
     println!("cargo:rustc-link-arg-bins=/FIXED");
     println!("cargo:rustc-link-arg-bins=/DYNAMICBASE:NO");
     println!("cargo:rustc-link-arg-bins=/ALIGN:0x1000000");
+    // the 64-bit build: every address of the process below 2 GB, so the game's 4-byte addresses hold them all
+    if std::env::var("CARGO_CFG_TARGET_ARCH").as_deref() == Ok("x86_64") {
+        println!("cargo:rustc-link-arg-bins=/LARGEADDRESSAWARE:NO");
+    }
     // the linker's map (target/.../cm0102.map): the Rust function at an address of a stop ("called from")
     println!("cargo:rustc-link-arg-bins=/MAP");
 }

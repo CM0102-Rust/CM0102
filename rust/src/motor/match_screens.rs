@@ -3397,9 +3397,9 @@ pub(crate) unsafe extern "C" fn draw_action_zones_panel(top: *mut i32, base: *mu
     *top += 0x19;
     list(current_human_display(), 0x6e, *top as u32, 0x30c, *base as u32, 1, 0, 1, 0, 2, 0, u32::MAX);
     let (mut x0, mut y0, mut x1, mut y1) = (0i32, 0i32, 0i32, 0i32);
-    let field: unsafe extern "C" fn(i32, i32, i32, i32, *mut i32, *mut i32, *mut i32, *mut i32, u32, i32, u32) =
+    let field: unsafe extern "C" fn(i32, i32, i32, i32, *mut i32, *mut i32, *mut i32, *mut i32, u32, i32, f32) =
         core::mem::transmute(FN_DRAW_PITCH as usize);
-    field(0xb9, *top + 10, 0x2c1, *base - 0x37, &mut x0, &mut y0, &mut x1, &mut y1, 1, -1, 0x4080_0000);
+    field(0xb9, *top + 10, 0x2c1, *base - 0x37, &mut x0, &mut y0, &mut x1, &mut y1, 1, -1, 4.0);
     let w = x1 - x0;
     let third = w / 3;
     let two = w.wrapping_mul(2) / 3;

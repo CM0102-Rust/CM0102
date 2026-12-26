@@ -11793,7 +11793,7 @@ impl LoadDbFile {
     }
     pub(crate) unsafe fn seek(self, offset: i32) {
         if self.zip {
-            buscar_no_conteiner(self.handle as usize, offset, 0);
+            buscar_no_conteiner(self.handle as usize as u32, offset, 0);
         } else {
             exe::crt_fseek(self.handle, offset, 0);
         }

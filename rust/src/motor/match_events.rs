@@ -1132,7 +1132,7 @@ pub(crate) unsafe extern "thiscall" fn next_event(t: u32, out: *mut u32) -> u32 
     let event = (read_u16(p) & 0x7fff).wrapping_add(0xe0c0) as i16 as i32;
     let record = *(p as *const i16).add(1) as i32;
     let table = *((0xb68790 + event * 0x12) as *const i32);
-    let mut text = *((table + record * 0x110 + (event_variant::LIVE_TEXT as i32)) as *const *const u8);
+    let mut text = (*((table + record * 0x110 + (event_variant::LIVE_TEXT as i32)) as *const u32) as *const u8);
     if text.is_null() {
         fixed!("0x6d79a0", "match event {} has no text: an empty line (the original closes the game)", event);
         text = c"".as_ptr() as *const u8;

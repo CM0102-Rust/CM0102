@@ -945,9 +945,9 @@ pub(crate) unsafe extern "C" fn search_screens_compare_staff_by_form(a: *const u
 pub(crate) unsafe extern "C" fn search_screens_compare_staff_by_morale(a: *const u32, b: *const u32) -> i32 {
     covered!("tel21_3 sort by morale");
     let (a, b) = (a as u32, b as u32);
-    let morale: unsafe extern "thiscall" fn(u32, u32) -> i8 = core::mem::transmute(SEARCH_FN_PLAYER_MORALE as usize);
-    let mb = morale(read_usize(G_CONTRACT_MANAGER), search_result_person(b).addr()) as i32;
-    let d = mb - morale(read_usize(G_CONTRACT_MANAGER), search_result_person(a).addr()) as i32;
+    let morale: unsafe extern "stdcall" fn(u32) -> i8 = core::mem::transmute(SEARCH_FN_PLAYER_MORALE as usize);
+    let mb = morale(search_result_person(b).addr()) as i32;
+    let d = mb - morale(search_result_person(a).addr()) as i32;
     if d != 0 {
         return d;
     }
@@ -3561,8 +3561,8 @@ pub(crate) unsafe fn finder_row_view(b: &FinderBuild, r: &mut FinderRow) {
         let find: unsafe extern "thiscall" fn(u32, u32, u32) -> u32 = core::mem::transmute(FINDER_FIND_NOTE as usize);
         let note = find(read_usize(FINDER_NOTES), b.mgr, p);
         if note != 0 {
-            let reason: unsafe extern "stdcall" fn(u32, u32, u32, u32) -> u32 = core::mem::transmute(FINDER_NOTE_REASON as usize);
-            reason(JOB_TEXT, 0x3e8, read_u8(note + note::REASON) as u32, 1);
+            let reason: unsafe extern "thiscall" fn(u32, u32, u32, u32, u32) -> u32 = core::mem::transmute(FINDER_NOTE_REASON as usize);
+            reason(0, JOB_TEXT, 0x3e8, read_u8(note + note::REASON) as u32, 1);
         } else {
             format(JOB_TEXT, 0x98ba0cu32); // "-"
         }
@@ -3590,8 +3590,8 @@ pub(crate) unsafe fn finder_row_view(b: &FinderBuild, r: &mut FinderRow) {
         let ratings: unsafe extern "thiscall" fn(u32, u32, u32, u32) = core::mem::transmute(FINDER_RECENT_RATINGS as usize);
         ratings(read_usize(G_PLAYER_STATS), read_usize(p + staff::PLAYER), JOB_TEXT, 0x7d0);
         finder_cell(r, 7, [1, 0, 0xc, 1], job_colour(JOB_COLOUR_BDEC), JOB_TEXT);
-        let morale: unsafe extern "thiscall" fn(u32, u32, u32, u32) = core::mem::transmute(FINDER_MORALE_TEXT as usize);
-        morale(read_usize(G_CONTRACT_MANAGER), p, bp, 0xc8);
+        let morale: unsafe extern "stdcall" fn(u32, u32, u32) = core::mem::transmute(FINDER_MORALE_TEXT as usize);
+        morale(p, bp, 0xc8);
         format(JOB_TEXT, 0x991944u32, bp); // "%s"
         finder_cell(r, 8, centre, job_colour(JOB_COLOUR_BDEC), JOB_TEXT);
         if exe::injury_get_player_injury_status(read_usize(G_INJURY), p) == 2 {

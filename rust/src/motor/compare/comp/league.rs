@@ -533,8 +533,8 @@ pub(crate) unsafe extern "C" fn compare_league_compare_table_rows(a: u32, b: u32
 }
 
 /// Comparer for `league_build_round_robin_grid`.
-pub(crate) unsafe extern "stdcall" fn compare_league_build_round_robin_grid(grid: *const *mut i32, n: i32) -> u32 {
-    let o = original_fn::<unsafe extern "stdcall" fn(*const *mut i32, i32) -> u32>(IDX_LEAGUE_BUILD_ROUND_ROBIN_GRID as u32);
+pub(crate) unsafe extern "stdcall" fn compare_league_build_round_robin_grid(grid: *const u32, n: i32) -> u32 {
+    let o = original_fn::<unsafe extern "stdcall" fn(*const u32, i32) -> u32>(IDX_LEAGUE_BUILD_ROUND_ROBIN_GRID as u32);
     let regions: Vec<(u32, u32)> = (1..=n.max(0)).map(|i| (*grid.offset(i as i32 as isize) as u32 + 4, (n.max(1) as u32 - 1) * 4)).collect();
     let (r, s, igual, mo, mr) = crate::comparison::side_by_side(&regions, || o(grid, n), || league_build_round_robin_grid(grid, n));
     SCOREBOARD.record(igual && r == s, || format!("league_build_round_robin_grid({}) {:x?} x {:x?}", n, mo, mr));

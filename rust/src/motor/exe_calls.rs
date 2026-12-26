@@ -306,8 +306,8 @@ pub(crate) mod exe {
     }
     #[inline(always)]
     pub(crate) unsafe fn awol_post_news(a0: impl Addr, a1: impl Addr, a2: u32, a3: u32) {
-        let f: unsafe extern "stdcall" fn(u32, u32, u32, u32) = core::mem::transmute(FN_AWOL_POST_NEWS as usize);
-        f(a0.addr(), a1.addr(), a2, a3)
+        let f: unsafe extern "thiscall" fn(u32, u32, u32, u32, u32) = core::mem::transmute(FN_AWOL_POST_NEWS as usize);
+        f(0, a0.addr(), a1.addr(), a2, a3)
     }
     #[inline(always)]
     pub(crate) unsafe fn awol_start_absence(a0: impl Addr, a1: impl Addr, a2: impl Addr, a3: u32) {
@@ -626,8 +626,8 @@ pub(crate) mod exe {
     }
     #[inline(always)]
     pub(crate) unsafe fn club_records_record_type_applies(a0: u32, a1: impl Addr, a2: u32) -> u32 {
-        let f: unsafe extern "stdcall" fn(u32, u32, u32) -> u32 = core::mem::transmute(FN_CLUB_RECORDS_RECORD_TYPE_APPLIES as usize);
-        f(a0, a1.addr(), a2)
+        let f: unsafe extern "thiscall" fn(u32, u32, u32, u32) -> u32 = core::mem::transmute(FN_CLUB_RECORDS_RECORD_TYPE_APPLIES as usize);
+        f(0, a0, a1.addr(), a2)
     }
     #[inline(always)]
     pub(crate) unsafe fn club_records_update_career_records(a0: impl Addr, a1: impl Addr, a2: impl Addr, a3: u32, a4: u32) -> u32 {
@@ -1041,8 +1041,8 @@ pub(crate) mod exe {
     }
     #[inline(always)]
     pub(crate) unsafe fn comp_is_reserve_or_minor_comp(a0: impl Addr, a1: impl Addr) -> u32 {
-        let f: unsafe extern "thiscall" fn(u32, u32) -> u32 = core::mem::transmute(FN_COMP_IS_RESERVE_OR_MINOR_COMP as usize);
-        f(a0.addr(), a1.addr())
+        let f: unsafe extern "stdcall" fn(u32) -> u32 = core::mem::transmute(FN_COMP_IS_RESERVE_OR_MINOR_COMP as usize);
+        f(a1.addr())
     }
     #[inline(always)]
     pub(crate) unsafe fn comp_key_nation_entry_from_active_index(a0: u32) -> u32 {
@@ -1536,8 +1536,8 @@ pub(crate) mod exe {
     }
     #[inline(always)]
     pub(crate) unsafe fn contract_manager_get_deserved_squad_status(a0: impl Addr, a1: impl Addr, a2: impl Addr) -> u8 {
-        let f: unsafe extern "thiscall" fn(u32, u32, u32) -> u8 = core::mem::transmute(FN_CONTRACT_MANAGER_GET_DESERVED_SQUAD_STATUS as usize);
-        f(a0.addr(), a1.addr(), a2.addr())
+        let f: unsafe extern "stdcall" fn(u32, u32) -> u8 = core::mem::transmute(FN_CONTRACT_MANAGER_GET_DESERVED_SQUAD_STATUS as usize);
+        f(a1.addr(), a2.addr())
     }
     #[inline(always)]
     pub(crate) unsafe fn contract_manager_get_free_staff_contract_space(a0: impl Addr, a1: u32) -> i32 {
@@ -1681,8 +1681,8 @@ pub(crate) mod exe {
     }
     #[inline(always)]
     pub(crate) unsafe fn contract_manager_season_end_month(a0: impl Addr, a1: impl Addr) -> u8 {
-        let f: unsafe extern "thiscall" fn(u32, u32) -> u8 = core::mem::transmute(FN_CONTRACT_MANAGER_SEASON_END_MONTH as usize);
-        f(a0.addr(), a1.addr())
+        let f: unsafe extern "stdcall" fn(u32) -> u8 = core::mem::transmute(FN_CONTRACT_MANAGER_SEASON_END_MONTH as usize);
+        f(a1.addr())
     }
     #[inline(always)]
     pub(crate) unsafe fn contract_manager_sign_contract(a0: impl Addr, a1: impl Addr, a2: u32) -> u32 {
@@ -2301,8 +2301,8 @@ pub(crate) mod exe {
     }
     #[inline(always)]
     pub(crate) unsafe fn date_get_difference(a0: impl Addr, a1: *mut u8, a2: u32, a3: u32) -> u32 {
-        let f: unsafe extern "thiscall" fn(u32, *mut u8, u32, u32) -> u32 = core::mem::transmute(FN_DATE_GET_DIFFERENCE as usize);
-        f(a0.addr(), a1, a2, a3)
+        let f: unsafe extern "thiscall" fn(u32, *mut u8, GameDate) -> u32 = core::mem::transmute(FN_DATE_GET_DIFFERENCE as usize);
+        f(a0.addr(), a1, core::mem::transmute::<[u32; 2], GameDate>([a2, a3]))
     }
     #[inline(always)]
     pub(crate) unsafe fn date_get_long_date_string(a0: impl Addr, a1: impl Addr, a2: u32, a3: u32) {
@@ -2791,8 +2791,8 @@ pub(crate) mod exe {
     }
     #[inline(always)]
     pub(crate) unsafe fn finance_add_players_sold(a0: impl Addr, a1: i64) {
-        let f: unsafe extern "thiscall" fn(u32, i64) = core::mem::transmute(FN_FINANCE_ADD_PLAYERS_SOLD as usize);
-        f(a0.addr(), a1)
+        let f: unsafe extern "thiscall" fn(u32, u32, u32) = core::mem::transmute(FN_FINANCE_ADD_PLAYERS_SOLD as usize);
+        f(a0.addr(), a1 as u32, (a1 >> 32) as u32)
     }
     #[inline(always)]
     pub(crate) unsafe fn finance_add_prize_money(a0: impl Addr, a1: i32) {
@@ -2836,8 +2836,8 @@ pub(crate) mod exe {
     }
     #[inline(always)]
     pub(crate) unsafe fn finance_pay_players_bought(a0: impl Addr, a1: i64) {
-        let f: unsafe extern "thiscall" fn(u32, i64) = core::mem::transmute(FN_FINANCE_PAY_PLAYERS_BOUGHT as usize);
-        f(a0.addr(), a1)
+        let f: unsafe extern "thiscall" fn(u32, u32, u32) = core::mem::transmute(FN_FINANCE_PAY_PLAYERS_BOUGHT as usize);
+        f(a0.addr(), a1 as u32, (a1 >> 32) as u32)
     }
     #[inline(always)]
     pub(crate) unsafe fn finance_pay_sign_on_fee(a0: impl Addr, a1: u32) {
@@ -3046,8 +3046,8 @@ pub(crate) mod exe {
     }
     #[inline(always)]
     pub(crate) unsafe fn fix_man_get_fixture_list_for_date(a0: impl Addr, a1: impl Addr, a2: u32, a3: u32) -> u32 {
-        let f: unsafe extern "thiscall" fn(u32, u32, u32, u32) -> u32 = core::mem::transmute(FN_FIX_MAN_GET_FIXTURE_LIST_FOR_DATE as usize);
-        f(a0.addr(), a1.addr(), a2, a3)
+        let f: unsafe extern "stdcall" fn(u32, u32, u32) -> u32 = core::mem::transmute(FN_FIX_MAN_GET_FIXTURE_LIST_FOR_DATE as usize);
+        f(a1.addr(), a2, a3)
     }
     #[inline(always)]
     pub(crate) unsafe fn fix_man_get_partner_key_nation_index(a0: impl Addr) -> u8 {
@@ -3386,8 +3386,8 @@ pub(crate) mod exe {
     }
     #[inline(always)]
     pub(crate) unsafe fn friendly_is_club_free_on_date(a0: impl Addr, a1: *mut [u8; 8], a2: impl Addr, a3: u32) -> u32 {
-        let f: unsafe extern "thiscall" fn(u32, *mut [u8; 8], u32, u32) -> u32 = core::mem::transmute(FN_FRIENDLY_IS_CLUB_FREE_ON_DATE as usize);
-        f(a0.addr(), a1, a2.addr(), a3)
+        let f: unsafe extern "stdcall" fn(*mut [u8; 8], u32, u32) -> u32 = core::mem::transmute(FN_FRIENDLY_IS_CLUB_FREE_ON_DATE as usize);
+        f(a1, a2.addr(), a3)
     }
     #[inline(always)]
     pub(crate) unsafe fn friendly_is_comp_current_on_date(a0: impl Addr, a1: impl Addr, a2: impl Addr) -> u32 {
@@ -4166,8 +4166,8 @@ pub(crate) mod exe {
     }
     #[inline(always)]
     pub(crate) unsafe fn is_undisputed_action_code(a0: impl Addr, a1: i8) -> u8 {
-        let f: unsafe extern "thiscall" fn(u32, i8) -> u8 = core::mem::transmute(FN_IS_UNDISPUTED_ACTION_CODE as usize);
-        f(a0.addr(), a1)
+        let f: unsafe extern "stdcall" fn(i8) -> u8 = core::mem::transmute(FN_IS_UNDISPUTED_ACTION_CODE as usize);
+        f(a1)
     }
     #[inline(always)]
     pub(crate) unsafe fn itac1super_init_team_list(a0: impl Addr) -> i32 {
@@ -5806,8 +5806,8 @@ pub(crate) mod exe {
     }
     #[inline(always)]
     pub(crate) unsafe fn national_teams_is_finals_comp(a0: impl Addr, a1: impl Addr) -> u32 {
-        let f: unsafe extern "thiscall" fn(u32, u32) -> u32 = core::mem::transmute(FN_NATIONAL_TEAMS_IS_FINALS_COMP as usize);
-        f(a0.addr(), a1.addr())
+        let f: unsafe extern "stdcall" fn(u32) -> u32 = core::mem::transmute(FN_NATIONAL_TEAMS_IS_FINALS_COMP as usize);
+        f(a1.addr())
     }
     #[inline(always)]
     pub(crate) unsafe fn national_teams_player_in_squad(a0: impl Addr, a1: impl Addr, a2: impl Addr, a3: u32) -> u32 {
@@ -6001,8 +6001,8 @@ pub(crate) mod exe {
     }
     #[inline(always)]
     pub(crate) unsafe fn news_club_has_human_manager(a0: impl Addr, a1: impl Addr) -> u32 {
-        let f: unsafe extern "thiscall" fn(u32, u32) -> u32 = core::mem::transmute(FN_NEWS_CLUB_HAS_HUMAN_MANAGER as usize);
-        f(a0.addr(), a1.addr())
+        let f: unsafe extern "stdcall" fn(u32) -> u32 = core::mem::transmute(FN_NEWS_CLUB_HAS_HUMAN_MANAGER as usize);
+        f(a1.addr())
     }
     #[inline(always)]
     pub(crate) unsafe fn news_count_unread(a0: impl Addr, a1: impl Addr, a2: u32) -> i32 {
@@ -6491,8 +6491,8 @@ pub(crate) mod exe {
     }
     #[inline(always)]
     pub(crate) unsafe fn player_regen_get_retirement_status(a0: impl Addr, a1: impl Addr) -> u8 {
-        let f: unsafe extern "thiscall" fn(u32, u32) -> u8 = core::mem::transmute(FN_PLAYER_REGEN_GET_RETIREMENT_STATUS as usize);
-        f(a0.addr(), a1.addr())
+        let f: unsafe extern "stdcall" fn(u32) -> u8 = core::mem::transmute(FN_PLAYER_REGEN_GET_RETIREMENT_STATUS as usize);
+        f(a1.addr())
     }
     #[inline(always)]
     pub(crate) unsafe fn player_regen_is_retirement_pending(a0: impl Addr, a1: impl Addr) -> u8 {
@@ -7806,8 +7806,8 @@ pub(crate) mod exe {
     }
     #[inline(always)]
     pub(crate) unsafe fn staff_contract_default_staff_contract(a0: impl Addr, a1: impl Addr, a2: impl Addr, a3: u32, a4: u32, a5: u32, a6: u32) -> f64 {
-        let f: unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32, u32) -> f64 = core::mem::transmute(FN_STAFF_CONTRACT_DEFAULT_STAFF_CONTRACT as usize);
-        f(a0.addr(), a1.addr(), a2.addr(), a3, a4, a5, a6)
+        let f: unsafe extern "thiscall" fn(u32, u32, u32, u32, u32, u32, u32) -> f32 = core::mem::transmute(FN_STAFF_CONTRACT_DEFAULT_STAFF_CONTRACT as usize);
+        f(a0.addr(), a1.addr(), a2.addr(), a3, a4, a5, a6) as f64
     }
     #[inline(always)]
     pub(crate) unsafe fn staff_contract_format_bonus_text(a0: impl Addr, a1: u32, a2: impl Addr, a3: u32, a4: u32) {
@@ -8231,8 +8231,8 @@ pub(crate) mod exe {
     }
     #[inline(always)]
     pub(crate) unsafe fn tactics_get_club_tactics_index(a0: impl Addr, a1: impl Addr, a2: u32) -> i32 {
-        let f: unsafe extern "thiscall" fn(u32, u32, u32) -> i32 = core::mem::transmute(FN_TACTICS_GET_CLUB_TACTICS_INDEX as usize);
-        f(a0.addr(), a1.addr(), a2)
+        let f: unsafe extern "stdcall" fn(u32, u32) -> i32 = core::mem::transmute(FN_TACTICS_GET_CLUB_TACTICS_INDEX as usize);
+        f(a1.addr(), a2)
     }
     #[inline(always)]
     pub(crate) unsafe fn tactics_get_playmaker(a0: impl Addr, a1: impl Addr, a2: i8, a3: u32) -> u32 {
