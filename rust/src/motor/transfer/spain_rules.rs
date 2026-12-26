@@ -190,10 +190,10 @@ pub(crate) unsafe extern "thiscall" fn compare_spain_rules_can_sign_player(this:
 /// buyer: no window open (`exe::transfer_rules_find_open_window`): reason 9; a non-EU target for the club's nation with
 /// the buyer in a division other than the top two (`spanish_top_or_no_division`): reason 0x15. The seller without
 /// exchange players: the base answer. The seller with them: no window open: reason 9; the count, less one when the
-/// target is a non-EU foreigner for the selling club's nation, positive with the buyer in a division other than the
+/// target is a non-EU foreigner for the selling club's nation, positive with the seller in a division other than the
 /// top two: reason 0x15. Otherwise the base answer (`transfer_rules_can_make_offer`).
-/// Defect of the original: for the seller, the division checked is the buyer's, not the club receiving the exchange
-/// players.
+/// Repaired: for the seller, the original asks the buyer's division (0x859a27), and refuses the exchange with any club of
+/// another country.
 /// Original: `SPAIN_RULES::can_make_offer` (0x859850, spain_rules.cpp, thiscall, ret 0x10).
 pub(crate) unsafe extern "thiscall" fn spain_rules_can_make_offer(this: usize, offer: usize, club: usize, date: usize, reason: *mut u16) -> u32 {
     let o = Offer(offer);
@@ -236,7 +236,7 @@ pub(crate) unsafe extern "thiscall" fn spain_rules_can_make_offer(this: usize, o
         if non_eu_foreigner(target, seller.nation().addr()) {
             count = count.wrapping_sub(1);
         }
-        if count > 0 && !spanish_top_or_no_division(buyer) {
+        if count > 0 && !spanish_top_or_no_division(seller) {
             covered!("sx21_26 spain non-EU exchange refused");
             return refuse(0x15);
         }

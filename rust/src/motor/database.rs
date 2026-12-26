@@ -947,7 +947,7 @@ pub(crate) unsafe extern "C" fn database_player_initialisation(data: usize) {
             let nation = read_usize(p + staff::NATION);
             let mut rn = read_i8(nation + nation::REPUTATION);
             if rn == 0 {
-                format(0xde1f64, 0x9b63f0, read_i16(nation + nation::REPUTATION) as i32);
+                format(0xde1f64, 0x9b63f0, nation + 4); // "Nation '%s'...": the original gives the reputation, not the name
                 rn = s8(10).wrapping_add(1);
             }
             let rc: i8 = if read_usize(p + staff::CLUB_JOB) == 0 {
@@ -8682,7 +8682,7 @@ pub(crate) const ENG_LNG_TABLES: [(usize, usize, u32); 8] = [
 ///
 /// The file missing: error box (line 0x1e48) and nothing else. Then the format marker and the 8-dword header (byte-
 /// swapped in a big-endian file); counts that do not match the loaded tables (the check of `eng_lng_load_tables`): the
-/// file is closed, error box (line 0x1e68), the language stays. Otherwise, in file order and a bar step after each:
+/// file is closed and the language stays (repaired: without the error box of line 0x1e68). Otherwise, in file order and a bar step after each:
 /// clubs (`lng_load_club_names`), continents, the nation competitions (written to the club competition table before
 /// its 127 reserve rows), nations, stadiums (name 51 bytes and clamped gender), cities (name 26 bytes, gender at +0x1e),
 /// staff competitions (names only), club competitions; each table read whole into a `malloc` block or, failing that,
@@ -8746,7 +8746,9 @@ pub(crate) unsafe extern "C" fn database_load_language_names(language: u32, two_
     }
     if !eng_lng_counts_match(header.as_ptr() as usize) {
         exe::crt_fclose(file);
-        database_error_box(0x1e68);
+        // fix (DEFEITOS_DO_ORIGINAL 0x5339a0): the language file is another database's (an update of the community), and the English
+        // names stay; the original stops at an error box (line 0x1e68)
+        crate::registro::linha("fix 0x5339a0: the names of this language are another database's; the English ones stay");
         return;
     }
     let count = |k: usize| header[k] as i32;

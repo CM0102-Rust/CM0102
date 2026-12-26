@@ -295,7 +295,9 @@ pub(crate) unsafe extern "thiscall" fn hol_first_update_staff_records_for_status
         Some(PlayOffRecord::Champions) => exe::staff_records_add_league_champions_record(records, club, comp),
         Some(PlayOffRecord::Promotion(weight)) => exe::staff_records_add_promotion_record(records, club, comp, weight),
         Some(PlayOffRecord::Qualified) => exe::staff_records_add_qualified_for_round_record(records, club, comp, 0xa0, 0, 0x28),
-        Some(PlayOffRecord::Relegation) => exe::staff_records_add_relegation_record(records, club, comp),
+        // (out of the league's own end, he goes down from the Eredivisie: the original names this league, 0x5f70ca)
+        Some(PlayOffRecord::Relegation) => exe::staff_records_add_relegation_record(records, club,
+            if stage as u8 == 0xff { comp } else { club_comp_record(read_u32(KEY_CLUB_COMP_DUTCH_KPN_TELECOMPETITION) as usize) }),
         None => {}
     }
     if let Some((row, s)) = plan.row {
@@ -376,8 +378,6 @@ pub(crate) unsafe extern "thiscall" fn compare_hol_first_build_fate_news_text(th
 /// 0xfe the row's status 0xfe and −1; otherwise (not found, another status or another club) the Eredivisie
 /// (`KEY_CLUB_COMP_DUTCH_KPN_TELECOMPETITION`) table: status 0 the row's status 0xfe (stays up), status 0xfe relegation
 /// with the row's status 3, both with the result the Eredivisie's id; not found: 0. Other stages: 0.
-/// Defect of the original [inference]: the relegation record of an Eredivisie club names the Eerste Divisie's competition
-/// (this league's `league::COMPETITION`), not the Eredivisie's.
 pub(crate) unsafe fn dutch_record_plan(this: League, club: Club, status: u8, stage: u8) -> DutchRecordPlan {
     let none = DutchRecordPlan { record: None, row: None, result: 0 };
     if stage == 0xff {

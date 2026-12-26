@@ -335,7 +335,7 @@ pub(crate) unsafe extern "C" fn compare_award_screen_draw_year_award(py: *mut i3
 /// y2) (`draw_pitch`, its inner rectangle comes back). The team record: +0x1f4 the first date (−1: a season), +0x1fc
 /// the last date, and from +0 one 0x19-byte entry per player (+0 person id, +4/+8/+0xc the name ids, +0x10 club id,
 /// +0x14 the shirt number). The heading (0x6e, y)-(0x1d6, y + 0x23), yellow font 2: the season (`award_season_text` of
-/// +0x1f6, span `TEAM_AWARD_SEASON_SPAN`) or the date (`Date::get_long_date_string` when both dates are equal, else
+/// +0x1fe, its last year, span `TEAM_AWARD_SEASON_SPAN`) or the date (`Date::get_long_date_string` when both dates are equal, else
 /// "%s - %s" of the short dates); y moves 0x28. With more than one team, a 2-column area (0x212, y − 0x41)-(0x30c, y −
 /// 0x2d): "<< Year" (or "<< Date") as a button id 4 when an older team exists, else grey text; "Year >>" id 5 when a
 /// newer one exists. Then a 4-column area (weights 14/7/60/45) from y to y2 with one row per player (the eleven and
@@ -378,7 +378,7 @@ pub(crate) unsafe extern "C" fn award_screen_draw_team_award(py: *mut i32, py2: 
     }
     let rec = exe::llist_get_current(list);
     let label = if read_i16(rec + team_award_record::PERIOD_START) == -1 {
-        award_season_text(read_u16(rec + team_award_record::PERIOD_START + 2) as u32, read_i8(award + TEAM_AWARD_SEASON_SPAN));
+        award_season_text(read_u16(rec + team_award_record::PERIOD_END + 2) as u32, read_i8(award + TEAM_AWARD_SEASON_SPAN)); // (its last year)
         0x988098
     } else {
         if read_u16(rec + team_award_record::PERIOD_END + 2) == read_u16(rec + team_award_record::PERIOD_START + 2) && read_u16(rec + team_award_record::PERIOD_END) == read_u16(rec + team_award_record::PERIOD_START) {

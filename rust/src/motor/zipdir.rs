@@ -211,10 +211,9 @@ pub(crate) unsafe extern "C" fn zadd_matching_files(path: usize, folder: usize, 
 /// folder ("wb"), in blocks of 0x30d40 read by `zread` (`exe::zread`) into the item's write buffer
 /// (`zfile::WRITE_BUFFER`). 1 if it extracted any. A file that cannot be created: 0 (closes the item).
 ///
-/// Stack garbage in the original: on the error paths (out of memory for the list, a container that does not open or is
-/// of an unknown type) it closes the item from a local variable that was never written; here it starts at 0. Out of
-/// memory for the index, the error box (zipdir.cpp 642) writes the name "zipdir" over the answer (the same stack slot)
-/// and the list carries on without the names (memory from the allocation).
+/// On the error paths (out of memory for the list, a container that does not open or is of an unknown type) the answer is
+/// 0. Out of memory for the index, after the error box (zipdir.cpp 642) the list carries on without the names (memory from
+/// the allocation), and the answer becomes 1 only if an item is extracted.
 /// Original: `zextract_matching_files` (0x933320, zipdir.cpp, cdecl).
 pub(crate) unsafe extern "C" fn zextract_matching_files(path: usize, folder: usize, default: usize) -> u32 {
     covered!("save unpack");
@@ -236,8 +235,6 @@ pub(crate) unsafe extern "C" fn zextract_matching_files(path: usize, folder: usi
     let h = exe::crt_operator_new(0x416ec);
     if h == 0 {
         show_error_at(0xad6ab0, 0x282);
-        // simplification: the source file name that 0x944cff splits off lands in the reply cell
-        reply = u32::from_le_bytes(*b"zipd");
     } else {
         let f = exe::crt_fopen(path, 0x98f928);
         if f == 0 {

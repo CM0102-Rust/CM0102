@@ -70,13 +70,13 @@ pub(crate) unsafe extern "thiscall" fn compare_construct_ire_leinster_cup(this: 
 /// error box at line 0x108 and −1). One pass over the clubs (`irish_cup_club_count`): a club of the Leinster Senior
 /// League (`KEY_CLUB_COMP_IRISH_LEINSTER_SENIOR_LEAGUE`) goes into a local pool while it holds fewer than 40;
 /// otherwise a Premier or First Division club based in Leinster (`ire_club_is_in_leinster`) takes the next entry from
-/// entry 4 on (club and status 0), while the entry offset counter is below 0x4e (so up to 13 clubs: the 13th would
-/// write entry 16, past the 16-entry table, a defect of the original that the career's 12 or fewer Leinster clubs never
-/// reach). Then the pool is sorted and its best shuffled (`exe::comp_util_sort_and_shuffle_top_clubs`(pool, size, 4))
+/// entry 4 on (club and status 0), up to the 16. The database of 2001 has the 12 that fill it; with fewer, as in those of
+/// today, the original leaves what the heap had in the last entries and may close the game: here they go to the next clubs
+/// of the pool. (With 13 it writes past the table.) Then the pool is sorted and its best shuffled (`exe::comp_util_sort_and_shuffle_top_clubs`(pool, size, 4))
 /// and its first four take entries 0 to 3 (status 0). The class byte (+4) is not written. Returns 1.
 pub(crate) unsafe fn select_leinster_cup_clubs(this: Cup) -> (i32, i32) {
     this.set_team_count(0x10);
-    let t = exe::crt_malloc(0x60);
+    let t = exe::crt_calloc(0x10, 6);
     this.set_team_table(t);
     if t == 0 {
         show_error_at(0x9e9f0c, 0x108);
@@ -94,7 +94,7 @@ pub(crate) unsafe fn select_leinster_cup_clubs(this: Cup) -> (i32, i32) {
             if n < 0x28 && id == read_usize(KEY_CLUB_COMP_IRISH_LEINSTER_SENIOR_LEAGUE) {
                 pool[n as usize] = c.addr();
                 n += 1;
-            } else if (id == read_usize(KEY_CLUB_COMP_IRISH_PREMIER_DIVISION) || id == read_usize(KEY_CLUB_COMP_IRISH_FIRST_DIVISION)) && ire_club_is_in_leinster(c) && slot < 0x4e {
+            } else if (id == read_usize(KEY_CLUB_COMP_IRISH_PREMIER_DIVISION) || id == read_usize(KEY_CLUB_COMP_IRISH_FIRST_DIVISION)) && ire_club_is_in_leinster(c) && slot < 0x48 {
                 slot += 6;
                 write_usize(this.team_table() + slot + cup_team_entry::CLUB + 0x12, c.addr()); // mwa2: the League of Ireland clubs from Leinster
                 write_u8(this.team_table() + slot + cup_team_entry::STATUS + 0x12, 0);
@@ -108,7 +108,10 @@ pub(crate) unsafe fn select_leinster_cup_clubs(this: Cup) -> (i32, i32) {
         write_usize(this.team_table() + k * 6, pool[k]);
         write_u8(this.team_table() + k * 6 + 5, 0);
     }
-    (1, 4 + (slot / 6) as i32)
+    for k in 4 + slot / 6..16 {
+        write_usize(this.team_table() + k * 6, pool[k - slot / 6]);
+    }
+    (1, 16)
 }
 
 /// The Leinster Senior Cup: four knockout rounds of single matches (no replay) for 16 clubs, from August to a final in

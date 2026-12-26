@@ -163,7 +163,8 @@ pub(crate) unsafe extern "thiscall" fn compare_plot_append_point(plot: usize, se
 /// between its position and the next one's, otherwise 20 pixels wide around it (`plot_scale`). The y step: the
 /// smallest that puts the ticks more than 10 pixels apart; each y value from the lower to the higher end gets its
 /// number left of the box, 20 pixels wide (with `pad` between its position and the next one's, the higher end + 1
-/// while computed). A range of 0 divides by zero, as in the original.
+/// while computed). An axis of one value (a table with one match a club) is as one of two: the
+/// original divides by zero.
 /// Original: `Plot::draw_axes` (0x7c7580, plot.cpp, thiscall, ret 0x1c).
 #[allow(clippy::too_many_arguments)]
 pub(crate) unsafe extern "thiscall" fn plot_draw_axes(plot: usize, x0: i32, y0: i32, x1: i32, y1: i32, pad: i32, x_title: usize, y_title: usize) {
@@ -354,9 +355,9 @@ pub(crate) fn plot_abs(v: i32) -> i32 {
 }
 
 /// A value's position on an axis drawn from `lo` to `hi` over the range `from`..`to`: `|(v − from) × (hi − lo) / |to −
-/// from||` from `lo`, or from `hi` backwards when `to` is not above `from`.
+/// from||` from `lo`, or from `hi` backwards when `to` is not above `from`. (A range of 0 counts as 1.)
 pub(crate) fn plot_scale(v: i32, from: i32, to: i32, length: i32, lo: i32, hi: i32) -> i32 {
-    let q = plot_abs(v.wrapping_sub(from).wrapping_mul(length).wrapping_div(plot_abs(to.wrapping_sub(from))));
+    let q = plot_abs(v.wrapping_sub(from).wrapping_mul(length).wrapping_div(plot_abs(to.wrapping_sub(from)).max(1)));
     if to > from { q.wrapping_add(lo) } else { hi.wrapping_sub(q) }
 }
 
@@ -408,3 +409,14 @@ pub(crate) unsafe fn plot_axes_items(plot: usize) -> usize {
 pub(crate) const PLOT_CPP: usize = 0xa7853c;
 
 pub(crate) const PLOT_NUMBER_FORMAT: usize = 0x98806c;
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_table_with_one_match_a_club_has_a_graph() {
+        assert_eq!([1, 2, 3].map(|v| plot_scale(v, 1, 3, 100, 10, 110)), [10, 60, 110]);
+        assert_eq!(plot_scale(1, 1, 1, 100, 10, 110), 110, "one value: at an end of the axis");
+    }
+}

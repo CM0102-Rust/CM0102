@@ -2122,6 +2122,7 @@ pub(crate) unsafe extern "thiscall" fn init_records(this: usize) {
         write_i32(r + physical_record::HISTORY_LAST, -1);
         write_u8(r + physical_record::LAST_INJURY_TYPE, 0xff);
         write_u8(r + physical_record::PRONENESS, 0x32);
+        UNFILLED.store(r + 31, std::sync::atomic::Ordering::Relaxed);
         if read_usize(person + staff::PLAYER) != 0 {
             let t = friendly_random(0x52) as u8;
             if read_usize((0x9e7ae0usize).wrapping_add((t as i8 as isize * 13) as usize)) != 0 && friendly_random(10) == 0 {
@@ -2142,6 +2143,7 @@ pub(crate) unsafe extern "thiscall" fn init_records(this: usize) {
         person = person.wrapping_add(0x6e);
         r = r.wrapping_add(31);
     }
+    UNFILLED.store(usize::MAX, std::sync::atomic::Ordering::Relaxed);
     let format: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF);
     format(0xde1f64, 0x9e7f98, recorrentes);
     format(0xde1f64, 0x9e7f74, iniciais);
@@ -2176,6 +2178,9 @@ pub(crate) unsafe fn injury_youth_list_nation(club: Club) -> usize {
 pub(crate) unsafe fn injury_history_record(this: usize, id: usize) -> usize {
     read_usize(this).wrapping_add(id.wrapping_mul(31))
 }
+
+/// Where the records that `init_records` has not filled yet begin, while it fills them.
+static UNFILLED: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(usize::MAX);
 
 /// O que a `roll_recurring_injury` decide depois de sortear.
 #[derive(Clone, Copy, PartialEq, Debug)]
@@ -2253,6 +2258,10 @@ pub(crate) unsafe fn plan_recurring_injury(this: usize, record: usize, injury: *
 /// Original: `Injury::roll_recurring_injury` (0x62e500, injury.cpp, thiscall, ret 8).
 pub(crate) unsafe extern "thiscall" fn roll_recurring_injury(this: usize, record: usize, injury: *const u8) {
     match plan_recurring_injury(this, record, injury) {
+        RecurringInjuryOutcome::Tratar(p) if injury_history_record(this, read_usize(p)) >= UNFILLED.load(std::sync::atomic::Ordering::Relaxed) => {
+            // a new game: the worst case was looked for among the records not filled yet too, and what is there is anything
+            fixed!("0x62e500", "person {}: no treatment before his record is filled (the original stops with its disk box)", read_usize(p));
+        }
         RecurringInjuryOutcome::Tratar(p) => {
             let id = read_usize(p) as i32;
             let kind = if id < read_i32(G_STAFF_COUNT) && read_usize(p + staff::PLAYER) != 0 {

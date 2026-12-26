@@ -2065,10 +2065,12 @@ pub(crate) unsafe extern "thiscall" fn remove_nickname(this: usize, person: usiz
 }
 
 /// Returns the nickname a human manager gave a person (the text in his list), or 0: a null person, no list or no
-/// nickname. No manager (null: the current human) or out of range: the "Error" box (lines 0xa4b, 0xa57) and 0.
+/// nickname. Out of range: the "Error" box (line 0xa57) and 0.
 /// Original: `HUMAN_MANAGER::get_nickname` (0x6005e0, human_manager.cpp, thiscall, ret 8).
 pub(crate) unsafe extern "thiscall" fn get_nickname(this: usize, person: usize, manager: usize) -> usize {
-    if person == 0 {
+    // fix (DEFEITOS_DO_ORIGINAL 0x600618): a career being made has no human manager yet, and nobody gave a nickname; the
+    // original stops at its "Error" box (line 0xa4b) for each name a news item of those days has
+    if person == 0 || manager_or_current_human(manager) == 0 {
         return 0;
     }
     let Some(record) = human_record_or_error(this, manager, 0xa4b, 0xa57) else {
@@ -2360,10 +2362,10 @@ pub(crate) const FILE_KIND_REFUSED: i8 = 4;
 /// One folder or recent file path (0x104 bytes).
 pub(crate) const PATH_SIZE: usize = 0x104;
 
-/// One nickname entry (30 bytes): the person id (+0) and the nickname text (+4, up to 26 characters).
+/// One nickname entry (30 bytes): the person id (+0) and the nickname text (+4, up to 25 characters and the zero).
 pub(crate) const NICKNAME_SIZE: usize = 0x1e;
 
-pub(crate) const NICKNAME_MAX: usize = 0x1a;
+pub(crate) const NICKNAME_MAX: usize = 0x19; // the entry has 26 bytes for the text and its zero (the original takes 26 letters)
 
 /// `compare_int_keys`, the order of the nickname list (by person id), called through the exe by qsort and bsearch.
 pub(crate) const FN_COMPARE_INT_KEYS: usize = 0x601a10;

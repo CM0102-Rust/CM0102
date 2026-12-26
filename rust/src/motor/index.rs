@@ -178,6 +178,12 @@ pub(crate) unsafe fn set_fixed_key_ids(mark_entry: u32, relatar: bool) -> u32 {
         }
     }
     if relatar {
+        // every missing key in one log line before the first box stops the game (the box shows only one)
+        let missing: Vec<String> = RELATO_DAS_CHAVES.iter().filter(|r| rd(r.0 as usize) == mark)
+            .map(|r| std::ffi::CStr::from_ptr(r.1 as *const std::os::raw::c_char).to_string_lossy().into_owned()).collect();
+        if !missing.is_empty() {
+            crate::registro::linha(&format!("index.cpp 5809: {} missing keys: {}", missing.len(), missing.join(", ")));
+        }
         for &(chave, name, kind, nacao_da_chave, row) in RELATO_DAS_CHAVES.iter() {
             if rd(chave as usize) != mark {
                 continue;
@@ -1369,6 +1375,17 @@ pub(crate) unsafe extern "C" fn match_nation_key_id(name: usize, row: u32) -> u3
             }
         }
     }
+    // fix: databases that use the newer name stopped at "index.cpp 5809: Unable to find
+    // the X index"; with the key still unset (-1) the newer name takes it. A row with the old name still wins
+    for (key, alias, label) in [
+        (KEY_NATION_HOLLAND, c"Netherlands", "HOLLAND"),
+        (KEY_NATION_TIMOR, c"Timor-Leste", "TIMOR"),
+    ] {
+        if read_u32(key) == u32::MAX && exe::crt_stricmp(name, alias.as_ptr() as usize) == 0 {
+            write_u32(key, row);
+            fixed!("0x60d810", "nation row {} {:?} is the {} key", row, alias, label);
+        }
+    }
     r as u32 // the eax of the last _stricmp (nation key)
 }
 
@@ -2401,6 +2418,9 @@ pub(crate) unsafe extern "C" fn compare_match_staff_comp_key_id(name: usize, row
 pub(crate) unsafe extern "C" fn report_missing_key_id(name: usize) {
     let sprintf: unsafe extern "C" fn(usize, usize, ...) -> i32 = core::mem::transmute(FN_CRT_SPRINTF);
     sprintf(0xde1f64, 0x9d93f4, name); // "Unable to find the %s index"
+    // the box shows only the file and line: the key's name goes to the log, so a database that renamed it can be told
+    let text = std::ffi::CStr::from_ptr(0xde1f64 as *const std::os::raw::c_char).to_string_lossy();
+    crate::registro::linha(&format!("index.cpp 5809: {}", text));
     show_error_at(0x9d93cc, 0x16b1); // "...\index.cpp"
 }
 

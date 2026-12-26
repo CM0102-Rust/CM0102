@@ -434,7 +434,9 @@ pub(crate) unsafe fn reputation_by_competition(club: Club, by_division: i16) -> 
             let id = read_usize(reg);
             let s: i16 = if id == read_usize(KEY_CLUB_COMP_UEFA_EUROPEAN_CHAMPIONS_LEAGUE) { 15000 } else { read_i16(reg + competition::REPUTATION).wrapping_mul(600) };
             // 0x4a4850: push club; mov ecx, [[0xadadfc] + 4 × id] + 8 -> thiscall, ret 4
-            let r = CompStatsClub(exe::comp_stats_find_club_entry(read_usize(read_usize(read_usize(G_COMP_OBJECT_TABLE).wrapping_add(id.wrapping_mul(4))) + 8), club));
+            // (a career may not hold the cup the club has a place in: the original reads the address 8)
+            let comp = read_usize(read_usize(G_COMP_OBJECT_TABLE).wrapping_add(id.wrapping_mul(4)));
+            let r = CompStatsClub(if comp == 0 { 0 } else { exe::comp_stats_find_club_entry(read_usize(comp + 8), club) });
             if !r.is_null() && read_u8(r.addr() + 4) == 0 && (1..=0x10).contains(&r.final_position()) {
                 let p = r.final_position() as f64;
                 return (ftol((read_f64(rdata::F64_1_32) - p * read_f64(rdata::F64_0_02)) * s as f64), reg);
@@ -5505,7 +5507,7 @@ pub(crate) unsafe fn assess_rest_player(s: &mut SquadAssessment, p: Staff) {
         let wage_left = || {
             let years = (c.contract_expires_year() as u16 as i32).wrapping_sub(read_u16(G_CURRENT_DATE + 2) as i32);
             let days = years.wrapping_mul(365).wrapping_add(c.contract_expires() as i32).wrapping_sub(read_i16(G_CURRENT_DATE) as i32);
-            days.wrapping_mul(c.wage()) / 30
+            pay_of_days(days, c.wage(), 30)
         };
         let value = p.value() as i32;
         let surplus = (c.contract_type() & 0x3f == 2
@@ -6054,7 +6056,7 @@ pub(crate) unsafe fn fill_slot_candidate(s: &mut FillSlotState, entry: usize) {
         let c = Contract(exe::contract_manager_get_contract(cm, p));
         contract_cache = c.addr();
         let left = if !c.is_null() && c.contract_type() & 0x3f == 2 {
-            (exe::staff_contract_days_to_end_date(c) as i32).wrapping_mul(c.wage()) / 7
+            pay_of_days(exe::staff_contract_days_to_end_date(c) as i32, c.wage(), 7)
         } else {
             0
         };

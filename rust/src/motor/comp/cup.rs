@@ -4100,9 +4100,23 @@ pub(crate) unsafe extern "thiscall" fn cup_load_from_disk(this: usize, by_id: u3
             cup_load_club_from_id(read_usize(this.addr() + cup::ENTRANT_BOOK) + 6 * i as usize); // gra28: the club of an entrant book place
             i += 1;
         }
+    } else if read_i16(this.addr() + cup::ENTRANT_CAPACITY) > 0 {
+        // fix (DEFEITOS_DO_ORIGINAL 0x687b10): a list with nobody in it yet is one all the same: the first to enter is written into it
+        write_usize(this.addr() + cup::ENTRANT_BOOK, empty_entrant_book(read_i16(this.addr() + cup::ENTRANT_CAPACITY)));
     }
     exe::crt_fclose(f);
     1
+}
+
+/// The list of entrants of a competition loaded before anybody entered: so many places of 6 bytes, all of them free.
+pub(crate) unsafe fn empty_entrant_book(places: i16) -> usize {
+    let bytes = places as usize * 6;
+    let book = exe::crt_malloc(bytes as u32);
+    if book != 0 {
+        core::ptr::write_bytes(book as *mut u8, 0, bytes);
+    }
+    fixed!("0x687b10", "a list of {} entrants with nobody in it yet has its place after a load", places);
+    book
 }
 
 /// Comparer for `cup_load_from_disk`, over the same cup: the original first, then the copy, which reads the same

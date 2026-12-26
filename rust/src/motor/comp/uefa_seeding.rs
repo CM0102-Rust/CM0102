@@ -1346,7 +1346,7 @@ pub(crate) unsafe extern "thiscall" fn new_uefa_seeding(this: usize) -> usize {
     covered!("sbI_1 new seeding table");
     seeding.set_season_year(0);
     seeding.set_nation_count(0);
-    for nation in european_nations() {
+    for nation in european_nations().into_iter().take(60) { // fix (DEFEITOS_DO_ORIGINAL 0x903360): the table has 60 places
         let e = seeding_nation_entry(this, seeding.nation_count() as i32);
         write_u32(e, read_u32(nation.addr())); // +0: the nation id
         write_usize(e + 4, nation.addr()); // +4: the nation
@@ -1400,8 +1400,9 @@ pub(crate) unsafe extern "thiscall" fn compare_new_uefa_seeding(this: usize) -> 
 /// the line is swapped with the cursor's entry and the cursor moves on one.
 /// - The file is closed when the lines end.
 ///
-/// Defects of the original: a line that is not a header where a header is expected (the first line, or the line after
-/// a header whose nation is not found) makes it spin forever on that line; the table's last entry is never looked at.
+/// Repaired: a line that is not a header where a header is expected (the first line, or the line after a header whose nation
+/// is not found) makes the original spin forever on that line: it is passed over. Defect of the original: the table's last
+/// entry is never looked at.
 /// Original: `UefaSeeding::apply_euro_cfg_order` (0x9059e0, uefa_seeding.cpp, thiscall, ret 8).
 pub(crate) unsafe extern "thiscall" fn apply_euro_cfg_order(this: usize, table: usize, count: u32) {
     let seeding = UefaSeeding(this);
@@ -1419,10 +1420,11 @@ pub(crate) unsafe extern "thiscall" fn apply_euro_cfg_order(this: usize, table: 
     }
     'header: loop {
         if read_u8(line) != b'*' {
-            covered!("sbI_1 euro.cfg stuck");
-            loop {
-                core::hint::spin_loop(); // the original tests the same line forever
+            fixed!("0x9059e0", "a line of euro.cfg under a nation this database does not have is passed over (the original tests it forever)");
+            if !read() {
+                break;
             }
+            continue 'header;
         }
         let mut found = 0usize;
         let mut k = 0i8;

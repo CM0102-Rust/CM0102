@@ -3657,6 +3657,19 @@ pub(crate) unsafe extern "thiscall" fn staff_contract_init_trial_offer(this: Con
     -1
 }
 
+/// What a wage of so much a week, or of so much each `of` days, comes to in some days.
+///
+/// fix (DEFEITOS_DO_ORIGINAL 0x8c1af0): the original multiplies in 32 bits, and a great wage with many years to go came out below
+/// zero (no pay-off, and a release on a free transfer). Any other comes to the same.
+pub(crate) fn pay_of_days(days: i32, wage: i32, of: i64) -> i32 {
+    (days as i64 * wage as i64 / of).clamp(i32::MIN as i64, i32::MAX as i64) as i32
+}
+
+#[test]
+fn a_great_wage_with_many_years_to_go() {
+    assert_eq!([pay_of_days(1825, 7_000, 7), pay_of_days(-3, 700, 7), pay_of_days(1826, 1_400_000, 7)], [1_825_000, -300, 365_200_000]);
+}
+
 /// Writes the contract wage into `out` as money in the wage period of the game options: per week as it is (rounding
 /// flag 8), per month × 4 (flag 8) or per annum × 52 (flag 4), with `cash_flags` added; style 0 the amount alone,
 /// style 2 "<amount> p/w", "p/m" or "p/a", any other "<amount> per week", "per month" or "per annum" (nothing when no

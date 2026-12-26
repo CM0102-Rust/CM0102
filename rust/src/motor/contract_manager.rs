@@ -1068,8 +1068,8 @@ pub(crate) unsafe extern "thiscall" fn calc_player_value(this: usize, person: us
         w = floor;
     }
     let nation_and = |g: usize| -> bool {
-        let nat = club.nation().addr();
-        !club.is_null() && nat != 0 && read_usize(nat) == read_usize(g)
+        let nat = if club.is_null() { 0 } else { club.nation().addr() };
+        nat != 0 && read_usize(nat) == read_usize(g)
     };
     // the nation [0x9cf434]: below [0x968e90] the curve with a floor, otherwise × [0x9689d8]
     let curva = |w: f64, floor: f64| -> f64 {

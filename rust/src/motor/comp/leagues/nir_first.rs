@@ -500,13 +500,12 @@ pub(crate) unsafe fn first_division_table_row(l: League, club: usize) -> usize {
     (0..l.club_count().max(0) as usize).map(|k| l.table() + k * league_table_row::SIZE).find(|&r| LeagueTableRow(r).club() as usize == club).unwrap_or(0)
 }
 
-/// The Northern Irish First Division and Premier Division. Defect of the original: the relegation record of a Premier
-/// club that loses the play-off names the Republic of Ireland's Premier Division (`KEY_CLUB_COMP_IRISH_PREMIER_DIVISION`)
-/// instead of the Northern Irish one.
+/// The Northern Irish First Division and Premier Division. The original's relegation record of a Premier club that loses
+/// the play-off names the Republic of Ireland's Premier Division (0x78c4a4): the Northern Irish one here.
 pub(crate) const NORTHERN_IRISH_PLAY_OFF_DIVISIONS: FirstDivisionPlayOff = FirstDivisionPlayOff {
     premier: KEY_CLUB_COMP_NORTHERN_IRELAND_PREMIER_DIVISION,
     first: KEY_CLUB_COMP_NORTHERN_IRELAND_FIRST_DIVISION,
-    relegated_from: KEY_CLUB_COMP_IRISH_PREMIER_DIVISION, // cx12_9: the original's key (the Republic's)
+    relegated_from: KEY_CLUB_COMP_NORTHERN_IRELAND_PREMIER_DIVISION,
     band: 2,
     premier_codes: [8, 0xa],
 };

@@ -139,12 +139,12 @@ pub(crate) unsafe extern "C" fn compare_langlib_inflect_german_player_type(text:
 ///   "um", "deste"...) and the participle of the mark after ("promovido", "eliminado"...) by gender (0 masculine, 1
 ///   feminine, 2 and 3 plural, 4 without article; "do" with 100 gives nothing).
 /// - A language without rules (1, or none loaded): the text as it is.
-/// A possessive of an empty text (English, German, Danish, Dutch, Norwegian, Swedish) returns null (`langlib_sprintf`
-/// then faults).
+/// A possessive of an empty text (English, German, Danish, Dutch, Norwegian, Swedish) returns null (`langlib_append`
+/// then writes nothing; the original faults).
 ///
 /// Defects of the original: the null check comes after the text is copied, so a null text faults before it; the
 /// Portuguese "deste" table is one gender late ("desta " for a masculine, "deste " only for the feminine plural and 4);
-/// the French "en" with gender 2 falls through "au " into "aux " (and "en Nation" the same); the Danish, Norwegian and
+/// the Danish, Norwegian and
 /// Swedish possessive compares a club suffix longer than the text with the memory before the caller's text (a match
 /// there works on stack bytes never written), which the copy takes as no match.
 /// Original: `langlib_apply_grammar_modifier` (0x6701f0, Langlib.cpp, cdecl).
@@ -1608,10 +1608,10 @@ pub(crate) const FRENCH_BEFORE: [GrammarRule; 9] = [
     GrammarRule { marks: &[0x9f1444, 0x9f1440], forms: &[0x9f1360, 0x9f1358, 0x9f1424, 0x9f141c, 0x9f1350, 0x9f1350] },
     // "de nation", "denation": "de ", "de ", "du ", "des ", "d'", "d'"
     GrammarRule { marks: &[0x9f1434, 0x9f1428], forms: &[0x9f14c0, 0x9f14c0, 0x9f136c, 0x9f1364, 0x9f14c4, 0x9f14c4] },
-    // "en": "en ", "en ", "aux ", "aux ", "en ", "en " (the masculine falls through "au " into "aux ")
-    GrammarRule { marks: &[0x9f1558], forms: &[0x9f1548, 0x9f1548, 0x9f141c, 0x9f141c, 0x9f1548, 0x9f1548] },
-    // "en Nation", "en nation": "à ", "en ", "aux ", "aux ", "en ", "en " (the same fall-through)
-    GrammarRule { marks: &[0x9f1410, 0x9f1404], forms: &[0x9f1360, 0x9f1548, 0x9f141c, 0x9f141c, 0x9f1548, 0x9f1548] },
+    // "en": "en ", "en ", "au ", "aux ", "en ", "en " (the original's masculine falls through "au " into "aux ", 0x6723e9)
+    GrammarRule { marks: &[0x9f1558], forms: &[0x9f1548, 0x9f1548, 0x9f1424, 0x9f141c, 0x9f1548, 0x9f1548] },
+    // "en Nation", "en nation": "à ", "en ", "au ", "aux ", "en ", "en " (the same fall-through)
+    GrammarRule { marks: &[0x9f1410, 0x9f1404], forms: &[0x9f1360, 0x9f1548, 0x9f1424, 0x9f141c, 0x9f1548, 0x9f1548] },
     // "FIXla": "en ", "la ", "le ", "les ", "l'", "l'"
     GrammarRule { marks: &[0x9f13fc], forms: &[0x9f1548, 0x9f130c, 0x9f14d4, 0x9f1330, 0x9f14d8, 0x9f14d8] },
     // "FIXen": "en ", "en ", "au ", "dans les ", "à l'", "à l'"
@@ -2658,22 +2658,32 @@ pub(crate) unsafe fn langlib_split_pieces(arg_format: usize, args: usize, mark_o
 /// gender pair is 0xff 0xff goes as it is; otherwise through `langlib_apply_grammar_modifier` with the mark before
 /// it ("{upper}" before the 0x08, kept until the next space, `G_LANGLIB_MODIFIER_BEFORE`), the mark right after it
 /// ("\b{s}", `G_LANGLIB_MODIFIER_AFTER`) and its two gender bytes. "%%" becomes "%".
-/// Defect of the original: a mark without its "}" stops at the end of the text and the scan goes on past it
-/// (Spanish, Italian, Dutch, Norwegian and Swedish templates in language.ldb have one); the copy reads the same.
+/// Repaired: a mark without its "}" (`langlib_copy_mark`; "{{lower}}" is one mark); a number that is no piece (the Portuguese "Players on loan to other ... clubs cannot be recalled" of the
+/// 9,841-text language.ldb has -1), with which the original closes the game: the piece of the mark's own place.
 pub(crate) unsafe fn langlib_expand_template(dest: usize, t: usize, order: usize, genders: usize) {
     write_u8(G_LANGLIB_MODIFIER_BEFORE, 0);
     let mut len = 0;
     if read_u8(t) != 0 {
+        let numbers = order;
         let (mut order, mut prev, mut i) = (order, b' ', 0usize);
         loop {
             if read_u8(t + i) == b' ' {
                 write_u8(G_LANGLIB_MODIFIER_BEFORE, 0);
             }
-            if read_u8(t + i) == b'{' {
+            let first = i;
+            while read_u8(t + i) == b'{' {
                 i = langlib_copy_mark(t, i + 1, G_LANGLIB_MODIFIER_BEFORE) + 1;
             }
+            if i > first && read_u8(t + i) == b'}' {
+                i += 1; // the second brace of "{{lower}}"
+            }
             if read_u8(t + i) == 8 {
-                let k = read_i32(order) as isize;
+                let mut k = read_i32(order) as isize;
+                if !(0..10).contains(&k) {
+                    let place = ((order - numbers) / 4).min(9) as isize;
+                    fixed!("0x66f6ed", "the mark {} of a translation asks for the piece {}: the piece of its place", place, k);
+                    k = place;
+                }
                 let (g0, g1) = (read_u8((genders as isize + 2 * k) as usize), read_u8((genders as isize + 2 * k + 1) as usize));
                 let piece = read_usize((G_LANGLIB_PIECES as isize + 4 * k) as usize);
                 let s = if g0 == 0xff && g1 == 0xff {
@@ -2798,16 +2808,25 @@ pub(crate) unsafe fn langlib_clean_format(text: usize, mut args: usize, mark_onl
 /// needs to contract articles), with the mark as the "after" mark. A mark at the start or after a space or line break
 /// ("{upper}word", maybe "{upper}word{s}") takes the word after it, up to a space or mark, with the first mark as the
 /// "before" mark and a following one as the "after" mark.
-/// Defect of the original: a mark without its "}" is copied past the end of the text.
+/// Repaired: a "[" or "{" with no "}" before the next one is a character ("Spartak [EST]", a folder "CM0102 [v13]"). The
+/// original copies such a mark past the end of the text, over its own return address.
 pub(crate) unsafe fn langlib_apply_marks(dest: usize) {
     let mut f = LanglibMarksFrame { after: [0; 0x64], word: [0; 0x64], before: [0; 0x64], text: [0; 0x3e8] };
     let (after, word, before, l) = (f.after.as_mut_ptr() as usize, f.word.as_mut_ptr() as usize, f.before.as_mut_ptr() as usize,
         f.text.as_mut_ptr() as usize);
     copy_c_string(l, dest);
+    let closed = |mut k: usize| loop {
+        k += 1;
+        match read_u8(l + k) {
+            b'}' => break true,
+            b'{' | b'[' | 0 => break false,
+            _ => {}
+        }
+    };
     let (mut i, mut out) = (0usize, 0usize);
     while read_u8(l + i) != 0 {
         let c = read_u8(l + i);
-        if c != b'{' && c != b'[' {
+        if (c != b'{' && c != b'[') || !closed(i) {
             write_u8(dest + out, c);
             out += 1;
             i += 1;
@@ -2818,6 +2837,7 @@ pub(crate) unsafe fn langlib_apply_marks(dest: usize) {
         let p = if i != 0 { read_u8(l + i - 1) } else { b' ' };
         if p != b' ' && p != b'\n' {
             covered!("rx04_2 mark after a word");
+            let mark = l + i;
             let mut k = i + 1;
             i = langlib_copy_closed_mark(l, k, after) + 1;
             while k != 0 && out != 0 {
@@ -2829,14 +2849,10 @@ pub(crate) unsafe fn langlib_apply_marks(dest: usize) {
                 out -= 1;
             }
             // the word from l[k - 1] up to the mark (l[-1] is the last byte of `before`)
-            let mut q = l + k - 1;
             let mut n = 0;
-            let mut a = read_u8(q);
-            while a != b'{' && a != b'[' {
+            for q in l + k - 1..mark {
                 write_u8(word + n, read_u8(q));
-                a = read_u8(q + 1);
                 n += 1;
-                q += 1;
             }
             write_u8(word + n, 0);
         } else {
@@ -2851,7 +2867,7 @@ pub(crate) unsafe fn langlib_apply_marks(dest: usize) {
                 a = read_u8(l + i);
             }
             write_u8(word + n, 0);
-            if a == b'{' || a == b'[' {
+            if (a == b'{' || a == b'[') && closed(i) {
                 i = langlib_copy_closed_mark(l, i + 1, after) + 1;
             }
         }
@@ -2863,7 +2879,9 @@ pub(crate) unsafe fn langlib_apply_marks(dest: usize) {
 
 /// Copies the C string at `s` to `dest + len`; returns the new length.
 pub(crate) unsafe fn langlib_append(dest: usize, mut len: usize, s: usize) -> usize {
-    // a null `s` (the grammar's answer to a text it rejects) faults here as in the original
+    if s == 0 {
+        return len; // the grammar's answer to a text it rejects (the possessive of an empty name): the original faults here
+    }
     let mut q = s;
     while read_u8(q) != 0 {
         write_u8(dest + len, read_u8(q));
@@ -2873,10 +2891,19 @@ pub(crate) unsafe fn langlib_append(dest: usize, mut len: usize, s: usize) -> us
     len
 }
 
-/// Copies the mark that starts at `t + i` (its first character) into `to` up to the "}" or the end of the text, and
-/// terminates it; returns the position of the "}" (or of the end).
+/// Copies the mark that starts at `t + i` (its first character) into `to` up to the "}", and terminates it; returns the
+/// position of the "}". A brace never closed is no mark (ten translations of language.ldb have one: the original scans
+/// past the end of the text, or swallows what is between it and the next mark): nothing, and the brace's own position.
 pub(crate) unsafe fn langlib_copy_mark(t: usize, mut i: usize, to: usize) -> usize {
     let mut c = 0;
+    let mut e = i;
+    while !matches!(read_u8(t + e), b'}' | b'{' | 0) {
+        e += 1;
+    }
+    if read_u8(t + e) != b'}' {
+        write_u8(to, 0);
+        return i - 1;
+    }
     let mut al = read_u8(t + i);
     while al != b'}' && al != 0 {
         write_u8(to + c, al);

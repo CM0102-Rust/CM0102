@@ -3478,8 +3478,7 @@ pub(crate) unsafe extern "C" fn compare_media_response_screen_handle_event(item:
 /// manager's; the text is "%s\n\n%s" of the two, with the links of the persons whose names match, the club's nation
 /// (name, short name, ten adjectives), the club, the score and the other club.
 ///
-/// Defects of the original kept: slot 14 is read twice and 15 never; the kind 0x10 foreign text passes the club's
-/// gender byte where the club's name goes; the kind 1 story above subtype 6 writes nothing (the original then prints its
+/// Defects of the original kept: the kind 1 story above subtype 6 writes nothing (the original then prints its
 /// uninitialised buffer; the copy an empty text); the headline's names get a size (0x190) larger than their buffers;
 /// the headline of kind 0x11 divides by subtype + 1 (a subtype of -1 divides by zero, in both).
 /// Original: `Media::write_player_media_story_news_text` (0x72d270, media.cpp, thiscall, ret 0xc).
@@ -6680,8 +6679,8 @@ pub(crate) struct PlayerStory {
     pub(crate) second: i32,
     /// slots 12..14: the second person's name ids
     pub(crate) second_names: [i32; 3],
-    /// slot 14 read again (the original asks for 14 twice and never for 15)
-    pub(crate) slot14_again: i32,
+    /// slot 15: he has not been left out of the side
+    pub(crate) in_the_side: i32,
     pub(crate) slot16: i32,
     pub(crate) slot17: i32,
     pub(crate) slot18: i32,
@@ -6790,7 +6789,7 @@ impl PlayerStory {
         st.reader_case = s(10);
         st.second = s(11);
         st.second_names = [s(12), s(13), s(14)];
-        st.slot14_again = s(14); // the original asks for slot 14 twice (and never for 15)
+        st.in_the_side = s(15); // (the original asks for slot 14 twice, and never for 15)
         st.slot16 = s(16);
         st.slot17 = s(17);
         st.slot18 = s(18);
@@ -7408,8 +7407,8 @@ impl PlayerStory {
         }
     }
 
-    /// Kind 0x10: the player's poor performances and the club's poor run. The foreign text passes the club's gender
-    /// byte where the club's name goes (a defect of the original, kept).
+    /// Kind 0x10: the player's poor performances and the club's poor run. In the foreign text the original gives the
+    /// club's gender where its name goes (0x72ff06), and closes the game with a club that has one: the name here.
     pub(crate) unsafe fn poor_run(&mut self) {
         player_story_piece("poor run (0x10)");
         covered!("nma_3 poor run");
@@ -7419,7 +7418,8 @@ impl PlayerStory {
             story_lang!(text, 0xa1de14, 0x64, g, g, name, short);
         } else {
             self.club_adjective(0x1e);
-            story_lang!(text, 0xa1dd44, 0x64, 0x64, 0x64, g, g, self.adjective.as_ptr(), name, g);
+            fixed!("0x72ff06", "the club of a poor run in a foreign newspaper: its name, not its gender {}", g);
+            story_lang!(text, 0xa1dd44, 0x64, 0x64, 0x64, g, g, self.adjective.as_ptr(), name, short);
         }
     }
 
@@ -7663,7 +7663,7 @@ impl PlayerStory {
             3 => story_lang!(extra, 0xa1b56c, 0x64, name5),
             4 => {
                 let (short, g) = self.club_short();
-                let tpl = if self.slot14_again != 0 { 0xa1b4c0 } else { 0xa1b414 };
+                let tpl = if self.in_the_side != 0 { 0xa1b4c0 } else { 0xa1b414 };
                 story_lang!(extra, tpl, g, g, name5, short);
             }
             5 | 7 => story_lang!(extra, 0xa1b2dc, name5),
@@ -7736,7 +7736,10 @@ impl PlayerStory {
             0x13 => story_lang!(extra, 0xa1a310, manager5, name5),
             0x21 | 0xa | 0x22 => story_lang!(extra, 0xa19d2c, manager5, name5),
             1 => story_lang!(extra, 0xa1a254, g, g, short, manager, name5),
-            0x25 => story_lang!(extra, 0xa1a164, manager),
+            0x25 => {
+                fixed!("0x72d270", "the manager on a rival for the player's place: the text's second name");
+                story_lang!(extra, 0xa1a164, manager, name5);
+            }
             0x1e | 0x20 => story_lang!(extra, 0xa19e14, manager),
             3 => story_lang!(extra, 0xa1a0dc, manager, name5),
             4 => story_lang!(extra, 0xa1a014, g, g, manager, name5, short),
@@ -7767,8 +7770,10 @@ impl PlayerStory {
             0xc | 0xd => story_lang!(extra, 0xa18e44, manager, name5),
             8 => story_lang!(extra, 0xa195e0, manager),
             1 => story_lang!(extra, 0xa19560, manager, name5),
-            0x13 if self.byte_3272 as i8 > 3 => story_lang!(extra, 0xa1947c, name5),
-            0x13 => story_lang!(extra, 0xa193c8, name5),
+            0x13 => {
+                fixed!("0x72d270", "the manager on the player's position: the text's second name");
+                story_lang!(extra, if self.byte_3272 as i8 > 3 { 0xa1947c } else { 0xa193c8 }, manager5, name5);
+            }
             0x21 | 0xa | 0x22 => story_lang!(extra, 0xa18eec, manager5, name5),
             2 | 9 => story_lang!(extra, 0xa18f70, manager, name5),
             0x25 => {
@@ -8411,7 +8416,7 @@ pub(crate) unsafe fn team_text_read(news: usize) -> TeamText {
     let person_club = next() as i32;
     let person_job = next() as i32;
     let caps = next();
-    let shootout = next() as i32;
+    let shootout = if has_game != 0 { next() as i32 } else { 0 }; // written only with a match (0x74b7cd): the original reads the pundit here
     let pundit = next() as i32;
     TeamText {
         draw, tone, club_index, confident, cautious, comp_index, kind, reply, manager, manager_ids, person, person_ids,
@@ -14137,8 +14142,8 @@ pub(crate) unsafe fn reaction_board_praise(s: &ReactionText) {
             }
         }
         (2 | 3, 1) => reaction!(0xa34cb4, 0x64, a.subj_s),
-        (2 | 3, 2) if s.named => reaction!(0xa34bd0, 0x64, a.chair_s, a.subj_s),
-        (2 | 3, 2) => reaction!(0xa34bd0, 0x64, 0x99adf0, a.subj_s), // "Marc Vaughan"
+        // (the original writes "Marc Vaughan", one of its programmers, when the chairman is not named: 0x73a28a)
+        (2 | 3, 2) if !s.chairman.is_null() => reaction!(0xa34bd0, 0x64, a.chair_s, a.subj_s),
         (2 | 3, _) => reaction!(0xa34b6c),
         (9 | 5 | 4, 1) if s.named => reaction!(0xa34aa4, 0x64, a.chair, a.subj),
         (9 | 5 | 4, 1) => reaction!(0xa34a3c, 0x64, a.subj_s),
@@ -14460,7 +14465,8 @@ pub(crate) unsafe fn reaction_fans_praise(s: &ReactionText) {
         return;
     }
     if s.variant == 1 {
-        let tpl = if s.subject_in(club::DIS_STAFF1) {
+        // (a player who retired and became a coach has no sheet: the original closes the game reading it, 0x73cbe0)
+        let tpl = if s.subject_in(club::DIS_STAFF1) && !p.player().is_null() {
             let sheet = p.player();
             if (sheet.work_rate() as i32) < 6 {
                 0xa2baec
@@ -14480,7 +14486,7 @@ pub(crate) unsafe fn reaction_fans_praise(s: &ReactionText) {
         reaction!(tpl, a.cg, a.cg, a.cs, a.subj_s);
     } else if s.subject_in(club::FAV_STAFF1) && s.days_flag != 0 {
         s.club_subject_short(0xa2b83c);
-    } else if p.player().work_rate() as i32 > 15 && p.professionalism() as i32 > 10 {
+    } else if !p.player().is_null() && p.player().work_rate() as i32 > 15 && p.professionalism() as i32 > 10 {
         s.club_subject_short(0xa2b74c);
     } else {
         s.club_subject_short(0xa2b6a4);

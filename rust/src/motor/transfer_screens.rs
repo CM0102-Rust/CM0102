@@ -2243,7 +2243,7 @@ pub(crate) unsafe extern "C" fn transfer_screens_build_confirm_transfer_screen()
     if state == 0 {
         covered!("tel18_1 confirm transfer screen");
         let mut names = [[0u8; 0x190]; 5];
-        let mut exchange = [0u8; 0x190];
+        let mut exchange = [0u8; 0x3e8]; // (the five names together)
         let x = exchange.as_mut_ptr() as usize;
         let mut count: i8 = 0;
         let list = read_usize(o + offer::EXCHANGE_PLAYERS);
@@ -3747,7 +3747,7 @@ pub(crate) unsafe extern "C" fn transfer_screens_build_release_dialog() {
     let mut pay: i32 = 0;
     if c != 0 && read_u8(c + contract::CONTRACT_TYPE) & 0x3f == 2 {
         let days = exe::staff_contract_days_to_end_date(c);
-        pay = if days > 0 { read_i32(c + contract::WAGE).wrapping_mul(days as i32) / 7 } else { 0 };
+        pay = if days > 0 { pay_of_days(days as i32, read_i32(c + contract::WAGE), 7) } else { 0 };
         if exe::staff_contract_wants_to_leave(c) != 0 {
             pay /= 4;
         }

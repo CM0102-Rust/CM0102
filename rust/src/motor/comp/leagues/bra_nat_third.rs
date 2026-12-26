@@ -802,17 +802,17 @@ pub(crate) unsafe fn fate_base_text(this: usize, club_id: u32, outcome: u32, sta
     exe::comp_build_fate_news_text(this, club_id, outcome, stage, a4, a5 as usize, a6, 0, a8, news, text)
 }
 
-/// The third division's title headline, as the original pushes it: the club's gender twice, the competition's gender
-/// once, then the club's name, the competition's short name twice (the template wants four genders and two names, so
-/// the club's name goes in as the fourth gender and the competition's name in the club's place: a defect of the
-/// original); then the text and both links (`bra_third_relink`).
+/// The third division's title headline: the club's gender and the competition's, twice each, then the two names. The
+/// original gives the competition's gender once (0x42edf3), and the headline says "<competition> win <competition>".
+/// Then the text and both links (`bra_third_relink`).
 pub(crate) unsafe fn bra_third_champion_headline(text: usize, club_id: u32, comp: usize) {
     let club = club_at(club_id as isize);
     let g = club.short_gender_name() as i8 as i32;
     let cg = read_u8(comp + competition::SHORT_GENDER_NAME) as i8 as i32;
     let name = club.addr() + club::SHORT_NAME;
     let comp_name = comp + competition::SHORT_NAME;
-    story_lang!(PRAISE_TEXT_BUFFER, BRA_THIRD_WIN_TEXT, g, g, cg, name, comp_name, comp_name); // rx13_8: the original's arguments
+    fixed!("0x42edf3", "the headline of the Brazilian third division's champion {}", club_id as i32);
+    story_lang!(PRAISE_TEXT_BUFFER, BRA_THIRD_WIN_TEXT, g, g, cg, cg, name, comp_name);
     bra_third_relink(text, club_id, comp);
 }
 

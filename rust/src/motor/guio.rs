@@ -402,6 +402,9 @@ pub(crate) unsafe extern "thiscall" fn guio_draw(item: usize, refresh: u32) {
             write_i16(GUIO_SHARED_IMAGE_COUNT, read_i16(GUIO_SHARED_IMAGE_COUNT).wrapping_add(1));
         } else {
             let image = exe::gui_load_rgn_picture(item + d::TEXT, 0);
+            if c_string_bytes(item + d::TEXT).to_ascii_lowercase().ends_with(b".mbr") {
+                crate::allocator::aside(|| fit_bar_to_screen(image)).unwrap_or_else(|| fit_bar_to_screen(image));
+            }
             write_usize(item + g::TEXT_IMAGE, image);
             if image != 0 && read_i16(GUIO_SHARED_IMAGE_COUNT) == 0 {
                 let old = read_usize(GUIO_SHARED_IMAGE);

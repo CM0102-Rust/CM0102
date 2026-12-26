@@ -2433,8 +2433,6 @@ pub(crate) unsafe fn scout_requests_out_of_memory(line: u32) {
 /// The report itself (`report_on_player`), for the game or as the comparer's dry run.
 #[allow(clippy::too_many_arguments)]
 pub(crate) unsafe fn scout_report(run: &mut ScoutReportRun, this: usize, player: Staff, record: usize, bias: i32, mode: u8, fixture: Fixture, result: usize, side: u8) {
-    let mut default_date = [0u8; 8];
-    exe::date_date_54a110(default_date.as_mut_ptr() as usize);
     let scout = Staff(get_scout(this));
     let scout_club = scout.club_job(); // the original reads it without checking the scout
     if scout_club.is_null() {
@@ -2474,9 +2472,8 @@ pub(crate) unsafe fn scout_report(run: &mut ScoutReportRun, this: usize, player:
     }
     let mut entry = [0u8; SCOUT_DAY_RESULT_SIZE];
     let e = entry.as_mut_ptr() as usize;
-    exe::fill_staff_name_ref(player, e);
+    exe::fill_staff_name_ref(player, e); // (his date of birth too: without it `purge_invalid_results` drops him from the list)
     let mut tmp = [0u32; 2];
-    exe::date_operator_3d(e + search_result::NAME_REF_DATE, tmp.as_mut_ptr() as usize, default_date.as_ptr() as usize);
     exe::date_operator_3d(e + search_result::LAST_UPDATE_DATE, tmp.as_mut_ptr() as usize, G_CURRENT_DATE);
     write_i32(e + RESULT_CURRENT_WORTH, current);
     write_i32(e + RESULT_POTENTIAL_WORTH, potential);

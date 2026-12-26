@@ -363,7 +363,13 @@ pub(crate) unsafe extern "thiscall" fn top_up_club_squad(this: usize, club: usiz
                 }
             }
             let min = min_squad(national_teams, club, 0);
-            if (min == 0 || available as i8 > min as i8) && c.nation().number_staff() > 500 {
+            // fix (DEFEITOS_DO_ORIGINAL 0x90dae0): a country with many people in the database may have next to no player to call; the original
+            // trusts the people, and the match opens the error box of a short squad (0x90d2f0) and is played with whom there is
+            let enough = available >= virtual_fixture_fns::MIN_SQUAD_AFTER_TOP_UP;
+            if (min == 0 || available as i8 > min as i8) && c.nation().number_staff() > 500 && !enough {
+                fixed!("0x90dae0", "national team {} has {} players to call: it gets virtual ones", read_u32(club), available);
+            }
+            if enough && (min == 0 || available as i8 > min as i8) && c.nation().number_staff() > 500 {
                 covered!("mwg_2 nation with enough staff");
                 max_main = 0;
                 max_b = 0;

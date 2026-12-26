@@ -2040,7 +2040,56 @@ pub(crate) unsafe extern "C" fn gui_load_bitmap_font(font: i16, path: usize) -> 
             copy_bitmap_font_glyph(font, target, source);
         }
     }
+    draw_euro_sign(font);
     1
+}
+
+/// The euro sign in the glyph 0xa4 of slot `font`. The game writes the euro with that letter (`CURRENCIES`), and its fonts have there the
+/// old sign of any money, a ring with four rays. Repaired: a "C" with two bars (`euro_of`), in the bitmap that is there, for another
+/// one would move the game's memory, and with it the career.
+unsafe fn draw_euro_sign(font: i16) {
+    let height = read_i32(bitmap_font_glyph(font, 0) - FONT_GLYPH_RECORDS).max(0) as usize;
+    let of = |c: u8| {
+        let glyph = bitmap_font_glyph(font, c as usize);
+        let bytes = read_i32(glyph + GLYPH_ROW_BYTES).max(0) as usize * height;
+        (read_usize(glyph + GLYPH_BITMAP), bytes, read_i32(glyph + GLYPH_WIDTH).max(0) as usize)
+    };
+    let ((sign, bytes, wide), (letter, letter_bytes, letter_wide)) = (of(0xa4), of(b'C'));
+    if sign != 0 && letter != 0 {
+        euro_of(core::slice::from_raw_parts(letter as *const u8, letter_bytes), letter_wide, core::slice::from_raw_parts_mut(sign as *mut u8, bytes), wide, height);
+    }
+}
+
+/// The glyph `letter`, a "C", as wide as the glyph `sign`, with two bars, over it. Two pixels a byte, the left one in the high half: 0 leaves
+/// what is behind, 15 is the ink.
+fn euro_of(letter: &[u8], letter_wide: usize, sign: &mut [u8], wide: usize, height: usize) {
+    let (row, letter_row) = (sign.len() / height.max(1), letter.len() / height.max(1));
+    let half = |x: usize| if x % 2 == 0 { 4 } else { 0 };
+    let inked = |y: &usize| letter[y * letter_row..(y + 1) * letter_row].iter().any(|b| *b != 0);
+    let (Some(top), Some(bottom)) = ((0..height).find(inked), (0..height).rev().find(inked)) else { return };
+    for (y, x) in (0..height).flat_map(|y| (0..wide).map(move |x| (y, x))) {
+        let ink = if y.abs_diff((top + bottom) / 2) == 1 && 3 * x < 2 * wide {
+            15
+        } else if x == 0 {
+            0
+        } else {
+            let of = (x - 1) * letter_wide / (wide - 1);
+            letter[y * letter_row + of / 2] >> half(of) & 15
+        };
+        let at = &mut sign[y * row + x / 2];
+        *at = *at & !(15 << half(x)) | ink << half(x);
+    }
+}
+
+#[cfg(test)]
+mod euro_tests {
+    #[test]
+    fn a_euro_is_a_c_with_two_bars() {
+        let c = [0x0f, 0xf0, 0xf0, 0x00, 0xf0, 0x00, 0xf0, 0x00, 0x0f, 0xf0]; // 4 x 5 pixels
+        let mut sign = [0x77; 15]; // 5 x 5, and the half byte that ends each row
+        super::euro_of(&c, 4, &mut sign, 5, 5);
+        assert_eq!(sign, [0x00, 0xff, 0x07, 0xff, 0xff, 0x07, 0x0f, 0x00, 0x07, 0xff, 0xff, 0x07, 0x00, 0xff, 0x07]);
+    }
 }
 
 /// Returns the width in pixels of the byte string `text` (its "#xxxx#" escapes decoded, `text_decode_hash_escapes`) in

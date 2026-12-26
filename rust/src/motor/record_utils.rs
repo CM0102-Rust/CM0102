@@ -749,7 +749,8 @@ pub(crate) unsafe extern "thiscall" fn cancel_unplayable_reserve_fixtures(this: 
 /// Original: `ReserveComp::create_sub_comps` (0x7e61c0, record_utils.cpp, thiscall).
 pub(crate) unsafe extern "thiscall" fn reserve_comp_create_sub_comps(this: usize) {
     let slot = |key: usize| read_usize(G_COMP_OBJECT_TABLE).wrapping_add((read_i32(key) as usize).wrapping_mul(4));
-    write_usize(slot(KEY_CLUB_COMP_RESERVE), this);
+    let put = |key: usize, object: usize| if read_i32(key) != -1 { write_usize(slot(key), object) }; // none for a competition the database does not have
+    put(KEY_CLUB_COMP_RESERVE, this);
     for (at, vtable, key) in [(0xa3usize, 0x96f074u32, KEY_CLUB_COMP_B_INTERNATIONAL), (0xa7, 0x96efe4, KEY_CLUB_COMP_UNDER_21_INTERNATIONAL)] {
         let p = exe::crt_operator_new(0xa3);
         let comp = if p != 0 {
@@ -761,7 +762,7 @@ pub(crate) unsafe extern "thiscall" fn reserve_comp_create_sub_comps(this: usize
             0
         };
         write_usize(this + at, comp); // the B (+0xa3) and Under 21 (+0xa7) international competitions
-        write_usize(slot(key), comp);
+        put(key, comp);
     }
     covered!("sx18_28 reserve sub competitions");
     let french = read_usize(slot(KEY_CLUB_COMP_FRENCH_FIRST_DIVISION));

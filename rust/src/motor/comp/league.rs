@@ -2029,8 +2029,10 @@ pub(crate) unsafe extern "thiscall" fn init_table_row(this: usize, i: u32, club:
         club.set_professional_status(professional_status::SEMI_PROFESSIONAL);
     }
     if this.games_per_club() == -1 && this.club_count() > 0 {
+        // fix (DEFEITOS_DO_ORIGINAL 0x687430): more than 50 clubs are counted as any other number; the original shows its box
+        // first (line 0xfe9) and then counts them just the same
         if this.club_count() > 0x32 {
-            show_error_at(0x9f15f4, 0xfe9); // more than 50 clubs: the box, and it continues
+            fixed!("0x687430", "a table of {} clubs: no box", this.club_count());
         }
         let total = (this.club_count() - 1).wrapping_mul(this.legs());
         this.set_games_per_club(total);
@@ -2939,10 +2941,14 @@ pub(crate) unsafe extern "thiscall" fn league_record_season_honours(league: usiz
     let league = League(league);
     covered!("league season honours");
     let table = league.table();
-    let runner_up = read_usize(table + 0x3b);
-    let champion = Club(read_usize(table));
-    let third = if league.club_count() > 2 { read_usize(table + 0x76) } else { 0 };
-    if champion.division() == league.competition() {
+    // fix (DEFEITOS_DO_ORIGINAL 0x684640): a table of one club has no runner-up; the original reads the row after the last, and
+    // the save closes on what is there
+    let place = |k: i16| if k < league.club_count() { read_usize(table + k as usize * league_table_row::SIZE) } else { 0 };
+    if league.club_count() < 2 {
+        fixed!("0x684640", "competition {:#x} with {} clubs: no runner-up in its history", league.competition().addr(), league.club_count());
+    }
+    let (champion, runner_up, third) = (Club(place(0)), place(1), place(2));
+    if !champion.is_null() && champion.division() == league.competition() {
         let how_many = || read_i32(G_CLUB_COUNT).wrapping_sub(read_i32(G_NATION_COUNT));
         let mut k = 0i32;
         while k < how_many() {
@@ -3682,6 +3688,8 @@ pub(crate) unsafe extern "thiscall" fn draw_team_order(this: usize, clubs: i32) 
                 *used.add(rangers as isize as usize) = 1;
             }
         }
+        // (a place with no club has no ground: the original reads it at the address 0)
+        let ground = |row: usize| match read_usize(table() + row * CUP_LEAGUE_TABLE_ROW_SIZE) { 0 => 0, club => read_usize(club + club::STADIUM) };
         // the clubs of the same stadium (+0x69)
         let mut i = 0usize;
         while (i as i32) < n() - 1 {
@@ -3689,9 +3697,9 @@ pub(crate) unsafe extern "thiscall" fn draw_team_order(this: usize, clubs: i32) 
                 let mut j = i + 1;
                 while (j as i32) < n() {
                     if *used.add(j) == 0 {
-                        let ei = read_usize(read_usize(table() + i * CUP_LEAGUE_TABLE_ROW_SIZE) + club::STADIUM);
+                        let ei = ground(i);
                         if ei != 0 {
-                            let ej = read_usize(read_usize(table() + j * CUP_LEAGUE_TABLE_ROW_SIZE) + club::STADIUM);
+                            let ej = ground(j);
                             if ej != 0 && ei == ej {
                                 if k >= half_n {
                                     show_error_at(0x9f15f4, 0xf76);
@@ -3714,11 +3722,11 @@ pub(crate) unsafe extern "thiscall" fn draw_team_order(this: usize, clubs: i32) 
                 let mut j = i + 1;
                 while (j as i32) < n() {
                     if *used.add(j) == 0 {
-                        let ei = read_usize(read_usize(table() + i * CUP_LEAGUE_TABLE_ROW_SIZE) + club::STADIUM);
+                        let ei = ground(i);
                         if ei == 0 {
                             break;
                         }
-                        let ej = read_usize(read_usize(table() + j * CUP_LEAGUE_TABLE_ROW_SIZE) + club::STADIUM);
+                        let ej = ground(j);
                         if ej == 0 {
                             break;
                         }
@@ -4051,6 +4059,8 @@ pub(crate) unsafe extern "thiscall" fn league_load_from_temp_file(this: usize, b
             league_load_club_from_id(this.entrant_book() + 6 * i as usize); // gra29: the club of an entrant book place
             i += 1;
         }
+    } else if this.entrant_capacity() > 0 {
+        this.set_entrant_book(empty_entrant_book(this.entrant_capacity())); // fix (DEFEITOS_DO_ORIGINAL 0x687b10)
     }
     exe::crt_fclose(f);
     1
@@ -4241,9 +4251,11 @@ pub(crate) unsafe fn league_load_table(this: usize, f: usize) -> Option<u32> {
 pub(crate) unsafe fn league_load_stages(this: usize, f: usize) -> Option<u32> {
     let this = League(this);
     if this.stages() == 0 {
-        let n = this.stage_count() as i32;
+        // fix (DEFEITOS_DO_ORIGINAL 0x687b10): empty places, and as many as the stages the file has; the original leaves what the
+        // memory had in the ones not made yet, and closes months later when one is looked at
+        let n = (this.stage_count() as i32).max(this.current_stage() as i32 + 1);
         if n > 0 {
-            let a = exe::crt_malloc((n as u32).wrapping_mul(4));
+            let a = exe::crt_calloc(n as u32, 4);
             this.set_stages(a);
             if a == 0 {
                 return Some(0x1320);

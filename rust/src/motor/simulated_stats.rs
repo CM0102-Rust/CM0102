@@ -275,8 +275,8 @@ pub(crate) unsafe fn simulated_stats_shuffle_clubs(list: usize, n: i32) {
 }
 
 /// Deals the clubs of `list` in order into the groups: 16 each, except that, when the club count is not a multiple
-/// of 16 (`rest` = count % 16), the first 16 − `rest` groups take 15. Running out of clubs shows the error box (line
-/// 0x95) once and goes on reading past the list.
+/// of 16 (`rest` = count % 16), the first 16 − `rest` groups take 15. Out of clubs the last group ends (the original's error
+/// box, line 0x95, and what it read past the list are gone).
 pub(crate) unsafe fn simulated_stats_fill_groups(this: usize, list: usize, n: i32, rest: i32) {
     let mut next = 0i32;
     for g in 0..read_i32(this) {
@@ -284,7 +284,10 @@ pub(crate) unsafe fn simulated_stats_fill_groups(this: usize, list: usize, n: i3
         write_i32(group, 0);
         for slot in 0..SIMULATED_GROUP_CLUBS as i32 {
             if next == n {
-                show_error_at(SIMULATED_STATS_SOURCE, 0x95);
+                // fix (0x84bb50): a small world has fewer clubs outside its leagues than the short groups ask for; the original showed
+                // its box and read ids past the list. The last group has the ones there are, never none
+                fixed!("simulated groups", "{} clubs in {} groups", n, read_i32(this));
+                break;
             }
             let count = read_i32(group);
             write_i32(group + 4 + 4 * count as usize, read_i32(list.wrapping_add((next as usize).wrapping_mul(4))));
@@ -461,7 +464,31 @@ pub(crate) unsafe extern "thiscall" fn simulated_stats_load(this: usize, save: u
         return 0;
     }
     exe::zclose(&mut z);
+    simulated_stats_drop_strangers(this);
     1
+}
+
+/// fix (0x84bb50): a small world saved before `simulated_stats_fill_groups` ended at its last club has ids of no club in its groups,
+/// where the game stopped when they were to play: they leave, and so does a group left with nobody.
+unsafe fn simulated_stats_drop_strangers(this: usize) {
+    let (mut kept, mut gone) = (0usize, 0);
+    for g in 0..read_i32(this).max(0) as usize {
+        let from = simulated_group(this, g);
+        let count = (read_i32(from).max(0) as usize).min(SIMULATED_GROUP_CLUBS);
+        let clubs: Vec<i32> = (0..count).map(|k| read_i32(from + 4 + 4 * k)).filter(|c| (0..read_i32(G_CLUB_COUNT)).contains(c)).collect();
+        gone += count - clubs.len();
+        if clubs.is_empty() {
+            continue;
+        }
+        let to = simulated_group(this, kept);
+        write_i32(to, clubs.len() as i32);
+        clubs.iter().enumerate().for_each(|(k, c)| write_i32(to + 4 + 4 * k, *c));
+        kept += 1;
+    }
+    if gone > 0 {
+        fixed!("simulated groups", "{} ids of no club left the groups of the saved game", gone);
+        write_i32(this, kept as i32);
+    }
 }
 
 /// Comparer for `simulated_stats_load`.
@@ -521,6 +548,11 @@ pub(crate) unsafe extern "thiscall" fn sound_player_stop_slot(this: usize, slot:
     sound_release_slot(this, slot);
 }
 
+/// A volume in hundredths of a decibel; no sound at all for the tests (`CM_SILENT=1`).
+fn sound_volume(v: i32) -> usize {
+    (if crate::win::ambiente("CM_SILENT") { -10000 } else { v }) as usize
+}
+
 /// Plays a WAV file in the first empty slot: nothing (0xff) without a device, a path or an empty slot, or with a pan
 /// kind other than 0 (left, -5000), 1 (right, 5000) or 2 (centre, 0); the file loaded into the slot
 /// (`SoundPlayer::load_wav`; failing, 0xff), then the pan, the volume 10000 and play, looping when `looped`. Returns
@@ -548,7 +580,7 @@ pub(crate) unsafe extern "thiscall" fn sound_player_play_file(this: usize, pan_k
     let buffer = read_usize(this + 4 * slot as usize);
     if buffer != 0 {
         com_call1(buffer, DSB_SET_PAN, pan as usize);
-        com_call1(buffer, DSB_SET_VOLUME, 10000);
+        com_call1(buffer, DSB_SET_VOLUME, sound_volume(10000));
         let play: unsafe extern "system" fn(usize, u32, u32, u32) -> i32 = core::mem::transmute(com_method(buffer, DSB_PLAY));
         play(buffer, 0, 0, (looped != 0) as u32);
     }
@@ -569,14 +601,14 @@ pub(crate) unsafe extern "thiscall" fn sound_player_is_slot_playing(this: usize,
 pub(crate) unsafe extern "thiscall" fn sound_player_set_slot_volume(this: usize, slot: i8, percent: i32) {
     if let Some(at) = sound_slot(this, slot) {
         if (0..=100).contains(&percent) && read_usize(at) != 0 {
-            com_call1(read_usize(at), DSB_SET_VOLUME, ((percent - 100) * 100) as usize); // sx20_14: the volume scale
+            com_call1(read_usize(at), DSB_SET_VOLUME, sound_volume((percent - 100) * 100)); // sx20_14: the volume scale
         }
     }
 }
 
 /// Reads a WAV file into a new static sound buffer in `slot`: nothing (0) without a device or a file; a header
 /// without "RIFF", "WAVE" and "fmt" closes the file and gives 0. The buffer format comes from the 44-byte header (the
-/// format tag, 1 or 2 channels, the sample rate, the average bytes as block align × rate, block align 1, the bits per
+/// format tag, 1 or 2 channels, the sample rate, the average bytes as block align × rate, the block align, the bits per
 /// sample) and its size is the data size (+0x28), with flags 0xe2; the buffer is created, locked, filled from the file
 /// and unlocked (any failure clears the slot, closes the file and gives 0). Returns 1.
 /// Defects of the original: a buffer whose lock or unlock fails is dropped from the slot without being released; a
@@ -604,7 +636,7 @@ pub(crate) unsafe extern "thiscall" fn sound_player_load_wav(this: usize, slot: 
     format[2..4].copy_from_slice(&(if word(0x16) > 1 { 2u16 } else { 1 }).to_le_bytes());
     format[4..8].copy_from_slice(&dword(0x18).to_le_bytes());
     format[8..12].copy_from_slice(&(word(0x20) as u32).wrapping_mul(dword(0x18)).to_le_bytes());
-    format[0xc..0xe].copy_from_slice(&1u16.to_le_bytes()); // the original's block align
+    format[0xc..0xe].copy_from_slice(&word(0x20).to_le_bytes()); // (with 1 for a sound of 16 bits, as here until 26/12/2026, no buffer is made)
     format[0xe..0x10].copy_from_slice(&word(0x22).to_le_bytes());
     let size = dword(0x28);
     let mut desc = [0u32; 5];

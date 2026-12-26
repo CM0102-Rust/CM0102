@@ -593,23 +593,19 @@ pub(crate) unsafe fn club_fine_count(this: usize, club: usize) -> usize {
 /// past: when the person of +0 (the club's assistant manager when the fine was recorded) joined his club more than 30
 /// days ago (`exe::date_days_since` on `date_joined_club()`) and his injury status (`exe::injury_get_player_injury_status`
 /// on `G_INJURY`) is not 2, `post_coach_fine_feedback_news(+0, the player of +4, the outcome byte +8)`; then the
-/// feedback list removes the node whose data equals, byte for byte, the original's stale stack slot (see below), and
-/// the pass ends.
+/// record leaves the feedback list, and the pass ends.
 ///
-/// Defect of the original: the removal of the feedback record passes a stack slot that still holds the last fine the
-/// first walk looked at (freed already when it was the expired one), or the Fine object itself when the fine list was
-/// empty, instead of the feedback record. `LLIST::remove` compares node data byte for byte, so the feedback record
-/// stays and its news is posted again every day while the conditions hold. The copy passes the same slot.
+/// Repaired: the original gives the removal a stack slot with the last fine of the first walk instead of the feedback
+/// record. `LLIST::remove` compares the data byte for byte, so the record stayed for ever: its news again every day, and
+/// every later report behind it.
 /// Original: `Fine::daily_update` (0x5a5820, Fine.cpp, thiscall).
 pub(crate) unsafe extern "thiscall" fn fine_daily_update(this: usize) {
     let fines = Llist(read_usize(this));
     fines.set_cursor(fines.head());
-    let mut last_fine = this; // the original's stack slot: `push ecx` (this), then each fine the walk reads
     if fines.count() > 0 {
         let mut k = 0i32;
         loop {
             let fine = exe::llist_get_next(fines);
-            last_fine = fine;
             if fine == 0 {
                 return;
             }
@@ -643,7 +639,8 @@ pub(crate) unsafe extern "thiscall" fn fine_daily_update(this: usize) {
                 covered!("sx09c_1 coach feedback posted");
                 post_coach_fine_feedback_news(first.addr(), player.addr(), read_u8(entry + 8) as u32);
             }
-            exe::llist_remove(feedback, last_fine); // the original's defect: the stale slot, not `entry`
+            fixed!("0x5a5918", "the coach's report on a fine leaves the list");
+            exe::llist_remove(feedback, entry);
             return;
         }
         k += 1;
@@ -1609,9 +1606,10 @@ pub(crate) unsafe extern "thiscall" fn write_coach_fine_feedback_news_text(_this
     } else {
         let s: [u32; 4] = core::array::from_fn(|k| slot(k as u32));
         (id, keys) = (s[0], [s[1], s[2], s[3]]);
-        let t: [u32; 5] = core::array::from_fn(|k| slot(10 + k as u32));
+        // the player and the outcome, where the body reads them (the original reads 10 to 14, which nobody writes)
+        let t: [u32; 5] = core::array::from_fn(|k| slot(4 + k as u32));
         news_slot_person_name(keys, id, 5, &mut coach);
-        news_slot_person_name([t[1], t[2], t[3]], id, 5, &mut player); // the original passes the coach's id
+        news_slot_person_name([t[1], t[2], t[3]], t[0], 5, &mut player);
         if t[4] == 1 {
             fmt(tp, 0x9cbc44, 0x64u32, cp, pp);
         } else {

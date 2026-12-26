@@ -306,7 +306,11 @@ pub(crate) unsafe extern "C" fn job_information_screen_build() {
             let team = exe::database_get_national_team(read_usize(club + club::NATION)) as u32;
             tel26_area_button([area, 2, r, 1, 0, 1, 2, job_colour(JOB_COLOUR_BDEC), (read_usize(club + club::NATION) + nation::SHORT_NAME) as u32, 0x7d5, team]);
             let comp = read_usize(club + club::DIVISION);
-            tel26_area_button([area, 3, r, 1, 0, 1, 2, job_colour(JOB_COLOUR_BDD4), (comp + competition::THREE_LETTER_NAME) as u32, 0x7d0, comp as u32]);
+            if comp != 0 {
+                tel26_area_button([area, 3, r, 1, 0, 1, 2, job_colour(JOB_COLOUR_BDD4), (comp + competition::THREE_LETTER_NAME) as u32, 0x7d0, comp as u32]);
+            } else {
+                tel26_area_text([area, 3, r, 1, 0, 1, 2, job_colour(JOB_COLOUR_BDD4), c"-".as_ptr() as u32]); // (a club of no division: the original reads its name at the address 0)
+            }
         } else {
             tel26_area_text([area, 2, r, 1, 0, 1, 2, job_colour(JOB_COLOUR_BDEC), (read_usize(read_usize(club + club::NATION) + nation::CONTINENT) + 4) as u32]);
         }

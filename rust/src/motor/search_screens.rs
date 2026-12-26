@@ -508,8 +508,8 @@ pub(crate) unsafe extern "C" fn search_screens_compare_results_by_scouted_averag
 /// An unfollowed person last (both: by name). Each slot's last match is entry `count - 1` of its history
 /// (`player_search_slot_get_match_entry`), none with an empty history. `a` without one: `b` with one gives 1, neither
 /// goes to the name. `a` with one: both dates (`Date::Date(day, year)` from the entry's +0 and +2) compared, the year
-/// first (unsigned) then the day (signed): `b` later 1, earlier -1, equal by name. DEFECT of the original kept: `a`
-/// with a last match and `b` with an empty history reads the date at address 0 (the original crashes there too).
+/// first (unsigned) then the day (signed): `b` later 1, earlier -1, equal by name. The original does not ask whether `b`
+/// has one, and closes the game reading the date at address 0: here `a` goes first (-1).
 /// Original: search_screens_compare_results_by_last_scouted_match (0x819340, search_screens.cpp, cdecl)
 pub(crate) unsafe extern "C" fn search_screens_compare_results_by_last_scouted_match(a: *const usize, b: *const usize) -> i32 {
     covered!("tel21_1 sort by last scouted match");
@@ -523,6 +523,10 @@ pub(crate) unsafe extern "C" fn search_screens_compare_results_by_last_scouted_m
         let eb = last(sb);
         if ea == 0 {
             return (eb != 0) as i32; // neither: the name
+        }
+        if eb == 0 {
+            fixed!("0x819340", "the last match watched of a player nobody has watched yet: he goes last");
+            return -1;
         }
         let (mut da, mut db) = ([0u8; 8], [0u8; 8]);
         exe::new_date(da.as_mut_ptr() as usize, read_u16(ea) as u32, read_u16(ea + 2) as u32);

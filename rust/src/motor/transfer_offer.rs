@@ -1174,10 +1174,10 @@ pub(crate) unsafe extern "thiscall" fn compare_transfer_offer_get_weighted_value
 /// `TRANSFER_OFFER::restructure_fee_into_clauses(player, unused, club)`. Only for a player whose potential ability is
 /// at least 25 above his current ability, and only when the offer has no sell-on share and no clauses yet, and the
 /// club's transfer budget (`exe::finance_get_transfer_budget(.., 0, 0, 0, 1, 0)`, 64-bit) is at most twice the fee.
-/// A club with a reputation under 15 (`club::REPUTATION`) facing a player whose current reputation in thousands
+/// A club with a reputation under 15 (`club::REPUTATION`) facing a player whose current reputation divided by 500
 /// (toward zero) is more than 2 above it: the fee drops to 80% and the sell-on share becomes 20%. Otherwise, a capless
 /// player above 4250 current reputation from a nation above 5000 reputation: an international clause of 30% of the fee
-/// after 10 caps; or a player whose reputation in thousands is more than 3 below the club's: an appearance clause of
+/// after 10 caps; or a player whose reputation divided by 500 is more than 3 below the club's: an appearance clause of
 /// 30% after 20 games; either way the fee drops to 80%. Every amount is truncated (`_ftol`).
 /// Original: `TRANSFER_OFFER::restructure_fee_into_clauses` (0x8e8330, transfer_offer.cpp, thiscall, ret 0xc).
 pub(crate) unsafe extern "thiscall" fn transfer_offer_restructure_fee_into_clauses(this: usize, player: usize, _unused: u32, club: usize) {
@@ -1196,7 +1196,7 @@ pub(crate) unsafe extern "thiscall" fn transfer_offer_restructure_fee_into_claus
     }
     let fee_f = fee as f64;
     let reputation = club.reputation();
-    let rating_gap = (sheet.current_reputation() as i32 / 1000) - reputation as i32;
+    let rating_gap = (sheet.current_reputation() as i32 / 500) - reputation as i32;
     if reputation < 0xf && rating_gap > 2 {
         covered!("sx21b_1 sell-on share instead of fee");
         o.set_fee(ftol(fee_f * read_f64(rdata::F64_0_8)) as usize);

@@ -637,6 +637,7 @@ pub(crate) unsafe fn setup_process_quick_start_file(f: usize) -> bool {
         let pattern = line.as_ptr() as usize + 0xb;
         let fd = find.as_mut_ptr() as usize;
         if exe::file_find_first(pattern, fd, 0) != 0 {
+            exe::file_find_close(fd);
             continue;
         }
         loop {
