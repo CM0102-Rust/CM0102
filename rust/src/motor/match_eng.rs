@@ -5931,7 +5931,9 @@ pub(crate) unsafe fn prepare_match_with(m: u32, game: u32, fast: u8, commentator
         exe::crt_strtok(0xa15884, 0, 0, nome.as_mut_ptr(), ext.as_mut_ptr());
         let s = join(nome.as_mut_ptr(), ext.as_mut_ptr(), row);
         format(0xae24d0, 0x9870e8, s, nome.as_ptr(), ext.as_ptr(), row);
-        exe::gui_show_message_box(0x9870e0, 0xae24d0, 0);
+        // fix (0x6b8908, 0x6b8a5f): the original stops the game at a box ("Error" and the source line) for a side with fewer
+        // than 11 players, which a small club of a big database can have; the match is played with those it has
+        crate::registro::linha(&format!("match with too few players: {}", String::from_utf8_lossy(core::ffi::CStr::from_ptr(0xde1f64 as *const core::ffi::c_char).to_bytes())));
         write_u32(G_MOUSE_LEFT_BUTTON_DOWN, 0);
     };
     let nc = exe::match_man_init(m + engine::MATCH_MANAGERS, m, read_usize(home + club::MANAGER), home + club::SQUAD, m + engine::PLAYERS, 0, home, away, game, &mut n_casa);

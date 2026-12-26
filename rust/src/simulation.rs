@@ -694,3 +694,17 @@ mod tests {
         assert_eq!(interpret("lixo"), None);
     }
 }
+
+/// Whether a message box is answered at once instead of waiting: only in a career of the tests (`CM_PARAR_EM`), and up to
+/// 100 of them (an error that repeats without end stops the career). Each one is in the log.
+pub fn box_answered() -> bool {
+    static BOXES: AtomicU64 = AtomicU64::new(0);
+    if target_date().is_none() {
+        return false;
+    }
+    if BOXES.fetch_add(1, Ordering::Relaxed) >= 100 {
+        linha("simulation: more than 100 message boxes; the game stops");
+        std::process::exit(5);
+    }
+    true
+}

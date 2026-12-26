@@ -3543,6 +3543,9 @@ pub(crate) unsafe extern "C" fn gui_show_message_box(title: u32, text: u32, allo
     crate::registro::linha(&format!("message box: {}: {}", String::from_utf8_lossy(core::ffi::CStr::from_ptr(title as *const _).to_bytes()), String::from_utf8_lossy(core::ffi::CStr::from_ptr(text as *const _).to_bytes())));
     #[cfg(target_arch = "x86_64")]
     crate::registro::linha(&format!("x64 callers: {}", crate::win32_x64::callers()));
+    if crate::standalone::active() && crate::simulation::box_answered() {
+        return 0; // a career of the tests, with nobody to press Ok
+    }
     if read_u32(GAME_RUNNING) == 0 || read_u32(DISPLAY_OFF) != 0 {
         let message_box: unsafe extern "system" fn(u32, u32, u32, u32) -> i32 = core::mem::transmute(read_usize(0x9671d4) as usize); // MessageBoxA
         return message_box(read_usize(MAIN_WINDOW), text, title, 0) as u32;

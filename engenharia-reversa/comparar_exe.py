@@ -115,6 +115,8 @@ def main():
                 else:
                     print('%s: stopped at %s, %d draws, fingerprint %s, matches %s, bank %s, %.0f s' % (
                         rotulo, info['data'], info['sorteios'], info['impressao'], info['partidas'], info['banco'], seg))
+                    for aviso in info['avisos'][:20]:
+                        print('   ', aviso[:300])
     finally:
         os.remove(os.path.join(jogo, NOME_EXE))
     if args.so_exe:

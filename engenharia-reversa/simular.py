@@ -150,11 +150,12 @@ PARADO = 60 * float(os.environ.get('CM_PARADO', '10'))
 
 def caixa_do_jogo(log):
     """O que parou o jogo, pelo ddraw.log, ou None: uma caixa de mensagem (oculto, ele espera um OK que ninguem da), da
-    DLL (`msgbox`) ou do exe independente (`message box:`), uma queda ou a falta de memoria."""
+    DLL (`msgbox`), uma queda ou a falta de memoria. As do exe independente (`message box:`) ele mesmo responde numa
+    carreira de teste; saem no aviso do fim (avisos)."""
     if not os.path.exists(log):
         return None
     with open(log, encoding='utf-8', errors='replace') as f:
-        m = re.search(r'^(msgbox .*|message box: .*|EXCEPTION 0xc0000005 .*|x64 fault .*|allocator: region exhausted asking .*)$', f.read(), re.M)
+        m = re.search(r'^(msgbox .*|EXCEPTION 0xc0000005 .*|x64 fault .*|allocator: region exhausted asking .*)$', f.read(), re.M)
     return m and 'o jogo parou: ' + m.group(1)[:400]
 
 
@@ -261,7 +262,7 @@ def rodar(args, semente, extra=()):
             'banco': (re.findall(r'^(?:memoria: banco|memory: bank) ([0-9a-f]{16})', texto, re.M) or ['-'])[-1],
             'comparacoes': re.findall(r'^(\w+): (\d+) (?:comparacoes|comparisons), (\d+) (?:divergencias|divergences)', texto, re.M),
             'divergencias': len(re.findall(r'DIVERGEN(?:CIA|CE)', texto)),
-            'avisos': re.findall(r'^(?:alocador|cobertura|allocator|coverage): (?:AVISO|WARNING).*', texto, re.M),
+            'avisos': re.findall(r'^(?:(?:alocador|cobertura|allocator|coverage): (?:AVISO|WARNING)|message box:|match with too few players:).*', texto, re.M),
             'cobertura': [(e, a, int(n)) for e, a, n in re.findall(r'^(?:cobertura|coverage) ([0-9a-f]+) (\S*) (\d+)$', texto, re.M)]}
     return info, segundos, None
 
